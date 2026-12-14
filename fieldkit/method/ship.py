@@ -286,7 +286,7 @@ def _waiting_rows(run, repo):
     """Open PR rows (best effort: any gh trouble -> [])."""
     try:
         ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--limit", "100", "--json",
-                         "number,isDraft,autoMergeRequest,headRefName,headRefOid,mergeStateStatus,statusCheckRollup")
+                         "number,isDraft,autoMergeRequest,headRefName,headRefOid,mergeStateStatus,statusCheckRollup,labels")
         rows = json.loads(out or "[]") if ok else []
         return [r for r in rows if isinstance(r, dict)]
     except Exception:
@@ -525,12 +525,26 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             pass
         return dict(rep, ok=False, state="no-required-checks", error=why,
                     next="the PR stays open; it merges once the base branch requires CI (owner: repository settings)")
-    ok, out, err = _gh(run, repo, "pr", "merge", str(pr["number"]), "--auto", "--merge", "--match-head-commit", sha)
-    if not ok:
-        if "auto merge is not allowed" in err.lower().replace("-", " "):
-            err += " (the repository setting is off: `fieldkit ship doctor` switches it on)"
-        return fail("gh pr merge --auto", err)
-    nxt = f"GitHub merges {pr['url']} when both checks pass on {sha[:12]}; nothing more to do"
+    from . import batch
+    # the merge train (batch.yaml train): the PR is labelled, not auto-merged, so green PRs merge together
+    by_train = not branch.startswith("night/batch-") and batch.train_on(slug)
+    if by_train:
+        label, number = batch.train_label(), str(pr["number"])
+        _gh(run, repo, "label", "create", label, "--color", "1D76DB", "--description",
+            "waits for the merge train (fieldkit ship batch)")             # already there is fine
+        ok, out, err = _gh(run, repo, "pr", "edit", number, "--add-label", label)
+        if not ok:
+            return fail("gh pr edit --add-label", err)
+        _gh(run, repo, "pr", "merge", number, "--disable-auto")            # an earlier push may have left it on
+        nxt = (f"the merge train takes {pr['url']} once its checks pass on {sha[:12]} (with the other green PRs); "
+               "nothing more to do")
+    else:
+        ok, out, err = _gh(run, repo, "pr", "merge", str(pr["number"]), "--auto", "--merge", "--match-head-commit", sha)
+        if not ok:
+            if "auto merge is not allowed" in err.lower().replace("-", " "):
+                err += " (the repository setting is off: `fieldkit ship doctor` switches it on)"
+            return fail("gh pr merge --auto", err)
+        nxt = f"GitHub merges {pr['url']} when both checks pass on {sha[:12]}; nothing more to do"
     timer = timer_start if timer_start is not None else (_timer_start if run is fkproc.run else None)
     if timer:                                           # a PR now waits on GitHub: the keeper timer runs until nothing is open
         try:
@@ -539,7 +553,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
                 nxt += f". Keeper timer NOT on ({said}): run `fieldkit keeper install`"
         except Exception as e:  # noqa: BLE001 - the push and the PR stand
             nxt += f". Keeper timer NOT on ({type(e).__name__}): run `fieldkit keeper install`"
-    return dict(rep, ok=True, auto=True, said=f"{st.get('said', 'pushed')}; {pr['url']} auto-merge on", next=nxt)
+    how = "waits for the merge train" if by_train else "auto-merge on"
+    return dict(rep, ok=True, auto=True, train=by_train, said=f"{st.get('said', 'pushed')}; {pr['url']} {how}", next=nxt)
 
 
 def pushed_report(repo, base, before, mandate_why=""):

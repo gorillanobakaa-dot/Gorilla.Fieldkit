@@ -85,9 +85,9 @@ fieldkit cmd check TEXT|--file F   a command is checked before it is given: ever
 fieldkit ship batch run           many ready PRs, one branch (night/batch-STAMP), one CI, one merge (SOP for 100 machines):
 fieldkit ship push --auto --job NAME [--hold]   changes of one job share one PR: --hold on each ready branch,
                                   then without --hold on the last; a conflicting branch is left out and named
-fieldkit ship batch run           is NOT started by itself since G11.45 (keeper.yaml batch_join run: false): GitHub
-                                  merges each green PR. The keeper still posts a red PR's failing tests and re-runs a
-                                  run stuck over 30 min; a green PR still open after 30 min, or a conflict, is reported.
+fieldkit ship batch run           the MERGE TRAIN (`fk train`; batch.yaml train.repos): started by the keeper for green
+                                  labelled PRs; one goes alone, several are tested once and merged together; a red one
+                                  drops the PR the failing tests name, else splits the group in halves.
 fieldkit ship batch before-pr --branches BRANCH ...  combine local changes first and open only the protected batch PR
                                   `batch collect` takes only PRs green on every required check at their head; `build`
                                   joins them (a generated-file conflict is regenerated, a real one leaves that PR out);
@@ -107,6 +107,6 @@ Never `git merge origin/main` by hand on a PR branch when `ship update` can do i
 
 `fieldkit ship push` runs `fieldkit ship preflight` first (card ship-preflight, `fk preflight`): the static gates of `fieldkit/method/preflight.yaml` whose files changed, in seconds; a failure refuses the push with the exact fix. While main's CI is red only a `fix/main-*` branch may push (`fk ci-board`, card ship-watch). A red ci-wait sees is counted by `fieldkit lessons` (card lessons-check); a class seen twice gets a gate in the same PR as its fix.
 
-**How a PR merges (G11.45).** `fieldkit ship push --auto` turns on GitHub's native auto-merge; GitHub merges the moment the required checks are green. No queue, no batches. Do not update a branch that merely is behind main: "up to date" is not required. The merge dispatcher is off (`dispatch.yaml live_repos: []`, docs/DISPATCH.md).
+**How a PR merges.** `fieldkit ship push --auto`. In a train repository (`fieldkit/method/batch.yaml` `train.repos`, Fieldkit is one) it labels the PR `train` and the merge train merges it with the other green PRs; elsewhere it turns on GitHub's native auto-merge. Do not update a branch that merely is behind main: "up to date" is not required. The old merge dispatcher is off (`dispatch.yaml live_repos: []`, docs/DISPATCH.md).
 
 **Repository settings (card ship-doctor).** `fieldkit ship doctor` (`fk gh-doctor`) compares the repository with `fieldkit/desk/github-settings.yaml`; it runs after `ship push` and daily. It applies what only adds protection; what removes one becomes an owner inbox item (`--loosen`, owner terminal only). Never apply that yourself. `fieldkit ship numbers` (`fk gh-numbers`) measures merges per day, green-to-merged minutes, CI minutes per PR and conflicts.

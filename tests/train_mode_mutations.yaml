@@ -1,0 +1,32 @@
+# The merge train (2026-12-14): every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/train_mode_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train_mode.py
+- file: fieldkit/method/batch.py
+  swap: ["        return False\n    repos = ", "        pass\n    repos = "]
+  why: the off switch really switches the train off
+- file: fieldkit/method/batch.py
+  swap: ['elif not (pr.get("autoMergeRequest") or in_train(pr, pol)):', 'elif not pr.get("autoMergeRequest"):']
+  why: a labelled PR is taken although auto-merge is off
+- file: fieldkit/method/batch.py
+  swap: ['if len(take) == 1 and not take[0].get("auto", True):', 'if False:']
+  why: a PR alone in the train goes at once, it never waits for a second one
+- file: fieldkit/method/batch.py
+  swap: ['            if len(members) > 1:', '            if False:']
+  why: a red nobody owns is split, so one bad PR does not block the rest
+- file: fieldkit/method/batch.py
+  swap: ['if (m["pr"], m["head"]) not in bad_heads]', 'if True]']
+  why: a dropped head is not tried again and again
+- file: fieldkit/method/batch.py
+  swap: ['if r["ci"] not in ("red", "infra"):', 'if False:']
+  why: a queued batch is slow, not red
+- file: fieldkit/method/batch.py
+  swap: ['if state != "red" and p.get("mergeable") != "CONFLICTING":', 'if False:']
+  why: a batch PR that is still running is never closed
+- file: fieldkit/method/ship.py
+  swap: ['by_train = not branch.startswith("night/batch-") and batch.train_on(slug)', 'by_train = False']
+  why: a train repository gets the label, not auto-merge
+- file: fieldkit/method/batchwatch.py
+  swap: ['if len(wait) < 2 and not train:', 'if len(wait) < 2:']
+  why: one green labelled PR is enough to start
+- file: fieldkit/method/batchwatch.py
+  swap: ['or (red and red(p.get("headRefOid")))', '']
+  why: a failed batch never blocks the next one

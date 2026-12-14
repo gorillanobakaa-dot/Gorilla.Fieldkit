@@ -1,7 +1,7 @@
-problem: Handling a batch merge by hand needs someone watching for an hour.
-without_it: The merge queue stays stuck until a person returns.
-analogy: An automatic conveyor from loading to delivery with no one standing by.
-it_term: unattended batch merge orchestration
-protects_against: Stalled merges waiting for a person.
-how_it_works: One command collects, builds, opens one pull request and follows it. No owner action is needed.
-limits: A failure that needs judgment still has to be looked into.
+problem: Each finished change was tested and merged alone, so main changed every few minutes and was rarely tested before the next merge.
+without_it: Runner minutes go to one change at a time and the local copy waits hours for a tested version of main.
+analogy: A train instead of one car per passenger. Everyone waiting boards together; one ticket check covers the whole train.
+it_term: merge train (batched merge queue with bisection)
+protects_against: A queue that grows faster than it drains, and one bad change holding back all the others.
+how_it_works: In a train repository ship push --auto only labels the change. When it is green, one command joins all waiting changes, tests them once and merges them. If the test fails, the change named by the failing test is taken out, or the group is split in halves until it is found.
+limits: It runs on a computer whose keeper timer is on. A failure that no change owns is reported, not blamed on anyone. A conflicting change still needs its author.

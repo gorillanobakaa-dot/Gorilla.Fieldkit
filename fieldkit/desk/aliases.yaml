@@ -129,6 +129,7 @@ aliases:
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
   gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
+  train:        {run: "ship batch run", does: "the merge train: send all the finished changes into main together, tested once"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}

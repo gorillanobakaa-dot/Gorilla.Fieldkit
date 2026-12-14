@@ -12,7 +12,12 @@
                                                wait for its CI. GREEN: merged, the member PRs close as merged. RED: the
                                                culprit is found from the failing test names (an infrastructure red
                                                re-runs, never bisects), dropped with its log and a brief, the batch is
-                                               rebuilt without it and run again.
+                                               rebuilt without it and run again. No name owns the failure: the batch
+                                               is split in halves, each half runs on CI, until the bad one is alone.
+
+THE TRAIN (owner, 2026-12-14): in a repository listed in batch.yaml `train.repos`, `ship push --auto` does not switch
+auto-merge on; it puts the `train` label on the PR. The keeper runs `batch run` as soon as such a PR is green: one PR
+ready goes alone (auto-merge on), several go together. PRs that arrive while a batch is tested wait for the next one.
     fieldkit ship batch status                 the last batch's journal (JSON with --json)
     fieldkit ship batch before-pr --branches BRANCH ...
                                                combine named local branches before they open PRs. One PR for the
@@ -33,6 +38,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 from fieldkit import proc as fkproc
@@ -63,6 +69,32 @@ def stamp(now=None):
     return time.strftime("%Y%m%d-%H%M", time.gmtime(now))
 
 
+def train_cfg(pol=None):
+    return (pol or policy()).get("train") or {}
+
+
+def train_on(slug, pol=None):
+    """True when `slug` merges by the train (batch.yaml train.repos; "*" = every repository)."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":         # one switch: this process merges each PR alone
+        return False
+    repos = [str(r).lower() for r in train_cfg(pol).get("repos") or []]
+    return "*" in repos or str(slug or "").lower() in repos
+
+
+def train_label(pol=None):
+    return train_cfg(pol).get("label") or "train"
+
+
+def in_train(pr, pol=None):
+    """True when the PR waits for the train (its label), whatever its auto-merge says."""
+    return any((x or {}).get("name") == train_label(pol) for x in pr.get("labels") or [])
+
+
+def is_batch_pr(pr):
+    """A PR `batch run` opened (never a `before-pr` or job PR, which belongs to its own session)."""
+    return str(pr.get("headRefName") or "").startswith("night/batch-") and str(pr.get("title") or "").startswith("batch ")
+
+
 def journal(repo, kind, **kw):
     """One row of the batch journal (the clone's git folder; both machines' sessions read it with `batch status`)."""
     row = dict(kw, kind=kind, at=_now())
@@ -78,10 +110,11 @@ def read_journal(repo):
 
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------
 class BatchGH(train.GH):
-    BFIELDS = "number,title,headRefName,baseRefName,headRefOid,isDraft,createdAt,state,autoMergeRequest"
+    BFIELDS = ("number,title,headRefName,baseRefName,headRefOid,isDraft,createdAt,state,autoMergeRequest,"
+               "labels,mergeable")
 
     def batch_prs(self):
-        return self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "200", "--json", self.BFIELDS)
+        return self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json", self.BFIELDS)
 
     def create_pr(self, branch, base, title, body):
         rc, out, err = self._gh("pr", "create", "-R", self.slug, "--head", branch, "--base", base, "--title", title,
@@ -128,8 +161,8 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
             why = "draft"
         elif br.startswith("night/batch-"):
             why = "a batch branch itself"
-        elif not pr.get("autoMergeRequest"):
-            why = "auto-merge is not on (its session did not declare it final)"
+        elif not (pr.get("autoMergeRequest") or in_train(pr, pol)):
+            why = "not declared final (no auto-merge, no train label)"
         elif parked(br):
             why = "parked: its own CI failures beat every model allowed now"
         elif len(take) >= limit:
@@ -145,7 +178,7 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
         if why:
             left.append({"pr": n, "branch": br, "why": why})
         else:
-            take.append({"pr": n, "branch": br, "head": pr["headRefOid"]})
+            take.append({"pr": n, "branch": br, "head": pr["headRefOid"], "auto": bool(pr.get("autoMergeRequest"))})
     return {"take": take, "left": left}
 
 
@@ -485,26 +518,6 @@ def find_culprit(log, member_files, repo=".", is_green=None, pol=None, tests_of_
     return dict(rep, state="culprit" if pr else "unexplained", pr=pr, runs=runs, candidates=val, how="bisect")
 
 
-def local_runner(repo, members, base, ids, pol, work=None, python=None):
-    """The default `is_green` of bisect: build the subset here (no push) and run ONLY the tests that failed on the batch.
-    Local first, so the runner being down or slow costs nothing: a bisect is `ceil(log2 n)` runs of a few tests."""
-    by_pr = {m["pr"]: m for m in members}
-
-    def is_green(subset):
-        b = build(repo, [by_pr[p] for p in subset], base, pol, name="night/batch-bisect",
-                  push=lambda w, bs: {"ok": True}, work=work)
-        if not b["ok"] or b["left"]:
-            return False                               # a subset that does not even join is not green
-        here = [i for i in sorted(ids) if (Path(b["work"]) / i.split("::")[0]).is_file()]   # a test this subset lacks cannot fail
-        if not here:
-            journal(repo, "bisect-run", subset=list(subset), green=True, note="the failing tests are not in it")
-            return True
-        r = fkproc.run([python or sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *here],
-                           cwd=b["work"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        journal(repo, "bisect-run", subset=list(subset), green=r.returncode == 0)
-        return r.returncode == 0
-    return is_green
-
 
 def brief_for(pr, branch, culprit, log):
     return (f"# PR #{pr} ({branch}) failed inside batch CI\n\nIts own CI was green at its head; joined with the other "
@@ -537,33 +550,65 @@ def _selection(gh, members, repo, pol):
         return None
 
 
+def _open_batch(repo, gh, pol):
+    """A train batch PR still open: "" when there is none or it failed (closed here, on that proof), else why to wait.
+    Never on age: a queued batch is slow, not dead (long horizon)."""
+    for p in gh.batch_prs():
+        if not is_batch_pr(p):
+            continue
+        state, detail = gh.required_ok(p["headRefOid"], pol.get("need_checks") or train.NEED_OS)
+        if state != "red" and p.get("mergeable") != "CONFLICTING":
+            return f"batch PR #{p['number']} is still open ({state}): GitHub merges it when its checks are green"
+        why = f"its CI is red ({detail})" if state == "red" else "it conflicts with main"
+        gh.close(p["number"], f"Closed by the merge train: {why}. Its members go into a new batch.")
+        journal(repo, "closed-batch", pr=p["number"], why=why)
+    return ""
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
-        finder=None, max_rounds=3, work=None):
-    """collect -> build -> PR -> CI -> merge; on red find the culprit, drop it, rebuild, run again (max_rounds)."""
+        finder=None, work=None):
+    """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
+    several, the group is split in halves and each half runs on CI. Every red either drops a PR or makes a smaller
+    group, so it ends without a round limit, and one bad PR never blocks the others."""
     from ..lifecycle import brevity
     if held := brevity.hold_text():                      # fk hold: the keeper and every agent stop merging too
         return {"ok": False, "state": "held", "collected": [], "left": [], "rounds": [], "next": held}
     pol = pol or policy()
     gh = gh or BatchGH(repo)
+    rep = {"collected": [], "left": [], "rounds": [], "merged": [], "dropped": []}
+    if busy := _open_batch(repo, gh, pol):
+        return dict(rep, ok=True, state="waiting", next=busy)
     c = collect(gh, pol, max_n, only=only)
-    take = c["take"]
-    rep = {"collected": [m["pr"] for m in take], "left": list(c["left"]), "rounds": []}
-    for x in c["left"]:
+    # a PR dropped at this head waits for a new commit: the same head would only fail again
+    bad_heads = {(x.get("pr"), x.get("head")) for x in read_journal(repo) if x["kind"] == "dropped" and x.get("head")}
+    take = [m for m in c["take"] if (m["pr"], m["head"]) not in bad_heads]
+    rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
+                                     for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
+    rep["collected"] = [m["pr"] for m in take]
+    for x in rep["left"]:
         journal(repo, "not-collected", pr=x["pr"], why=x["why"])
+    if len(take) == 1 and not take[0].get("auto", True):       # alone in the train: nothing to join, it goes now
+        ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
+        return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
+                    next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
     if len(take) < 2:
         return dict(rep, ok=False, state="nothing-to-batch",
                     next="fewer than 2 PRs are ready: `fieldkit ship push --auto` and ci-wait one by one is the way")
     waiter = waiter or (lambda n: train.ci_wait(gh, n, 3600 * 3))
-    dropped = []
-    for rnd in range(1, max_rounds + 1):
-        b = (builder or build)(repo, take, base=base, pol=pol, push=push, work=work,
-                               name=pol.get("branch", "night/batch-{stamp}").format(stamp=stamp()) + (f"-r{rnd}" if rnd > 1 else ""))
-        rep["left"] += [x for x in b.get("left", [])]
+    queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
+    while queue:
+        group, splits = queue.pop(0)
+        rnd += 1
+        b = (builder or build)(repo, group, base=base, pol=pol, push=push, work=work,
+                               name=pol.get("branch", "night/batch-{stamp}").format(stamp=made) + (f"-r{rnd}" if rnd > 1 else ""))
+        rep["left"] += [x for x in b.get("left", []) if x not in rep["left"]]
         r = {"round": rnd, "branch": b.get("branch"), "state": b.get("state")}
         rep["rounds"].append(r)
         if not b["ok"]:
             return dict(rep, ok=False, state=b["state"], error=b.get("error"), next=b.get("next"))
         members = b["members"]
+        if not members:                                # everything left in this group conflicts with main now
+            continue
         try:
             tests = _selection(gh, members, repo, pol)
         except Unmapped as e:
@@ -572,7 +617,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                               body_of(members, rep["left"], tests))
         if not n:
             return dict(rep, ok=False, state="pr-failed", error=err, next="the branch is pushed; open the PR by hand")
-        gh.auto_merge(n, b["head"], base)
+        gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
@@ -580,35 +625,53 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         if res.get("ok"):
             if gh.pr(n).get("state") != "MERGED":
                 gh.merge(n, b["head"])
-            rep["merged"] = [m["pr"] for m in members]
+            rep["merged"] += [m["pr"] for m in members]
             for m in members:                          # GitHub closes them as merged; a still-open one is closed with a note
                 if gh.pr(m["pr"]).get("state") == "OPEN":
                     gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
-            journal(repo, "merged", pr=n, members=rep["merged"], dropped=dropped)
-            return dict(rep, ok=True, state="merged", batch_pr=n, dropped=dropped,
-                        next=f"#{n} is merged with {len(members)} PRs")
+            journal(repo, "merged", pr=n, members=[m["pr"] for m in members], dropped=rep["dropped"])
+            r["batch_pr"] = rep["batch_pr"] = n
+            continue
+        if r["ci"] not in ("red", "infra"):            # still running, or a red that is main's or a flake: nobody is blamed
+            return dict(rep, ok=r["ci"] in ("timeout", "pr-changed"), state=r["ci"], error=res.get("why"),
+                        next=f"#{n} stays open with auto-merge on; the next run looks at it again")
         log = res.get("log") or []
         files = {m["pr"]: gh.files(m["pr"]) for m in members}
-        _, ids = failing_files(log)
-        found = (finder or find_culprit)(log, files, repo,
-                                         is_green=local_runner(repo, members, base, ids, pol, work) if ids else None)
+        found = (finder or find_culprit)(log, files, repo)
         r["culprit"] = {k: v for k, v in found.items() if k != "owners"}
-        if found["state"] != "culprit":                # infra: ci-wait already re-ran; unexplained: a model reads the log
-            gh.close(n, "Batch CI red and not attributed: " + found.get("why", found["state"]))
-            return dict(rep, ok=False, state=found["state"], error=found.get("why"), next=found.get("next"), log=log[-30:])
+        if found["state"] == "infra":                  # ci-wait already re-ran it: nothing to split
+            gh.close(n, "Batch CI red by the runner: " + found.get("why", ""))
+            return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
+        if found["state"] != "culprit":
+            gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
+                                            if len(members) > 1 else found.get("why", found["state"])))
+            if len(members) > 1:
+                half = len(members) // 2
+                queue[0:0] = [(members[:half], splits + 1), (members[half:], splits + 1)]
+            else:                                      # alone, and no failing test is its own: main's red or a flake
+                stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
+                                "log": log[-30:]})
+                journal(repo, "unattributed", pr=members[0]["pr"], why=found.get("why", found["state"]))
+            continue
         bad = next(m for m in members if m["pr"] == found["pr"])
+        how, runs = ("bisect", splits) if splits else (found.get("how"), found.get("runs", 0))
+        found = dict(found, how=how, runs=runs)
         brief = mp.state_dir(repo) / f"batch-brief-{bad['pr']}.md"
         brief.write_text(brief_for(bad["pr"], bad["branch"], found, log), encoding="utf-8", newline="\n")
-        gh.comment(bad["pr"], f"Dropped from batch PR #{n}: it fails joined with the others "
-                              f"({found.get('how')}). Brief: {brief}\n\n```\n" + "\n".join(log[-25:]) + "\n```")
+        gh.comment(bad["pr"], f"Dropped from batch PR #{n}: it fails joined with the others ({how}). Push a fix and it "
+                              f"joins a later batch. Brief: {brief}\n\n```\n" + "\n".join(log[-25:]) + "\n```")
         gh.close(n, f"Batch CI red; culprit PR #{bad['pr']} dropped, the batch is rebuilt without it.")
-        dropped.append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
-        journal(repo, "dropped", pr=bad["pr"], batch=n, how=found.get("how"), runs=found.get("runs", 0))
-        take = [m for m in members if m["pr"] != bad["pr"]]
-        if len(take) < 2:
-            return dict(rep, ok=False, state="batch-too-small", dropped=dropped,
-                        next="fewer than 2 PRs remain: the rest go one by one (ship push --auto, ci-wait)")
-    return dict(rep, ok=False, state="rounds-used", dropped=dropped, next="the batch was red 3 times: read the journal")
+        rep["dropped"].append({"pr": bad["pr"], "how": how, "runs": runs, "brief": str(brief)})
+        journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=how, runs=runs)
+        rest = [m for m in members if m["pr"] != bad["pr"]]
+        if rest:
+            queue.insert(0, (rest, splits))
+    ok = bool(rep["merged"]) and not stopped
+    nxt = f"{len(rep['merged'])} PR(s) merged, {len(rep['dropped'])} dropped"
+    if stopped:
+        nxt += f"; {len(stopped)} red with no failing test of its own: check main's last run"
+    return dict(rep, ok=ok, state="merged" if ok else "unexplained" if stopped else "none-merged",
+                unattributed=stopped, log=stopped[0]["log"] if stopped else [], next=nxt)
 
 
 def status(repo="."):
