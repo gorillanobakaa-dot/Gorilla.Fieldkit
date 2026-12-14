@@ -6,6 +6,15 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  ag-export:
+    examples:
+    - args:
+      - ag-export
+      - --show
+      out: 'ag-export = save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose (full command: fieldkit antigravity export)'
+    errors:
+    - when: 'no Antigravity session'
+      next: open Antigravity once, then fk ag-export
   vision:
     examples:
     - args:
