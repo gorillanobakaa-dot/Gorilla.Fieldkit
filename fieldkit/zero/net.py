@@ -61,8 +61,8 @@ Files (state/coordination, beside PLAN.md; git-ignored; FIELDKIT_COORDINATION_DI
     net-log.jsonl       the net log
 Every station works offline: no cloud, no telemetry, no new port, nothing calls home. channels.py lists the doors.
 
-Exit codes: 0 OK, 1 WARN (late / silent / clock over 2 s), 2 ALARM (missing / clock over 30 s / chain broken),
-3 no net established, 4 REFUSED (not Zero, stale epoch, split-brain, net discipline). argparse uses 2 for bad usage.
+Exit codes: 0 OK, 1 WARN (late / silent / clock over 2 s), 3 ALARM (findings: missing / clock over 30 s / chain broken),
+5 no net established, 4 REFUSED (not Zero, stale epoch, split-brain, net discipline). argparse uses 2 for bad usage.
 """
 import argparse
 import hashlib
@@ -91,7 +91,7 @@ SITREP_MAX = 300
 DEFAULTS = {"interval_min": 15, "answer_min": 10, "retries": 3, "quiet": "", "per_minute": 6}
 TRAFFIC = ("open", "handover", "close", "rollcall", "msg")
 COMMAND = ("open", "handover", "close", "rollcall")       # command traffic: never held by quiet hours
-OK, WARN, ALARM, NONET, REFUSED = 0, 1, 2, 3, 4
+OK, WARN, ALARM, NONET, REFUSED = 0, 1, 3, 5, 4          # 3 = findings, 2 stays bad usage (argparse)
 RENEW_EVERY_S = 60                                        # the hook renews a lease at most once a minute
 CABLE_HOOK_TIMEOUT_S = 4                                  # a hook check-in to a far Zero waits at most this long
 PENDING_TTL_S = 24 * 3600                                 # a rotated Zero's relief has a day to take over
@@ -316,7 +316,21 @@ def is_ended(rec, sid, leads, now):
     """A station the hook checked in, two leases lapsed, not Zero or the 2IC: its session ended or sits idle. The
     comms check, `fieldkit zero` and Zero's prompt alarm all use this one rule (2026-11-10: 125 ended sessions were
     listed as MISSING on every roll and in every Zero prompt)."""
-    return misses(rec, now) >= 2 and rec.get("via") == "hook" and sid not in leads and not rec.get("off")
+    if sid in leads or rec.get("off") or misses(rec, now) < 2:
+        return False
+    return rec.get("via") == "hook" or gone_proof(sid, rec)[0]
+
+
+def gone_proof(sid, rec):
+    """-> (True, why) for a station whose session is unknown and that has no process and no session file on this
+    computer. Proof, never time alone (rules/CORE.md LONG HORIZON): the caller already saw its leases lapse."""
+    rec = rec or {}
+    if rec.get("session") or machine_of(sid) not in ("", machine()):
+        return False, ""
+    pid = rec.get("pid")
+    if pid and alive.running(pid, rec.get("pid_start")):
+        return False, ""
+    return True, f"no session recorded, {'its process ' + str(pid) + ' is gone' if pid else 'no process recorded'}, no session file"
 
 
 def renew(stations, sid, net, now, **info):
@@ -324,6 +338,7 @@ def renew(stations, sid, net, now, **info):
     rec.update({k: v for k, v in info.items() if v not in (None, "")})
     rec.update(last=now, ttl=ttl_s(net), lease_until=now + ttl_s(net), epoch=net.get("epoch"), off=bool(info.get("off")))
     rec.pop("logged_miss", None)
+    rec.pop("gone", None)
     return rec
 
 
@@ -774,6 +789,27 @@ def _deliver(me, items, now):
     return acked
 
 
+def _effort_warning(env=None):
+    try:
+        from . import effortcheck
+        return effortcheck.check(env)
+    except Exception:  # noqa: BLE001 - a warning never breaks a check-in
+        return ""
+
+
+def _auto_update(start=None):
+    """G14.45 / I-45: an agent with no Claude Code room hook (Codex, Gemini, OpenCode, Antigravity) checks in by hand
+    at session start; that check-in updates Fieldkit too (core/sync.auto_update: background, once per 10 min, a
+    fast-forward to green CI only). -> True when an update was started. Never breaks a check-in."""
+    try:
+        if start is None:
+            from ..core import sync
+            start = sync.auto_update
+        return bool(start())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=None, ingest=True, cable=None,
             relieve=None):
     now = time.time() if now is None else now
@@ -808,7 +844,8 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
     if machine_of(me) != (net.get("zero") or {}).get("machine"):  # Zero is on the other computer: tell it there
         remote = (cable or ch.Cable()).push(e, net)
     return {"net": net, "me": me, "established": True, "entry": e, "pending": [x for _, x in items],
-            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved}
+            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved,
+            "effort_warning": _effort_warning(env)}
 
 
 def wake_claude_session(entry, net, stations=None, now=None):
@@ -1024,6 +1061,8 @@ def roll(net, now, found=None):
         if s == zero:
             continue
         rec = st.get(s, {})
+        if s not in answered and rec and (rec.get("gone") or is_ended(rec, s, leads_of(net), now)):
+            continue                                  # proven gone: shown once by `zero check`, then dropped
         if s in answered:
             status = "INCOMPLETE" if sitrep_missing((answered[s].get("data") or {}).get("sitrep")) else "ANSWERED"
         elif state_of(rec, now) == "MISSING" or not rec:
@@ -1309,6 +1348,11 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         ended = is_ended(rec, s, leads, now)
         if ended:
             state = "ENDED"
+            if rec.get("via") != "hook":              # proven gone (no session, no process): shown once, then dropped
+                if rec.get("gone"):
+                    continue
+                rec["gone"] = now
+                events.append(f"{s} GONE: {gone_proof(s, rec)[1]}")
         elif s == zero_of(net):
             state = zero_state(s, rec, now)
         rows.append({"station": s, "state": state, "misses": m, "last": rec.get("last"), "kind": rec.get("kind"),
@@ -1341,7 +1385,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         cur = load_stations()
         for s, rec in st["stations"].items():
             if s in cur["stations"]:
-                for k in ("logged_miss", "inbox_lease"):
+                for k in ("logged_miss", "inbox_lease", "gone"):
                     if k in rec:
                         cur["stations"][s][k] = rec[k]
         save_stations(cur)
@@ -1998,6 +2042,8 @@ def main(argv=None, prog="fieldkit zero"):
             if not r["established"]:
                 _emit(a, r, status_lines(status()))
                 return NONET
+            if not a.off:
+                _auto_update()
             lines = [f"CHECKED IN: {me} -> Zero {zero_of(r['net'])} (epoch {r['net'].get('epoch')}), lease "
                      f"{int(ttl_s(r['net']) // 60)} min" + (", sitrep recorded" if sit else "")
                      + (f" (answers {r['entry']['ref']})" if r["entry"].get("ref") else "")

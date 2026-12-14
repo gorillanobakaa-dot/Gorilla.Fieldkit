@@ -35,6 +35,18 @@ def _pythonw(python):
     return str(w) if w.is_file() else str(p)
 
 
+def _limit_xml(job):
+    """A job's `limit` in minutes (default 5); 0 = no limit. LONG HORIZON (2026-12-14): the keeper pass was stopped
+    by Windows at 5 minutes while it started jobs, before it saved them, so the next pass started the same rows again."""
+    m = int(job.get("limit", 5))
+    return f"PT{m}M" if m > 0 else "PT0S"
+
+
+def _limit_systemd(job):
+    m = int(job.get("limit", 5))
+    return str(m * 60) if m > 0 else "infinity"
+
+
 def task_xml(python, root, user=None, every=EVERY_MIN, job=NET):
     user = user or f"{os.environ.get('USERDOMAIN', '')}\\{os.environ.get('USERNAME', '')}".lstrip("\\")
     return f"""<?xml version="1.0" encoding="UTF-16"?>
@@ -49,7 +61,7 @@ def task_xml(python, root, user=None, every=EVERY_MIN, job=NET):
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-    <ExecutionTimeLimit>PT5M</ExecutionTimeLimit>
+    <ExecutionTimeLimit>{_limit_xml(job)}</ExecutionTimeLimit>
     <StartWhenAvailable>true</StartWhenAvailable>
     <Enabled>true</Enabled>
   </Settings>
@@ -67,14 +79,14 @@ Type=oneshot
 WorkingDirectory={root}
 ExecStart={python} {" ".join(job["args"])}
 Nice=10
-TimeoutStartSec=300
+TimeoutStartSec={_limit_systemd(job)}
 """
     timer = f"""[Unit]
 Description=Run fieldkit net check every {every} minutes
 
 [Timer]
 OnBootSec=3min
-OnCalendar=*:0/{every}
+OnCalendar={"weekly" if every >= 7 * 24 * 60 else f"*:0/{every}"}
 Persistent=true
 Unit={job["unit"]}.service
 

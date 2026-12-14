@@ -33,6 +33,7 @@
     fieldkit ship release vX.Y.Z [--scaffold]   tag and publish, only when main, CI, version and notes all agree
     fieldkit ship prune                    delete remote branches proven done by commit; logged; never a tag
     fieldkit ship tags   [--repo R | --all] [--fix-local]   tags classed, only real candidates flagged; never deletes on GitHub
+    fieldkit ship gaps                     every owner repo: latest release and commits not in it (shipgaps.py, read only)
     fieldkit ship prune|audit --all        every non-archived repo of the owner, one before/after table (shiptags.py)
     fieldkit ship update [--base B]        merge origin/main into the branch the train's way: generated files
                                            regenerated, cards merged entry by entry, proven only a merge (mergeproof.py)
@@ -969,7 +970,7 @@ LOCAL = ("ci-local",)                                                           
 DOCTOR = ("doctor", "numbers")                                                      # shipdoctor.py
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
-ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
+ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gaps", "gh-release",
            "release-ready", "preflight", "watch", "doctor", "numbers", *TRAIN, *BATCH, *PROOF, *LOCAL)
 
 
@@ -1097,6 +1098,11 @@ def main(argv=None, prog="fieldkit ship"):
         return 0 if r["ok"] else 3
     if (a.only_branch or a.expect_head) and (a.all_repos or a.action != "prune"):
         ap.error("targeted prune accepts one repository only")
+    if a.action == "gaps":
+        from . import shipgaps
+        r = shipgaps.gaps()
+        emit(r, a.json, shipgaps.lines)
+        return 0 if r["ok"] else 3
     if a.all_repos and a.action not in ("audit", "prune", "tags"):
         ap.error("--all is for audit, prune and tags")
     if a.action == "tags" or (a.all_repos and a.action in ("audit", "prune")):

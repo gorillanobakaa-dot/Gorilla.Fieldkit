@@ -41,6 +41,8 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: python -m fieldkit plan rows --check "$PR_BASE"
+      - name: One master plan, no second list (P77)
+        run: python -m fieldkit plan master check
       - name: Every tracked file has covering tests
         run: python -m fieldkit testcost unmapped --all
       - name: No new loop starts a program per item
@@ -170,7 +172,13 @@ jobs:
         run: python -m fieldkit integration check --repo . --changed "origin/${{ github.base_ref }}"
       - name: hot path compiled once (fieldkit pycache) - the hook modules import from bytecode within the budget
         shell: bash
-        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth
+        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth --out hook-startup-ms.json
+      - uses: actions/upload-artifact@v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        with:
+          name: hook-startup-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
+          path: hook-startup-ms.json
+          if-no-files-found: ignore
       - name: OS parity inventory and generated documentation
         if: matrix.shard == 1
         run: python -m fieldkit parity os --check
@@ -260,7 +268,13 @@ jobs:
         run: python -m fieldkit integration check --repo . --changed "origin/${{ github.base_ref }}"
       - name: hot path compiled once (fieldkit pycache) - the hook modules import from bytecode within the budget
         shell: bash
-        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth
+        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth --out hook-startup-ms.json
+      - uses: actions/upload-artifact@v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        with:
+          name: hook-startup-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
+          path: hook-startup-ms.json
+          if-no-files-found: ignore
       - name: OS parity inventory and generated documentation
         if: matrix.shard == 1
         run: python -m fieldkit parity os --check

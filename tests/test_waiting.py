@@ -121,7 +121,7 @@ def test_task_status_shows_saved_jobs_in_text_and_json(tmp_path, monkeypatch, ca
     # 20 saved jobs were invisible in `fk task status` (G14.104)
     waiting.add(_brief(tmp_path), HOT)
     for name in ("ingest", "collect_jobs", "resume_waiting", "attach_owner_actions", "settle"):
-        monkeypatch.setattr(tasks, name, lambda *a, **k: [] if name != "settle" else None)
+        monkeypatch.setattr(tasks, name, lambda *a, _n=name, **k: [] if _n != "settle" else None)
     monkeypatch.setattr(tasks, "ledger", lambda: {})
     from fieldkit.lifecycle import worktrees
     monkeypatch.setattr(worktrees, "reap", lambda *a, **k: {"told": [], "kept": []})

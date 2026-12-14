@@ -136,3 +136,14 @@ def test_a_row_in_the_master_plan_or_the_row_files_has_a_name(tmp_path, monkeypa
     assert jobcard.row_name("G11.45", [tmp_path]) == "Repair the harness faults"
     assert jobcard.row_name("G9.9", [tmp_path]) == "A row kept as a file"
     assert jobcard.row_name("G0.0", [tmp_path]) == ""
+
+
+def test_a_running_job_shows_minutes_ran_of_its_limit():
+    """G14.103: the status line paces against the wall budget."""
+    import time
+    from fieldkit.lifecycle import tasks
+    now = time.time()
+    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now - 12 * 60))
+    t = {"id": "T-1", "status": "started", "on": "here", "pid": 1, "at": at, "wall": 120, "title": "x"}
+    out = tasks.lines({"T-1": t}, now=now, alive=lambda p: True, roots=[])
+    assert "ran 12 of 120 min" in out[0]

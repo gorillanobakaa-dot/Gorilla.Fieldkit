@@ -46,3 +46,12 @@ def test_write_fix_only_when_something_is_missing(tmp_path, monkeypatch):
     out = []
     rc = audit.run_cmd(write_fix=True, out=out.append, state_dir=tmp_path, runner=run)
     assert rc == 3 and (tmp_path / "enable-process-audit.ps1").is_file() and any("NEXT" in x for x in out)
+
+
+def test_callers_scan_timeout_is_a_line_not_a_traceback():
+    import subprocess
+
+    def slow(*a, **k):
+        raise subprocess.TimeoutExpired("powershell", 300)
+    got = audit.callers("powercfg.exe", 0, slow)
+    assert got["rows"] == [] and "--since" in got["error"]

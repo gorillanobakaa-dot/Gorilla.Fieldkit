@@ -6,6 +6,7 @@
     fk audit supervisor           the build supervisor, from its evidence (was: build-harness audit)
     fk audit slate                the scratch folders, read-only (was: capture audit)
     fk audit tokens               what a session's tokens went on (was: token-audit)
+    fk audit loss TASK            how many lines of the owner's old patches are in a ported tree (was: build-harness loss-audit)
     fk audit git|read|verdict|remote|convert|sessions|...   gorilla-audit, the Rust engine (fk audit --help)
 """
 import sys
@@ -17,6 +18,7 @@ ROUTES = {
     "supervisor": ["build-harness", "audit"],
     "slate": ["capture", "audit"],
     "tokens": ["token-audit"],
+    "loss": ["build-harness", "loss-audit"],
 }
 
 

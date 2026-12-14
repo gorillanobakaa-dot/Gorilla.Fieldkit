@@ -212,3 +212,15 @@ def test_the_explorer_setting_applies_and_undoes_on_a_scratch_key(tmp_path):
             winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key.split("\\", 1)[1])
         except OSError:
             pass
+
+def test_a_worktree_holding_a_report_the_main_checkout_lacks_is_not_recycled(repo):
+    main, wt = repo
+    (main / ".git" / "info" / "exclude").write_text("state/\n", encoding="utf-8")
+    (wt / "state" / "reports").mkdir(parents=True)
+    (wt / "state" / "reports" / "audit.md").write_text("findings", encoding="utf-8")
+    rest, code, said = remove(wt)
+    assert (rest, code) == (None, 3) and wt.exists()
+    (main / "state" / "reports").mkdir(parents=True)
+    (main / "state" / "reports" / "audit.md").write_text("findings", encoding="utf-8")
+    rest, code, said = remove(wt)
+    assert (rest, code) == (None, 0) and not wt.exists()

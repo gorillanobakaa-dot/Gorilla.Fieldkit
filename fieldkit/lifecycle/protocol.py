@@ -28,14 +28,19 @@ def __getattr__(name):                                # ZERO_ARCHIVE stays impor
     raise AttributeError(name)
 
 
-def done_protocol(task_id=None, headless=False, zero=False):
+def done_protocol(task_id=None, headless=False, zero=False, code=True):
     """The numbered steps a job ends with. headless: the run exits instead of archiving a desktop session. zero: the
     full Zero hand-over text (the fieldkit-net skill); every other agent gets a one-line pointer (owner 2026-10-31:
-    rules only where they are needed). B1 (2026-10-31): a headless run pushes and opens its PR like a session."""
+    rules only where they are needed). B1 (2026-10-31): a headless run pushes and opens its PR like a session.
+    code=False (G14.102, unhobbling 8): a job that changed no code gets only the clean-up and exit steps."""
     report = _p("report_task").replace("{task_id}", str(task_id)) if task_id else _p("report_board")
     last = _p("last_headless") if headless else \
         _p("last_session").replace("{zero}", _p("zero_archive") if zero else _p("zero_pointer"))
-    return _p("done_head") + "\n" + _p("steps").replace("{report}", report).replace("{last}", last) + "\n"
+    steps = _p("steps").replace("{report}", report).replace("{last}", last)
+    if not code:                                      # G14.102 (unhobbling 8): no commit, push or release ritual
+        return _p("done_head") + "\n" + "\n".join(ln for ln in steps.splitlines()
+                                                 if not ln.lstrip()[:2] in ("1.", "2.", "3.")) + "\n"
+    return _p("done_head") + "\n" + steps + "\n"
 
 
 def side_jobs_rule():

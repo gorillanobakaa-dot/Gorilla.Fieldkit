@@ -1930,6 +1930,7 @@ METHODS = {
     "version-sync": ("versionsync", "every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])"),
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
     "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window (status | set wt|conhost|auto | undo)"),
+    "powertoys": ("powertoys", "PowerToys profiles: which modules are on (profile list | show NAME | apply NAME [--apply] | undo)"),
     "undo": ("undo", "one action journal and one undo for review, inbox, ideas and more: the last 10 actions in plain words, type a number to reverse one (last | N | --json)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
@@ -2234,6 +2235,10 @@ def build_parser():
                          help="find and start any program by name on Windows, Linux and macOS: app find NAME, "
                               "app start NAME [-- ARGS] (fieldkit/app)")
     ap_.add_argument("args", nargs=argparse.REMAINDER)
+    sw_ = sub.add_parser("software", add_help=False,
+                         help="find out what programs are installed on this computer or another one: find NAME, where, "
+                              "version, list, audit; the same probes on Windows, Linux and macOS (fieldkit/software)")
+    sw_.add_argument("args", nargs=argparse.REMAINDER)
     lv = sub.add_parser("liveness", add_help=False,
                         help="process liveness: every harness long run OK, STALLED or ORPHAN; --act stops the "
                              "harness's own orphans and overdue steps (fieldkit liveness)")
@@ -2334,6 +2339,13 @@ def build_parser():
                         help="the KPIs of the 2000-merges goal: merges today, CI machines in use, main-red minutes, "
                              "top blocker (fk kpi)")
     kp.add_argument("args", nargs=argparse.REMAINDER)
+    po = sub.add_parser("portable", add_help=False,
+                        help="does a new computer get every hook, skill, rules file and guard: check, table, apply, prove "
+                             "(fk portable; G11.32)")
+    po.add_argument("args", nargs=argparse.REMAINDER)
+    gp = sub.add_parser("gaps", add_help=False,
+                        help="what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)")
+    gp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh, also fk ci now; read-only)")
@@ -4114,6 +4126,12 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["gaps"]:                             # G11.45: this computer against a fresh install
+        from . import gaps
+        return gaps.main(args[1:])
+    if args[:1] == ["portable"]:                         # G11.32: a stranger's computer gets every hook, skill and guard
+        from . import portable
+        return portable.main(args[1:])
     if args[:1] == ["kpi"]:                              # G12.2: the KPIs of the 2000-merges goal (fk kpi)
         from .github import kpi
         return kpi.main(args[1:])
@@ -4262,6 +4280,9 @@ def _main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["software"]:                      # what programs are installed here or on a peer (fieldkit/software, P79)
+        from .software import cli as software_cli
+        return software_cli.main(args[1:])
     if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
         from .desk import programs
         return programs.main(args[1:])

@@ -9,6 +9,7 @@ On 2026-12-11 that was read as death and the seat moved to a cold session. The s
 Anything else (another computer, no process recorded, no psutil) is "unknown", and unknown is never death.
 Windows and Linux; the agents are data (hosts.yaml).
 """
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -82,10 +83,32 @@ def registered(kind, session, home=None):
     return None
 
 
+_SNAPSHOT = []     # archived session ids read once for a batch of proofs (snapshot()); empty = read every call
+
+
+@contextlib.contextmanager
+def snapshot():
+    """Read the app's session store ONCE for a batch of proofs. Without it, retiring 726 notes re-read every session
+    file per note (150,000 reads, 78 s inside one PreToolUse hook, 2026-12-14: hooks timed out and actions ran
+    unchecked). One batch is one point in time, so a single read is exact for it."""
+    try:
+        from ..lifecycle import desktop
+        ids = frozenset(s["cli"] for s in desktop.sessions() if s["archived"] and s["cli"])
+    except Exception:  # noqa: BLE001 - an unreadable app store proves nothing: fall back to per-call reads
+        ids = None
+    _SNAPSHOT.append(ids)
+    try:
+        yield
+    finally:
+        _SNAPSHOT.pop()
+
+
 def archived(kind, session):
     """True when the agent's app says this session is archived. Never raises."""
     if kind != "claude" or not session:
         return False
+    if _SNAPSHOT and _SNAPSHOT[-1] is not None:
+        return session in _SNAPSHOT[-1]
     try:
         from ..lifecycle import desktop
         return any(s["cli"] == session and s["archived"] for s in desktop.sessions())

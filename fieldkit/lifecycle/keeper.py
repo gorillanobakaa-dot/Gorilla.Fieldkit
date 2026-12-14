@@ -101,7 +101,12 @@ def load_state():
 
 
 def save_state(d):
-    _state_path().write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    """Atomic: a pass cut off mid-write must never leave half a file, which load_state reads as EMPTY and every row
+    it remembered would start again (2026-12-14)."""
+    p = _state_path()
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, p)
 
 
 def _stamp(now):
@@ -173,6 +178,9 @@ class HookPorts:
     def timer_on(self):
         return install()
 
+    def timer_stale(self):
+        return timer_stale()
+
 
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
@@ -220,6 +228,11 @@ class Ports(HookPorts):
     def settings_doctor(self):
         from ..method import shipdoctor
         return shipdoctor.start_if_stale("all-repositories", ["--all"])
+
+    def gaps_daily(self):                                  # G11.45: this computer against a fresh install
+        from .. import gaps
+        from ..core import settings
+        return gaps.daily(settings.state_root() / "state" / "gaps")
 
     # GitHub
     def gh(self):
@@ -496,8 +509,13 @@ class Ports(HookPorts):
         return False
 
     def progress(self):
-        from .. import plan_progress
-        return plan_progress.refresh(self.repo)
+        from .. import masterplan, plan_progress
+        line = plan_progress.refresh(self.repo)
+        try:                       # P77: a second list in the project is said once per tick, never acted on
+            rc, lines = masterplan.check(self.repo)
+            return line if rc == 0 else f"{line}\n{lines[0]}"
+        except Exception:  # noqa: BLE001 - the gate never stops the keeper
+            return line
 
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled
@@ -511,6 +529,7 @@ class Ports(HookPorts):
 
 JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper",
        "args": ["-m", "fieldkit", "keeper", "tick", "--scheduled"], "every": 5,
+       "limit": 0,    # never stopped on time: a pass that starts jobs takes minutes (IgnoreNew + keeper.lock stop overlap)
        "what": "fieldkit keeper tick: moves open work on (update-branch, fix job, restart, queue, wake Zero) with no model"}
 
 
@@ -535,6 +554,25 @@ def install(apply_fn=None):
         return "installed" if (apply_fn or (lambda s: schedule.apply(s, say=lambda *_: None)))(steps) == 0 else "ERROR install failed"
     except Exception as exc:  # noqa: BLE001
         return f"ERROR {type(exc).__name__}: {str(exc)[:100]}"
+
+
+def timer_stale(plan_fn=None):
+    """True when the installed timer's files differ from what this version writes (or are missing): an update reaches
+    every machine that already has the keeper, not only a first install. A machine with no timer files says False."""
+    try:
+        steps = (plan_fn or _plan)()
+    except Exception:  # noqa: BLE001
+        return False
+    for s in steps or []:
+        if s[0] not in ("write", "write-utf16"):
+            continue
+        try:
+            have = Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8")
+        except (OSError, UnicodeError):
+            return True
+        if have != s[2]:
+            return True
+    return False
 
 
 def remove(apply_fn=None):
@@ -648,6 +686,15 @@ def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
     return [_act("settings_doctor", "settings_doctor", "fieldkit ship doctor --all started")] if start and start() else []
+
+
+def rule_gaps(p, cfg, st, ctx):
+    """G11.45: once a day `fieldkit gaps` compares this computer with a fresh install; each NEW gap is written as a plan row
+    file in state/gaps/rows/ and said once. Nothing is stopped or changed; Zero turns the files into tracked rows."""
+    fn = getattr(p, "gaps_daily", None)
+    new = fn() if fn else []
+    return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
+                 "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
 
 
 def rule_installed_sync(p, cfg, st, ctx):
@@ -916,6 +963,13 @@ START_GAP_S = 3                                          # seconds between two s
 
 def _pause():
     time.sleep(START_GAP_S)
+
+
+def persist(st):
+    """Save the keeper state NOW (write-ahead). A pass that is cut off (power, a kill, an error) must never forget a
+    job it already started: 2026-12-14 the same rows were started 2-3 times because state was saved only at the end."""
+    with contextlib.suppress(Exception):
+        save_state(st)
 
 
 def after_start(p, ctx):
@@ -1251,6 +1305,21 @@ def rule_tidy(p, cfg, st, ctx):
     return []
 
 
+def rule_price_check(p, cfg, st, ctx):
+    """P78: once a day compare the price table's dates with the 30-day limit (profiles.check_prices) and tell Zero once per
+    finding, so it becomes a plan row. Reads only; a price is never changed here (a person re-reads the official page)."""
+    every_s = float(cfg.get("every_h", 24)) * 3600
+    last = float((st.get("done") or {}).get("price_check_at") or 0)
+    if last and (ctx["now"] - last) < every_s:
+        return []
+    st.setdefault("done", {})["price_check_at"] = ctx["now"]
+    from . import profiles
+    for i, text in enumerate(profiles.check_prices()):
+        ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
+                            "next": "fk profile check   (then add a plan row to re-read the page)"})
+    return []
+
+
 def rule_inbox_clean(p, cfg, st, ctx):
     """Clean the link inbox, the done owner items and the room log once a day (peers/link_clean.py): read notes only,
     moved to an archive, never deleted; an unread note or an open owner item is never touched."""
@@ -1307,7 +1376,7 @@ RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "st
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -1408,6 +1477,9 @@ def tick(p=None, cfg=None, now=None, dry=False):
                 if not p.timer_state():
                     timer = p.timer_on()
                     ctx["actions"].append(_act("timer", "on", f"open work and no timer: timer {timer}"))
+                elif getattr(p, "timer_stale", None) and p.timer_stale():
+                    timer = p.timer_on()                 # an update changed the timer (2026-12-14: no 5-minute stop)
+                    ctx["actions"].append(_act("timer", "refresh", f"the installed timer was an older version: {timer}"))
         save_state(st)
         journal(p, ctx["actions"], now)
         if gh_err:

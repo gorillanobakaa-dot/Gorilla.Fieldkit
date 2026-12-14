@@ -1,6 +1,6 @@
 """Is Python compiled once on the hot path? Read-only, offline, no model.
 
-    fieldkit pycache audit [--repo PATH] [--timing] [--no-pth] [--json]
+    fieldkit pycache audit [--repo PATH] [--timing] [--no-pth] [--json] [--out FILE]
 
 Prints: .pyc counts (fresh/stale/missing) of fieldkit/*.py against the cache this Python reads (PYTHONPYCACHEPREFIX
 aware); the same for every module the hot-path hooks load (fieldkit/pycache/hotpath.yaml); whether the .pth that keeps
@@ -59,10 +59,17 @@ def main(argv):
     ap.add_argument("--no-pth", action="store_true", help="do not require the .pth (CI runners have no such env)")
     ap.add_argument("--runs", type=int)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--out", help="also write the result (with timing_ms) as JSON to this file: the CI startup baseline (I-44)")
     a = ap.parse_args(argv)
     repo = core.repo_of(a.repo)
     need_pth = not a.no_pth and not os.environ.get("CI")
     d = audit(repo, a.timing, need_pth, a.runs)
+    if a.out:
+        import json
+        import platform
+        rec = dict(d, os=sys.platform, python=platform.python_version(), machine=platform.node() if not os.environ.get("CI") else "ci")
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(rec, fh, indent=1)
     lines = [f"python: {sys.executable} (the .pth is checked in THIS interpreter: run the audit with the hooks' python)",
              f"repo {d['repo']}", f"cache: {d['cache']}",
              f"all fieldkit/*.py: ok {d['all']['fresh']} stale {d['all']['stale']} no-cache {d['all']['missing']} (of {d['all_files']})",

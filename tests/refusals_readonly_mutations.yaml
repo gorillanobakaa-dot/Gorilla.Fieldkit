@@ -1,0 +1,10 @@
+# 2026-12-14: a read-only defect needs a command that only reads; each mutation must make tests/test_refusals.py fail
+- file: fieldkit/refusals.py
+  swap: ["return bool(parts) and all(", "return bool(parts) and any("]
+  why: every statement of a command must be a read
+- file: fieldkit/refusals.py
+  swap: ["    if not c or WRITES.search(", "    if not c or False and WRITES.search("]
+  why: a redirect, heredoc or subshell is a write
+- file: fieldkit/refusals.py
+  swap: ["                    continue                     # opened before 2026-12-14", "                    pass                     # opened before 2026-12-14"]
+  why: an old defect for a push no longer blocks the brief

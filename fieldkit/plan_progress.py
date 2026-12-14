@@ -241,10 +241,25 @@ def by_stage(found):
     return [out[k] for k in sorted(out)]
 
 
+def _one_list(root, last):
+    """P77: today's sample is the ONE master plan: aliases are not counted twice, and the rows that live only on this
+    computer (local/plan/rows, never in git) are counted with the rest, so every reader prints the same "left"."""
+    from . import masterplan
+    at, sha, found = last
+    try:
+        drop = set(masterplan.alias_ids(root))
+        found = {i: s for i, s in found.items() if i not in drop}
+        found.update(masterplan.private_states(root))
+    except OSError:
+        pass
+    return at, sha, found
+
+
 def report(root=None, plan=PLAN, since=None, every="day", now=None, run=fkproc.run):
     root = Path(root or ROOT)
     now = time.time() if now is None else now
     samples = history(root, plan, run)
+    samples[-1] = _one_list(root, samples[-1])
     start = parse_since(since, now) if since else None
     original = len(samples[0][2])
     c = counts(samples[-1][2], samples[0][2])

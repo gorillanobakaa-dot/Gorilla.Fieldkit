@@ -1,0 +1,122 @@
+# The model scorecard's data (fieldkit models scorecard). Code reads it; change the words here, not in the code.
+too_few_below: 10
+
+# Kinds of task, in this order: the first kind with a word in the title wins, else the first with a word in the
+# start of the brief. Words are matched at a word start, any case.
+kinds:
+  ci-repair: ["ci red", "red ci", "ci repair", "fix ci", "ci fail", "main red", "red main", "failing check", "green ci"]
+  pr-merge-and-github: ["pr ", "prs", "pull request", "merge", "rebase", "release", "push", "merge train", "github", "branch"]
+  python-tool-new: ["new tool", "add tool", "build the tool", "new command", "implement", "adopt", "new verb"]
+  python-fix: ["fix", "bug", "repair", "crash", "broken", "storm", "hang"]
+  tests-and-mutations: ["test", "tests", "mutation"]
+  docs-and-plan: ["docs", "doc ", "readme", "plan", "rationale", "rules"]
+  read-and-report: ["audit", "report", "sitrep", "read", "research", "measure", "inventory", "check", "review"]
+  build-and-compile: ["build", "compile", "package", "emerge", "firefox", "kernel"]
+
+# A job that stopped: the model's own mistake is looked for first, then a cause outside the model.
+own_failure: 'ci red[^.;]{0,40}(own|my |new test)|own (test|tests|change|code)[^.;]{0,30}(red|fail)|parked red after \d+ own'
+harness_stop: 'push(ing)? (was |is )?(refused|denied)|refus(ed|es|al)|\bhooks?\b|\bgates?\b|preflight|guard|main (is |was )?red|main''s own|usage limit|rate.?limit|quota|no report|without a report|crash|timed? ?out|no gh credential|no github login|gh auth|may not publish|not published|permission|thermal|inbox|waits? (for|on)|merge dispatcher|owner (model )?choice|account |logged out|disk full|runner|superseded|outside (this|my) (branch|job)'
+# Notes that mean the record was never real work, or the owner or Zero closed it: not judged.
+not_a_job: 'test record|never real work|closed by task stop|closed by zero|superseded, do not restart'
+
+# Where each agent keeps its logs. A new agent needs a block here, not new code. ~ is the home folder, $NAME an
+# environment variable; a pattern whose variable is not set is skipped, an agent with no file is "not found".
+#   format claude: Claude Code transcripts (+ `desktop` session records)
+#   format jsonl:  one file per session; model / effort / time / title are dotted field names
+#   format sqlite: `query` returns (session id, title, model or NULL, time)
+agents:
+  claude:
+    format: claude
+    paths: {all: ["~/.claude/projects/*/*.jsonl"], windows: ["$CLAUDE_CONFIG_DIR/projects/*/*.jsonl"],
+            linux: ["$CLAUDE_CONFIG_DIR/projects/*/*.jsonl"], darwin: ["$CLAUDE_CONFIG_DIR/projects/*/*.jsonl"]}
+    desktop:
+      windows: ["$LOCALAPPDATA/Claude-Data/*/claude-code-sessions/**/*.json", "$APPDATA/Claude/claude-code-sessions/**/*.json"]
+      linux: ["~/.config/Claude/claude-code-sessions/**/*.json"]
+      darwin: ["~/Library/Application Support/Claude/claude-code-sessions/**/*.json"]
+  codex:
+    format: jsonl
+    paths: {all: ["~/.codex/sessions/**/rollout-*.jsonl", "~/.codex/sessions/**/rollout-*.jsonl.zst"]}
+    model: payload.model
+    effort: payload.effort
+    time: timestamp
+  kiro:
+    format: jsonl
+    paths: {all: ["~/.kiro/sessions/*/*/messages.jsonl"]}
+    model: payload.reasoningModelId
+    effort: payload.effort
+    time: timestamp
+  gorilla-opencode:
+    format: sqlite
+    paths: {all: ["~/.local/share/gorilla-opencode/*.db"], darwin: ["~/Library/Application Support/gorilla-opencode/*.db"]}
+    query: "select s.id, s.title, m.model, m.created_at from sessions s join messages m on m.session_id = s.id where m.role = 'assistant'"
+  opencode:
+    format: sqlite
+    paths: {all: ["~/.local/share/opencode/*.db"]}
+    query: "select s.id, s.title, m.model, m.created_at from sessions s join messages m on m.session_id = s.id where m.role = 'assistant'"
+  antigravity:
+    format: sqlite
+    paths: {all: ["~/.gemini/antigravity*/conversation_summaries.db"]}
+    query: "select conversation_id, title, NULL, last_modified_time from conversation_summaries"
+
+readme:
+  file: README.md
+  title: "Cât de des reușește fiecare model din prima"
+  intro: "Măsurat din {jobs} lucrări, între {start} și {end}. Judecate (succes sau greșeala modelului): {judged}."
+  table_head: ["Model", "Efort", "Lucrări", "Reușite din prima", "Greșeli model", "Opriri din harness", "Rată"]
+  too_few: "prea puține"
+  unknown_model: "model necunoscut"
+  not_recorded: "nenotat"
+  findings_title: "Ce arată"
+  best: "Cea mai bună rată cu destule lucrări: {model}, efort {effort}: {rate}% din {n} lucrări judecate."
+  worst: "Cea mai slabă rată cu destule lucrări: {model}, efort {effort}: {rate}% din {n} lucrări judecate."
+  stops: "Din {total} lucrări oprite sau reușite, {harness} s-au oprit din cauza uneltelor (harness), nu a modelului: {pct}%. Greșeli ale modelului: {own}."
+  missing: "La {unknown} lucrări nu se știe modelul, iar la {noeffort} nu e notat efortul. Acolo nu am ghicit."
+  limits_title: "Ce NU spune"
+  limits:
+    - "O lucrare fără PR îmbinat nu poate fi „reușită”; cele terminate fără PR nu intră în rată."
+    - "Roșul din CI e pus pe model doar dacă după el a mai fost un commit care nu e simplă îmbinare și a picat o verificare care nu pica și pe main."
+    - "Un commit suprascris cu forță nu mai apare pe GitHub, deci primul CI poate părea mai bun decât a fost."
+    - "Modelele au primit lucrări diferite: rata arată ce s-a întâmplat, nu care model e mai bun la aceeași lucrare."
+    - "Opririle din harness se văd doar la lucrările din registru, deci sunt mai multe decât arată tabelul."
+    - "Registrul de lucrări începe la {ledger_start}; înainte de asta datele vin doar din conversații și PR-uri."
+  details: "Fișiere: success.failure.profile.for.models.yaml (cifrele) și raw.csv (o linie pe lucrare, cu regula aplicată)."
+
+# --cost (owner order 2026-12-14): which kinds of task cost less per finished job when started directly on Opus.
+# The formulas are the owner's, read by scorecard_cost.py; change them here, not in the code.
+cost:
+  min_jobs: 10                  # fewer Sonnet-started chains than this: LOW_SAMPLE
+  min_direct: 10                # fewer direct Opus chains than this: BIASED_CO, Opus cost = the escalated runs
+  context_tokens: 200000        # the window a restart on Opus has to read again, cold
+  context_model: claude-opus-5-5
+  context_price: cache_write_1h  # Claude Code caches with 1 hour writes (every usage record read on 2026-12-14)
+  reread_turns: 1               # first turns of a later try whose input and cache writes count as re-reading
+  start_slack_minutes: 10       # a session that began earlier than this before the job was given out is not the job's
+  not_a_job_session: "command post"   # a Zero session names many jobs in its messages and did none of them
+  formulas:
+    p_f: "N_fail / N"
+    E_A: "(1 - p_f) * C_sp + p_f * (C_sf + C_o_esc_tot)"
+    E_B: "C_o_base"
+    p_f_star: "(C_o_base - C_sp) / (C_o_esc_tot + C_sf - C_sp)"
+    Delta: "E_A - E_B"
+    Waste_Sonnet: "N_fail * C_sf"
+    Total_Savings: "N * Delta"
+  # start: the first try's model and effort; steps: all a chain may contain; direct: Strategy B; needs: a failed
+  # chain counts only when it holds this step
+  tables:
+    owner: {start: sonnet-medium, direct: opus-medium, steps: [sonnet-medium, opus-medium]}
+    haiku: {start: haiku-medium, direct: opus-medium, steps: [haiku-medium, sonnet-medium, opus-medium]}
+    opus_high: {start: sonnet-medium, direct: opus-medium, needs: opus-high, steps: [sonnet-medium, opus-medium, opus-high]}
+  file_md: cost.routing.md
+  file_yaml: cost.routing.yaml
+  titles:
+    real: "Real money per kind of task (every try, any model)"
+    owner: "Sonnet Medium first, or Opus Medium at once"
+    haiku: "Haiku Medium, then Sonnet Medium, then Opus Medium"
+    opus_high: "Sonnet Medium first, escalated to Opus High"
+  real_head: [Category, Chains, Finished, "Never finished", "Tries per chain (mean, max)", "Real $ spent, all tries",
+              "Real $ per FINISHED job", "Of which wasted on failed tries ($, %)", "Of which context re-reads ($, %)",
+              "Same jobs if started on Opus Medium ($)", "Difference ($)"]
+  formula_head: [Category, N, "p_f (%)", "p_f* (%)", C_sp, C_sf, C_o_base, C_o_esc_tot, E_A, E_B, Waste_Sonnet,
+                 Waste_Ctx, Total_Savings, Route, Flags]
+  ladder_line: "{ladder}: {chains} chains, {finished} finished, {per} per finished job"
+  left_line: "not counted, {why}: {n} chains"
