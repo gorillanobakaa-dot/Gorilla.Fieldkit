@@ -175,6 +175,20 @@ def show(data=None):
 
 
 # ---- use -------------------------------------------------------------------------------------------------------
+def _stdin_is_terminal():
+    """A real terminal on stdin. On Windows the NUL device also says isatty, so ask the console API."""
+    if sys.stdin is None or not sys.stdin.isatty():
+        return False
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.GetStdHandle.restype = wintypes.HANDLE
+    k.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    return bool(k.GetConsoleMode(k.GetStdHandle(-10), ctypes.byref(wintypes.DWORD())))
+
+
 def use(name, say=print, isatty=None, confirm=None, now=None):
     """Make a mode the active one. A mode that opens models (crunch) needs the owner at a terminal: that pick is the
     approval, recorded through `models allow` (until revoked); asked nothing more. Leaving it revokes what it opened."""
@@ -186,7 +200,7 @@ def use(name, say=print, isatty=None, confirm=None, now=None):
     m = d["modes"][name]
     prev = read_active() or {}
     if m.get("approves"):
-        tty = isatty if isatty is not None else (sys.stdin is not None and sys.stdin.isatty())
+        tty = isatty if isatty is not None else _stdin_is_terminal()
         if not tty and not confirm:
             say(f"REFUSED: mode {name} opens {', '.join(m['approves'])}: the owner picks it at a terminal "
                 "(a model never grants itself a model)")
