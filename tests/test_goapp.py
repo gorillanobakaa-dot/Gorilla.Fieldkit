@@ -121,7 +121,7 @@ def test_the_gorilla_opencode_preset_matches_how_releases_are_built():
     p = Pipeline.load(PIPE.parent / "gorilla-opencode.yaml", state_dir="/tmp/x-unused", strict=False)
     assert p.vars["version_var"] == "github.com/opencode-ai/opencode/internal/version.Version"
     assert p.vars["windows_name"] == "gorilla-opencode.exe" and p.vars["cgo"] == "0"
-    assert [s["id"] for s in p.stages] == ["toolchain", "modules", "vet", "test", "build", "repro", "published",
+    assert [s["id"] for s in p.stages] == ["toolchain", "preflight", "modules", "vet", "test", "build", "repro", "published",
                                             "mac", "packages", "arch", "checksums", "align"]
     # 2026-10-25: byte equality with the published files is opt-in; packages pass xzcheck within 128 MiB
     assert p.vars["compare_with"] == "" and p.vars["git_ref"] == "" and p.vars["xz_cap_mib"] == "128"
