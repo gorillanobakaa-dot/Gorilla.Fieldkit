@@ -811,7 +811,7 @@ def _auto_update(start=None):
 
 
 def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=None, ingest=True, cable=None,
-            relieve=None):
+            relieve=None, start_ear=False):
     now = time.time() if now is None else now
     if ingest:
         ingest_cable()
@@ -844,11 +844,11 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
     if machine_of(me) != (net.get("zero") or {}).get("machine"):  # Zero is on the other computer: tell it there
         remote = (cable or ch.Cable()).push(e, net)
     return {"net": net, "me": me, "established": True, "entry": e, "pending": [x for _, x in items],
-            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off),
+            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off, start=True if start_ear else None),
             "effort_warning": _effort_warning(env)}
 
 
-def ear_at_checkin(me, off=False, state=None, line=None):
+def ear_at_checkin(me, off=False, state=None, line=None, start=None):
     """G14.27 (I-27, owner 2026-11-10: "Fieldkit was supposed to talk in real time with another session"): every
     check-in, from any agent, answers whether this station's ear (`relay listen --as STATION`) runs, and when it does
     not, gives the exact line to start it as a background command. Zero sees the same station as deaf (deaf()).
@@ -860,7 +860,14 @@ def ear_at_checkin(me, off=False, state=None, line=None):
         st = (state or link_relay.ear_state)(me)["state"]
         if st == "running":
             return None
-        return {"state": st, "start": (line or link_relay.ear_line)(me)}
+        r = {"state": st, "start": (line or link_relay.ear_line)(me)}
+        try:                                  # stage 2: the check-in starts the ear itself, in the background
+            got = (link_relay.start_ear if start is True else start)(me) if start else None
+        except Exception:  # noqa: BLE001
+            got = None
+        if got:
+            r.update(state="started", pid=got["pid"], log=got["log"])
+        return r
     except Exception:  # noqa: BLE001
         return None
 
@@ -2055,7 +2062,7 @@ def main(argv=None, prog="fieldkit zero"):
             sit = {k: getattr(a, k) for k, _ in SITREP}
             sit.update({k: getattr(a, "sr_" + k) for k, _ in SITREP4})
             sit = sit if any(sit.values()) else None
-            r = checkin(me, sit, a.ref, a.off, relieve=a.relieve)
+            r = checkin(me, sit, a.ref, a.off, relieve=a.relieve, start_ear=True)
             if not r["established"]:
                 _emit(a, r, status_lines(status()))
                 return NONET
@@ -2075,7 +2082,10 @@ def main(argv=None, prog="fieldkit zero"):
                 lines += ["  LINK note: " + x.strip() for x in link_inbox.checkin_lines(me)]
             except Exception:  # noqa: BLE001
                 pass
-            if r.get("ear"):                          # G14.27: a deaf station is told at check-in, every agent
+            if (r.get("ear") or {}).get("state") == "started":   # G14.27 stage 2: started for you
+                lines.append(f"  EAR STARTED in the background (PID {r['ear']['pid']}): notes for you are written to "
+                             f"{r['ear']['log']}; watch that file (Monitor: tail -f) to be woken")
+            elif r.get("ear"):                        # G14.27: a deaf station is told at check-in, every agent
                 lines.append(f"  EAR NOT RUNNING ({r['ear']['state']}): start it now as a BACKGROUND command, it ends "
                              f"when a note for you arrives and wakes you: {r['ear']['start']}")
             if r["acked"]:
