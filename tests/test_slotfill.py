@@ -397,7 +397,7 @@ def test_a_row_naming_a_plan_id_is_owned_by_that_ids_live_job(env, tmp_path):
     env.status.write_text(STATUS.replace("One home for each project", "One home (plan row P77)"), encoding="utf-8")
     env.led = {"T-x": ledger_row("T-x", "started", tmp_path / "b.md", tmp_path, title="[L15-WIN] master adopt", plan="P77")}
     keeper.tick(env, CFG, NOW)
-    assert env.started == [], "F4 names P77, which a live job owns; F5 is already started"
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "F4 names P77, which a live job owns: the next row starts"
 
 
 def test_a_named_plan_with_no_live_job_does_not_hold_the_row(env, tmp_path):
