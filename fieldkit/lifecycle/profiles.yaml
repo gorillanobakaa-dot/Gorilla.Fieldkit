@@ -1,0 +1,106 @@
+# Model profiles (plan P78, owner 2026-12-14): ONE file that says which model does which job, what it costs and who may
+# raise it. Read by fieldkit/lifecycle/profiles.py (`fk profile`, `fieldkit models profile`), by roles.worker_model (the
+# model a job starts on) and by the economy policy. Data before code: change a row here, not in a script.
+#
+# Prices are NOT typed here: fieldkit/tokens/prices.json is the one price table (USD per 1M tokens, each page's URL, fetch
+# date and sha256 of the page copy). A model below names its row there with `price:`. `fk profile check` flags a row
+# older than `freshness.stale_days` and a model with no price; it never changes a price (a person re-reads the page).
+version: 1
+
+prices: {file: tokens/prices.json, unit: "USD per 1M tokens, input / output"}
+
+freshness:
+  stale_days: 30            # a price older than this becomes a plan row, never a silent edit
+
+# Price tier of a model or a pair = input + output dollars per 1M (the owner's "$42" style of comparison).
+# A pair is the planner/orchestrator plus the executor, as in the owner's table (state/briefs/model-profiles-owner-2026-12-14.txt).
+tiers:
+  cheap:     {max: 15,  meaning: "everyday: a long run costs little"}
+  medium:    {max: 36,  meaning: "fine for real work, watch the number of jobs"}
+  expensive: {max: 72,  meaning: "only when the work is time-critical or hard"}
+  ruin:      {max: .inf, meaning: "instant financial ruin if left running: owner's own approval command first"}
+
+# What the words in a pair mean, per agent. `ceiling` is the highest model a job may start on WITHOUT the owner's
+# approval command (`fieldkit models allow`); a model above it is an extraordinary measure.
+agents:
+  claude:
+    roles: {orchestrator: claude-opus-5-5, executor: claude-sonnet-5-5, helper: claude-haiku-5-5}
+    ceiling: claude-opus-5-5
+    keys:
+      executor: "start_session(model=...) and `fieldkit task start --model`"
+      helper: "Agent(model=...), the helper writes its own result file (helpers READ AND WRITE, never read-only agents for long work)"
+  antigravity:
+    roles: {orchestrator: gemini-4-neon, executor: gemini-4-hydrogen, helper: gemini-4-hydrogen}
+    ceiling: gemini-4-neon
+    keys:
+      orchestrator: "planner model in the Antigravity app/CLI settings (agy --model)"
+      executor: "executor model in the same settings (App v2.36.0+ / CLI v1.5.17+ for two effort levels)"
+      note: "Gemini Enterprise allows only Carbon (planner) with Hydrogen (executor)."
+  codex:
+    roles: {orchestrator: gpt-6.2-sol, executor: gpt-6.1-terra, helper: gpt-6-luna}
+    ceiling: gpt-6.2-sol
+    keys:
+      orchestrator: "main session model: codex -m MODEL or /model"
+      executor: "~/.codex/config.toml  agents.default_subagent_model, or .codex/agents/*.toml"
+
+# Every model the profiles name. `price` is its key in prices.json; `fast` true when prices.json lists a fast tier.
+models:
+  claude-haiku-5-5:   {agent: claude,      name: "Haiku 5.5",            price: claude-haiku-5-5}
+  claude-sonnet-5-5:  {agent: claude,      name: "Sonnet 5.5",           price: claude-sonnet-5-5}
+  claude-opus-5-5:    {agent: claude,      name: "Opus 5.5",             price: claude-opus-5-5}
+  claude-fable-5-2:   {agent: claude,      name: "Fable 5.2",            price: claude-fable-5-2, above_ceiling: true}
+  gemini-4-hydrogen:  {agent: antigravity, name: "Gemini 4 Hydrogen",    price: gemini-4-hydrogen}
+  gemini-4-neon:      {agent: antigravity, name: "Gemini 4 Neon",        price: gemini-4-neon}
+  gemini-4-carbon:    {agent: antigravity, name: "Gemini 4 Carbon",      price: gemini-4-carbon, above_ceiling: true}
+  gpt-6-luna:         {agent: codex,       name: "GPT-6 Luna",           price: gpt-6-luna}
+  gpt-6.1-terra:      {agent: codex,       name: "GPT-6.1 Terra",        price: gpt-6.1-terra}
+  gpt-6.2-sol:        {agent: codex,       name: "GPT-6.2 Sol",          price: gpt-6.2-sol}
+  gpt-6.3-astra:      {agent: codex,       name: "GPT-6.3 Astra",        price: gpt-6.3-astra, above_ceiling: true}
+
+# Named modes: who runs what. `fk profile use NAME`. The owner's own pick at a terminal IS the approval (nothing more
+# is asked while it is active). `approves` lists the models the pick opens for jobs (fieldkit models allow, recorded).
+modes:
+  economy:
+    default: true
+    about: "the approved standing default (owner 2026-12-14): Opus orchestrator, Sonnet executors, Haiku helpers that read AND write"
+    claude: {orchestrator: claude-opus-5-5, executor: claude-sonnet-5-5, helper: claude-haiku-5-5}
+    antigravity: {orchestrator: gemini-4-neon, executor: gemini-4-hydrogen, helper: gemini-4-hydrogen}
+    codex: {orchestrator: gpt-6.2-sol, executor: gpt-6.1-terra, helper: gpt-6-luna}
+    approves: []
+  crunch:
+    about: "time-critical hard coding: Opus everywhere (Zero plus 6 job sessions, all on Opus). Choosing it is the approval."
+    claude: {orchestrator: claude-opus-5-5, executor: claude-opus-5-5, helper: claude-opus-5-5}
+    antigravity: {orchestrator: gemini-4-carbon, executor: gemini-4-neon, helper: gemini-4-neon}
+    codex: {orchestrator: gpt-6.2-sol, executor: gpt-6.2-sol, helper: gpt-6.1-terra}
+    approves: [claude-opus-5-5]
+  budget:
+    about: "cheapest that still works: small models everywhere"
+    claude: {orchestrator: claude-sonnet-5-5, executor: claude-haiku-5-5, helper: claude-haiku-5-5}
+    antigravity: {orchestrator: gemini-4-hydrogen, executor: gemini-4-hydrogen, helper: gemini-4-hydrogen}
+    codex: {orchestrator: gpt-6-luna, executor: gpt-6-luna, helper: gpt-6-luna}
+    approves: []
+
+# Above the ceiling: an extraordinary measure. Nothing climbs there without the owner's one approval command; until it is
+# run the job degrades to the highest allowed model and goes on (it never stops).
+extraordinary:
+  command: "fieldkit models allow {model} --why \"WHY\" --hours N"
+  degrade: ceiling
+  inbox_kind: hardline
+
+# Task profiles, from the owner's table: which pair for which kind of work. pair = [orchestrator, executor] per agent.
+tasks:
+  long-horizon:
+    about: "long horizon and heavy coding"
+    pairs: {claude: [claude-opus-5-5, claude-opus-5-5], antigravity: [gemini-4-carbon, gemini-4-neon], codex: [gpt-6.3-astra, gpt-6.2-sol]}
+  heavy-coding:
+    about: "heavy coding"
+    pairs: {claude: [claude-opus-5-5, claude-sonnet-5-5], antigravity: [gemini-4-carbon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6.2-sol]}
+  everyday:
+    about: "everyday coding"
+    pairs: {claude: [claude-opus-5-5, claude-sonnet-5-5], antigravity: [gemini-4-neon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6.1-terra]}
+  plan-review:
+    about: "plans, specs, architecture, code review (read-heavy)"
+    pairs: {claude: [claude-opus-5-5, claude-haiku-5-5], antigravity: [gemini-4-neon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6-luna]}
+  light:
+    about: "light work: emails, logs, summaries, formatting, triage"
+    pairs: {claude: [claude-sonnet-5-5, claude-haiku-5-5], antigravity: [gemini-4-hydrogen, gemini-4-hydrogen], codex: [gpt-6.1-terra, gpt-6-luna]}

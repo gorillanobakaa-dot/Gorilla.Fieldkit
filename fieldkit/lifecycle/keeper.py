@@ -1270,6 +1270,21 @@ def rule_tidy(p, cfg, st, ctx):
     return []
 
 
+def rule_price_check(p, cfg, st, ctx):
+    """P78: once a day compare the price table's dates with the 30-day limit (profiles.check_prices) and tell Zero once per
+    finding, so it becomes a plan row. Reads only; a price is never changed here (a person re-reads the official page)."""
+    every_s = float(cfg.get("every_h", 24)) * 3600
+    last = float((st.get("done") or {}).get("price_check_at") or 0)
+    if last and (ctx["now"] - last) < every_s:
+        return []
+    st.setdefault("done", {})["price_check_at"] = ctx["now"]
+    from . import profiles
+    for i, text in enumerate(profiles.check_prices()):
+        ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
+                            "next": "fk profile check   (then add a plan row to re-read the page)"})
+    return []
+
+
 def rule_inbox_clean(p, cfg, st, ctx):
     """Clean the link inbox, the done owner items and the room log once a day (peers/link_clean.py): read notes only,
     moved to an archive, never deleted; an unread note or an open owner item is never touched."""
@@ -1326,7 +1341,7 @@ RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "st
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
