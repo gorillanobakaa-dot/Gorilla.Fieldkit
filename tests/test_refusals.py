@@ -308,3 +308,37 @@ def test_a_stop_defect_opened_before_the_fix_no_longer_blocks(tmp_path, me):
     refusals._save(tmp_path, refusals.DEFECTS, {key: {"key": key, "status": "open", "blocks": True, "readonly": True,
                                                       "jobs": ["T-1"], "last": ROTATION}})
     assert refusals.blocking_defect("h", {"T-1": {"hash": "h"}}, tmp_path) is None
+
+
+# 2026-12-14: the first word alone made a command "read-only", so a hard-line refusal of `git log; fieldkit ship push`
+# or `echo ... >> F` opened a blocking read-only defect and the brief was never started again (DefectOpen).
+
+@pytest.mark.parametrize("cmd", ["git log --oneline -1; python -m fieldkit ship push --auto 2>&1 | tail -8",
+                                 "git status && fieldkit ship push --auto", "echo '| a |' >> f.md",
+                                 "cat >> t.py <<'EOF'", "echo $(git push)", "grep x y | tee out.txt"])
+def test_a_command_that_writes_or_pushes_anywhere_is_not_read_only(cmd):
+    assert not refusals.is_readonly(cmd)
+
+
+@pytest.mark.parametrize("cmd", ["grep -n x y", "git status 2>&1 | tail -3", "ls 2>/dev/null | head", "cat a | grep b",
+                                 "gh pr view 1 --json state"])
+def test_a_chain_of_reads_is_still_read_only(cmd):
+    assert refusals.is_readonly(cmd)
+
+
+def test_a_hard_line_refusal_of_a_push_never_blocks_the_brief(tmp_path, me, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_JOB_DIR", "/s/jobs/T-20261214-000000-aaaaaa/work")
+    for _ in range(3):
+        refusals.record("guard", "HARD LINE 1: pushing is the owner's job", root=tmp_path,
+                        command="git log --oneline -1; fieldkit ship push --auto 2>&1 | tail -8")
+    assert refusals.blocking_defect("h", {"T-20261214-000000-aaaaaa": {"hash": "h"}}, tmp_path) is None
+
+
+def test_a_defect_opened_before_the_fix_for_a_push_no_longer_blocks(tmp_path, me, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_JOB_DIR", "/s/jobs/T-20261214-000000-bbbbbb/work")
+    refusals.record("guard", "HARD LINE 1: pushing is the owner's job", root=tmp_path,
+                    command="git log -1; fieldkit ship push --auto")
+    key = refusals.key_of("guard", "HARD LINE 1: pushing is the owner's job")
+    refusals._save(tmp_path, refusals.DEFECTS, {key: {"key": key, "status": "open", "blocks": True, "readonly": True,
+                                                      "jobs": ["T-20261214-000000-bbbbbb"], "last": "HARD LINE 1"}})
+    assert refusals.blocking_defect("h", {"T-20261214-000000-bbbbbb": {"hash": "h"}}, tmp_path) is None

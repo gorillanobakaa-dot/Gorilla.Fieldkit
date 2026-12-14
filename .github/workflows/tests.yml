@@ -41,6 +41,8 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: python -m fieldkit plan rows --check "$PR_BASE"
+      - name: One master plan, no second list (P77)
+        run: python -m fieldkit plan master check
       - name: Every tracked file has covering tests
         run: python -m fieldkit testcost unmapped --all
       - name: No new loop starts a program per item
@@ -170,7 +172,13 @@ jobs:
         run: python -m fieldkit integration check --repo . --changed "origin/${{ github.base_ref }}"
       - name: hot path compiled once (fieldkit pycache) - the hook modules import from bytecode within the budget
         shell: bash
-        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth
+        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth --out hook-startup-ms.json
+      - uses: actions/upload-artifact@v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        with:
+          name: hook-startup-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
+          path: hook-startup-ms.json
+          if-no-files-found: ignore
       - name: OS parity inventory and generated documentation
         if: matrix.shard == 1
         run: python -m fieldkit parity os --check
@@ -184,6 +192,7 @@ jobs:
           # the same budget in seconds: ci_tests.py stops its own process tree 60 s before GitHub's step timeout, whose
           # kill could not end a Windows tree (shards hung 36-53 min, 2026-12-09)
           FIELDKIT_STEP_BUDGET_S: ${{ github.event_name == 'pull_request' && 600 || 5400 }}
+          FIELDKIT_RESOURCE_TRACE: "1"     # G10.4 d: handles and desktop objects per test, tests/conftest.py, fieldkit/method/restrace.py
           FIELDKIT_TEST_EVIDENCE: .ci-proof/proof.json
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
@@ -195,6 +204,14 @@ jobs:
           path: .ci-proof/proof.json
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: keep the shard log (G10.4 d - a cancelled or frozen job keeps no run log, the file ci_tests.py writes as it runs does)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-log-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fieldkit-pytest-*.log
+          if-no-files-found: ignore
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
@@ -251,7 +268,13 @@ jobs:
         run: python -m fieldkit integration check --repo . --changed "origin/${{ github.base_ref }}"
       - name: hot path compiled once (fieldkit pycache) - the hook modules import from bytecode within the budget
         shell: bash
-        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth
+        run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth --out hook-startup-ms.json
+      - uses: actions/upload-artifact@v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        with:
+          name: hook-startup-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
+          path: hook-startup-ms.json
+          if-no-files-found: ignore
       - name: OS parity inventory and generated documentation
         if: matrix.shard == 1
         run: python -m fieldkit parity os --check

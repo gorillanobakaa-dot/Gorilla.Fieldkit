@@ -74,6 +74,13 @@ def satisfy(st, cfg, ctype, rule, name):
     elif t == "card_test":
         st.cards[name]["test"] = ["python", "-m", "pytest", "-q", f"${{FIELDKIT}}/tests/test_{name}.py"]
         st.files[f"tests/test_{name}.py"] = ""
+    elif t == "card_rationale":
+        st.files[f"fieldkit/desk/rationale/{name}.yaml"] = "".join(
+            f"{k}: some plain words here\n" for k in ("problem", "without_it", "analogy", "it_term", "protects_against",
+                                                   "how_it_works", "limits"))
+    elif t == "card_undo":
+        st.files["fieldkit/desk/undo_marks.yaml"] = st.files.get("fieldkit/desk/undo_marks.yaml", "cannot_undo:\n") \
+            + f"  {name}: sent once, never called back\n"
     elif t == "card_platforms":
         st.cards[name]["platforms"] = list(cfg.get("required_systems", ["windows", "linux"]))
     elif t == "card_e2e":
@@ -101,14 +108,14 @@ def build(root, kind, omit=None):
         elif ctype == "command":
             st.add("internal/commands/registry.go", f'\tName: "{name}",')
         elif ctype == "tool":
-            st.cards[name] = {"id": name}
+            st.cards[name] = {"id": name, "effects": ["writes-files"]}
         elif ctype == "package":
             st.files[f"fieldkit/{name}/__init__.py"] = ""
         for rule in cap["surfaces"]:
             if omit == (ctype, rule["id"]) or (omit and omit[0] == ctype and omit[1] in rule.get("needs", [])):
                 continue
             if rule["type"] == "package_card":
-                st.cards[name] = {"id": name, "entry": ["python", "-m", "fieldkit", name]}
+                st.cards[name] = {"id": name, "entry": ["python", "-m", "fieldkit", name], "effects": ["writes-files"]}
                 for r2 in cfg["capabilities"]["tool"]["surfaces"]:
                     if omit != ("tool", r2["id"]):
                         satisfy(st, cfg, "tool", r2, name)

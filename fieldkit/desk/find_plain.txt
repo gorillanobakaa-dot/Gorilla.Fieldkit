@@ -37,6 +37,13 @@ build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Veri
 build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
 command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
+command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.
+command:software find|Says in one line if a program is installed here or on another computer, where, and which version.|Spune într-o linie dacă un program e instalat aici sau pe alt calculator, unde și ce versiune.
+command:software list|Lists everything installed, from the package managers and the application folders.|Arată tot ce este instalat, din managerii de pachete și din folderele de aplicații.
+command:software version|Prints the version of an installed program.|Arată versiunea unui program instalat.
+command:software where|Prints the folder path of an installed program.|Arată calea unui program instalat.
+command:programs audit|Saves the installed programs with a date and shows what was added, removed or changed since last time.|Salvează lista programelor instalate cu data și arată ce s-a adăugat, șters sau schimbat de data trecută.
+command:programs list|Lists everything installed on this computer or another one, from the package managers and the application folders.|Arată tot ce este instalat pe acest calculator sau pe altul, din managerii de pachete și din folderele de aplicații.
 command:programs find|Lists the programs installed on this computer, by what they are for.|Arată programele instalate pe acest calculator, după ce folosesc.
 pipeline:debian-kernel|Builds your own Linux core, step by step.|Construiește pas cu pas propriul nucleu Linux.
 pipeline:firefox-linux|Builds the Gorilla browser on Debian, step by step.|Construiește pas cu pas navigatorul Gorilla pe Debian.
@@ -407,7 +414,6 @@ tool:next-step|Shows the one next thing to do in a build.|Arată următorul pas 
 tool:night-pack|Prepares the owner's steps before a night run.|Pregătește pașii proprietarului înaintea nopții.
 tool:observe|Shows which program is holding a file or port.|Arată ce program ține un fișier sau un port.
 tool:office|Reads, makes, checks and cleans office files.|Citește, face, verifică și curăță fișiere de birou.
-tool:office-check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
 tool:office-scrub|Removes names hidden inside a document.|Scoate numele ascunse într-un document.
 tool:once|Skips a command that already succeeded.|Sare peste o comandă care a reușit deja.
 tool:onestart|Asks the owner everything at the start of a long job.|Cere totul proprietarului la începutul unei lucrări lungi.
@@ -426,7 +432,6 @@ tool:pdf-bbox-check|Finds overlapping boxes in a PDF form.|Găsește căsuțe su
 tool:pdf-fillable-check|Counts the fields you can fill in a PDF.|Numără câmpurile completabile dintr-un PDF.
 tool:peers-link|Connects AI helpers on two computers by cable.|Leagă ajutoarele AI de pe două calculatoare prin cablu.
 tool:peers-link-agents|Shows which AI programs this computer has.|Arată ce programe AI are acest calculator.
-tool:peers-link-check|Checks common cable link problems first.|Verifică întâi problemele obișnuite ale legăturii prin cablu.
 tool:peers-link-find|Finds your other computer.|Găsește celălalt calculator al tău.
 tool:peers-link-heal|Finds why a device does not answer.|Găsește de ce un dispozitiv nu răspunde.
 tool:peers-link-connect|Joins two computers and proves it with a test note each way.|Leagă două calculatoare și dovedește cu o notă de test în fiecare sens.
@@ -581,28 +586,18 @@ tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi di
 tool:wifi-upgrade|Says if the Wi-Fi card can be replaced.|Spune dacă placa Wi-Fi se poate înlocui.
 tool:wifiradios|Shows which wifi adapters you really have.|Arată ce plăci wifi ai cu adevărat.
 tool:win11-app-debloat|Removes apps that came with Windows.|Șterge aplicațiile venite cu Windows.
-tool:win11-app-debloat-check|Shows which preinstalled apps are still there.|Arată ce aplicații preinstalate au rămas.
 tool:win11-copilot|Turns Copilot off.|Oprește Copilot.
-tool:win11-copilot-check|Shows if Copilot is on.|Arată dacă e pornit Copilot.
 tool:win11-fit|Shows which service changes are wrong for this computer.|Arată ce schimbări de servicii nu se potrivesc aici.
 tool:win11-modules|Checks the Windows improvement parts are complete.|Verifică dacă modulele pentru Windows sunt complete.
 tool:win11-oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
 tool:win11-onedrive|Blocks OneDrive.|Blochează OneDrive.
-tool:win11-onedrive-check|Shows if OneDrive is blocked.|Arată dacă OneDrive e blocat.
 tool:win11-recommendations|Turns off Start menu ads and tips.|Oprește reclamele și sfaturile din meniul Start.
-tool:win11-recommendations-check|Shows if Start menu ads are on.|Arată dacă reclamele din Start sunt pornite.
 tool:win11-services|Turns off background services you do not need.|Oprește servicii de fundal inutile.
-tool:win11-services-check|Shows which background services are on.|Arată ce servicii de fundal sunt pornite.
 tool:win11-text-input-guard|Stops the stuck touch keyboard that eats the processor.|Oprește tastatura tactilă blocată care consumă procesorul.
-tool:win11-text-input-guard-check|Shows if the touch keyboard guard is on.|Arată dacă paznicul tastaturii tactile e activ.
 tool:win11-update-deferral|Delays big Windows updates for some months.|Amână câteva luni actualizările mari Windows.
-tool:win11-update-deferral-check|Shows if big updates are delayed.|Arată dacă actualizările mari sunt amânate.
 tool:win11-update-distribution|Stops sharing updates with other computers.|Oprește partajarea actualizărilor cu alte calculatoare.
-tool:win11-update-distribution-check|Shows if updates are shared with others.|Arată dacă actualizările se partajează.
 tool:win11-visual-effects|Turns off animations and see-through effects.|Oprește animațiile și efectele transparente.
-tool:win11-visual-effects-check|Shows if animations are on.|Arată dacă animațiile sunt pornite.
 tool:win11-xbox-services|Turns off the Xbox background services.|Oprește serviciile Xbox din fundal.
-tool:win11-xbox-services-check|Shows if Xbox services are on.|Arată dacă serviciile Xbox sunt pornite.
 tool:wintrace|Looks for signs that someone broke into this computer.|Caută semne că cineva a intrat în calculator.
 tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
@@ -1288,6 +1283,7 @@ command:sitrep check|Checks that a status report is short and clear.|Verifică d
 command:sitrep doctor|Checks that the status report tool works.|Verifică dacă unealta de rapoarte merge.
 command:sitrep example|Shows a sample status report.|Arată un exemplu de raport de stare.
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
+command:sitrep open|Shows three lines of a long report, its full path and the command that opens it.|Arată trei rânduri dintr-un raport lung, calea completă și comanda care îl deschide.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
 command:task lease|Shows which side job holds which folder, so no job runs twice.|Arată ce lucrare secundară ține fiecare folder, ca nicio lucrare să nu ruleze de două ori.
@@ -1394,6 +1390,8 @@ command:compileonce build|Prepares the program files in advance so they start fa
 command:compileonce check|Checks that the prepared program files are current.|Verifică dacă fișierele pregătite sunt la zi.
 command:cost daily|Shows what the AI cost yesterday or on a chosen day.|Arată cât a costat AI-ul ieri sau într-o zi aleasă.
 command:cost report|Shows the AI cost over a period, for both computers.|Arată costul AI pe o perioadă, pentru ambele calculatoare.
+command:cv ats|Says whether a job-board CV parser will read your file.|Spune dacă parserul unui site de joburi îți citește fișierul CV.
+command:cv export|Makes a plain-layout PDF of your CV that job boards can read.|Face un PDF simplu din CV, pe care îl citesc site-urile de joburi.
 command:cv check|Checks a CV against fixed rules.|Verifică un CV după reguli fixe.
 command:cv import|Takes your details from an existing CV into your profile.|Preia datele dintr-un CV existent în profilul tău.
 command:cv init|Creates your empty CV profile.|Creează profilul tău de CV, gol.
@@ -1670,6 +1668,7 @@ command:flaky list|show the tests that sometimes fail and are skipped in batch c
 command:flaky drop|a flaky test is fixed, take it off the skip list|un test nesigur a fost reparat, scoate-l de pe lista celor sarite
 command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
 command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
+command:plan master|Shows the one master plan and its one left number, writes the owner's copy, and finds a second list.|Arată planul principal și numărul lui rămas, scrie copia proprietarului și găsește o a doua listă.
 command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.
 command:ci generated|Rebuilds the files the program makes from its own code.|Reface fișierele pe care programul le face din propriul cod.
 command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
@@ -1695,6 +1694,12 @@ tool:default-terminal|Opens every command window in Windows Terminal instead of 
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
+tool:powertoys|Switches the PowerToys modules to a ready profile (minimal, agent-dev, accessibility, presenter), with a preview and an undo.|Pune modulele PowerToys pe un profil gata făcut (minimal, agent-dev, accesibilitate, prezentare), cu previzualizare și anulare.
+command:powertoys|Ready-made PowerToys settings: list them, preview one, apply it, undo it.|Setări PowerToys gata făcute: le vezi, previzualizezi una, o aplici, o anulezi.
+command:powertoys profile list|Lists the PowerToys profiles in plain words.|Arată profilele PowerToys pe înțelesul tuturor.
+command:powertoys profile show|Shows what a profile would change, and changes nothing.|Arată ce ar schimba un profil, fără să schimbe nimic.
+command:powertoys profile apply|Applies a profile after saving the old settings (only with --apply).|Aplică un profil după ce salvează setările vechi (doar cu --apply).
+command:powertoys profile undo|Puts back the PowerToys settings saved before the last profile.|Pune înapoi setările PowerToys salvate înainte de ultimul profil.
 tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
 command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-click menu again.|Scoate din nou intrarea Gorilla Trash din meniul click-dreapta.
 command:uk-data find|Finds a UK postcode, place or area code in your UK open data and names the source.|Găsește un cod poștal, un loc sau un cod de zonă britanic în datele tale deschise și spune sursa.
@@ -1708,3 +1713,11 @@ command:brain write|Adds something new to your SECOND.BRAIN.|Adaugă ceva nou î
 command:brain-lessons check|Checks your Estate.Memory lessons against their own rules.|Verifică lecțiile tale Estate.Memory după propriile reguli.
 command:brain-lessons find|Finds the lesson for some words and says when to look at it and what the wrong instinct is.|Găsește lecția pentru niște cuvinte și spune când să te uiți la ea și care e instinctul greșit.
 command:brain-lessons list|Lists your Estate.Memory lessons by category.|Arată lecțiile tale Estate.Memory pe categorii.
+command:integration new|Writes every file a new command needs from one filled template.|Scrie toate fișierele de care are nevoie o comandă nouă dintr-un singur șablon completat.
+command:power sleep|Puts this computer to sleep (says what it would do until you add --apply).|Pune acest calculator în repaus (spune ce ar face până adaugi --apply).
+command:power hibernate|Hibernates this computer (says what it would do until you add --apply).|Hibernează acest calculator (spune ce ar face până adaugi --apply).
+command:power hybrid-sleep|Hybrid-sleeps this computer where the system has it (says what it would do until you add --apply).|Adoarme hibrid acest calculator unde sistemul are asta (spune ce ar face până adaugi --apply).
+command:power off|Powers this computer off (says what it would do until you add --apply).|Oprește acest calculator (spune ce ar face până adaugi --apply).
+command:power wake|Wakes another computer with a Wake-on-LAN magic packet.|Trezește alt calculator cu un pachet magic Wake-on-LAN.
+command:office check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
+command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.

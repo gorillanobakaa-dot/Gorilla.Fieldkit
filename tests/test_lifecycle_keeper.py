@@ -1,5 +1,6 @@
 """P9: the keeper moves open work on with no model: fake gh, fake task store, one tick at a time."""
 import json
+import os
 import time
 from pathlib import Path
 
@@ -123,6 +124,16 @@ def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_pa
     assert any("parked" in a["what"] for a in r["actions"])
 
 
+def test_died_without_work_asks_git_once_not_every_tick(env, tmp_path):
+    """G14.47: a stopped job with nothing to resume cost a `git status` at every 5-minute tick, for every worktree."""
+    calls = []
+    env.work_left = lambda t: calls.append(t["id"]) or ""
+    env.led = {"T-a": ledger_row("T-a", "died", tmp_path / "b.md", tmp_path)}
+    for i in range(4):
+        keeper.tick(env, CFG, NOW + 300 * i)
+    assert calls == ["T-a"]
+
+
 def test_died_without_work_is_not_restarted(env, tmp_path):
     env.led = {"T-a": ledger_row("T-a", "died", tmp_path / "b.md", tmp_path)}
     keeper.tick(env, CFG, NOW)
@@ -175,6 +186,49 @@ def test_a_second_tick_while_one_runs_does_nothing(env):
         assert held
         r = keeper.tick(env, CFG, NOW)
         assert r["held"] is False and env.started == [] and env.updated == []
+
+
+def _lockfile(tmp_path, monkeypatch, pid, age_s=0):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    p = tmp_path / "keeper.lock"
+    p.write_text(str(pid))
+    os.utime(p, (NOW - age_s, NOW - age_s))
+    return p
+
+
+def test_a_dead_owner_frees_the_lock_at_once(tmp_path, monkeypatch):
+    _lockfile(tmp_path, monkeypatch, 999999, age_s=1)
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda pid: False)
+    with keeper.lock(NOW) as held:
+        assert held
+
+
+def test_a_live_owner_keeps_the_lock_whatever_its_age_and_is_said_once(tmp_path, monkeypatch):
+    p = _lockfile(tmp_path, monkeypatch, 4242, age_s=99999)
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda pid: True)
+    said = []
+    monkeypatch.setattr(keeper.tasks, "_room", lambda o, d: said.append(d))
+    for _ in range(2):
+        with keeper.lock(NOW) as held:
+            assert held is False
+    assert p.read_text() == "4242" and len(said) == 1 and "4242" in said[0]
+
+
+def test_a_young_live_owner_is_kept_and_not_reported(tmp_path, monkeypatch):
+    p = _lockfile(tmp_path, monkeypatch, 4242, age_s=60)
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda pid: True)
+    said = []
+    monkeypatch.setattr(keeper.tasks, "_room", lambda o, d: said.append(d))
+    with keeper.lock(NOW) as held:
+        assert held is False
+    assert p.exists() and said == []
+
+
+def test_an_unreadable_pid_is_not_proof(tmp_path, monkeypatch):
+    p = _lockfile(tmp_path, monkeypatch, "", age_s=99999)
+    with keeper.lock(NOW) as held:
+        assert held is False
+    assert p.exists()
 
 
 def test_stop_guard_warns_only_with_jobs_in_flight_and_no_timer():
@@ -662,3 +716,33 @@ def test_approved_note_that_could_not_be_sent_is_tried_again(env, tmp_path):
     keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 4000)
     keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 4300)
     assert len(p.jobs) == 2
+
+
+def test_combo_guard_updates_a_green_pr_whose_files_main_changed_once(env):
+    env.pr_list = [pr(7, "h1"), pr(8, "h2")]
+    env.ci = {"h1": ("green", ""), "h2": ("green", "")}
+    env.combo_clash = lambda n, head, depth: ["fieldkit/a.py"] if n == 7 else []
+    cfg = {**CFG, "rules": {**CFG["rules"], "combo_guard": {"enabled": True, "depth": 2}}}
+    r = keeper.tick(env, cfg, NOW)
+    assert env.updated == [(7, "h1")] and any(a["rule"] == "combo_guard" for a in r["actions"])
+    keeper.tick(env, cfg, NOW + 300)
+    assert env.updated == [(7, "h1")], "once per head; PR 8 has no clash and is left alone"
+
+def test_combo_clash_finds_same_file_then_same_folder_only():
+    from fieldkit.lifecycle import combo
+    assert combo.clash(["a/b/c.py"], ["a/b/c.py", "x.py"]) == ["a/b/c.py"]
+    assert combo.clash(["a/b/c.py"], ["a/b/d.py"]) == ["a/b"]
+    assert combo.clash(["a/b/c.py"], ["z/y/d.py"]) == []
+    assert combo.clash(["a/b/c.py"], ["a/b/d.py"], depth=0) == []
+
+
+def test_a_blocked_job_that_ends_with_a_rows_line_is_finished_not_restarted(env, tmp_path):
+    """2026-12-14: T-...-023758 and -023928 finished with rows open, reported blocked, and were run a second time."""
+    (tmp_path / "r.md").write_text("# x", encoding="utf-8")
+    env.led = {"T-r": ledger_row("T-r", "blocked", tmp_path / "r.md", tmp_path, note="read it all. ROWS: G1.1=done G1.2=open")}
+    env.work = {"T-r": "1 commit"}
+    env.watch_findings = lambda led: []
+    _hours(env, CFG, 1)
+    assert env.started == []
+    assert keeper.finished_with_rows({"status": "blocked", "note": "x\nROWS: G1.1=open"})
+    assert not keeper.finished_with_rows({"status": "blocked", "note": "stuck on a test"})

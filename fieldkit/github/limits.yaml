@@ -12,10 +12,10 @@ observed:                         # seen on the live account: a floor, never a c
   date: 2026-12-13
   per_os: {linux: 39, windows: 36, macos: 5}
   total: 40                       # the most jobs seen running at once in the run history
-measured:                         # filled by `fk gh limits --measure` (the saturation probe); empty until it ran
-  date: null                      # YYYY-MM-DD
-  method: null                    # how, e.g. "probe-1 Linux alone, probe-2 Windows alone, probe-3 all together"
+measured:                         # owner decision 2026-12-14: the live peak of 40 IS the measurement; working limit 34 (owner: "around 30-35, decent for GitHub")
+  date: 2026-12-13                  # YYYY-MM-DD
+  method: "owner decision 2026-12-14: the run-history peak (2026-12-13, 40 jobs at once) counts as the measurement; no probe needed"
   runs: []                        # URLs of the probe runs
-  per_os: {linux: null, windows: null, macos: null}
-  total: null
+  per_os: {linux: 39, windows: 36, macos: 5}
+  total: 40
   runner_spec: {linux: null, windows: null}   # vCPU / RAM of one job (each runner is its own machine)

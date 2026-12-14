@@ -171,17 +171,17 @@ esac
 @pytest.mark.skipif(not hasattr(__import__("os"), "fork"), reason="shell stub")
 def test_apply_verifies_with_lms_ps(tmp_path):
     s = t.decide(host(), info())["settings"]
-    ok, lines = t.apply("m/k", s, R, lms=fake_lms(tmp_path))
+    ok, lines = t.apply("m/k", s, R, lms=fake_lms(tmp_path), sdk=lambda *a: (None, 'off in test'))
     assert ok and any("VERIFIED" in x for x in lines) and any("NOT PASSED" in x for x in lines)
     (tmp_path / "b").mkdir()
-    ok, lines = t.apply("m/k", s, R, lms=fake_lms(tmp_path / "b", loaded=False))
+    ok, lines = t.apply("m/k", s, R, lms=fake_lms(tmp_path / "b", loaded=False), sdk=lambda *a: (None, 'off in test'))
     assert not ok and any("NOT VERIFIED" in x for x in lines)
 
 
 @pytest.mark.skipif(not hasattr(__import__("os"), "fork"), reason="shell stub")
 def test_a_model_already_loaded_is_never_loaded_twice(tmp_path):
     s = t.decide(host(), info())["settings"]
-    ok, lines = t.apply("m/k", s, R, lms=fake_lms(tmp_path, preloaded=True))
+    ok, lines = t.apply("m/k", s, R, lms=fake_lms(tmp_path, preloaded=True), sdk=lambda *a: (None, 'off in test'))
     assert ok and any("ALREADY LOADED" in x for x in lines) and not (tmp_path / "loads").exists()
 
 
@@ -333,3 +333,43 @@ def test_heads_listed_per_layer_count_only_the_layers_whose_cache_grows():
     assert gguf.kv_heads_total({a + "head_count_kv": [0, 0, 8, 0]}, "x") == 8
     assert gguf.kv_heads_total({a + "head_count_kv": 4}, "x") is None
     assert t.kv_bytes_per_token(info(kv_heads_total=10, key_length=512)) == 2 * 10 * 512 * 2
+
+
+def test_every_chosen_setting_travels_as_a_load_field():
+    s = dict(t.decide(host(), info())["settings"], kv_cache="q8_0", batch={"eval": 512, "physical": 128})
+    got = {f["key"]: f["value"] for f in t.sdk_fields(s, R)}
+    assert got["llm.load.llama.cpuThreadPoolSize"] == s["threads"]
+    assert got["llm.load.llama.evalBatchSize"] == 512 and got["llm.load.llama.physicalBatchSize"] == 128
+    assert got["llm.load.llama.kCacheQuantizationType"] == {"checked": True, "value": "q8_0"}
+    assert got["llm.load.contextLength"] == s["context"]
+
+
+def test_a_setting_lm_studio_did_not_take_is_named():
+    fields = [{"key": "llm.load.llama.cpuThreadPoolSize", "value": 10}, {"key": "llm.load.contextLength", "value": 4096}]
+    assert t.effective_gaps(fields, {"llm.load.llama.cpuThreadPoolSize": 10, "llm.load.contextLength": 4096}) == []
+    gaps = t.effective_gaps(fields, {"llm.load.llama.cpuThreadPoolSize": 4})
+    assert gaps == ["cpuThreadPoolSize asked 10, loaded 4", "contextLength asked 4096, loaded not reported"]
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "fork"), reason="shell stub")
+def test_sdk_load_is_verified_against_what_was_asked_and_lms_ps(tmp_path):
+    s = t.decide(host(), info())["settings"]
+    asked = {f["key"]: f["value"] for f in t.sdk_fields(s, R)}
+    ok, lines = t.apply("m/k", s, R, lms=fake_lms(tmp_path, preloaded=False), sdk=lambda *a: (asked, None))
+    assert not ok and any("NOT VERIFIED  lms ps" in x for x in lines)          # nothing loaded in the stub
+    assert not (tmp_path / "loads").exists()                                      # lms load was not the path
+    (tmp_path / "b").mkdir()
+    lms = fake_lms(tmp_path / "b")
+    def loads(path, got):                                                         # the SDK load puts the model in `lms ps`
+        def sdk(*a):
+            (path / "state").write_text("x")
+            return got, None
+        return sdk
+    ok, lines = t.apply("m/k", s, R, lms=lms, sdk=loads(tmp_path / "b", asked))
+    assert ok and any("SDK LOAD" in x for x in lines)
+    # preloaded would short-circuit, so a wrong thread count is checked on a fresh stub
+    (tmp_path / "c").mkdir()
+    lms = fake_lms(tmp_path / "c")
+    wrong = dict(asked, **{"llm.load.llama.cpuThreadPoolSize": asked["llm.load.llama.cpuThreadPoolSize"] + 1})
+    ok, lines = t.apply("m/k", s, R, lms=lms, sdk=loads(tmp_path / "c", wrong))
+    assert not ok and any(x.startswith("NOT APPLIED") and "cpuThreadPoolSize" in x for x in lines)

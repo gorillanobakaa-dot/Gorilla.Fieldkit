@@ -342,7 +342,10 @@ def stage_config(ctx, base_config=None, fragment=None, injector=None):
     if injector:
         flags.update(fragment_from_injector(injector))
     applied = apply_fragment(src / ".config", flags)
-    r = ctx.runner.run(["make", "-C", str(src), "olddefconfig"], name="olddefconfig")
+    # olddefconfig makes the host tools (fixdep, conf) that linux-headers ships. They must be built with the build's
+    # HOSTCFLAGS (-ffile-prefix-map): made without, fixdep carried the build folder and the repro stage's second
+    # build, which makes it afresh in another folder, differed (debian-kernel run 49231446241, G15.6).
+    r = ctx.runner.run(["make", "-C", str(src), "olddefconfig"], env=build_env(src), name="olddefconfig")
     if not r.ok:
         return {"ok": False, "detail": "olddefconfig failed", "log": r.log}
     missing = verify_fragment(src / ".config", flags)

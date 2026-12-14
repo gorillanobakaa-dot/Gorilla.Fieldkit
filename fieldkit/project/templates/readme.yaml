@@ -1,0 +1,37 @@
+id: readme
+path: README.md
+purpose: What the project is, for whom, how to start.
+read_by: every agent and every person
+public_only: false
+sections:
+- what
+- who
+- start
+- where
+body: '# {name}
+
+
+  {goal}
+
+
+  ## Who it is for
+
+  See docs/VISION.md.
+
+
+  ## Start
+
+  Describe the one command that builds or runs it here.
+
+
+  ## Where things are
+
+  - docs/VISION.md: goal, users, non-goals, success
+
+  - docs/ROADMAP.md: milestones
+
+  - docs/PLAN.md: the rows of work
+
+  - AGENTS.md: the rules for coding agents
+
+  '

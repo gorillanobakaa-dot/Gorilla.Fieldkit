@@ -46,3 +46,6 @@ shows them all). apply, undo and verify are Windows only; HKLM and services need
 Command windows open in Windows Terminal (tabs, Ctrl+click links) with `fieldkit default-terminal set wt` (`fk use-terminal`);
 `status` shows the current host, `undo` puts back the earlier one. Per user, no admin; install.ps1 sets it only while
 Windows still decides.
+
+PowerToys profiles (minimal, agent-dev, accessibility, presenter): `fieldkit powertoys profile list`, `show NAME` (a
+preview, writes nothing), `apply NAME --apply` (old settings saved first), `undo` (`fk powertoys`, `fk powertoys-apply NAME`).

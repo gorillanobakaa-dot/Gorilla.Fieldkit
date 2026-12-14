@@ -320,11 +320,52 @@ def check_rule(repo, cfg, rule, name, card=None):
         return what
     if t == "card_e2e":
         return check_e2e(repo, cfg, card)
+    if t == "card_rationale":
+        return rationale_gap(repo, card, what)
+    if t == "card_undo":
+        return undo_gap(repo, card, what)
     if t == "card_platforms":
         pl = {str(x).lower() for x in (card.get("platforms") or [])}
         need = set(cfg.get("required_systems", []))
         return None if need <= pl or card.get("platforms_why") else what
     return f"unknown rule type {t!r} in surfaces.yaml"
+
+
+RATIONALE_FIELDS = ("problem", "without_it", "analogy", "it_term", "protects_against", "how_it_works", "limits")
+CHANGING = {"writes-files", "deletes-files", "registry", "services", "processes", "power", "git", "admin"}
+
+
+def _backlog_ids(repo, rel):
+    """The first word of every non-comment line of a ratchet/backlog file: the old cards the rule does not hold yet."""
+    return {ln.split("#")[0].split()[0] for ln in (repo.text(rel) or "").splitlines() if ln.split("#")[0].split()}
+
+
+def rationale_gap(repo, card, what):
+    """A card has a complete rationale (inline or fieldkit/desk/rationale/<id>.yaml) or sits in the old backlog."""
+    cid = str(card.get("id"))
+    r = card.get("rationale")
+    if not isinstance(r, dict):
+        text = repo.text(f"fieldkit/desk/rationale/{cid}.yaml")
+        r = yaml.safe_load(text) if text else None
+    if isinstance(r, dict):
+        empty = [k for k in RATIONALE_FIELDS if not str(r.get(k) or "").strip()]
+        return None if not empty else f"{what}: empty {', '.join(empty)}"
+    return None if cid in _backlog_ids(repo, "fieldkit/desk/rationale_baseline.txt") else what
+
+
+def undo_gap(repo, card, what):
+    """A card that changes things has a way back (modes.undo) or a mark in fieldkit/desk/undo_marks.yaml."""
+    if not (set(card.get("effects") or []) & CHANGING) or card.get("safety") == "read-only" or card.get("retired"):
+        return None
+    if (card.get("modes") or {}).get("undo"):
+        return None
+    text = repo.text("fieldkit/desk/undo_marks.yaml")
+    marks = yaml.safe_load(text) if text else {}
+    cid = str(card.get("id"))
+    for key in ("cannot_undo", "own_undo", "nothing_to_undo", "writes_new_only"):
+        if cid in (marks.get(key) or {}):
+            return None
+    return None if cid in (marks.get("baseline") or []) else what
 
 
 def hotpath_gap(repo, what):

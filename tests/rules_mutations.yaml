@@ -32,3 +32,8 @@
   - "        if text is None:\n            out.append("
   - "        if False:\n            out.append("
   why: a missing file is never created
+- file: fieldkit/rules_lint.py
+  swap:
+  - '    lang = reply_language(home) if language else ""'
+  - '    lang = ""'
+  why: the reply language stops reaching the agent files (G11.45 memory gap 1)

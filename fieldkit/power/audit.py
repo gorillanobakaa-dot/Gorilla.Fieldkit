@@ -96,7 +96,10 @@ def fix_script(steps):
 
 def callers(proc, since, run=fkproc.run):
     s = CALLERS.replace("%SINCE%", time.strftime("%Y-%m-%d", time.localtime(since))).replace("%PROC%", proc)
-    r = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", s], capture_output=True, text=True, timeout=300)
+    try:
+        r = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", s], capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return {"rows": [], "error": "the Security log scan took over 300 s; narrow it: fieldkit power audit --callers %s --since YYYY-MM-DD" % proc}
     if not r.stdout.strip():
         return {"rows": [], "error": (r.stderr or "no 4688 records for " + proc)[:200]}
     j = json.loads(r.stdout)

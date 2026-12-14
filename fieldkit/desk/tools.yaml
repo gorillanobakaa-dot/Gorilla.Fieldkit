@@ -18,9 +18,20 @@ tools:
   entry: [python, -m, fieldkit, office]
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/office
+  inputs:
+    - {name: file, flag: null, type: str, required: false, help: "the .docx .xlsx .pptx or .pdf file (the find goal starts the check mode on it)"}
   platforms: [windows, linux]
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
+  modes:
+    check: [python, -m, fieldkit, office, check]
+  check:   # the read-only twin (was office-check)
+    title: Check an Office or PDF file is not broken before sending it
+    inputs:
+    - {name: file, flag: null, type: str, required: true, help: the .docx .xlsx .pptx or .pdf file}
+    effects: [reads-files]
+    safety: read-only
+    platforms: [windows, linux]
 
 - id: sync
   title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
@@ -339,18 +350,6 @@ tools:
   harness: files
   entry: [python, -m, fieldkit, office, read]
   path: ${FIELDKIT}/fieldkit/office/read.py
-  inputs:
-    - {name: file, flag: null, type: str, required: true, help: "the .docx .xlsx .pptx or .pdf file"}
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
-
-- id: office-check
-  title: Check an Office or PDF file is not broken before sending it
-  harness: files
-  entry: [python, -m, fieldkit, office, check]
-  path: ${FIELDKIT}/fieldkit/office/check.py
   inputs:
     - {name: file, flag: null, type: str, required: true, help: "the .docx .xlsx .pptx or .pdf file"}
   effects: [reads-files]
@@ -1160,7 +1159,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_audio.py"]
 
 - id: fieldkit-cv
-  title: Check a CV against fixed rules and the questions to ask; write UK CVs in English and Romanian
+  title: Check a CV against fixed rules and the questions to ask; write UK CVs in English and Romanian; ats FILE checks a job-board parser will read it; export SPEC OUT.pdf makes a plain-layout PDF
   harness: fieldkit
   entry: [python, -m, fieldkit, cv]
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
@@ -1395,6 +1394,53 @@ tools:
   e2e: {linux: e2e-models-choice-linux, windows: e2e-models-choice-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_choice.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
   notes: "Data: fieldkit/lifecycle/choice.yaml (one source; no agent, provider or model typed in code; stale: names fail check). Measured live: agentfind on this computer, peers link probe 'choice' on the other; model lists from the agent where it can be asked with no side effect (codex models cache, `agy models`), from LM Studio / Ollama on 127.0.0.1 only, else the data file. Kiro's model list is NOT asked (`kiro-cli chat --list-models` opens a browser login). Quota: models.unavailable_agents, fed by choice.note_failure from the model guard's error patterns and by a died task's log (tasks.settle), each block ending at its reset or cooldown. The spend guard (models.check_model) and the mandate's models_allowed apply to every pick. A local LLM is shown as the private option (nothing leaves the computer). Network: 127.0.0.1 only, plus the cable for --device."
+
+- id: models-profile
+  title: "P78: model profiles with prices (fk profile) - economy (default: Opus orchestrator, Sonnet executors, Haiku helpers that write), crunch (Opus everywhere, the owner's pick at a terminal is the approval) and budget, for Claude, Antigravity and Codex, each with its price and tier (cheap / medium / expensive / ruin); jobs start on the active mode's executor; a model above Opus 5.5 prints ONE approval command and the work degrades meanwhile; check flags stale prices and read-only helper agents"
+  harness: models
+  entry: [python, -m, fieldkit, models, profile]
+  path: ${FIELDKIT}/fieldkit/lifecycle/profiles.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "menu | show | use NAME | cost [TASK] | ask MODEL --why W | check | helper"}
+    - {name: name, flag: null, type: str, required: false, help: "use: economy | crunch | budget; cost: a task profile; ask: a model"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "cost: claude | antigravity | codex"}
+    - {name: why, flag: --why, type: str, required: false, help: "ask: why the model above Opus 5.5 is needed"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad usage or unknown mode", 3: "refused (no terminal for crunch) or check found something"}
+  headline: "the modes and task profiles per agent with the price and tier of each pair, and NEXT."
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-model-profile-linux, windows: e2e-model-profile-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_model_profiles.py"]
+  notes: "Owner order 2026-12-14 (P78). Data: fieldkit/lifecycle/profiles.yaml (modes, roles, tiers, task pairs, the agents' own setting keys). Prices come from fieldkit/tokens/prices.json, the one price table (page URL, date, sha256); nothing is typed twice. The active mode is ~/.fieldkit/model-profile/active.json (JSON, so the pre-tool hook loads no YAML); roles.worker_model and modelpolicy.worker_choice read it. crunch records its approval through `models allow` (until revoked) and leaving it revokes it."
+
+- id: models-scorecard
+  title: "Gorilla Scorecard Audit (fk scorecard): how often each AI model and effort level finished a job on the FIRST try, per kind of task, counted from this computer's records and GitHub, never guessed; so the model for a job is picked from real numbers. --cost: the dollars per FINISHED job, and whether starting on Opus at once is cheaper"
+  harness: models
+  entry: [python, -m, fieldkit, models, scorecard]
+  path: ${FIELDKIT}/fieldkit/lifecycle/scorecard.py
+  inputs:
+    - {name: months, flag: --months, type: int, required: false, help: "how far back to look (default 6)"}
+    - {name: out, flag: --out, type: str, required: false, help: "folder for the three result files"}
+    - {name: ledger, flag: --ledger, type: str, required: false, help: "a Fieldkit state/lifecycle folder (found by itself inside Fieldkit)"}
+    - {name: offline, flag: --offline, type: flag, required: false, help: "use the GitHub answer saved by the last run"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+    - {name: cost, flag: --cost, type: flag, required: false, help: "dollars per finished job per kind of task, and Sonnet first or Opus at once (cost.routing.md and .yaml)"}
+    - {name: export_standalone, flag: --export-standalone, type: str, required: false, help: "copy the tool into a folder; it runs there without Fieldkit"}
+    - {name: schedule, flag: --schedule, type: flag, required: false, help: "show the weekly run (--apply creates it)"}
+    - {name: unschedule, flag: --unschedule, type: flag, required: false, help: "show how to remove the weekly run (--apply removes it)"}
+    - {name: apply, flag: --apply, type: flag, required: false, help: "really change the schedule"}
+  effects: [reads-files, writes-files, network, processes]
+  safety: reversible
+  output: own
+  exits: {0: "done", 1: "no saved GitHub data for --offline, or no Fieldkit for --schedule", 2: "bad usage", 3: "GitHub or one repository was not read; the local records were counted"}
+  headline: "jobs, pull requests and repositories counted, the rate per model and effort with enough jobs, which agents' logs were found, NEXT."
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_scorecard.py"]
+  e2e: {linux: e2e-scorecard-linux, windows: e2e-scorecard-windows, darwin: e2e-scorecard-darwin}
+  notes: "Owner order 2026-12-14. Data: fieldkit/lifecycle/scorecard.yaml (kind keywords, harness-stop words, each agent's log places and fields, the summary wording). Writes state/reports/model-scorecard/ (success.failure.profile.for.models.yaml, raw.csv, README.md). Read only on every record and on GitHub. Runs without Fieldkit after --export-standalone (scorecard.cmd / scorecard.sh). --cost prices every try from its token counts (scorecard_cost.py, prices.json; formulas and thresholds in scorecard.yaml cost:) and writes cost.routing.md and cost.routing.yaml."
 
 - id: models-remember
   title: "P39: record the owner's choice (agent, provider, model, reasoning) for headless jobs of one type, so a job with no person present uses it instead of stopping; without a record such a job stops with an inbox item, never a hidden fallback"
@@ -2288,6 +2334,29 @@ tools:
   platforms_why: 'loopback-tested on Windows with two real processes (2026-10-22); run live across the cable 2026-10-26, Linux sending, Windows receiving (put of a 158 MB file and a 473,104-file tree, resume, notes); Windows as sender not yet run'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_link.py"]
   notes: "Doors: one TCP port (47077) on the cable address only (wildcard and public addresses refused), only the paired peer's address answered; HMAC-SHA256 on every request with a 32-byte key carried by hand (fingerprint compared on both screens), 120 s clock window, no replay, 64 KB cap. Received text is sanitized and shown fenced; never acted on. ask starts ONLY an agent the receiving computer's owner allowed in ~/.fieldkit/link/link.yaml and approved at a terminal (sha256-pinned); claude starts as `fieldkit autopilot claude --job` (hard lines, no credential); other agents only with a start command the owner wrote, never guessed; everything else goes to that computer's owner inbox. The key file is link.key (hard line 5 keeps models off it). Mutation plan tests/peers_link_mutations.yaml (14/14). 2026-10-22 Windows items: ask refuses to start when link_ops.startcheck(agent) fails (fail closed; the reply names each failed check); hello carries `toolset` (link_ops.toolset_local) and `time` (for check clock); the start brief names the interpreter by its full path; tests/test_peers_link_winitems.py, plan tests/peers_link_winitems_mutations.yaml (12/12). 2026-10-25 O2 big transfer (link_transfer.py): put sends a file, a whole folder or --bundle REPO on ONE connection in 1 MiB blocks (memory flat; no 50 MB cap), sha256 per file checked on arrival plus a digest both ends compare, resumable after a drop (transfer id = the manifest's sha256; --retries), never overwrites received/; case-only twins on a case-insensitive disk and Windows-reserved names are refused, never renamed; an older receiver still takes files up to 50 MB the old way. O1 household: ~/.fieldkit/link/household.json (name, addresses, role, OS, brain, cable|lan; one key, one boss), link.json's one peer read as a household of two and never rewritten; serve answers every household device; job/result/resend/ask on the cable only; one note counter per device. tests/test_peers_link_transfer.py, tests/test_orchestrate.py, plan tests/peers_link_transfer_mutations.yaml (21/21)."
+  modes:
+    check: [python, -m, fieldkit, peers, link, check]
+  check:   # the read-only twin (was peers-link-check)
+    title: 'The 2026-10-22 Windows lessons as prechecks: clock skew against the peer (the link refuses > 120 s), the cable firewall rule (fix: setup, one UAC click via elevate), a stale 00-00-00-00-00-00 neighbor after a cable move, where put files land, Git Bash eating backslashes and PowerShell 5.1 refusing &&, CRLF from Python, privacy before the 16-minute commit hook, writes too big for one call, and what-you-see -> check'
+    inputs:
+    - name: what
+      flag: null
+      type: str
+      required: false
+      choices: [link, clock, firewall, neighbor, put, shell, crlf, commit, write, symptom]
+      help: default link = clock, firewall, neighbor, put
+    - {name: rest, flag: null, type: str, required: false, help: 'shell: the command; crlf: files (default: staged); write: the file; symptom: what you see'}
+    - name: shell
+      flag: --shell
+      type: str
+      required: false
+      choices: [bash, powershell]
+      help: 'shell: which shell will run the command'
+    - {name: json, flag: --json, type: bool, required: false, help: machine-readable}
+    effects: [network, reads-files, processes]
+    safety: reversible
+    platforms: [windows, linux]
+    platforms_why: 'run for real on Windows 2026-10-22 (link: firewall/neighbor/put OK, clock PROBLEM against the old peer code); firewall and neighbor are Windows-only lessons and answer OK with a note on Linux'
 
 - id: orchestrate
   title: "The boss's side of the household: every device (role, OS, cable or LAN, brain) and whether it answers now; one note to many workers"
@@ -2446,24 +2515,6 @@ tools:
   platforms_why: 'fcntl locks on Linux and macOS, msvcrt on Windows; run on Linux 2026-10-26 and on Windows as the placed suite of the live proof'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_admission.py"]
   notes: "Stage O4. N = fieldkit.local.json admission.slots (1-16), else min(2, physical cores / 2, RAM GB / 4), at least 1. The lock dies with its process, so no slot goes stale. FIELDKIT_ADMITTED is set while a slot is held: a nested job (admit suite inside fieldkit guard) takes no second slot. Asked first by the pre-commit suite, fieldkit mutate and every fieldkit guard / build stage. Zero model tokens."
-
-- id: peers-link-check
-  title: "The 2026-10-22 Windows lessons as prechecks: clock skew against the peer (the link refuses > 120 s), the cable firewall rule (fix: setup, one UAC click via elevate), a stale 00-00-00-00-00-00 neighbor after a cable move, where put files land, Git Bash eating backslashes and PowerShell 5.1 refusing &&, CRLF from Python, privacy before the 16-minute commit hook, writes too big for one call, and what-you-see -> check"
-  harness: devices
-  entry: [python, -m, fieldkit, peers, link, check]
-  path: ${FIELDKIT}/fieldkit/peers/link_checks.py
-  inputs:
-    - {name: what, flag: null, type: str, required: false, choices: [link, clock, firewall, neighbor, put, shell, crlf, commit, write, symptom], help: "default link = clock, firewall, neighbor, put"}
-    - {name: rest, flag: null, type: str, required: false, help: "shell: the command; crlf: files (default: staged); write: the file; symptom: what you see"}
-    - {name: shell, flag: --shell, type: str, required: false, choices: [bash, powershell], help: "shell: which shell will run the command"}
-    - {name: json, flag: --json, type: bool, required: false, help: "machine-readable"}
-  effects: [network, reads-files, processes]   # one signed hello to the peer (clock), arp -a, git diff --cached, the privacy scan
-  safety: reversible             # read-only: every fix is printed, none is applied
-  output: own
-  platforms: [windows, linux]
-  platforms_why: 'run for real on Windows 2026-10-22 (link: firewall/neighbor/put OK, clock PROBLEM against the old peer code); firewall and neighbor are Windows-only lessons and answer OK with a note on Linux'
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_link_checks.py"]
-  notes: "Exit 0 all OK, 3 a PROBLEM (each with FIX and NEXT), 2 bad usage. Mutation plan tests/peers_link_checks_mutations.yaml (19/19). publish refusing a never-pushed branch is a symptom entry only: fixed in 1f48c1c (feat/long-horizon)."
 
 - id: peers-link-heal
   title: "Why a device of the household does not answer, rung by rung with evidence (this computer's cable address, its own listener, ARP/ip neigh, ping count/loss/rtt, TCP to the link port telling REFUSED / TIMEOUT / UNREACHABLE apart, the signed hello, link.log and the peer's logs through its rescue door), one VERDICT naming the broken layer and NEXT; --revive tries each DECLARED path (rescue door, key-only ssh with a forced command, Wake-on-LAN on the cable) and else puts ONE inbox item naming the machine and the exact command"
@@ -3704,19 +3755,6 @@ tools:
   skill: skills/fieldkit-win11/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
-- id: win11-visual-effects-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Turn off Windows animation and transparency effects: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, visual-effects, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
 - id: win11-visual-effects
   platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn off Windows animation and transparency effects (per user)"
@@ -3730,23 +3768,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, visual-effects, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, visual-effects, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-update-distribution-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Stop Windows Update sharing downloads with other PCs: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, update-distribution, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-visual-effects-check)
 
 - id: win11-update-distribution
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3761,23 +3788,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, update-distribution, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, update-distribution, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-copilot-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Turn Copilot off: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, copilot, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-update-distribution-check)
 
 - id: win11-copilot
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3792,23 +3808,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, copilot, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, copilot, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-recommendations-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Turn off Start menu recommendations, tips and suggestions: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, recommendations, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-copilot-check)
 
 - id: win11-recommendations
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3823,23 +3828,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, recommendations, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, recommendations, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-xbox-services-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Disable the Xbox background services: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, xbox-services, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-recommendations-check)
 
 - id: win11-xbox-services
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3853,23 +3847,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, xbox-services, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, xbox-services, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-services-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Disable background services by profile: light, moderate or super: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, services, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-xbox-services-check)
 
 - id: win11-services
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3884,23 +3867,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, services, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, services, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-update-deferral-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Hold Windows feature updates for 3, 6 or 12 months: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, update-deferral, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-services-check)
 
 - id: win11-update-deferral
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3915,23 +3887,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, update-deferral, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, update-deferral, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-app-debloat-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Remove preinstalled apps by tier: light, moderate or super: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, app-debloat, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-update-deferral-check)
 
 - id: win11-app-debloat
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3946,23 +3907,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, app-debloat, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, app-debloat, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-onedrive-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Block OneDrive on this machine: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, onedrive, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-app-debloat-check)
 
 - id: win11-onedrive
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3977,24 +3927,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, onedrive, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, onedrive, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-explorer-separate-check
-  title: "Folder windows in their own process: is it on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, explorer-separate, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  platforms_why: Windows Explorer exists only on Windows
-  e2e: [e2e-worktree-delete-windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-onedrive-check)
 
 - id: win11-explorer-separate
   title: "Open folder windows in their own process, so one crash does not take the desktop (per user)"
@@ -4007,12 +3945,14 @@ tools:
   output: own
   exits: {3: findings}
   modes:
+    check: [python, -m, fieldkit, win11, run, explorer-separate, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, explorer-separate, undo]
   platforms: [windows]
   platforms_why: Windows Explorer exists only on Windows
   e2e: [e2e-worktree-delete-windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-explorer-separate-check)
 
 - id: win11-explorer-dump
   title: "Save the proof when Windows Explorer next crashes (a local dump, nothing sent)"
@@ -4030,19 +3970,6 @@ tools:
   e2e: [e2e-worktree-delete-windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_saferemove.py"]
 
-- id: win11-text-input-guard-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Install a guard that ends a stuck TextInputHost: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, text-input-guard, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
 - id: win11-text-input-guard
   platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Install a guard that ends a stuck TextInputHost (the touch-keyboard host) when it eats the CPU"
@@ -4057,12 +3984,14 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, text-input-guard, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, text-input-guard, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 # --- Media kits (kits/): photos and phone video, offline -----------------------
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-text-input-guard-check)
 - id: rental-inventory-photos
   title: "Rental inventory for people who cannot type long text: sort, comment on and upload a tenant's photos against a letting or estate agency inventory report, and email the clerk the overflow (steps in plain words, sheets, duplicate candidates, compare, check, sort, fetch, doctor)"
   harness: fieldkit
@@ -6495,6 +6424,23 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Owner 2026-11-09: tags are never deleted indiscriminately. Read-only except --fix-local, which removes only a local tag that was never pushed. A tag on GitHub is never deleted or moved by an agent (hard line): the deletions are written as one PowerShell command for the owner. archive/* tags are never candidates."
 
+- id: ship-gaps
+  title: "Release gaps of every repo you own - its latest release and how many commits its default branch has since, read only from the cached GitHub reader (fk unreleased)"
+  harness: github
+  entry: [python, -m, fieldkit, ship, gaps]
+  path: ${FIELDKIT}/fieldkit/method/shipgaps.py
+  inputs:
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [network]
+  safety: reversible
+  output: own
+  exits: {3: "a repo has commits not in a release, has no release, or could not be read"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_shipgaps.py"]
+  e2e: {linux: e2e-ship-gaps-linux, windows: e2e-ship-gaps-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Plan G15.6 (owner 2026-12-14): every project's fixes reach its own release. Read only; it never makes a release."
+
 - id: merge-train
   title: "The merge train - a session declares its PR final (ship ready), Zero merges the declared PRs one at a time, dependencies first, brought up to date with main (generated files regenerated, cards entry by entry), never red, only with --match-head-commit; a merge of main proven to be only a merge skips the full pre-commit suite"
   harness: github
@@ -6818,13 +6764,32 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Self-signed (key stays in the user store, only the public .cer is trusted via install-admin through the elevate tool). Whether the virtual Recycle Bin shows the entry is proven live, not by this card."
 
+- id: software
+  title: "Find out what programs are installed on this computer (or another one): is it here, where, which version, which probe found it - from PATH, user folders, dpkg/rpm/pacman, winget, Homebrew/MacPorts/Fink/pkgutil and the Applications folders, on Windows, Linux and macOS back to 10.6; list everything; audit what changed since last time. Not `installed`, which checks Fieldkit's own copy"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, software]
+  path: ${FIELDKIT}/fieldkit/software/cli.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [find, where, version, list, audit], help: "find: one fixed line (installed, where, version, found by). list: everything installed. audit: the list saved with a date and what changed"}
+    - {name: name, flag: null, type: str, required: false, help: "find, where, version: the program"}
+    - {name: "on", flag: --on, type: str, required: false, help: "another computer of the household (fieldkit peers link devices)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, writes-files, processes]
+  safety: reversible
+  output: own
+  exits: {0: "answered", 2: "bad usage", 3: "not installed"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_software.py"]
+  e2e: {linux: e2e-software-linux, windows: e2e-software-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+
 - id: programs
   title: Installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness; cards go to this computer's local/tools.yaml only
   harness: fieldkit
   entry: [python, -m, fieldkit, programs]
   path: ${FIELDKIT}/fieldkit/desk/programs.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [find, cards], help: "find lists them, cards writes local/tools.yaml (with --apply)"}
+    - {name: action, flag: null, type: str, required: true, choices: [find, cards, list, audit], help: "find lists them (find NAME: is NAME installed?), cards writes local/tools.yaml (with --apply), list and audit: see software"}
     - {name: apply, flag: --apply, type: flag, required: false, help: "cards: write the file; without it only count"}
   effects: [reads-files, writes-files]
   safety: reversible
@@ -6869,6 +6834,25 @@ tools:
   e2e: {linux: e2e-default-terminal-linux, windows: e2e-default-terminal-windows}
   skill: skills/fieldkit-win11/SKILL.md
   notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
+- id: powertoys
+  title: PowerToys profiles - which modules are on (minimal, agent-dev, accessibility for ADHD, presenter), a preview first, the old settings saved, one undo
+  harness: windows
+  entry: [python, -m, fieldkit, powertoys, profile]
+  path: ${FIELDKIT}/fieldkit/method/powertoys.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "list | show | apply | undo"}
+    - {name: name, flag: null, type: str, required: false, help: "show, apply: the profile name"}
+    - {name: apply, flag: --apply, type: bool, required: false, help: "apply: really write (without it only the preview)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "the write did not read back (old settings put back)", 2: "bad usage or unknown profile", 3: "no PowerToys settings file yet, or nothing to undo"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_powertoys.py"]
+  e2e: {linux: e2e-powertoys-linux, windows: e2e-powertoys-windows}
+  skill: skills/fieldkit-win11/SKILL.md
+  notes: "G14.65 (I-67, owner 2026-12-11): installing PowerToys is not enough. Profiles are data (fieldkit/method/powertoys_profiles.yaml); only keys already in the settings `enabled` map change, an unknown module is reported. Settings: %LOCALAPPDATA%/Microsoft/PowerToys/settings.json; backups in ~/.fieldkit/powertoys/backups. On Linux it reports not-this-platform."
 - id: undo
   title: One list of the last things you did, in plain words, and one command that reverses them (review, inbox, ideas, and the tools' own undos)
   harness: fieldkit
@@ -7542,6 +7526,23 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_limits.py"]
   notes: "Owner 2026-12-13 (P59): sessions believed 10, 16 or 20 and nobody had measured. One file, fieldkit/github/limits.yaml, holds documented, observed and measured numbers and use_pct 85; fk gh, .github/ci.yaml slots and the dispatcher read it, and a test fails when another file types a runner count. Rationale: fieldkit/desk/rationale/gh-limits.yaml."
 
+- id: gh-docs
+  title: "What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, read from a local copy; --effects lists the cause -> effect rules the audit applies to settings together"
+  harness: github
+  entry: [python, -m, fieldkit, gh, docs]
+  path: ${FIELDKIT}/fieldkit/github/ghdocs.py
+  inputs:
+    - {name: effects, flag: --effects, type: flag, required: false, help: "the cause -> effect rules instead of the pages"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the same as data"}
+  effects: [reads-files]
+  safety: reversible
+  output: own
+  exits: {0: "shown", 2: "bad usage", 3: "nothing in the local copy matches"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_docs.py"]
+  notes: "Owner 2026-12-13 (G12.7): a session stated GitHub numbers from memory. The pages live in fieldkit/github/docs.yaml (address, date read, facts) and the effects in fieldkit/github/effects.yaml; `fieldkit github audit` applies the effects to the settings together and prints the measured merges (fk gh speed) before any ceiling. Rationale: fieldkit/desk/rationale/gh-docs.yaml."
+
 - id: gh-runners
   title: "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged; then every self-hosted job must be same-repository only (never forks) with a timeout, and no such workflow may use pull_request_target or workflow_run"
   harness: github
@@ -7596,12 +7597,12 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py"]
 
 - id: plan
-  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing
+  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing. `plan master` (fk master) is the ONE master plan - one left number, the owner's copy generated from it, and the gate that finds a second list
   harness: fieldkit
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress)"}
+    - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress) | master (the one plan: left, render, adopt, check, merge; fk master)"}
     - {name: write, flag: --write, type: flag, required: false, help: "next: set each PLANNED status cell a merge finished to DONE (PR #N); progress: write state/coordination/PROGRESS.md and the plan.progress_dir folder"}
     - {name: plan, flag: --plan, type: path, required: false, help: "progress: the plan file (default: docs/P53-ACTION-PLAN.md)"}
     - {name: since, flag: --since, type: str, required: false, help: "progress: only this time, 48h, 7d or 2026-12-09"}
@@ -7622,7 +7623,7 @@ tools:
   entry: [python, -m, fieldkit, ideas]
   path: ${FIELDKIT}/fieldkit/ideas.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "add | list | brief | review"}
+    - {name: action, flag: null, type: str, required: true, help: "add | list | brief | review | vision-check"}
     - {name: title, flag: null, type: str, required: false, help: "add: the idea's title"}
     - {name: why, flag: --why, type: str, required: false, help: "add: what it would do"}
     - {name: what, flag: --what, type: str, required: false, help: "add: 2-3 plain sentences (default: --why)"}
@@ -7636,6 +7637,26 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ideas.py"]
   notes: "Owner 2026-10-29: suggestions mid-job kept moving the finish line. Store state/ideas/ideas.json + TODO.Features.Plan.md (git-ignored). hook_text() gives the hooks 'N parked ideas - fieldkit ideas review' and, on a session's first prompt, the brief (room-hook wiring held until P1 is an open plan item). accept/forget go through task.owner_terminal(), the guard of build-harness decide."
+
+- id: vision-check
+  title: "Vision check (fk vision) - does an idea or review item work AGAINST the project's own goal (adds a human step, an approval, a wait on a machine, a small fixed cap, a time-based kill, one vendor only, no alias)? Rules are data (fieldkit/ideas/vision_rules.yaml), the goal is read from the project; hits are a red warning in ideas add and the review, logged once, report-only"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, ideas, vision-check]
+  path: ${FIELDKIT}/fieldkit/vision_check.py
+  inputs:
+    - {name: id, flag: null, type: str, required: false, help: "one idea (I-NN)"}
+    - {name: all, flag: --all, type: flag, required: false, help: "every idea, any status"}
+    - {name: status, flag: --status, type: str, required: false, help: "parked | accepted | forgotten"}
+    - {name: report, flag: --report, type: str, required: false, help: "write the markdown report (default state/reports/vision-check-approved.md)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "no conflict", 3: "conflicts found", 1: "unknown idea"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-vision-check-linux, windows: e2e-vision-check-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_vision_check.py"]
+  notes: "Owner 2026-12-14 (G12.6): guard against sycophantic agents. Warns only; the owner still decides; nothing is dropped or edited."
 
 - id: autoaccept
   title: "Auto-accept (I-04) - a unit of work of any kind (a port, a build stage, an essay section) is accepted by the harness itself when every deterministic check passes AND an independent reviewer model on a higher ladder rung than the author says yes; policy switch auto_accept.enabled in fieldkit/lifecycle/autoaccept.yaml; every acceptance journaled with both models, the evidence and a rewind line, listed for the owner's after-the-fact review"
@@ -8068,7 +8089,7 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "1.2.0 (2026-11-22): hook_line runs once at SessionStart and only reports (names `fieldkit agent-models enforce`), UserPromptSubmit does no file I/O, a hook error prints AGENT MODELS GUARD ERROR instead of silence; one source of truth for CLAUDE_CODE_SUBAGENT_MODEL (haiku, same as claude-quota-fix Install.ps1: check() passes there); doctor --install ports that installer (pins + settings.json env merge); audit prints a FAIL line for any Explore not on Haiku. 1.1.0 (2026-11-22, owner: 'If not, pin general-purpose agents to sonnet too'): general-purpose.md pinned to model: sonnet the same way (multi-step research and searches; measured 30 days on the L15: 2 runs on Opus, 9 on Sonnet); design-heavy work stays in the main session. 1.0.0 (2026-11-22, owner: 'where explore using haiku is not enforced it will ... enforce this and implement it ... if it was changed/altered or deleted, it will automatically apply the template'). Why: subagents inherit the session's model; measured on the L15 before the file existed: Explore runs on Opus 5.5 and Sonnet 5.5 for read-only searches. The room hook (UserPromptSubmit, SessionStart) runs check at every prompt: a file read and a sha256, no model, no network, silent when OK, one context line when it repaired something; once per session it adds the reports and a 2-day audit (OVERRIDE IGNORED when an Explore run after the template's write time ran on a non-Haiku model). Never deletes: the old file is copied, a conflicting ~/.claude/agents/*.md naming Explore is moved, both to ~/Agents.Work.Trash/claude-agents/<stamp>/. Report only, never edited: a project's .claude/agents Explore file on another model, CLAUDE_CODE_SUBAGENT_MODEL not haiku, the session model in settings.json. Repairs logged in state/agent-models/repairs.jsonl. Env for tests: FIELDKIT_CLAUDE_HOME, FIELDKIT_AGENT_MODELS_DIR, FIELDKIT_AGENT_MODELS_TRASH."
 - id: installed
-  title: "Installed-copy sync - the Fieldkit the `fieldkit` command runs (Fieldkit-installed, a detached worktree) kept level with origin/main: check says PASS or FAIL, sync fast-forwards it (never a dirty tree, never reset or delete), re-runs pip install -e only when pyproject.toml changed, and verifies HEAD = origin/main and that fieldkit loads"
+  title: "Installed-copy sync (Fieldkit's own copy only; for any other program see `software`) - the Fieldkit the `fieldkit` command runs (Fieldkit-installed, a detached worktree) kept level with origin/main: check says PASS or FAIL, sync fast-forwards it (never a dirty tree, never reset or delete), re-runs pip install -e only when pyproject.toml changed, and verifies HEAD = origin/main and that fieldkit loads"
   harness: fieldkit
   entry: [python, -m, fieldkit, installed]
   path: ${FIELDKIT}/fieldkit/core/installed.py
@@ -8448,7 +8469,7 @@ tools:
   e2e: {linux: e2e-parity-os-linux, windows: e2e-parity-os-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_osparity.py"]
   skill: skills/fieldkit-methods/SKILL.md
-  notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_parity.yaml. Execution stays separate: fieldkit task start BRIEF."
+  notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_drift.yaml. Execution stays separate: fieldkit task start BRIEF."
 
 - id: parity-helpers
   title: "Gorilla OpenCode pins the same helpers for windows-amd64, linux-amd64 and darwin-amd64 (internal/toolbox/SHA256SUMS) and parityBacklog is empty; names what each system lacks"
@@ -10521,3 +10542,60 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
   notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
+
+- id: portable
+  title: "Does a new computer get every hook, skill, rules file and guard: check each item in a home folder, apply the installers, prove the guards fire once (fk portable)"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, portable]
+  path: ${FIELDKIT}/fieldkit/portable/__init__.py
+  inputs:
+    - {name: home, flag: --home, type: path, required: false, help: "the home folder to look at (default: yours); an empty folder is the stranger test"}
+    - {name: machine, flag: --machine, type: flag, required: false, help: "also look at the keeper timer of this computer"}
+    - {name: profile, flag: --profile, type: choice, required: false, help: "apply: public or full rules text"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [reads-files, writes-files]
+  safety: safe
+  output: own
+  exits: {0: "everything present and proven", 1: "it failed", 2: "bad usage", 3: "an item is missing or a guard is silent"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_portable.py"]
+  notes: "G11.32, owner 2026-12-14. Items: fieldkit/portable/manifest.yaml. Rationale: fieldkit/desk/rationale/portable.yaml."
+
+- id: gaps
+  title: "What this computer has that a fresh install would not: hooks, skills, rules files, scheduled tasks, git hooks, local keys; each gap becomes a plan row (fk gaps)"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, gaps]
+  path: ${FIELDKIT}/fieldkit/gaps/__init__.py
+  inputs:
+    - {name: home, flag: --home, type: path, required: false, help: "the home folder to look at (default: yours); an empty folder is the CI check"}
+    - {name: home_only, flag: --home-only, type: flag, required: false, help: "skip the machine items (tasks, git hooks, local keys): the CI check"}
+    - {name: write, flag: --write, type: flag, required: false, help: "rows: write the plan rows (without it, only list them)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [writes-files]
+  safety: safe
+  output: own
+  exits: {0: "no gap", 1: "it failed", 2: "bad usage", 3: "gaps found"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gaps.py"]
+  notes: "G11.45, owner 2026-12-14. By-design list with reasons: fieldkit/gaps/gaps.yaml. Rationale: fieldkit/desk/rationale/gaps.yaml."
+
+- id: project
+  title: "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, project]
+  path: ${FIELDKIT}/fieldkit/project/starter.py
+  inputs:
+    - {name: command, type: choice, choices: [new, check, draft, fix, interview], required: false, help: "check is the default; new NAME makes a project"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "nothing missing", 2: "bad usage", 3: "findings (a missing or empty file, an empty vision)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_project_starter.py"]
+  notes: "Owner order 2026-12-14 (G12.6). Templates are data in fieldkit/project/templates/*.yaml; only missing files are written. The SessionStart hook (cookbook/cli.py hook) starts the interview. Rationale: fieldkit/desk/rationale/project.yaml."

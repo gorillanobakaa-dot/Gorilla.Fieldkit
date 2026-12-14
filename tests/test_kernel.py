@@ -428,3 +428,19 @@ def test_ccache_make_args_prefers_ccache_then_sccache_then_empty():
         "CC=sccache gcc", "HOSTCC=sccache gcc",
     ]
     assert kernel._ccache_make_args(which=lambda n: None) == []
+
+
+def test_config_stage_makes_host_tools_with_the_prefix_map(tmp_path):
+    """fixdep (shipped in linux-headers) is made by olddefconfig: it needs the build's HOSTCFLAGS, or a second build in
+    another folder differs (debian-kernel repro, G15.6)."""
+    import types
+    (tmp_path / ".config").write_text("CONFIG_X=y\n", encoding="utf-8")
+    seen = {}
+
+    class Runner:
+        def run(self, cmd, env=None, name=""):
+            seen["env"] = env
+            return types.SimpleNamespace(ok=True, log="")
+    ctx = types.SimpleNamespace(vars={"src": str(tmp_path)}, runner=Runner())
+    kernel.stage_config(ctx)
+    assert f"-ffile-prefix-map={tmp_path.resolve()}=." in seen["env"]["HOSTCFLAGS"]

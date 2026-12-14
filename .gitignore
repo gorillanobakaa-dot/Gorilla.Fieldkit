@@ -41,3 +41,6 @@ rust/**/target/
 rust/**/target-emerge-repro/
 # pip builds the non-editable wheel in the tree (fieldkit doctor --wheel, G10.2)
 /build/
+
+# git merge-driver temp copies (fieldkit merge-driver sweeps stale ones)
+.merge_file_*

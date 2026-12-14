@@ -81,8 +81,36 @@ def row_name(plan, roots):
             except OSError:
                 continue
             if m:
-                name = re.split(r": |\. | \(|; ", clean(m.group(1)))[0]
-                return name if len(name) <= TITLE_MAX else name[:TITLE_MAX].rsplit(" ", 1)[0] + " ..."
+                return _short(m.group(1))
+    return _master_row_name(plan, roots)
+
+
+def _short(cell):
+    name = re.split(r": |\. | \(|; ", clean(cell))[0]
+    return name if len(name) <= TITLE_MAX else name[:TITLE_MAX].rsplit(" ", 1)[0] + " ..."
+
+
+def _master_row_name(plan, roots):
+    """The rows that live in master plan 1 (the Zero anchor) and in docs/plan/rows, as keeper.plan_rows reads them
+    (G11.45: the card said "no row with this id" for every such row)."""
+    from . import slotfill
+    from ..zero import anchor
+    rows = []
+    try:
+        master = (anchor.load().get("plan") or [""])[0]
+        if master and Path(master).is_file():
+            rows += slotfill.master_rows(Path(master).read_text(encoding="utf-8", errors="replace"))
+    except Exception:  # noqa: BLE001 - no anchor on this machine: the other sources still count
+        pass
+    for root in roots:
+        d = Path(root) / slotfill.ROWS_REL
+        try:
+            rows += slotfill.file_rows(d) if d.is_dir() else []
+        except OSError:
+            continue
+    for r in rows:
+        if r.get("row") == plan and r.get("what"):
+            return _short(r["what"])
     return ""
 
 

@@ -261,3 +261,22 @@ def test_prose_in_the_command_field_is_not_run(env):
     out = []
     review.review(env, ask=_ask("a"), say=out.append, now=NOW)
     assert RAN.calls == [] and any("not run" in x for x in out)
+
+
+def test_a_refusal_is_broken_between_words_in_a_person_s_window_and_one_line_in_a_pipe(monkeypatch):
+    """G8.6: the owner-only refusal was one 189-column line, cut by an 80-column window."""
+    import io
+    import os
+    from fieldkit import review
+
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+
+    text = "fieldkit review: " + "only the owner, at a real terminal, answers the review; " * 3
+    monkeypatch.setattr(review.shutil, "get_terminal_size", lambda fallback=(80, 24): os.terminal_size((80, 24)))
+    window, pipe = Tty(), io.StringIO()
+    review.say_error(text, window)
+    review.say_error(text, pipe)
+    assert len(window.getvalue().splitlines()) > 1 and all(len(l) <= 79 for l in window.getvalue().splitlines())
+    assert pipe.getvalue() == text + "\n"

@@ -1,0 +1,2 @@
+- file: fieldkit/method/shipcommit.py
+  swap: ["    return p.parent.name.lower() == \"fk-scratch\"", "    return False"]

@@ -76,6 +76,12 @@ capability list.
 3. Commit only when it exits 0. A model with little reasoning needs nothing else: the command lists what is
    missing.
 
+A new Fieldkit command: run `fk integrate new --template > new.yaml`, fill the fields (command, title, module, test,
+effects, undo, cost, plain sentences, rationale), then `fk integrate new new.yaml`. One filled template writes the
+tool card, the rationale, the undo mark, the cost class, the find sentences, the skill line, the help entry, the
+optional CI signature and the generated command tree and short names. A missing field is refused with one plain line
+and nothing is written. The check (`2-rationale`, `3-undo`) then holds every card to the same pieces.
+
 Never weaken the checker to get a pass. If it is wrong on a real tree, prove that and change the data.
 
 ### Where the check runs, and the review checklist
@@ -94,3 +100,11 @@ Review checklist (a reviewer ticks these by reading the output, not the diff):
 - [ ] CI shows `integration check` green on the pull request, with `--changed` the PR base.
 - [ ] A new tool, package, command or helper appears in all six surfaces above, not only in code.
 - [ ] No rule in `surfaces.yaml` or `mutations.yaml` was loosened in this change; a loosened rule needs a proof on a real tree.
+
+### Scale (owner: "design for extreme scale")
+
+A hook, scanner or gate that runs on every turn or every file is built for a run of months and a very large tree. It
+carries a scaling-curve test: `fieldkit.core.scalecurve.assert_scales(fn, make, sizes)` times it at three input sizes
+and fails when the time grows faster than n log n (a loop inside a loop over the input). Examples:
+`tests/test_scale_curve.py`. A scanner that cannot be tested this way (it is bound by a network or a disk) names why
+in its card.

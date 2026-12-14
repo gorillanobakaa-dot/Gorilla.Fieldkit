@@ -145,3 +145,20 @@ def calls(path, session, scope, observed, start=None):
                     response["exit_code"] = int(match[1]) if len(match[1]) <= 12 else 1
             payload["tool_response"] = response
             yield payload
+
+
+def memories(home=None):
+    """-> [{thread, summary, memory}] from Codex's own memory store (~/.codex/memories_1.sqlite, table stage1_outputs),
+    read-only, so a rule a person gave Codex reaches the same audit as a Claude memory file (G11.45). A missing,
+    unreadable or foreign-shaped store reads as no memories, never an error; a linked file is not followed."""
+    import sqlite3
+    db = Path(home or Path.home()) / ".codex" / "memories_1.sqlite"
+    try:
+        if not db.is_file() or not lesson.transcript_file(db):
+            return []
+        with closing(sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)) as c:
+            rows = c.execute("SELECT thread_id, rollout_summary, raw_memory FROM stage1_outputs "
+                             "ORDER BY generated_at").fetchall()
+    except (sqlite3.Error, OSError, ValueError):
+        return []
+    return [{"thread": str(t), "summary": str(s or ""), "memory": str(m or "")} for t, s, m in rows]

@@ -72,6 +72,10 @@ fieldkit:
         - {id: 2-find, type: card_field, field: title, what: "card has no title, so `tools find` cannot match it"}
         - {id: 2-skill, type: word_in, files: ["skills/*/SKILL.md"], token: command, create: skills/fieldkit-tools/SKILL.md,
            pattern: 'fieldkit {command}\b', sample: "fieldkit {command}", what: "no skill names it"}
+        - {id: 2-rationale, type: card_rationale, create: "fieldkit/desk/rationale/{name}.yaml",
+           what: "no plain-language rationale (fieldkit/desk/rationale/<id>.yaml: problem, without_it, analogy, it_term, protects_against, how_it_works, limits); `fk integrate new FILE` writes it"}
+        - {id: 3-undo, type: card_undo,
+           what: "the card changes things but has no `modes: undo` and no mark in fieldkit/desk/undo_marks.yaml (a way back, or the plain reason there is none)"}
         - {id: 3-list, type: card_field, field: harness, what: "card has no harness, so `tools list` cannot group it"}
         - {id: 3-show, type: card_field, field: entry, what: "card has no entry, so `cards show` has no command to show"}
         - {id: 3-help, type: word_in, files: [fieldkit/cli.py], token: command, create: fieldkit/cli.py,

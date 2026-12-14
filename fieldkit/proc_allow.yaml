@@ -3,6 +3,10 @@
 # Add a key only for a program a person runs at a console, or a call that cannot reach Windows. Otherwise use
 # `from fieldkit import proc as fkproc` and call fkproc.run / Popen / check_output.
 allow:
+  "fieldkit/one_list_check.py:second_lists:subprocess.run": >-
+    This stdlib-only gate is copied into projects that do not have Fieldkit (no fieldkit.proc there). It runs one
+    `git ls-files` from a person's terminal or CI and sets no console of its own; the Fieldkit copy of the same check
+    (masterplan.py) uses fkproc.run.
   "fieldkit/emerge/toolenv.py:_can_exec:os.system": >-
     Probes a /bin/sh script for a noexec mount; the script is POSIX-only and the call returns False on Windows
     before any console exists. fkproc has no shell-string form, and Windows never reaches this branch.

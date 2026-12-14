@@ -1,0 +1,28 @@
+id: agents
+path: AGENTS.md
+purpose: The one rules file every coding agent reads; other agent files only point here.
+read_by: every coding agent (Claude, Gemini, Codex, OpenCode, others)
+public_only: false
+sections: []
+body: '# {name}: instructions for coding agents
+
+
+  Read docs/VISION.md and vision.yaml first. Every change must serve the goal and respect the non-goals.
+
+
+  ## Goal
+
+  {goal}
+
+
+  ## Rules
+
+  - Work on a branch; main moves by pull request on green checks.
+
+  - Never commit secrets or personal data.
+
+  - Record each decision in docs/adr/; add new project words to docs/GLOSSARY.md.
+
+  - Plan rows live in docs/PLAN.md; milestones in docs/ROADMAP.md.
+
+  '

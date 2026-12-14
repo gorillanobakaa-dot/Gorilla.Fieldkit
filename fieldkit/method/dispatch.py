@@ -460,7 +460,7 @@ def _once_slow(slug, pid):
 def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
-    for attempt in range(5):                  # Windows keeps a deleted file visible for a moment: retry after a takeover
+    for attempt in range(12):                # Windows keeps a deleted file visible for a moment: retry after a takeover
         try:
             fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, json.dumps({"pid": os.getpid(), "at": now, "born": _born(os.getpid())}).encode())
@@ -478,12 +478,17 @@ def _lock(slug, now, wall_s=120, kill=None):
                 p.unlink(missing_ok=True)
             except OSError:
                 pass
-            time.sleep(0.05 * (attempt + 1))
+            time.sleep(min(0.05 * (attempt + 1), 0.25))
     return None
 
 
 def wall_s(pol=None):
     return float((pol or policy()).get("tick_wall_s", 120))
+
+
+# psutil's create_time on Linux is boot time (whole seconds) plus clock ticks: it can read up to a second early, so a child
+# born a millisecond before the watchdog looked older than it and was spared (flaky red main, 2026-12-13).
+CHILD_AGE_MARGIN_S = 5
 
 
 def arm_watchdog(slug, seconds, die=None):
@@ -509,7 +514,7 @@ def arm_watchdog(slug, seconds, die=None):
             import psutil
             for c in psutil.Process().children(recursive=True):
                 try:
-                    if c.create_time() < armed_at - 1:
+                    if c.create_time() < armed_at - CHILD_AGE_MARGIN_S:
                         continue          # started before this tick: not the tick's to kill
                     c.kill()
                 except psutil.Error:

@@ -8,7 +8,7 @@ State on 2026-12-13, Windows laptop. Source of every line: `fieldkit emerge stat
 | Firefox (Debian) | `firefox-debian` | none on this machine | - | all | not known: needs the Debian machine, which is off |
 | Gorilla OpenCode | `gorilla-opencode` | 2026-12-12, iterate | toolchain, modules, vet, test, build, repro, mac, packages, arch, checksums | published, align (release tier) | yes, up to the release tier |
 | Debian kernel | `debian-kernel` | none on this machine | - | all | not known: builds only on Debian |
-| Antigravity | `agy-tools` | 2026-12-13, iterate | test, build, checksums, privacy | repro (release tier) | yes (that run passed the suffix by hand; the recipe now picks it itself, not re-run since) |
+| Antigravity | `agy-tools` | 2026-12-13, iterate (re-run, no hand-passed suffix) | test (trusted CI), build, checksums, privacy | repro (release tier) | yes, up to the release tier; the recipe picks the suffix itself (GREEN, 3 built) |
 | Gorilla.Web | `gorilla-web` | 2026-12-11, iterate | crates, build, checksums, privacy, test-compile | test (release tier) | yes, up to the release tier |
 
 ## Open

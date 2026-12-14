@@ -66,6 +66,22 @@ def test_a_lock_is_released_after_an_error_inside_it():
     assert not (anchor.folder() / "ledger.lock").exists()
 
 
+def test_a_lock_file_being_deleted_answers_permission_error_and_is_waited_for(monkeypatch):
+    """2026-12-13 main red (Windows): creating the lock while another thread deleted it raised PermissionError, killed the
+    start thread and lost its refusal."""
+    real, calls = os.open, []
+
+    def flaky(path, flags, *a, **k):
+        if str(path).endswith("ledger.lock") and not calls:
+            calls.append(1)
+            raise PermissionError(13, "delete pending")
+        return real(path, flags, *a, **k)
+    monkeypatch.setattr(anchor.os, "open", flaky)
+    with anchor.Lock(wait=5):
+        pass
+    assert calls
+
+
 def test_the_whole_process_has_a_wall_clock(tmp_path):
     code = ("import sys, time\nfrom fieldkit.zero import anchor\n"
             "anchor.show = None\nanchor._main = lambda a, p: time.sleep(60)\nsys.exit(anchor.main(['show']))\n")
@@ -73,3 +89,26 @@ def test_the_whole_process_has_a_wall_clock(tmp_path):
     t = time.monotonic()
     r = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 1 and "gave up after 1 s" in r.stderr and time.monotonic() - t < 30
+
+
+def test_release_retries_a_delete_blocked_by_a_reader(monkeypatch):
+    """Windows: unlink answers PermissionError while another thread reads the lock; the lock must still go away."""
+    real, calls = anchor.Path.unlink, []
+
+    def flaky(self, *a, **k):
+        if self.name == "ledger.lock" and len(calls) < 3:
+            calls.append(1)
+            raise PermissionError(13, "in use")
+        return real(self, *a, **k)
+    monkeypatch.setattr(anchor.Path, "unlink", flaky)
+    with anchor.Lock(wait=5):
+        pass
+    assert len(calls) == 3 and not (anchor.folder() / "ledger.lock").exists()
+
+
+def test_release_when_the_holder_read_is_blocked_still_frees_the_lock(monkeypatch):
+    """A release whose read of the lock file met a sharing violation left the lock behind (live PID) and starved starts."""
+    lock = anchor.Lock(wait=5)
+    with lock:
+        monkeypatch.setattr(lock, "_holder", lambda: {})
+    assert not lock.path.exists()

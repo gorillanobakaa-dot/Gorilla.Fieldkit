@@ -247,7 +247,22 @@ def _tidy_status(arg=None, **_):
     return [line], {"headline": line}
 
 
-PROBES = {"tidy-status": _tidy_status, "claude-settings-set": _claude_settings_set, "claude-health": _claude_health, "claude-settings": _claude_settings, "clean-slate-audit": _clean_slate, "choice": _choice, "install-verify": _install_verify, "agents": _agents, "where": _where, "disk": _disk, "temps": _temps, "load": _load, "versions": _versions,
+def _software(arg=None, **_):
+    """P79: is PROGRAM installed here? The one probe table (fieldkit/software/probes.yaml); read-only, one fixed line."""
+    from ..software import probe
+    if not isinstance(arg, str) or not probe.NAME_OK.match(arg):
+        raise ValueError("software needs one program name (letters, digits, spaces, . _ + - and parentheses)")
+    r = probe.find(arg)
+    return [probe.answer_line(r)], r
+
+
+def _software_list(arg=None, **_):
+    from ..software import probe
+    rows = probe.listing()
+    return [f"{r['name']:<40} {r['version']:<18} {r['source']}" for r in rows], rows
+
+
+PROBES = {"software": _software, "software-list": _software_list, "tidy-status": _tidy_status, "claude-settings-set": _claude_settings_set, "claude-health": _claude_health, "claude-settings": _claude_settings, "clean-slate-audit": _clean_slate, "choice": _choice, "install-verify": _install_verify, "agents": _agents, "where": _where, "disk": _disk, "temps": _temps, "load": _load, "versions": _versions,
           "sessions": _sessions, "antigravity-sessions": _antigravity_sessions}
 
 

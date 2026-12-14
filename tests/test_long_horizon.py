@@ -766,6 +766,21 @@ def test_the_heartbeat_stays_fresh_while_the_main_thread_blocks(tmp_path, monkey
     goal.unlock()
 
 
+def test_a_read_that_meets_the_swap_for_a_moment_still_returns_the_lock(tmp_path, monkeypatch):
+    f = tmp_path / "x.json"
+    f.write_text('{"heartbeat": 1}', encoding="utf-8")
+    real, calls = Path.read_text, []
+
+    def flaky(self, *a, **k):                       # Windows: sharing violation while os.replace swaps the file
+        calls.append(1)
+        if len(calls) < 3:
+            raise PermissionError("sharing violation")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", flaky)
+    assert goal._rj(f) == {"heartbeat": 1}
+    assert goal._rj(tmp_path / "missing.json", "d") == "d"
+
+
 # ---- the supervisor ---------------------------------------------------------------------------------------------
 def test_one_supervisor_at_a_time_and_a_dead_one_is_taken_over(tmp_path, monkeypatch):
     goal.GOALS.mkdir(parents=True)
