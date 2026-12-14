@@ -86,7 +86,7 @@ Description=Run fieldkit net check every {every} minutes
 
 [Timer]
 OnBootSec=3min
-OnCalendar=*:0/{every}
+OnCalendar={"weekly" if every >= 7 * 24 * 60 else f"*:0/{every}"}
 Persistent=true
 Unit={job["unit"]}.service
 

@@ -1,0 +1,32 @@
+# The scorecard's counting rules: each one must be CAUGHT.
+#   fieldkit mutate --plan tests/scorecard_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_scorecard.py
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['        return MODEL_FAILURE, "fix commit after a red first CI"', '        return SUCCESS, "fix commit after a red first CI"']
+  why: a red first CI followed by a fix is not a first-try success
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['set(failed) <= set(main[i].get("failed") or ())', 'True']
+  why: main red on another check does not excuse the job
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['        c = by.get(up[0]["oid"]) if up else None', '        c = None']
+  why: main's line is followed by first parent
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['            return HARNESS_STOP, f"{status}: outside cause ({outside.group().strip()[:30]})"', '            return MODEL_FAILURE, "x"']
+  why: a harness stop is never a model failure
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['    outside = None if own else re.search', '    outside = re.search']
+  why: the model's own red test wins over a harness word in the same note
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['        return f"{n}-unversioned"', '        return f"{n}-5-5"']
+  why: an unversioned name is never merged into 5.5
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['        if len(linked) == 1:', '        if len(linked) >= 0 and linked:']
+  why: a session with many PRs wrote none of them
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['            earlier += [o["id"] for o in row[-1:] if marked or _alike(o.get("title"), t.get("title"))]', '            earlier += [o["id"] for o in row[-1:]]']
+  why: a shared wave id alone is not a second try
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['                    "not_judged": c[NOT_JUDGED], "too_few": judged < too_few})', '                    "not_judged": c[NOT_JUDGED], "too_few": False})']
+  why: a thin cell is marked too few
+- file: fieldkit/lifecycle/scorecard.py
+  swap: ['                    s["branches"].update(MADE_BRANCH.findall(command))', '                    pass']
+  why: a branch the session created links its pull request
