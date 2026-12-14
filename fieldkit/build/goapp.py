@@ -74,6 +74,26 @@ def find_go():
     return next((str(c) for c in cands if c.is_file()), None)
 
 
+def release_ref(v, src):
+    """The commit-ish a build clones (G14.12, owner 2026-11-01: the v0.1.158 build failed late on CRLF).
+    --var git_ref wins. Unset and --var version names a release tag that exists in `src`: that TAG, so a release is
+    built from what was released, never from whatever HEAD is today. Else vars.git_ref_default (a recipe's HEAD),
+    else "" (build the working tree)."""
+    ref = (v.get("git_ref") or "").strip()
+    if ref:
+        return ref
+    ver = (v.get("version") or "").strip()
+    if re.fullmatch(r"v\d[\w.+-]*", ver):
+        try:
+            r = fkproc.run(["git", "-C", str(src), "rev-parse", "--verify", "--quiet", f"refs/tags/{ver}^{{commit}}"],
+                           capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            r = None
+        if r is not None and r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return (v.get("git_ref_default") or "").strip()
+
+
 def _src(ctx, embeds=True):
     v = ctx.vars
     src = v.get("src") or ((settings.local_settings().get("goapps") or {}).get(v.get("name", "")) or "")
@@ -82,9 +102,10 @@ def _src(ctx, embeds=True):
     src = Path(settings.expand(src)).expanduser()
     if not (src / "go.mod").is_file():
         raise ValueError(f"{src} has no go.mod: not a Go module")
-    ref = (v.get("git_ref") or "").strip()
+    ref = release_ref(v, src)
     if not ref:
         return src
+    v["git_ref"] = ref                  # every later reader (build record, out folder) sees the ref actually used
     dest = checkout(src, ref, v.get("out") or "")
     if embeds:                          # the arch package of a published release builds no binary: nothing to embed
         copy_embeds(src, dest, v.get("embed_dirs") or "", seeds=_seed_files(src, v))
@@ -516,6 +537,30 @@ def verify_toolchain(ctx):
     return {"ok": ok, "detail": rec.get("detail") if rec else "toolchain not checked yet"}
 
 
+def _eol_detail(drift):
+    return (f"{len(drift)} file(s) have CRLF in the working tree although .gitattributes says LF (e.g. "
+            f"{', '.join(drift[:3])}): embedded files would go in with CRLF and git still calls the tree clean. "
+            "Build with --var git_ref=HEAD (a clean clone) or re-check out the tree")
+
+
+def stage_preflight(ctx):
+    """G14.12: the CRLF check runs before vet and test (minutes to hours), not after them in the build stage."""
+    src = _src(ctx)
+    drift = eol_drift(src)
+    if drift:
+        return {"ok": False, "detail": _eol_detail(drift)}
+    return _save(ctx, src, "preflight", {"ok": True, "detail": "no CRLF against .gitattributes in the build tree"})
+
+
+def verify_preflight(ctx):
+    src = _src(ctx)
+    drift = eol_drift(src)
+    if drift:
+        return {"ok": False, "detail": _eol_detail(drift)}
+    rec = _load(ctx, src, "preflight")
+    return {"ok": bool(rec and rec.get("ok")), "detail": (rec or {}).get("detail") or "preflight not run yet"}
+
+
 def _go(ctx, src):
     rec = _load(ctx, src, "toolchain") or {}
     go = rec.get("go") or find_go()
@@ -736,10 +781,7 @@ def stage_build(ctx):
     ld = "-s -w" + (f" -X {v['version_var']}={version}" if v.get("version_var") else "")
     drift = eol_drift(src)
     if drift:
-        return {"ok": False, "detail": f"{len(drift)} file(s) have CRLF in the working tree although .gitattributes "
-                                       f"says LF (e.g. {', '.join(drift[:3])}): embedded files would go in with CRLF "
-                                       "and git still calls the tree clean. Build with --var git_ref=HEAD (a clean "
-                                       "clone) or re-check out the tree"}
+        return {"ok": False, "detail": _eol_detail(drift)}
     fp = fingerprint(src)
     built, embeds = [], {}
     # the Mac program is built by a later stage, but its helpers are part of this record (embed_digest)
