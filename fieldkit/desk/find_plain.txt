@@ -454,7 +454,7 @@ tool:rental-inventory-photos|Does your rental inventory photos for you.|Face poz
 tool:pid-guarded-stop|Stops exactly the program you meant, nothing else.|Oprește exact programul dorit, nimic altceva.
 tool:pins|Checks that downloaded helpers cannot be swapped.|Verifică dacă ajutoarele descărcate nu pot fi înlocuite.
 tool:pipeline|Runs a long job in steps you can resume.|Rulează o lucrare lungă în pași ce se pot relua.
-tool:pipeline-plan|Shows what a long job would do, without doing it.|Arată ce ar face o lucrare lungă, fără să o facă.
+command:pipeline plan|Shows what a long job would do, without doing it.|Arată ce ar face o lucrare lungă, fără să o facă.
 tool:plan|Shows where the project plan stands.|Arată unde a ajuns planul proiectului.
 tool:plan-row-insert|Adds one row to a table in a text file.|Adaugă un rând într-un tabel dintr-un fișier.
 tool:platform-check|Checks each tool says honestly where it works.|Verifică dacă fiecare unealtă spune corect unde merge.
