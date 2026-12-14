@@ -16,7 +16,7 @@ def _own_file(tmp_path, monkeypatch):
 
 
 def _start(model, tool="mcp__ccd_session__start_session"):
-    return {"tool_name": tool, "tool_input": {"model": model, "prompt": "do G9.3", "title": "G9.3"}}
+    return {"tool_name": tool, "tool_input": {"model": model, "prompt": "do G9.3", "title": "G9.3", "effort": "low"}}
 
 
 def test_without_an_exception_opus_workers_are_refused_and_sonnet_passes():
