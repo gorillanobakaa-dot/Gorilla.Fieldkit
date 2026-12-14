@@ -1,0 +1,9 @@
+problem: Over six months the owner's computer collected hooks, skills, scheduled tasks and settings that a stranger's computer never gets, and nobody had a list of the difference.
+without_it: "A fix that lives only in the owner's settings looks done but is lost on every new computer, and the next install silently lacks it."
+analogy: 'Moving house with a packing list. Everything in the old flat is either on the "mine, on purpose" list or becomes a job to get into the new flat. fk gaps is that list, checked every day.'
+it_term: configuration drift detection between a live machine and the golden image (a fresh install), with an allow-list of reasons
+protects_against: a hook, skill, timer or rules text that exists on one computer only, a fix that never reached the source, and a gap nobody wrote down
+how_it_works: 'fk gaps reads the hooks in the agent settings files, the skills folder, the global rules files, scheduled tasks, git hooks and fieldkit.local.json, and compares them with what the installers write. Anything not named in fieldkit/gaps/gaps.yaml (by design, with a reason) is a gap, and fk gaps rows --write turns each new gap into a plan row once. The keeper runs it daily and CI runs it in an empty home, where no gap may exist.'
+limits: 'It looks at the files and tasks named above, not at every program on the computer. A by-design entry is the owner''s call: a model may add one only with a plain reason. It never changes anything except the plan rows, and `install` runs the same installers as fk portable apply.'
+owner_words:
+- "every hook, skill and setting on this machine reaches a fresh install (owner, 2026-12-14)"

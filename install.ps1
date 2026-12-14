@@ -424,7 +424,7 @@ for name in sys.argv[1:]:
         $rulesHome = if ($env:FIELDKIT_RULES_HOME) { $env:FIELDKIT_RULES_HOME } else { $HOME }
         Write-Host ''
         Write-Host "5b. Add the Fieldkit rules to the AI coding agents found under $rulesHome (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode)"
-        Write-Host '    One short block of text in each agent''s own rules file. Your text there stays, with a backup first. Nothing is downloaded.'
+        Write-Host '    One short block of text in each agent''s own rules file, the guard hooks, the skills and the subagent settings. Your text and settings there stay, with a backup first. Nothing is downloaded.'
         $addRules = Read-Answer '    Add them?'
         if (-not $addRules -and $Rules) { Stop-Install 'at step 5b (your no): agent rules were not installed' }
     } else { $addRules = $false }
@@ -436,8 +436,20 @@ for name in sys.argv[1:]:
             if ($LASTEXITCODE -ne 0) { Stop-Install "fieldkit rules install exit $LASTEXITCODE" }
             & $vpy -m fieldkit.rules check --home $rulesHome
             if ($LASTEXITCODE -ne 0) { Stop-Install "fieldkit rules check exit $LASTEXITCODE" }
+            # G11.32: the guard hooks came with the rules; now the skills and the subagent settings, then the one check
+            & $vpy -m fieldkit portable apply --home $rulesHome
+            if ($LASTEXITCODE -ne 0) { Stop-Install "fieldkit portable apply exit $LASTEXITCODE (fk portable shows the missing item)" }
         } finally { Pop-Location }
-        Add-Record "Agent rules installed and checked under: $rulesHome (backups in state\rules-backup)"
+        Add-Record "Agent rules, guard hooks, skills and subagent settings installed and checked under: $rulesHome (backups in state\rules-backup; fk portable checks them again)"
+    }
+    # G11.32: the keeper timer (moves open work on every 5 minutes, no model); asked, never started without a yes
+    if ($addRules -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\lifecycle\keeper.py'))) {
+        Write-Host ''
+        Write-Host '5c. Start the Fieldkit keeper: a timer that wakes every 5 minutes, moves open work on and uses no model. Remove: fieldkit keeper remove'
+        if (Read-Answer '    Start it?') {
+            Push-Location -LiteralPath $Target
+            try { & $vpy -m fieldkit keeper install; Add-Record 'Keeper timer: Task Scheduler task "Fieldkit keeper" (remove: fieldkit keeper remove)' } finally { Pop-Location }
+        }
     }
     Save-Record 'ready; doctor --lean passed'
     Write-Host ''

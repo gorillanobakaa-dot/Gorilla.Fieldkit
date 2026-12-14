@@ -1728,3 +1728,35 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e .
       - run: python -m fieldkit docs plan
+  e2e-portable-linux:
+    # G11.32 the stranger test (an empty home: apply, check, guards fire once) and the update test (the newest release, then the update steps)
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-portable-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/portable.py stranger
+      - run: python .github/e2e/portable.py update
+  e2e-portable-windows:
+    # G11.32 the stranger test (an empty home: apply, check, guards fire once) and the update test (the newest release, then the update steps)
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-portable-windows')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/portable.py stranger
+      - run: python .github/e2e/portable.py update

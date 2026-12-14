@@ -408,6 +408,25 @@ def rules_row(root=ROOT, home=None, run=fkproc.run):
             "why": ", ".join(new) if new else "every agent has the current rules"}
 
 
+def portable_row(home=None):
+    """G11.32: where the rules are carried, every other item of `fieldkit portable` (guard hooks, skills, subagent
+    settings) is checked after an update and put back when missing, never over the user's own settings (merge, backup).
+    Only from a checkout that is origin/main's code: a worktree with unmerged changes never writes them. -> row | None."""
+    from .. import portable, rules
+    if not rules.carried(home):
+        return None
+    home = Path(home or Path.home())
+    bad = [r["id"] for r in portable.check(home) if not r["ok"]]
+    if not bad:
+        return {"repo": "portable items", "ok": True, "verdict": "OK", "why": "every hook, skill and setting is in place"}
+    if _git(ROOT, "diff", "--name-only", "origin/main", "--", "fieldkit", "skills", "rules"):
+        return {"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": "this checkout is not origin/main's"}
+    portable.apply(home)
+    left = [r["id"] for r in portable.check(home) if not r["ok"]]
+    return {"repo": "portable items", "ok": not left, "verdict": "WRITTEN" if not left else "ERROR",
+            "why": ("put back: " + ", ".join(bad)) if not left else "still missing: " + ", ".join(left)}
+
+
 def auto_update(now=None, spawn=fkproc.Popen, home=None, every=600):
     """Start `fieldkit sync --apply` in the background (never waited for: a hook must stay fast), at most once per
     `every` seconds; output goes to ~/.fieldkit/update.log. -> True when started."""
@@ -531,6 +550,12 @@ def run(do_apply=False, extra=(), fetch=True):
                 rows.append(row)
         except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
             rows.append({"repo": "agent rules", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
+        try:                                          # G11.32: hooks, skills, subagent settings follow every update
+            row = portable_row()
+            if row:
+                rows.append(row)
+        except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
+            rows.append({"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
         try:
             from .. import compileonce
             compileonce.build(ROOT)

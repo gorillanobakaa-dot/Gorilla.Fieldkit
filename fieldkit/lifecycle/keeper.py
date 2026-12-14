@@ -221,6 +221,11 @@ class Ports(HookPorts):
         from ..method import shipdoctor
         return shipdoctor.start_if_stale("all-repositories", ["--all"])
 
+    def gaps_daily(self):                                  # G11.45: this computer against a fresh install
+        from .. import gaps
+        from ..core import settings
+        return gaps.daily(settings.state_root() / "state" / "gaps")
+
     # GitHub
     def gh(self):
         if self._gh is None:
@@ -653,6 +658,15 @@ def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
     return [_act("settings_doctor", "settings_doctor", "fieldkit ship doctor --all started")] if start and start() else []
+
+
+def rule_gaps(p, cfg, st, ctx):
+    """G11.45: once a day `fieldkit gaps` compares this computer with a fresh install; each NEW gap is written as a plan row
+    file in state/gaps/rows/ and said once. Nothing is stopped or changed; Zero turns the files into tracked rows."""
+    fn = getattr(p, "gaps_daily", None)
+    new = fn() if fn else []
+    return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
+                 "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
 
 
 def rule_installed_sync(p, cfg, st, ctx):
@@ -1312,7 +1326,7 @@ RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "st
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

@@ -197,6 +197,9 @@ items:
     action: DOCUMENT
     status: PARTIAL
     target: Hook commands quote executable paths on both systems. Windows additionally rejects unsafe cmd characters.
+  skill:fieldkit-admin-unattended:
+    reason: the elevate tool, UAC, services, HKLM and Program Files exist only on Windows
+    status: NATIVE-ONLY
   skill:fieldkit-evidence:
     action: ADAPT
     effort: S
@@ -205,6 +208,9 @@ items:
     proof: fieldkit skills check passes and the description names both systems
     status: PARTIAL
     target: skills/fieldkit-evidence/SKILL.md description names Linux too (the commands already run on both)
+  skill:fieldkit-fan-control-test:
+    reason: Gorilla TPFanControl is a Windows program for the ThinkPad embedded controller
+    status: NATIVE-ONLY
   skill:fieldkit-icons:
     action: ADAPT
     effort: S

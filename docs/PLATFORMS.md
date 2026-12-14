@@ -105,7 +105,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-47 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 30 native-only.
+49 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 32 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -144,6 +144,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/who/answers.py` | windows | linux | NATIVE-ONLY | CREATE | only the license check reads the Windows registry (Sysinternals records an accepted EULA… | M |  | fieldkit/who/answers.py:38 |
 | `module:fieldkit/who/setup.py` | windows | linux | NATIVE-ONLY | CREATE | it sizes the Windows Security event log (where process-start event 4688 lives) with wevtu… | M |  | fieldkit/who/setup.py:32 |
 | `module:fieldkit/winkb/fixes.py` | windows | linux | NATIVE-ONLY | CREATE | the fix recipes change Windows registry values and Windows service start types, which Lin… | M |  | fieldkit/winkb/fixes.py:131 |
+| `skill:fieldkit-admin-unattended` | windows | linux | NATIVE-ONLY | CREATE | the elevate tool, UAC, services, HKLM and Program Files exist only on Windows | M |  | skills/fieldkit-admin-unattended/SKILL.md:3 |
+| `skill:fieldkit-fan-control-test` | windows | linux | NATIVE-ONLY | CREATE | Gorilla TPFanControl is a Windows program for the ThinkPad embedded controller | M |  | skills/fieldkit-fan-control-test/SKILL.md:3 |
 | `skill:fieldkit-linux-leftovers` | linux | windows | NATIVE-ONLY | CREATE | XDG autostart, desktop menu entries, systemd user units and dpkg leftovers exist only on… | M |  | skills/fieldkit-linux-leftovers/SKILL.md:3 |
 | `skill:fieldkit-win11` | windows | linux | NATIVE-ONLY | CREATE | the Windows 11 tweaks framework (registry, services, AppX) has no Linux twin | M |  | skills/fieldkit-win11/SKILL.md:3 |
 | `stage:black-gorilla-theme` | linux | windows | NATIVE-ONLY | CREATE | a GTK/libadwaita theme exists only on a Linux desktop | M |  | fieldkit/emerge/recipes/black-gorilla-theme.yaml:37 |

@@ -27,6 +27,7 @@ def _zip(tmp_path, doctor_ok=False):
             "install.sh",
         ):
             zf.write(ROOT / rel, f"Gorilla.Fieldkit-main/{rel}")
+        zf.writestr("Gorilla.Fieldkit-main/fieldkit/__main__.py", "")        # `fieldkit portable apply` (G11.32) is a no-op here
         zf.writestr("Gorilla.Fieldkit-main/toolbox/pfind/pfind.py", "def main():\n    return 0\n")
         zf.writestr("Gorilla.Fieldkit-main/fieldkit/rules.py", (
             "import pathlib, sys\n"

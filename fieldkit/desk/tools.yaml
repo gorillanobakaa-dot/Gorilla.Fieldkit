@@ -8504,7 +8504,7 @@ tools:
   e2e: {linux: e2e-parity-os-linux, windows: e2e-parity-os-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_osparity.py"]
   skill: skills/fieldkit-methods/SKILL.md
-  notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_parity.yaml. Execution stays separate: fieldkit task start BRIEF."
+  notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_drift.yaml. Execution stays separate: fieldkit task start BRIEF."
 
 - id: parity-helpers
   title: "Gorilla OpenCode pins the same helpers for windows-amd64, linux-amd64 and darwin-amd64 (internal/toolbox/SHA256SUMS) and parityBacklog is empty; names what each system lacks"
@@ -10577,6 +10577,46 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
   notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
+
+- id: portable
+  title: "Does a new computer get every hook, skill, rules file and guard: check each item in a home folder, apply the installers, prove the guards fire once (fk portable)"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, portable]
+  path: ${FIELDKIT}/fieldkit/portable/__init__.py
+  inputs:
+    - {name: home, flag: --home, type: path, required: false, help: "the home folder to look at (default: yours); an empty folder is the stranger test"}
+    - {name: machine, flag: --machine, type: flag, required: false, help: "also look at the keeper timer of this computer"}
+    - {name: profile, flag: --profile, type: choice, required: false, help: "apply: public or full rules text"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [reads-files, writes-files]
+  safety: safe
+  output: own
+  exits: {0: "everything present and proven", 1: "it failed", 2: "bad usage", 3: "an item is missing or a guard is silent"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_portable.py"]
+  notes: "G11.32, owner 2026-12-14. Items: fieldkit/portable/manifest.yaml. Rationale: fieldkit/desk/rationale/portable.yaml."
+
+- id: gaps
+  title: "What this computer has that a fresh install would not: hooks, skills, rules files, scheduled tasks, git hooks, local keys; each gap becomes a plan row (fk gaps)"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, gaps]
+  path: ${FIELDKIT}/fieldkit/gaps/__init__.py
+  inputs:
+    - {name: home, flag: --home, type: path, required: false, help: "the home folder to look at (default: yours); an empty folder is the CI check"}
+    - {name: home_only, flag: --home-only, type: flag, required: false, help: "skip the machine items (tasks, git hooks, local keys): the CI check"}
+    - {name: write, flag: --write, type: flag, required: false, help: "rows: write the plan rows (without it, only list them)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [writes-files]
+  safety: safe
+  output: own
+  exits: {0: "no gap", 1: "it failed", 2: "bad usage", 3: "gaps found"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gaps.py"]
+  notes: "G11.45, owner 2026-12-14. By-design list with reasons: fieldkit/gaps/gaps.yaml. Rationale: fieldkit/desk/rationale/gaps.yaml."
 
 - id: project
   title: "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in"
