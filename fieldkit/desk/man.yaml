@@ -1143,6 +1143,18 @@ pages:
     see:
     - fk gh speed --since 7d
     - fk gh --since 48h
+  portable:
+    examples:
+    - args:
+      - portable
+      - check
+      out: 'portable = does a new computer get every hook, skill, rules file and guard: check, apply, prove (full command: fieldkit portable)'
+    errors:
+    - when: an item is missing in the home folder
+      next: fieldkit portable apply
+    see:
+    - fk portable table
+    - fk portable prove
   kpi:
     examples:
     - args:

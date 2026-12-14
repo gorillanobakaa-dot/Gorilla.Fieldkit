@@ -244,6 +244,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
 - `fk gh` / `fk kpi` (cards gh, kpi): GitHub sitrep; 2000-merges KPIs
+- `fk portable` = `fieldkit portable` (card portable): does a new computer get every hook, skill, rules file and guard; `apply` fits what is missing, `prove` fires the guards once
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
 - `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.

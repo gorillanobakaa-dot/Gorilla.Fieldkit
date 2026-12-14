@@ -1,0 +1,10 @@
+# G11.32: fieldkit mutate --plan tests/portable_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_portable.py
+- file: fieldkit/portable/__init__.py
+  swap: ['"deny" in out and "git-push-by-hand" in out', 'True']
+  why: the proof calls a silent push guard fine
+- file: fieldkit/portable/__init__.py
+  swap: ['row("hooks-run", bool(cmds) and not silent,', 'row("hooks-run", not silent,']
+  why: a home with no hook at all passes the proof
+- file: fieldkit/rules.py
+  swap: ['    if installed("claude-code", home):                     # G11.32', '    if not public and installed("claude-code", home):                     # G11.32']
+  why: the public profile gets no hooks again

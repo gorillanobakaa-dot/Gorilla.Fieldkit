@@ -2307,6 +2307,10 @@ def build_parser():
                         help="the KPIs of the 2000-merges goal: merges today, CI machines in use, main-red minutes, "
                              "top blocker (fk kpi)")
     kp.add_argument("args", nargs=argparse.REMAINDER)
+    po = sub.add_parser("portable", add_help=False,
+                        help="does a new computer get every hook, skill, rules file and guard: check, table, apply, prove "
+                             "(fk portable; G11.32)")
+    po.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh, also fk ci now; read-only)")
@@ -4066,6 +4070,9 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["portable"]:                         # G11.32: a stranger's computer gets every hook, skill and guard
+        from . import portable
+        return portable.main(args[1:])
     if args[:1] == ["kpi"]:                              # G12.2: the KPIs of the 2000-merges goal (fk kpi)
         from .github import kpi
         return kpi.main(args[1:])
