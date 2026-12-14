@@ -70,11 +70,12 @@ def test_auto_compact_off_rotates_again(tmp_path, monkeypatch):
     assert r["level"] == "ROTATE" and r["compactable"] is False
 
 
-def test_can_compact_only_claude_code_and_env_switch():
+def test_can_compact_is_per_agent_and_claude_has_an_env_switch():
     assert rotate.can_compact({"source": "claude-code"}, env={}) is True
     assert rotate.can_compact({"source": "claude-code"}, env={"DISABLE_AUTO_COMPACT": "0"}) is True
     assert rotate.can_compact({"source": "claude-code"}, env={"DISABLE_COMPACT": "true"}) is False
-    assert rotate.can_compact({"source": "codex"}, env={}) is False
+    assert rotate.can_compact({"source": "codex"}, env={"DISABLE_COMPACT": "true"}) is True
+    assert rotate.can_compact({"source": "generic"}, env={}) is False
 
 
 def test_window_of_one_million_and_config_override():
