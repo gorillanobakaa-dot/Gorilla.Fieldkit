@@ -405,3 +405,90 @@ def test_a_named_plan_with_no_live_job_does_not_hold_the_row(env, tmp_path):
     env.led = {"T-x": ledger_row("T-x", "done", tmp_path / "b.md", tmp_path, plan="P77")}
     keeper.tick(env, CFG, NOW)
     assert [b.name for b, _ in env.started] == ["row-F4.md"]
+
+
+# 2026-12-14: Windows stopped the keeper pass at 5 minutes while it was starting jobs, before it saved its state; the
+# next pass started the same rows again (P49 three times, P39 twice). The ledger, the start-ahead record and an atomic
+# state file each stop it on their own.
+
+def test_a_row_whose_row_brief_job_is_done_without_a_pr_is_not_started_again_when_keeper_state_was_lost(env, tmp_path):
+    env.led = {"T-a": ledger_row("T-a", "done", tmp_path / "row-F4.md", tmp_path, plan="")}
+    keeper.tick(env, CFG, NOW)                       # keeper.json is empty: only the ledger remembers F4
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_a_row_whose_row_brief_job_still_runs_is_not_started_again(env, tmp_path):
+    env.led = {"T-a": ledger_row("T-a", "started", tmp_path / "row-F4-E10.md", tmp_path, title="x", plan="")}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_ledger_tries_count_when_keeper_state_was_lost(env, tmp_path):
+    env.led = {f"T-{n}": ledger_row(f"T-{n}", "done", tmp_path / "row-F4.md", tmp_path, plan="",
+                                    pr=f"https://github.com/o/r/pull/{n}", at=f"2026-12-14 1{n}:00:00") for n in (1, 2)}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "two tries are used: F4 waits for Zero"
+
+
+def test_a_job_zero_started_by_hand_for_the_row_is_not_a_used_try(env, tmp_path):
+    env.led = {f"T-z{n}": ledger_row(f"T-z{n}", "done", tmp_path / "zero-brief.md", tmp_path, plan="F4",
+                                     pr=f"https://github.com/o/r/pull/{n}") for n in (1, 2)}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"]
+
+
+def test_a_pass_cut_off_during_the_start_already_counted_the_try(env):
+    class Killed(BaseException):
+        pass
+
+    def killed(brief, **kw):
+        raise Killed()                               # the pass dies inside the start (Windows stopped the task)
+    env.start = killed
+    with pytest.raises(Killed):
+        keeper.tick(env, CFG, NOW)
+    assert keeper.load_state()["rows"]["F4"]["tries"] == 1, "the try is on disk before the start"
+
+
+def test_a_refused_start_does_not_use_a_try(env):
+    from fieldkit.lifecycle import routing
+
+    def refused(brief, **kw):
+        raise routing.ModeRefused("multi mode runs 6 job(s) at once")
+    env.start = refused                              # admit said yes, the start itself found the room full
+    keeper.tick(env, CFG, NOW)
+    assert "F4" not in (keeper.load_state().get("rows") or {})
+
+
+def test_the_state_file_is_written_whole_or_not_at_all(env):
+    keeper.save_state({"rows": {"F4": {"tries": 1}}})
+    d = keeper._state_path().parent
+    assert keeper.load_state()["rows"]["F4"]["tries"] == 1
+    assert not list(d.glob("keeper.json.*.tmp")), "no temporary file is left behind"
+
+
+def test_the_keeper_timer_never_stops_a_pass_on_time():
+    from fieldkit.zero import schedule
+    x = schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user=r"PC\someone", job=keeper.JOB)
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in x and "<MultipleInstancesPolicy>IgnoreNew<" in x
+    assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk", job=keeper.JOB)[0]
+    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
+
+
+def test_an_older_installed_timer_is_rewritten_by_an_update(tmp_path):
+    f = tmp_path / "fieldkit-keeper.xml"
+    plan = lambda: [("write-utf16", f, "<new/>"), ("run", ["schtasks"])]          # noqa: E731
+    assert keeper.timer_stale(plan), "missing files: write them"
+    f.write_text("<old PT5M/>", encoding="utf-16")
+    assert keeper.timer_stale(plan)
+    f.write_text("<new/>", encoding="utf-16")
+    assert not keeper.timer_stale(plan)
+
+
+def test_a_tick_refreshes_a_stale_timer(env):
+    env.timer_stale = lambda: True
+    env.timer_state = lambda: True
+    calls = []
+    env.timer_on = lambda: calls.append(1) or "installed"
+    r = keeper.tick(env, CFG, NOW)
+    if r.get("open"):
+        assert calls and any(a["key"] == "refresh" for a in r["actions"])

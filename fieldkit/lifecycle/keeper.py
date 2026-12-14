@@ -101,7 +101,12 @@ def load_state():
 
 
 def save_state(d):
-    _state_path().write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    """Atomic: a pass cut off mid-write must never leave half a file, which load_state reads as EMPTY and every row
+    it remembered would start again (2026-12-14)."""
+    p = _state_path()
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, p)
 
 
 def _stamp(now):
@@ -172,6 +177,9 @@ class HookPorts:
 
     def timer_on(self):
         return install()
+
+    def timer_stale(self):
+        return timer_stale()
 
 
 class Ports(HookPorts):
@@ -521,6 +529,7 @@ class Ports(HookPorts):
 
 JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper",
        "args": ["-m", "fieldkit", "keeper", "tick", "--scheduled"], "every": 5,
+       "limit": 0,    # never stopped on time: a pass that starts jobs takes minutes (IgnoreNew + keeper.lock stop overlap)
        "what": "fieldkit keeper tick: moves open work on (update-branch, fix job, restart, queue, wake Zero) with no model"}
 
 
@@ -545,6 +554,25 @@ def install(apply_fn=None):
         return "installed" if (apply_fn or (lambda s: schedule.apply(s, say=lambda *_: None)))(steps) == 0 else "ERROR install failed"
     except Exception as exc:  # noqa: BLE001
         return f"ERROR {type(exc).__name__}: {str(exc)[:100]}"
+
+
+def timer_stale(plan_fn=None):
+    """True when the installed timer's files differ from what this version writes (or are missing): an update reaches
+    every machine that already has the keeper, not only a first install. A machine with no timer files says False."""
+    try:
+        steps = (plan_fn or _plan)()
+    except Exception:  # noqa: BLE001
+        return False
+    for s in steps or []:
+        if s[0] not in ("write", "write-utf16"):
+            continue
+        try:
+            have = Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8")
+        except (OSError, UnicodeError):
+            return True
+        if have != s[2]:
+            return True
+    return False
 
 
 def remove(apply_fn=None):
@@ -935,6 +963,13 @@ START_GAP_S = 3                                          # seconds between two s
 
 def _pause():
     time.sleep(START_GAP_S)
+
+
+def persist(st):
+    """Save the keeper state NOW (write-ahead). A pass that is cut off (power, a kill, an error) must never forget a
+    job it already started: 2026-12-14 the same rows were started 2-3 times because state was saved only at the end."""
+    with contextlib.suppress(Exception):
+        save_state(st)
 
 
 def after_start(p, ctx):
@@ -1442,6 +1477,9 @@ def tick(p=None, cfg=None, now=None, dry=False):
                 if not p.timer_state():
                     timer = p.timer_on()
                     ctx["actions"].append(_act("timer", "on", f"open work and no timer: timer {timer}"))
+                elif getattr(p, "timer_stale", None) and p.timer_stale():
+                    timer = p.timer_on()                 # an update changed the timer (2026-12-14: no 5-minute stop)
+                    ctx["actions"].append(_act("timer", "refresh", f"the installed timer was an older version: {timer}"))
         save_state(st)
         journal(p, ctx["actions"], now)
         if gh_err:

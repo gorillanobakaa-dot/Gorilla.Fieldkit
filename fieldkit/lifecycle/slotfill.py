@@ -290,6 +290,29 @@ def owned_by_named_plan(led, row_text):
     return any(_live(led, m.group(1).upper()) for m in NAMED_PLAN.finditer(row_text or ""))
 
 
+def _row_ids_of_brief(brief):
+    name = Path(str(brief or "")).name
+    return name[4:-3].split("-") if name.startswith("row-") and name.endswith(".md") else []
+
+
+def ledger_jobs(led, row):
+    """-> the ledger's jobs for a plan row: every job started from a row brief naming it (row-P49.md, row-P39-P49.md)
+    or carrying its plan id. The ledger is written by `task start` itself, so it remembers a start even when the keeper
+    pass that made it was cut off before it saved its own state (2026-12-14: P49 started three times)."""
+    return [t for t in led.values()
+            if row in _row_ids_of_brief(t.get("brief")) or (t.get("plan") or "") == row]
+
+
+def ledger_says(led, row):
+    """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
+    slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
+    live = any(t.get("status") == "started" for t in ledger_jobs(led, row))
+    jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))]
+    last = max(jobs, key=lambda t: t.get("at") or "", default=None)
+    done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr")))
+    return live, len(jobs), done_no_pr
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
@@ -308,7 +331,13 @@ def rule_slot_fill(p, cfg, st, ctx):
     ready = []
     for r in startable(p.plan_rows()):
         mine = rows.get(r["row"]) or {}
-        if (mine.get("closed") or mine.get("tries", 0) >= MAX_TRIES or _live(ctx["led"], r["row"])
+        live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"])
+        if ltries > mine.get("tries", 0):
+            mine = rows[r["row"]] = {**mine, "tries": ltries}      # the ledger remembers starts the keeper state lost
+        if done_no_pr and not mine.get("closed"):
+            rows[r["row"]] = {**mine, "closed": ctx["now"], "why": "job done with no PR: already on main (ledger)"}
+            continue
+        if (live or mine.get("closed") or mine.get("tries", 0) >= MAX_TRIES or _live(ctx["led"], r["row"])
                 or owned_by_named_plan(ctx["led"], r.get("what"))
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
             continue
@@ -343,12 +372,23 @@ def rule_slot_fill(p, cfg, st, ctx):
         where = repo_cwd(head["repo"])
         if where:
             again["cwd"] = where                     # the job works in the row's own repository
+        before = {i: rows.get(i) for i in ids}
+        for i in ids:                                # write-ahead: the try is counted BEFORE the start, so a pass cut off
+            rows[i] = {**(rows.get(i) or {}), "tries": tries[i] + 1, "at": ctx["now"], "starting": key}
+        keeper.persist(st)                           # mid-start never starts this row again on the next pass
         a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {', '.join(ids)} ({head['repo']})", ctx, title=title,
                           **again)                   # a retry names why, so the finished first job does not refuse it
+        if not a["ok"]:
+            for i in ids:                            # not started: the try was not used
+                if before[i] is None:
+                    rows.pop(i, None)
+                else:
+                    rows[i] = before[i]
         if a["ok"]:
             rec = [k for k in (ctx.get("own") or {}) if (ctx["own"][k] or {}).get("key") == key]
             for i in ids:
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"]}
+            keeper.persist(st)
             st.pop("slots_idle", None)
             out.append(a)
             keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass

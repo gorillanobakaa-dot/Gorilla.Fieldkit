@@ -125,12 +125,14 @@ def test_start_pin_keeps_the_model(tmp_path):
     assert fake_start(tmp_path, EASY, model="sonnet", pin=True)["model"] == "sonnet"
 
 
-def test_start_parks_a_fable_job_in_the_inbox(tmp_path):
+def test_a_job_scored_for_fable_degrades_to_sonnet_and_is_never_parked(tmp_path):
+    """rules/CORE.md MODELS: "a refusal degrades to Sonnet". 2026-12-14: 20-row briefs scored "needs fable" were parked
+    unseen and 72 open rows waited a day while five job slots sat idle. Fable stays the owner's pasted command."""
     parked = []
-    with pytest.raises(routing.ModelParked):
-        fake_start(tmp_path, VERY, model="sonnet", park=lambda t, w: parked.append((t, w)))
-    assert parked and "fable" in parked[0][1]
-    assert not (tmp_path / "lc" / "tasks.jsonl").exists()
+    rec = fake_start(tmp_path, VERY, model="sonnet", park=lambda t, w: parked.append((t, w)))
+    assert rec["model"] == "sonnet" and not parked
+    last = [json.loads(x) for x in (tmp_path / "lc" / "routing.jsonl").read_text().splitlines()]
+    assert any(x["action"] == "degrade" and "fable" in x["why"] for x in last)
 
 
 def test_start_solo_refuses_a_second_job(tmp_path, monkeypatch):

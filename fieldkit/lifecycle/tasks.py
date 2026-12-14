@@ -318,7 +318,14 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
         requested = model or routing.choice()["ceiling"]
         r = routing.route(text, model, pin, plan)
         routing.log({"id": tid, "action": r["action"], "model": r["model"], "why": r["why"]})
-        if r["action"] == "park":
+        if r["action"] == "park" and r["why"].startswith("risk score"):
+            # rules/CORE.md MODELS: "a refusal degrades to Sonnet". 2026-12-14: a 20-row brief scored "needs fable"
+            # (its length and the five tests' words), was parked, and 72 open rows waited a day while 5 slots sat idle.
+            # The job now starts on Sonnet; a stronger model stays the owner's pasted command (--model X --pin).
+            routing.log({"id": tid, "action": "degrade", "model": "sonnet",
+                         "why": f"{r['why']}; above the economy ceiling needs the owner's command: degraded to sonnet"})
+            r = dict(r, action="degrade", model="sonnet")
+        if r["action"] == "park":                        # no model available now, or a floor above the owner's ceiling
             (park or routing.park)(plain, f"{r['why']}; start it with --model {model or 'fable'} "
                                    "--pin --allow-expensive if the owner agrees")
             raise routing.ModelParked(f"parked in the owner inbox: {r['why']}")
