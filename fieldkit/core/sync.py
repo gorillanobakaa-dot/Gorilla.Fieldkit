@@ -447,13 +447,36 @@ def auto_update(now=None, spawn=fkproc.Popen, home=None, every=600):
     return True
 
 
-def repos(extra=()):
+def cwd_checkout(cwd=None):
+    """-> the primary Fieldkit checkout the folder `cwd` (default: here) lies in, else None.
+    G15.15 (2026-12-14): `fieldkit` installed from a release folder has no git tree and no fieldkit.local.json, so
+    `fieldkit sync --apply` run inside the main checkout listed no repository, said SYNC: OK, and left that checkout
+    18 commits behind main while every keeper tick and session start trusted it."""
+    here = Path(cwd or os.getcwd()).resolve()
+    for d in (here, *here.parents):
+        if (d / ".git").exists():
+            top = main_checkout(d)
+            return top if top and (top / "fieldkit" / "core" / "sync.py").is_file() else None
+    return None
+
+
+def repos(extra=(), cwd=None):
     out = [ROOT]
     try:
         from .settings import local_settings
         out += [Path(p) for p in (local_settings().get("sync") or {}).get("repos", [])]
     except Exception:  # noqa: BLE001 - no local settings: Fieldkit alone
         pass
+    if not (ROOT / ".git").exists():                         # run from a release folder: the checkout it runs in
+        here = cwd_checkout(cwd)
+        if here:
+            out.append(here)
+            try:
+                from .settings import LOCAL_FILES, read_file
+                local = next((here / n for n in LOCAL_FILES if (here / n).is_file()), None)
+                out += [Path(p) for p in ((read_file(local) or {}).get("sync") or {}).get("repos", [])] if local else []
+            except Exception:  # noqa: BLE001 - an unreadable local file: the checkout alone
+                pass
     out += [Path(p) for p in extra]
     out += [p for p in [main_checkout(ROOT)] if p]          # run from the installed worktree: the main checkout too
     seen, uniq = set(), []

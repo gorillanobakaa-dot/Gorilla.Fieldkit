@@ -31,6 +31,8 @@ EXTRACTORS = [
     ("dpkg", re.compile(r"^((?:dpkg|dpkg-buildpackage|dpkg-checkbuilddeps|debuild|sbuild)[\w-]*: (?:error|warning): .*)$")),
     ("linker", re.compile(r"^(.*(?:undefined reference to|LNK\d{4}|ld(?:\.lld)?: error).*)$")),
     ("python", re.compile(r"^((?:\w+\.)*\w*(?:Error|Exception): .*)$")),
+    ("pytest", re.compile(r"^((?:FAILED|ERROR) tests/\S+.*)$")),     # the short summary: one line per failed test
+    ("actions", re.compile(r"^##\[error\](.*)$")),                    # a GitHub Actions error annotation
     ("generic", re.compile(r"^(.*(?:\bERROR\b|\bFATAL\b|No space left|Killed|Segmentation fault).*)$")),
 ]
 
@@ -67,6 +69,17 @@ def load_signatures(name):
 # Lines that look like errors but carry no information.
 NOISE = re.compile(r"^\s*\[!!!\] FATAL HALT \[!!!\]\s*$")
 
+# `gh run view --log-failed` starts every line with "JOB<TAB>STEP<TAB>2026-12-14T16:06:07.1355709Z " and a raw Actions
+# log with the time alone. Every extractor is anchored at the line start, so on such a log none matched and triage said
+# NO-ERROR-LINES for every red main run (G15.15, 2026-12-14). The prefix is taken off before anything is read.
+GH_PREFIX = re.compile(r"(?m)^(?:[^\t\n]*\t[^\t\n]*\t)?\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?")
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def plain_log(text):
+    """-> text without the GitHub log prefix (job, step, time) and colour codes on each line."""
+    return GH_PREFIX.sub("", ANSI.sub("", (text or "").replace("\r", "")))
+
 
 def extract_errors(text, limit=200):
     """Distinct error lines, in order of first appearance."""
@@ -92,14 +105,30 @@ def extract_errors(text, limit=200):
 # of a test that ran fine is no sign that it failed (2026-12-12: a git failure was named "ci-registry-drift" because
 # the registry tests had passed in the same log).
 PASSING_LINE = re.compile(r"\b(?:PASSED|SKIPPED|XFAIL|XPASS)\b|^(?!.*\b(?:FAILED|ERROR)\b)\S*\s*tests/[^\s:]+::\S+\s*$")
+# A test id that STARTS a line is pytest saying it started that test ("[gw2] [ 50%] tests/a.py::t[...]"). Its own
+# parameters may hold the words FAILED or ERROR (test_main_red_causes runs one per signature, named after a red log
+# line), so only what follows the id says whether it failed (G15.15: such start lines matched six signatures at once).
+STARTED_TEST = re.compile(r"^\s*(?:\[gw\d+\]\s*\[\s*\d+%\]\s*)?tests/[^\s:]+::[^\s\[]+(?:\[.*?\](?=\s|$))?(.*)$")
+FAIL_WORD = re.compile(r"\b(?:FAILED|ERROR)\b")
+# The echoed command (`python -m pytest ... tests/test_mandate_receive.py tests/test_refusal_say.py`) names test files,
+# not failures: it matched "mandate.*refus" in every red shard that ran those two files.
+PYTEST_COMMAND = re.compile(r"(?:^|\s)-m pytest\s")
+
+
+def _passing(line):
+    if PASSING_LINE.search(line) or PYTEST_COMMAND.search(line):
+        return True
+    m = STARTED_TEST.match(line)
+    return bool(m) and not FAIL_WORD.search(m.group(1))
 
 
 def without_passing_tests(text):
-    return "\n".join(x for x in text.splitlines() if not PASSING_LINE.search(x))
+    return "\n".join(x for x in text.splitlines() if not _passing(x))
 
 
 def triage_text(text, set_name="auto"):
     sigs = load_signatures(set_name)
+    text = plain_log(text)
     errors = extract_errors(text)
     # Match against error lines first; fall back to the whole log for failures
     # that print no recognisable error line (e.g. suppressed output).
