@@ -1363,7 +1363,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         cur = load_stations()
         for s, rec in st["stations"].items():
             if s in cur["stations"]:
-                for k in ("logged_miss", "inbox_lease"):
+                for k in ("logged_miss", "inbox_lease", "gone"):
                     if k in rec:
                         cur["stations"][s][k] = rec[k]
         save_stations(cur)
