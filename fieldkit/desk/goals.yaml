@@ -182,7 +182,7 @@ start:
   peers-list: {}
   orchestrate-load: {}
   wifi-channels: {}
-  office: {ask: {file: file}, entry: [-m, fieldkit, office, check]}
+  office: {ask: {file: file}, entry: [-m, fieldkit, office, check], looks: true}
   office-convert: {ask: {file: file}}
   office-scrub: {ask: {file: file}}
   capture-clean: {}
