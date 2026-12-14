@@ -254,3 +254,17 @@ aliases:
   mac-awake:    {run: "mac keep-awake {mac}", does: "keep the Mac awake for a long job (2 hours)"}
   mac-screen:   {run: "mac shot {mac}", does: "a picture of the Mac's screen, here"}
   mac-text:     {run: "mac screen-text {mac} --tty {tty}", does: "the text in a Terminal window on the Mac"}
+  # base system wave 2 (P79): the X-check cards are now the check mode of X; the old names stay
+  office-check: {run: "office check", does: "office --check: what is on now, read-only (old name kept)"}
+  peers-link-check: {run: "peers link check", does: "peers-link --check: what is on now, read-only (old name kept)"}
+  win11-visual-effects-check: {run: "win11 run visual-effects check", does: "win11-visual-effects --check: what is on now, read-only (old name kept)"}
+  win11-update-distribution-check: {run: "win11 run update-distribution check", does: "win11-update-distribution --check: what is on now, read-only (old name kept)"}
+  win11-copilot-check: {run: "win11 run copilot check", does: "win11-copilot --check: what is on now, read-only (old name kept)"}
+  win11-recommendations-check: {run: "win11 run recommendations check", does: "win11-recommendations --check: what is on now, read-only (old name kept)"}
+  win11-xbox-services-check: {run: "win11 run xbox-services check", does: "win11-xbox-services --check: what is on now, read-only (old name kept)"}
+  win11-services-check: {run: "win11 run services check", does: "win11-services --check: what is on now, read-only (old name kept)"}
+  win11-update-deferral-check: {run: "win11 run update-deferral check", does: "win11-update-deferral --check: what is on now, read-only (old name kept)"}
+  win11-app-debloat-check: {run: "win11 run app-debloat check", does: "win11-app-debloat --check: what is on now, read-only (old name kept)"}
+  win11-onedrive-check: {run: "win11 run onedrive check", does: "win11-onedrive --check: what is on now, read-only (old name kept)"}
+  win11-explorer-separate-check: {run: "win11 run explorer-separate check", does: "win11-explorer-separate --check: what is on now, read-only (old name kept)"}
+  win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
