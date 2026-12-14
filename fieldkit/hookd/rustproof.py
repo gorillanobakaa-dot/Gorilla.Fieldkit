@@ -11,6 +11,7 @@ it), the string cases of tests/test_autopilot_toolrouter.py, tool calls of every
 real recorded calls from the capture journal (`--capture`, never committed: they are personal).
 
     python -m fieldkit.hookd.rustproof [--binary PATH] [--capture JOURNAL.jsonl] [--limit N]
+    python -m fieldkit.hookd.rustproof --bench [--limit N] [--json]   time per call: Python hook, Python client, Rust client
 """
 import ast
 import json
@@ -221,6 +222,50 @@ def prove(binary, calls=None, fallback_sample=12):
             "fallback_warm": cold_warm, "fallback_differing": cold_diff}
 
 
+def summarise(ms):
+    """-> {n, median, p95, max} in milliseconds of one path's call times (I-52: the hook measured, not guessed)."""
+    xs = sorted(float(x) for x in ms)
+    if not xs:
+        return {"n": 0, "median": None, "p95": None, "max": None}
+    mid = len(xs) // 2
+    median = xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
+    p95 = xs[min(len(xs) - 1, int(round(0.95 * (len(xs) - 1))))]
+    return {"n": len(xs), "median": round(median, 1), "p95": round(p95, 1), "max": round(xs[-1], 1)}
+
+
+def timed(argv, calls, env):
+    """-> [ms] wall time per call of one hook command line (process start + decision, as the agent pays it)."""
+    out = []
+    for c in calls:
+        t = time.perf_counter()
+        fkproc.run(argv, input=json.dumps(c).encode(), env=env, cwd=str(ROOT), capture_output=True, timeout=60)
+        out.append((time.perf_counter() - t) * 1000.0)
+    return out
+
+
+def bench(binary, calls=None, module="fieldkit.autopilot.toolrouter"):
+    """-> {path: summary}: the same calls through the Python hook (direct), the Python thin client and the Rust client.
+
+    The two clients share one resident server of the bench's own; the direct hook starts a full Python each call."""
+    calls = corpus(40) if calls is None else calls
+    with tempfile.TemporaryDirectory(prefix="fk-rustbench-") as tmp:
+        direct = timed([sys.executable, "-m", module, "--hook"], calls, isolated_env(tmp, "python"))
+        port = free_port()
+        env = isolated_env(tmp, "rust", port)
+        with Server(env, port):
+            thin = timed([sys.executable, "-S", str(CLIENT), module, "--hook"], calls, env)
+            rust = timed([str(binary), "--python", sys.executable, "--client", str(CLIENT), module, "--hook"], calls, env)
+    return {"python_hook": summarise(direct), "python_client": summarise(thin), "rust_client": summarise(rust)}
+
+
+def bench_lines(rep):
+    """-> the plain lines of a bench report, slowest path first."""
+    lines = []
+    for name, s in sorted(rep.items(), key=lambda kv: -(kv[1]["median"] or 0)):
+        lines.append(f"{name:14s} median {s['median']} ms, p95 {s['p95']} ms, max {s['max']} ms ({s['n']} calls)")
+    return lines
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -232,6 +277,13 @@ def main(argv=None):
             return v
         return default
     binary = Path(opt("--binary") or binary_path())
+    if "--bench" in argv:
+        rep = bench(binary, corpus(int(opt("--limit", "40"))))
+        if "--json" in argv:
+            print(json.dumps(rep, indent=2))
+        else:
+            print("\n".join(bench_lines(rep)))
+        return 0
     journal, limit = opt("--capture"), int(opt("--limit", "300"))
     calls = corpus() + (captured(journal, limit) if journal else [])
     for n, c in enumerate(calls):
