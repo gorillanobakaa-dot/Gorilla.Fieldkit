@@ -507,3 +507,28 @@ def test_sweep_include_finished_check_gh_and_dry_run(tmp_path):
     )
     assert [a["id"] for a in real["archived"]] == ["finished-merged"]
     assert archived_ids == ["finished-merged"]
+
+
+def test_export_without_id_takes_the_newest_session_to_the_desktop(tmp_path, monkeypatch):
+    """G14.29: `fieldkit antigravity export` alone exports the newest session; the GUI has no export button."""
+    import os
+    seen = {}
+    for cid, age in (("old-1", 1000), ("new-2", 2000)):
+        d = tmp_path / ".gemini" / "antigravity" / "brain" / cid / ".system_generated" / "logs"
+        d.mkdir(parents=True)
+        f = d / "transcript_full.jsonl"
+        f.write_text("{}", encoding="utf-8")
+        os.utime(f, (age, age))
+    assert harness.latest_conversation_id(tmp_path) == "new-2"
+    from fieldkit import session_review
+
+    def fake(argv):
+        seen["argv"] = list(argv)
+        return 0
+
+    monkeypatch.setattr(session_review, "main", fake)
+    monkeypatch.setattr(harness, "latest_conversation_id", lambda home=None: "new-2")
+    assert harness.run_export([]) == 0
+    assert seen["argv"][:2] == ["export", "new-2"]
+    assert seen["argv"][-2:] == ["--source", "antigravity"]
+    assert "exported.session.md" in " ".join(seen["argv"])
