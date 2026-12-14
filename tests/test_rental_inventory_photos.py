@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-TOOL = Path(__file__).resolve().parents[1] / "kits" / "rental-inventory-photos" / "rental_inventory_photos.py"
+TOOL = Path(__file__).resolve().parents[1] / "kits" / "rental_inventory_photos" / "rental_inventory_photos.py"
 pytestmark = pytest.mark.skipif(not TOOL.is_file(), reason="kits/rental_inventory_photos missing")
 PIL = pytest.importorskip("PIL")
 from PIL import Image, ImageDraw  # noqa: E402

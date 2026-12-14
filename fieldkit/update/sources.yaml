@@ -22,6 +22,8 @@ github:
   - package: gorilla-opencode
     repo: gorillanobakaa-dot/Gorilla.Opencode
     what: the terminal coding agent
+    # G14.14 (owner 2026-11-01): updates per user in ~/.local/bin like Windows, no sudo, no gh.
+    update_command: fieldkit parity align
   - package: gorilla-portable-network-hub
     repo: gorillanobakaa-dot/Gorilla.Portable.Network.Hub
     what: the classroom file hub

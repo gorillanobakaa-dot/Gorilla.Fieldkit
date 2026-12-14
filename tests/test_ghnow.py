@@ -195,3 +195,17 @@ def test_nine_tenths_of_the_account_with_a_queue_is_full(fake):
     r = snap()
     assert r["account"]["peak_15m"] == 36
     assert r["verdict"].startswith("FULL: the account's 40 GitHub computers are in use (up to 36 at once")
+
+
+def test_in_progress_without_a_runner_is_waiting_not_busy(fake):
+    """G14.97: 2026-12-13 fk gh said 16 busy while 1 job really ran; GitHub marks a job in_progress before a
+    computer takes it. Only a job a runner holds is busy; the rest wait (so a stall is not hidden)."""
+    now = time.time()
+    sc = fake_gh.busy_scenario(now)
+    sc["jobs"]["1"] = ([fake_gh.job("windows-latest", "in_progress", now)]
+                       + [fake_gh.job("windows-latest", "in_progress", now, created_ago=40 * 60, runner=False)
+                          for _ in range(9)])
+    fake(sc)
+    w = snap()["runners"]["windows"]
+    assert w["busy"] == 1
+    assert w["waiting"] == 30 + 9

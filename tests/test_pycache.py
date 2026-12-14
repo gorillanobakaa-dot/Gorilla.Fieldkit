@@ -226,3 +226,17 @@ def test_sync_run_puts_the_pth_back(monkeypatch):
     monkeypatch.setattr(sync, "ROOT", Path("/nonexistent"))
     sync.run()
     assert seen == [1]
+
+
+def test_audit_out_writes_the_startup_baseline_json(tmp_path, monkeypatch, capsys):
+    """I-44 step 0: --out keeps the timing as a JSON baseline CI uploads per OS."""
+    fake = {"repo": "r", "cache": "c", "all": {"fresh": 1, "stale": 0, "missing": 0}, "all_files": 1,
+            "hot": {"fresh": 1, "stale": 0, "missing": 0}, "hot_files": 1, "hot_bad": [],
+            "pth": {"ok": True, "path": "p"}, "env_origin": "", "findings": [],
+            "timing_ms": {"fieldkit.autopilot.toolrouter": {"cold": 300.0, "warm": 120.0}}}
+    monkeypatch.setattr(audit_mod, "audit", lambda *a, **k: dict(fake))
+    out = tmp_path / "hook-startup-ms.json"
+    assert audit_mod.main(["--repo", str(tmp_path), "--no-pth", "--timing", "--out", str(out)]) == 0
+    rec = json.loads(out.read_text(encoding="utf-8"))
+    assert rec["timing_ms"]["fieldkit.autopilot.toolrouter"]["warm"] == 120.0
+    assert rec["os"] == sys.platform and rec["python"]

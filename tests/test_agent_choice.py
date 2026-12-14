@@ -205,3 +205,27 @@ def test_bare_words_in_a_log_block_no_agent():
                 "API Error: 429 rate_limit_error", "You have been rate limited", "HTTP 429",
                 "The API is overloaded, try again"):
         assert models.classify_failure(err, 1), err
+
+
+@pytest.mark.parametrize("device", ["vaio", "l15"])         # Linux -> Windows and Windows -> Linux
+def test_menu_is_measured_on_the_other_computer_in_both_directions(device, monkeypatch, capsys):
+    from fieldkit.peers import link
+    seen = []
+
+    def fake_call(msg, timeout=0, device=None):
+        seen.append((msg, device))
+        return {"ok": True, "host": device.upper(), "data": _rows()}
+    monkeypatch.setattr(link, "call", fake_call)
+    assert choice.main(["--device", device]) == 0
+    assert seen == [({"verb": "probe", "name": "choice"}, device)]
+    assert f"{device.upper()} (over the cable)" in capsys.readouterr().out
+    r = choice.resolve("task", device=device, interactive=False, inbox=lambda *a: None)
+    assert r["ok"] is False and r.get("needs_choice") and len(seen) == 2      # their menu, no hidden default
+
+
+def test_an_unanswered_other_computer_is_an_error_not_a_local_guess(monkeypatch):
+    from fieldkit.peers import link
+    monkeypatch.setattr(link, "call", lambda *a, **k: {"ok": False, "error": "down"})
+    assert choice.main(["--device", "vaio"]) == 1
+    r = choice.resolve("task", device="vaio", interactive=False)
+    assert r["ok"] is False and "did not send its menu" in r["why"]

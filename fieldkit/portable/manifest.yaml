@@ -1,0 +1,70 @@
+# G11.32 - what a stranger's computer needs besides the code, item by item (owner order 2026-12-14).
+# `fieldkit portable` (fk portable) checks every item against a home folder; `--apply` puts the missing ones in
+# by the installer named here; `--prove` fires the guards once. Data first: a new item is a row here and a check name.
+# scope home = lives under the user's home folder (checked in an empty home, CI); machine = timer/service of this
+# computer (checked only with --machine). template = where the source of the item lives in this repository.
+items:
+- id: claude-hooks
+  agent: claude-code
+  what: "tool router, room, rotate check, Zero anchor, owner-command and trim hooks in ~/.claude/settings.json"
+  template: fieldkit/autopilot/room.py (HOOK_CMD, ROUTER_CMD, EXTRA_HOOKS; python from the running interpreter)
+  installed_by: fieldkit rules install (every profile since G11.32)
+  updated_by: fieldkit sync --apply (rules row), keeper rule installed_sync
+  scope: home
+  check: claude_hooks
+- id: antigravity-hooks
+  agent: gemini/antigravity
+  what: "guard.py, hooks.json and the context warning under ~/.gemini"
+  template: fieldkit/antigravity/hooks.py
+  installed_by: fieldkit rules install (every profile since G11.32)
+  updated_by: fieldkit sync --apply (rules row)
+  scope: home
+  check: antigravity_hooks
+- id: agent-rules
+  agent: claude-code, codex, gemini, kiro, gorilla-opencode
+  what: "the global rules files (CLAUDE.md, AGENTS.md, GEMINI.md, steering, opencode AGENTS.md)"
+  template: rules/rules.yaml -> rules/CORE.md (profile public or full)
+  installed_by: fieldkit rules install; install.sh and install.ps1 offer it
+  updated_by: fieldkit sync --apply (rules row)
+  scope: home
+  check: agent_rules
+- id: skills
+  agent: every agent that reads Agent Skills
+  what: "fieldkit-* and gorilla-* skills in ~/.claude/skills (the stub in the other agents' folders)"
+  template: "skills/, third_party/anthropic-skills/ (install: true)"
+  installed_by: python install_skills.py; the installers run it (G11.32)
+  updated_by: fieldkit sync --apply (agent skills row)
+  scope: home
+  check: skills
+- id: agent-models
+  agent: claude-code
+  what: "explore.md and general-purpose.md subagent definitions and env.CLAUDE_CODE_SUBAGENT_MODEL"
+  template: fieldkit/tokens/agent_models.py (write_templates)
+  installed_by: fieldkit agent-models doctor --install; the installers run it (G11.32)
+  updated_by: fieldkit portable --apply (and the doctor)
+  scope: home
+  check: agent_models
+- id: local-settings
+  agent: all
+  what: "fieldkit.local.json (this computer's own paths, never published) from its example"
+  template: fieldkit.local.example.json
+  installed_by: INSTALL.md step 3 (a person copies it; nothing is needed before the first edit)
+  updated_by: never overwritten
+  scope: home
+  check: local_example
+- id: keeper-timer
+  agent: all
+  what: "the 5-minute keeper timer (scheduled task, systemd user timer or launchd agent)"
+  template: fieldkit/lifecycle/keeper.py (_plan, install)
+  installed_by: fieldkit keeper install (also by the first `task start`)
+  updated_by: fieldkit keeper install is idempotent; keeper rule installed_sync keeps the code level
+  scope: machine
+  check: keeper_timer
+- id: hog-timer
+  agent: all
+  what: "the 5-minute hog watch (scheduled task, systemd user timer or launchd agent): finds runaway processes"
+  template: fieldkit/hog/install.py (plan, scheduled)
+  installed_by: fieldkit hog install --apply (fieldkit portable apply --machine runs it; found by fk gaps, G11.45)
+  updated_by: idempotent; fieldkit portable apply --machine
+  scope: machine
+  check: hog_timer

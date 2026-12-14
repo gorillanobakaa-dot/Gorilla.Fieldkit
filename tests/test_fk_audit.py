@@ -15,6 +15,23 @@ def test_the_old_audits_are_subcommands(monkeypatch):
     assert seen == [route + ["--json"] for route in auditall.ROUTES.values()]
 
 
+def test_loss_audit_is_a_subcommand(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "main", lambda args: seen.append(args) or 0)
+    assert auditall.main(["loss", "t1"]) == 0
+    assert seen == [["build-harness", "loss-audit", "t1"]]
+    assert "fk audit loss" in auditall.__doc__
+
+
+def test_one_man_page_names_every_audit_subcommand():
+    import pathlib
+    import yaml
+    man = yaml.safe_load((pathlib.Path(auditall.__file__).parent / "desk" / "man.yaml").read_text(encoding="utf-8"))
+    see = " ".join(man["pages"]["audit"]["see"])
+    for sub in auditall.ROUTES:
+        assert f"fk audit {sub}" in see, sub
+
+
 def rec(text, **more):
     return dict({"type": "user", "timestamp": "2026-11-30T10:00:00Z", "message": {"content": text}}, **more)
 
@@ -45,3 +62,15 @@ def test_the_report_has_the_audit_shape_and_says_what_was_not_read(tmp_path, cap
     assert code == 3 and "| 1 | MISSING |" in out and "pull requests not read (--offline)" in out
     for part in ("## A.", "## B.", "## C.", "## D.", "## F."):
         assert part in out
+
+
+def test_every_old_audit_card_points_at_its_fk_audit_subcommand():
+    """G14.43: one audit tool. Each old card says which `fk audit` subcommand it is, so a search leads to one command."""
+    from pathlib import Path
+    import yaml
+    cards = yaml.safe_load((Path(auditall.__file__).parent / "desk" / "tools.yaml").read_text(encoding="utf-8"))["tools"]
+    for sub, route in auditall.ROUTES.items():
+        hits = [c for c in cards if c.get("entry") == ["python", "-m", "fieldkit", *route]]
+        assert hits, sub
+        for card in hits:
+            assert card["title"].startswith(f"fk audit {sub}: "), card["id"]

@@ -1,0 +1,37 @@
+# Owner 2026-12-14 dynamic risk assessment: each mutation must make tests/test_slotfill.py or tests/test_routing.py fail
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if tries:\n        steps", "    if False:\n        steps"]
+  why: a failed row climbs at once
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["base = \"opus\" if hard and opus_ok else \"sonnet\"", "base = \"sonnet\""]
+  why: a hard row starts on opus from the first try
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if m == \"opus\" and not opus_ok:", "    if False:"]
+  why: without opus allowed the row runs on sonnet high
+- file: fieldkit/lifecycle/routing.yaml
+  swap: ["sonnet: [sonnet, medium]", "sonnet: [sonnet, low]"]
+  why: a row never starts on a low effort
+- file: fieldkit/lifecycle/routing.yaml
+  swap: ["sonnet: [[sonnet, high], [opus, high], [opus, high]]", "sonnet: [[sonnet, medium], [sonnet, medium], [opus, high]]"]
+  why: the climb thinks harder at once
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["MAX_TRIES = 4 ", "MAX_TRIES = 2 "]
+  why: two failures no longer stop a row
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["ROWS_PER_JOB = 50 ", "ROWS_PER_JOB = 20 "]
+  why: up to 50 rows per job
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["and ctx[\"now\"] - mine.get(\"at\", 0) < AGAIN_AFTER_TRIES_S:", ":"]
+  why: a row past every try is tried again a day later, never dropped
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["groups = [g for k in order for g in group_rows([r for r in ready if picked[r[\"row\"]][:2] == k], per_job)]", "groups = group_rows(ready, per_job)"]
+  why: easy and hard rows never share one job
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["again.update(agent=\"claude\", model=model, thinking=effort, pin=True)", "pass"]
+  why: the triaged model reaches the start
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["up = \"opus\" if _sf.opus_allowed() else \"sonnet\"", "up = \"sonnet\""]
+  why: a risky job runs on opus when the owner allows it
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["up = \"opus\" if _sf.opus_allowed() else \"sonnet\"", "up = \"opus\""]
+  why: without opus allowed it degrades to sonnet

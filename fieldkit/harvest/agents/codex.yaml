@@ -1,0 +1,15 @@
+id: codex
+name: OpenAI Codex
+stores:
+  - {format: codex-rollout, kind: transcript, glob: "{home}/.codex/sessions/**/*.jsonl.zst"}
+  - {format: codex-rollout, kind: transcript, glob: "{home}/.codex/sessions/**/*.jsonl"}
+  - {format: codex-rollout, kind: transcript, glob: "{home}/.codex/archived_sessions/**/*.jsonl*"}
+  - {format: codex-thread-db, kind: database, glob: "{home}/.codex/thread_history_*.sqlite"}
+  - {format: codex-meta, kind: database, glob: "{home}/.codex/state_*.sqlite"}
+  - {format: codex-meta, kind: database, glob: "{home}/.codex/sqlite/*.db"}
+  - {format: codex-meta, kind: index, glob: "{home}/.codex/session_index.jsonl"}
+  - {format: codex-meta, kind: database, glob: "{home}/.codex/logs_*.sqlite"}
+  - {format: codex-meta, kind: database, glob: "{home}/.codex/*_*.sqlite"}
+deny:
+  - "{home}/.codex/auth*"
+  - "{home}/.codex/config.toml"

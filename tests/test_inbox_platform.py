@@ -57,3 +57,20 @@ def test_plain_sentence_shown_first():
          "command": "", "raw": {"plain": "Press A and the key is made."}}
     lines = review._item_lines(1, e, {})
     assert lines[2].endswith("Press A and the key is made.")   # lines[0] is the blank spacer, [1] the title
+
+
+@pytest.mark.parametrize("cmd", ["fieldkit zero check", "fk zero check", "fieldkit status", "fieldkit show 3", "fieldkit list"])
+def test_read_only_command_refused(cmd):
+    r = inbox.add("T9", "W", cmd, kind="hardline")
+    assert r["routed"] == "refused" and "only reads status" in r["why"]
+
+
+def test_working_command_not_read_only():
+    assert inbox.read_only_problem("fieldkit ship push --auto") == ""
+
+
+def test_word_inside_quoted_argument_is_not_a_program():
+    assert inbox.one_system_problem('fieldkit inbox add "T" "why open it" --kind hardline') == ""
+    assert inbox.one_system_problem("fieldkit say 'a cmd is slow'") == ""
+    assert inbox.one_system_problem("start notepad f.txt") != ""
+    assert inbox.one_system_problem('fieldkit show "C:\\x\\f.txt"') != ""

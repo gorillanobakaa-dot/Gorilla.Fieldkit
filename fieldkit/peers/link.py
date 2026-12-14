@@ -213,7 +213,7 @@ def config():
 ROLES = ("boss", "worker", "")
 LINKS = ("cable", "lan")
 JOB_VERBS = ("job", "result", "resend", "ask", "mandate-receive", "start-app", "install-app", "purge-app",
-             "antigravity-send", "task-stop", "power")
+             "antigravity-send", "task-stop", "power", "sync-repo")
 KEPT = ("tag", "host", "model", "last_seen")   # what a device row learned by itself; `devices add` keeps it
 
 
@@ -1359,6 +1359,11 @@ def handle(req, verifier, popen=fkproc.Popen, inbox_add=None, agents_fn=agents, 
     if verb == "power":                                   # G14.35: cable only (JOB_VERBS), fixed table, owner order to apply
         from . import link_power
         return link_power.power_verb(req, log=_log)
+    if verb == "sync-repo":                               # G14.28: cable only (JOB_VERBS), three fixed steps
+        from . import link_sync
+        res = link_sync.sync_verb(req)
+        _log(f"sync-repo from {req.get('from_host')}: {'ok' if res.get('ok') else res.get('error')}")
+        return res
     if verb == "task-list":                               # G11.17: read-only, the jobs the cable started here
         from . import link_jobs
         return link_jobs.list_verb(req)
@@ -1817,7 +1822,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit peers link", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["agents", "pair", "approve", "serve", "hello", "send", "ask", "inbox", "doctor",
-                                       "put", "devices", "probe", "start-app", "connect", "stop", "power"])
+                                       "put", "devices", "probe", "start-app", "connect", "stop", "power", "sync-repo"])
     ap.add_argument("--device", help="hello/send/ask/put: which device of the household (fieldkit peers link devices)")
     ap.add_argument("--bundle", help="put: a git bundle of every ref of this repository")
     ap.add_argument("--retries", type=int, default=3, help="put: reconnect and resume this many times after a drop")
@@ -1940,6 +1945,9 @@ def main(argv=None):
             print("power ACTION [--device D] [--apply --owner-order]: ACTION is sleep, hibernate, hybrid-sleep or off")
             return 2
         return link_power.power_remote(a.rest[0], a.device, apply=a.apply, owner_order=a.owner_order, as_json=a.json)
+    if a.action == "sync-repo":                           # G14.28: fetch, ff-only merge, compile once, over the cable
+        from . import link_sync
+        return link_sync.sync_remote(a.device, as_json=a.json)
     if a.action == "stop":                                # G11.17: one job on the other computer, by its id
         if not a.rest:
             print("stop JOB [--device D] [--owner-order]: stops a job the cable started there (fieldkit task status --on PEER)")

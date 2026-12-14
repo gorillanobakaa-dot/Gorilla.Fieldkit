@@ -51,8 +51,10 @@ def ledger_file():
 
 PLATFORMS = ("windows", "linux", "macos")
 #: a program that exists on one system only (G11.45): a command using it fails elsewhere and "opens a file" instead of doing work
-ONE_SYSTEM = re.compile(r"(?i)(?:^|[\s;&|(])(?:notepad(?:\+\+)?|explorer|start|cmd|powershell|pwsh|xdg-open|open|osascript)(?:\.exe)?(?=$|[\s;&|)])"
-                        r"|(?:^|[\s\"'])(?:[a-z]:[\\/]|/home/|/users/)")
+ONE_SYSTEM = re.compile(r"(?i)(?:^|[\s;&|(])(?:notepad(?:\+\+)?|explorer|start|cmd|powershell|pwsh|xdg-open|open|osascript)(?:\.exe)?(?=$|[\s;&|)])")
+ONE_SYSTEM_PATH = re.compile(r"(?i)(?:^|[\s\"'])(?:[a-z]:[\\/]|/home/|/users/)")
+#: text inside quotes is an argument (a title, a reason), never a program to run
+QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
 
 
 def system_name(plat=None):
@@ -64,13 +66,27 @@ def one_system_problem(command, platform=""):
     """-> why `command` may not be filed (it names a program of one system and no --platform was given), or ''."""
     if platform or not str(command or "").strip():
         return ""
-    m = ONE_SYSTEM.search(str(command))
+    command = str(command)
+    m = ONE_SYSTEM.search(QUOTED.sub('""', command)) or ONE_SYSTEM_PATH.search(command)
     if not m:
         return ""
     word = m.group(0).strip(" ;&|(\"'")
     return (f"COMMAND uses {word!r}, which exists on one system only, so approving it would fail on the others (or only open a file "
             "and do no work). Put the work in a fieldkit command, so the command does the job; if it truly is for one system, "
             "add --platform windows|linux|macos.")
+
+
+READ_ONLY = re.compile(r"^\s*(?:fieldkit|fk)\s+(?:zero\s+(?:check|rollcall)|status|show|list)\b[^;&|]*$", re.I)
+
+
+def read_only_problem(command):
+    """-> why `command` may not be the approved action (it only reads status, so pressing A changes nothing), or ''.
+    Inbox 481 (2026-12-14): the owner approved giving a job GitHub access and got `fieldkit zero check`, a roll call."""
+    if not READ_ONLY.match(str(command or "")):
+        return ""
+    return (f"COMMAND {str(command).strip()!r} only reads status, so approving it would not do what the owner approves. "
+            "Put the approved action in the command (the fieldkit command that does the work), or file it without a COMMAND "
+            "if an agent acts on the answer.")
 
 
 def command_unknown(command):
@@ -196,6 +212,9 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
     a new item (2026-10-28: 49 of 103 open items were "<peer> does not answer on the cable")."""
     facts.setdefault("made_on", system_name())
     bad = one_system_problem(command, str(facts.get("platform") or ""))
+    if bad:
+        return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
+    bad = read_only_problem(command)
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     bad = command_unknown(command)

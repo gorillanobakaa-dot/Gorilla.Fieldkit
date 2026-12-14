@@ -215,7 +215,7 @@ def test_sitrep_format_is_enforced():
 def test_rollcall_answer_late_and_missing():
     opened()
     net.checkin(GEM, now=T0, env={})
-    net.checkin(TWO, now=T0 - 3 * 3600, env={})          # heard long ago: MISSING by now
+    net.checkin(TWO, now=T0 - 3 * 3600, env={"GEMINI_SESSION_ID": "two-session"})   # a known session, heard long ago: MISSING by now (one with no session and no process is dropped as gone)
     r = net.rollcall(ZERO, channels=[FakeChannel()], now=T0 + 10)
     assert set(r["expect"]) == {GEM, TWO}
     rows = {x["station"]: x["status"] for x in net.roll(net.load_net(), T0 + 20)["rows"]}
@@ -346,7 +346,7 @@ def test_check_flags_silent_then_inbox_on_the_second_miss_once(tmp_path):
     (tmp_path / "PLAN.md").write_text("# plan\n\n## Board (x)\n\n| Session | Job | State | Next |\n|---|---|---|---|\n"
                                       "| other | row | x | y |\n", encoding="utf-8")
     opened()
-    net.checkin(GEM, now=T0, env={})
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
     box = []
     add = lambda *a: box.append(a)                                   # noqa: E731
     r = net.check(heal=False, now=T0 + 1801, inbox_add=add)
@@ -369,8 +369,8 @@ def test_an_ended_hook_station_is_logged_once_and_never_reaches_the_inbox():
     net.hook_line(hook_call("aaaaaaaa-1"), "UserPromptSubmit", now=T0 + 61)     # Zero, renewed by the hook too
     net.hook_line(hook_call("bbbbbbbb-1"), "UserPromptSubmit", now=T0)          # TWO: checked in by the hook only
     other = f"gemini:hand@{HOST}"
-    net.checkin(other, now=T0, env={})
-    net.checkin(GEM, now=T0, env={})
+    net.checkin(other, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
     box = []
     add = lambda *a: box.append(a)                                   # noqa: E731
     for t in (T0 + 3601, T0 + 5401, T0 + 9000):
@@ -748,7 +748,7 @@ def test_guard_a_missing_station_reaches_only_the_tmp_inbox(tmp_path):
     real = Path.home() / ".fieldkit" / "autopilot" / "inbox"
     before = sorted(p.name for p in real.glob("*.json")) if real.is_dir() else []
     opened()
-    net.checkin(GEM, now=T0, env={})
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
     net.check(heal=False, now=T0 + 3601)
     assert str(inbox.INBOX).startswith(str(tmp_path))
     got = [inbox.ledger_file()] if inbox.ledger_file().is_file() else []   # the tmp agent ledger
@@ -1076,3 +1076,21 @@ def test_net_message_stamps_sent_time_and_wakes_only_claude_recipients(monkeypat
     # (3) send to antigravity:... does NOT call wake
     net.send(ZERO, "hello agy", to=f"antigravity:worker1@{HOST}", channels=[FakeChannel()], now=sent_ts + 1)
     assert len(wakes) == 1
+
+
+def test_a_station_with_no_session_and_no_process_is_shown_gone_once_then_dropped(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path))
+    ghost = f"gemini:waves123@{HOST}"
+    net.open_net(ZERO, channels=[FakeChannel()], now=T0, env={})
+    net.checkin(ghost, now=T0 + 1, env={})
+    later = T0 + 10 * 3600
+    first = net.check(now=later, board=False, channels=[FakeChannel()])
+    assert any("GONE" in e and ghost in e for e in first["events"])
+    assert not any(x["station"] == ghost for x in first["unanswered"])
+    second = net.check(now=later + 60, board=False, channels=[FakeChannel()])
+    assert not any(x["station"] == ghost for x in second["rows"])
+    assert not any(x["station"] == ghost for x in net.roll(net.load_net(), later + 60)["rows"])
+
+
+def test_findings_exit_3_not_the_bad_usage_code():
+    assert net.ALARM == 3 and net.ALARM != 2 and net.NONET != net.ALARM

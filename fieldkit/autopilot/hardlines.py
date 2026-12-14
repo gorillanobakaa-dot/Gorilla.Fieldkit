@@ -186,8 +186,9 @@ def plan_item(transcript):
                     break
         if not text:
             return None
-        from .. import plan
-        st = plan.items((plan.ROOT / plan.PLAN).read_text(encoding="utf-8"))
+        from .. import plan, planrows
+        # 2026-12-14: rows live in docs/plan/rows; a row file wins over the table (a DONE file closes the item)
+        st = plan.items(planrows.plan_text(plan.PLAN, plan.ROOT))
     except (OSError, ValueError, TypeError, AttributeError):
         return None
     return next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)

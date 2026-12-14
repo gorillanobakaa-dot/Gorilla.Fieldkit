@@ -1,0 +1,22 @@
+# fk harvest, stage A: each guard removed must make a test fail.
+#   fieldkit mutate --plan tests/harvest_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_harvest_discover.py
+- file: fieldkit/harvest/discover.py
+  swap:
+  - '            if is_secret(name) or any(rx.match(path) for rx in deny):'
+  - '            if False:'
+  why: a secret store is never opened
+- file: fieldkit/harvest/discover.py
+  swap:
+  - '                    if _is_link(e):'
+  - '                    if False:'
+  why: links are never followed
+- file: fieldkit/harvest/discover.py
+  swap:
+  - '                unclaimed.append(row)'
+  - '                pass'
+  why: an unknown store is listed, never dropped
+- file: fieldkit/harvest/discover.py
+  swap:
+  - '            if old and old["size"] == size and old["mtime"] == mtime:'
+  - '            if False:'
+  why: an unchanged file is not read again

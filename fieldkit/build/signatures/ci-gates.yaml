@@ -193,10 +193,19 @@ signatures:
   fix: "time the cold check as the best of three runs, never a single run"
 
 
+- id: ci-watchdog-psutil-child-older-than-parent
+  pattern: "FAILED tests/test_dispatch_unjam.py::test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early"
+  whole_log: true
+  gate: tests/test_dispatch_unjam.py
+  source: "runs 49289070426 and 49292177671 (PRs 1476, 1479): both systems, child.wait timed out after 30 seconds"
+  cause: "The test dated its child 2.5 s early; psutil's children() drops a child older than its parent (pid reuse guard), so in a worker started under 2.5 s before the child the watchdog never saw it."
+  fix: "date the test's own process early by the same amount, so psutil keeps the child and only the watchdog's age margin is tested"
+
 - id: ci-dispatch-lock-takeover
   pattern: "test_a_dead_holder_is_taken_over_at_once"
   whole_log: true
-  source: "run 49109671325 (main red c1ecb67d): tests/test_dispatch_unjam.py, Windows shard 5"
+  gate: tests/test_dispatch_unjam.py
+  source: "run 49109671325 (main red c1ecb67d); again run 49342799182 (main red d3bd99eb), Windows shard 9: 12 tries, test_lock_retries_while_windows_still_shows_a_deleted_lock"
   cause: On Windows a deleted tick.lock stays visible for a moment, so the one retry after a takeover could still find it and the lock came back None.
   fix: "retry the create up to 5 times after a takeover (test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment)"
 
@@ -279,3 +288,131 @@ signatures:
   source: "run 49211875841 (main red 93f7743c): e2e-ship-batch-collect on both systems; every shard passed; the log said RATE used=5000 remaining=0"
   cause: The shared CI token was drained, so every gh call of the command waited the whole back-off again (30 + 90 s each) and the command outran its 300 s limit.
   fix: "after one spent back-off the rest of the run asks once and fails at once (test_after_one_spent_back_off_later_calls_fail_at_once); the drain itself needs the token budget kept, not a retry"
+
+- id: ci-mutate-swap-undone-by-another-worker
+  pattern: "the test cannot fail \\(\\d+ swap\\(s\\) survived, 0 refused\\)"
+  whole_log: true
+  gate: tests/test_mutate_recover.py
+  source: "runs 49224828363 and 49221650815 (main red since 04:22 on 2026-12-14): tests/capture/test_autoadopt.py on both systems; the tests passed in isolation"
+  cause: "mutate's pending-restore journal was one shared folder; under xdist a second worker's recover() put back the file the first worker had just mutated, so its test saw no swap and reported a survivor."
+  fix: "tests/conftest.py gives each test process its own FIELDKIT_MUTATE_JOURNAL (test_the_suite_gives_each_test_process_its_own_journal); a repeat means a test set the folder back"
+
+- id: ci-card-harness-not-its-domain
+  pattern: "a card's harness is not its domain; add a rule to fieldkit/desk/domains.yaml"
+  whole_log: true
+  gate: tests/test_desk_harnesses.py
+  source: "run 49248011554 (main red 38d5cc88): both systems; the PR that added the powertoys card left its harness as fieldkit, its domain is windows"
+  cause: A new card was added without running the harness writer, and the PR ran only its own tests, not the whole-suite domain check.
+  fix: "run python -m fieldkit.desk.harnesses --write after adding or changing a card (test_every_public_card_names_its_domain_harness); a repeat means a card was added without it"
+
+- id: ci-start-session-test-without-effort
+  pattern: "A coder session starts at low effort \\(docs/MODEL-EFFORT-STRATEGY.md G3\\)"
+  whole_log: true
+  gate: tests/test_model_exception.py
+  source: "run 49278682114 (main red 88856d7e): both systems; PR 1470 made start_session need effort=low, the model-exception test helper sent none"
+  cause: A new router refusal (effort required) was added and the PR ran only its own tests, so an older test that builds a start_session call without effort failed on main.
+  fix: "the test helper passes effort=low (test_without_an_exception_opus_workers_are_refused_and_sonnet_passes); a repeat means a start_session test input lacks effort"
+
+- id: ci-card-input-name-yaml-boolean
+  pattern: "test_every_real_card_input_name_is_text_and_discover_answers: AssertionError: assert \\[\\('[a-z0-9-]+', (True|False)\\)\\]"
+  whole_log: true
+  gate: tests/test_agent.py
+  source: "run 49296243273 (main red a7726766): both systems; PR 1468 added the software card with an input named on, which YAML reads as True"
+  cause: "A card input was named on (or yes, no, off) without quotes, so YAML read it as a boolean, and the PR ran only its own tests."
+  fix: "quote the name in fieldkit/desk/tools.yaml (name: \"on\"); a repeat means a new card input named on, off, yes or no without quotes"
+
+- id: ci-card-debt-mended-not-written
+  pattern: "mended: run `python -m fieldkit.desk.card_debt --write`"
+  whole_log: true
+  gate: tests/test_card_debt.py
+  source: "run 49296243273 (main red a7726766): both systems; a PR completed the office card's inputs and left it on the debt list"
+  cause: A card was completed and the debt list was not rewritten, and the PR ran only its own tests.
+  fix: "run python -m fieldkit.desk.card_debt --write after completing a card (test_no_new_incomplete_card_and_no_mended_line_left)"
+
+- id: ci-card-debt-mended-safety-items
+  pattern: "mended: run `python -m fieldkit.desk.card_debt --write`: {'autopilot': ['safety']"
+  whole_log: true
+  gate: tests/test_card_debt.py
+  source: "run 49362536137 (main red 579ffa2e): cards got their safety item, the debt list still named them"
+  cause: Several cards were given a safety item by separate PRs and none rewrote the debt list.
+  fix: "run python -m fieldkit.desk.card_debt --write and commit card_debt.yaml"
+
+- id: ci-scale-curve-quadratic-selftest-flaky
+  pattern: "test_the_curve_check_catches_a_quadratic_scanner"
+  whole_log: true
+  gate: tests/test_scale_curve.py
+  source: "run 49329752943 (main red 14b21326): shard 13 on Linux; the quadratic self-test timed each size once and a noisy first timing hid the quadratic"
+  cause: "The self-test measured each size once (repeats=1) on small inputs, so one slow first timing on a busy runner made the ratio look linear."
+  fix: "the self-test passes scalecurve.curve a counting clock (work done, not wall time), so no runner load can hide the quadratic (G15.15); a repeat means a self-test of a check went back to wall-clock timing"
+
+- id: ci-triage-reads-gh-failed-log
+  pattern: "test_a_gh_failed_log_(?:has_its_error_lines_read|is_named_by_the_failed_test_only)|test_a_started_test_whose_parameter_says_failed_is_no_failure|test_the_echoed_pytest_command_names_no_failure"
+  whole_log: true
+  gate: tests/test_triage.py
+  source: "G15.15 (2026-12-14): every red main run 49282233713..49342799182 triaged as NO-ERROR-LINES or with false signatures"
+  cause: "`gh run view --log-failed` starts each line with JOB<TAB>STEP<TAB>time, so the anchored extractors read nothing; passing test-start lines whose parameter says FAILED and the echoed pytest command matched whole-log signatures."
+  fix: "triage.plain_log takes the prefix off before reading; _passing drops started-test lines and the `-m pytest` command echo"
+
+- id: ci-card-debt-after-safety-classes
+  pattern: "mended: run `python -m fieldkit.desk.card_debt --write`: \\{'autopilot': \\['safety'\\]"
+  whole_log: true
+  gate: tests/testmap.yaml
+  source: "run 49363541751 (PR 1479 on main 6de3a650): both systems; PR 1363 (G8.1) gave 17 cards a safety class and left them on the debt list"
+  cause: "A REPEAT of ci-card-debt-mended-not-written: a tools.yaml change ran only the registry tests, never tests/test_card_debt.py."
+  fix: "tests/testmap.yaml adds tests/test_card_debt.py to every fieldkit/desk/tools.yaml change (also: true); run python -m fieldkit.desk.card_debt --write"
+
+- id: ci-package-move-lost-export
+  pattern: "ImportError: cannot import name '\\w+' from 'fieldkit\\.[\\w.]+' \\(.*__init__\\.py\\)"
+  whole_log: true
+  gate: tests/test_harvest.py
+  source: "run 49118051768 (PR 1326): both systems; fieldkit/harvest.py became a package and its __init__ did not re-export index_file (then LANG)"
+  cause: "A module was turned into a package and the package __init__ re-exported only some names; an importer of another name broke."
+  fix: "re-export every name importers use from the package __init__ (git grep 'from fieldkit.X import' and 'X.name' before the move)"
+
+- id: ci-e2e-partial-clone-no-checkout
+  pattern: "partial --format json -> 3"
+  whole_log: true
+  gate: .github/e2e/gorilla_audit.py
+  source: "run 49171560023 (PR 1395): both systems; a --filter=blob:none --no-checkout clone showed every file as a staged delete"
+  cause: "A --no-checkout clone has an empty index, so git status reads every tracked file as staged for deletion and the audit exits 3."
+  fix: "the fixture clones with --filter=blob:none and checks HEAD out (only HEAD's blobs are fetched; the clone stays partial)"
+
+- id: ci-late-bound-lambda-in-loop
+  pattern: "FAILED tests/test_waiting.py::test_task_status_shows_saved_jobs_in_text_and_json - TypeError: 'NoneType' object is not iterable"
+  whole_log: true
+  gate: tests/test_waiting.py
+  source: "run 49245286544 (PR 1450): both systems; monkeypatch in a for loop with lambda ... if name != 'settle' made every patch return None"
+  cause: "A lambda made in a loop read the loop variable when called, not when made, so every patched function saw the last name."
+  fix: "bind the loop variable as a default argument (lambda *a, _n=name, **k: ...)"
+
+- id: ci-winonly-gate-word-tuple
+  pattern: "calls powershell with no OS branch"
+  whole_log: true
+  gate: tests/test_winonly_gate.py
+  source: "run 49368490770 (main red d1ce8aa8): both systems; P79.9 added HINTS = {'windows': ('powershell', ...)} to fieldkit/desk/command_cards.py"
+  cause: "The Windows-only gate reads any list or tuple whose first string is a Windows program as a command line; a tuple of title keywords starting with powershell looked like one, and the PR ran only its selected tests."
+  fix: "keep keyword lists as sets (frozenset), which can never be a command line; a real call gets an OS branch and a Linux path"
+
+- id: ci-find-plain-new-subcommand-verbs
+  pattern: "write a line in find_plain\\.txt for: \\['command:software leftovers'"
+  whole_log: true
+  gate: tests/test_desk_finder.py
+  source: "run 49377692392 (main red after PR 1536): both systems; P79.1 added software verify and software leftovers to the CLI choices"
+  cause: "New verbs were added to an existing command's choices; the PR ran only its selected tests, so the plain-line test that reads every command did not run until main."
+  fix: "add a command:NAME VERB line to fieldkit/desk/find_plain.txt for each new verb in the same commit (fieldkit ship preflight names it)"
+
+- id: ci-card-subcommand-without-inputs
+  pattern: "the card's inputs were read from the code of all of"
+  whole_log: true
+  gate: tests/test_methods.py
+  source: "run 49370766935 (PR 1526): the new voice-hook card had entry `voice hook` and no inputs of its own"
+  cause: "A card for one verb of a command with several verbs, without `inputs`, gets inputs drafted from the whole command; the card check refuses that."
+  fix: "give the card the verb's own inputs (name, flag, type, choices) in fieldkit/desk/tools.yaml"
+
+- id: ci-new-verb-without-plain-line
+  pattern: "write a line in find_plain\\.txt for: \\['command:software leftovers'"
+  whole_log: true
+  gate: tests/testmap.yaml
+  source: "run 49376023067 (main red d8b4b536): both systems; P79.1 added software verify and leftovers with no find_plain line; PRs 1532 and 1534 inherited it"
+  cause: "A REPEAT of ci-registry-drift: the new verbs lived in fieldkit/software/cli.py, whose change ran only the software tests, never tests/test_desk_finder.py."
+  fix: "tests/testmap.yaml adds tests/test_desk_finder.py to every fieldkit/*/cli.py change (also: true); write the ID|English|Romanian line"

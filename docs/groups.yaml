@@ -106,7 +106,7 @@ groups:
 
   - name: tool-collection
     title: The tool desk (registry, cards, readiness, gather, harvest)
-    sources: ["desk/*.py", gather.py, harvest.py]
+    sources: ["desk/*.py", gather.py, "harvest/*.py"]
 
   - name: office
     title: Office documents (read, create, check, scrub, deliver)
@@ -170,8 +170,10 @@ groups:
       - loop_gate.py
       - man.py
       - many.py
+      - masterplan.py
       - metrics.py
       - no_console.py
+      - one_list_check.py
       - orchestrate.py
       - orchestrate_session.py
       - orchestrate_load.py
@@ -311,6 +313,10 @@ groups:
   - name: app
     title: "Find and start any program by name on Windows, Linux and macOS: every match, how it was found, started detached and verified"
     sources: ["app/*.py"]
+
+  - name: software
+    title: "Find out what programs are installed on this computer or another one: find, where, version, list, audit; one probe table for Windows, Linux and macOS"
+    sources: ["software/*.py"]
 
   - name: peers
     title: "Messages between AI sessions on this computer, in Gorilla OpenCode's protocol: list, send, wait"

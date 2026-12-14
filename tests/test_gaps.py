@@ -1,0 +1,106 @@
+"""fieldkit gaps (G11.45): what this computer has that a fresh install would not. Fixture homes only."""
+import json
+
+from fieldkit import gaps
+
+
+def _home(tmp_path, hooks=None, skills=()):
+    h = tmp_path / "home"
+    (h / ".claude" / "skills").mkdir(parents=True)
+    for s in skills:
+        (h / ".claude" / "skills" / s).mkdir()
+    (h / ".claude" / "settings.json").write_text(json.dumps({"hooks": hooks or {}}), encoding="utf-8")
+    return h
+
+
+def _hook(cmd):
+    return {"Stop": [{"hooks": [{"type": "command", "command": cmd}]}]}
+
+
+def test_an_own_hook_is_a_gap_and_a_shipped_one_is_not(tmp_path):
+    h = _home(tmp_path, _hook('"py" -m fieldkit.tokens.rotate --stop-hook'))
+    assert gaps.scan_hooks(h, {}) == []
+    h = _home(tmp_path / "b", _hook('"py" -m somebody.else --go'))
+    g = gaps.scan_hooks(h, {})
+    assert len(g) == 1 and g[0]["kind"] == "hook" and g[0]["id"].startswith("G11.45-hook-")
+
+
+def test_by_design_entry_with_a_reason_silences_the_gap(tmp_path):
+    h = _home(tmp_path, _hook("powershell SpeechSynthesizer"))
+    assert gaps.scan_hooks(h, gaps.by_design()) == []
+    assert gaps.scan_hooks(h, {}) != []
+
+
+def test_every_by_design_entry_has_a_plain_reason():
+    for kind, table in gaps.by_design().items():
+        for k, why in table.items():
+            assert isinstance(why, str) and len(why.split()) >= 4, f"{kind}/{k} needs a plain reason"
+
+
+def test_a_skill_missing_from_the_repository_is_a_gap_and_a_repo_skill_is_not(tmp_path):
+    h = _home(tmp_path, skills=["fieldkit-tools", "my-private-skill"])
+    assert [x["key"] for x in gaps.scan_skills(h, {})] == ["my-private-skill"]
+
+
+def test_the_two_skills_found_by_the_first_scan_ship_in_the_repository():
+    assert {"fieldkit-admin-unattended", "fieldkit-fan-control-test"} <= gaps.repo_skill_names()
+
+
+def test_the_hog_timer_is_a_portable_item_so_its_task_is_not_a_gap():
+    from fieldkit import portable
+    assert "hog-timer" in {i["id"] for i in portable.items()}
+    assert hasattr(portable, "hog_timer")
+
+
+def test_rows_are_written_once_and_never_overwritten(tmp_path, monkeypatch):
+    monkeypatch.setattr(gaps, "ROWS", tmp_path / "rows")
+    g = gaps._gap("hook", "claude-Stop-x", "a hook", "fix it")
+    assert gaps.rows([g], write=True) == [g]
+    f = tmp_path / "rows" / f"{g['id']}.md"
+    f.write_text("edited", encoding="utf-8")
+    assert gaps.rows([g], write=True) == [] and f.read_text(encoding="utf-8") == "edited"
+    assert g["id"] == gaps._gap("hook", "claude-Stop-x", "other words", "x")["id"]          # the same fault is one row
+
+
+def test_daily_runs_once_a_day_and_writes_untracked_row_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(gaps, "ROWS", tmp_path / "none")
+    g = gaps._gap("skill", "zzz", "a skill", "ship it")
+    monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None: [g])
+    assert gaps.daily(tmp_path / "s", now=1000.0) == [g["id"]]
+    assert (tmp_path / "s" / "rows" / f"{g['id']}.md").is_file()
+    assert gaps.daily(tmp_path / "s", now=1000.0 + 3600) == []              # too soon
+    assert gaps.daily(tmp_path / "s", now=1000.0 + 25 * 3600) == []         # a day later: the row exists, nothing new
+
+
+def test_a_fresh_empty_home_has_no_gap_from_hooks_or_skills(tmp_path):
+    h = tmp_path / "empty"
+    h.mkdir()
+    bd = gaps.by_design()
+    assert gaps.scan_hooks(h, bd) == [] and gaps.scan_skills(h, bd) == []
+
+
+def test_main_exit_codes(tmp_path, monkeypatch):
+    monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None, home_only=False: [])
+    assert gaps.main(["scan", "--home", str(tmp_path)]) == 0
+    monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None, home_only=False: [gaps._gap("hook", "k", "w", "f")])
+    assert gaps.main(["scan", "--home", str(tmp_path)]) == 3
+
+
+def test_a_published_row_names_no_home_folder(tmp_path):
+    from fieldkit import gaps
+    home = tmp_path / "someone"
+    for line in [str(home / ".codex" / "AGENTS.md") + ": over",
+                 str(home).replace("\\", "/") + "/.kiro/x.md: over"]:
+        out = gaps.public_text(line, home=home)
+        assert "someone" not in out and out.startswith("~")
+
+
+def test_rows_write_puts_tilde_for_the_home_folder(tmp_path, monkeypatch):
+    from fieldkit import gaps
+    home = tmp_path / "someone"
+    monkeypatch.setattr(gaps.Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(gaps, "ROWS", tmp_path / "rows")
+    g = gaps._gap("rules", "k", str(home / ".gemini" / "GEMINI.md") + " differs", "f")
+    gaps.rows([g], write=True)
+    text = "".join(f.read_text(encoding="utf-8") for f in (tmp_path / "rows").glob("*.md"))
+    assert text and "someone" not in text

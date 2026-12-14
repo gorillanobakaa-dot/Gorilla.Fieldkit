@@ -156,6 +156,35 @@ def resolve_effort(effort: str | None = None) -> str:
     return raw
 
 
+def owner_model(remembered=None) -> str:
+    """The model the owner chose for Antigravity (`fieldkit models menu` / remembered choices), or "".
+
+    The owner's choice wins over the parent session's model (G14.46: a side session started on carbon
+    although the owner had set Hydrogen Low). Job type "side" wins, then the newest Antigravity choice.
+    """
+    try:
+        if remembered is None:
+            from ..lifecycle import choice
+            remembered = choice.remembered() or {}
+    except Exception:  # noqa: BLE001
+        return ""
+    rows = [(k, v) for k, v in (remembered or {}).items()
+            if isinstance(v, dict) and str(v.get("agent") or "").lower() in ("agy", "antigravity") and v.get("model")]
+    if not rows:
+        return ""
+    for key in ("side", "session", "worker"):
+        for k, v in rows:
+            if k == key:
+                return _valid_or_empty(v["model"])
+    rows.sort(key=lambda kv: str(kv[1].get("at") or ""))
+    return _valid_or_empty(rows[-1][1]["model"])
+
+
+def _valid_or_empty(model) -> str:
+    raw = str(model or "").strip().lower()
+    return raw if raw in MODEL_ALIASES or CLI_MODEL_RE.fullmatch(raw) else ""
+
+
 def resolve_model(
     model: str | None = None,
     session_id: str | None = None,
@@ -165,7 +194,7 @@ def resolve_model(
     """Resolve target model.
 
     - Explicit `--model`: resolved via MODEL_ALIASES (or explicit `agy` CLI model id such as `gemini-4-neon-high`).
-    - Otherwise: inherit parent model (`hydrogen` or `carbon`); never auto-select Neon.
+    - Otherwise: the owner's remembered Antigravity model (owner_model), else inherit parent model (`hydrogen` or `carbon`); never auto-select Neon.
     - Fallback when parent model cannot be found: `gemini-4-hydrogen`.
     """
     raw = str(model or "").strip().lower()
@@ -175,6 +204,9 @@ def resolve_model(
         if CLI_MODEL_RE.fullmatch(raw):
             return raw
         raise ValueError(f"unsupported rotation model {model!r}; allowed: {', '.join(ALLOWED_MODELS)}")
+    owner = owner_model()
+    if owner:
+        return resolve_model(owner)
     detected = _detect_session_model(session_id, transcript_path, env=env).lower()
     if "hydrogen" in detected:
         return "gemini-4-hydrogen"
@@ -205,6 +237,16 @@ def _numbered_title(title: str, now: float | None = None) -> str:
     if m:
         return f"{m.group(1)} #{n:02d} {hhmm} {m.group(2)}"
     return f"#{n:02d} {hhmm} {t}"
+
+
+def _rotate_line() -> str:
+    from ..tokens import rotate
+    from . import hooks
+
+    if rotate.can_compact({"source": "antigravity"}):
+        return "Antigravity compacts this conversation itself: never start a new session for context size."
+    return (f"At {round(hooks._thresholds()[1] / 1000)}k tokens, commit cleanly and call "
+            "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user.")
 
 
 def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | None = None,
@@ -243,8 +285,7 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
         "One command per tool call, never use ; or &&. Never discard or reset files. "
         "If a guard blocks a command, use the command it names. "
         "Use `fieldkit size find` for all searches and bounded reads. "
-        f"At {round(rotate.cfg_for_source('antigravity')['ctx_rotate'] / 1000)}k tokens, commit cleanly and call "
-        "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user."
+        + _rotate_line()
     )
     full = body + ("\n\n" + "\n".join(extra) if extra else "")
     if not full.startswith("/goal"):

@@ -3,7 +3,8 @@
 For each checkout named in a repos list (default repos.txt beside DIR) under DIR it adds what is MISSING, never
 overwrites: PHILOSOPHY.md (the shared core of docs/VISION.md, parts 1 and 2), AGENTS.md (the core rules block of
 rules/CORE.md plus a short own section) and, where the repository has no workflow at all, .github/workflows/checks.yml
-(a fast pull-request check named `checks`). Without --apply it only lists what it would add (exit 3 on a gap).
+(a fast pull-request check on BOTH systems, named `checks (ubuntu-latest)` and `checks (windows-latest)`) and, from P77, the
+one-list gate (tools/one_list_check.py and .github/workflows/one-list.yml: no second plan, to-do or status list). Without --apply it only lists what it would add (exit 3 on a gap).
 The Fieldkit checkout itself is skipped. Same on Windows and Linux.
 """
 import argparse
@@ -11,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import rules
+from . import one_list_check, rules
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {"Gorilla.Fieldkit", "Fieldkit", "gorillanobakaa-dot"}
@@ -26,9 +27,20 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    name: checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Shared files are present
         run: |
           for f in README.md PHILOSOPHY.md AGENTS.md; do test -s "$f" || { echo "missing $f"; exit 1; }; done
@@ -36,7 +48,7 @@ jobs:
         run: |
           fail=0
           for f in $(git ls-files '*.sh'); do bash -n "$f" || fail=1; done
-          for f in $(git ls-files '*.py'); do python3 -m py_compile "$f" || fail=1; done
+          for f in $(git ls-files '*.py'); do python -m py_compile "$f" || fail=1; done
           exit $fail
 """
 
@@ -74,7 +86,7 @@ def plan(repos_dir, listfile):
         if not d.is_dir():
             out.append({"repo": n, "add": [], "state": "no-checkout"})
             continue
-        add = [f for f in ("PHILOSOPHY.md", "AGENTS.md") if not (d / f).is_file()]
+        add = [f for f in ("PHILOSOPHY.md", "AGENTS.md", *one_list_check.project_files()) if not (d / f).is_file()]   # P77
         wf = d / ".github" / "workflows"
         if not (wf.is_dir() and any(wf.glob("*.y*ml"))):
             add.append(".github/workflows/checks.yml")
@@ -89,7 +101,8 @@ def apply(repos_dir, rows, root=None):
             p.parent.mkdir(parents=True, exist_ok=True)
             if p.exists():
                 continue                                     # never overwrite
-            text = (philosophy_text(root) if f == "PHILOSOPHY.md" else CHECKS_YML if f.endswith("checks.yml")
+            text = (one_list_check.project_files()[f] if f in one_list_check.project_files()
+                    else philosophy_text(root) if f == "PHILOSOPHY.md" else CHECKS_YML if f.endswith("checks.yml")
                     else agents_text(r["repo"], root))
             p.write_bytes(text.encode("utf-8"))
         if r["add"]:

@@ -158,8 +158,10 @@ def test_the_cards_follow_the_module_data():
     cards = {c["id"]: c for c in yaml.safe_load((settings.ROOT / "fieldkit" / "desk" / "tools.yaml")
                                                 .read_text(encoding="utf-8"))["tools"]}
     for m in run.modules().values():
-        chk, chg = cards[f"win11-{m['id']}-check"], cards[f"win11-{m['id']}"]
-        assert chk["safety"] == "read-only" and chk["entry"][-1] == "check"
+        chg = cards[f"win11-{m['id']}"]
+        assert f"win11-{m['id']}-check" not in cards          # folded into the card's check mode (P79 wave 2)
+        assert chg["modes"]["check"][-2:] == [m["id"], "check"]
+        assert chg["check"]["safety"] == "read-only" and chg["check"]["effects"] == ["reads-files"]
         assert chg["entry"][-2:] == [m["id"], "apply"] and chg["modes"]["preview"] == ["+", "--preview"]
         assert chg["modes"]["undo"][-2:] == [m["id"], "undo"]
         assert [i["name"] for i in chg.get("inputs") or []] == [p["name"] for p in m.get("params") or []]

@@ -33,6 +33,7 @@
     fieldkit ship release vX.Y.Z [--scaffold]   tag and publish, only when main, CI, version and notes all agree
     fieldkit ship prune                    delete remote branches proven done by commit; logged; never a tag
     fieldkit ship tags   [--repo R | --all] [--fix-local]   tags classed, only real candidates flagged; never deletes on GitHub
+    fieldkit ship gaps                     every owner repo: latest release and commits not in it (shipgaps.py, read only)
     fieldkit ship prune|audit --all        every non-archived repo of the owner, one before/after table (shiptags.py)
     fieldkit ship update [--base B]        merge origin/main into the branch the train's way: generated files
                                            regenerated, cards merged entry by entry, proven only a merge (mergeproof.py)
@@ -42,6 +43,7 @@
     fieldkit ship train [--dry-run]        merge the declared PRs one at a time, dependencies first, never red, with
                                            --match-head-commit; resumable (train.py); --modes lists what it prevents
     fieldkit ship ci-wait PR [--merge]     one wake when the PR's CI ends (run it in the background): green, or red
+    fieldkit ship ci-wait --main           one wake when main's own run of its head ends (a main run id works too)
                                            with the failed log tail; --merge merges on green (train.py); a runner
                                            DNS / apt / network red (build/signatures/ci-infra.yaml) is re-run by
                                            itself with backoff, 3 times per head, never a strike
@@ -387,13 +389,30 @@ def derived_wanted(slug, have, repo, wanted):
     return wanted
 
 
+def _required_now(run, repo, base):
+    """-> {context: app} the base requires now (rulesets and classic), or None when unreadable."""
+    ok, out, _ = _gh(run, repo, "api", f"repos/{{owner}}/{{repo}}/rules/branches/{base}")
+    if not ok:
+        return None
+    try:
+        rules = json.loads(out or "[]")
+    except ValueError:
+        return None
+    okc, outc, _ = _gh(run, repo, "api", f"repos/{{owner}}/{{repo}}/branches/{base}/protection/required_status_checks")
+    try:
+        classic = json.loads(outc or "null") if okc else None
+    except ValueError:
+        classic = None
+    return required_contexts(rules, classic if isinstance(classic, dict) else None)
+
+
 def _timer_start():
     from ..lifecycle import keeper
     return keeper.ensure_timer()
 
 
 def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add, counter=None,
-         timer_start=None):
+         timer_start=None, bootstrapper="default"):
     """push, then the branch's PR (found or created), then auto-merge on for the pushed commit. The push stands whatever
     gh says. Exit 3 for PARKED (2+ commits of the branch red on CI): no auto-merge, a note in the owner's inbox."""
     st = (pusher or push)(repo, base)
@@ -479,9 +498,26 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)
+    boot_why = ""
+    if bootstrapper == "default":                         # the real one only against the real gh; tests pass their own
+        from .shipbootstrap import bootstrap as bootstrapper
+        if run is not fkproc.run:
+            bootstrapper = None
+    if missing and bootstrapper is not None:             # G11.45: no check required at all yet -> the PR's own green ones
+        have = _required_now(run, repo, base)
+        if have == {}:
+            from .shiprelease import repo_slug as _slug_of
+            b = bootstrapper(_gh, run, repo, _slug_of(repo), sha)
+            boot_why = b.get("why", "")
+            if b.get("ok"):
+                missing, err = unrequired(run, repo, base)
+                if missing is None:
+                    return fail("gh api rules", err)
+                rep["bootstrapped"] = b["names"]
     if missing:
         why = (f"PR #{pr['number']} ({pr['url']}): {base} does not require {', '.join(missing)}, so GitHub could merge "
-               f"it before both OS checks pass. Auto-merge NOT enabled; the PR stays open.")
+               f"it before both OS checks pass. Auto-merge NOT enabled; the PR stays open."
+               + (f" Bootstrap waits: {boot_why}." if boot_why else ""))
         try:                                            # F2.4: a Board line, not an inbox item; the PR stays open
             from ..lifecycle import board
             board.note(f"No required CI check on {base}: PR #{pr['number']} left open", why)
@@ -935,7 +971,7 @@ LOCAL = ("ci-local",)                                                           
 DOCTOR = ("doctor", "numbers")                                                      # shipdoctor.py
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
-ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
+ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gaps", "gh-release",
            "release-ready", "preflight", "watch", "doctor", "numbers", *TRAIN, *BATCH, *PROOF, *LOCAL)
 
 
@@ -1063,6 +1099,11 @@ def main(argv=None, prog="fieldkit ship"):
         return 0 if r["ok"] else 3
     if (a.only_branch or a.expect_head) and (a.all_repos or a.action != "prune"):
         ap.error("targeted prune accepts one repository only")
+    if a.action == "gaps":
+        from . import shipgaps
+        r = shipgaps.gaps()
+        emit(r, a.json, shipgaps.lines)
+        return 0 if r["ok"] else 3
     if a.all_repos and a.action not in ("audit", "prune", "tags"):
         ap.error("--all is for audit, prune and tags")
     if a.action == "tags" or (a.all_repos and a.action in ("audit", "prune")):

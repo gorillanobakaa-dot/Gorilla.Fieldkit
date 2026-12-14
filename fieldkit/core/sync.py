@@ -408,6 +408,25 @@ def rules_row(root=ROOT, home=None, run=fkproc.run):
             "why": ", ".join(new) if new else "every agent has the current rules"}
 
 
+def portable_row(home=None):
+    """G11.32: where the rules are carried, every other item of `fieldkit portable` (guard hooks, skills, subagent
+    settings) is checked after an update and put back when missing, never over the user's own settings (merge, backup).
+    Only from a checkout that is origin/main's code: a worktree with unmerged changes never writes them. -> row | None."""
+    from .. import portable, rules
+    if not rules.carried(home):
+        return None
+    home = Path(home or Path.home())
+    bad = [r["id"] for r in portable.check(home) if not r["ok"]]
+    if not bad:
+        return {"repo": "portable items", "ok": True, "verdict": "OK", "why": "every hook, skill and setting is in place"}
+    if _git(ROOT, "diff", "--name-only", "origin/main", "--", "fieldkit", "skills", "rules"):
+        return {"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": "this checkout is not origin/main's"}
+    portable.apply(home)
+    left = [r["id"] for r in portable.check(home) if not r["ok"]]
+    return {"repo": "portable items", "ok": not left, "verdict": "WRITTEN" if not left else "ERROR",
+            "why": ("put back: " + ", ".join(bad)) if not left else "still missing: " + ", ".join(left)}
+
+
 def auto_update(now=None, spawn=fkproc.Popen, home=None, every=600):
     """Start `fieldkit sync --apply` in the background (never waited for: a hook must stay fast), at most once per
     `every` seconds; output goes to ~/.fieldkit/update.log. -> True when started."""
@@ -428,13 +447,36 @@ def auto_update(now=None, spawn=fkproc.Popen, home=None, every=600):
     return True
 
 
-def repos(extra=()):
+def cwd_checkout(cwd=None):
+    """-> the primary Fieldkit checkout the folder `cwd` (default: here) lies in, else None.
+    G15.15 (2026-12-14): `fieldkit` installed from a release folder has no git tree and no fieldkit.local.json, so
+    `fieldkit sync --apply` run inside the main checkout listed no repository, said SYNC: OK, and left that checkout
+    18 commits behind main while every keeper tick and session start trusted it."""
+    here = Path(cwd or os.getcwd()).resolve()
+    for d in (here, *here.parents):
+        if (d / ".git").exists():
+            top = main_checkout(d)
+            return top if top and (top / "fieldkit" / "core" / "sync.py").is_file() else None
+    return None
+
+
+def repos(extra=(), cwd=None):
     out = [ROOT]
     try:
         from .settings import local_settings
         out += [Path(p) for p in (local_settings().get("sync") or {}).get("repos", [])]
     except Exception:  # noqa: BLE001 - no local settings: Fieldkit alone
         pass
+    if not (ROOT / ".git").exists():                         # run from a release folder: the checkout it runs in
+        here = cwd_checkout(cwd)
+        if here:
+            out.append(here)
+            try:
+                from .settings import LOCAL_FILES, read_file
+                local = next((here / n for n in LOCAL_FILES if (here / n).is_file()), None)
+                out += [Path(p) for p in ((read_file(local) or {}).get("sync") or {}).get("repos", [])] if local else []
+            except Exception:  # noqa: BLE001 - an unreadable local file: the checkout alone
+                pass
     out += [Path(p) for p in extra]
     out += [p for p in [main_checkout(ROOT)] if p]          # run from the installed worktree: the main checkout too
     seen, uniq = set(), []
@@ -531,6 +573,12 @@ def run(do_apply=False, extra=(), fetch=True):
                 rows.append(row)
         except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
             rows.append({"repo": "agent rules", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
+        try:                                          # G11.32: hooks, skills, subagent settings follow every update
+            row = portable_row()
+            if row:
+                rows.append(row)
+        except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
+            rows.append({"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
         try:
             from .. import compileonce
             compileonce.build(ROOT)

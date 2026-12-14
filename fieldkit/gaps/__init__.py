@@ -1,0 +1,270 @@
+# Version: 1.0.0 · updated 26-12-14-04-10
+"""fieldkit gaps (fk gaps): what this computer has that a fresh install would not (G11.45).
+
+    fieldkit gaps [scan] [--home DIR] [--home-only] [--json]   every hook, skill, rules file, scheduled task, git hook and local key
+                                                   on this machine against a fresh install; a gap is anything not listed
+                                                   in gaps.yaml `by_design`
+    fieldkit gaps rows [--write]                 a plan row (docs/plan/rows/G11.45-*.md) for each gap that has none
+    fieldkit gaps install [--home DIR]           fit what is missing through `fieldkit portable apply`
+Exit 0 no gap, 3 gaps, 1 error, 2 bad usage.
+
+Plain words: it is the packing list for moving house. Everything in the old flat that the new flat would not have is
+either on the "mine, on purpose" list or becomes a job. CI runs it in an empty home (no gap may exist there), and the
+keeper runs it once a day on the owner's computers (rule `gaps`), writing each new gap as a plan row.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import yaml
+
+from .. import proc as fkproc
+
+ROOT = Path(__file__).resolve().parents[2]
+DESIGN = Path(__file__).with_name("gaps.yaml")
+ROWS = ROOT / "docs" / "plan" / "rows"
+
+
+def by_design():
+    return (yaml.safe_load(DESIGN.read_text(encoding="utf-8")) or {}).get("by_design", {})
+
+
+def _ok(kind, word, bd):
+    """Is `word` named by design for `kind`? (a '*' entry covers the whole kind)"""
+    table = bd.get(kind) or {}
+    return "*" in table or any(k.lower() in word.lower() for k in table)
+
+
+def _gap(kind, key, what, fix):
+    h = hashlib.sha1(f"{kind}:{key}".encode()).hexdigest()[:6]
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{kind}-{key}".lower()).strip("-")[:40]
+    return {"id": f"G11.45-{slug}-{h}", "kind": kind, "key": key, "what": what, "fix": fix}
+
+
+def main_checkout():
+    """The checkout whose git-ignored files (fieldkit.local.json, local/) are the machine's own: a worktree's parent."""
+    r = fkproc.run(["git", "rev-parse", "--git-common-dir"], capture_output=True, text=True, cwd=str(ROOT))
+    p = Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+    if p is None:
+        return ROOT
+    p = p if p.is_absolute() else (ROOT / p)
+    return p.resolve().parent
+
+
+def known_modules():
+    """Command words of every hook a fresh install writes (from the installer's own constants)."""
+    from ..autopilot import room
+    words = {"fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room", "fieldkit.tokens.rotate", "fieldkit.zero.anchor"}
+    words |= {v[1] for v in room.EXTRA_HOOKS.values()}
+    return words
+
+
+def scan_hooks(home, bd):
+    mods, out = known_modules(), []
+    for agent, rel in (("claude", ".claude/settings.json"), ("gemini", ".gemini/settings.json")):
+        try:
+            data = json.loads((home / rel).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for ev, groups in (data.get("hooks") or {}).items():
+            for g in groups if isinstance(groups, list) else []:
+                for h in g.get("hooks", []):
+                    cmd = h.get("command") or ""
+                    if any(m in cmd for m in mods) or _ok("hook", cmd, bd):
+                        continue
+                    word = re.sub(r"^.*?(-m\s+)?(fieldkit[\w. -]*?)\s*(--|$).*", r"\2", cmd) if "fieldkit" in cmd else Path(cmd.strip('" ').split('"')[0].split(" ")[0]).name
+                    out.append(_gap("hook", f"{agent}-{ev}-{word}".strip(), f"{agent} {ev} hook: {cmd[:90]}",
+                                    "write it into the installer (room.EXTRA_HOOKS) with a doctor check, or name it in gaps.yaml by_design with a reason"))
+    return out
+
+
+def repo_skill_names():
+    names = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()} if (ROOT / "skills").is_dir() else set()
+    tp = ROOT / "third_party" / "anthropic-skills" / "skills"
+    if tp.is_dir():
+        names |= {p.name for p in tp.iterdir() if p.is_dir()}
+    return names
+
+
+def scan_skills(home, bd):
+    d = home / ".claude" / "skills"
+    if not d.is_dir():
+        return []
+    have = {p.name for p in d.iterdir() if p.is_dir()}
+    want = repo_skill_names()
+    out = [_gap("skill", n, f"skill {n} is in ~/.claude/skills but not in the repository (skills/ or third_party)",
+                "move it into skills/ (with its test) so install_skills.py ships it, or name it in gaps.yaml by_design")
+           for n in sorted(have - want) if not _ok("skill", n, bd)]
+    return out
+
+
+def scan_rules(home, bd):
+    from .. import rules
+    out = []
+    for x in rules.check(ROOT, home):
+        if x.get("kind") == "hooks" or x.get("missing") or x.get("ok") or not x.get("problems"):
+            continue
+        out.append(_gap("rules", Path(x["path"]).name, f"{x['path']}: {x['problems'][0]}",
+                        "run fieldkit rules sync, and put anything the file holds that rules/rules.yaml lacks into rules.yaml"))
+    return out
+
+
+def scan_local(bd):
+    out, mc = [], main_checkout()
+    ex = ROOT / "fieldkit.local.example.json"
+    loc = mc / "fieldkit.local.json"
+    try:
+        have = set(json.loads(loc.read_text(encoding="utf-8")))
+        want = set(json.loads(ex.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        have, want = set(), set()
+    out += [_gap("local_key", k, f"fieldkit.local.json key `{k}` is not in fieldkit.local.example.json",
+                 "add the key (empty value) to the example and a line to INSTALL.md, or leave it by design")
+            for k in sorted(have - want) if not _ok("local_key", k, bd)]
+    ld = mc / "local"
+    if ld.is_dir():
+        out += [_gap("local_dir", p.name, f"local/{p.name} exists only on this machine",
+                     "if it is a tool others need, move it into fieldkit/ with a card and test")
+                for p in sorted(ld.iterdir()) if not p.name.startswith(".") and not _ok("local_dir", p.name, bd)]
+    return out
+
+
+def _tasks():
+    if sys.platform == "win32":
+        r = fkproc.run(["schtasks", "/query", "/fo", "csv", "/nh"], capture_output=True, text=True, errors="replace")
+        return [ln.split('","')[0].strip('"').lstrip("\\") for ln in r.stdout.splitlines()] if r.returncode == 0 else []
+    if sys.platform == "darwin":
+        d = Path.home() / "Library" / "LaunchAgents"
+        return [p.name for p in d.glob("*.plist")] if d.is_dir() else []
+    r = fkproc.run(["systemctl", "--user", "list-unit-files", "--no-legend", "--type=timer"], capture_output=True, text=True, errors="replace") \
+        if shutil.which("systemctl") else None
+    return [ln.split()[0] for ln in r.stdout.splitlines() if ln.split()] if r is not None and r.returncode == 0 else []
+
+
+def scan_tasks(bd):
+    from ..hog import install as hog
+    fresh = (hog.TASK.lower(), hog.UNIT, hog.LABEL)          # what `fieldkit portable apply --machine` puts in
+    out = []
+    for t in sorted(set(_tasks())):
+        if re.search(r"fieldkit|gorilla", t, re.I) and not re.search(r"keeper", t, re.I) \
+                and not any(f in t.lower() for f in fresh) and not _ok("task", t, bd):
+            out.append(_gap("task", t, f"scheduled task `{t}` exists here; a fresh install only gets the keeper timer",
+                            "make `fieldkit keeper` start what it does (a rule), or name it in gaps.yaml by_design"))
+    return out
+
+
+def scan_git_hooks(bd):
+    """Hook files sitting in a Gorilla repository's .git/hooks that no tracked file puts there."""
+    out = []
+    base = main_checkout().parent
+    names = []
+    try:
+        names = [x.strip() for x in (base / "repos.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
+    except OSError:
+        pass
+    for d in [main_checkout()] + [base / n for n in names]:
+        hd = d / ".git" / "hooks"
+        if not hd.is_dir():
+            continue
+        for f in sorted(hd.iterdir()):
+            if f.suffix == ".sample" or _ok("repo_hook", f.name, bd):
+                continue
+            out.append(_gap("repo_hook", f"{d.name}-{f.name}", f"{d.name}/.git/hooks/{f.name} is not in a clone's tracked files",
+                            "track it in the repository's hooks/ (with `git config core.hooksPath hooks` in INSTALL.md) or drop it"))
+    return out
+
+
+def scan(home=None, bd=None, home_only=False):
+    home, bd = Path(home or Path.home()), bd if bd is not None else by_design()
+    seen, out = set(), []
+    machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd)
+    for g in (scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + machine):
+        if g["id"] not in seen:                       # the same fault twice is one row
+            seen.add(g["id"])
+            out.append(g)
+    return out
+
+
+def row_text(g):
+    return (f"---\nstate: OPEN (found by fk gaps, NOT started)\nplan: docs/P53-ACTION-PLAN.md\n---\n"
+            f"{g['id']}: this computer has a {g['kind'].replace('_', ' ')} a fresh install would not | fk gaps | {g['what']}. Fix: {g['fix']}\n")
+
+
+def rows(gaps, write=False):
+    """-> the gaps that have no row yet; with write, their files are created (never overwritten)."""
+    new = [g for g in gaps if not (ROWS / f"{g['id']}.md").exists()]
+    if write:
+        ROWS.mkdir(parents=True, exist_ok=True)
+        for g in new:
+            (ROWS / f"{g['id']}.md").write_text(public_text(row_text(g)), encoding="utf-8")
+    return new
+
+
+def public_text(text, home=None):
+    """A tracked row is published: the person's home folder becomes ~ (2026-12-14: rows carried C:\\Users\\NAME and the
+    privacy scan stopped the push)."""
+    h = str(Path(home) if home else Path.home())
+    for form in {h, h.replace("\\", "/"), h.replace("/", "\\")}:
+        if len(form) > 3:
+            text = text.replace(form, "~")
+    return text
+
+
+def daily(state_dir, now=None, every_h=24, home=None):
+    """The keeper's once-a-day look: scan, and put each gap with no row yet in `state_dir`/rows/ (untracked, so a checkout
+    stays clean; `fieldkit gaps rows --write` in a worktree turns them into tracked rows). Never deletes anything.
+    -> the ids written this time ([] when it ran less than every_h ago)."""
+    import time
+    now = time.time() if now is None else now
+    d = Path(state_dir)
+    stamp = d / "stamp.json"
+    try:
+        if now - json.loads(stamp.read_text(encoding="utf-8")).get("at", 0) < every_h * 3600:
+            return []
+    except (OSError, ValueError):
+        pass
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "rows").mkdir(exist_ok=True)
+    new = [g for g in scan(home) if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
+    for g in new:
+        (d / "rows" / f"{g['id']}.md").write_text(row_text(g), encoding="utf-8")
+    stamp.write_text(json.dumps({"at": now, "gaps": len(new)}), encoding="utf-8")
+    return [g["id"] for g in new]
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cmd = argv.pop(0) if argv and argv[0] in ("scan", "rows", "install") else "scan"
+    ap = argparse.ArgumentParser(prog="fieldkit gaps")
+    ap.add_argument("--home")
+    ap.add_argument("--home-only", action="store_true", help="skip the machine items (CI: an empty home)")
+    ap.add_argument("--write", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    home = Path(a.home) if a.home else Path.home()
+    if cmd == "install":
+        from .. import portable
+        return portable.main(["apply", "--home", str(home)])
+    gaps = scan(home, home_only=a.home_only)
+    if cmd == "rows":
+        new = rows(gaps, a.write)
+        print(json.dumps(new, indent=1) if a.json else "\n".join(f"  {'wrote' if a.write else 'would write'} {g['id']}.md" for g in new))
+        print(f"GAPS ROWS: {len(new)} new of {len(gaps)} gaps")
+        return 0
+    if a.json:
+        print(json.dumps(gaps, indent=1))
+    else:
+        for g in gaps:
+            print(f"  [GAP] {g['kind']:<10} {g['what']}\n        fix: {g['fix']}")
+    print("GAPS: OK (a fresh install gets everything this computer has, or it is named by design)" if not gaps
+          else f"GAPS: {len(gaps)} gap(s)\nNEXT: fieldkit gaps rows --write")
+    return 3 if gaps else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

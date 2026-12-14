@@ -100,7 +100,7 @@ patterns:
       - {registry: {key: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock', value: AllowDevelopmentWithoutDevLicense, equals: 1}, weight: 1}
       - {registry: {key: 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', value: LongPathsEnabled, equals: 1}, weight: 1}
     cards: [win11-fit, win11-modules, wintweak, longpath, ps-compat-check, win-kb-find, win-kb-fix, wintrace,
-            fieldkit-icons-cache, win11-services-check, win11-visual-effects-check]
+            fieldkit-icons-cache, win11-services, win11-visual-effects]
     setup:
       - {say: "which Windows 11 modules fit this machine (read-only)", cmd: "fieldkit cards show win11-fit", run: true}
       - {say: "long paths on, so deep source trees build", cmd: "fieldkit cards show longpath", run: true}

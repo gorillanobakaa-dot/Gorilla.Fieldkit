@@ -92,9 +92,32 @@ VERSION = "1.2.0"
 DEFAULTS = {"ctx_warn": 120_000, "ctx_rotate": 150_000, "usd_warn": 40.0, "usd_rotate": 75.0,
             "hours": 24, "idle_minutes": 60, "finished_hours": 72, "max_rotations": 5, "hook_every_s": 60,
             "window": 200_000, "windows": {}, "ctx_warn_frac": 0.6, "ctx_rotate_frac": 0.75}
-SOURCE_DEFAULTS = {
-    "antigravity": {"ctx_warn": 350_000, "ctx_rotate": 400_000, "window": 1_000_000},
-}
+
+
+def _surface_data():
+    """surfaces.yaml: agents (compacts, window) and surfaces (how a hand-over happens)."""
+    if not _TABLE:
+        import yaml
+        _TABLE.update(yaml.safe_load((Path(__file__).parent / "surfaces.yaml").read_text(encoding="utf-8")))
+    return _TABLE
+
+
+class _SourceDefaults(dict):
+    """{agent: {window, windows}} from surfaces.yaml, read on first use (a PreToolUse hook imports this module)."""
+    def _load(self):
+        if not dict.__len__(self):
+            self.update({a: {k: v[k] for k in ("window", "windows") if k in v} for a, v in _surface_data()["agents"].items()})
+        return self
+
+    def get(self, key, default=None):
+        return dict.get(self._load(), key, default)
+
+    def __iter__(self):
+        return dict.__iter__(self._load())
+
+
+_TABLE = {}
+SOURCE_DEFAULTS = _SourceDefaults()
 #: the environment switches with which Claude Code stops compacting by itself
 NO_COMPACT_ENV = ("DISABLE_AUTO_COMPACT", "DISABLE_COMPACT")
 ONE_M = "[1m]"
@@ -129,8 +152,8 @@ def config():
 
 
 def cfg_for_source(source, cfg=None):
-    """Apply per-source defaults (SOURCE_DEFAULTS: the one place with the Antigravity lines) plus local overrides."""
-    base = dict(cfg if cfg is not None else config())
+    """Apply the agent's window (surfaces.yaml) plus local overrides. No agent carries its own warn/rotate line."""
+    base = {**DEFAULTS, **(cfg if cfg is not None else config())}
     src_def = SOURCE_DEFAULTS.get(str(source or "").strip().lower())
     if not src_def:
         return base
@@ -165,6 +188,9 @@ def window_of(model, cfg=None):
         return int(windows[model])
     if model and ONE_M in str(model).lower():
         return 1_000_000
+    for prefix in sorted(windows, key=len, reverse=True):
+        if str(model or "").lower().startswith(str(prefix).lower()):
+            return int(windows[prefix])
     return int(cfg.get("window") or DEFAULTS["window"])
 
 
@@ -181,22 +207,22 @@ def ctx_lines(window, cfg=None):
             min(r, cfg["ctx_rotate"]) if cfg["ctx_rotate"] != DEFAULTS["ctx_rotate"] else r)
 
 
-_SURFACES = []
-
-
 def surface(row):
-    """-> the row of surfaces.yaml for this session's application and place. An unknown application gets advice."""
-    if not _SURFACES:
-        import yaml
-        _SURFACES.extend(yaml.safe_load((Path(__file__).parent / "surfaces.yaml").read_text(encoding="utf-8"))["surfaces"])
+    """-> the surfaces.yaml row for this session's application and place, with that agent's `compacts`. An agent
+    writing the generic contract is named by its folder (~/.fieldkit/usage/<agent>/). Unknown: advice."""
     place = str(row.get("entrypoint") or "")
     src = str(row.get("source") or "").strip().lower()
     if src == "claude" or (not src and place.startswith("claude-desktop")):
         src = "claude-code"
-    for s in _SURFACES:
+    agents = _surface_data()["agents"]
+    if src == "generic" and row.get("path"):
+        folder = Path(row["path"]).parent.name.lower()
+        src = folder if folder in agents else src
+    compacts = bool((agents.get(src) or {}).get("compacts"))
+    for s in _surface_data()["surfaces"]:
         if s["source"] == src and (s["place"] == "*" or place.startswith(s["place"])):
-            return s
-    return {"source": src, "place": "*", "how": "advise", "compacts": False}
+            return {**s, "compacts": compacts}
+    return {"source": src, "place": "*", "how": "advise", "compacts": compacts}
 
 
 def can_compact(facts, env=None):

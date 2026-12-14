@@ -204,6 +204,9 @@ fi
 # GitHub repository settings against fieldkit/desk/github-settings.yaml: read only, never stops the install
 if [ -f "$SRC/fieldkit/method/shipdoctor.py" ]; then "$VPY" -m fieldkit ship doctor --install || true; fi
 
+# Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
+if [ -f "$SRC/fieldkit/voice/hook.py" ]; then "$VPY" -m fieldkit voice wire --add || true; fi
+
 # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice. Never stops the install.
 if [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m fieldkit github welcome --if-new || true; fi
 
@@ -212,19 +215,29 @@ if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m f
 if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then
   RHOME="${FIELDKIT_RULES_HOME:-$HOME}"
   say "The Fieldkit rules for AI coding agents (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode): one short block of text"
-  say "in the rules file of each agent found under $RHOME. Your text there stays, with a backup first. Nothing is downloaded."
+  say "in the rules file of each agent found under $RHOME, plus the guard hooks, skills and subagent settings. Your text and settings stay, with a backup first. Nothing is downloaded."
   if ask "Add them?"; then
     RULES_DONE=1
     "$VPY" -m fieldkit.rules install --home "$RHOME" && "$VPY" -m fieldkit.rules check --home "$RHOME" || RC=3
-    [ "$RC" = 0 ] && note "rules       installed and checked under $RHOME (backups in $SRC/state/rules-backup)"
+    # G11.32: the guard hooks came with the rules; now the skills and the subagent settings, then the one check
+    if [ "$RC" = 0 ]; then (cd "$SRC" && "$VPY" -m fieldkit portable apply --home "$RHOME") || RC=3; fi
+    [ "$RC" = 0 ] && note "rules       installed and checked under $RHOME with guard hooks, skills and subagent settings (backups in $SRC/state/rules-backup; fk portable checks them again)"
   else
     say "Agent rules not installed."
     [ "$RULES" = 1 ] && RC=3
   fi
 fi
+# G11.32: the keeper timer (moves open work on every 5 minutes, no model); asked, never started without a yes
+KEEPER_DONE=0
+if [ "$RC" = 0 ] && [ "$RULES_DONE" = 1 ] && [ -f "$SRC/fieldkit/lifecycle/keeper.py" ] && [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ]; then
+  if ask "Start the Fieldkit keeper (a timer every 5 minutes that moves open work on, no model; remove: fieldkit keeper remove)?"; then
+    (cd "$SRC" && "$VPY" -m fieldkit keeper install) && KEEPER_DONE=1
+  fi
+fi
 {
   echo "What install.sh downloaded and installed ($(date '+%Y-%m-%d %H:%M'))"
   printf '%s' "$LOG"
+  [ "$KEEPER_DONE" = 1 ] && echo "Keeper timer started (remove: cd $SRC && $VPY -m fieldkit keeper remove)"
   if [ "$RULES_DONE" = 1 ]; then
     echo "To remove Fieldkit: cd $SRC && $VPY -m fieldkit rules uninstall (takes the rules out of the agents' files), then delete $SRC."
   else

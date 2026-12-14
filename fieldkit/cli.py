@@ -32,6 +32,7 @@
     fieldkit image doctor|squash|compare|ocr|privacy ...   pictures offline: compress, compare, read, redact (fieldkit/image)
     fieldkit gather [--only NAME...] [--check|--test] [--offline]   bring tools in per imports.yaml
     fieldkit harvest [--root DIR] | --find WORDS...   index every script; search it
+    fieldkit harvest discover                         find every coding agent's stores on this computer
     fieldkit next PIPELINE                       the one next thing to do: DO / BLOCKED / CANNOT HERE / DONE
     fieldkit agent discover WORDS... | describe TOOL | run TOOL --input k=v [--mode preview] [--approve] | undo RUN
     fieldkit release check releases/X.yaml       published == tested, and every claim proven (no --force)
@@ -56,7 +57,7 @@
     fieldkit refcheck manifest|markdown|python|regex TARGET   every named thing must exist (exit 3 if not)
     fieldkit repro compare A B [--root RA RB]     two builds byte for byte: REPRODUCED, or what differs and why (exit 3)
     fieldkit laptop cpu|alerts|sound|volume|video|wallpaper|rules ...   a laptop's everyday repairs (fieldkit/laptop)
-    fieldkit voice doctor|install|say|clean ...          a voice worth listening to, on Linux (fieldkit/voice)
+    fieldkit voice status|on|off|mute|hook ...            alerts only when there is something new (fieldkit/voice)
     fieldkit watchdog status|run|test|pause|resume|install ...  keep the laptop online, or say so out loud (fieldkit/watchdog)
     fieldkit network [help|show|diagnose|connect|scan|radios|on|off|profiles|routes|router|devices|watchdog ...]
                                                  unified human Wi-Fi, routing, router & offline-watchdog CLI (alias: `fieldkit wlan`)
@@ -210,6 +211,9 @@ def cmd_doctor(a):
         from . import completion
         from .core import editable
         repaired = editable.repair()
+        from .voice import hook as vh
+        for line in vh.wire_lines(vh.wire()):   # a hook that speaks on every turn end becomes the quiet one
+            print(line)
         return completion.install() or repaired
     way = None if doctor.git_state() == "real" else "zip"
     r = doctor.check(a.pipeline, lean=getattr(a, "lean", False), way=way)
@@ -1700,6 +1704,14 @@ def cmd_sync(a):
     refusals.sync_quiet()
     rows = sync.run(do_apply=a.apply, extra=a.repo, fetch=not a.no_fetch)
     print(json.dumps(sync.as_json(rows), indent=1) if getattr(a, "json", False) else "\n".join(sync.lines(rows)))
+    if a.apply:                                 # an update also swaps a hook that speaks on every turn end
+        try:
+            from .voice import hook as vh
+            said = vh.after_update()
+        except Exception as e:  # noqa: BLE001 - the update itself succeeded
+            said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
+        if said and not getattr(a, "json", False):
+            print(said)
     return sync.exit_code(rows)
 
 
@@ -1930,6 +1942,7 @@ METHODS = {
     "version-sync": ("versionsync", "every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])"),
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
     "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window (status | set wt|conhost|auto | undo)"),
+    "powertoys": ("powertoys", "PowerToys profiles: which modules are on (profile list | show NAME | apply NAME [--apply] | undo)"),
     "undo": ("undo", "one action journal and one undo for review, inbox, ideas and more: the last 10 actions in plain words, type a number to reverse one (last | N | --json)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
@@ -2019,7 +2032,8 @@ def build_parser():
     dr.add_argument("--lean", action="store_true", help="only the packages a small or old computer needs (requirements.json lean)")
     dr.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean or full)")
     dr.add_argument("--for", dest="pipeline", help="also the programs this pipeline needs (e.g. debian-kernel)")
-    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
+    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell; "
+                    "a voice hook that speaks on every turn becomes the quiet one")
     dr.add_argument("--wheel", action="store_true",
                     help="install Fieldkit as a wheel, not editable, so an agent in a sandbox (Antigravity) can import "
                          "it without WinError 5; the sandbox is not widened")
@@ -2234,6 +2248,10 @@ def build_parser():
                          help="find and start any program by name on Windows, Linux and macOS: app find NAME, "
                               "app start NAME [-- ARGS] (fieldkit/app)")
     ap_.add_argument("args", nargs=argparse.REMAINDER)
+    sw_ = sub.add_parser("software", add_help=False,
+                         help="find out what programs are installed on this computer or another one: find NAME, where, "
+                              "version, list, audit; the same probes on Windows, Linux and macOS (fieldkit/software)")
+    sw_.add_argument("args", nargs=argparse.REMAINDER)
     lv = sub.add_parser("liveness", add_help=False,
                         help="process liveness: every harness long run OK, STALLED or ORPHAN; --act stops the "
                              "harness's own orphans and overdue steps (fieldkit liveness)")
@@ -2299,7 +2317,8 @@ def build_parser():
                                 "top up; exact app-tool calls in order (fieldkit/lifecycle/pool.py)"),
                        ("sessions", "finished / idle agent sessions with their RAM and CPU for archiving; the done "
                                      "protocol and the standing rule; `sessions tag --check`: titles without "
-                                     "their machine tag (fieldkit/lifecycle)"),
+                                     "their machine tag; `sessions procs`: every AI process here by provider, "
+                                     "headless or not, who started it, spend (fieldkit/lifecycle)"),
                        ("machine", "this machine's tag ([VAIO-LNX]) from the household registry; every device "
                                    "with tag, OS, address, last seen; `machine reach`: each device of household.yaml by its "
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
@@ -2334,6 +2353,13 @@ def build_parser():
                         help="the KPIs of the 2000-merges goal: merges today, CI machines in use, main-red minutes, "
                              "top blocker (fk kpi)")
     kp.add_argument("args", nargs=argparse.REMAINDER)
+    po = sub.add_parser("portable", add_help=False,
+                        help="does a new computer get every hook, skill, rules file and guard: check, table, apply, prove "
+                             "(fk portable; G11.32)")
+    po.add_argument("args", nargs=argparse.REMAINDER)
+    gp = sub.add_parser("gaps", add_help=False,
+                        help="what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)")
+    gp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh, also fk ci now; read-only)")
@@ -2844,10 +2870,14 @@ def build_parser():
     lp.add_argument("--antigravity", action="store_true", help="alerts install: the watcher, started at login")
     lp.set_defaults(fn=cmd_laptop)
 
-    vp = sub.add_parser("voice", parents=[common], help="a voice worth listening to, on Linux: doctor, install, "
-                                                        "say, clean (fieldkit/voice). Windows is untouched.")
-    vp.add_argument("action", choices=["doctor", "install", "say", "clean"])
-    vp.add_argument("args", nargs="*", help="say: the sentence to speak")
+    vp = sub.add_parser("voice", parents=[common], help="voice alerts that speak only when there is something new for "
+                                                        "you (status, on, off, mute); on Linux also a better voice")
+    vp.add_argument("action", nargs="?", default="status",
+                    choices=["status", "on", "off", "mute", "unmute", "test", "hook", "drain", "wire", "doctor", "install", "say", "clean"])
+    vp.add_argument("--event", choices=["stop", "notification"], help="hook: which hook calls (JSON on stdin)")
+    vp.add_argument("--agent", default="claude", help="hook: the adapter in voice/hook.yaml")
+    vp.add_argument("--add", action="store_true", help="wire: also where no speech hook exists (a fresh install)")
+    vp.add_argument("args", nargs="*", help="say: the sentence; mute, unmute: a word from the session title")
     vp.add_argument("--apply", action="store_true", help="install, clean: do it (without: the plan)")
     vp.set_defaults(fn=cmd_voice)
 
@@ -2972,7 +3002,7 @@ def build_parser():
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
     st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather", "types",
-                                       "state", "rhythm", "roundup"])
+                                       "state", "rhythm", "roundup", "open"])
     st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
                                             "import|list")
     st.add_argument("target", nargs="?", help="state: the job folder")
@@ -3459,6 +3489,17 @@ def cmd_sitrep(a):
         d = rhythm.run(a.interval_min)
         _emit(d, a.json, lambda x: print("\n".join(rhythm.lines(x))))
         return 0 if d["ok"] else 3
+    if a.action == "open":                            # G14.63: a long report is a file: 3 lines, its path, the open command
+        if not a.file:
+            raise SystemExit("fieldkit sitrep open FILE")
+        from .reports import pointer
+        try:
+            with open(a.file, encoding="utf-8-sig") as fh:
+                ptr = pointer.pointer(a.file, fh.read())
+        except OSError as e:
+            raise SystemExit(f"REFUSED: cannot read {a.file}: {e.strerror}")
+        _emit(ptr, a.json, lambda x: print("\n".join("  " + ln for ln in x["lines"])))
+        return 0
     if a.action == "roundup":                         # the session roundup, read from disk (fieldkit/lifecycle/roundup.py)
         from .lifecycle import roundup
         return roundup.main(["sitreps"] + (["--all"] if a.all_sessions else []) + (["--json"] if a.json else []))
@@ -3586,6 +3627,48 @@ def cmd_watchdog(a):
 
 def cmd_voice(a):
     from . import voice
+    from .voice import hook as vh
+    if a.action == "hook":
+        if not a.event:
+            raise SystemExit("fieldkit voice hook --event stop|notification")
+        ad = vh.data()["adapters"].get(a.agent) or {}
+        payload = {} if ad.get("env_payload") else vh.read_payload()
+        vh.run(payload, a.event, a.agent)
+        if ad.get("reply") and a.event in ad.get("reply_events", ["stop", "notification"]):
+            print(ad["reply"])                               # some agents want JSON back, the others nothing
+        return 0
+    if a.action == "drain":
+        vh.drain()
+        return 0
+    if a.action == "wire":
+        for line in vh.wire_lines(vh.wire(add=a.add)):
+            print(line)
+        return 0
+    if a.action in ("status", "on", "off", "mute", "unmute"):
+        if a.action in ("on", "off"):
+            vh.set_setting("enabled", a.action == "on")
+            if a.action == "on":
+                vh.wire(add=True)
+        if a.action in ("mute", "unmute"):
+            word = " ".join(a.args)
+            if not word:
+                raise SystemExit(f"fk voice {a.action} WORD_FROM_THE_SESSION_TITLE")
+            muted = [m for m in vh.config()["mute"] if m != word] + ([word] if a.action == "mute" else [])
+            vh.set_setting("mute", muted)
+        r = vh.status()
+        _emit(r, a.json, lambda x: print("\n".join(
+            [f"voice alerts: {'ON' if x['enabled'] else 'OFF'} ({x['language']})",
+             f"muted: {', '.join(x['mute']) or 'nothing'}",
+             "speech program: " + ("found" if x["speaker"] else "none (alerts stay silent)"),
+             f"settings: {x['settings_file']}"] + x["last"] +
+            ["NEXT: fk voice test, fk voice off, fk voice mute WORD"])))
+        return 0
+    if a.action == "test":
+        d = vh.data()
+        cfg = vh.config(d)
+        ok = vh.say(f"{cfg['name']} {d['phrases'].get(cfg['language'], d['phrases']['en'])['test']}".strip(), d, cfg)
+        _emit({"spoken": ok}, a.json, lambda x: print("spoken (did you hear it?)" if x["spoken"] else "silent: no speech program worked"))
+        return 0 if ok else 3
     if a.action == "doctor":
         d = voice.doctor()
         _emit(d, a.json, lambda x: print("\n".join(voice.lines(x))))
@@ -3610,7 +3693,7 @@ def cmd_voice(a):
         r = voice.clean(apply_it=a.apply)
         _emit(r, a.json, lambda x: print(json.dumps(x, indent=1, default=str)))
         return 0 if r.get("status") != "refused" else 3
-    raise SystemExit("fieldkit voice doctor|install|say|clean")
+    raise SystemExit("fieldkit voice status|on|off|mute|unmute|test|hook|wire|doctor|install|say|clean")
 
 
 def cmd_laptop(a):
@@ -4103,6 +4186,12 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["gaps"]:                             # G11.45: this computer against a fresh install
+        from . import gaps
+        return gaps.main(args[1:])
+    if args[:1] == ["portable"]:                         # G11.32: a stranger's computer gets every hook, skill and guard
+        from . import portable
+        return portable.main(args[1:])
     if args[:1] == ["kpi"]:                              # G12.2: the KPIs of the 2000-merges goal (fk kpi)
         from .github import kpi
         return kpi.main(args[1:])
@@ -4211,6 +4300,9 @@ def _main(argv=None):
     if args[:1] == ["overhead"]:                      # the job against the bare build script: ratio + where it went
         from . import overhead
         return overhead.main(args[1:])
+    if args[:1] == ["harvest"] and args[1:2] and args[1] in ("discover",):   # the harvest pipeline; no verb = script index
+        from .harvest import cli as harvest_cli
+        return harvest_cli.main(args[1:])
     if args[:1] == ["capture"]:                       # append-only journal of agent work, preserved before processing
         from .capture import cli as capture_cli
         return capture_cli.main(args[1:])
@@ -4251,6 +4343,9 @@ def _main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["software"]:                      # what programs are installed here or on a peer (fieldkit/software, P79)
+        from .software import cli as software_cli
+        return software_cli.main(args[1:])
     if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
         from .desk import programs
         return programs.main(args[1:])

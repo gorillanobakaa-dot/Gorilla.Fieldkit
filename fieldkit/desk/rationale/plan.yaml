@@ -6,11 +6,13 @@ analogy: A you are here marker on the campaign map, and the mark on the side of 
   goes down while the tap runs.
 it_term: plan progress resolution and burndown chart with scope tracking (scope creep detection)
 protects_against: Working on the wrong item, and a plan that never finishes because its total keeps growing.
-how_it_works: plan next reads the plan document, considers what was already merged, and shows the current phase and open
-  items. plan progress (fk progress) reads every past version of the plan file from git history and says how many rows
-  there were at the start, how many are done, added and left, and whether the open rows grow or shrink per day. No AI
-  model is used.
+how_it_works: plan next reads the plan document and shows the current phase and open items; plan progress (fk progress)
+  reads every past version of it from git history and says whether the open rows grow or shrink per day. plan master
+  (fk master) is the ONE master plan - one file per row (private ones stay on this computer), one left number that every
+  reader prints, the owner's copy generated from it with a hand edit merged back as a row, and a gate that finds a second
+  plan, to-do or status list and names the one command that merges it. No AI model is used.
 limits: It is only as accurate as the plan document is kept. It counts rows, not effort. A renamed row counts as one
   removed and one added, and main is seen only as of the last fetch.
 owner_words:
+- No double, triple, quadruple freaking list. Only one list ... only one master plan (owner, 2026-12-14)
 - without tools like this, we are dead (owner, 2026-12-10, relayed by Zero)

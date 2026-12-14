@@ -180,3 +180,13 @@ def test_a_report_never_shows_the_owner_a_plan_code_or_a_bare_pr_number():
     # a machine tag, an operating system and a command in a code span are not plan codes
     ok = sitrep.check(_report(**{"What was achieved": ["- L15 and W10 both pass.", "- Ran `fieldkit gh pr 12` to look."]}))
     assert not any("internal code" in p for p in ok["problems"]), ok["problems"]
+
+
+def test_a_report_in_british_spelling_fails_and_a_code_span_is_left_alone():
+    """G11.45 memory british-english: US English in every report; commands and quoted names keep their spelling."""
+    assert sitrep.check(_report())["ok"]
+    bad = sitrep.check(_report(**{"Where we are now": ["- The organisation of the colour list is done."]}))
+    assert not bad["ok"] and any("'organisation'" in p and "organization" in p for p in bad["problems"])
+    assert any("'colour'" in p for p in bad["problems"])
+    ok = sitrep.check(_report(**{"Where we are now": ["- The key `colour` stays as the file names it."]}))
+    assert ok["ok"], ok["problems"]
