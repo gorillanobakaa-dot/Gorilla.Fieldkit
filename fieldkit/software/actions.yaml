@@ -1,0 +1,16 @@
+# P79 wave 3: install / upgrade / uninstall as data. Per system family, managers in order; the first one on this
+# computer is used. {name} is the program. `undo` names the inverse verb (install <-> uninstall); upgrade has none.
+# Every command is a plain argument list, never the login shell. Nothing runs without --apply (dry-run is the default).
+windows:
+  - {manager: winget, install: [winget, install, --id, "{name}", -e], upgrade: [winget, upgrade, --id, "{name}", -e], uninstall: [winget, uninstall, --id, "{name}", -e]}
+  - {manager: scoop, install: [scoop, install, "{name}"], upgrade: [scoop, update, "{name}"], uninstall: [scoop, uninstall, "{name}"]}
+  - {manager: choco, install: [choco, install, "{name}", -y], upgrade: [choco, upgrade, "{name}", -y], uninstall: [choco, uninstall, "{name}", -y]}
+linux:
+  - {manager: apt, install: [sudo, apt-get, install, -y, "{name}"], upgrade: [sudo, apt-get, install, -y, --only-upgrade, "{name}"], uninstall: [sudo, apt-get, remove, -y, "{name}"]}
+  - {manager: dnf, install: [sudo, dnf, install, -y, "{name}"], upgrade: [sudo, dnf, upgrade, -y, "{name}"], uninstall: [sudo, dnf, remove, -y, "{name}"]}
+  - {manager: pacman, install: [sudo, pacman, -S, --noconfirm, "{name}"], upgrade: [sudo, pacman, -S, --noconfirm, "{name}"], uninstall: [sudo, pacman, -R, --noconfirm, "{name}"]}
+  - {manager: nix-env, install: [nix-env, -iA, "nixpkgs.{name}"], upgrade: [nix-env, -uA, "nixpkgs.{name}"], uninstall: [nix-env, -e, "{name}"]}
+macos:
+  - {manager: brew, install: [brew, install, "{name}"], upgrade: [brew, upgrade, "{name}"], uninstall: [brew, uninstall, "{name}"]}
+  - {manager: port, install: [sudo, port, install, "{name}"], upgrade: [sudo, port, upgrade, "{name}"], uninstall: [sudo, port, uninstall, "{name}"]}
+  - {manager: fink, install: [sudo, fink, install, "{name}"], upgrade: [sudo, fink, update, "{name}"], uninstall: [sudo, fink, remove, "{name}"]}

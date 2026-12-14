@@ -149,7 +149,7 @@ def test_a_try_without_tokens_leaves_the_chain_out(tmp_path):
     w.job("P1", None, status="failed")
     w.job("P1", [reply("a", SONNET, out=20_000)])
     data = w.data()
-    assert data["chains"] == 0 and data["left_out"] == {"a try has no token record": 1}
+    assert data["chains"] == 0 and data["left_out"] == {"NO_DATA: a try has no token record": 1}
 
 
 def test_a_running_job_is_not_counted_as_never_finished(tmp_path):
@@ -242,3 +242,124 @@ def test_the_standalone_copy_prices_without_fieldkit(tmp_path):
                        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (out / "cost.routing.md").is_file() and (out / "cost.routing.yaml").is_file()
+
+
+# ---- a fresh computer: no ledger, two agents -------------------------------------------------------------------------
+def stamp(minutes=0):
+    return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1) + dt.timedelta(minutes=minutes)).isoformat()
+
+
+def fresh_home(home):
+    """Claude: one job of three tries on one branch (merged PR) and one never finished; Codex: one committed job."""
+    folder = home / ".claude" / "projects" / "work"
+    folder.mkdir(parents=True)
+    for i, (name, branch, number, out) in enumerate((("a1", "fix/x", None, 10_000), ("a2", "fix/x", None, 10_000),
+                                                     ("a3", "fix/x", 1, 10_000), ("b1", "fix/y", 2, 20_000))):
+        said = reply(name, SONNET, out=out, at=stamp(i))
+        lines = [{"type": "user", "gitBranch": branch, "timestamp": stamp(i), "message": {"content": "fix the bug"}}, said]
+        if name == "b1":
+            lines.append(said)                                                   # one message id, two lines
+        if number:
+            lines.append({"type": "pr-link", "prRepository": "o/r", "prNumber": number})
+        (folder / f"{name}.jsonl").write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+    codex = home / ".codex" / "sessions" / "2026"
+    codex.mkdir(parents=True)
+    usage = {"input_tokens": 3000, "cached_input_tokens": 1000, "cache_write_input_tokens": 0, "output_tokens": 500}
+    records = [("session_meta", {"cwd": "/w"}), ("turn_context", {"model": "gpt-6.2-sol", "effort": "medium"}),
+               ("response_item", {"type": "message", "role": "user", "content": [{"text": "add a new command"}]}),
+               ("response_item", {"type": "custom_tool_call", "input": "git commit -m done"}),
+               ("token_usage_record", {"response_id": "r1", "model": "gpt-6.2-sol", "usage": usage}),
+               ("token_usage_record", {"response_id": "r1", "model": "gpt-6.2-sol", "usage": usage})]
+    (codex / "rollout-1.jsonl").write_text("\n".join(
+        json.dumps({"type": t, "timestamp": stamp(), "payload": p}) for t, p in records), encoding="utf-8")
+
+
+def fresh_github(out):
+    out.mkdir(parents=True, exist_ok=True)
+    prs = [{"repo": "o/r", "number": n, "title": t, "branch": b, "state": s, "created": stamp(),
+            "commits": [{"oid": str(n), "at": stamp(), "parents": 1, "ci": "SUCCESS"}]}
+           for n, t, b, s in ((1, "fix the bug", "fix/x", "MERGED"), (2, "fix another", "fix/y", "CLOSED"))]
+    (out / "github.json").write_text(json.dumps({"prs": prs}), encoding="utf-8")
+
+
+def fresh_run(tmp_path, command, cwd):
+    home, out = tmp_path / "home", tmp_path / "out"
+    fresh_home(home)
+    fresh_github(out)
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(home), LOCALAPPDATA=str(home))
+    r = subprocess.run([*command, "--offline", "--out", str(out), "--ledger", str(tmp_path / "no-ledger")],
+                       cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    return out
+
+
+def check_fresh(out):
+    import yaml
+    data = yaml.safe_load((out / "cost.routing.yaml").read_text(encoding="utf-8"))
+    price = cc.price_of(cc.prices(), "gpt-6.2-sol")
+    codex = (2000 * price["input"] + 1000 * price["cache_read"] + 500 * price["output"]) / 1e6
+    total = data["real"][-1]
+    assert (total["chains"], total["finished"], total["never"], total["tries_max"]) == (3, 2, 1, 3)
+    assert total["spent"] == pytest.approx(0.3 + 0.2 + codex)
+    text = (out / "README.md").read_text(encoding="utf-8")
+    assert text.startswith("# What a finished job costs")
+    assert text.index("Real $ per finished job") < text.index("Inputs: success on the first try")
+
+
+def test_a_fresh_install_shows_the_money(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "fieldkit").is_dir():
+        pytest.skip("this is the standalone copy")
+    check_fresh(fresh_run(tmp_path, [sys.executable, "-m", "fieldkit", "models", "scorecard"], root))
+
+
+def test_the_standalone_copy_shows_the_money_in_isolated_mode(tmp_path):
+    if (Path(sc.__file__).parent / "scorecard_standalone").is_dir():
+        sc.export(tmp_path / "tool")
+        tool = tmp_path / "tool"
+    else:
+        tool = Path(sc.__file__).parent
+    check_fresh(fresh_run(tmp_path, [sys.executable, "-I", str(tool / "scorecard.py")], tmp_path))
+
+
+def test_a_long_conversation_is_not_a_job(tmp_path):
+    w = World(tmp_path)
+    w.job("P1", [reply("a", SONNET, out=20_000)])
+    chat = dict(w.sessions[0], id="chat", task=None, turns=9, committed=True, title="", path=None)
+    talk = tmp_path / "chat.jsonl"
+    talk.write_text(json.dumps(reply("c", OPUS, out=50_000)), encoding="utf-8")
+    chat["path"] = str(talk)
+    w.sessions.append(chat)
+    data = w.data()
+    assert data["chains"] == 1 and data["conversations"] == {"chains": 1, "spent": pytest.approx(1.0)}
+
+
+def test_without_a_ledger_a_session_needs_proof_it_finished(tmp_path):
+    w = World(tmp_path)
+    w.job("P1", [reply("a", SONNET, out=20_000)])
+    w.tasks.clear()
+    w.sessions[0]["task"] = None
+    assert w.data()["chains"] == 0
+    w.sessions[0]["committed"] = True
+    assert w.data()["chains"] == 1
+
+
+def test_a_start_is_recommended_only_against_another(tmp_path):
+    ten = {"Category": "all", "start": "sonnet-medium", "per_finished": 2.0, "flags": []}
+    assert cc.recommend([ten])["all"] is None
+    other = dict(ten, start="opus-medium", per_finished=1.0)
+    assert cc.recommend([ten, other])["all"]["start"] == "opus-medium"
+    assert cc.recommend([ten, dict(other, flags=["LOW_SAMPLE"])])["all"] is None
+
+
+def test_without_a_ledger_or_pr_the_branch_joins_the_tries(tmp_path):
+    w = World(tmp_path)
+    w.job("P1", [reply("a", SONNET, out=10_000)])
+    w.job("P2", [reply("b", SONNET, out=10_000)])
+    w.tasks.clear()
+    for s in w.sessions:
+        s.update(task=None, branches={"fix/z": 1})
+    w.sessions[1]["committed"] = True
+    total = w.data()["real"][-1]
+    assert (total["chains"], total["tries_max"]) == (1, 2)

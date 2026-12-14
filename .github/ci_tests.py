@@ -258,6 +258,20 @@ def deadline_cap(default=1680, spent=None):
     return max(60, min(default, int(step - 60 - spent)))
 
 
+def last_test_line(path, size=4096):
+    """-> the last non-empty line of the log's tail ('' if none). X9 (d): a runner that freezes keeps no log, but the
+    run page keeps the heartbeat lines, so each heartbeat names the test pytest was last seen on."""
+    try:
+        with Path(path).open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, handle.tell() - size))
+            tail = handle.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+    lines = [line.strip() for line in tail.splitlines() if line.strip()]
+    return lines[-1][:200] if lines else ""
+
+
 def run_tests(cmd, tests, shard):
     """Bound PR shards, stream their progress, and stop only the shard's process tree."""
     if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("RUNNER_TEMP") and (
@@ -291,7 +305,7 @@ def run_tests(cmd, tests, shard):
             print(text, end="", flush=True)
         now = time.monotonic()
         if not final and now >= next_heartbeat:
-            print(f"ci-tests: shard {shard} active {now - start:.0f}s / {deadline:.0f}s; log {offset} bytes",
+            print(f"ci-tests: shard {shard} active {now - start:.0f}s / {deadline:.0f}s; log {offset} bytes; last: {last_test_line(log)}",
                   flush=True)
             next_heartbeat = now + 60
 

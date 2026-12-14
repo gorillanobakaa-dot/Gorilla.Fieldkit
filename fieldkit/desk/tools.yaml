@@ -1428,7 +1428,7 @@ tools:
   notes: "Owner order 2026-12-14 (P78). Data: fieldkit/lifecycle/profiles.yaml (modes, roles, tiers, task pairs, the agents' own setting keys). Prices come from fieldkit/tokens/prices.json, the one price table (page URL, date, sha256); nothing is typed twice. The active mode is ~/.fieldkit/model-profile/active.json (JSON, so the pre-tool hook loads no YAML); roles.worker_model and modelpolicy.worker_choice read it. crunch records its approval through `models allow` (until revoked) and leaving it revokes it."
 
 - id: models-scorecard
-  title: "Gorilla Scorecard Audit (fk scorecard): how often each AI model and effort level finished a job on the FIRST try, per kind of task, counted from this computer's records and GitHub, never guessed; so the model for a job is picked from real numbers. --cost: the dollars per FINISHED job, and whether starting on Opus at once is cheaper"
+  title: "Gorilla Scorecard Audit (fk scorecard): what a FINISHED job really costs in dollars, per kind of task and per way of starting it, counted from the agents' own logs (every retry and re-read included), with the start it recommends; a number with no record is NO_DATA"
   harness: models
   entry: [python, -m, fieldkit, models, scorecard]
   path: ${FIELDKIT}/fieldkit/lifecycle/scorecard.py
@@ -1438,7 +1438,8 @@ tools:
     - {name: ledger, flag: --ledger, type: str, required: false, help: "a Fieldkit state/lifecycle folder (found by itself inside Fieldkit)"}
     - {name: offline, flag: --offline, type: flag, required: false, help: "use the GitHub answer saved by the last run"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-    - {name: cost, flag: --cost, type: flag, required: false, help: "dollars per finished job per kind of task, and Sonnet first or Opus at once (cost.routing.md and .yaml)"}
+    - {name: lang, flag: --lang, type: str, required: false, help: "language of README.md: en (default) or ro"}
+    - {name: cost, flag: --cost, type: flag, required: false, help: "write only the two money files (cost.routing.md and .yaml); the default run writes them too"}
     - {name: export_standalone, flag: --export-standalone, type: str, required: false, help: "copy the tool into a folder; it runs there without Fieldkit"}
     - {name: schedule, flag: --schedule, type: flag, required: false, help: "show the weekly run (--apply creates it)"}
     - {name: unschedule, flag: --unschedule, type: flag, required: false, help: "show how to remove the weekly run (--apply removes it)"}
@@ -1451,7 +1452,7 @@ tools:
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_scorecard.py"]
   e2e: {linux: e2e-scorecard-linux, windows: e2e-scorecard-windows, darwin: e2e-scorecard-darwin}
-  notes: "Owner order 2026-12-14. Data: fieldkit/lifecycle/scorecard.yaml (kind keywords, harness-stop words, each agent's log places and fields, the summary wording). Writes state/reports/model-scorecard/ (success.failure.profile.for.models.yaml, raw.csv, README.md). Read only on every record and on GitHub. Runs without Fieldkit after --export-standalone (scorecard.cmd / scorecard.sh). --cost prices every try from its token counts (scorecard_cost.py, prices.json; formulas and thresholds in scorecard.yaml cost:) and writes cost.routing.md and cost.routing.yaml."
+  notes: "Owner order 2026-12-14. Data: fieldkit/lifecycle/scorecard.yaml (kind words, each agent's log places and token fields, formulas, thresholds, output words). Writes state/reports/model-scorecard/ (README.md leading with the money, cost.routing.md and .yaml, success.failure.profile.for.models.yaml, raw.csv). Token counts are read for Claude Code and Codex; Kiro, OpenCode and Antigravity logs give NO_DATA. Read only on every record and on GitHub. Runs without Fieldkit after --export-standalone."
 
 - id: models-remember
   title: "P39: record the owner's choice (agent, provider, model, reasoning) for headless jobs of one type, so a job with no person present uses it instead of stopping; without a record such a job stops with an inbox item, never a hidden fallback"
