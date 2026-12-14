@@ -4112,6 +4112,9 @@ tools:
   entry: [python, -m, fieldkit, voice, hook]
   effects: [writes-files, processes, hardware]
   path: ${FIELDKIT}/fieldkit/voice/hook.py
+  inputs:
+    - {name: event, flag: --event, type: str, choices: [stop, notification]}
+    - {name: agent, flag: --agent, type: str}
   platforms: [windows, linux, darwin]
   changes: true
   safety: reversible
