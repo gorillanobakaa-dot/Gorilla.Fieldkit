@@ -341,6 +341,26 @@ def formula_line(r):
         ["-" if foot else r["Route"] or NA, " ".join(r["Flags"])]
 
 
+def start_of(chain):
+    """-> the way a chain was started: the first try's model family and effort."""
+    t = chain["tries"][0]
+    return f"{t['family']}-{t['effort']}"
+
+
+def start_rows(chains):
+    """Real dollars per FINISHED job per way of starting (owner order G15.14); no Opus comparison here."""
+    by = collections.defaultdict(list)
+    for c in chains:
+        by[start_of(c)].append(c)
+    out = []
+    for name, mine in sorted(by.items()):
+        done = [c for c in mine if c["finished"]]
+        spent = sum(c["total"] for c in mine)
+        out.append({"Start": name, "chains": len(mine), "finished": len(done), "never": len(mine) - len(done),
+                    "spent": spent, "per_finished": spent / len(done) if done else None})
+    return out
+
+
 def real_rows(chains, routes, cost):
     """The money that really left, per category. `routes` gives C_o_base and BIASED_CO from the owner's table."""
     by = collections.defaultdict(list)
@@ -403,6 +423,11 @@ def report(sc, records, cfg, today, since, out, price_file=None):
     main = {r["Category"]: r for r in tables["owner"][0]}
     real = real_rows(chains, main, cost)
     text = [f"## {cost['titles']['real']}", ""] + markdown_table(cost["real_head"], [real_line(r) for r in real])
+    starts = start_rows(chains)
+    text += ["", "## Real money per way of starting (first try's model and effort)", ""]
+    text += markdown_table(["Start", "Chains", "Finished", "Never finished", "Real $ spent", "Real $ per FINISHED job"],
+                           [[r["Start"], str(r["chains"]), str(r["finished"]), str(r["never"]), money(r["spent"]),
+                             money(r["per_finished"])] for r in starts])
     text += [""] + [f"- {x}" for x in ladder_lines(chains, cost)]
     text += [f"- {cost['left_line'].format(why=why, n=n)}" for why, n in sorted(left.items())]
     for name, (rows, foot) in tables.items():
@@ -412,7 +437,8 @@ def report(sc, records, cfg, today, since, out, price_file=None):
             "chains": len(chains), "left_out": dict(left), "context_reread_usd": cost["context_tokens"] * p_in / 1e6,
             "route": {k: r["Route"] or NA for k, r in sorted(main.items())},
             "flags": {k: r["Flags"] for k, r in sorted(main.items())},
-            "tables": {name: rows + [foot] for name, (rows, foot) in tables.items()}, "real": real}
+            "tables": {name: rows + [foot] for name, (rows, foot) in tables.items()}, "real": real,
+            "real_by_start": starts}
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     (out / cost["file_md"]).write_text("\n".join(text) + "\n", encoding="utf-8", newline="\n")

@@ -242,3 +242,14 @@ def test_the_standalone_copy_prices_without_fieldkit(tmp_path):
                        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (out / "cost.routing.md").is_file() and (out / "cost.routing.yaml").is_file()
+
+
+def test_start_rows_group_by_first_try():
+    from fieldkit.lifecycle import scorecard_cost as sc
+    t = lambda f, e, c: {"family": f, "effort": e, "cost": c}  # noqa: E731
+    chains = [{"tries": [t("sonnet", "low", 1.0)], "finished": True, "total": 1.0},
+              {"tries": [t("sonnet", "low", 1.0), t("opus", "high", 3.0)], "finished": False, "total": 4.0},
+              {"tries": [t("opus", "high", 2.0)], "finished": True, "total": 2.0}]
+    rows = {r["Start"]: r for r in sc.start_rows(chains)}
+    assert rows["sonnet-low"]["spent"] == 5.0 and rows["sonnet-low"]["per_finished"] == 5.0
+    assert rows["opus-high"]["per_finished"] == 2.0
