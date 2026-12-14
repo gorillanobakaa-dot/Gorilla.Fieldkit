@@ -1263,6 +1263,19 @@ pages:
       next: wait for their CI to turn green; the keeper starts the batch then
     see:
     - fk ci-board
+  train:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - train
+      - --show
+      out: 'train = the merge train: send all the finished changes into main together, tested once (full command:
+        fieldkit ship batch run)'
+    errors:
+    - when: a batch PR is still open
+      next: wait, GitHub merges it when its checks are green
+    see:
+    - fk ci-board
   lessons:
     examples:
     - args:
