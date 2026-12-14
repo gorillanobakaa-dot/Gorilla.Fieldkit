@@ -27,6 +27,57 @@ def windowless(python, platform=None, exists=None):
     return w if (exists or os.path.isfile)(w) else python
 
 
+def console_python(python, platform=None, exists=None):
+    """-> python.exe beside a pythonw.exe on Windows when it exists, else `python` unchanged. The reverse of
+    `windowless`, for whatever writes a program a person types (pip writes its caller into fk.exe)."""
+    if (platform or sys.platform) != "win32":
+        return python
+    p = PureWindowsPath(str(python))
+    if p.name.lower() != "pythonw.exe":
+        return python
+    c = str(p.with_name("python.exe"))
+    return c if (exists or os.path.isfile)(c) else python
+
+
+LAUNCHERS = ("fk", "fieldkit", "pfind")     # what a person types (pyproject [project.scripts])
+
+
+def attach_terminal(argv0=None):
+    """A person's `fk` / `fieldkit` whose launcher names pythonw.exe starts with no stdin, stdout or stderr, so every
+    command printed nothing and returned (2026-12-14: `fk review` in PowerShell 5.1; pip run by a windowless updater
+    had written the launchers). Take the terminal of the launcher that waits for us. Redirected streams stay as they
+    are; a hook or worker (`pythonw -m fieldkit`) is left alone. -> True when a stream was connected."""
+    name = PureWindowsPath(str(sys.argv[0] if argv0 is None else argv0)).stem.lower()
+    missing = [s for s in ("stdin", "stdout", "stderr") if getattr(sys, s) is None]
+    if sys.platform != "win32" or name not in LAUNCHERS or not missing:
+        return False
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.SetStdHandle.argtypes = [wintypes.DWORD, wintypes.HANDLE]
+    if not k.AttachConsole(0xFFFFFFFF) and ctypes.get_last_error() != 5:      # 5: already attached
+        return False
+    done = False
+    for stream in missing:
+        fd, mode, std = {"stdin": (0, "r", -10), "stdout": (1, "w", -11), "stderr": (2, "w", -12)}[stream]
+        try:
+            opened = os.open("CONIN$" if fd == 0 else "CONOUT$", os.O_RDWR)
+            if opened != fd:
+                os.dup2(opened, fd)
+                os.close(opened)
+            k.SetStdHandle(std & 0xFFFFFFFF, msvcrt.get_osfhandle(fd))
+            f = open(fd, mode, encoding="utf-8", errors="replace", closefd=False, buffering=1)
+        except OSError:
+            continue
+        setattr(sys, stream, f)
+        setattr(sys, f"__{stream}__", f)
+        done = True
+    if done:
+        sys.executable = console_python(sys.executable)     # our own children print to the same window
+    return done
+
+
 def has_console(platform=None):
     """True when this process owns a console (False on pythonw, and always off Windows: nothing to hide)."""
     if (platform or sys.platform) != "win32":

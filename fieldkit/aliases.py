@@ -25,7 +25,7 @@ import re
 import shlex
 import subprocess
 from fieldkit import proc as fkproc
-from fieldkit.core import generated
+from fieldkit.core import generated, nowindow
 import os
 import sys
 from pathlib import Path
@@ -237,6 +237,7 @@ VERSION_ARGS = ("--version", "-version", "-V", "-v", "version", "-release", "--r
 
 def main(argv=None, run=fkproc.run):
     """Ctrl+C anywhere in fk is one plain line and exit 130, never a traceback (E10 test 2, finding 9)."""
+    nowindow.attach_terminal()
     try:
         return _entry(argv, run)
     except KeyboardInterrupt:
