@@ -75,3 +75,5 @@
   swap: ["p.zero_job_done(int(key.split(\":\", 1)[1]))", "pass"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["                return True                                # approved, not done", "                pass                                # approved, not done"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if finished_with_rows(t):  ", "        if False:  "]

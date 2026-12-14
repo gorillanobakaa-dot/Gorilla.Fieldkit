@@ -193,6 +193,20 @@ def readability(name, items, text="", asks=False, exempt=()):
     return problems, warnings
 
 
+def plan_code_problems(name, items, patterns):
+    """FAIL lines for plan codes and bare PR numbers in the items of one section (owner memory: no internal codes to
+    the owner). Text in `code spans` is exempt: a command or path may carry a number."""
+    out = []
+    for item in items:
+        bare = re.sub(r"`[^`]*`", " ", item)
+        for pat in patterns:
+            m = re.search(pat, bare)
+            if m:
+                out.append(f"FAIL internal code under '{name}': '{m.group(0)}'. Say in plain words what it is")
+                break
+    return out
+
+
 _INBOX_CITE = re.compile(r"\binbox\s*\[?#?(\d+)\]?", re.I)
 
 
@@ -306,6 +320,7 @@ def check(text, items=None):
         p, w = readability(name, sec_items, text, asks=(name == "What I need from you"))
         problems += p
         warnings += w
+        problems += plan_code_problems(name, sec_items, ban.get("plan_codes", []))
     ok = not problems
     return {"ok": ok, "problems": problems, "warnings": warnings,
             "counts": {k: len(v) for k, v in sec.items()}}

@@ -52,12 +52,20 @@ vars:
   tarball_member: gorilla-opencode
   xz_cap_mib: "128"        # packages: every .deb/.xz made passes fieldkit xzcheck (dictionary fits the content, unpacks within this)
   git_ref: ""              # a commit-ish: build from a clean clone of it, so go records vcs.* as the release build did
+  git_ref_default: ""      # used when git_ref is empty and version is not an existing release tag (the recipe: HEAD)
   compare_with: ""         # published stage: a folder of published files, or `release` (GitHub release <version> of repo)
 stages:
   - id: toolchain
     run: {python: "fieldkit.build.goapp:stage_toolchain"}
     verify:
       - {python: {target: "fieldkit.build.goapp:verify_toolchain"}}
+    triage: go
+
+  - id: preflight
+    # G14.12: CRLF against .gitattributes fails here, before vet and test, not at the build stage hours later
+    run: {python: "fieldkit.build.goapp:stage_preflight"}
+    verify:
+      - {python: {target: "fieldkit.build.goapp:verify_preflight"}}
     triage: go
 
   - id: modules
