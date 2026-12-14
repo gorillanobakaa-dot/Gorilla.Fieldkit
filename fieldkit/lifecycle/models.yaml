@@ -3,10 +3,12 @@
 # An unknown model name is premium (fail closed). Premium is refused everywhere unless an owner-signed mandate
 # in force carries `models_allowed: [names]` (its `expires:` is the expiry; fieldkit mandate approve signs it).
 default: sonnet                  # a headless launch that names no model gets this one
-cheap: [sonnet, haiku, local, qwen, gemma, llama, gemini-3.8-flash, gemini-4-carbon, gemini-4-argon, gpt-5.4-mini, gpt-5-mini, gpt-5.5, gpt-5.6-luna, gpt-6-luna, gpt-6.1-terra, gpt-6-sol, gpt-6.1-sol, gpt-6.2-sol, gpt-oss]
+cheap: [sonnet, haiku, local, qwen, gemma, llama, gemini-3.8-flash, gemini-4-hydrogen, gemini-4-neon, gpt-5.4-mini, gpt-5-mini, gpt-5.5, gpt-5.6-luna, gpt-6-luna, gpt-6.1-terra, gpt-6-sol, gpt-6.1-sol, gpt-6.2-sol, gpt-oss]
+# Gemini 4 (owner 2026-12-14, web check): Hydrogen $1.50/$7.50 and Neon $3/$15 per 1M tokens are the cheap ones;
+# Carbon and Argon cost $4/$20 since 2026-12-01, so they are premium.
 cheap_exact: [auto, flash, pro]  # exact CLI aliases offered by gemini CLI and kiro CLI in choice.yaml
 review: [opus]                   # the reviewer role only (roles.yaml reviewer.model)
-premium: [fable, mythos, gemini-4-neon, gemini-4-hydrogen, gpt-5.6-terra, gpt-5.6-sol, gpt-6-astra, gpt-6.2-astra, gpt-9, o1, o3, grok]
+premium: [fable, mythos, gemini-4-carbon, gemini-4-argon, gpt-5.6-terra, gpt-5.6-sol, gpt-6-astra, gpt-6.2-astra, gpt-9, o1, o3, grok]
 # OpenAI Codex / ChatGPT model table (source: docs/models/codex-models.md, checked 2026-12-01).
 codex_models:
   gpt-6-luna: {tiers: [Free, Go, Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 0.10, output_per_1m_usd: 0.50, cached_per_1m_usd: 0.01, reasoning: [low, medium, high, xhigh, max]}
