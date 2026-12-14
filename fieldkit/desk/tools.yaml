@@ -1310,6 +1310,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_budget.py"]
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
+- id: power-control
+  title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet; the other computer over the cable: fieldkit peers link power ACTION --device D"
+  harness: thermal
+  entry: [python, -m, fieldkit, power]
+  path: ${FIELDKIT}/fieldkit/power/control.py
+  inputs:
+    - {name: action, type: str, required: true, help: "sleep, hibernate, hybrid-sleep, off or wake"}
+    - {name: apply, flag: --apply, type: bool, required: false, help: "really do it (without: only print the command)"}
+    - {name: mac, flag: --mac, type: str, required: false, help: "wake: the other computer's wired MAC"}
+  effects: [processes, power, network]
+  safety: confirm
+  headline: "power ACTION: the command it runs (dry run) or done; wake: magic packet sent to IP."
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-power-control-linux, windows: e2e-power-control-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_power_control.py", "${FIELDKIT}/tests/test_link_power.py", "${FIELDKIT}/tests/test_power_control_card.py"]
+  notes: "G14.36. Fixed command table per system, never text from a sender; an action a system lacks (Windows hybrid-sleep) says not-this-platform. No Intel AMT on the household laptops (I219-V, VAIO 2012, Mac 2011), so power-on is Wake-on-LAN only."
 - id: power-incidents
   title: "Why the computer shut down, cut out or slept: every unexpected shutdown and sleep since a date, each with a named cause class, the thermal journal peak before it and the battery state; an unknown cause is a defect row (Windows, Linux, macOS)"
   harness: thermal
