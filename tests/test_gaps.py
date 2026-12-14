@@ -84,3 +84,23 @@ def test_main_exit_codes(tmp_path, monkeypatch):
     assert gaps.main(["scan", "--home", str(tmp_path)]) == 0
     monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None, home_only=False: [gaps._gap("hook", "k", "w", "f")])
     assert gaps.main(["scan", "--home", str(tmp_path)]) == 3
+
+
+def test_a_published_row_names_no_home_folder(tmp_path):
+    from fieldkit import gaps
+    home = tmp_path / "someone"
+    for line in [str(home / ".codex" / "AGENTS.md") + ": over",
+                 str(home).replace("\\", "/") + "/.kiro/x.md: over"]:
+        out = gaps.public_text(line, home=home)
+        assert "someone" not in out and out.startswith("~")
+
+
+def test_rows_write_puts_tilde_for_the_home_folder(tmp_path, monkeypatch):
+    from fieldkit import gaps
+    home = tmp_path / "someone"
+    monkeypatch.setattr(gaps.Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(gaps, "ROWS", tmp_path / "rows")
+    g = gaps._gap("rules", "k", str(home / ".gemini" / "GEMINI.md") + " differs", "f")
+    gaps.rows([g], write=True)
+    text = "".join(f.read_text(encoding="utf-8") for f in (tmp_path / "rows").glob("*.md"))
+    assert text and "someone" not in text
