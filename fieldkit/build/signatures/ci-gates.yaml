@@ -295,3 +295,11 @@ signatures:
   source: "run 49248011554 (main red 38d5cc88): both systems; the PR that added the powertoys card left its harness as fieldkit, its domain is windows"
   cause: A new card was added without running the harness writer, and the PR ran only its own tests, not the whole-suite domain check.
   fix: "run python -m fieldkit.desk.harnesses --write after adding or changing a card (test_every_public_card_names_its_domain_harness); a repeat means a card was added without it"
+
+- id: ci-start-session-test-without-effort
+  pattern: "A coder session starts at low effort \\(docs/MODEL-EFFORT-STRATEGY.md G3\\)"
+  whole_log: true
+  gate: tests/test_model_exception.py
+  source: "run 49278682114 (main red 88856d7e): both systems; PR 1470 made start_session need effort=low, the model-exception test helper sent none"
+  cause: A new router refusal (effort required) was added and the PR ran only its own tests, so an older test that builds a start_session call without effort failed on main.
+  fix: "the test helper passes effort=low (test_without_an_exception_opus_workers_are_refused_and_sonnet_passes); a repeat means a start_session test input lacks effort"

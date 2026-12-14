@@ -996,6 +996,18 @@ _REPAIR = re.compile(r"\brepair", re.I)
 _REVIEW = re.compile(r"\breview", re.I)
 
 
+EFFORT_OK = ("low", "medium")
+EFFORT_WHY = ("A coder session starts at low effort (docs/MODEL-EFFORT-STRATEGY.md G3). Pass effort=low "
+              "(medium at most); higher effort only through fieldkit escalate.")
+
+
+def _effort_gap(tool, ti):
+    """P49 G3: a start_session worker carries an effort, low or medium; high/xhigh/max or none is refused."""
+    if not tool.endswith("start_session"):
+        return None
+    return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY
+
+
 def _model_guard(call):
     """start_session and Agent/Task need an explicit Sonnet or Haiku model: an omitted model inherits the parent's, so an
     Opus chief started Opus workers (hog-churn, 2026-11-22). Parked repairs and reviews may run stronger."""
@@ -1006,7 +1018,7 @@ def _model_guard(call):
     if ti.get("proposal_id") and not ti.get("prompt"):      # starting a stored proposal: its model was checked when it was made
         return None
     if MODEL_OK.search(str(ti.get("model") or "")):
-        return None
+        return _effort_gap(tool, ti)
     # 2026-12-10, owner: a worker SESSION may start on Opus 5.5 or Fable for a serious case, only while the owner's
     # exception from a real terminal is live (`fieldkit models allow`). Sub-agents (Agent/Task) never: helpers stay Haiku.
     if tool.endswith("start_session") and ti.get("model"):

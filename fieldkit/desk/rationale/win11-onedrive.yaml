@@ -2,6 +2,6 @@ problem: OneDrive can upload files to the cloud without the user meaning to.
 without_it: Private documents end up on a company's servers.
 analogy: Sealing the mail slot that automatically forwards your papers elsewhere.
 it_term: cloud sync blocking by policy
-protects_against: Files uploaded to the cloud without intending it.
-how_it_works: It blocks OneDrive using system policy and its scheduled tasks. A preview and undo are available.
-limits: Files already uploaded stay in the cloud.
+protects_against: 'Files uploaded to the cloud without intending it. Check mode: File uploading that comes back without telling you.'
+how_it_works: It blocks OneDrive using system policy and its scheduled tasks. A preview and undo are available. With --check (old name win11-onedrive-check) it only reads the state and changes nothing.
+limits: 'Files already uploaded stay in the cloud. Check mode: It does not show what was already uploaded.'

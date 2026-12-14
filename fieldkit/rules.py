@@ -45,6 +45,7 @@ import time
 from pathlib import Path
 
 from . import rules_lint as lint_mod
+from .software import probe
 from .core.settings import state_root
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,19 +57,14 @@ REPO_FILES = ("AGENTS.md",)
 
 
 #: agent -> the program(s) that prove it is installed when its config folder is not there yet
-PROGRAMS = {"claude-code": ("claude",), "codex": ("codex",), "gemini": ("gemini", "agy", "antigravity"),
-            "kiro": ("kiro", "kiro-cli"), "gorilla-opencode": ("gorilla-opencode",)}
 PROFILES = ("public", "full")
 _which = shutil.which
 
 
 def installed(agent, home=None):
-    """-> True when the agent is on this machine: its config folder exists or its program is on PATH."""
-    progs = PROGRAMS[agent] if isinstance(PROGRAMS[agent], tuple) else (PROGRAMS[agent],)
-    folder = global_files(home)[agent].parent
-    if agent == "kiro":                                   # ~/.kiro/steering may not exist yet
-        folder = folder.parent
-    return folder.is_dir() or any(bool(_which(p)) for p in progs)
+    """-> True when the agent is on this machine, by the one probe table (fieldkit/software/probes.yaml, P79):
+    its config folder, else its program on PATH or in a usual user folder."""
+    return probe.agent_installed(agent, home, which=_which)
 
 
 def profile_file(home=None):
