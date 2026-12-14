@@ -37,3 +37,11 @@ def test_main_exit_code_is_3_on_a_gap_then_0(tmp_path):
     assert rr.main(["sync", "--repos", str(d)]) == 3
     rr.main(["sync", "--repos", str(d), "--apply"])
     assert rr.main(["sync", "--repos", str(d)]) == 0
+
+
+def test_checks_template_runs_on_both_systems_with_the_system_in_the_job_name():
+    import yaml
+    job = yaml.safe_load(rr.CHECKS_YML)["jobs"]["checks"]
+    assert job["name"] == "checks (${{ matrix.os }})"
+    assert job["strategy"]["matrix"]["os"] == ["ubuntu-latest", "windows-latest"]
+    assert job["runs-on"] == "${{ matrix.os }}"

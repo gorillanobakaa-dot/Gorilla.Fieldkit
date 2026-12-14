@@ -1,0 +1,7 @@
+# Proof that the required-checks bootstrap can fail (fieldkit mutate): break one rule, tests/test_ship_bootstrap.py must fail.
+#   python -m fieldkit mutate --plan fieldkit/method/shipbootstrap_mutations.yaml -- python -m pytest -q -x tests/test_ship_bootstrap.py
+- {file: fieldkit/method/shipbootstrap.py, swap: ['    if waiting:', '    if False:'], why: "a check still running blocks the bootstrap"}
+- {file: fieldkit/method/shipbootstrap.py, swap: ['    if red:', '    if False:'], why: "a red check blocks the bootstrap"}
+- {file: fieldkit/method/shipbootstrap.py, swap: ['    missing = [s for s in ("ubuntu", "windows") if not d.get(s)]', '    missing = []'], why: "both systems must be proven green"}
+- {file: fieldkit/method/ship.py, swap: ['        if have == {}:', '        if True:'], why: "bootstrap only when the base requires nothing"}
+- {file: fieldkit/method/shipdoctor.py, swap: ['list(checks or expected_contexts(slug))', 'list(expected_contexts(slug))'], why: "the proven names are the ones required"}

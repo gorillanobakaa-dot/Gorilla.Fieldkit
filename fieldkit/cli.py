@@ -3027,12 +3027,14 @@ def build_parser():
     th.set_defaults(fn=cmd_thermal)
 
     pw = sub.add_parser("power", parents=[common], help="why a computer shut down or slept: incidents classed beside the thermal journal; the ibmpmsvc sleep drift check; investigate ranks the suspects of an unexplained cut")
-    pw.add_argument("action", choices=["incidents", "drift", "audit", "investigate"])
+    pw.add_argument("action", choices=["incidents", "drift", "audit", "investigate", "sleep", "hibernate", "hybrid-sleep", "off", "wake"])
+    pw.add_argument("--mac", help="wake: the other computer's wired MAC address")
+    pw.add_argument("--broadcast", help="wake: broadcast address (default 255.255.255.255)")
     pw.add_argument("--write-fix", action="store_true", help="audit: write the one self-elevating script for the missing admin steps")
     pw.add_argument("--callers", help="audit: who started PROCESS (e.g. powercfg.exe), from Security 4688")
     pw.add_argument("--since", help="incidents, investigate: YYYY-MM-DD (default 7 days ago)")
     pw.add_argument("--days", type=int, default=7, help="drift: how many days back")
-    pw.add_argument("--apply", action="store_true", help="drift: set the sleep button on AC to do nothing (no admin; before/after recorded)")
+    pw.add_argument("--apply", action="store_true", help="sleep/hibernate/hybrid-sleep/off: really do it (without: only says what it would run); drift: set the sleep button on AC to do nothing (no admin; before/after recorded)")
     pw.set_defaults(fn=cmd_power)
 
     bh = sub.add_parser("build-harness", parents=[common],
@@ -3706,6 +3708,9 @@ def cmd_repro(a):
 
 def cmd_power(a):
     from .power import drift, incidents
+    if a.action in ("sleep", "hibernate", "hybrid-sleep", "off", "wake"):     # G14.36
+        from .power import control
+        return control.run_cmd(a.action, apply=a.apply, mac=a.mac, broadcast=a.broadcast, as_json=a.json)
     if a.action == "audit":
         from .power import audit
         return audit.run_cmd(write_fix=a.write_fix, proc=a.callers, since=a.since, as_json=a.json)
