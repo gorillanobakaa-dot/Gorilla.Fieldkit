@@ -151,7 +151,7 @@ def write(path=None):
 
 
 SYSTEMS = ("windows", "linux", "macos")
-HINTS = {"windows": ("powershell", "registry", "winget", "scoop", "windows"), "linux": ("systemd", "dpkg", "apt ", "debian", "linux")}
+HINTS = {"windows": ("registry", "powershell", "winget", "scoop", "windows"), "linux": ("systemd", "dpkg", "apt ", "debian", "linux")}
 
 
 def platform_issues(lines=None):
