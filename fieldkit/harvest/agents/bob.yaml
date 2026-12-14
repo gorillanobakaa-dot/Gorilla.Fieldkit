@@ -1,0 +1,5 @@
+id: bob
+name: IBM Bob
+stores:
+  - {format: files, kind: transcript, glob: "{appdata}/Bob-IDE/User/globalStorage/ibm.bob-code/tasks/**"}
+  - {format: files, kind: transcript, glob: "{home}/.bob/**/*.json*"}

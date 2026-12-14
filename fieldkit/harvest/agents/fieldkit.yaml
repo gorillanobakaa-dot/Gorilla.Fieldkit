@@ -1,0 +1,4 @@
+id: fieldkit
+name: Fieldkit scratch and ledgers
+stores:
+  - {format: files, kind: scratch, glob: "{fk_scratch}/**"}

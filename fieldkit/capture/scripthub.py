@@ -8,7 +8,7 @@ Antigravity brain folders), so the know-how can become deterministic tools. Two 
 
 Each script is stored once, named by the hash of its text (the same script written ten times is one file), under
 state/capture/scripts/<language>/<hash12>-<name>. A script in which the secret filter finds anything is withheld and
-only counted. Then the shelf is indexed like the owner's own scripts (fieldkit/harvest.py), so
+only counted. Then the shelf is indexed like the owner's own scripts (fieldkit/harvest/index.py), so
 `fieldkit capture scripts --find "words"` ranks what an agent already solved, and a repeated one becomes a tool by
 the normal route (capture distill, adopt). Nothing is run; a second run writes nothing new.
 

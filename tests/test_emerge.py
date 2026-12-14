@@ -204,6 +204,20 @@ def test_a_declared_output_that_was_not_made_fails_closed(env):
     assert "declared output missing" in inbox.items[0][1]
 
 
+def test_a_failed_test_stage_is_rerun_once_before_the_owner_is_asked(env):
+    tmp, work = env
+    s = spec(work)
+    s["stages"][0]["id"] = "one"
+    s["stages"][0]["tests"] = "local"
+    inbox = Inbox()
+    runner = emerge(recipe(tmp, s), allow_fix=False, inbox_add=inbox)
+    calls = []
+    runner._execute = lambda st: (calls.append(st["id"]) or (False, 1.0, [], "stalled"))
+    rep = runner.run()
+    assert calls.count("one") == 2 and not rep["ok"] and len(inbox.items) == 1
+    assert E.is_test_stage({"id": "x", "tests": "ci"}) and not E.is_test_stage({"id": "compile"})
+
+
 def test_keys_are_portable_between_machines(env, tmp_path):
     tmp, work = env
     other = make_repo(tmp_path / "elsewhere" / "deeper" / "proj")

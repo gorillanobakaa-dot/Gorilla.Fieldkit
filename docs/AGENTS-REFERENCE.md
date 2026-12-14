@@ -66,6 +66,7 @@ fieldkit kernel migrate-check|migrate-apply|migrate-verify ...   carry a kernel 
 fieldkit gather [--check|--test] [--only NAME]   GitHub repos and local folders -> toolbox/
 fieldkit tools list --all                        every tool, including every gathered script
 fieldkit harvest [--find WORDS]                  what every script does; search it in plain words
+fieldkit harvest discover                        find every coding agent's stores on this computer
 fieldkit next PIPELINE                           the one next thing to do (DO / BLOCKED / CANNOT HERE / DONE)
 fieldkit snapshot take NAME ... / diff A B       record state, then prove exactly what changed
 fieldkit refcheck manifest|markdown|python|regex every named file, link or module must exist
@@ -270,7 +271,7 @@ fieldkit/exam     fixture, tasks + graders, raw/kit toolsets, runner (model meas
 fieldkit/agent.py, mcp.py         the agent interface (CLI and MCP)
 fieldkit/briefs   decision briefs: schema (validation, rendering), producers, record (owner only)
 fieldkit/release.py              the release gate
-fieldkit/gather.py, harvest.py   bring tools in; index what they do
+fieldkit/gather.py, harvest/     bring tools in; index what they do
 skills/           Agent Skills folders (agentskills.io), checked by fieldkit skills validate, installed by install_skills.py
 third_party/anthropic-skills/  adopted Anthropic skills, pinned (ADOPTION.yaml: approval, strips, accepted doors)
 fieldkit/skills   fieldkit skills (spec rules, doors, installs, vendor) and the adopted skills' commands

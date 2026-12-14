@@ -275,15 +275,16 @@ def _retire_gone(d, now, proof=None):
     stations = net.load_stations()
     proof = proof or gone_proof
     verdict, n = {}, 0
-    for r in d["notes"].values():
-        o = r["owner"]
-        if r["state"] != OPEN or o == ZERO:
-            continue
-        if o not in verdict:
-            verdict[o] = proof(o, stations, now)
-        if verdict[o]:
-            r.update(state=RETIRED, closed_at=now, closed_by="station-gone")
-            n += 1
+    with net.alive.snapshot():
+        for r in d["notes"].values():
+            o = r["owner"]
+            if r["state"] != OPEN or o == ZERO:
+                continue
+            if o not in verdict:
+                verdict[o] = proof(o, stations, now)
+            if verdict[o]:
+                r.update(state=RETIRED, closed_at=now, closed_by="station-gone")
+                n += 1
     return n
 
 

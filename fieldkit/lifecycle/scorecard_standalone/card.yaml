@@ -1,6 +1,6 @@
 id: gorilla-scorecard-audit
-title: "Gorilla Scorecard Audit: how often each AI model and effort level finished a job on the first try"
+title: "Gorilla Scorecard Audit: what a finished job really costs, per way of starting it, from your own agent logs"
 entry: ["python", "scorecard.py"]
 needs: ["Python 3.11+", "PyYAML", "gh (optional, for GitHub pull requests)"]
 platforms: ["windows", "linux", "macos"]
-writes: "three files in ./model-scorecard (or --out); it changes nothing else"
+writes: "five files in ./model-scorecard (or --out); it changes nothing else"
