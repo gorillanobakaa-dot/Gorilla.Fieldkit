@@ -1265,10 +1265,10 @@ def _page_owner(st, net, watchdog, inbox_add, events):
     title, why = f"net: Zero {z} is gone and the watchdog cannot replace it", str(watchdog.get("why") or "")
     try:
         if inbox_add:
-            inbox_add(title, why, "fieldkit zero rollcall")
+            inbox_add(title, why, "")
         else:
             from ..autopilot import inbox
-            inbox.add(title, why, "fieldkit zero rollcall", kind="net")
+            inbox.add(title, why + " (Zero checks with: fieldkit zero rollcall)", "", kind="net")
         st["meta"]["paged"] = mark
     except Exception as e:  # noqa: BLE001 - said, and tried again at the next check
         events.append(f"page not filed: {e}")
@@ -1329,10 +1329,10 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                    "Its session may have ended, hung, or lost the cable.")
             try:
                 if inbox_add:
-                    inbox_add(title, why, "fieldkit zero rollcall")
+                    inbox_add(title, why, "")
                 else:
                     from ..autopilot import inbox
-                    inbox.add(title, why, "fieldkit zero rollcall", kind="net")
+                    inbox.add(title, why + " (Zero checks with: fieldkit zero rollcall)", "", kind="net")
                 rec["inbox_lease"] = rec.get("lease_until")
                 events.append(f"{s} -> inbox")
             except Exception as e:  # noqa: BLE001
@@ -1400,10 +1400,10 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
             title, why = "net: the other computer has not adopted the new Zero", late.get("text", "")
             try:
                 if inbox_add:
-                    inbox_add(title, why, "fieldkit zero rollcall")
+                    inbox_add(title, why, "")
                 else:
                     from ..autopilot import inbox
-                    inbox.add(title, why, "fieldkit zero rollcall", kind="net")
+                    inbox.add(title, why + " (Zero checks with: fieldkit zero rollcall)", "", kind="net")
                 with _Lock():
                     cur = load_stations()
                     cur["meta"]["handover_unacked"] = late["id"]
