@@ -61,8 +61,8 @@ Files (state/coordination, beside PLAN.md; git-ignored; FIELDKIT_COORDINATION_DI
     net-log.jsonl       the net log
 Every station works offline: no cloud, no telemetry, no new port, nothing calls home. channels.py lists the doors.
 
-Exit codes: 0 OK, 1 WARN (late / silent / clock over 2 s), 2 ALARM (missing / clock over 30 s / chain broken),
-3 no net established, 4 REFUSED (not Zero, stale epoch, split-brain, net discipline). argparse uses 2 for bad usage.
+Exit codes: 0 OK, 1 WARN (late / silent / clock over 2 s), 3 ALARM (findings: missing / clock over 30 s / chain broken),
+5 no net established, 4 REFUSED (not Zero, stale epoch, split-brain, net discipline). argparse uses 2 for bad usage.
 """
 import argparse
 import hashlib
@@ -91,7 +91,7 @@ SITREP_MAX = 300
 DEFAULTS = {"interval_min": 15, "answer_min": 10, "retries": 3, "quiet": "", "per_minute": 6}
 TRAFFIC = ("open", "handover", "close", "rollcall", "msg")
 COMMAND = ("open", "handover", "close", "rollcall")       # command traffic: never held by quiet hours
-OK, WARN, ALARM, NONET, REFUSED = 0, 1, 2, 3, 4
+OK, WARN, ALARM, NONET, REFUSED = 0, 1, 3, 5, 4          # 3 = findings, 2 stays bad usage (argparse)
 RENEW_EVERY_S = 60                                        # the hook renews a lease at most once a minute
 CABLE_HOOK_TIMEOUT_S = 4                                  # a hook check-in to a far Zero waits at most this long
 PENDING_TTL_S = 24 * 3600                                 # a rotated Zero's relief has a day to take over
@@ -316,7 +316,21 @@ def is_ended(rec, sid, leads, now):
     """A station the hook checked in, two leases lapsed, not Zero or the 2IC: its session ended or sits idle. The
     comms check, `fieldkit zero` and Zero's prompt alarm all use this one rule (2026-11-10: 125 ended sessions were
     listed as MISSING on every roll and in every Zero prompt)."""
-    return misses(rec, now) >= 2 and rec.get("via") == "hook" and sid not in leads and not rec.get("off")
+    if sid in leads or rec.get("off") or misses(rec, now) < 2:
+        return False
+    return rec.get("via") == "hook" or gone_proof(sid, rec)[0]
+
+
+def gone_proof(sid, rec):
+    """-> (True, why) for a station whose session is unknown and that has no process and no session file on this
+    computer. Proof, never time alone (rules/CORE.md LONG HORIZON): the caller already saw its leases lapse."""
+    rec = rec or {}
+    if rec.get("session") or machine_of(sid) not in ("", machine()):
+        return False, ""
+    pid = rec.get("pid")
+    if pid and alive.running(pid, rec.get("pid_start")):
+        return False, ""
+    return True, f"no session recorded, {'its process ' + str(pid) + ' is gone' if pid else 'no process recorded'}, no session file"
 
 
 def renew(stations, sid, net, now, **info):
@@ -324,6 +338,7 @@ def renew(stations, sid, net, now, **info):
     rec.update({k: v for k, v in info.items() if v not in (None, "")})
     rec.update(last=now, ttl=ttl_s(net), lease_until=now + ttl_s(net), epoch=net.get("epoch"), off=bool(info.get("off")))
     rec.pop("logged_miss", None)
+    rec.pop("gone", None)
     return rec
 
 
@@ -1024,6 +1039,8 @@ def roll(net, now, found=None):
         if s == zero:
             continue
         rec = st.get(s, {})
+        if s not in answered and rec and (rec.get("gone") or is_ended(rec, s, leads_of(net), now)):
+            continue                                  # proven gone: shown once by `zero check`, then dropped
         if s in answered:
             status = "INCOMPLETE" if sitrep_missing((answered[s].get("data") or {}).get("sitrep")) else "ANSWERED"
         elif state_of(rec, now) == "MISSING" or not rec:
@@ -1309,6 +1326,11 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         ended = is_ended(rec, s, leads, now)
         if ended:
             state = "ENDED"
+            if rec.get("via") != "hook":              # proven gone (no session, no process): shown once, then dropped
+                if rec.get("gone"):
+                    continue
+                rec["gone"] = now
+                events.append(f"{s} GONE: {gone_proof(s, rec)[1]}")
         elif s == zero_of(net):
             state = zero_state(s, rec, now)
         rows.append({"station": s, "state": state, "misses": m, "last": rec.get("last"), "kind": rec.get("kind"),

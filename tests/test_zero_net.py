@@ -1076,3 +1076,21 @@ def test_net_message_stamps_sent_time_and_wakes_only_claude_recipients(monkeypat
     # (3) send to antigravity:... does NOT call wake
     net.send(ZERO, "hello agy", to=f"antigravity:worker1@{HOST}", channels=[FakeChannel()], now=sent_ts + 1)
     assert len(wakes) == 1
+
+
+def test_a_station_with_no_session_and_no_process_is_shown_gone_once_then_dropped(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path))
+    ghost = f"gemini:waves123@{HOST}"
+    net.open_net(ZERO, channels=[FakeChannel()], now=T0, env={})
+    net.checkin(ghost, now=T0 + 1, env={})
+    later = T0 + 10 * 3600
+    first = net.check(now=later, board=False, channels=[FakeChannel()])
+    assert any("GONE" in e and ghost in e for e in first["events"])
+    assert not any(x["station"] == ghost for x in first["unanswered"])
+    second = net.check(now=later + 60, board=False, channels=[FakeChannel()])
+    assert not any(x["station"] == ghost for x in second["rows"])
+    assert not any(x["station"] == ghost for x in net.roll(net.load_net(), later + 60)["rows"])
+
+
+def test_findings_exit_3_not_the_bad_usage_code():
+    assert net.ALARM == 3 and net.ALARM != 2 and net.NONET != net.ALARM
