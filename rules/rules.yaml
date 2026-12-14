@@ -262,14 +262,16 @@ core:
   - fieldkit/lifecycle/protocol.py (every brief ends with the lifecycle block)
   - fieldkit board check
   - fieldkit privacy scan
-  owner: 2026-10-26; B3 fixed rule instead of a question 2026-10-31; every fix in every project 2026-12-08 ("This should be
+  owner: 2026-10-26; B3 fixed rule instead of a question 2026-10-31; every fix in every project 2026-12-08, every mistake found reaches new installs and updates unasked 2026-12-14 ("This should be
     part of all our SOPs for all the projects, current and future")
   public: |-
     DONE. Each fix goes into the source with a test, not only into a local patch or a note.
   text: |-
     DONE. Follow DONE PROTOCOL below. Every project: each fix goes into the source with a test, is merged on GitHub and is
-    in that project's next public release; a local patch or a memory note is not a fix. Keep state/ untracked (except
-    plan-named docs); new features pass `fieldkit integration check`.
+    in that project's next public release; a local patch or a memory note is not a fix. Any mistake you find, fix it
+    unasked this way, with its hook, loop, skill or setting in the install, so a first install and every update get
+    it; add its RELEASE-MUST-INCLUDE row. Keep state/ untracked (except plan-named docs); new features pass
+    `fieldkit integration check`.
 - id: WHY
   subject: plain-language rationale
   audience: all
