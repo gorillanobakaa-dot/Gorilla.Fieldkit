@@ -385,6 +385,14 @@ signatures:
   cause: "A lambda made in a loop read the loop variable when called, not when made, so every patched function saw the last name."
   fix: "bind the loop variable as a default argument (lambda *a, _n=name, **k: ...)"
 
+- id: ci-hard-line-breaks-old-limit-tests
+  pattern: "FAIL context gate       -> deny      (want allow)"
+  whole_log: true
+  gate: tests/test_antigravity_hooks_and_choice.py
+  source: "run 49403487847 (PR 1553): both systems; a 150k hard line for Antigravity made the 400k/300k tests and the guard selftest lock early"
+  cause: "A new owner-approved rotate line (surfaces.yaml rotate_at) wins over the settings the older tests and the guard selftest were written for."
+  fix: "tests of the settings path drop rotate_at in their fixture; the guard selftest expects deny when a hard line is set"
+
 - id: ci-winonly-gate-word-tuple
   pattern: "calls powershell with no OS branch"
   whole_log: true

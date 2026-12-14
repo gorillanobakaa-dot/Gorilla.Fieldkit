@@ -836,8 +836,11 @@ def selftest():
             state_path=sp,
             ctx_state_path=cp,
         )
-        ok_ctx = c_dec == "allow"                     # Antigravity compacts itself: context never locks it
-        print(f"{'ok  ' if ok_ctx else 'FAIL'} context gate       -> {c_dec:<9} (want allow)")
+        from fieldkit.tokens import rotate as _rot
+        _rule = getattr(_rot, "agent_rule", None)       # an older Fieldkit has no hard lines
+        want_ctx = "deny" if _rule and int(_rule("antigravity", "rotate_at") or 0) else "allow"
+        ok_ctx = c_dec == want_ctx                    # compacts itself: only an owner hard line (G14.37) locks it
+        print(f"{'ok  ' if ok_ctx else 'FAIL'} context gate       -> {c_dec:<9} (want {want_ctx})")
         if not ok_ctx:
             failed += 1
         g_dec, _ = decide(
