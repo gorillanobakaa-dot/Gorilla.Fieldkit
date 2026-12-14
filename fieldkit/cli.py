@@ -3856,6 +3856,8 @@ LESSON_TOOLS = {
 def main(argv=None):
     """The entry point. A file of the package itself that is missing means a broken install: say so in one plain line
     and the next step, never a traceback (E10 test 1, 2026-12-11)."""
+    from .core import nowindow
+    nowindow.attach_terminal()                       # fk.exe written for pythonw: take the person's window
     try:
         return _main(argv)
     except (FileNotFoundError, ModuleNotFoundError) as e:

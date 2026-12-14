@@ -114,29 +114,36 @@ def _windows_vt():
     return lambda: k.SetConsoleMode(handle, mode.value)
 
 
-def usable(stream=None, env=None) -> bool:
-    """True when this terminal can draw the index and give single keys."""
+def why_not(stream=None, env=None) -> str:
+    """-> "" when this terminal can draw the index and give single keys, else why not, in plain words."""
     stream = sys.__stdout__ if stream is None else stream
     env = os.environ if env is None else env
     try:
-        if env.get("FIELDKIT_INBOX_INDEX") == "off" or env.get("TERM") == "dumb":
-            return False
+        if env.get("FIELDKIT_INBOX_INDEX") == "off":
+            return "FIELDKIT_INBOX_INDEX=off is set"
+        if env.get("TERM") == "dumb":
+            return "this terminal says it cannot draw (TERM=dumb)"
         if not (stream.isatty() and sys.__stdin__.isatty()):
-            return False
+            return "the input or the output is not a terminal"
         size = shutil.get_terminal_size()
         if size.columns < MIN_COLUMNS or size.lines < MIN_ROWS:
-            return False
+            return f"the window is smaller than {MIN_COLUMNS} columns by {MIN_ROWS} rows"
         if sys.platform == "win32":
             restore = _windows_vt()
             if restore is None:
-                return False
+                return "this console has no ANSI drawing (legacy console mode)"
             restore()
         else:
             import termios
             termios.tcgetattr(sys.__stdin__.fileno())
-        return True
-    except Exception:  # noqa: BLE001  any doubt: the numbered prompt works everywhere
-        return False
+        return ""
+    except Exception as ex:  # noqa: BLE001  any doubt: the numbered prompt works everywhere
+        return f"the terminal could not be checked ({type(ex).__name__})"
+
+
+def usable(stream=None, env=None) -> bool:
+    """True when this terminal can draw the index and give single keys."""
+    return not why_not(stream, env)
 
 
 @contextlib.contextmanager

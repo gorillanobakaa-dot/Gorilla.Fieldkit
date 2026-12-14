@@ -622,6 +622,7 @@ def review(root=None, ask=input, say=print, now=None):
     write_page(root)
     from . import inbox_index
     full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
+    why = "" if full or not es else inbox_index.why_not() or "this terminal cannot draw it"
     if not full:
         say("\n".join(render(es, root)))
     seen, accepted = accepted_by_harness()
@@ -629,11 +630,16 @@ def review(root=None, ask=input, say=print, now=None):
         from .lifecycle import autoaccept
         autoaccept.mark_seen([r["id"] for r in seen])
     if full:
-        return inbox_index.run(root, say, view=inbox_index.ReviewView(), intro=accepted)
+        try:
+            return inbox_index.run(root, say, view=inbox_index.ReviewView(), intro=accepted)
+        except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
+            why = f"it failed ({type(ex).__name__}: {ex})"
+            es = entries(root)                        # what was answered before the failure is already recorded
+            say("\n".join(render(es, root)))
     if not es:
         return []
-    res = answer({i: e for i, e in enumerate(es, 1)}, REVIEW_PROMPT, root, ask, say, now)
-    return res
+    say(f"Plain list, no full-screen view: {why}.")
+    return answer({i: e for i, e in enumerate(es, 1)}, REVIEW_PROMPT, root, ask, say, now)
 
 
 REVIEW_PROMPT = "Your answer [a/p/f/numbers, or both: 1,3 a; ': words' = note; Enter = keep waiting]: "

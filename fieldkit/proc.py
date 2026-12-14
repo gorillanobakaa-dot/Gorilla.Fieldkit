@@ -115,11 +115,22 @@ def _bounded(kw: dict) -> dict:
     return {**kw, "timeout": min(left, kw.get("timeout") or left)}
 
 
+def _console_pip(a: tuple) -> tuple:
+    """pip writes the interpreter that runs it into the launchers it makes: a background job under pythonw.exe left
+    fk.exe and fieldkit.exe printing nothing (2026-12-14). pip therefore always runs under python.exe."""
+    argv = a[0] if a else None
+    if isinstance(argv, (list, tuple)) and len(argv) > 2 and "pip" in [str(x) for x in argv[1:4]]:
+        return ([nowindow.console_python(str(argv[0])), *argv[1:]], *a[1:])
+    return a
+
+
 def run(*a, **kw):
+    a = _console_pip(a)
     return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
 
 
 def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
+    a = _console_pip(a)
     return subprocess.Popen(*a, **_prepare(_text(kw), a))
 
 
