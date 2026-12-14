@@ -610,7 +610,6 @@ command:win-kb fix undo|Puts back what a Windows fix changed.|Pune la loc ce a s
 command:win-kb fix verify|Checks that a Windows fix is in place.|Verifică dacă o reparație Windows e aplicată.
 command:win-kb sources|Lists which Microsoft documentation is included and what is left out.|Arată ce documentație Microsoft e inclusă și ce rămâne afară.
 command:win-kb status|Says whether the Microsoft documentation index is installed.|Spune dacă indexul documentației Microsoft e instalat.
-command:hdmi|Checks a screen or TV connected with an HDMI cable.|Verifică un ecran sau un televizor legat cu cablu HDMI.
 command:hog act|Unloads idle AI models and stops leftover programs that slow the computer.|Descarcă modelele AI nefolosite și oprește programele rămase care încetinesc.
 command:hog check|Checks once what slows this computer and says what it found.|Verifică o dată ce încetinește calculatorul și spune ce a găsit.
 command:hog churn hooks|Counts how many programs start behind each step of the AI assistant.|Numără câte programe pornesc la fiecare pas al asistentului AI.

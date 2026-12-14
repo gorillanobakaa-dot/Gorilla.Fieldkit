@@ -156,7 +156,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `build-harness release-shots` | linux | REFUSED (exit 2) | runs on the other machine over the cable | Linux desktop capture tools: the Linux machine |
 | `firmware check` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | reads /sys, the kernel log and /lib/modules: a Linux kernel |
 | `gtk-theme check` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | GTK user stylesheets and libraries exist only on a Linux desktop |
-| `hdmi` | windows | REFUSED (exit 2) | NO ROW (test fails) | Reads and sets the Windows display system; Linux has its own display tools |
+| `hdmi` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the HDMI Harness drives this Windows PC's display stack |
 | `kit black-gorilla-theme` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | writes GTK stylesheets: there is no GTK desktop to style on Windows |
 | `kit elevate` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed |
 | `kit hdmi-harness` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | drives Windows display and Wi-Fi settings; the Linux readers are not written yet |
