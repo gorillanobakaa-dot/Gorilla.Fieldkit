@@ -76,7 +76,7 @@ def managed(slug, pol=None, login=None):
     return any(fnmatch.fnmatch(slug.lower(), p.lower()) for p in out)
 
 
-def wanted(slug, pol=None):
+def wanted(slug, pol=None, checks=None):
     pol = pol or policy()
     want = dict(pol.get("defaults") or {})
     for pat, extra in (pol.get("overrides") or {}).items():
@@ -84,7 +84,7 @@ def wanted(slug, pol=None):
             want.update(extra or {})
     if want.get("required_checks") == "both-os":
         from .ship import expected_contexts
-        want["required_checks"] = list(expected_contexts(slug))
+        want["required_checks"] = list(checks or expected_contexts(slug))
     return {k: v for k, v in want.items() if v is not None}
 
 
@@ -211,8 +211,9 @@ def ask_owner(slug, loose, inbox=_inbox, tell=_tell_zero):
     return item
 
 
-def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero, pol=None, setter=set_one):
-    """-> {slug, ok, state, changes, applied, failed}. Never raises for GitHub trouble."""
+def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero, pol=None, setter=set_one, checks=None):
+    """-> {slug, ok, state, changes, applied, failed}. Never raises for GitHub trouble. checks: the names a bootstrap
+    proved green on both systems (ship push --auto), required instead of the default names."""
     pol = pol or policy()
     rep = {"slug": slug, "ok": True, "state": "matches", "changes": [], "applied": [], "failed": []}
     if not managed(slug, pol):
@@ -226,7 +227,7 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
     info = st["info"]
     if info.get("fork") or info.get("archived"):
         return dict(rep, state="not-managed")
-    want = wanted(slug, pol)
+    want = wanted(slug, pol, checks)
     have = set(engine.values(st)["required_checks"])
     need_ran = "required_checks" in want and not set(want["required_checks"]) <= have
     bad = engine.unreported_required(st, sorted(have | set(want.get("required_checks") or [])))
