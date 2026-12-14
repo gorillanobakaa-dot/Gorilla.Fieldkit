@@ -130,9 +130,10 @@ pages:
     examples:
     - args:
       - powertoys-apply
+      - minimal
       - --show
       out: 'powertoys-apply = switch the PowerToys modules to a profile (old settings saved, undo: fk powertoys-undo)
-        (full command: fieldkit powertoys profile apply {name} --apply)'
+        (full command: fieldkit powertoys profile apply minimal --apply)'
     errors:
     - when: no profile with that name
       next: fk powertoys
