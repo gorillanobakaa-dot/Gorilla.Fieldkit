@@ -128,6 +128,49 @@ def tool_table(repo=".") -> str:
                       "| command | what it does | runs on |", "|---|---|---|", *rows, *why_part, TOOLS_END])
 
 
+DEFAULTS_DIR = Path("docs") / "release" / "defaults"   # one YAML per default chosen for the release (plan G15.16)
+DEFAULTS_BEGIN, DEFAULTS_END = "<!-- defaults:begin (generated from docs/release/defaults) -->", "<!-- defaults:end -->"
+DEFAULT_LAYMAN_FIELDS = ("what", "why", "how_to_change")
+
+
+def defaults_section(repo=".") -> str:
+    """Every default chosen for the release, each explained to a lay reader first (what, why, how to change it),
+    then to developers. Refuses (ValueError) a default without those three plain answers, a developer part or a
+    rationale card, so no default ships unexplained."""
+    import yaml
+    d = Path(repo) / DEFAULTS_DIR
+    files = sorted(d.glob("*.yaml")) if d.is_dir() else []
+    if not files:
+        return ""
+    lay, dev, bad = [], [], []
+    for f in files:
+        y = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        L = y.get("layman") or {}
+        miss = [k for k in DEFAULT_LAYMAN_FIELDS if not str(L.get(k) or "").strip()]
+        if not str(y.get("developer") or "").strip():
+            miss.append("developer")
+        card = str(y.get("card") or "")
+        if not card or not (Path(repo) / "fieldkit" / "desk" / "rationale" / f"{card}.yaml").is_file():
+            miss.append("card (fieldkit/desk/rationale/<card>.yaml)")
+        if miss:
+            bad.append(f"{f.name}: missing {', '.join(miss)}")
+            continue
+        t = str(y.get("title") or y.get("name") or f.stem).strip()
+        lay += [f"## {t}", "", f"**What:** {L['what'].strip()}", "", f"**Why:** {L['why'].strip()}", ""]
+        if str(L.get("comparison") or "").strip():
+            lay += [f"**Like:** {L['comparison'].strip()}", ""]
+        lay += [f"**How to change it:** {L['how_to_change'].strip()}", ""]
+        if str(L.get("limits") or "").strip():
+            lay += [f"**Limits:** {L['limits'].strip()}", ""]
+        dev += [f"## {t}", "", str(y["developer"]).strip(), ""]
+    if bad:
+        raise ValueError("a default is not explained: " + "; ".join(bad))
+    return "\n".join([DEFAULTS_BEGIN, f"# Defaults chosen in this release ({len(files)})", "",
+                      "Each default below is explained in plain words first: what it is, why, and how to change "
+                      "it. You can always choose differently.", "", *lay,
+                      "# Defaults: for developers", "", *dev, DEFAULTS_END])
+
+
 def compose(opening: str, layman_md: str, developer_md: str, extra: str = "", tools: str = "") -> str:
     """Build the page. The order is the point and is not configurable."""
     parts = [

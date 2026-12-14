@@ -6749,8 +6749,8 @@ tools:
   entry: [python, -m, fieldkit, default-terminal]
   path: ${FIELDKIT}/fieldkit/method/default_terminal.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, help: "status (default) | set | undo"}
-    - {name: choice, flag: null, type: str, required: false, help: "set: wt (default) | conhost | auto"}
+    - {name: action, flag: null, type: str, required: false, help: "status (default) | set | font | undo"}
+    - {name: choice, flag: null, type: str, required: false, help: "set: wt (default) | conhost | auto; font: a face (Cascadia Mono default)"}
     - {name: if_unset, flag: --if-unset, type: bool, required: false, help: "set: only while Windows still decides (install)"}
   effects: [registry, writes-files]
   safety: reversible
@@ -6760,7 +6760,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_default_terminal.py"]
   e2e: {linux: e2e-default-terminal-linux, windows: e2e-default-terminal-windows}
   skill: skills/fieldkit-win11/SKILL.md
-  notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
+  notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset and font --if-unset (G14.31: Cascadia Mono, the clearest Segoe-family monospace for small windows; settings.json with comments is never rewritten). On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
 - id: powertoys
   title: PowerToys profiles - which modules are on (minimal, agent-dev, accessibility for ADHD, presenter), a preview first, the old settings saved, one undo
   harness: windows

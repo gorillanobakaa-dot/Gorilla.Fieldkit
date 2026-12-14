@@ -84,3 +84,11 @@ def test_fk_and_fieldkit_version_flags(flag, capsys):
     assert cli.main([flag, "--json"]) == 0
     cli_data = json.loads(capsys.readouterr().out)
     assert cli_data["program"] == "fieldkit" and cli_data["version"] == __version__ and cli_data["root"]
+
+
+def test_build_and_ff_are_the_front_doors_of_the_build_family():
+    """P79.7: fk build and fk ff exist and run emerge."""
+    names, _ = A.load(local="/nonexistent")
+    assert A.expand(names["build"], [], {})[0] == ["emerge", "list"]
+    assert A.expand(names["ff"], [], {})[0][:2] == ["emerge", "plan"]
+    assert A.expand(names["ff"], ["status", "firefox-debian"], {})[0] == ["emerge", "status", "firefox-debian"]

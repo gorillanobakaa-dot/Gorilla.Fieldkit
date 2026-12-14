@@ -1,0 +1,24 @@
+# One default chosen for the ONE BIG RELEASE (plan G15.16, owner 2026-12-14).
+# The release page renders this file: plain language first, then the developer part.
+name: model-routing
+title: Jobs start on the cheaper model (Sonnet, medium effort)
+card: models-scorecard
+layman:
+  what: Fieldkit starts each job on Sonnet with medium effort, and climbs to a stronger model only when a job fails.
+  why: |
+    It costs less per FINISHED job, even after paying for every failed try. From 460 real jobs over six months,
+    priced from their token counts: starting on Sonnet Medium cost $1.87 per finished job; starting on Opus Medium
+    cost $10.45. Of 337 jobs started on Sonnet Medium, only 2 ever needed Opus.
+  comparison: A cheaper mechanic who fixes the car alone 99 times out of 100 costs you less overall than always going to the expensive one, even counting the rare car he has to send on.
+  how_to_change: Pick your own model and effort for any job with `fk models menu`. The default never locks you in.
+  limits: Few recorded jobs climbed to Opus, because Opus was only allowed at times. The weekly `fk scorecard` run keeps checking, and the default changes when the money says so.
+developer: |
+  - `fk scorecard`: real $ per finished job per kind of task and per way of starting; a chain is every try of the
+    same work on any model; each message id is counted once; prices from `tokens/prices.json`; NO_DATA / NO_PRICE
+    instead of guesses; output `cost.routing.md` / `cost.routing.yaml`; runs weekly.
+  - `routing.yaml` `triage.by_kind`: start sonnet medium for every kind, climb on failure (sonnet high, then opus
+    high), degrade to sonnet when Opus is refused; Fable only with the owner's yes.
+  - Break-even: Sonnet-first stays cheaper while fewer than about 60% of jobs need Opus (worst case, two Sonnet
+    failures then Opus from scratch, about $13.70 against $10.45). Measured: under 1%.
+  - Why an earlier version was reversed: it routed PR and Python work to Opus on first-try success rates; real money
+    showed Opus first costs 4-6x more per finished job. Money questions are decided on money.

@@ -48,7 +48,7 @@
         return dict(rep, action=\"none\"", "    if False:
         return dict(rep, action=\"none\""]
 - file: fieldkit/method/batchwatch.py
-  swap: ["    if len(wait) < 2:", "    if len(wait) < 1:"]
+  swap: ["    if len(wait) < 2 and not train:", "    if len(wait) < 1 and not train:"]
 - file: fieldkit/method/batchwatch.py
   swap: ["        if age < after_s or inflight([], now):", "        if age < 0 or inflight([], now):"]
 - file: fieldkit/lifecycle/keeper.py
@@ -64,7 +64,7 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["                if not p.timer_state():", "                if False:"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["alive=alive, green=lambda sha: ctx[\"ci\"](sha)[0] == \"green\")", "alive=alive)"]
+  swap: ["alive=alive, green=lambda sha: ctx[\"ci\"](sha)[0] == \"green\",", "alive=alive,"]
 - file: fieldkit/lifecycle/keeper.py
   swap: [" if x[\"number\"] in d[\"waiting\"])", ")"]
 - file: fieldkit/lifecycle/keeper.py
