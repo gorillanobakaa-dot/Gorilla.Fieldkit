@@ -339,7 +339,12 @@ pages:
     - when: gorilla-audit is not built here
       next: fieldkit audit doctor
     see:
-    - fieldkit ciaudit
+    - fk audit ci
+    - fk audit claims
+    - fk audit supervisor
+    - fk audit slate
+    - fk audit tokens
+    - fk audit loss
   dispatch:
     folder: any clone of the repository
     examples:
