@@ -10,7 +10,7 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 Tool: `Documents\Scripts\Fieldkit\local\kits\Elevate\elevate.py` (card `elevate`). The owner's rule (2026-10-13): do the work yourself;
 the owner is not a monkey waiting for a banana. The only thing an AI session cannot do is click Yes on UAC.
 
-1. `python elevate.py check`. The session is normally at medium integrity. Never try to raise it any other way.
+1. `python elevate.py check` (short name `fk admin-run`, full `fieldkit kit elevate`). The session is normally at medium integrity. Never try to raise it any other way.
 2. Put ALL the admin work into one `.ps1` that is safe on its own:
    - fail closed: refuse unexpected input (pin SHA-256s of files it installs);
    - back up before it changes anything, and roll back by itself on failure;

@@ -70,7 +70,7 @@ def antigravity_hooks(item, home):
 
 def agent_rules(item, home):
     from .. import rules
-    rows = [x for x in rules.check(ROOT, home) if x.get("kind") != "hooks" and not x.get("missing")]
+    rows = [x for x in rules.check(ROOT, home) if x.get("kind") != "hooks" and (not x.get("missing") or not x.get("ok"))]   # an agent here with no rules file is a failure, not skipped
     names = [Path(x["path"]).name for x in rows]
     bad = [f"{Path(x['path']).name}: {x['problems'][0]}" for x in rows if not x.get("ok") and x.get("problems")]
     if not rows:
