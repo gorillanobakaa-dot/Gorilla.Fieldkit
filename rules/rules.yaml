@@ -244,7 +244,7 @@ core:
   public: |-
     USE THE HARNESS. Before you write a script, run `fieldkit tools find WORDS`: the tool may exist.
   text: |-
-    USE THE HARNESS. Run `fieldkit tools find WORDS` first; `fk what WORDS` / `fk man NAME`, never source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, the ONLY one.
+    USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one.
 - id: SUB-AGENTS
   subject: session mode and sub-agents
   audience: all
