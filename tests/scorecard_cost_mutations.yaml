@@ -1,0 +1,50 @@
+# The cost analysis' rules: each one must be CAUGHT.
+#   fieldkit mutate --plan tests/scorecard_cost_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_scorecard_cost.py
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['                old["tok"] = {k: max(v, tok[k]) for k, v in old["tok"].items()}', '                old["tok"] = {k: v + tok[k] for k, v in old["tok"].items()}']
+  why: a message id seen twice is paid once
+- file: fieldkit/lifecycle/scorecard.yaml
+  swap: ['E_A: "(1 - p_f) * C_sp + p_f * (C_sf + C_o_esc_tot)"', 'E_A: "(1 - p_f) * C_sp + p_f * C_o_esc_tot"']
+  why: the sunk Sonnet money is part of Strategy A
+- file: fieldkit/lifecycle/scorecard.yaml
+  swap: ['  min_direct: 10 ', '  min_direct: 0  ']
+  why: too few direct Opus jobs fall back to the escalated cost
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['        if not run[0]["ingested"]:', '        if True:']
+  why: the context is never counted twice
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['                    missing = True ', '                    missing = False']
+  why: a try with no token record is never priced as free
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['            left["still open, no result yet"] += 1', '            finished = False']
+  why: a running job is not a dead one
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['    return [s for s in found if (not early or not s.get("at") or s["at"] >= early)', '    return [s for s in found if (True)']
+  why: a session older than the job did not do it
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['        wasted = spent - sum(c["tries"][-1]["cost"] for c in done)', '        wasted = spent - sum(c["total"] for c in done)']
+  why: failed tries of a finished job are waste
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['        rereads += sum(1 for a, b in zip(seq, seq[1:]) if a != b)', '        rereads += 1']
+  why: each step up the ladder reads the context again
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['    rows.sort(key=lambda r: (r["Total_Savings"] is None, -(r["Total_Savings"] or 0), r["Category"]))', '    rows.sort(key=lambda r: r["Category"])']
+  why: the biggest saving comes first
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['    for f, side in [(path, False)] + [(p, True) for p in sorted(glob.glob(os.path.join(glob.escape(str(sub)), "*.jsonl")))]:', '    for f, side in [(path, False)]:']
+  why: what the helpers spent is part of the job
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['        if any(x["chat"] for x in members):', '        if False:']
+  why: a long conversation is not a job
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['    return "finished" if any(x["committed"] for x in members) else "unproven"', '    return "finished"']
+  why: finished needs proof
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['        out[kind] = None if len(ranked) < 2 else {', '        out[kind] = None if len(ranked) < 1 else {']
+  why: nothing is recommended without a second way to compare
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['            tok["input"] = max(0, tok["input"] - tok["cache_read"] - tok["cache_write_5m"])', '            pass']
+  why: cached tokens are not paid twice
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['            keys += [("branch", b) for b in x["branches"]]', '            keys += []']
+  why: without a ledger the branch still joins the tries

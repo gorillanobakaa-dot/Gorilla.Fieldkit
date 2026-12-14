@@ -24,3 +24,9 @@ the owner is not a monkey waiting for a banana. The only thing an AI session can
 
 If the owner must type something after all: PowerShell syntax only (`$env:X = "1"`, `$HOME\...`, `cd` first),
 one line, tested. Never Bash (`X=1 cmd`) or cmd (`%USERPROFILE%`) syntax: both failed in their admin window.
+
+## Weekly step for Zero: the scorecard audit
+
+Unattended and without administrator rights: `fk scorecard --schedule --apply` sets up one weekly run of
+`fieldkit models scorecard` (Gorilla Scorecard Audit). It only reads records and writes its report under
+`state/reports/model-scorecard/`. Remove it with `fk scorecard --unschedule --apply`.

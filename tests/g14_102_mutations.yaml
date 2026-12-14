@@ -1,0 +1,7 @@
+# G14.102 (unhobbling 8): the DONE protocol's commit, push and release steps only for code changes.
+#   fieldkit mutate --plan tests/g14_102_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g1310_unhobbling.py
+- file: fieldkit/lifecycle/protocol.py
+  swap:
+  - '    if not code:                                      # G14.102 (unhobbling 8): no commit, push or release ritual'
+  - '    if False:'
+  why: a job that changed no code still gets the commit, push and release steps

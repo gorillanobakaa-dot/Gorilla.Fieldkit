@@ -1,0 +1,7 @@
+problem: Nobody could say what a finished job really costs when it starts on one model or another, so the model for the next job was picked by habit or by how often it succeeds at once, which hides what the retries cost.
+without_it: A cheap model that needs six tries looks cheap, an expensive one looks expensive, and the money burned on jobs that never finished is not counted anywhere.
+analogy: Like a household that compares two boilers by the bill for a warm winter, repairs and restarts included, and not by the price printed on the box.
+it_term: cost per successful outcome (observability over agent runs)
+protects_against: Model choice by guesswork or by first-try success alone, and numbers invented for cells that have no data.
+how_it_works: It reads each agent's own logs, prices every model call once from a price file, joins the tries of the same work by pull request, branch, brief or title (and by the job ledger when there is one), and shows real dollars per finished job for each way of starting. A way with fewer than ten jobs is marked and never recommended.
+limits: Ways of starting were given different jobs, so a cheaper one is not proof it would be cheaper on the same job. Token counts exist in Claude Code and Codex logs only, and only while the agent keeps them. A long conversation is not counted as a job.

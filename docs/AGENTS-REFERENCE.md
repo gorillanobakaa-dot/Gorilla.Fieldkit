@@ -66,6 +66,7 @@ fieldkit kernel migrate-check|migrate-apply|migrate-verify ...   carry a kernel 
 fieldkit gather [--check|--test] [--only NAME]   GitHub repos and local folders -> toolbox/
 fieldkit tools list --all                        every tool, including every gathered script
 fieldkit harvest [--find WORDS]                  what every script does; search it in plain words
+fieldkit harvest discover                        find every coding agent's stores on this computer
 fieldkit next PIPELINE                           the one next thing to do (DO / BLOCKED / CANNOT HERE / DONE)
 fieldkit snapshot take NAME ... / diff A B       record state, then prove exactly what changed
 fieldkit refcheck manifest|markdown|python|regex every named file, link or module must exist
@@ -270,7 +271,7 @@ fieldkit/exam     fixture, tasks + graders, raw/kit toolsets, runner (model meas
 fieldkit/agent.py, mcp.py         the agent interface (CLI and MCP)
 fieldkit/briefs   decision briefs: schema (validation, rendering), producers, record (owner only)
 fieldkit/release.py              the release gate
-fieldkit/gather.py, harvest.py   bring tools in; index what they do
+fieldkit/gather.py, harvest/     bring tools in; index what they do
 skills/           Agent Skills folders (agentskills.io), checked by fieldkit skills validate, installed by install_skills.py
 third_party/anthropic-skills/  adopted Anthropic skills, pinned (ADOPTION.yaml: approval, strips, accepted doors)
 fieldkit/skills   fieldkit skills (spec rules, doors, installs, vendor) and the adopted skills' commands
@@ -301,13 +302,13 @@ OWNER COMMANDS ARE PASTEABLE AS THEY ARE (owner, 2026-10-18). Every command the 
 
 SIDE JOBS: start a VISIBLE desktop session (`start_session`, `user_asked`, `fresh`); headless `fieldkit task start BRIEF.md` only for no-human jobs or app refusal; no `own_initiative` card.
 
-DONE PROTOCOL (unattended, in order):
+DONE PROTOCOL (unattended, in order; 1-3 if code changed):
 1. commit on your branch.
 2. `fieldkit ship push --auto` (PR, auto-merge on green CI).
-3. Finish outstanding requests. For Fieldkit changes, verify the public release includes the merged commit before marking work done. Record the release URL with Board row in state/coordination/PLAN.md (done, NOT verified).
+3. Finish open requests. For Fieldkit changes, verify the public release includes the merged commit before marking work done. Record the release URL with Board row in state/coordination/PLAN.md (done, NOT verified).
 4. `fieldkit size recycle` job leftovers.
-5. stop own background jobs (by PID).
-6. show the checked `fieldkit sitrep check` report in chat. Keep owner conversations open until the owner explicitly requests archive. Only completed unattended side sessions may self-archive (`set_remote_control` off, `archive_session "self"`). Zero: hand the seat over first (skill fieldkit-net).
+5. stop own background jobs by PID.
+6. show the checked `fieldkit sitrep check` report in chat. Keep owner conversations open until the owner asks to archive. Only completed unattended side sessions may self-archive (`set_remote_control` off, `archive_session "self"`). Zero: hand the seat over first (skill fieldkit-net).
 <!-- /fieldkit-lifecycle-rule -->
 
 <!-- fieldkit-rotate-rule v1 -->

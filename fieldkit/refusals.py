@@ -106,9 +106,19 @@ def policy():
         return {}
 
 
+WRITES = re.compile(r"(?<![0-9&])>{1,2}(?!&)|<<|\btee\b|\$\(|`")   # a redirect to a file, a heredoc, a subshell
+
+
 def is_readonly(command):
+    """A command is read-only only when EVERY statement of it is a read and nothing writes a file. 2026-12-14: the
+    first word alone decided, so `git log; fieldkit ship push`, `echo ... >> F` and `cat >> F <<EOF` counted as reads;
+    their hard-line refusals opened "read-only" defects and the briefs were never started again (DefectOpen)."""
     c = " ".join((command or "").split())
-    return bool(c) and any(re.match(p, c, re.I) for p in policy().get("readonly", []))
+    if not c or WRITES.search(re.sub(r"\d?>&\d|[12]?>\s*/dev/null", "", c)):
+        return False
+    parts = [s.strip() for s in re.split(r"&&|\|\||;|\||\n", command or "") if s.strip()]
+    pats = policy().get("readonly", [])
+    return bool(parts) and all(any(re.match(p, " ".join(s.split()), re.I) for p in pats) for s in parts)
 
 
 def is_stop(text):
@@ -266,9 +276,14 @@ def _open_rows(root):
 def blocking_defect(brief_hash, tasks, root=None):
     """-> the open read-only defect that a task with this brief hash hit, else None: the task runner does not start the
     brief again until the cause is known and the defect is closed with a test."""
+    rows = None
     for dfx in defects(root).values():
         if dfx.get("status") == "open" and dfx.get("blocks") and not is_stop(dfx.get("last")):   # a stop opened before the fix
             if any((tasks.get(j) or {}).get("hash") == brief_hash for j in dfx.get("jobs", [])):
+                rows = _rows(root) if rows is None else rows
+                if not any(r.get("key") == dfx["key"] and r.get("job") in dfx.get("jobs", []) and is_readonly(r.get("command"))
+                           for r in rows):
+                    continue                     # opened before 2026-12-14 for a command that was never a read
                 return dfx
     return None
 

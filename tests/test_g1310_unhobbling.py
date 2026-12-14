@@ -61,3 +61,13 @@ def test_second_opinion_runs_found_tools_and_reports_missing_ones_as_not_run():
 def test_the_repository_second_opinion_data_has_the_prompt_audit_for_the_rules():
     names = [t["name"] for t in so.plan("rules")]
     assert names == ["prompt-audit"] and so.plan("rules")[0]["found"]
+
+
+def test_done_protocol_steps_1_to_3_only_for_code_changes():
+    """G14.102 (unhobbling 8): a job that changed no code skips commit, push and release; a code job keeps them."""
+    from fieldkit.lifecycle import protocol
+    code = protocol.done_protocol("T-1", headless=True)
+    assert "1. commit" in code and "ship push --auto" in code and "1-3 if code changed" in code
+    none = protocol.done_protocol("T-1", headless=True, code=False)
+    assert "commit" not in none and "ship push" not in none and "release" not in none
+    assert "4. `fieldkit size recycle`" in none and "6. exit" in none
