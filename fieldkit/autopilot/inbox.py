@@ -51,8 +51,10 @@ def ledger_file():
 
 PLATFORMS = ("windows", "linux", "macos")
 #: a program that exists on one system only (G11.45): a command using it fails elsewhere and "opens a file" instead of doing work
-ONE_SYSTEM = re.compile(r"(?i)(?:^|[\s;&|(])(?:notepad(?:\+\+)?|explorer|start|cmd|powershell|pwsh|xdg-open|open|osascript)(?:\.exe)?(?=$|[\s;&|)])"
-                        r"|(?:^|[\s\"'])(?:[a-z]:[\\/]|/home/|/users/)")
+ONE_SYSTEM = re.compile(r"(?i)(?:^|[\s;&|(])(?:notepad(?:\+\+)?|explorer|start|cmd|powershell|pwsh|xdg-open|open|osascript)(?:\.exe)?(?=$|[\s;&|)])")
+ONE_SYSTEM_PATH = re.compile(r"(?i)(?:^|[\s\"'])(?:[a-z]:[\\/]|/home/|/users/)")
+#: text inside quotes is an argument (a title, a reason), never a program to run
+QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
 
 
 def system_name(plat=None):
@@ -64,7 +66,8 @@ def one_system_problem(command, platform=""):
     """-> why `command` may not be filed (it names a program of one system and no --platform was given), or ''."""
     if platform or not str(command or "").strip():
         return ""
-    m = ONE_SYSTEM.search(str(command))
+    command = str(command)
+    m = ONE_SYSTEM.search(QUOTED.sub('""', command)) or ONE_SYSTEM_PATH.search(command)
     if not m:
         return ""
     word = m.group(0).strip(" ;&|(\"'")
