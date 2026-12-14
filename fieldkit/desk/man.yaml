@@ -11,7 +11,7 @@ pages:
     - args:
       - scorecard
       - --show
-      out: 'scorecard = how often each model and effort finished a job on the first try, from real records: fk scorecard
+      out: 'scorecard = what a finished job really costs per model you start it on, from your own logs: fk scorecard
         (full command: fieldkit models scorecard)'
     errors:
     - when: no saved GitHub data
