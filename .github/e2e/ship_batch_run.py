@@ -27,7 +27,12 @@ def git(repo, *a):
                    check=True, capture_output=True)
 
 rc, out = fk("ship", "batch", "run", "--only", "0", "--json")
-assert rc == 3, rc
 res = last_json(out)
-assert res["ok"] is False and res["state"] == "nothing-to-batch" and res["collected"] == [], res
+# The run asks GitHub first: a real batch PR open on the live repo (the night's own) is "waiting" (exit 0), a
+# valid answer that depends on the repo's live state, not on this OS. Otherwise nothing is ready (exit 3).
+if res.get("state") == "waiting":
+    assert rc == 0 and res["ok"] is True and res["collected"] == [], (rc, res)
+else:
+    assert rc == 3, rc
+    assert res["ok"] is False and res["state"] == "nothing-to-batch" and res["collected"] == [], res
 print("E2E OK: ship batch run on", sys.platform)
