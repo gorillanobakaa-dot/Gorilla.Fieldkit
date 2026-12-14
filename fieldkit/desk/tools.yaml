@@ -4153,53 +4153,17 @@ tools:
   path: ${FIELDKIT}/fieldkit/watchdog
   platforms: [windows, linux]
   changes: true
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-status
-  title: Is this laptop online, on which network, and is the alarm paused
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, status]
-  path: ${FIELDKIT}/fieldkit/watchdog/__init__.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-test
-  title: Say the offline alarm once, to hear what it sounds like
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, test]
-  path: ${FIELDKIT}/fieldkit/watchdog/__init__.py
-  inputs: []
-  effects: [hardware]   # plays sound
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-pause
-  title: Stop the alarm for a while, for a deliberate offline test
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, pause]
-  path: ${FIELDKIT}/fieldkit/watchdog/__init__.py
-  inputs:
-    - {name: minutes, flag: null, type: str, required: true, help: "how many minutes to stay quiet"}
-  effects: [writes-files]
-  safety: changes-things
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-install
-  platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"
-  title: Start the watchdog at login (Linux only; Windows already has a scheduled task)
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, install]
-  path: ${FIELDKIT}/fieldkit/watchdog/install.py
-  inputs:
-    - {name: apply, flag: "--apply", type: bool, required: false, help: "do it; without this it prints the plan"}
-  effects: [writes-files]
-  safety: changes-things
-  platforms: [linux]
+  modes:
+    status: [python, -m, fieldkit, watchdog, status]
+    test: [python, -m, fieldkit, watchdog, test]
+    pause: [python, -m, fieldkit, watchdog, pause]
+    install: [python, -m, fieldkit, watchdog, install]
+  # folded in (P79 wave 5): the four old watchdog-* cards are modes here; each keeps its safety and inputs
+  folded:
+    status: {effects: [reads-files], safety: read-only}
+    test: {effects: [hardware], safety: read-only}
+    pause: {effects: [writes-files], safety: changes-things, inputs: [minutes]}
+    install: {effects: [writes-files], safety: changes-things, platforms: [linux], platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
 
 - id: wifi
