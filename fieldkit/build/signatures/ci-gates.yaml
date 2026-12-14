@@ -384,3 +384,11 @@ signatures:
   source: "run 49245286544 (PR 1450): both systems; monkeypatch in a for loop with lambda ... if name != 'settle' made every patch return None"
   cause: "A lambda made in a loop read the loop variable when called, not when made, so every patched function saw the last name."
   fix: "bind the loop variable as a default argument (lambda *a, _n=name, **k: ...)"
+
+- id: ci-winonly-word-list-read-as-call
+  pattern: "calls powershell with no OS branch"
+  whole_log: true
+  gate: tests/test_winonly_gate.py
+  source: "run 49370766935 (PR 1526, from main 31f753b9): windows; the P79.9 hint tuple in desk/command_cards.py began with 'powershell'"
+  cause: "The Windows-only gate reads a list or tuple whose first word is powershell as a command line; a tuple of search words looks the same."
+  fix: "in a list of words, put a word that is not a program name first; a real call gets a sys.platform branch"
