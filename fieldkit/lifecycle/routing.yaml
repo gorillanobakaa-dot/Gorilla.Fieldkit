@@ -89,3 +89,12 @@ triage:
     sonnet: [[sonnet, high], [opus, high], [opus, high]]
     opus: [[opus, high], [opus, high], [opus, high]]
   no_opus: [sonnet, high]
+  # The start by kind of task (scorecard.yaml kinds; `fk scorecard`, 2,540 jobs 2026-08-30..2026-12-14, first-try
+  # success): PRs and GitHub sonnet medium 58% / opus medium 81%; Python repairs 49% / 71%; read and report sonnet
+  # low 89% / medium 68%. Opus costs 2x sonnet per token (tokens/prices.json): opus first wins where it saves a whole
+  # second run in most jobs and the slot-hours that the 2,000-merges goal is short of. Tests (69% / 78%) and docs
+  # (72% / 74%) stay on sonnet first: the gain is too small for twice the price. A risky row still starts on opus.
+  by_kind:
+    pr-merge-and-github: [opus, medium]
+    python-fix: [opus, medium]
+    read-and-report: [sonnet, low]
