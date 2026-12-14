@@ -1,0 +1,39 @@
+id: gitignore
+path: .gitignore
+purpose: 'Files git must never track: secrets, build output, local state.'
+read_by: git
+public_only: false
+sections: []
+body: '# secrets and local settings
+
+  .env
+
+  .env.*
+
+  *.pem
+
+  *.key
+
+  *.local.json
+
+  # build output and caches
+
+  build/
+
+  dist/
+
+  node_modules/
+
+  __pycache__/
+
+  *.pyc
+
+  target/
+
+  # local agent state (plans and reports stay out of git until the owner says so)
+
+  state/
+
+  local/
+
+  '

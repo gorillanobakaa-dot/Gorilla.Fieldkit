@@ -1,0 +1,7 @@
+# alive.snapshot(): each mutation must make tests/test_alive_snapshot.py fail
+- file: fieldkit/zero/alive.py
+  swap: ["if _SNAPSHOT and _SNAPSHOT[-1] is not None:", "if False:"]
+- file: fieldkit/zero/alive.py
+  swap: ["return session in _SNAPSHOT[-1]", "return session not in _SNAPSHOT[-1]"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["with net.alive.snapshot():", "if True:"]

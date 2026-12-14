@@ -51,6 +51,12 @@ def worker_model(explicit=None, data=None, allow_expensive=False):
     """-> the model id the worker runs on. Raises ValueError for a worker on an expensive model."""
     d = data or load()
     w = d["worker"]
+    if not explicit:                                   # P78: the active profile's executor, else roles.yaml's default
+        try:
+            from . import profiles
+            explicit = profiles.worker_default()
+        except Exception:
+            explicit = None
     model = (explicit or w["default"]).strip()
     if _tier(model, w["expensive"]) and not allow_expensive:
         from . import modelexception                  # G10.5: the owner's `models allow` is the --allow-expensive yes

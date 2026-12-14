@@ -212,9 +212,9 @@ def test_agent_run_builds_valid_cli_args_for_agy_antigravity_and_gemini(tmp_path
         assert kw["stdin_text"] == ""
 
     res_g = ap_run.agent_run(
-        "gemini", "hello", cwd=tmp_path, model="gemini-4-hydrogen-high", thinking="medium", max_turns=50
+        "gemini", "hello", cwd=tmp_path, model="gemini-4-carbon-high", thinking="medium", max_turns=50
     )
-    # Without a mandate allowing gemini-4-*, spend guard refuses BEFORE launching
+    # Without a mandate allowing gemini-4-carbon (premium since 2026-12-01), spend guard refuses BEFORE launching
     assert res_g["ok"] is False and res_g["refused"] is True
     monkeypatch.setattr(models, "check_model", lambda m, **kw: {"ok": True, "model": m, "tier": "premium", "why": "test"})
     res_g2 = ap_run.agent_run(

@@ -1,0 +1,44 @@
+# The short vision interview (at most 7 questions, one at a time, multiple choice with a default, plain words).
+# Method credit: the "grill" idea of mattpocock/skills (MIT), reduced to what a tired person can answer; see ATTRIBUTION.
+# An agent asks in this order, writes each answer into vision.yaml, and stops when the person says "skip".
+max_questions: 7
+rules:
+  - "Ask ONE question at a time; show the choices as a numbered list; the default is marked and taken on Enter."
+  - "Plain words, no jargon; one everyday comparison if a word is hard."
+  - "If the person skips or is absent (or the run is unattended), write a DRAFT from the folder and mark confirmed: false."
+questions:
+  - id: goal
+    ask: "In one sentence: what should this project do when it works?"
+    field: goal
+    choices: []
+    default: "(draft it from the README and say so)"
+  - id: users
+    ask: "Who will use it?"
+    field: users
+    choices: ["just me", "me and a few people I know", "anyone on the internet", "other programs or agents"]
+    default: "just me"
+  - id: non_goals
+    ask: "What should it never try to be? (one thing is enough)"
+    field: non_goals
+    choices: ["a big product with every feature", "something that needs a server or account", "something that needs money to run", "none yet"]
+    default: "none yet"
+  - id: success
+    ask: "How will you know it worked?"
+    field: success
+    choices: ["I can run one command and see the result", "a test passes in CI", "someone else uses it without help", "other (say it in a few words)"]
+    default: "I can run one command and see the result"
+  - id: unattended
+    ask: "Should agents be able to work on it for days with nobody answering questions?"
+    field: unattended
+    choices: ["yes", "no"]
+    default: "yes"
+  - id: public
+    ask: "Will the code be public?"
+    field: public
+    choices: ["public", "private"]
+    default: "private"
+  - id: constraints
+    ask: "Anything it must never do? (secrets, telemetry, a cost, a platform)"
+    field: constraints
+    choices: ["no secrets in the repository", "no telemetry", "must work on Windows and Linux", "none"]
+    default: "no secrets in the repository"

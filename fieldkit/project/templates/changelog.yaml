@@ -1,0 +1,17 @@
+id: changelog
+path: CHANGELOG.md
+purpose: What changed in each release, in plain words.
+read_by: people reading a release
+public_only: false
+sections: []
+body: '# Changelog
+
+
+  All notable changes are written here, newest first.
+
+
+  ## Unreleased
+
+  - Project started: goal, vision and plan files added.
+
+  '

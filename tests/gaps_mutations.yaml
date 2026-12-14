@@ -1,0 +1,16 @@
+# G11.45: fieldkit mutate --plan tests/gaps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_gaps.py
+- file: fieldkit/gaps/__init__.py
+  swap: ['if any(m in cmd for m in mods) or _ok("hook", cmd, bd):', 'if True:']
+  why: an own hook on this computer is never reported
+- file: fieldkit/gaps/__init__.py
+  swap: ['for n in sorted(have - want) if not _ok("skill", n, bd)]', 'for n in []]']
+  why: a skill only this computer has is never reported
+- file: fieldkit/gaps/__init__.py
+  swap: ['new = [g for g in gaps if not (ROWS / f"{g[''id'']}.md").exists()]', 'new = list(gaps)']
+  why: a row is written again over an edited one
+- file: fieldkit/gaps/__init__.py
+  swap: ['< every_h * 3600:', '< 0:']
+  why: the keeper scans on every tick instead of once a day
+- file: fieldkit/gaps/__init__.py
+  swap: ['return 3 if gaps else 0', 'return 0']
+  why: a gap exits 0 and CI stays green

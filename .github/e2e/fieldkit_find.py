@@ -38,7 +38,7 @@ for words, want in (
         ("word file safe to send", "tool:office-deliver"),
         ("calculatorul se incinge", "tool:thermal-monitor"),
         ("delete a file", "tool:gorilla-size-recycle"),
-        ("fna", "tool:thermal-monitor"),
+        ("fna", "skill:fieldkit-fan-control-test"),
         ("SITREP", "tool:sitrep"),
         ("tool list", "command:tools list"),
         ("size find", "tool:gorilla-size-find"),

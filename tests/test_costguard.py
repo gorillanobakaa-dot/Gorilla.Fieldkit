@@ -299,3 +299,13 @@ def test_zero_send_to_a_busy_session_says_queued(monkeypatch):
     monkeypatch.setattr(cg, "guard", lambda *a, **k: {"allow": False, "why": "300k tokens", "queued": "claude:abcdef12@H"})
     res = net.wake_claude_session({"to": "claude:abcdef12@H", "text": "hi"}, {})
     assert res["ok"] is False and res["queued"] == "claude:abcdef12@H" and "queued for a busy session" in res["detail"]
+
+
+def test_a_flat_subscription_never_trips_a_dollar_brake():
+    """G11.45 memory max-plan-not-api-credits: on a flat plan dollars are not the limit, whatever caps are set."""
+    pol = capped_policy()
+    pol["billing"] = "api"
+    assert cg.capped(pol) and cg.over(days(500), NOW, pol)
+    pol["billing"] = "subscription"
+    assert not cg.capped(pol)
+    assert cg.over(days(500), NOW, pol) == [] and cg.brake(NOW, pol, spend=days(500)) == []

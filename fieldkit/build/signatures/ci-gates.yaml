@@ -193,10 +193,19 @@ signatures:
   fix: "time the cold check as the best of three runs, never a single run"
 
 
+- id: ci-watchdog-psutil-child-older-than-parent
+  pattern: "FAILED tests/test_dispatch_unjam.py::test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early"
+  whole_log: true
+  gate: tests/test_dispatch_unjam.py
+  source: "runs 49289070426 and 49292177671 (PRs 1476, 1479): both systems, child.wait timed out after 30 seconds"
+  cause: "The test dated its child 2.5 s early; psutil's children() drops a child older than its parent (pid reuse guard), so in a worker started under 2.5 s before the child the watchdog never saw it."
+  fix: "date the test's own process early by the same amount, so psutil keeps the child and only the watchdog's age margin is tested"
+
 - id: ci-dispatch-lock-takeover
   pattern: "test_a_dead_holder_is_taken_over_at_once"
   whole_log: true
-  source: "run 49109671325 (main red c1ecb67d): tests/test_dispatch_unjam.py, Windows shard 5"
+  gate: tests/test_dispatch_unjam.py
+  source: "run 49109671325 (main red c1ecb67d); again run 49342799182 (main red d3bd99eb), Windows shard 9: 12 tries, test_lock_retries_while_windows_still_shows_a_deleted_lock"
   cause: On Windows a deleted tick.lock stays visible for a moment, so the one retry after a takeover could still find it and the lock came back None.
   fix: "retry the create up to 5 times after a takeover (test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment)"
 
@@ -263,3 +272,67 @@ signatures:
   source: "run 49153300147 (main red): Linux shard 9; the merge touched only gh docs"
   cause: The watchdog spared a child whose psutil create_time read more than one second before the watchdog was armed (Linux dates it from whole-second boot time), so the tick's own child was never killed.
   fix: "the age margin is 5 s (CHILD_AGE_MARGIN_S) and test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early proves it"
+
+- id: ci-stop-hook-printed-nothing
+  pattern: "the Stop hook printed nothing"
+  whole_log: true
+  gate: tests/test_rotate.py
+  source: "run 49169742923 (main red 87f0819f): Windows shard 3; the merge only added a resource trace; the same code passed on the next branch"
+  cause: The Stop hook swallowed an error silently (empty stdout and stderr), so the cause of this rare failure was never seen.
+  fix: "the hook prints the error type on stderr and still exits 0 (test_stop_hook_names_its_error_on_stderr_and_still_exits_0); a repeat of this failure now names its cause"
+
+- id: ci-e2e-batch-collect-drained-token
+  pattern: "'ship', 'batch', 'collect', '--max', '1', '--json'\\]' timed out after 300 seconds"
+  whole_log: true
+  gate: tests/test_train.py
+  source: "run 49211875841 (main red 93f7743c): e2e-ship-batch-collect on both systems; every shard passed; the log said RATE used=5000 remaining=0"
+  cause: The shared CI token was drained, so every gh call of the command waited the whole back-off again (30 + 90 s each) and the command outran its 300 s limit.
+  fix: "after one spent back-off the rest of the run asks once and fails at once (test_after_one_spent_back_off_later_calls_fail_at_once); the drain itself needs the token budget kept, not a retry"
+
+- id: ci-mutate-swap-undone-by-another-worker
+  pattern: "the test cannot fail \\(\\d+ swap\\(s\\) survived, 0 refused\\)"
+  whole_log: true
+  gate: tests/test_mutate_recover.py
+  source: "runs 49224828363 and 49221650815 (main red since 04:22 on 2026-12-14): tests/capture/test_autoadopt.py on both systems; the tests passed in isolation"
+  cause: "mutate's pending-restore journal was one shared folder; under xdist a second worker's recover() put back the file the first worker had just mutated, so its test saw no swap and reported a survivor."
+  fix: "tests/conftest.py gives each test process its own FIELDKIT_MUTATE_JOURNAL (test_the_suite_gives_each_test_process_its_own_journal); a repeat means a test set the folder back"
+
+- id: ci-card-harness-not-its-domain
+  pattern: "a card's harness is not its domain; add a rule to fieldkit/desk/domains.yaml"
+  whole_log: true
+  gate: tests/test_desk_harnesses.py
+  source: "run 49248011554 (main red 38d5cc88): both systems; the PR that added the powertoys card left its harness as fieldkit, its domain is windows"
+  cause: A new card was added without running the harness writer, and the PR ran only its own tests, not the whole-suite domain check.
+  fix: "run python -m fieldkit.desk.harnesses --write after adding or changing a card (test_every_public_card_names_its_domain_harness); a repeat means a card was added without it"
+
+- id: ci-start-session-test-without-effort
+  pattern: "A coder session starts at low effort \\(docs/MODEL-EFFORT-STRATEGY.md G3\\)"
+  whole_log: true
+  gate: tests/test_model_exception.py
+  source: "run 49278682114 (main red 88856d7e): both systems; PR 1470 made start_session need effort=low, the model-exception test helper sent none"
+  cause: A new router refusal (effort required) was added and the PR ran only its own tests, so an older test that builds a start_session call without effort failed on main.
+  fix: "the test helper passes effort=low (test_without_an_exception_opus_workers_are_refused_and_sonnet_passes); a repeat means a start_session test input lacks effort"
+
+- id: ci-card-input-name-yaml-boolean
+  pattern: "test_every_real_card_input_name_is_text_and_discover_answers: AssertionError: assert \\[\\('[a-z0-9-]+', (True|False)\\)\\]"
+  whole_log: true
+  gate: tests/test_agent.py
+  source: "run 49296243273 (main red a7726766): both systems; PR 1468 added the software card with an input named on, which YAML reads as True"
+  cause: "A card input was named on (or yes, no, off) without quotes, so YAML read it as a boolean, and the PR ran only its own tests."
+  fix: "quote the name in fieldkit/desk/tools.yaml (name: \"on\"); a repeat means a new card input named on, off, yes or no without quotes"
+
+- id: ci-card-debt-mended-not-written
+  pattern: "mended: run `python -m fieldkit.desk.card_debt --write`"
+  whole_log: true
+  gate: tests/test_card_debt.py
+  source: "run 49296243273 (main red a7726766): both systems; a PR completed the office card's inputs and left it on the debt list"
+  cause: A card was completed and the debt list was not rewritten, and the PR ran only its own tests.
+  fix: "run python -m fieldkit.desk.card_debt --write after completing a card (test_no_new_incomplete_card_and_no_mended_line_left)"
+
+- id: ci-scale-curve-quadratic-selftest-flaky
+  pattern: "test_the_curve_check_catches_a_quadratic_scanner"
+  whole_log: true
+  gate: tests/test_scale_curve.py
+  source: "run 49329752943 (main red 14b21326): shard 13 on Linux; the quadratic self-test timed each size once and a noisy first timing hid the quadratic"
+  cause: "The self-test measured each size once (repeats=1) on small inputs, so one slow first timing on a busy runner made the ratio look linear."
+  fix: "time the best of 3 on larger sizes (500, 2000, 8000); a repeat means a timing test with repeats=1 on a shared runner"

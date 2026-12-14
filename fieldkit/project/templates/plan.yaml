@@ -1,0 +1,16 @@
+id: plan
+path: docs/PLAN.md
+purpose: The rows of work, one line each, with their state.
+read_by: agents picking the next job
+public_only: false
+sections: []
+body: '# Plan: {name}
+
+
+  | Row | What | State |
+
+  |-----|------|-------|
+
+  | 1 | Fill docs/VISION.md and vision.yaml, then set confirmed: true | open |
+
+  '

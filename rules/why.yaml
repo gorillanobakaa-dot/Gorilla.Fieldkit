@@ -65,6 +65,9 @@ DONE:
 WHY:
   when: you add a feature
   why: a feature the owner cannot understand in plain words is not finished
+ONE SOURCE OF TRUTH:
+  when: you add a plan, to-do, status list or count
+  why: three lists gave the owner two different counts; one plan, one count, a gate that finds a second list
 HONESTY:
   when: you report a result
   why: a pass quoted from memory once hid a failure; the tool's own line is the evidence

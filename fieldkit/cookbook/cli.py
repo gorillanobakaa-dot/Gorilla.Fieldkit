@@ -111,9 +111,19 @@ def hook(stdin_text):
     except ValueError:
         cwd = None
     proj = registry.by_cwd(cwd) if cwd else None
+    vision = ""
+    try:                      # G12.6: a project with an empty vision.yaml starts with the short interview (or a draft)
+        from ..project import starter
+        vision = starter.hook_line(cwd) if cwd else ""
+    except Exception:  # noqa: BLE001 - a hook never fails a session
+        pass
     if not proj:
+        if vision:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": vision}}))
         return 0
     text = render(build(proj), 2000)
+    if vision:
+        text += "\n" + vision
     if proj["id"] == "firefox":
         try:
             r = fkproc.run([sys.executable, "-m", "fieldkit", "build-harness", "migrate", "brief"],

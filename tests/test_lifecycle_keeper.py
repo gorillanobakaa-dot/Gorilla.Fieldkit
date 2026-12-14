@@ -124,6 +124,16 @@ def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_pa
     assert any("parked" in a["what"] for a in r["actions"])
 
 
+def test_died_without_work_asks_git_once_not_every_tick(env, tmp_path):
+    """G14.47: a stopped job with nothing to resume cost a `git status` at every 5-minute tick, for every worktree."""
+    calls = []
+    env.work_left = lambda t: calls.append(t["id"]) or ""
+    env.led = {"T-a": ledger_row("T-a", "died", tmp_path / "b.md", tmp_path)}
+    for i in range(4):
+        keeper.tick(env, CFG, NOW + 300 * i)
+    assert calls == ["T-a"]
+
+
 def test_died_without_work_is_not_restarted(env, tmp_path):
     env.led = {"T-a": ledger_row("T-a", "died", tmp_path / "b.md", tmp_path)}
     keeper.tick(env, CFG, NOW)
@@ -724,3 +734,15 @@ def test_combo_clash_finds_same_file_then_same_folder_only():
     assert combo.clash(["a/b/c.py"], ["a/b/d.py"]) == ["a/b"]
     assert combo.clash(["a/b/c.py"], ["z/y/d.py"]) == []
     assert combo.clash(["a/b/c.py"], ["a/b/d.py"], depth=0) == []
+
+
+def test_a_blocked_job_that_ends_with_a_rows_line_is_finished_not_restarted(env, tmp_path):
+    """2026-12-14: T-...-023758 and -023928 finished with rows open, reported blocked, and were run a second time."""
+    (tmp_path / "r.md").write_text("# x", encoding="utf-8")
+    env.led = {"T-r": ledger_row("T-r", "blocked", tmp_path / "r.md", tmp_path, note="read it all. ROWS: G1.1=done G1.2=open")}
+    env.work = {"T-r": "1 commit"}
+    env.watch_findings = lambda led: []
+    _hours(env, CFG, 1)
+    assert env.started == []
+    assert keeper.finished_with_rows({"status": "blocked", "note": "x\nROWS: G1.1=open"})
+    assert not keeper.finished_with_rows({"status": "blocked", "note": "stuck on a test"})

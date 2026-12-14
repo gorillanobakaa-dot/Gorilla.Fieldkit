@@ -15,6 +15,14 @@ def test_the_old_audits_are_subcommands(monkeypatch):
     assert seen == [route + ["--json"] for route in auditall.ROUTES.values()]
 
 
+def test_loss_audit_is_a_subcommand(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "main", lambda args: seen.append(args) or 0)
+    assert auditall.main(["loss", "t1"]) == 0
+    assert seen == [["build-harness", "loss-audit", "t1"]]
+    assert "fk audit loss" in auditall.__doc__
+
+
 def rec(text, **more):
     return dict({"type": "user", "timestamp": "2026-11-30T10:00:00Z", "message": {"content": text}}, **more)
 

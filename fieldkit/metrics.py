@@ -252,12 +252,17 @@ def collect(since=None, until=None, offline=False, root=None, parts=None):
     parts = parts or {}
     until = until or datetime.now().astimezone()
     unmeasured = []
-    netp = (parts.get("net") or net_part)(datetime.min.replace(tzinfo=until.tzinfo), until)
+    net_fn = parts.get("net")
+    if net_fn is None:                               # read the net log once, not once per window (it is the slow part)
+        from .zero import net as zn
+        _entries, _net = zn.entries(), zn.load_net()
+        net_fn = lambda s, u: net_part(s, u, _entries, _net)  # noqa: E731
+    netp = net_fn(datetime.min.replace(tzinfo=until.tzinfo), until)
     tk_all = (parts.get("tasks") or tasks_part)(datetime.min.replace(tzinfo=until.tzinfo), until)
     if since is None:
         firsts = [d for d in (netp["first"], tk_all["first"]) if d]
         since = min(firsts) if firsts else until - timedelta(days=1)
-    netp = (parts.get("net") or net_part)(since, until)
+    netp = net_fn(since, until)
     tk = (parts.get("tasks") or tasks_part)(since, until)
     rot = (parts.get("rotations") or rotations)(since, until)
     if rot is None:
