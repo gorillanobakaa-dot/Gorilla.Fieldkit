@@ -5,6 +5,7 @@
     fk project draft [PATH]                                      write a DRAFT vision from the folder (confirmed: false)
     fk project fix [PATH]                                        add only the missing files, draft the vision
     fk project interview                                         the short interview questions (a SessionStart hook asks them)
+    --json                                                       any verb: the result as data
 
 Files are data: fieldkit/project/templates/*.yaml (id, path, purpose, read_by, public_only, body). Pure parts first
 (plan, render, findings); only new/fix/draft write, and only files that do not exist. LONG HORIZON: no timer, no
