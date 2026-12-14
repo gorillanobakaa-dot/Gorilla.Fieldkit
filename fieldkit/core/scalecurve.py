@@ -15,16 +15,18 @@ SLACK = 2.0
 FLOOR_S = 0.005          # below this a timing is noise: it is raised to the floor before comparing
 
 
-def curve(fn, make, sizes=(1000, 4000, 16000), repeats=3):
-    """-> [(size, best seconds)] running fn(make(size)); the best of `repeats` is the one least hit by noise."""
+def curve(fn, make, sizes=(1000, 4000, 16000), repeats=3, clock=time.perf_counter):
+    """-> [(size, best seconds)] running fn(make(size)); the best of `repeats` is the one least hit by noise.
+    `clock`: a test that proves the check can fail passes a counting clock (work done), so a busy runner cannot
+    hide the quadratic (main red 2026-12-14, G15.15)."""
     out = []
     for n in sizes:
         data = make(n)
         best = None
         for _ in range(repeats):
-            t = time.perf_counter()
+            t = clock()
             fn(data)
-            took = time.perf_counter() - t
+            took = clock() - t
             best = took if best is None else min(best, took)
         out.append((n, best))
     return out

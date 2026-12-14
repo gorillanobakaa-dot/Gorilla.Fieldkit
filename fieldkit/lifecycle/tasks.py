@@ -322,9 +322,15 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
             # rules/CORE.md MODELS: "a refusal degrades to Sonnet". 2026-12-14: a 20-row brief scored "needs fable"
             # (its length and the five tests' words), was parked, and 72 open rows waited a day while 5 slots sat idle.
             # The job now starts on Sonnet; a stronger model stays the owner's pasted command (--model X --pin).
-            routing.log({"id": tid, "action": "degrade", "model": "sonnet",
-                         "why": f"{r['why']}; above the economy ceiling needs the owner's command: degraded to sonnet"})
-            r = dict(r, action="degrade", model="sonnet")
+            # Owner 2026-12-14: never parked for its size or risk; opus takes it when the owner allows opus
+            # (`models allow` or a signed mandate), else sonnet. Fable stays the owner's pasted command.
+            from . import slotfill as _sf
+            up = "opus" if _sf.opus_allowed() else "sonnet"
+            routing.log({"id": tid, "action": "degrade", "model": up,
+                         "why": f"{r['why']}; fable needs the owner's command: runs on {up}, never parked"})
+            r = dict(r, action="degrade", model=up)
+            if up == "opus":
+                model, pin, allow_expensive = "opus", True, True
         if r["action"] == "park":                        # no model available now, or a floor above the owner's ceiling
             (park or routing.park)(plain, f"{r['why']}; start it with --model {model or 'fable'} "
                                    "--pin --allow-expensive if the owner agrees")
@@ -834,6 +840,15 @@ def is_live(t, now, alive):
     return age <= int(t.get("wall") or 120) + SLACK_MINUTES
 
 
+def elapsed_cell(t, now):
+    """G14.103: 'ran 12 of 120 min' for a job that is running, so the agent and the reader pace against the limit."""
+    try:
+        age = int((now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60)
+    except (KeyError, ValueError, TypeError):
+        return ""
+    return f"  ran {max(age, 0)} of {int(t.get('wall') or 120)} min"
+
+
 def lines(tasks, everything=True, roots=None, now=None, alive=None):
     """One entry per job: live ones on top, each group newest first, with the plain title and the PART OF line.
     `everything=False` keeps only the newest ENDED_SHOWN ended jobs and says how many are not shown."""
@@ -851,6 +866,7 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
         part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
         status = "no report" if t.get("status") == "started" and t not in live else t.get("status", "?")
         L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
+                 + (elapsed_cell(t, now) if t in live and t.get("status") == "started" else "")
                  + (f"  branch {t['branch']}" if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
                  + (f"  ({t['answer'][:120]})" if t.get("status") in ("not-started", "died", "waiting-auth") else "")
                  + (f"  {owner_cell(t)[2:]}" if "owner_actions" in t else "")

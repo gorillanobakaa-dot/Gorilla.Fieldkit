@@ -22,7 +22,7 @@ import json
 import re
 import sys
 
-PATH_OK = {"python", "py", "git", "gh", "fieldkit", "winget", "pip", "node", "npm", "code", "notepad", "explorer",
+PATH_OK = {"python", "py", "git", "gh", "fieldkit", "fk", "winget", "pip", "node", "npm", "code", "notepad", "explorer",
            "powershell", "pwsh", "cmd", "wsl", "ssh", "scp", "curl.exe", "tar", "certutil", "sccache"}
 FENCE = re.compile(r"```(powershell|ps1|pwsh|ps)\s*\n(.*?)```", re.S | re.I)
 CD = re.compile(r"^\s*(cd|set-location|push-location|sl)\s+(\"?)(\$home|\$env:[a-z_]+|[a-z]:[\\/]|\\\\)", re.I)
@@ -58,12 +58,18 @@ def _absolute(path):
     return bool(re.match(r"^(\$home|\$env:[a-z_]+|[a-z]:[\\/]|\\\\|\.[\\/])", p, re.I))
 
 
+def _only_fieldkit(stmts):
+    """G14.72 (owner, 2026-12-11): `fieldkit` and `fk` work from ANY folder, so a block of only bare fieldkit/fk
+    commands needs no `cd`."""
+    return all(re.match(r"(fieldkit|fk)(\.exe)?(\s|$)", s, re.I) for s in stmts)
+
+
 def check_block(block):
     problems = []
     stmts = _statements(block)
     if not stmts:
         return problems
-    if not CD.match(stmts[0]):
+    if not CD.match(stmts[0]) and not _only_fieldkit(stmts):
         problems.append("does not start with `cd` to a full path (cd $HOME; ... or cd C:\\...)")
     for s in stmts:
         if re.match(r"(export|set)\s+\w+=|source\s|\.\s+\S+\.sh\b", s, re.I):

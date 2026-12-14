@@ -494,6 +494,11 @@ def main(argv=None):
     c.add_argument("--strict", action="store_true", help="exit 3 if a transcript has tool calls but no captured item")
     sub.add_parser("requests",
         help="how much of the noisy problem text the clean request recovers").add_argument("--json", action="store_true")
+    sh = sub.add_parser("scripts", help="G14.108: harvest the scripts agents wrote on the fly (transcripts, scratch "
+                                        "folders) onto one shelf, then rank them with --find")
+    sh.add_argument("--find", nargs="+", help="best matching scripts on the shelf")
+    sh.add_argument("--limit", type=int, default=None, help="stop after N transcript scripts (a trial)")
+    sh.add_argument("--json", action="store_true")
     e = sub.add_parser("episodes", help="store episodes in the journal")
     e.add_argument("--json", action="store_true")
     e.add_argument("--dry-run", action="store_true")
@@ -545,6 +550,9 @@ def main(argv=None):
             return switch.cmd_state(a)
         with lesson.lock():
             return (switch.cmd_on if a.action == "on" else switch.cmd_off)(a)
+    if a.action == "scripts":
+        from . import scripthub
+        return scripthub.cmd(a)
     return {"absorb": cmd_absorb, "hook": cmd_hook, "scan": cmd_scan, "find": cmd_find, "ledger": cmd_ledger, "verify": cmd_verify, "status": cmd_status,
             "coverage": cmd_coverage, "requests": cmd_requests, "episodes": cmd_episodes, "distill": cmd_distill, "weaktest": cmd_weaktest, "workflow": cmd_workflow, "adopted": cmd_adopted, "classify": cmd_classify, "self-test": cmd_selftest}[a.action](a)
 

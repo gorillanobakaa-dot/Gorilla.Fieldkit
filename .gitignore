@@ -14,7 +14,7 @@ fieldkit.local.yaml
 *.bak
 *.egg-info/
 toolbox/
-harvest/
+/harvest/
 exam-results/
 local/
 vault/

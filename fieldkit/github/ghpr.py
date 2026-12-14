@@ -233,16 +233,21 @@ def fetch_log(gh, repo, job_id):
 
 def failed_jobs(gh, repo, run_id):
     """Every failed job of the run: all pages (a matrix run has more than 100 jobs), not only the first."""
-    bad = []
-    for page in range(1, 51):
-        d, why = gh.json("api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100&filter=latest&page={page}")
-        if d is None:
-            raise Stop("Could not read run " + str(run_id) + ": " + (why.strip().splitlines() or ["?"])[0][:120])
-        jobs = d.get("jobs") or []
-        bad += [j for j in jobs if (j.get("conclusion") or "") in ("failure", "timed_out", "startup_failure")]
-        if len(jobs) < 100:
-            break
-    return bad
+    # latest attempt first; if it shows none failed, every attempt, then cancelled/action_required jobs
+    bad_now = ("failure", "timed_out", "startup_failure")
+    for flt, bad_set in (("latest", bad_now), ("all", bad_now), ("all", bad_now + ("cancelled", "action_required"))):
+        bad = []
+        for page in range(1, 51):
+            d, why = gh.json("api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100&filter={flt}&page={page}")
+            if d is None:
+                raise Stop("Could not read run " + str(run_id) + ": " + (why.strip().splitlines() or ["?"])[0][:120])
+            jobs = d.get("jobs") or []
+            bad += [j for j in jobs if (j.get("conclusion") or "") in bad_set]
+            if len(jobs) < 100:
+                break
+        if bad:
+            return bad
+    return []
 
 def failed_run_of_head(gh, repo, sha):
     """-> [{url}] of the newest failed run of this head commit: the check list GitHub gives stops at 100 checks."""

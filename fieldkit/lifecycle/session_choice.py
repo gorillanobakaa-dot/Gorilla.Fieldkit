@@ -98,6 +98,10 @@ def _segments(command):
     while i < len(command):
         c = command[i]
         if q:
+            if c == "\\" and q == '"' and i + 1 < len(command):  # an escaped quote does not close the text
+                cur.append(command[i:i + 2])
+                i += 2
+                continue
             if c == q:
                 q = None
         elif c in "\"'":

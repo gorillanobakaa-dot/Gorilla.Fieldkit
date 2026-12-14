@@ -1,0 +1,8 @@
+id: gemini
+name: Gemini CLI
+stores:
+  - {format: gemini-json, kind: transcript, glob: "{home}/.gemini/tmp/**/chats/*.json*"}
+  - {format: gemini-json, kind: transcript, glob: "{home}/.gemini/tmp/**/logs.json"}
+  - {format: files, kind: scratch, glob: "{home}/.gemini/tmp/**"}
+deny:
+  - "{home}/.gemini/settings.json"

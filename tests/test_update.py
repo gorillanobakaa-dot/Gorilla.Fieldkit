@@ -219,3 +219,17 @@ def test_the_shipped_sources_file_is_readable_and_names_real_mechanisms():
         assert entry["package"] and "/" in entry["repo"]
     for entry in src["native"]:
         assert entry["root"].startswith("~") and entry["launcher"].startswith("~")
+
+
+def test_opencode_updates_per_user_without_sudo_or_gh(monkeypatch):
+    """G14.14: headless jobs have no sudo password; the shipped entry names the per-user updater."""
+    monkeypatch.setattr(U.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(U, "platform_asset_suffix", lambda: "_amd64.deb")
+    entry = next(e for e in U.load_sources()["github"] if e["package"] == "gorilla-opencode")
+    row = U.github_state(entry, run=fake_run({"dpkg-query": (0, "0.1.154"),
+                                              "gh release list": (0, '[{"tagName":"v0.1.160"}]'),
+                                              "gh release view v0.1.160": (0, '{"assets":[{"name":"gorilla-opencode_0.1.160_amd64.deb"}]}'),
+                                              "gh release view": (0, '{"tagName": "v0.1.160"}')}))
+    assert row["status"] == U.BEHIND
+    assert "sudo" not in row["command"]
+    assert row["command"] == "fieldkit parity align"

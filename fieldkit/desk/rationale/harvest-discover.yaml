@@ -1,0 +1,9 @@
+problem: Every coding agent keeps its history somewhere else, and a fixed list of folders always misses some.
+without_it: What one agent learned is never read, because nobody remembered where that agent writes.
+analogy: Walking through every room of the house to find the notebooks, instead of only checking the usual desk.
+it_term: filesystem discovery of agent data stores by content markers
+protects_against: An agent silently left out of the lessons and the tools.
+how_it_works: It walks your home and temporary folders once, recognizes databases and session logs by what is inside or their ending, and says which agent each belongs to.
+owner_words:
+- "one harvest-and-process tool with the whole workflow built in (2026-12-13)"
+limits: It only lists what it finds; a store on another drive is seen only if you add that folder to your local settings.
