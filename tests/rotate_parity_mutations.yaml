@@ -1,0 +1,16 @@
+# Each change must make tests/test_rotate_parity.py fail (fieldkit mutate).
+- file: fieldkit/tokens/surfaces.yaml
+  swap: ["  antigravity:\n    compacts: true", "  antigravity:\n    compacts: false"]
+  why: "Antigravity compacts itself: context alone never rotates it"
+- file: fieldkit/tokens/surfaces.yaml
+  swap: ["    windows: {\"claude-\": 200000}", "    windows: {}"]
+  why: "a Claude model inside Antigravity keeps its own window"
+- file: fieldkit/antigravity/hooks.py
+  swap: ["    if rotate.can_compact({\"source\": \"antigravity\"}):   #", "    if False:   #"]
+  why: "the hook follows the common rule: no lock, no successor"
+- file: fieldkit/antigravity/hooks.py
+  swap: ["            return n, _db_row(conv, h)[1]", "            pass"]
+  why: "the app's own transcript decides, not an older copy"
+- file: fieldkit/tokens/rotate.py
+  swap: ["        src = folder if folder in agents else src", "        src = src"]
+  why: "a generic-contract agent is named by its folder"

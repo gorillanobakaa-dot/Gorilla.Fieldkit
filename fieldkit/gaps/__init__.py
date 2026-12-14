@@ -243,8 +243,18 @@ def rows(gaps, write=False):
     if write:
         ROWS.mkdir(parents=True, exist_ok=True)
         for g in new:
-            (ROWS / f"{g['id']}.md").write_text(row_text(g), encoding="utf-8")
+            (ROWS / f"{g['id']}.md").write_text(public_text(row_text(g)), encoding="utf-8")
     return new
+
+
+def public_text(text, home=None):
+    """A tracked row is published: the person's home folder becomes ~ (2026-12-14: rows carried C:\\Users\\NAME and the
+    privacy scan stopped the push)."""
+    h = str(Path(home) if home else Path.home())
+    for form in {h, h.replace("\\", "/"), h.replace("/", "\\")}:
+        if len(form) > 3:
+            text = text.replace(form, "~")
+    return text
 
 
 def daily(state_dir, now=None, every_h=24, home=None):

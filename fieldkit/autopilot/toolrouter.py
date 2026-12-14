@@ -98,8 +98,8 @@ ROUTES = [
     ("ci-wait-by-hand",
      re.compile(r"\bgh\s+pr\s+checks\b[^|;\n]*--watch\b|\bgh\s+run\s+watch\b|"
                 r"\b(until|while)\b[^\n]*\bgh\s+(pr\s+(checks|view)|run\s+(list|view))\b", re.I),
-     "fieldkit ship ci-wait PR [--merge], in the background: one wake when CI ends, the train's verdict (every check "
-     "and workflow run of the head), the failed log tail on red",
+     "fieldkit ship ci-wait PR [--merge] (main: ci-wait --main, or a main run id), in the background: one wake when CI "
+     "ends, the train's verdict (every check and workflow run of the head), the failed log tail on red",
      FK + " ship ci-wait 166 --merge"),
     ("sleep-to-wait",
      re.compile(r"\bStart-Sleep\s+(-s(econds)?\s+)?([1-9]\d|\d{3,})\b|(^|[;&|]\s*|\bdo\s+|\bthen\s+)sleep\s+([1-9]\d|\d{3,})\b", re.I),

@@ -108,3 +108,23 @@ def test_the_calm_hook_is_a_gap_while_an_installer_does_not_wire_it(tmp_path, mo
     (tmp_path / "install.sh").write_text("echo no voice here", encoding="utf-8")
     monkeypatch.setattr(gaps, "ROOT", tmp_path)
     assert len(gaps.scan_hooks(calm, {})) == 1
+
+
+def test_a_published_row_names_no_home_folder(tmp_path):
+    from fieldkit import gaps
+    home = tmp_path / "someone"
+    for line in [str(home / ".codex" / "AGENTS.md") + ": over",
+                 str(home).replace("\\", "/") + "/.kiro/x.md: over"]:
+        out = gaps.public_text(line, home=home)
+        assert "someone" not in out and out.startswith("~")
+
+
+def test_rows_write_puts_tilde_for_the_home_folder(tmp_path, monkeypatch):
+    from fieldkit import gaps
+    home = tmp_path / "someone"
+    monkeypatch.setattr(gaps.Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(gaps, "ROWS", tmp_path / "rows")
+    g = gaps._gap("rules", "k", str(home / ".gemini" / "GEMINI.md") + " differs", "f")
+    gaps.rows([g], write=True)
+    text = "".join(f.read_text(encoding="utf-8") for f in (tmp_path / "rows").glob("*.md"))
+    assert text and "someone" not in text
