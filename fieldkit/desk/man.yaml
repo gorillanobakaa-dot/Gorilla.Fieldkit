@@ -1303,6 +1303,21 @@ pages:
     see:
     - fk gaps
     - fk portable
+  unreleased:
+    examples:
+    - args:
+      - unreleased
+      - --show
+      out: 'unreleased = which of my projects have fixes not yet in a release: every repo, its last release and the
+        commits since (full command: fieldkit ship gaps)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    - when: a repo is listed as DO
+      next: fieldkit ship release vX.Y.Z (in that repo, inside its batch window)
+    see:
+    - fk gh
+    - fk ship-tags
   kpi:
     examples:
     - args:
