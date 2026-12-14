@@ -64,11 +64,31 @@ def remote(peer: str, name: str, arg: str | None):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit software", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
-    ap.add_argument("action", choices=["find", "where", "version", "list", "audit"])
-    ap.add_argument("name", nargs="?", help="the program (find, where, version)")
+    ap.add_argument("action", choices=["find", "where", "version", "list", "audit", "install", "upgrade", "uninstall"])
+    ap.add_argument("name", nargs="?", help="the program (find, where, version, install, upgrade, uninstall)")
     ap.add_argument("--on", metavar="PEER", help="another computer of the household (fieldkit peers link devices)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--apply", action="store_true", help="really run install/upgrade/uninstall (default: show the command only)")
     a = ap.parse_args(argv)
+    if a.action in ("install", "upgrade", "uninstall"):
+        if a.on:
+            print("FAIL: change a program on the computer itself. NEXT: run it there")
+            return 2
+        from . import actions
+        p = actions.plan(a.action, a.name or "")
+        if not p["ok"]:
+            print(f"FAIL: {p['error']}. NEXT: fieldkit software find {a.name or 'git'}")
+            return 2
+        if a.json:
+            print(json.dumps(p, indent=1))
+        print(("RUN: " if a.apply else "DRY RUN (add --apply): ") + " ".join(p["argv"]))
+        if p["undo"]:
+            print(f"undo: fieldkit software {p['undo']} {p['name']} --apply")
+        if not a.apply:
+            return 0
+        code = actions.run(p)
+        print(("PASS" if code == 0 else f"FAIL (exit {code})") + f": {a.action} {p['name']} with {p['manager']}")
+        return 0 if code == 0 else 1
     if a.action in ("find", "where", "version") and not (a.name and probe.NAME_OK.match(a.name)):
         print("FAIL: give one program name (letters, digits, spaces, . _ + - and parentheses). NEXT: fieldkit software find git")
         return 2

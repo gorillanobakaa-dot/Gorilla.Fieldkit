@@ -99,6 +99,7 @@ aliases:
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
   kpi:          {run: "kpi", does: "are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts"}
   gaps:         {run: "gaps", does: "what this computer has that a fresh install would not: scan, rows (a plan row per gap), install"}
+  unreleased:   {run: "ship gaps", does: "which of my projects have fixes not yet in a release: every repo, its last release and the commits since"}
   portable:     {run: "portable", does: "does a new computer get every hook, skill, rules file and guard: check, apply, prove"}
   gh-findings:  {run: "gh findings", does: "GitHub roadblocks we measured, cost per day, fix; --check . scans a repo's workflows"}
   gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
@@ -129,7 +130,7 @@ aliases:
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
-  scorecard:    {run: "models scorecard", does: "how often each model and effort finished a job on the first try, from real records: fk scorecard"}
+  scorecard:    {run: "models scorecard", does: "what a finished job really costs per model you start it on, from your own logs: fk scorecard"}
   profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
   vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
@@ -156,6 +157,7 @@ aliases:
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
+  harvest:        {run: "harvest", does: "read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts"}
   sessions-find:  {run: "agent-sessions find {words}", does: "find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project"}
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "agent-sessions list", does: "every coding agent's sessions on this computer, newest first"}
@@ -258,6 +260,9 @@ aliases:
   mac-awake:    {run: "mac keep-awake {mac}", does: "keep the Mac awake for a long job (2 hours)"}
   mac-screen:   {run: "mac shot {mac}", does: "a picture of the Mac's screen, here"}
   mac-text:     {run: "mac screen-text {mac} --tty {tty}", does: "the text in a Terminal window on the Mac"}
+  # base system wave 3 (P79.3, G15.11): parity-helpers and parity-installed are now modes of the parity card; old names stay
+  parity-helpers: {run: "parity helpers", does: "the helper tools pinned for Windows, Linux and Mac match (old name kept)"}
+  parity-installed: {run: "parity installed", does: "Gorilla OpenCode here, on the other computer and the newest release match (old name kept)"}
   # base system wave 2 (P79): the X-check cards are now the check mode of X; the old names stay
   office-check: {run: "office check", does: "office --check: what is on now, read-only (old name kept)"}
   peers-link-check: {run: "peers link check", does: "peers-link --check: what is on now, read-only (old name kept)"}

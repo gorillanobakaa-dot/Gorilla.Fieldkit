@@ -239,6 +239,16 @@ def opus_allowed():
         return False
 
 
+def kind_of_row(row, row_text):
+    """-> the kind of task of a plan row, by the scorecard's own words (scorecard.yaml kinds), so the start model is
+    chosen with the same classification the success rates were measured with. Unreadable -> "other"."""
+    try:
+        from . import scorecard
+        return scorecard.kind_of(row.get("what") or "", row_text or "", scorecard.config())
+    except Exception:  # noqa: BLE001 - no scorecard data: the plain start rules decide
+        return "other"
+
+
 def triage(row, row_text, tries, opus_ok, data=None):
     """Dynamic risk assessment, once per row at the start (owner 2026-12-14): -> (model, effort, why).
     The row's own text picks the start (routing.yaml triage.start); a failed try climbs at once (triage.climb), never a
@@ -249,11 +259,16 @@ def triage(row, row_text, tries, opus_ok, data=None):
     tr = d["triage"]
     a = routing.assess(row_text, data=d)
     hard = a["score"] > int(d["score"]["sonnet_max"])
-    base = "opus" if hard and opus_ok else "sonnet"
+    kind = kind_of_row(row, row_text)
+    by_kind = (tr.get("by_kind") or {}).get(kind)
+    base = "opus" if (hard or (by_kind or [""])[0] == "opus") and opus_ok else "sonnet"
     if tries:
         steps = tr["climb"][base]
         m, e = steps[min(tries, len(steps)) - 1]
         why = f"try {tries + 1}: an earlier try failed, so it climbs at once"
+    elif by_kind and not hard:
+        m, e = by_kind
+        why = f"a {kind} row: {m} {e} has the best first-try rate for its price (routing.yaml triage.by_kind)"
     else:
         m, e = tr["start"][base]
         why = f"risk score {a['score']}" + (f" ({'; '.join(a['reasons'])})" if hard else "")

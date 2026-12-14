@@ -193,10 +193,19 @@ signatures:
   fix: "time the cold check as the best of three runs, never a single run"
 
 
+- id: ci-watchdog-psutil-child-older-than-parent
+  pattern: "FAILED tests/test_dispatch_unjam.py::test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early"
+  whole_log: true
+  gate: tests/test_dispatch_unjam.py
+  source: "runs 49289070426 and 49292177671 (PRs 1476, 1479): both systems, child.wait timed out after 30 seconds"
+  cause: "The test dated its child 2.5 s early; psutil's children() drops a child older than its parent (pid reuse guard), so in a worker started under 2.5 s before the child the watchdog never saw it."
+  fix: "date the test's own process early by the same amount, so psutil keeps the child and only the watchdog's age margin is tested"
+
 - id: ci-dispatch-lock-takeover
   pattern: "test_a_dead_holder_is_taken_over_at_once"
   whole_log: true
-  source: "run 49109671325 (main red c1ecb67d): tests/test_dispatch_unjam.py, Windows shard 5"
+  gate: tests/test_dispatch_unjam.py
+  source: "run 49109671325 (main red c1ecb67d); again run 49342799182 (main red d3bd99eb), Windows shard 9: 12 tries, test_lock_retries_while_windows_still_shows_a_deleted_lock"
   cause: On Windows a deleted tick.lock stays visible for a moment, so the one retry after a takeover could still find it and the lock came back None.
   fix: "retry the create up to 5 times after a takeover (test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment)"
 
@@ -319,3 +328,11 @@ signatures:
   source: "run 49296243273 (main red a7726766): both systems; a PR completed the office card's inputs and left it on the debt list"
   cause: A card was completed and the debt list was not rewritten, and the PR ran only its own tests.
   fix: "run python -m fieldkit.desk.card_debt --write after completing a card (test_no_new_incomplete_card_and_no_mended_line_left)"
+
+- id: ci-scale-curve-quadratic-selftest-flaky
+  pattern: "test_the_curve_check_catches_a_quadratic_scanner"
+  whole_log: true
+  gate: tests/test_scale_curve.py
+  source: "run 49329752943 (main red 14b21326): shard 13 on Linux; the quadratic self-test timed each size once and a noisy first timing hid the quadratic"
+  cause: "The self-test measured each size once (repeats=1) on small inputs, so one slow first timing on a busy runner made the ratio look linear."
+  fix: "the self-test passes scalecurve.curve a counting clock (work done, not wall time), so no runner load can hide the quadratic (G15.15); a repeat means a self-test of a check went back to wall-clock timing"

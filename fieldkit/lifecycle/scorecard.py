@@ -1,11 +1,12 @@
-"""Gorilla Scorecard Audit - fieldkit models scorecard (fk scorecard): how often each model and effort finished a job on the FIRST try.
+"""Gorilla Scorecard Audit - fieldkit models scorecard (fk scorecard): what a FINISHED job really costs, per way of starting it.
 
-    fieldkit models scorecard [--months 6] [--out DIR] [--offline] [--json]
+    fieldkit models scorecard [--months 6] [--out DIR] [--offline] [--json] [--lang ro] [--cost]
 
-Reads records only: the job ledger, Claude Code transcripts, desktop app sessions, other agents' logs and GitHub
-(pull requests and main's CI, through the read-only reader of `fk gh`). Writes three files under
-state/reports/model-scorecard/: success.failure.profile.for.models.yaml, raw.csv and README.md. A model or effort
-that no record shows is "unknown" / "not recorded"; a cell under too_few_below jobs is marked too_few.
+The default run leads with real dollars per finished job (every try, from the token counts in the agents' own logs
+times prices.json) and the recommended start per kind of task; first-try success rates follow as inputs. It reads
+records only: agent logs, the Fieldkit job ledger when there is one, and GitHub (pull requests and main's CI, through
+the read-only reader of `fk gh`). Writes under state/reports/model-scorecard/: README.md, cost.routing.md,
+cost.routing.yaml, success.failure.profile.for.models.yaml and raw.csv. --cost writes only the two cost files.
 """
 import argparse
 import bisect
@@ -123,7 +124,7 @@ def read_transcript(path):
     """-> one Claude Code session: its models, efforts, branches, PRs, start time, title and first task id."""
     s = {"id": Path(path).stem, "models": collections.Counter(), "efforts": collections.Counter(),
          "branches": collections.Counter(), "prs": set(), "at": None, "title": "", "text": "", "task": None,
-         "cwd": "", "agent": "claude"}
+         "cwd": "", "agent": "claude", "path": str(path), "committed": False, "turns": 0}
     for r in jsonl(path):
         t = r.get("type")
         if s["at"] is None and r.get("timestamp"):
@@ -143,12 +144,15 @@ def read_transcript(path):
                 if isinstance(part, dict) and part.get("type") == "tool_use":
                     command = str((part.get("input") or {}).get("command") or "")
                     s["branches"].update(MADE_BRANCH.findall(command))       # a branch this session created
-        elif t == "user" and not s["text"] and not r.get("isMeta"):
+                    s["committed"] = s["committed"] or "git commit" in command
+        elif t == "user" and not r.get("isMeta") and not r.get("isSidechain") and not r.get("isCompactSummary"):
             c = msg.get("content")
             if isinstance(c, list):
                 c = " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict))
             c = re.sub(r"<system-reminder>.*?</system-reminder>", " ", str(c or ""), flags=re.S).strip()
-            if c:
+            if c and not c.startswith(("<", "[", "Another Claude session", "Caveat:")):
+                s["turns"] += 1                              # a message a person (or the brief) typed
+            if c and not s["text"]:
                 s["text"] = c[:1000]
                 found = TASK_ID.search(c)
                 s["task"] = found.group() if found else None
@@ -156,6 +160,9 @@ def read_transcript(path):
             s["prs"].add((r["prRepository"], int(r["prNumber"])))
         elif t in ("ai-title", "custom-title"):
             s["title"] = r.get("aiTitle") or r.get("customTitle") or s["title"]
+    folder = TASK_ID.search(Path(path).parent.name)     # a job's own worktree (wt-job-<id>) names it for certain,
+    if folder:                                          # a message may only mention another job
+        s["task"] = folder.group()
     return s
 
 
@@ -486,10 +493,10 @@ def _alike(a, b):
     return bool(x and y) and len(x & y) / len(x | y) >= 0.6
 
 
-def second_jobs(tasks):
-    """-> {task id: the id of a later job for the same work}: the same brief or title, a job the ledger itself marks
+def work_links(tasks):
+    """-> (earlier id, later id) pairs that are the same work: the same brief or title, a job the ledger itself marks
     as a resume of it, or the same plan row with a try-2 mark or a like title (one plan id can cover many jobs)."""
-    later, briefs, titles, rows = {}, {}, {}, {}
+    briefs, titles, rows = {}, {}, {}
     for t in sorted(tasks, key=lambda t: t.get("at") or ""):
         if t.get("status") == "not-started":
             continue
@@ -506,7 +513,14 @@ def second_jobs(tasks):
             earlier += [o["id"] for o in row[-1:] if marked or _alike(o.get("title"), t.get("title"))]
             row.append(t)
         for i in earlier:
-            later.setdefault(i, tid)
+            yield i, tid
+
+
+def second_jobs(tasks):
+    """-> {task id: the id of a later job for the same work}."""
+    later = {}
+    for first, second in work_links(tasks):
+        later.setdefault(first, second)
     return later
 
 
@@ -650,13 +664,13 @@ def cells(rows, too_few):
     return out
 
 
-def readme(profile, rows, cfg, ledger_start):
-    t = cfg["readme"]
+def readme(profile, rows, cfg, ledger_start, lang="en", money=()):
+    t = cfg["readme"][lang]
     word = {UNKNOWN: t["unknown_model"], NOEFFORT: t["not_recorded"]}
     every = [c for c in profile["cells"] if c["kind"] == "all" and c["judged"] + c["harness_stops"]]
     every.sort(key=lambda c: (c["too_few"], -c["judged"]))
     tot = collections.Counter(r["outcome"] for r in rows)
-    lines = [f"# {t['title']}", "", t["intro"].format(jobs=len(rows), start=profile["window"]["from"],
+    lines = [f"# {t['title']}", "", *money, f"## {t['rates_title']}", "", t["intro"].format(jobs=len(rows), start=profile["window"]["from"],
                                                       end=profile["window"]["to"],
                                                       judged=tot[SUCCESS] + tot[MODEL_FAILURE]), "",
              f"## {t['findings_title']}", ""]
@@ -685,7 +699,7 @@ def readme(profile, rows, cfg, ledger_start):
     return "\n".join(lines + ["", t["details"], ""])
 
 
-def measure(records, cfg, today, since, out):
+def measure(records, cfg, today, since, out, lang="en", money=()):
     """Write the three files into `out`; -> the profile."""
     import yaml
     rows, skipped = build(records, cfg, since)
@@ -713,7 +727,8 @@ def measure(records, cfg, today, since, out):
         w.writeheader()
         w.writerows(rows)
     start = min((str(t.get("at"))[:10] for t in (records.get("tasks") or {}).values() if t.get("at")), default=NOEFFORT)
-    (out / cfg["readme"]["file"]).write_text(readme(profile, rows, cfg, start), encoding="utf-8", newline="\n")
+    (out / cfg["readme"]["file"]).write_text(readme(profile, rows, cfg, start, lang, money), encoding="utf-8",
+                                             newline="\n")
     return profile
 
 
@@ -732,9 +747,10 @@ def export(target):
     here = Path(__file__).resolve().parent
     target = Path(target)
     target.mkdir(parents=True, exist_ok=True)
-    files = [here / "scorecard.py", DATA, *sorted((here / "scorecard_standalone").iterdir())]
-    test = here.parents[1] / "tests" / "test_scorecard.py"
-    for f in files + ([test] if test.is_file() else []):
+    files = [here / "scorecard.py", here / "scorecard_cost.py", DATA, here.parent / "tokens" / "prices.json",
+             *sorted((here / "scorecard_standalone").iterdir())]
+    tests = [here.parents[1] / "tests" / f"test_{n}.py" for n in ("scorecard", "scorecard_cost")]
+    for f in files + [t for t in tests if t.is_file()]:
         if f.is_file():
             shutil.copy2(f, target / f.name)
     return sorted(p.name for p in target.iterdir())
@@ -759,16 +775,30 @@ def schedule(apply, remove):
     return 0
 
 
+def cost_module():
+    try:
+        from fieldkit.lifecycle import scorecard_cost
+    except ImportError:                                 # the standalone copy, also under `python -I`
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("scorecard_cost", Path(__file__).with_name("scorecard_cost.py"))
+        scorecard_cost = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scorecard_cost)
+    return scorecard_cost
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit models scorecard",
-                                 description="Gorilla Scorecard Audit: how often each model and effort finished a job "
-                                             "on the first try, from records on this computer and GitHub. Read only.")
+                                 description="Gorilla Scorecard Audit: what a finished job really costs, per way of starting "
+                                             "it, from the agents' own logs on this computer and GitHub. Read only.")
     ap.add_argument("--months", type=int, default=6, help="how far back to look (default 6)")
     ap.add_argument("--out", help="folder for the three files (default: state/reports/model-scorecard in Fieldkit, "
                                   "else ./model-scorecard)")
     ap.add_argument("--ledger", help="a Fieldkit state/lifecycle folder to read (found by itself inside Fieldkit)")
     ap.add_argument("--offline", action="store_true", help="use the GitHub data saved by the last run; ask nothing")
     ap.add_argument("--json", action="store_true", help="print the profile as JSON")
+    ap.add_argument("--cost", action="store_true",
+                    help="write only the two cost files (the default run writes them too)")
+    ap.add_argument("--lang", default="en", choices=("en", "ro"), help="language of README.md (default en)")
     ap.add_argument("--export-standalone", metavar="DIR", help="copy the tool into DIR; it runs there without Fieldkit")
     ap.add_argument("--schedule", action="store_true", help="show the weekly run; with --apply create it")
     ap.add_argument("--unschedule", action="store_true", help="show how the weekly run is removed; with --apply do it")
@@ -805,11 +835,29 @@ def main(argv=None):
     sessions, desktop, others, found = read_agents(cfg, since)
     records = {"tasks": read_ledger(life) if life else {}, "github": github, "desktop": desktop,
                "sessions": sessions, "others": others, "found": found}
-    profile = measure(records, cfg, today, since, out)
+    cost = cost_module()
+    records["runs"], records["no_tokens"] = cost.read_runs(sys.modules[__name__], cfg, since)
+    data = cost.report(sys.modules[__name__], records, cfg, today, since, out)
+    money = cost.money_lines(data, cfg["cost"], a.lang)
+    answer = money[0].strip("*")
+    if a.cost:
+        errors = github.get("errors") or []
+        if a.json:
+            print(json.dumps(data, ensure_ascii=False))
+        else:
+            print(answer)
+            for kind, route in data["route"].items():
+                print(f"  {kind:<22} {route}")
+            for e in errors:
+                print(f"  NOT READ: {e}")
+            print(f"NEXT: read {out / cfg['cost']['file_md']}")
+        return 3 if errors else 0
+    profile = measure(records, cfg, today, since, out, a.lang, money)
     if a.json:
         print(json.dumps(profile, ensure_ascii=False))
         return 0
     src = profile["sources"]
+    print(answer)
     print(f"Scorecard: {src['jobs']} jobs, {src['transcripts']} transcripts, {src['prs']} PRs in {len(src['repos'])} repos.")
     for c in profile["cells"]:
         if c["kind"] == "all" and not c["too_few"]:

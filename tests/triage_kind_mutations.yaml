@@ -1,0 +1,13 @@
+# 2026-12-14 scorecard-driven start: each mutation must make tests/test_slotfill.py fail
+- file: fieldkit/lifecycle/routing.yaml
+  swap: ["    pr-merge-and-github: [opus, medium]", "    pr-merge-and-github: [sonnet, medium]"]
+  why: PR and GitHub rows start on opus medium
+- file: fieldkit/lifecycle/routing.yaml
+  swap: ["    read-and-report: [sonnet, low]", "    read-and-report: [sonnet, medium]"]
+  why: read and report starts on sonnet low
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    elif by_kind and not hard:", "    elif False:"]
+  why: the kind decides the start
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["(by_kind or [\"\"])[0] == \"opus\") and opus_ok", "False) and opus_ok"]
+  why: an opus-kind row climbs on the opus ladder

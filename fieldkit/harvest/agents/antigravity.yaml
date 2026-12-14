@@ -1,0 +1,13 @@
+id: antigravity
+name: Antigravity IDE
+stores:
+  - {format: antigravity-db, kind: database, glob: "{home}/.gemini/antigravity/conversations/*.db"}
+  - {format: antigravity-brain, kind: transcript, glob: "{home}/.gemini/antigravity/brain/**/transcript.jsonl"}
+  - {format: antigravity-brain, kind: transcript, glob: "{home}/.gemini/antigravity/brain/**/transcript_full.jsonl"}
+  - {format: antigravity-meta, kind: database, glob: "{home}/.gemini/antigravity/conversation_summaries.db"}
+  - {format: antigravity-meta, kind: index, glob: "{home}/.gemini/antigravity/**/*.pbtxt"}
+  - {format: antigravity-meta, kind: index, glob: "{home}/.gemini/antigravity/**/*.pb"}
+  - {format: antigravity-meta, kind: prompts, glob: "{home}/.gemini/antigravity/history.jsonl"}
+  - {format: files, kind: output, glob: "{home}/.gemini/antigravity/brain/*/.system_generated/steps/**"}
+  - {format: files, kind: scratch, glob: "{home}/.gemini/antigravity/scratch/**"}
+  - {format: files, kind: scratch, glob: "{home}/.gemini/antigravity/brain/*/scratch/**"}

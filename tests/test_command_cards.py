@@ -31,3 +31,17 @@ def test_a_draft_title_comes_from_the_help():
 def test_the_exported_catalogue_lists_every_command():
     out = cards.catalogue(cards.all_cards(), {})
     assert {c["command"] for c in out["commands"]} >= {"fieldkit cards", "fieldkit privacy"}
+
+
+def test_platform_lines_are_checked():
+    bad, unchecked = command_cards.platform_issues({
+        "a": {"title": "x", "platforms": ["windows"]},
+        "b": {"title": "x", "platforms": ["beos"], "platforms_why": "w"},
+        "c": {"title": "x", "platforms": ["linux"], "platforms_why": "dpkg"},
+        "d": {"title": "reads the Windows registry"}, "e": {"title": "plain"}})
+    assert [b.split(":")[0] for b in bad] == ["a", "b"] and unchecked == ["d"]
+    assert command_cards.platforms_of("e", {"e": {}}) == ["windows", "linux", "macos"]
+
+
+def test_the_shipped_command_lines_have_no_bad_platform():
+    assert command_cards.platform_issues()[0] == []

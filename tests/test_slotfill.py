@@ -586,3 +586,22 @@ def test_the_brief_says_a_big_row_gets_its_first_stage(env):
     keeper.tick(env, CFG, NOW)
     text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
     assert "first stage" in text and "never skipped" in text
+
+
+# 2026-12-14, the scorecard (2,540 jobs): PRs/GitHub and Python repairs succeed first try far more often on opus medium
+# (81% / 71%) than on sonnet medium (58% / 49%); read and report does best on sonnet low (89%). The start follows it.
+
+@pytest.mark.parametrize("what,want", [("Rebase and merge the open PRs", ("opus", "medium")),
+                                       ("Fix the crash in the keeper", ("opus", "medium")),
+                                       ("Audit and report the inbox", ("sonnet", "low")),
+                                       ("Add tests for the slot filler", ("sonnet", "medium"))])
+def test_the_start_model_follows_the_kind_of_task(what, want):
+    assert slotfill.triage({"what": what}, what, 0, True)[:2] == want
+
+
+def test_a_kind_meant_for_opus_without_opus_allowed_starts_on_sonnet_high():
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 0, False)[:2] == ("sonnet", "high")
+
+
+def test_a_failed_opus_kind_row_climbs_to_opus_high():
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 1, True)[:2] == ("opus", "high")
