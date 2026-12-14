@@ -385,6 +385,14 @@ signatures:
   cause: "A lambda made in a loop read the loop variable when called, not when made, so every patched function saw the last name."
   fix: "bind the loop variable as a default argument (lambda *a, _n=name, **k: ...)"
 
+- id: ci-plain-line-over-twenty-words
+  pattern: "FAILED tests/test_desk_finder.py::test_what_is_found_is_said_in_everyday_english_and_romanian - assert False"
+  whole_log: true
+  gate: tests/test_desk_finder.py
+  source: "run 49405250338 (PR 1557): both systems; the new power-control line in find_plain.txt had 21 words"
+  cause: "A plain line in fieldkit/desk/find_plain.txt (English or Romanian) is empty or longer than 20 words."
+  fix: "cut the line to 20 words or fewer in both languages"
+
 - id: ci-winonly-gate-word-tuple
   pattern: "calls powershell with no OS branch"
   whole_log: true
