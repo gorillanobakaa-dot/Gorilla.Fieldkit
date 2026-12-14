@@ -789,6 +789,14 @@ def _deliver(me, items, now):
     return acked
 
 
+def _effort_warning(env=None):
+    try:
+        from . import effortcheck
+        return effortcheck.check(env)
+    except Exception:  # noqa: BLE001 - a warning never breaks a check-in
+        return ""
+
+
 def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=None, ingest=True, cable=None,
             relieve=None):
     now = time.time() if now is None else now
@@ -823,7 +831,8 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
     if machine_of(me) != (net.get("zero") or {}).get("machine"):  # Zero is on the other computer: tell it there
         remote = (cable or ch.Cable()).push(e, net)
     return {"net": net, "me": me, "established": True, "entry": e, "pending": [x for _, x in items],
-            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved}
+            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved,
+            "effort_warning": _effort_warning(env)}
 
 
 def wake_claude_session(entry, net, stations=None, now=None):
