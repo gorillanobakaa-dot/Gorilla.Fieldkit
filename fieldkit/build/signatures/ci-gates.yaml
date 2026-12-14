@@ -344,3 +344,35 @@ signatures:
   source: "G15.15 (2026-12-14): every red main run 49282233713..49342799182 triaged as NO-ERROR-LINES or with false signatures"
   cause: "`gh run view --log-failed` starts each line with JOB<TAB>STEP<TAB>time, so the anchored extractors read nothing; passing test-start lines whose parameter says FAILED and the echoed pytest command matched whole-log signatures."
   fix: "triage.plain_log takes the prefix off before reading; _passing drops started-test lines and the `-m pytest` command echo"
+
+- id: ci-card-debt-after-safety-classes
+  pattern: "mended: run `python -m fieldkit.desk.card_debt --write`: \\{'autopilot': \\['safety'\\]"
+  whole_log: true
+  gate: tests/testmap.yaml
+  source: "run 49363541751 (PR 1479 on main 6de3a650): both systems; PR 1363 (G8.1) gave 17 cards a safety class and left them on the debt list"
+  cause: "A REPEAT of ci-card-debt-mended-not-written: a tools.yaml change ran only the registry tests, never tests/test_card_debt.py."
+  fix: "tests/testmap.yaml adds tests/test_card_debt.py to every fieldkit/desk/tools.yaml change (also: true); run python -m fieldkit.desk.card_debt --write"
+
+- id: ci-package-move-lost-export
+  pattern: "ImportError: cannot import name '\\w+' from 'fieldkit\\.[\\w.]+' \\(.*__init__\\.py\\)"
+  whole_log: true
+  gate: tests/test_harvest.py
+  source: "run 49118051768 (PR 1326): both systems; fieldkit/harvest.py became a package and its __init__ did not re-export index_file (then LANG)"
+  cause: "A module was turned into a package and the package __init__ re-exported only some names; an importer of another name broke."
+  fix: "re-export every name importers use from the package __init__ (git grep 'from fieldkit.X import' and 'X.name' before the move)"
+
+- id: ci-e2e-partial-clone-no-checkout
+  pattern: "partial --format json -> 3"
+  whole_log: true
+  gate: .github/e2e/gorilla_audit.py
+  source: "run 49171560023 (PR 1395): both systems; a --filter=blob:none --no-checkout clone showed every file as a staged delete"
+  cause: "A --no-checkout clone has an empty index, so git status reads every tracked file as staged for deletion and the audit exits 3."
+  fix: "the fixture clones with --filter=blob:none and checks HEAD out (only HEAD's blobs are fetched; the clone stays partial)"
+
+- id: ci-late-bound-lambda-in-loop
+  pattern: "FAILED tests/test_waiting.py::test_task_status_shows_saved_jobs_in_text_and_json - TypeError: 'NoneType' object is not iterable"
+  whole_log: true
+  gate: tests/test_waiting.py
+  source: "run 49245286544 (PR 1450): both systems; monkeypatch in a for loop with lambda ... if name != 'settle' made every patch return None"
+  cause: "A lambda made in a loop read the loop variable when called, not when made, so every patched function saw the last name."
+  fix: "bind the loop variable as a default argument (lambda *a, _n=name, **k: ...)"
