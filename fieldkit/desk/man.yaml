@@ -638,6 +638,7 @@ pages:
     - when: 'NEEDS-ADMIN: Linux gives start events only to root'
       next: sudo fieldkit who record
     see:
+    - fk busy
     - fk crashed
     - fk locks
     - fk memory

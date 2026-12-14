@@ -88,6 +88,7 @@ aliases:
   who:          {run: "who", does: "who started this program, when and why (a name or a pid)"}
   crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}
   locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
+  busy:         {run: "who busy", does: "what is using the processor and the disk right now, and whose it is"}
   memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
   talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}

@@ -3,8 +3,11 @@ absent. The answer comes first, in one line. Read-only (except `crashed --arm` a
 Fieldkit's own state/).
 
     fieldkit who NAME|PID                  who started this program, when and why (same as: who started NAME)
-    fieldkit who started NAME|PID          parent chain up to the agent session, the model server's API call,
-                                           autostart entries, then history (Fieldkit's journal, Sysmon, 4688)
+    fieldkit who started NAME|PID ...      parent chain up to the agent session, the model server's API call,
+                                           autostart entries, then history (Fieldkit's journal, Sysmon, 4688);
+                                           several names at once show the running ones only
+    fieldkit who busy [--top N] [--seconds S] [--name GLOB]
+                                           what is using the processor and the disk now, and whose it is
     fieldkit who crashed [NAME] [--days 7] crash records and local dumps;  --arm NAME  waits for the next crash (ProcDump)
     fieldkit who locks PATH                which programs hold PATH open (Restart Manager, then Sysinternals Handle)
     fieldkit who memory                    where the memory went: RAM, the biggest programs, local models loaded
@@ -23,7 +26,7 @@ import argparse
 import json
 import sys
 
-VERBS = ("started", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
+VERBS = ("started", "busy", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
 
 
 def _print(res, as_json, human):
@@ -42,6 +45,8 @@ def _started_lines(r):
         print(f"{r['target']}: not running now")
     for x in r["live"]:
         print(x["line"])
+        if x.get("cmd"):
+            print(f"  command: {x['cmd']}")
         if x.get("api_call", None) and x["api_call"].get("log"):
             print(f"  server log: {x['api_call']['log']}")
     if r["running"] > len(r["live"]):
@@ -66,6 +71,20 @@ def _started_lines(r):
     print(f"NEXT: {nxt}")
 
 
+def _busy_lines(r):
+    print(r["line"])
+    for g in r["top"]:
+        owners = "; ".join(f"{o['label']} x{o['count']}" for o in g["owners"][:3])
+        more = f" (+{len(g['owners']) - 3} more)" if len(g["owners"]) > 3 else ""
+        print(f"  {g['cpu']:>3.0f}% CPU  read {g['read']:.1f} / write {g['write']:.1f} MB/s  {g['name']} x{g['count']}")
+        print(f"      for: {owners}{more}")
+        if g["cmd"]:
+            print(f"      pid {g['pid']}: {g['cmd']}")
+    for n in r["missing"]:
+        print(f"  NOTE: {n}")
+    print(f"NEXT: fieldkit who started {r['top'][0]['pid']}" if r["top"] else "NEXT: none")
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] not in VERBS and not argv[0].startswith("-"):
@@ -73,8 +92,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit who", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="verb")
     s = sub.add_parser("started", help="who started this program, when and why")
-    s.add_argument("target", help="a program name (llama-server) or a pid")
+    s.add_argument("target", nargs="+", help="program names (llama-server grep bash) or pids")
     s.add_argument("--no-history", action="store_true", help="only the live answer")
+    b = sub.add_parser("busy", help="what is using the processor and the disk now, and whose it is")
+    b.add_argument("--top", type=int, default=8)
+    b.add_argument("--seconds", type=float, default=3.0, help="how long to measure (default 3)")
+    b.add_argument("--name", default="", help="only programs matching this pattern (python*, grep)")
     c = sub.add_parser("crashed", help="why a program crashed: crash records and local dumps")
     c.add_argument("name", nargs="?", default="")
     c.add_argument("--days", type=int, default=7)
@@ -93,7 +116,7 @@ def main(argv=None) -> int:
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
     st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
-    for p in (ap, s, c, lk, m, t, rc, st):
+    for p in (ap, s, b, c, lk, m, t, rc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
@@ -119,9 +142,34 @@ def main(argv=None) -> int:
         return code
 
     if a.verb == "started":
-        r = started.answer(a.target, with_history=not a.no_history)
-        _print(r, a.json, _started_lines)
-        return 0 if r["live"] or (r.get("history") or {}).get("journal") else 3
+        if len(a.target) == 1:
+            r = started.answer(a.target[0], with_history=not a.no_history)
+            _print(r, a.json, _started_lines)
+            return 0 if r["live"] or (r.get("history") or {}).get("journal") else 3
+        r = started.answer_many(a.target)
+
+        def human(r):
+            found = [x for x in r["targets"] if x["live"]]
+            print(f"{sum(x['running'] for x in found)} running of: {' '.join(a.target)}")
+            for x in found:
+                for one in x["live"]:
+                    print(one["line"])
+                    if one.get("cmd"):
+                        print(f"  command: {one['cmd']}")
+                if x["running"] > len(x["live"]):
+                    print(f"  (+{x['running'] - len(x['live'])} more {x['target']} running)")
+            gone = [x["target"] for x in r["targets"] if not x["live"]]
+            if gone:
+                print(f"not running now: {' '.join(gone)}")
+            print("NEXT: fieldkit who busy  (what is using the processor)" if found else
+                  f"NEXT: fieldkit who started {a.target[0]}  (one name shows its history)")
+        _print(r, a.json, human)
+        return 0 if any(x["live"] for x in r["targets"]) else 3
+    if a.verb == "busy":
+        from . import busy
+        r = busy.busy(top=a.top, seconds=a.seconds, pattern=a.name)
+        _print(r, a.json, _busy_lines)
+        return 3 if a.name and not r["top"] else 0
     if a.verb == "crashed":
         if a.arm:
             if not a.name:

@@ -7,6 +7,7 @@ machine; `live_table()` builds it from psutil. Read-only.
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import glob
 import json
 import os
@@ -68,6 +69,18 @@ def chain(row, table) -> list[dict]:
     return out
 
 
+@functools.lru_cache(maxsize=1)
+def session_titles() -> dict:
+    """{session id or CLI id: title} from the desktop app's records: a title says more than an id."""
+    from fieldkit.lifecycle import desktop
+    out = {}
+    for s in desktop.sessions():
+        for key in (s["id"], s["cli"]):
+            if key and s["title"]:
+                out[key] = s["title"]
+    return out
+
+
 def session_of(row, cfg, env_of=_env) -> dict | None:
     """The agent session a process runs in, from the variables its agent sets (who.yaml agents)."""
     env = row.get("env")
@@ -76,7 +89,7 @@ def session_of(row, cfg, env_of=_env) -> dict | None:
     for a in cfg.get("agents") or []:
         sid = next((env[k] for k in a.get("id") or [] if env.get(k)), None)
         if sid:
-            title = next((env[k] for k in a.get("title") or [] if env.get(k)), "")
+            title = next((env[k] for k in a.get("title") or [] if env.get(k)), "") or session_titles().get(sid, "")
             return {"agent": a["agent"], "id": sid, "title": title, "pid": row["pid"]}
     return None
 
@@ -187,7 +200,7 @@ def explain(row, table, cfg, env_of=_env, logs=server_logs, clients_of=clients) 
     for c in client_chains:
         who = c["session"]
         line += f" <- client now {c['client']}" + (f" in session \"{who['title'] or who['id']}\"" if who else "")
-    return {"pid": row["pid"], "line": line, "chain": [label(x) for x in links], "session": sess, "api_call": call,
+    return {"pid": row["pid"], "cmd": (row.get("cmd") or "")[:220], "line": line, "chain": [label(x) for x in links], "session": sess, "api_call": call,
             "clients": client_chains}
 
 
@@ -341,6 +354,18 @@ def history(name, paths=()) -> dict:
     if not out["journal"]:
         out["missing"].append("Fieldkit's start journal has no record: run fieldkit who record (event-driven)")
     return out
+
+
+def answer_many(targets, cfg=None, table=None, each=5) -> dict:
+    """Several names at once: the running ones, from one reading of the process table. No autostart or history
+    search here (seconds per name): ask one name for those."""
+    cfg = cfg or config()
+    table = table if table is not None else live_table()
+    out = []
+    for t in targets:
+        rows = matches(t, table)
+        out.append({"target": str(t), "live": [explain(r, table, cfg) for r in rows[:each]], "running": len(rows)})
+    return {"targets": out}
 
 
 def answer(target, cfg=None, table=None, with_history=True) -> dict:

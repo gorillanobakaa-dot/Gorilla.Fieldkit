@@ -201,6 +201,22 @@ def _http_json(url, timeout=1.5):
         return None
 
 
+def loaded_models(cfg=None) -> list[dict]:
+    """The models LM Studio and Ollama hold in memory now: [{server, model, bytes}]."""
+    models = []
+    lms = usable("lms", cfg)
+    if lms:
+        r = fkproc.run([lms, "ps", "--json"], capture_output=True, text=True, timeout=30)
+        try:
+            models += [{"server": "LM Studio", "model": m.get("identifier") or m.get("modelKey"),
+                        "bytes": m.get("sizeBytes") or 0} for m in json.loads(r.stdout or "[]")]
+        except ValueError:
+            pass
+    o = _http_json("http://127.0.0.1:11434/api/ps")
+    models += [{"server": "Ollama", "model": m.get("name"), "bytes": m.get("size") or 0} for m in (o or {}).get("models", [])]
+    return models
+
+
 def memory(top=10, cfg=None) -> dict:
     import psutil
     from .started import live_table
@@ -214,17 +230,7 @@ def memory(top=10, cfg=None) -> dict:
         if (r["bytes"] or 0) > g["big"]:
             g["big"], g["biggest_pid"] = r["bytes"] or 0, r["pid"]
     rows = sorted(groups.values(), key=lambda g: -g["bytes"])[:top]
-    models = []
-    lms = usable("lms", cfg)
-    if lms:
-        r = fkproc.run([lms, "ps", "--json"], capture_output=True, text=True, timeout=30)
-        try:
-            models += [{"server": "LM Studio", "model": m.get("identifier") or m.get("modelKey"),
-                        "bytes": m.get("sizeBytes") or 0} for m in json.loads(r.stdout or "[]")]
-        except ValueError:
-            pass
-    o = _http_json("http://127.0.0.1:11434/api/ps")
-    models += [{"server": "Ollama", "model": m.get("name"), "bytes": m.get("size") or 0} for m in (o or {}).get("models", [])]
+    models = loaded_models(cfg)
     gb = 1e9
     line = (f"RAM {vm.percent:.0f}% used ({(vm.total - vm.available) / gb:.1f} of {vm.total / gb:.1f} GB), swap "
             f"{sw.percent:.0f}%" + (f"; biggest {rows[0]['name']} {rows[0]['bytes'] / gb:.1f} GB" if rows else "")
