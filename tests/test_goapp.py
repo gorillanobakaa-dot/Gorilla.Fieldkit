@@ -456,10 +456,16 @@ def test_arch_stage_makes_the_package_and_it_is_counted_in_the_checksums(tmp_pat
     assert not goapp.verify_arch(ctx)["ok"]
 
 
+def _goapp_says(monkeypatch, platform):
+    """goapp alone sees `platform`; the real sys.platform stays, so fieldkit.proc never passes Windows-only
+    creationflags to a child on Linux (a global sys.platform patch did)."""
+    monkeypatch.setattr(goapp, "sys", SimpleNamespace(**{**vars(sys), "platform": platform}))
+
+
 def test_arch_stage_is_not_this_platform_off_linux_and_skipped_without_a_script(tmp_path, monkeypatch):
     src, ctx, out = _built(tmp_path)
     ctx.vars["arch_script"] = "scripts/build-arch.sh"
-    monkeypatch.setattr(goapp.sys, "platform", "win32")
+    _goapp_says(monkeypatch, "win32")
     r = goapp.stage_arch(ctx)
     assert r["ok"] and r["status"] == "not-this-platform" and r["files"] == []
     assert goapp.verify_arch(ctx)["ok"]
@@ -472,7 +478,7 @@ def _arch_published_setup(tmp_path, monkeypatch):
     ctx.vars["arch_script"] = _script(src, "scripts/arch.sh", 'mkdir -p Compiled.Builds; '
         'cp hello "Compiled.Builds/hello-${1}-1-x86_64.pkg.tar.zst"\n')
     ctx.vars["arch_published"] = "v9.0.0"
-    monkeypatch.setattr(goapp.sys, "platform", "linux")
+    _goapp_says(monkeypatch, "linux")
     monkeypatch.setattr(goapp.shutil, "which", lambda t: "/usr/bin/" + t)
     return src, ctx
 

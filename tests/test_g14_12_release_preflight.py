@@ -34,7 +34,7 @@ def test_the_crlf_check_is_a_preflight_stage_that_runs_before_vet_and_test(tmp_p
     ids = [s["id"] for s in Pipeline.load(PIPE, state_dir=tmp_path / "x", strict=False).stages]
     assert ids.index("preflight") < ids.index("vet") < ids.index("test")
     repo = _crlf_repo(tmp_path)
-    ctx = Context(Pipeline.load(PIPE, state_dir=tmp_path / "state", overrides={"src": str(repo)}, strict=False))
+    ctx = Context(Pipeline.load(PIPE, state_dir=tmp_path / "state", overrides={"src": str(repo), "embed_dirs": ""}, strict=False))
     r = goapp.stage_preflight(ctx)
     assert not r["ok"] and "prompt.md" in r["detail"] and not goapp.verify_preflight(ctx)["ok"]
     ctx.vars["git_ref"] = "HEAD"                                      # the clean clone has LF
@@ -61,7 +61,7 @@ def test_a_release_tag_is_cloned_by_default_not_head(tmp_path):
     assert goapp.release_ref({"version": "v1.0.0"}, repo) == tagged and goapp.release_ref({}, repo) == ""
     assert goapp.release_ref({**v, "git_ref": head}, repo) == head
     ctx = Context(Pipeline.load(PIPE, state_dir=tmp_path / "state",
-                                overrides={"src": str(repo), "version": "v1.0.0"}, strict=False))
+                                overrides={"src": str(repo), "version": "v1.0.0", "embed_dirs": ""}, strict=False))
     src = goapp._src(ctx)
     assert _git(src, "rev-parse", "HEAD") == tagged and "// later" not in (src / "main.go").read_text()
     assert ctx.vars["git_ref"] == tagged
