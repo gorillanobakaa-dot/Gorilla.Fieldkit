@@ -268,7 +268,7 @@ def triage(row, row_text, tries, opus_ok, data=None):
         why = f"try {tries + 1}: an earlier try failed, so it climbs at once"
     elif by_kind and not hard:
         m, e = by_kind
-        why = f"a {kind} row: {m} {e} has the best first-try rate for its price (routing.yaml triage.by_kind)"
+        why = f"a {kind} row: {m} {e} has the lowest real $ per finished job (routing.yaml triage.by_kind, fk scorecard)"
     else:
         m, e = tr["start"][base]
         why = f"risk score {a['score']}" + (f" ({'; '.join(a['reasons'])})" if hard else "")

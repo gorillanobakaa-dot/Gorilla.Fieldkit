@@ -151,7 +151,10 @@ def write(path=None):
 
 
 SYSTEMS = ("windows", "linux", "macos")
-HINTS = {"windows": ("registry", "powershell", "winget", "scoop", "windows"), "linux": ("systemd", "dpkg", "apt ", "debian", "linux")}
+# Sets, not tuples: a tuple starting with "powershell" reads as a command line to the Windows-only gate (desk/winonly.py),
+# and these are words looked for in a title, never a program to run (main red d1ce8aa8, 2026-12-14).
+HINTS = {"windows": frozenset({"powershell", "registry", "winget", "scoop", "windows"}),
+         "linux": frozenset({"systemd", "dpkg", "apt ", "debian", "linux"})}
 
 
 def platform_issues(lines=None):
