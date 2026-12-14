@@ -319,3 +319,11 @@ signatures:
   source: "run 49296243273 (main red a7726766): both systems; a PR completed the office card's inputs and left it on the debt list"
   cause: A card was completed and the debt list was not rewritten, and the PR ran only its own tests.
   fix: "run python -m fieldkit.desk.card_debt --write after completing a card (test_no_new_incomplete_card_and_no_mended_line_left)"
+
+- id: ci-scale-curve-quadratic-selftest-flaky
+  pattern: "test_the_curve_check_catches_a_quadratic_scanner"
+  whole_log: true
+  gate: tests/test_scale_curve.py
+  source: "run 49329752943 (main red 14b21326): shard 13 on Linux; the quadratic self-test timed each size once and a noisy first timing hid the quadratic"
+  cause: "The self-test measured each size once (repeats=1) on small inputs, so one slow first timing on a busy runner made the ratio look linear."
+  fix: "time the best of 3 on larger sizes (500, 2000, 8000); a repeat means a timing test with repeats=1 on a shared runner"
