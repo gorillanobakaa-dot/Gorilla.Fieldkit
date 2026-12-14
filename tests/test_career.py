@@ -480,3 +480,50 @@ def test_a_passing_mention_is_not_a_second_trade():
     assert cv.detect_trades("\n".join(GOOD_CV)) == ["driver"]
     both = "\n".join(["HGV driver", "Class 1 driver", "Warehouse picker", "Forklift (FLT) operator in a warehouse"])
     assert cv.detect_trades(both) == ["driver", "warehouse"]
+
+
+# ---- G14.22: cv ats / cv export (job-board parser check; lesson 2026-11-09, Indeed "Unable to read this file") ----
+
+def _docx(tmp_path, build):
+    import docx
+    d = docx.Document()
+    build(d)
+    out = tmp_path / "cv.docx"
+    d.save(str(out))
+    return out
+
+
+def test_ats_flags_the_layout_a_job_board_parser_refused(tmp_path):
+    from fieldkit.career import cvexport
+
+    def bad(d):
+        d.add_paragraph("Police Constable\t2019 - 2024")
+        d.add_paragraph("Alex Example | London | alex@example.com")
+    r = cvexport.ats(_docx(tmp_path, bad))
+    assert not r["ok"]
+    assert any("tab" in x for x in r["problems"]) and any('" | "' in x for x in r["problems"])
+
+
+def test_ats_passes_a_plain_layout_and_a_pdf_with_a_text_layer(tmp_path):
+    from fieldkit.career import cvexport
+    ok = cvexport.ats(_docx(tmp_path, lambda d: [d.add_paragraph("Alex Example"), d.add_paragraph("Police Constable")]))
+    assert ok["ok"], ok
+    pdf = tmp_path / "cv.pdf"
+    create({"type": "pdf", "blocks": [{"paragraph": "Alex Example. " * 8}]}, pdf)
+    assert cvexport.ats(pdf)["ok"]
+    bad = tmp_path / "pipes.pdf"
+    create({"type": "pdf", "blocks": [{"paragraph": "Alex Example | London | Police Constable " * 3}]}, bad)
+    assert not cvexport.ats(bad)["ok"]
+
+
+def test_export_makes_a_plain_pdf_that_passes_ats(tmp_path):
+    from fieldkit.career import cvexport
+    from fieldkit.office import render
+    if not render.find_soffice():
+        pytest.skip("LibreOffice is not installed here (the export needs it; ats alone does not)")
+    spec = tmp_path / "spec.yaml"
+    spec.write_text(yaml.safe_dump({"title": "Alex Example", "blocks": [
+        {"heading": "Experience"}, {"paragraph": "Police Constable, 2019 to 2024"},
+        {"bullets": ["Took statements " * 3, "Kept records " * 3]}]}), encoding="utf-8")
+    r = cvexport.export(spec, tmp_path / "out" / "cv.pdf")
+    assert r["ok"] and r["pages"] == 1 and (tmp_path / "out" / "cv.docx").is_file(), r
