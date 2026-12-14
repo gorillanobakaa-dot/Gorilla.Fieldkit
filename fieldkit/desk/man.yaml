@@ -6,6 +6,18 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  scorecard:
+    examples:
+    - args:
+      - scorecard
+      - --show
+      out: 'scorecard = how often each model and effort finished a job on the first try, from real records: fk scorecard
+        (full command: fieldkit models scorecard)'
+    errors:
+    - when: no saved GitHub data
+      next: fk scorecard
+    - when: GitHub not read
+      next: gh auth login
   ag-export:
     examples:
     - args:
@@ -16,6 +28,16 @@ pages:
     errors:
     - when: no Antigravity session
       next: open Antigravity once, then fk ag-export
+  profile:
+    examples:
+    - args:
+      - profile
+      - --show
+      out: 'profile = the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show
+        | cost | ask MODEL --why W | check (full command: fieldkit models profile)'
+    errors:
+    - when: 'REFUSED: mode crunch opens'
+      next: fk profile use crunch
   vision:
     examples:
     - args:
@@ -1286,6 +1308,21 @@ pages:
     see:
     - fk gaps
     - fk portable
+  unreleased:
+    examples:
+    - args:
+      - unreleased
+      - --show
+      out: 'unreleased = which of my projects have fixes not yet in a release: every repo, its last release and the
+        commits since (full command: fieldkit ship gaps)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    - when: a repo is listed as DO
+      next: fieldkit ship release vX.Y.Z (in that repo, inside its batch window)
+    see:
+    - fk gh
+    - fk ship-tags
   kpi:
     examples:
     - args:
@@ -1618,6 +1655,20 @@ pages:
       - my-mac
       - --show
       out: 'mac-info = what the Mac is: model, memory, macOS, disk (full command: fieldkit mac info my-mac)'
+  parity-helpers:
+    examples:
+    - args:
+      - parity-helpers
+      - --show
+      out: 'parity-helpers = the helper tools pinned for Windows, Linux and Mac match (old name kept) (full command:
+        fieldkit parity helpers)'
+  parity-installed:
+    examples:
+    - args:
+      - parity-installed
+      - --show
+      out: 'parity-installed = Gorilla OpenCode here, on the other computer and the newest release match (old name
+        kept) (full command: fieldkit parity installed)'
   office-check:
     examples:
     - args:
@@ -2806,6 +2857,19 @@ pages:
       next: fk inventory
     see:
     - fk man inventory
+  harvest:
+    examples:
+    - args:
+      - harvest
+      - --show
+      out: 'harvest = read what every coding agent did: fk harvest discover finds their stores; fk harvest --find
+        WORDS searches your scripts (full command: fieldkit harvest)'
+    errors:
+    - when: no agent store was found under the folders walked
+      next: fk harvest discover --root DIR
+    see:
+    - fk harvest discover
+    - fk harvest --find crisp icons
   new:
     examples:
     - args:

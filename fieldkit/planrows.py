@@ -50,12 +50,13 @@ def parse(blob):
     if not head.get("state"):
         raise RowError("no `state:` line between the --- marks")
     return {"state": head["state"], "plan": head.get("plan") or DEFAULT, "text": text.strip(),
-            "alias": head.get("alias", "")}
+            "alias": head.get("alias", ""), "was": head.get("was", "")}
 
 
 def render(row):
     alias = f"alias: {row['alias']}\n" if row.get("alias") else ""      # P77: the other id(s) this one row is also known by
-    return f"---\nstate: {row['state']}\nplan: {row['plan']}\n{alias}---\n{row['text'].strip()}\n"
+    was = f"was: {row['was']}\n" if row.get("was") else ""              # the id this row had in a plan that clashed with another
+    return f"---\nstate: {row['state']}\nplan: {row['plan']}\n{alias}{was}---\n{row['text'].strip()}\n"
 
 
 def path_of(ident, root=None):
@@ -153,7 +154,7 @@ def put(ident, state=None, text=None, plan=None, root=None):
     p = path_of(ident, root)
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
-           "text": old["text"] if text is None else text, "alias": old.get("alias", "")}
+           "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(render(row), encoding="utf-8", newline="\n")
     return p, row

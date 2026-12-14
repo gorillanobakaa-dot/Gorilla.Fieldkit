@@ -1,0 +1,7 @@
+id: opencode
+name: OpenCode
+stores:
+  - {format: opencode-sqlite, kind: database, glob: "{xdg_data}/opencode/**/*.db"}
+  - {format: opencode-sqlite, kind: database, glob: "{home}/**/.opencode/opencode.db"}
+deny:
+  - "{xdg_data}/opencode/auth.json"

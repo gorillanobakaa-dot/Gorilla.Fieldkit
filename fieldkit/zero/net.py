@@ -797,6 +797,19 @@ def _effort_warning(env=None):
         return ""
 
 
+def _auto_update(start=None):
+    """G14.45 / I-45: an agent with no Claude Code room hook (Codex, Gemini, OpenCode, Antigravity) checks in by hand
+    at session start; that check-in updates Fieldkit too (core/sync.auto_update: background, once per 10 min, a
+    fast-forward to green CI only). -> True when an update was started. Never breaks a check-in."""
+    try:
+        if start is None:
+            from ..core import sync
+            start = sync.auto_update
+        return bool(start())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=None, ingest=True, cable=None,
             relieve=None):
     now = time.time() if now is None else now
@@ -2029,6 +2042,8 @@ def main(argv=None, prog="fieldkit zero"):
             if not r["established"]:
                 _emit(a, r, status_lines(status()))
                 return NONET
+            if not a.off:
+                _auto_update()
             lines = [f"CHECKED IN: {me} -> Zero {zero_of(r['net'])} (epoch {r['net'].get('epoch')}), lease "
                      f"{int(ttl_s(r['net']) // 60)} min" + (", sitrep recorded" if sit else "")
                      + (f" (answers {r['entry']['ref']})" if r["entry"].get("ref") else "")
