@@ -76,3 +76,16 @@ window:
 cascade:
   min_samples: 5
   climb_at: 0.34
+# Dynamic risk assessment of a plan row at its start, and the climb after a failed try (owner 2026-12-14). The keeper
+# (slotfill.triage) reads it. A failed try climbs at once, never a day per rung; past the last step the last step repeats
+# once a day and Zero is told. Fable is never chosen here: it stays the owner's yes. Without opus allowed (`models
+# allow` or a signed mandate) every opus step runs as sonnet high. Measured 2026-12-14 over 587 jobs: sonnet failed by
+# its own fault in 1% (not set) and 1% (medium); most stops were the harness (push refused, gates, red CI).
+triage:
+  start:
+    sonnet: [sonnet, medium]     # scripts, PRs, CI repairs: most of the work
+    opus: [opus, medium]         # a row whose own text scores above sonnet_max
+  climb:                         # try 2, try 3, try 4 (and once a day after that)
+    sonnet: [[sonnet, high], [opus, high], [opus, high]]
+    opus: [[opus, high], [opus, high], [opus, high]]
+  no_opus: [sonnet, high]

@@ -29,9 +29,10 @@ QUEUE_REL = "state/coordination/QUEUE.yaml"
 STARTABLE = ("TODO", "PARTLY", "STARTED", "OPEN")
 ROW_ID = re.compile(r"^[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*$")
 ROWS_REL = "docs/plan/rows"
-MAX_TRIES = 2
+MAX_TRIES = 4               # owner 2026-12-14: try 1 on the triaged model, every later try on opus at once
+AGAIN_AFTER_TRIES_S = 86400  # past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
 REWAKE_MIN = 60              # an empty pool with open rows is said to Zero again after this long
-REFUSED_AGAIN_S = 86400      # a refused row waits a day and is tried again: queued, never dropped
+REFUSED_AGAIN_S = 3600       # a refused row waits an hour and is tried again: queued, never dropped (was a day)
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
 
@@ -185,7 +186,7 @@ def row_title(row):
     return f"{row['row']} {what[:60]}" if len(what.split()) >= 3 else f"{row['row']}: work on this row of the master plan"
 
 
-ROWS_PER_JOB = 20   # owner 2026-12-14: up to 20 rows per job in every project, even with no keeper.yaml key
+ROWS_PER_JOB = 50   # owner 2026-12-14: up to 50 rows per job (big = over 100: split), even with no keeper.yaml key
 
 BATCH_HEAD = """# Rows {rows} of the master plan: one job, one PR per row
 
@@ -214,6 +215,39 @@ def repo_cwd(name, projects=None):
                 path = registry.repo_path(proj, r.get("name"))
                 return str(path) if path and path.is_dir() else ""
     return ""
+
+
+def opus_allowed():
+    """-> True when a worker may run on opus now: the owner's `models allow` or a signed mandate names it."""
+    try:
+        from . import modelexception, models
+        return bool(modelexception.active("opus")) or models.mandate_allows("claude-opus-5-5")[0]
+    except Exception:  # noqa: BLE001 - unreadable = not allowed (fail closed): the row starts on sonnet
+        return False
+
+
+def triage(row, row_text, tries, opus_ok, data=None):
+    """Dynamic risk assessment, once per row at the start (owner 2026-12-14): -> (model, effort, why).
+    The row's own text picks the start (routing.yaml triage.start); a failed try climbs at once (triage.climb), never a
+    day per rung. Fable is never chosen here: it stays the owner's yes. Without opus allowed, an opus step runs as
+    triage.no_opus: a job is never parked for its model."""
+    from . import routing
+    d = data or routing.load()
+    tr = d["triage"]
+    a = routing.assess(row_text, data=d)
+    hard = a["score"] > int(d["score"]["sonnet_max"])
+    base = "opus" if hard and opus_ok else "sonnet"
+    if tries:
+        steps = tr["climb"][base]
+        m, e = steps[min(tries, len(steps)) - 1]
+        why = f"try {tries + 1}: an earlier try failed, so it climbs at once"
+    else:
+        m, e = tr["start"][base]
+        why = f"risk score {a['score']}" + (f" ({'; '.join(a['reasons'])})" if hard else "")
+    if m == "opus" and not opus_ok:
+        m, e = tr["no_opus"]
+        why += "; opus is not allowed now"
+    return m, e, why
 
 
 def group_rows(rows, per_job):
@@ -333,11 +367,14 @@ def rule_slot_fill(p, cfg, st, ctx):
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"])
         if ltries > mine.get("tries", 0):
-            mine = rows[r["row"]] = {**mine, "tries": ltries}      # the ledger remembers starts the keeper state lost
+            mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
+                                                     # remembers starts the keeper state lost
         if done_no_pr and not mine.get("closed"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "why": "job done with no PR: already on main (ledger)"}
             continue
-        if (live or mine.get("closed") or mine.get("tries", 0) >= MAX_TRIES or _live(ctx["led"], r["row"])
+        if mine.get("tries", 0) >= MAX_TRIES and ctx["now"] - mine.get("at", 0) < AGAIN_AFTER_TRIES_S:
+            continue                                 # every try used: once a day again, never dropped (Zero told once)
+        if (live or mine.get("closed") or _live(ctx["led"], r["row"])
                 or owned_by_named_plan(ctx["led"], r.get("what"))
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
             continue
@@ -353,10 +390,17 @@ def rule_slot_fill(p, cfg, st, ctx):
     n_free = free(ctx["led"]) if free else 1
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, -(-len(ready) // n_free)))   # never one job holding all while five sit idle
-    for group in group_rows(ready, per_job):
+    with_ = getattr(p, "plan_row_text", None)
+    ok_opus = getattr(p, "opus_allowed", opus_allowed)()
+    picked = {}
+    for r in ready:                                  # triage each row once; one job holds rows of one model only
+        picked[r["row"]] = triage(r, (with_(r) or "") if with_ else r.get("what", ""),
+                                  (rows.get(r["row"]) or {}).get("tries", 0), ok_opus)
+    order = list(dict.fromkeys(v[:2] for v in picked.values()))
+    groups = [g for k in order for g in group_rows([r for r in ready if picked[r["row"]][:2] == k], per_job)]
+    for group in groups:
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
-        with_ = getattr(p, "plan_row_text", None)
         parts = [brief_text(r, (with_(r) or "") if with_ else "") for r in group]
         ids = [r["row"] for r in group]
         head = group[0]
@@ -369,6 +413,12 @@ def rule_slot_fill(p, cfg, st, ctx):
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
         again = {"again": f"try {tries[head['row']] + 1}: an earlier job left row(s) {', '.join(ids)} open"} if tries[head["row"]] else {}
+        model, effort, why_model = picked[head["row"]]
+        again.update(agent="claude", model=model, thinking=effort, pin=True)   # the triage decides: no default effort
+        if model == "opus":
+            again["allow_expensive"] = True          # chosen under the owner's `models allow` (opus_allowed)
+        text += f"\n\n## Model\n\n{model}, effort {effort}: {why_model}\n"
+        bp = p.write_brief(name, text)
         where = repo_cwd(head["repo"])
         if where:
             again["cwd"] = where                     # the job works in the row's own repository

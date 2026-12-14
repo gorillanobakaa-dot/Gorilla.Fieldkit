@@ -40,6 +40,7 @@ class SlotFake(Fake):
         self.free = 1                                # free slots at the start of the pass; each start takes one
 
     def admit(self, led, on=None): return (self.slot and len(self.started) < self.free, "")
+    def opus_allowed(self): return getattr(self, "opus", False)
 
     def plan_files(self): return str(self.master), str(self.status)
     def plan_rows(self): return slotfill.open_rows(self.status.read_text(encoding="utf-8"))
@@ -191,8 +192,10 @@ def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
     assert [b.name for b, _ in env.started][:2] == ["row-F5.md", "row-F4.md"]
 
 
-def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_failed_note(env):
-    """P112: one missed note must not leave the pool empty for hours."""
+def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_failed_note(env, monkeypatch):
+    """P112: one missed note must not leave the pool empty for hours. (The refused rows are held for the whole test,
+    so only the wake cadence is measured; a refused row itself is tried again after REFUSED_AGAIN_S.)"""
+    monkeypatch.setattr(slotfill, "REFUSED_AGAIN_S", 86400)
     env.start = lambda brief, **kw: (_ for _ in ()).throw(ValueError("refused"))
     keeper.tick(env, CFG, NOW)                       # rows refused; Zero is told at once or on the next tick
     keeper.tick(env, CFG, NOW + 300)                 # one refused row per tick; the third finds nothing startable
@@ -359,9 +362,9 @@ def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_do
     assert "try 2" in kw.get("again", ""), "a retry passes --again WHY, so the first finished job does not refuse it"
 
 
-def test_default_rows_per_job_is_twenty():
+def test_default_rows_per_job_is_fifty():
     from fieldkit.lifecycle import slotfill
-    assert slotfill.ROWS_PER_JOB == 20, "owner 2026-12-14: up to 20 rows per job in every project"
+    assert slotfill.ROWS_PER_JOB == 50, "owner 2026-12-14: up to 50 rows per job; big means over 100"
 
 
 def test_few_rows_are_split_over_every_free_slot(env):
@@ -425,9 +428,9 @@ def test_a_row_whose_row_brief_job_still_runs_is_not_started_again(env, tmp_path
 
 def test_ledger_tries_count_when_keeper_state_was_lost(env, tmp_path):
     env.led = {f"T-{n}": ledger_row(f"T-{n}", "done", tmp_path / "row-F4.md", tmp_path, plan="",
-                                    pr=f"https://github.com/o/r/pull/{n}", at=f"2026-12-14 1{n}:00:00") for n in (1, 2)}
+                                    pr=f"https://github.com/o/r/pull/{n}", at=f"2026-12-14 1{n}:00:00") for n in (1, 2, 3, 4)}
     keeper.tick(env, CFG, NOW)
-    assert [b.name for b, _ in env.started] == ["row-F5.md"], "two tries are used: F4 waits for Zero"
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "four tries are used: F4 waits a day"
 
 
 def test_a_job_zero_started_by_hand_for_the_row_is_not_a_used_try(env, tmp_path):
@@ -492,3 +495,70 @@ def test_a_tick_refreshes_a_stale_timer(env):
     r = keeper.tick(env, CFG, NOW)
     if r.get("open"):
         assert calls and any(a["key"] == "refresh" for a in r["actions"])
+
+
+# Owner 2026-12-14: a dynamic risk assessment picks the model once, at the start of each row; a failed row goes up to
+# opus at once (never a day per rung); no row is ever parked or dropped for its model or its tries.
+
+def test_an_easy_row_starts_on_sonnet_medium_never_on_a_default_effort(env):
+    env.opus = True
+    keeper.tick(env, CFG, NOW)
+    (b, kw), = env.started
+    assert b.name == "row-F4.md" and (kw["agent"], kw["model"], kw["thinking"], kw["pin"]) == ("claude", "sonnet", "medium", True)
+
+
+def test_a_hard_row_starts_on_opus_from_the_first_try(env):
+    env.opus = True
+    env.plan_row_text = lambda row: "| F4 | security migration of the schema, a race in the rewrite |"
+    keeper.tick(env, CFG, NOW)
+    (b, kw), = env.started
+    assert (kw["model"], kw["thinking"], kw["allow_expensive"]) == ("opus", "medium", True)
+    assert "opus, effort medium" in b.read_text(encoding="utf-8")
+
+
+def test_a_failed_row_climbs_at_once_sonnet_high_then_opus_high(env):
+    env.opus = True
+    keeper.save_state({"rows": {"F4": {"tries": 1, "at": NOW - 600}}})
+    keeper.tick(env, CFG, NOW)
+    kw = env.started[0][1]
+    assert (kw["model"], kw["thinking"]) == ("sonnet", "high"), "try 2 thinks harder, at once, not a day later"
+    env.started.clear()
+    keeper.save_state({"rows": {"F4": {"tries": 2, "at": NOW - 600}}})
+    keeper.tick(env, CFG, NOW + 300)
+    kw = env.started[0][1]
+    assert (kw["model"], kw["thinking"]) == ("opus", "high"), "try 3 goes up to opus"
+
+
+def test_without_opus_allowed_a_hard_row_still_starts_on_sonnet(env):
+    env.plan_row_text = lambda row: "| F4 | security migration of the schema, a race in the rewrite |"
+    keeper.save_state({"rows": {"F4": {"tries": 2, "at": NOW - 600}}})   # try 3 would be opus
+    keeper.tick(env, CFG, NOW)
+    kw = env.started[0][1]
+    assert [b.name for b, _ in env.started] == ["row-F4.md"] and (kw["model"], kw["thinking"]) == ("sonnet", "high")
+
+
+def test_easy_and_hard_rows_never_share_one_job(env):
+    env.opus = True
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 5))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.plan_row_text = lambda row: ("| security migration rewrite race |" if row["row"] in ("R2", "R4") else "| a typo |")
+    env.free = 2
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 50}}}
+    keeper.tick(env, cfg, NOW)
+    got = {b.name: kw.get("model") for b, kw in env.started}
+    assert got == {"row-R1-R3.md": "sonnet", "row-R2-R4.md": "opus"}
+
+
+def test_a_row_past_every_try_is_tried_again_a_day_later_never_dropped(env):
+    keeper.save_state({"rows": {"F4": {"tries": slotfill.MAX_TRIES, "at": NOW}}})
+    env.free = 2
+    keeper.tick(env, CFG, NOW + 600)
+    assert "row-F4.md" not in [b.name for b, _ in env.started]
+    keeper.tick(env, CFG, NOW + slotfill.AGAIN_AFTER_TRIES_S + 600)
+    assert "row-F4.md" in [b.name for b, _ in env.started]
+
+
+def test_triage_never_chooses_fable():
+    for tries in range(8):
+        m, _, _ = slotfill.triage({"row": "X"}, "security " * 50 + "x" * 40000, tries, True)
+        assert m == "opus"
