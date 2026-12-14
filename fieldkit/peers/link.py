@@ -1563,6 +1563,8 @@ def serve(seconds=None, allow_loopback=False, ready=None, reload=None, **kw):
             if reload and started_head and time.time() - updated > UPDATE_S:
                 updated = time.time()
                 why = self_update()
+                from .link_fleet import record_update
+                record_update(why)
                 if why != "same":
                     _log(f"self-update: {why}")
             if reload and started_head and time.time() - checked > RELOAD_S:

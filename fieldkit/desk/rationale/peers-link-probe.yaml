@@ -4,5 +4,7 @@ analogy: A questionnaire with fixed questions that cannot order anything to be d
 it_term: fixed read-only remote probes
 protects_against: Accidental changes while inspecting a remote machine.
 how_it_works: It asks a fixed set of questions such as disk, temperature, load and versions over the cable. None of them
-  change anything.
+  change anything. A stuck computer (expired agent login, ssh closed) can still be read - update-status says
+  whether its listener is current and why it did not update, git-status shows its checkout, and file-read returns
+  one text file from its job reports, plans, docs or logs, never a key or secret file.
 limits: Only the predefined questions can be asked.
