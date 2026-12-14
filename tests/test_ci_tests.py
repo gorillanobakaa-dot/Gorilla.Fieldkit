@@ -418,3 +418,11 @@ def test_pr_shards_fail_fast_and_main_and_the_gate_run_every_shard():
         # true only on a pull request: one red shard ends the others; main, nightly and tags still run all of them
         assert jobs[name]["strategy"]["fail-fast"] == "${{ github.event_name == 'pull_request' }}"
     assert jobs["test"]["strategy"]["fail-fast"] is False    # the gate must report both OS verdicts
+
+
+def test_last_test_line_names_where_pytest_was_last_seen(tmp_path):
+    """X9 (d): the heartbeat carries the last log line, so a frozen runner still shows which test it stopped on."""
+    log = tmp_path / "p.log"
+    log.write_bytes(b"tests/a.py::t1 PASSED\n\ntests/b.py::t_hangs \n\n")
+    assert ci.last_test_line(log) == "tests/b.py::t_hangs"
+    assert ci.last_test_line(tmp_path / "missing.log") == ""

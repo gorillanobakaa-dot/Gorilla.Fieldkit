@@ -172,3 +172,41 @@ FAILED tests/test_cmdtree.py::test_every_command_is_reachable_from_fk_what - Fai
 def test_a_leak_line_is_named_a_leftover_from_a_test_before_registry_drift():
     ids = [m["id"] for m in triage.triage_text(LEAK_LOG, "ci-gates")["matches"]]
     assert ids[0] == "ci-killed-by-another-tests-leftover"
+
+
+# -- G15.15 (2026-12-14): `gh run view --log-failed` puts "JOB<TAB>STEP<TAB>TIME " before every line -------------------
+GH_FAILED = (
+    "shard (ubuntu-latest, 13)\tUNKNOWN STEP\t2026-12-14T16:05:58.1Z ci-tests: /usr/bin/python -m pytest -q -n 4 "
+    "tests/test_mandate_receive.py tests/test_refusal_say.py tests/test_scale_curve.py\n"
+    "shard (ubuntu-latest, 13)\tUNKNOWN STEP\t2026-12-14T16:06:01.2Z tests/test_main_red_causes.py::"
+    "test_triage_names_each_cause_from_its_log_line[ci-flaky-who-agent-race-FAILED tests/test_who.py::test_x] \n"
+    "shard (ubuntu-latest, 13)\tUNKNOWN STEP\t2026-12-14T16:06:07.1Z FAILED tests/test_scale_curve.py::"
+    "test_the_curve_check_catches_a_quadratic_scanner - assert not True\n"
+    "shard (ubuntu-latest, 13)\tUNKNOWN STEP\t2026-12-14T16:06:07.2Z ##[error]Process completed with exit code 1.\n"
+)
+
+
+def test_a_gh_failed_log_has_its_error_lines_read():
+    r = triage.triage_text(GH_FAILED, "auto")
+    assert r["verdict"] == "known" and r["error_count"] >= 2
+    assert any(e["line"].startswith("FAILED tests/test_scale_curve.py::") for e in r["errors"])
+
+
+def test_a_gh_failed_log_is_named_by_the_failed_test_only():
+    ids = [m["id"] for m in triage.triage_text(GH_FAILED, "auto")["matches"]]
+    assert ids == ["ci-scale-curve-quadratic-selftest-flaky"]
+
+
+def test_a_started_test_whose_parameter_says_failed_is_no_failure():
+    line = "[gw2] [ 50%] tests/test_main_red_causes.py::t[ci-flaky-who-agent-race-FAILED tests/test_who.py::x]"
+    assert triage.without_passing_tests(line) == ""
+    assert triage.without_passing_tests("tests/test_a.py::t[x] FAILED [ 50%]") != ""
+
+
+def test_the_echoed_pytest_command_names_no_failure():
+    line = "ci-tests: python -m pytest tests/test_mandate_receive.py tests/test_refusal_say.py"
+    assert triage.without_passing_tests(line) == ""
+
+
+def test_plain_log_takes_off_the_gh_prefix_and_the_time():
+    assert triage.plain_log("job\tstep\t2026-12-14T16:06:07.1355709Z E  boom\n2026-12-12T10:45:27Z x\n") == "E  boom\nx\n"

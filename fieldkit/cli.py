@@ -2317,7 +2317,8 @@ def build_parser():
                                 "top up; exact app-tool calls in order (fieldkit/lifecycle/pool.py)"),
                        ("sessions", "finished / idle agent sessions with their RAM and CPU for archiving; the done "
                                      "protocol and the standing rule; `sessions tag --check`: titles without "
-                                     "their machine tag (fieldkit/lifecycle)"),
+                                     "their machine tag; `sessions procs`: every AI process here by provider, "
+                                     "headless or not, who started it, spend (fieldkit/lifecycle)"),
                        ("machine", "this machine's tag ([VAIO-LNX]) from the household registry; every device "
                                    "with tag, OS, address, last seen; `machine reach`: each device of household.yaml by its "
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
