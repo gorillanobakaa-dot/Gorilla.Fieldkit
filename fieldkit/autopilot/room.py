@@ -920,7 +920,7 @@ def doctor(settings=None, python=None):
             "snippet": snippet, "extra": extra}
 
 
-def apply(settings=None, python=None, keep_dir=None):
+def apply(settings=None, python=None, keep_dir=None, server=None):
     """Make the doctor's change in the settings file: the router's matcher widened (or its entry added), the room on
     UserPromptSubmit, the room's PostToolUse entry removed; every other hook is left as it is. The old file is copied
     aside first (overwriting is deleting). -> (code, lines); the artefact is read back."""
@@ -973,6 +973,12 @@ def apply(settings=None, python=None, keep_dir=None):
         else:
             hooks.pop("PostToolUse", None)
         done.append("PostToolUse: room removed (the router's hook does it)")
+    from ..hookd import switch as hookd_switch
+    wanted = (settings is None) if server is None else server
+    if wanted and hookd_switch.permanent() and not hookd_switch.off_mark().exists():   # G15.18: a fresh install starts on the resident server, not a new Python per call
+        n = hookd_switch.convert_data(data)
+        if n:
+            done.append(f"{n} hook(s) on the resident hook server (undo: fieldkit hookd off)")
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     back = doctor(p, python)                              # the artefact: read back
