@@ -57,3 +57,14 @@ def test_readiness_separates_product_and_collection(monkeypatch):
     split = readiness.report(cards=fake_cards, public={"pub-ready"})
     assert split["product"] == {"total": 1, "ready": 1} and split["private"] == {"total": 1}
     assert "private cards (local/tools.yaml): 1;" in readiness.lines(split)[0]
+
+
+def test_g81_no_public_tool_has_unknown_safety():
+    """G8.1 ratchet: every card of the shipped tools.yaml names its safety class (unknown is written as irreversible,
+    fail closed). Fails on the 22 cards that were left at unknown or unset."""
+    from fieldkit.core import settings
+    from fieldkit.desk import registry
+    tools = settings.read_file(registry.REGISTRY)["tools"]
+    bad = sorted(t["id"] for t in tools
+                 if not t.get("retired") and t.get("safety", "unknown") in (None, "unknown") and t.get("changes") is not False)
+    assert not bad, f"tools with no safety class: {bad}"
