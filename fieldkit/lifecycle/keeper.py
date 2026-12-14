@@ -466,6 +466,13 @@ class Ports(HookPorts):
         from . import routing
         return routing.admit(led, on)
 
+    def free_slots(self, led):
+        """-> how many jobs may still start now (cap minus running), read from routing.admit's own words."""
+        import re as _re
+        ok, why = self.admit(led, None)
+        m = _re.search(r"(\d+) of (\d+) running", why or "")
+        return max(0, int(m.group(2)) - int(m.group(1))) if m else (1 if ok else 0)
+
     # the room, the owner's hook file, the timer
     # the agent net (rule silent_child)
     def stations(self):

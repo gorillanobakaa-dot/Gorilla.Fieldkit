@@ -362,3 +362,20 @@ def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_do
 def test_default_rows_per_job_is_twenty():
     from fieldkit.lifecycle import slotfill
     assert slotfill.ROWS_PER_JOB == 20, "owner 2026-12-14: up to 20 rows per job in every project"
+
+
+def test_few_rows_are_split_over_every_free_slot(env):
+    """Owner 2026-12-14: 20 rows per job, but 6 open rows and 3 free slots give 3 jobs of 2, not 1 job of 6."""
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 7))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 3
+    env.free_slots = lambda led: 3
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 20}}}
+    keeper.tick(env, cfg, NOW)
+    assert [b.name for b, _ in env.started] == ["row-R1-R2.md", "row-R3-R4.md", "row-R5-R6.md"]
+
+
+def test_free_slots_reads_cap_minus_running(monkeypatch):
+    from fieldkit.lifecycle import routing
+    monkeypatch.setattr(routing, "admit", lambda led, on=None: (True, "multi mode, 2 of 6 running"))
+    assert keeper.Ports.free_slots(keeper.Ports.__new__(keeper.Ports), {}) == 4
