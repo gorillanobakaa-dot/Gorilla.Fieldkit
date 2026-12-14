@@ -197,6 +197,25 @@ Only a row marked done is set DONE in the master plan; the others stay open and 
 """
 
 
+REPO_ALIASES = {"g": "Gorilla.Opencode", "f": "Fieldkit", "g+f": "Fieldkit"}   # the master plan's short Repo codes
+
+
+def repo_cwd(name, projects=None):
+    """-> the local folder of the row's repository (projects/*/project.yaml), or '' for Fieldkit or an unknown repo.
+    A job for a Gorilla.Opencode row starts in that checkout, not in Fieldkit (owner 2026-12-14: B3.2 job found no code)."""
+    from ..cookbook import registry
+    n = REPO_ALIASES.get(str(name or "").strip().lower(), str(name or "").strip())
+    if not n or n.lower() in ("fieldkit", "gorilla.fieldkit"):
+        return ""
+    for proj in (projects if projects is not None else registry.load_all()):
+        for r in proj.get("repos") or []:
+            slug = (r.get("github") or "").split("/")[-1].lower()
+            if slug == n.lower() or (str(proj.get("name") or "").lower() == n.lower() and r.get("name") == "source"):
+                path = registry.repo_path(proj, r.get("name"))
+                return str(path) if path and path.is_dir() else ""
+    return ""
+
+
 def group_rows(rows, per_job):
     """Consecutive startable rows of the same repository, at most per_job each, oldest first."""
     out = []
@@ -312,6 +331,9 @@ def rule_slot_fill(p, cfg, st, ctx):
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
         again = {"again": f"try {tries[head['row']] + 1}: an earlier job left row(s) {', '.join(ids)} open"} if tries[head["row"]] else {}
+        where = repo_cwd(head["repo"])
+        if where:
+            again["cwd"] = where                     # the job works in the row's own repository
         a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {', '.join(ids)} ({head['repo']})", ctx, title=title,
                           **again)                   # a retry names why, so the finished first job does not refuse it
         if a["ok"]:

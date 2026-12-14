@@ -379,3 +379,14 @@ def test_free_slots_reads_cap_minus_running(monkeypatch):
     from fieldkit.lifecycle import routing
     monkeypatch.setattr(routing, "admit", lambda led, on=None: (True, "multi mode, 2 of 6 running"))
     assert keeper.Ports.free_slots(keeper.Ports.__new__(keeper.Ports), {}) == 4
+
+
+def test_a_row_of_another_repository_starts_in_that_checkout(tmp_path):
+    src = tmp_path / "Gorilla.Opencode"
+    src.mkdir()
+    projects = [{"id": "gorilla-opencode", "name": "Gorilla OpenCode",
+                 "repos": [{"name": "source", "github": "o/Gorilla.Opencode", "local": str(src)}]}]
+    assert slotfill.repo_cwd("Gorilla.Opencode", projects) == str(src)
+    assert slotfill.repo_cwd("G", projects) == str(src), "the master plan's short code G is Gorilla.Opencode"
+    assert slotfill.repo_cwd("Fieldkit", projects) == "" and slotfill.repo_cwd("F", projects) == ""
+    assert slotfill.repo_cwd("Unknown.Repo", projects) == ""
