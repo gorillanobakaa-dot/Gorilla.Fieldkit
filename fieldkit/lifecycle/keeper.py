@@ -964,7 +964,7 @@ def waits_on_owner(t):
     return t.get("status") == "blocked" and bool(OWNER_WAIT.search(t.get("note") or ""))
 
 
-FINAL_ROWS = re.compile(r"(?:\A|\n)\s*ROWS:[^\n]*\S\s*\Z")
+FINAL_ROWS = re.compile(r"\bROWS:(?:\s+[\w.]+=\w+)+\s*\Z")
 
 
 def finished_with_rows(t):
