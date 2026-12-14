@@ -1720,3 +1720,4 @@ command:power hybrid-sleep|Hybrid-sleeps this computer where the system has it (
 command:power off|Powers this computer off (says what it would do until you add --apply).|Oprește acest calculator (spune ce ar face până adaugi --apply).
 command:power wake|Wakes another computer with a Wake-on-LAN magic packet.|Trezește alt calculator cu un pachet magic Wake-on-LAN.
 command:office check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
+command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.
