@@ -82,6 +82,7 @@ commands:
   wifi upgrade: {route: none, why: "reads Linux DMI and slot data (/sys/class/dmi, dmidecode)"}
   power audit: {route: none, why: "Security 4688 and Event Log Readers are Windows"}
   power drift: {route: none, why: "ibmpmsvc.exe is Lenovo's Windows power service"}
+  hdmi: {route: none, why: "the HDMI Harness drives this Windows PC's display stack"}
   hdmi diag: {route: none, why: "the HDMI Harness drives this Windows PC's display stack"}
   hdmi doctor: {route: none, why: "the HDMI Harness helper task is Windows"}
   hdmi fix: {route: none, why: "the HDMI Harness drives this Windows PC's display stack"}

@@ -336,6 +336,7 @@ tool:harness-firefox|Shows the steps and tools for the Gorilla browser.|Arată p
 tool:harness-kernel|Shows the steps and tools for the Linux core.|Arată pașii și uneltele pentru nucleul Linux.
 tool:harness-opencode|Shows the steps and tools for Gorilla OpenCode.|Arată pașii și uneltele pentru Gorilla OpenCode.
 tool:harvest-find|Finds your own script that does a job.|Găsește scriptul tău care face o treabă.
+tool:hdmi|Checks and fixes the TV connection on the HDMI cable.|Verifică și repară legătura cu televizorul pe cablul HDMI.
 tool:hdmi-harness|Helps connect the computer to a TV.|Ajută la conectarea calculatorului la televizor.
 tool:hdmi-tv-wake|Turns the TV on over the network.|Pornește televizorul prin rețea.
 tool:heal-round|Repairs a failing build one idea at a time.|Repară o construire care pică, câte o idee pe rând.
