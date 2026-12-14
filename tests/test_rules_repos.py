@@ -16,8 +16,9 @@ def test_plan_lists_only_what_is_missing_and_skips_fieldkit(tmp_path):
     d = _setup(tmp_path)
     rows = {r["repo"]: r for r in rr.plan(d, d / "repos.txt")}
     assert set(rows) == {"A", "B", "C"}
-    assert rows["A"]["add"] == ["PHILOSOPHY.md", "AGENTS.md", ".github/workflows/checks.yml"]
-    assert rows["B"]["add"] == ["AGENTS.md"]
+    gate = ["tools/one_list_check.py", ".github/workflows/one-list.yml"]      # P77: every project gets the one-list gate
+    assert rows["A"]["add"] == ["PHILOSOPHY.md", "AGENTS.md", *gate, ".github/workflows/checks.yml"]
+    assert rows["B"]["add"] == ["AGENTS.md", *gate]
     assert rows["C"]["state"] == "no-checkout"
 
 
@@ -45,3 +46,28 @@ def test_checks_template_runs_on_both_systems_with_the_system_in_the_job_name():
     assert job["name"] == "checks (${{ matrix.os }})"
     assert job["strategy"]["matrix"]["os"] == ["ubuntu-latest", "windows-latest"]
     assert job["runs-on"] == "${{ matrix.os }}"
+
+
+def test_every_project_gets_a_gate_that_is_red_on_a_second_list_and_green_after_the_merge(tmp_path):
+    """P77: the stdlib gate a project without Fieldkit runs agrees with `fieldkit plan master check`."""
+    import subprocess
+    import sys
+    d = _setup(tmp_path)
+    rr.apply(d, rr.plan(d, d / "repos.txt"))
+    a = d / "A"
+    subprocess.run(["git", "-C", str(a), "init", "-q"], check=True)
+    script = a / "tools" / "one_list_check.py"
+    run = lambda: subprocess.run([sys.executable, str(script), str(a)], capture_output=True, text=True).returncode  # noqa: E731
+    assert run() == 0
+    (a / "TODO.md").write_text("- [ ] one\n", encoding="utf-8")
+    assert run() == 3
+    (a / "TODO.md").write_text("- [ ] one\n<!-- master-plan: merged -->\n", encoding="utf-8")
+    assert run() == 0
+    assert "python tools/one_list_check.py" in (a / ".github" / "workflows" / "one-list.yml").read_text(encoding="utf-8")
+
+
+def test_a_new_project_starts_with_the_gate(tmp_path):
+    from fieldkit.project import starter
+    r = starter.new("demo", tmp_path, public=True, goal="Sort photos by date")
+    assert r["one_list"] == ["tools/one_list_check.py", ".github/workflows/one-list.yml"]
+    assert (tmp_path / "demo" / "tools" / "one_list_check.py").is_file()

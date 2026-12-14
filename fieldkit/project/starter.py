@@ -131,6 +131,13 @@ def new(name, root=".", public=False, lang=None, goal="", owner="the project aut
     folder.mkdir(parents=True, exist_ok=True)
     gi_before = (folder / ".gitignore").exists()
     wrote = _write_missing(folder, name, goal, public, owner)
+    from .. import one_list_check                  # P77: a new project starts with the one-list gate
+    gate = []
+    for rel, text in one_list_check.project_files().items():
+        if not (folder / rel).exists():
+            (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+            (folder / rel).write_text(text, encoding="utf-8", newline="\n")
+            gate.append(rel)
     extra = _lang_note(folder, lang)
     if extra and not gi_before and ".gitignore" in wrote:
         with open(folder / ".gitignore", "a", encoding="utf-8") as f:
@@ -143,7 +150,7 @@ def new(name, root=".", public=False, lang=None, goal="", owner="the project aut
     registered = None
     if register:
         registered = register_project(name, goal, github, recipe, public)
-    return {"folder": folder.as_posix(), "wrote": wrote, "existed": existed, "registered": registered}
+    return {"folder": folder.as_posix(), "wrote": wrote, "existed": existed, "registered": registered, "one_list": gate}
 
 
 def register_project(pid, goal, github, recipe, public=False, projects_root=None):

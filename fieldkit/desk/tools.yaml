@@ -7632,12 +7632,12 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py"]
 
 - id: plan
-  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing
+  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing. `plan master` (fk master) is the ONE master plan - one left number, the owner's copy generated from it, and the gate that finds a second list
   harness: fieldkit
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress)"}
+    - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress) | master (the one plan: left, render, adopt, check, merge; fk master)"}
     - {name: write, flag: --write, type: flag, required: false, help: "next: set each PLANNED status cell a merge finished to DONE (PR #N); progress: write state/coordination/PROGRESS.md and the plan.progress_dir folder"}
     - {name: plan, flag: --plan, type: path, required: false, help: "progress: the plan file (default: docs/P53-ACTION-PLAN.md)"}
     - {name: since, flag: --since, type: str, required: false, help: "progress: only this time, 48h, 7d or 2026-12-09"}

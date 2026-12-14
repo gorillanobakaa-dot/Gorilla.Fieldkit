@@ -496,8 +496,13 @@ class Ports(HookPorts):
         return False
 
     def progress(self):
-        from .. import plan_progress
-        return plan_progress.refresh(self.repo)
+        from .. import masterplan, plan_progress
+        line = plan_progress.refresh(self.repo)
+        try:                       # P77: a second list in the project is said once per tick, never acted on
+            rc, lines = masterplan.check(self.repo)
+            return line if rc == 0 else f"{line}\n{lines[0]}"
+        except Exception:  # noqa: BLE001 - the gate never stops the keeper
+            return line
 
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled

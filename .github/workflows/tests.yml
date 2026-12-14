@@ -41,6 +41,8 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: python -m fieldkit plan rows --check "$PR_BASE"
+      - name: One master plan, no second list (P77)
+        run: python -m fieldkit plan master check
       - name: Every tracked file has covering tests
         run: python -m fieldkit testcost unmapped --all
       - name: No new loop starts a program per item
