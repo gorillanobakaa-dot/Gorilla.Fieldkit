@@ -110,3 +110,25 @@ def test_bench_measures_all_three_paths(binary):
     rep = rustproof.bench(binary, rustproof.corpus(6))
     assert set(rep) == {"python_hook", "python_client", "rust_client"}
     assert all(s["n"] == 6 and s["median"] > 0 for s in rep.values())
+
+
+def test_over_budget_fails_only_when_the_rust_median_is_over():
+    rep = {"rust_client": {"median": 12.0}}
+    assert "over the budget of 10" in rustproof.over_budget(rep, 10.0)
+    assert rustproof.over_budget(rep, 15.0) is None
+    assert rustproof.over_budget(rep, None) is None
+    assert rustproof.over_budget({"rust_client": {"median": 10.0}}, 10.0) is None
+
+
+def test_bench_out_writes_the_baseline_and_budget_sets_exit_3(tmp_path, monkeypatch):
+    import json
+    rep = {"python_hook": {"median": 90.0, "p95": 99.0, "max": 120.0, "n": 2},
+           "python_client": {"median": 30.0, "p95": 33.0, "max": 40.0, "n": 2},
+           "rust_client": {"median": 12.0, "p95": 14.0, "max": 15.0, "n": 2}}
+    monkeypatch.setattr(rustproof, "bench", lambda binary, calls: rep)
+    out = tmp_path / "bench.json"
+    assert rustproof.main(["--bench", "--limit", "2", "--out", str(out), "--budget-ms", "10"]) == 3
+    d = json.loads(out.read_text(encoding="utf-8"))
+    assert d["bench_ms"]["rust_client"]["median"] == 12.0 and d["budget_ms"] == 10.0 and d["finding"]
+    assert rustproof.main(["--bench", "--limit", "2", "--out", str(out), "--budget-ms", "20"]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["finding"] is None

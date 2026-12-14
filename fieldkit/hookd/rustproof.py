@@ -11,7 +11,9 @@ it), the string cases of tests/test_autopilot_toolrouter.py, tool calls of every
 real recorded calls from the capture journal (`--capture`, never committed: they are personal).
 
     python -m fieldkit.hookd.rustproof [--binary PATH] [--capture JOURNAL.jsonl] [--limit N]
-    python -m fieldkit.hookd.rustproof --bench [--limit N] [--json]   time per call: Python hook, Python client, Rust client
+    python -m fieldkit.hookd.rustproof --bench [--limit N] [--json] [--out FILE] [--budget-ms MS]
+        time per call: Python hook, Python client, Rust client; --out keeps it as the CI baseline (G14.44),
+        --budget-ms fails (exit 3) when the Rust client's median is over the target (I-44: under 10 ms)
 """
 import ast
 import json
@@ -266,6 +268,14 @@ def bench_lines(rep):
     return lines
 
 
+def over_budget(rep, budget_ms):
+    """-> the plain finding when the Rust client's median is over budget_ms, else None (no budget: never)."""
+    med = (rep.get("rust_client") or {}).get("median")
+    if budget_ms is None or med is None or med <= budget_ms:
+        return None
+    return f"rust_client median {med} ms is over the budget of {budget_ms} ms"
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -278,11 +288,20 @@ def main(argv=None):
         return default
     binary = Path(opt("--binary") or binary_path())
     if "--bench" in argv:
+        out, budget = opt("--out"), opt("--budget-ms")
+        budget = float(budget) if budget else None
         rep = bench(binary, corpus(int(opt("--limit", "40"))))
+        finding = over_budget(rep, budget)
+        if out:
+            Path(out).write_text(json.dumps({"bench_ms": rep, "budget_ms": budget, "finding": finding}, indent=2),
+                                 encoding="utf-8")
         if "--json" in argv:
             print(json.dumps(rep, indent=2))
         else:
             print("\n".join(bench_lines(rep)))
+        if finding:
+            print(f"FAIL: {finding}")
+            return 3
         return 0
     journal, limit = opt("--capture"), int(opt("--limit", "300"))
     calls = corpus() + (captured(journal, limit) if journal else [])
