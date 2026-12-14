@@ -303,3 +303,19 @@ signatures:
   source: "run 49278682114 (main red 88856d7e): both systems; PR 1470 made start_session need effort=low, the model-exception test helper sent none"
   cause: A new router refusal (effort required) was added and the PR ran only its own tests, so an older test that builds a start_session call without effort failed on main.
   fix: "the test helper passes effort=low (test_without_an_exception_opus_workers_are_refused_and_sonnet_passes); a repeat means a start_session test input lacks effort"
+
+- id: ci-card-input-name-yaml-boolean
+  pattern: "test_every_real_card_input_name_is_text_and_discover_answers: AssertionError: assert \\[\\('[a-z0-9-]+', (True|False)\\)\\]"
+  whole_log: true
+  gate: tests/test_agent.py
+  source: "run 49296243273 (main red a7726766): both systems; PR 1468 added the software card with an input named on, which YAML reads as True"
+  cause: "A card input was named on (or yes, no, off) without quotes, so YAML read it as a boolean, and the PR ran only its own tests."
+  fix: "quote the name in fieldkit/desk/tools.yaml (name: \"on\"); a repeat means a new card input named on, off, yes or no without quotes"
+
+- id: ci-card-debt-mended-not-written
+  pattern: "mended: run `python -m fieldkit.desk.card_debt --write`"
+  whole_log: true
+  gate: tests/test_card_debt.py
+  source: "run 49296243273 (main red a7726766): both systems; a PR completed the office card's inputs and left it on the debt list"
+  cause: A card was completed and the debt list was not rewritten, and the PR ran only its own tests.
+  fix: "run python -m fieldkit.desk.card_debt --write after completing a card (test_no_new_incomplete_card_and_no_mended_line_left)"
