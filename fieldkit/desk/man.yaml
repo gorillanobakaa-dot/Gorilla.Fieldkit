@@ -26,6 +26,27 @@ pages:
     errors:
     - when: WORKS AGAINST YOUR GOAL
       next: fk vision --all
+  has:
+    examples:
+    - args:
+      - has
+      - git
+      - --show
+      out: 'has = is this program installed here? one line: where, which version, which probe found it (fk has git)
+        (full command: fieldkit software find git)'
+    errors:
+    - when: 'installed: no'
+      next: fk sw list
+  sw:
+    examples:
+    - args:
+      - sw
+      - --show
+      out: 'sw = what programs are installed here: fk sw find NAME, fk sw list, fk sw audit (full command: fieldkit
+        software list)'
+    errors:
+    - when: 'installed: no'
+      next: fk sw list
   undo:
     examples:
     - args:

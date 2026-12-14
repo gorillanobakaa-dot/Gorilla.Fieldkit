@@ -37,6 +37,13 @@ build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Veri
 build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
 command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
+command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.
+command:software find|Says in one line if a program is installed here or on another computer, where, and which version.|Spune într-o linie dacă un program e instalat aici sau pe alt calculator, unde și ce versiune.
+command:software list|Lists everything installed, from the package managers and the application folders.|Arată tot ce este instalat, din managerii de pachete și din folderele de aplicații.
+command:software version|Prints the version of an installed program.|Arată versiunea unui program instalat.
+command:software where|Prints the folder path of an installed program.|Arată calea unui program instalat.
+command:programs audit|Saves the installed programs with a date and shows what was added, removed or changed since last time.|Salvează lista programelor instalate cu data și arată ce s-a adăugat, șters sau schimbat de data trecută.
+command:programs list|Lists everything installed on this computer or another one, from the package managers and the application folders.|Arată tot ce este instalat pe acest calculator sau pe altul, din managerii de pachete și din folderele de aplicații.
 command:programs find|Lists the programs installed on this computer, by what they are for.|Arată programele instalate pe acest calculator, după ce folosesc.
 pipeline:debian-kernel|Builds your own Linux core, step by step.|Construiește pas cu pas propriul nucleu Linux.
 pipeline:firefox-linux|Builds the Gorilla browser on Debian, step by step.|Construiește pas cu pas navigatorul Gorilla pe Debian.

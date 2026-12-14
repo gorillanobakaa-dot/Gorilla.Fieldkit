@@ -2235,6 +2235,10 @@ def build_parser():
                          help="find and start any program by name on Windows, Linux and macOS: app find NAME, "
                               "app start NAME [-- ARGS] (fieldkit/app)")
     ap_.add_argument("args", nargs=argparse.REMAINDER)
+    sw_ = sub.add_parser("software", add_help=False,
+                         help="find out what programs are installed on this computer or another one: find NAME, where, "
+                              "version, list, audit; the same probes on Windows, Linux and macOS (fieldkit/software)")
+    sw_.add_argument("args", nargs=argparse.REMAINDER)
     lv = sub.add_parser("liveness", add_help=False,
                         help="process liveness: every harness long run OK, STALLED or ORPHAN; --act stops the "
                              "harness's own orphans and overdue steps (fieldkit liveness)")
@@ -4276,6 +4280,9 @@ def _main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["software"]:                      # what programs are installed here or on a peer (fieldkit/software, P79)
+        from .software import cli as software_cli
+        return software_cli.main(args[1:])
     if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
         from .desk import programs
         return programs.main(args[1:])

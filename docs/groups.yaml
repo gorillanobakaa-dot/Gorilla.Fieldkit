@@ -314,6 +314,10 @@ groups:
     title: "Find and start any program by name on Windows, Linux and macOS: every match, how it was found, started detached and verified"
     sources: ["app/*.py"]
 
+  - name: software
+    title: "Find out what programs are installed on this computer or another one: find, where, version, list, audit; one probe table for Windows, Linux and macOS"
+    sources: ["software/*.py"]
+
   - name: peers
     title: "Messages between AI sessions on this computer, in Gorilla OpenCode's protocol: list, send, wait"
     sources: ["peers/*.py"]
