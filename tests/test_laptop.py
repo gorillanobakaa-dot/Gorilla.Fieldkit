@@ -289,3 +289,18 @@ def test_the_alert_words_are_the_owners_where_set():
     assert alerts.sentence("look", name="", local=own) == "Yo, pay attention, look at this."
     assert alerts.sentence("done", name="", local=own) == "The task is done.", "unset ones stay as shipped"
     assert alerts.sentence("look", name="Sam", local=own) == "Sam, yo, pay attention, look at this."
+
+
+def test_the_voice_says_where_and_only_for_a_person_started_turn(tmp_path):
+    """G15.12: the line names the session; a job or a notification-woken turn says nothing; no place, no 'in'."""
+    said, q, nap = [], tmp_path / "queue.json", lambda s: None
+    stop = {"hook_event_name": "Stop", "last_assistant_message": "The task is done.", "session_title": "Fix the fan"}
+    assert alerts.hook(stop, say=said.append, name="", env={}, queue=q, sleep=nap) == "done"
+    assert said == ["The task is done, in Fix the fan."]
+    assert alerts.hook(stop, say=said.append, name="", env={"FIELDKIT_JOB_DIR": "x"}, queue=q, sleep=nap) is None
+    woken = tmp_path / "t.jsonl"
+    woken.write_text('{"type": "user", "message": {"content": "<task-notification> done"}}\n', encoding="utf-8")
+    assert alerts.hook(dict(stop, transcript_path=str(woken)), say=said.append, name="", env={}, queue=q, sleep=nap) is None
+    assert alerts.hook({"hook_event_name": "Stop", "last_assistant_message": "The task is done."},
+                       say=said.append, name="", env={}, queue=q, sleep=nap) == "done"
+    assert said == ["The task is done, in Fix the fan.", "The task is done."]

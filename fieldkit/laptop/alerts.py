@@ -127,7 +127,7 @@ def person_turn(payload, env=None):
 
 def session_title(payload):
     t = payload.get("session_title") or payload.get("title")
-    return str(t) if t else (Path(payload.get("cwd") or "").name or "a session")
+    return str(t) if t else Path(payload.get("cwd") or "").name     # '' = where is not known
 
 
 def _batched(title, queue=None, sleep=time.sleep, clock=time.time):
@@ -170,7 +170,11 @@ def hook(payload, say=None, name=None, env=None, queue=None, sleep=time.sleep):
         return None
     if not person_turn(payload, env):
         return None
-    titles = _batched(session_title(payload), queue, sleep)
+    title = session_title(payload)
+    if not title:                         # nothing names the place: say the sentence alone, nothing to batch by
+        _speak(sentence(k, name), say)
+        return k
+    titles = _batched(title, queue, sleep)
     if titles is None:
         return k
     where = titles[0] if len(titles) == 1 else ", ".join(titles[:-1]) + " and " + titles[-1]
