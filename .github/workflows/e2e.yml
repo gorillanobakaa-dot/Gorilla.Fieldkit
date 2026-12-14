@@ -667,6 +667,32 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/default_terminal.py
+  e2e-powertoys-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-powertoys-linux')
+    # fieldkit powertoys: a profile previewed, applied and undone byte for byte on a fake settings folder.
+    name: e2e-powertoys-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/powertoys.py
+  e2e-powertoys-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-powertoys-windows')
+    # fieldkit powertoys: a profile previewed, applied and undone byte for byte on a fake settings folder.
+    name: e2e-powertoys-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/powertoys.py
   e2e-undo-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-undo-linux')
     # fieldkit undo: an action journaled, listed in plain words and undone exactly.
