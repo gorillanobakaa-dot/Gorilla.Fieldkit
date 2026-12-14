@@ -5,6 +5,9 @@
     fieldkit software version NAME [--on PEER]          the version only
     fieldkit software list [--on PEER] [--json]         everything the package managers and app folders list
     fieldkit software audit [--json]                    the list saved with a date; what changed since the last audit
+    fieldkit software install|upgrade|uninstall NAME [--apply]   dry run by default; --apply runs it, then verifies
+    fieldkit software verify NAME [--gone]              really there (or really gone, --gone) after a change?
+    fieldkit software leftovers NAME                    folders a removed program left behind (read only)
 
 Short names: `fk has NAME` (is it here?), `fk sw`. The answer of `find` is ONE fixed line a small model can read:
 `installed: yes|no | where: ... | version: ... | found by: ...`. The probes are data (probes.yaml): per system family
@@ -64,11 +67,55 @@ def remote(peer: str, name: str, arg: str | None):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit software", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
-    ap.add_argument("action", choices=["find", "where", "version", "list", "audit"])
-    ap.add_argument("name", nargs="?", help="the program (find, where, version)")
+    ap.add_argument("action", choices=["find", "where", "version", "list", "audit", "install", "upgrade", "uninstall",
+                                       "verify", "leftovers"])
+    ap.add_argument("name", nargs="?", help="the program (every action except list and audit)")
+    ap.add_argument("--gone", action="store_true", help="verify: the program must be absent (after uninstall)")
     ap.add_argument("--on", metavar="PEER", help="another computer of the household (fieldkit peers link devices)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--apply", action="store_true", help="really run install/upgrade/uninstall (default: show the command only)")
     a = ap.parse_args(argv)
+    if a.action in ("install", "upgrade", "uninstall"):
+        if a.on:
+            print("FAIL: change a program on the computer itself. NEXT: run it there")
+            return 2
+        from . import actions
+        p = actions.plan(a.action, a.name or "")
+        if not p["ok"]:
+            print(f"FAIL: {p['error']}. NEXT: fieldkit software find {a.name or 'git'}")
+            return 2
+        if a.json:
+            print(json.dumps(p, indent=1))
+        print(("RUN: " if a.apply else "DRY RUN (add --apply): ") + " ".join(p["argv"]))
+        if p["undo"]:
+            print(f"undo: fieldkit software {p['undo']} {p['name']} --apply")
+        if not a.apply:
+            return 0
+        code = actions.run(p)
+        print(("PASS" if code == 0 else f"FAIL (exit {code})") + f": {a.action} {p['name']} with {p['manager']}")
+        if code != 0:
+            return 1
+        v = actions.verify(a.action, p["name"])
+        print(("PASS" if v["ok"] else "FAIL") + ": verified: " + v["line"])
+        return 0 if v["ok"] else 3
+    if a.action in ("verify", "leftovers"):
+        from . import actions
+        if a.on or not probe.NAME_OK.match(a.name or ""):
+            print(f"FAIL: give one program name; run it on the computer itself. NEXT: fieldkit software {a.action} git")
+            return 2
+        if a.action == "verify":
+            v = actions.verify("uninstall" if a.gone else "install", a.name)
+            print(json.dumps(v, indent=1) if a.json else ("PASS: " if v["ok"] else "FAIL: ") + v["line"])
+            return 0 if v["ok"] else 3
+        rows = actions.leftovers(a.name)
+        if a.json:
+            print(json.dumps(rows, indent=1))
+        else:
+            for r in rows:
+                print(r)
+            nxt = f'. NEXT: fieldkit size recycle "{rows[0]}"' if rows else ""
+            print(f"{len(rows)} leftover folder(s){nxt}")
+        return 3 if rows else 0
     if a.action in ("find", "where", "version") and not (a.name and probe.NAME_OK.match(a.name)):
         print("FAIL: give one program name (letters, digits, spaces, . _ + - and parentheses). NEXT: fieldkit software find git")
         return 2

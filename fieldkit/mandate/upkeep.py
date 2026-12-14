@@ -38,7 +38,8 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
-WARN_DAYS = 3
+WARN_DAYS = 7          # I-56 point 6 (owner, 2026-12-10): the expiry warning comes 7 days ahead
+RENEW_DAYS = 30        # I-56 point 6: a renewal runs longer than the first 7-day period (--days still sets it)
 TEMPLATES = Path(__file__).with_name("hooks")
 #: a repository whose hook asks the owner flag on purpose for something no mandate covers (owner-only by design)
 BY_DESIGN = {
@@ -508,7 +509,7 @@ def main(action, r, argv):
             print("renew FILE.yaml [--days 7] [--from CHANGED.yaml]")
             return 2
         path = Path(r[0])
-        days = int(args[args.index("--days") + 1]) if "--days" in args else 7
+        days = int(args[args.index("--days") + 1]) if "--days" in args else RENEW_DAYS
         source = Path(args[args.index("--from") + 1]) if "--from" in args and args.index("--from") + 1 < len(args) \
             else None
         try:

@@ -76,6 +76,26 @@ def test_a_dead_holder_is_taken_over_at_once_and_a_reused_pid_is_never_killed():
         other.wait()
 
 
+def test_lock_retries_while_windows_still_shows_a_deleted_lock(monkeypatch):
+    """A takeover whose unlink is seen only a few tries later still ends with the lock taken (main red 2026-12-14)."""
+    now = time.time()
+    child = _sleeper()
+    born = d._born(child.pid)
+    child.kill()
+    child.wait()
+    _lock_of(child.pid, now, born)
+    real = os.open
+    fails = {"n": 6}
+
+    def flaky(path, flags, *a):
+        if str(path).endswith("tick.lock") and fails["n"] > 0:
+            fails["n"] -= 1
+            raise FileExistsError(path)
+        return real(path, flags, *a)
+    monkeypatch.setattr(os, "open", flaky)
+    assert d._lock("o/r", now, 480) is not None
+
+
 def test_the_watchdog_ends_a_hung_tick_and_frees_the_lock():
     died = []
     assert d._lock("o/r", time.time()) is not None
@@ -98,7 +118,11 @@ def test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early(monkeypat
     import psutil
     child = _sleeper()
     real = psutil.Process.create_time
-    monkeypatch.setattr(psutil.Process, "create_time", lambda self: real(self) - 2.5 if self.pid == child.pid else real(self))
+    # psutil's children() drops a child dated before its parent (a reused pid). A worker that started under 2.5 s before
+    # the child would then lose it and the test would wait out its 30 s (red on two PRs, 2026-12-14): date the parent
+    # early by the same amount, so only the watchdog's own age check is under test.
+    early = {child.pid, os.getpid()}
+    monkeypatch.setattr(psutil.Process, "create_time", lambda self: real(self) - 2.5 if self.pid in early else real(self))
     dog = d.arm_watchdog("o/r", 0.2, die=lambda code: None)
     try:
         child.wait(timeout=30)

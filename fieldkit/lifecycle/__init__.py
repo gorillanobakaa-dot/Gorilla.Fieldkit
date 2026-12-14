@@ -29,7 +29,7 @@
                                                  wakes nobody
     fieldkit board check|add [SESSION ... | --missing] [--date D]
                                                  every finished session has its row in PLAN.md (plan R3)
-    fieldkit sessions protocol [--task ID] [--headless]   the done protocol every brief ends with
+    fieldkit sessions protocol [--task ID] [--headless] [--no-code] the done protocol every brief ends with
     fieldkit sessions rule [--install PATH ... | --all]   the standing rule block in the agents' instruction files
     fieldkit sessions doctor                    rule files, the desktop session store, the link, the ledger
     fieldkit sessions tag --check [--here]      every live session (here and the peers') whose title lacks its
@@ -288,7 +288,10 @@ def cmd_task(argv):
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))
         from . import waiting
-        for line in waiting.lines():
+        saved = waiting.lines()
+        if saved:
+            print(f"{len(saved)} saved job(s) waiting to start by themselves:")
+        for line in saved:
             print(line)
         for tid in resumed:
             print(f"{tid}: resumed - the claude login works again (it waited as waiting-auth)")
@@ -316,6 +319,9 @@ def main(argv=None, prog="fieldkit sessions"):
     if argv[:1] == ["hidden"]:                    # sessions the owner cannot see or stop (lifecycle/hidden.py)
         from . import hidden
         return hidden.main(argv[1:])
+    if argv[:1] == ["procs"]:                     # every AI process here: provider, headless or not, who, spend (G14.109)
+        from . import aiprocs
+        return aiprocs.main(argv[1:])
     if argv[:1] == ["board"]:                     # every finished session leaves its Board row (plan R3)
         from . import board
         return board.main(argv[1:])
@@ -333,6 +339,7 @@ def main(argv=None, prog="fieldkit sessions"):
     p = sub.add_parser("protocol", help="print the done protocol a brief ends with")
     p.add_argument("--task")
     p.add_argument("--headless", action="store_true")
+    p.add_argument("--no-code", action="store_true", help="a job that changed no code: only clean-up and exit")
     r = sub.add_parser("rule", help="install the standing rule block for agents")
     r.add_argument("--install", nargs="*", metavar="PATH")
     r.add_argument("--all", action="store_true", help="install into every agent's global file that exists")
@@ -358,7 +365,7 @@ def main(argv=None, prog="fieldkit sessions"):
                 print(ln)
         return 1 if sweep.totals(rows)["finished"] else 0
     if cmd == "protocol":
-        print(protocol.done_protocol(a.task, a.headless), end="")
+        print(protocol.done_protocol(a.task, a.headless, code=not a.no_code), end="")
         return 0
     if cmd == "rule":
         if a.install is None and not a.all:
