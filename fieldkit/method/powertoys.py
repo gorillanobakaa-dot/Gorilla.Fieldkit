@@ -2,10 +2,10 @@
 modules are on. A profile is data (powertoys_profiles.yaml); apply shows a preview, saves the old settings first and
 reads the file back; undo puts the saved settings back exactly.
 
-    fieldkit powertoys list                    the profiles, one plain line each
-    fieldkit powertoys show NAME               what NAME would change on this computer (writes nothing)
-    fieldkit powertoys apply NAME [--apply]    without --apply: the preview only; with it: backup, write, read back
-    fieldkit powertoys undo                    put back the settings saved before the last apply
+    fieldkit powertoys profile list            the profiles, one plain line each
+    fieldkit powertoys profile show NAME               what NAME would change on this computer (writes nothing)
+    fieldkit powertoys profile apply NAME [--apply]    without --apply: the preview only; with it: backup, write, read back
+    fieldkit powertoys profile undo                    put back the settings saved before the last apply
 
 Windows (PowerToys's own settings file). Elsewhere: not-this-platform, exit 0.
 """
@@ -128,21 +128,23 @@ def _say(r):
         if r["missing"]:
             print(f"  not in this PowerToys: {', '.join(r['missing'])}")
         if r["status"] == "preview":
-            print(f"NEXT: fieldkit powertoys apply {r['profile']} --apply" if r["change"] else "  already like this profile")
+            print(f"NEXT: fieldkit powertoys profile apply {r['profile']} --apply" if r["change"] else "  already like this profile")
         elif r["status"] == "applied":
-            print(f"  applied; old settings saved in {r['backup']}\nNEXT: fieldkit powertoys undo puts them back")
+            print(f"  applied; old settings saved in {r['backup']}\nNEXT: fieldkit powertoys profile undo puts them back")
     else:
         print(r.get("message") or r["status"])
 
 
 def main(argv=None, prog="fieldkit powertoys"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("words", nargs="*", help="[profile] list | show NAME | apply NAME | undo")
-    ap.add_argument("--apply", action="store_true", help="apply: really write (without: the preview only)")
-    ap.add_argument("--json", action="store_true")
+    sub = ap.add_subparsers(dest="group", required=True)
+    pp = sub.add_parser("profile", help="list | show NAME | apply NAME [--apply] | undo")
+    pp.add_argument("action", choices=["list", "show", "apply", "undo"])
+    pp.add_argument("name", nargs="?", default="", help="show, apply: the profile")
+    pp.add_argument("--apply", action="store_true", help="apply: really write (without: the preview only)")
+    pp.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    words = [w for w in a.words if w != "profile"] or ["list"]
-    verb, name = words[0], (words[1] if len(words) > 1 else "")
+    verb, name = a.action, a.name
     if settings_dir() is None and verb != "list":
         print(json.dumps({"status": "not-this-platform"}) if a.json else
               "not-this-platform: PowerToys runs on Windows only")
@@ -154,14 +156,14 @@ def main(argv=None, prog="fieldkit powertoys"):
         else:
             for k, v in profs.items():
                 print(f"  {k:<14} {v.get('plain')}")
-            print("NEXT: fieldkit powertoys show NAME")
+            print("NEXT: fieldkit powertoys profile show NAME")
         return 0
     if verb in ("show", "apply") and not name:
-        print(f"fieldkit powertoys {verb} NAME   (names: {', '.join(profiles())})")
+        print(f"fieldkit powertoys profile {verb} NAME   (names: {', '.join(profiles())})")
         return 2
-    r = (show(name) if verb == "show" else apply(name, a.apply) if verb == "apply" else
-         undo() if verb == "undo" else _result(rc=2, status="bad-usage", message="list | show NAME | apply NAME | undo"))
-    print(json.dumps(r, default=list) if a.json else "", end="\n" if a.json else "")
-    if not a.json:
+    r = show(name) if verb == "show" else apply(name, a.apply) if verb == "apply" else undo()
+    if a.json:
+        print(json.dumps(r, default=list))
+    else:
         _say(r)
     return r["rc"] if r["rc"] in (0, 1, 2, 3) else 1
