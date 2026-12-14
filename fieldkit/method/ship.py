@@ -25,7 +25,7 @@
                                            SHA256SUMS-vX.Y.Z.txt regenerated and re-uploaded, a page table row each
     (gh-release, push --tag and release refuse inside releasegate.yaml's min_hours of the repository's last release:
      one release per batch; `--hotfix "WHY"` is the logged escape, one per window)
-    fieldkit ship commit --message-file F  commit what is staged; a known hook refusal fixed and tried again, the same
+    fieldkit ship commit --message TEXT    (or --message-file F) commit what is staged; a known hook refusal fixed and tried again, the same
                                            one twice or an unknown one stops and is reported; never --no-verify
     fieldkit ship merge  [--base main]     merge the branch into main ONLY when a project mandate allows it, every
                                            condition proven by the tool (fieldkit/mandate); otherwise the owner does it
@@ -990,6 +990,7 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--title", default="", help="push --auto: the new PR's title (else --fill)")
     ap.add_argument("--body-file", default="", help="push --auto: the new PR's body file (else --fill)")
     ap.add_argument("--message-file", help="commit: the commit message file")
+    ap.add_argument("--message", "-m", default="", help="commit: the commit message itself (own unique file, no shared name)")
     ap.add_argument("tag", nargs="?", help="release: vX.Y.Z; plan and status: the job name")
     ap.add_argument("--offline", action="store_true", help="audit: git only, no network")
     ap.add_argument("--all", action="store_true", dest="all_repos",
@@ -1055,9 +1056,9 @@ def main(argv=None, prog="fieldkit ship"):
         _doctor_later(a.repo)
     if a.action == "commit":
         from . import shipcommit
-        if not a.message_file:
-            ap.error("commit needs --message-file F")
-        r = shipcommit.commit(a.repo, a.message_file)
+        if not a.message_file and not a.message:
+            ap.error("commit needs --message TEXT or --message-file F")
+        r = shipcommit.commit(a.repo, a.message_file or shipcommit.message_file_for(a.repo, a.message))
         emit(r, a.json, shipcommit.lines)
         return 0 if r["ok"] else 3
     if (a.only_branch or a.expect_head) and (a.all_repos or a.action != "prune"):
