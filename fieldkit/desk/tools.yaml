@@ -1160,7 +1160,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_audio.py"]
 
 - id: fieldkit-cv
-  title: Check a CV against fixed rules and the questions to ask; write UK CVs in English and Romanian
+  title: Check a CV against fixed rules and the questions to ask; write UK CVs in English and Romanian; ats FILE checks a job-board parser will read it; export SPEC OUT.pdf makes a plain-layout PDF
   harness: fieldkit
   entry: [python, -m, fieldkit, cv]
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
