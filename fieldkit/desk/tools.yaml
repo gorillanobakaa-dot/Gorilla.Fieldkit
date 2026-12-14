@@ -8465,7 +8465,7 @@ tools:
   e2e: {linux: e2e-parity-os-linux, windows: e2e-parity-os-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_osparity.py"]
   skill: skills/fieldkit-methods/SKILL.md
-  notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_parity.yaml. Execution stays separate: fieldkit task start BRIEF."
+  notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_drift.yaml. Execution stays separate: fieldkit task start BRIEF."
 
 - id: parity-helpers
   title: "Gorilla OpenCode pins the same helpers for windows-amd64, linux-amd64 and darwin-amd64 (internal/toolbox/SHA256SUMS) and parityBacklog is empty; names what each system lacks"
@@ -10558,3 +10558,23 @@ tools:
   skill: skills/fieldkit-tools/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_portable.py"]
   notes: "G11.32, owner 2026-12-14. Items: fieldkit/portable/manifest.yaml. Rationale: fieldkit/desk/rationale/portable.yaml."
+
+- id: gaps
+  title: "What this computer has that a fresh install would not: hooks, skills, rules files, scheduled tasks, git hooks, local keys; each gap becomes a plan row (fk gaps)"
+  harness: install
+  entry: [python, -m, fieldkit, gaps]
+  path: ${FIELDKIT}/fieldkit/gaps/__init__.py
+  inputs:
+    - {name: home, flag: --home, type: path, required: false, help: "the home folder to look at (default: yours); an empty folder is the CI check"}
+    - {name: home_only, flag: --home-only, type: flag, required: false, help: "skip the machine items (tasks, git hooks, local keys): the CI check"}
+    - {name: write, flag: --write, type: flag, required: false, help: "rows: write the plan rows (without it, only list them)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [write]
+  safety: safe
+  output: own
+  exits: {0: "no gap", 1: "it failed", 2: "bad usage", 3: "gaps found"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gaps.py"]
+  notes: "G11.45, owner 2026-12-14. By-design list with reasons: fieldkit/gaps/gaps.yaml. Rationale: fieldkit/desk/rationale/gaps.yaml."

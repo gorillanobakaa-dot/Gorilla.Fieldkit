@@ -105,7 +105,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-47 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 30 native-only.
+49 records: 2 Windows-only, 0 Linux-only, 17 on both but different, 30 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -123,6 +123,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `hook:wait-for-hook.sh` | linux | windows | PARTIAL | DOCUMENT | git hooks run under Git Bash on Windows; this .sh helper needs no PowerShell twin | M |  | hooks/wait-for-hook.sh:1 |
 | `module:fieldkit/capture/session_history.py` | windows | linux | PARTIAL | DOCUMENT | Session archival runs on both systems. POSIX additionally verifies the archive directory… | M |  | fieldkit/capture/session_history.py:379 |
 | `module:fieldkit/zero/hooks.py` | linux | windows | PARTIAL | DOCUMENT | Hook commands quote executable paths on both systems. Windows additionally rejects unsafe… | M |  | fieldkit/zero/hooks.py:61 |
+| `skill:fieldkit-admin-unattended` | windows | linux | MISSING | CREATE |  | M |  | skills/fieldkit-admin-unattended/SKILL.md:3 |
+| `skill:fieldkit-fan-control-test` | windows | linux | MISSING | CREATE |  | M |  | skills/fieldkit-fan-control-test/SKILL.md:3 |
 | `stage:firefox-linux` | linux | windows | INCOMPATIBLE | DOCUMENT | the firefox-windows pipeline is the Windows counterpart (same stages, Windows tools) | M |  | fieldkit/build/pipelines/firefox-linux.yaml:25 |
 | `stage:firefox-windows` | windows | linux | INCOMPATIBLE | DOCUMENT | the firefox-linux pipeline is the Linux counterpart (same stages, Linux tools) | M |  | fieldkit/build/pipelines/firefox-windows.yaml:16 |
 | `stage:sensors-gorilla` | linux | windows | INCOMPATIBLE | DOCUMENT | gorilla-tpfancontrol and fieldkit hog read the sensors on Windows | M |  | fieldkit/emerge/recipes/sensors-gorilla.yaml:43 |

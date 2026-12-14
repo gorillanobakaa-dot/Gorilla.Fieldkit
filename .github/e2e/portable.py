@@ -36,6 +36,7 @@ def agents_home(tmp):
 def finish(home):
     sh([sys.executable, "-m", "fieldkit", "portable", "check", "--home", str(home)], home)
     sh([sys.executable, "-m", "fieldkit", "portable", "prove", "--home", str(home)], home)
+    sh([sys.executable, "-m", "fieldkit", "gaps", "scan", "--home", str(home), "--home-only"], home)   # G11.45: no gap in a fresh home
     assert (home / ".claude" / "settings.json").is_file() and (home / ".claude" / "skills" / "fieldkit-ship").is_dir()
 
 

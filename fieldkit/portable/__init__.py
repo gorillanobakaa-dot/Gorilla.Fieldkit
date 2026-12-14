@@ -102,6 +102,12 @@ def keeper_timer(item, home):
     return _row(item, ok, why)
 
 
+def hog_timer(item, home):
+    from ..hog import install
+    ok, why = install.scheduled()
+    return _row(item, ok, " ".join(why) if isinstance(why, list) else str(why))
+
+
 def check(home=None, machine=False):
     home = Path(home or Path.home())
     out = []
@@ -116,12 +122,14 @@ def check(home=None, machine=False):
     return out
 
 
-def apply(home=None, profile=None):
+def apply(home=None, profile=None, machine=False):
     """Run each installer with `home` as the home. -> [(step, returncode, last line)]. Nothing is installed twice."""
     home = Path(home or Path.home())
     steps = [("rules and hooks", ["-m", "fieldkit", "rules", "install", "--home", str(home)] + (["--profile", profile] if profile else [])),
              ("skills", [str(ROOT / "install_skills.py")]),
              ("agent models", ["-m", "fieldkit", "agent-models", "doctor", "--install"])]
+    if machine:                                          # the hog timer changes this computer, not the home folder
+        steps.append(("hog timer", ["-m", "fieldkit", "hog", "install", "--apply"]))
     out = []
     for name, args in steps:
         r = _run(args, home)
@@ -212,7 +220,7 @@ def main(argv=None):
         return 0
     if cmd == "apply":
         bad = 0
-        for name, rc, tail in apply(home, a.profile):
+        for name, rc, tail in apply(home, a.profile, a.machine):
             print(f"  [{'ok' if rc == 0 else 'NO'}] {name}: {tail}")
             bad += rc != 0
         return _show(check(home, a.machine), a.json) or (3 if bad else 0)

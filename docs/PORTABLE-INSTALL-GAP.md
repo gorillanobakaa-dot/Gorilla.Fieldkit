@@ -21,6 +21,8 @@ The list is data: `fieldkit/portable/manifest.yaml`. CI proves it in an empty ho
 | Codex / Kiro native hooks (Zero inbox) | `fieldkit/zero/hooks.py` inspects only | none | none | OPEN |
 | `settings.json` outside hooks (`permissions`, `env`, `outputStyle`) | owner's own choices | not written, on purpose | not touched | by design |
 | Memory conventions (`~/.claude/projects/*/memory`) | text in the rules | per project, by the agent | n/a | by design |
+| Hog watch timer | `fieldkit/hog/install.py` | `fk portable apply --machine` (G11.45) | idempotent | closed (machine item) |
+| Anything else this computer has | found by `fk gaps` (hooks, skills, tasks, git hooks, rules files, local keys) | each gap is a plan row; `fieldkit/gaps/gaps.yaml` names what is on purpose | daily keeper rule `gaps` | closed (G11.45) |
 | Rust `gorilla-hook` fast path | `rust/gorilla-hook` | `fieldkit hookd switch` (owner machines) | n/a | OPEN: stranger uses the Python hook |
 
 A merge never overwrites the user's own entries: hooks are added beside theirs and the old file is kept in

@@ -2311,6 +2311,9 @@ def build_parser():
                         help="does a new computer get every hook, skill, rules file and guard: check, table, apply, prove "
                              "(fk portable; G11.32)")
     po.add_argument("args", nargs=argparse.REMAINDER)
+    gp = sub.add_parser("gaps", add_help=False,
+                        help="what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)")
+    gp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh, also fk ci now; read-only)")
@@ -4070,6 +4073,9 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["gaps"]:                             # G11.45: this computer against a fresh install
+        from . import gaps
+        return gaps.main(args[1:])
     if args[:1] == ["portable"]:                         # G11.32: a stranger's computer gets every hook, skill and guard
         from . import portable
         return portable.main(args[1:])
