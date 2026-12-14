@@ -307,7 +307,6 @@ writes_new_only:
   models-menu: "it reads what works now; --refresh measures again and replaces a cache that is rebuilt on every run"
   win11-explorer-dump: "it only waits for Explorer to crash and then writes the dump to a new file in a folder of its own"
   office: "reading, creating and checking write new files; a scrub is its own card with its own undo"
-  sitrep-state: "it regenerates the job's own state file from the job's facts on every call"
   refusals: "it appends to the append-only refusals ledger, an audit trail that only grows"
   software: "it only reads; audit adds one new dated list file under state/software and changes nothing that existed (recycle the file to take it back)"
   programs: "it writes new local cards for the programs it finds; nothing existing is changed"
