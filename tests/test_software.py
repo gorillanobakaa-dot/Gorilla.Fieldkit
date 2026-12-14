@@ -195,5 +195,5 @@ def test_programs_find_with_a_name_answers_through_the_one_tool(tmp_path, monkey
 def test_the_link_probe_answers_with_the_same_line():
     from fieldkit.peers import link_probe
     r = link_probe.run("software", "no-such-thing-xyz")
-    assert r["ok"] and r["text"][0].startswith("installed: no") and r["data"]["installed"] is False
+    assert r["ok"] and r["text"].startswith("installed: no") and r["data"]["installed"] is False
     assert not link_probe.run("software", "bad;name; rm")["ok"]

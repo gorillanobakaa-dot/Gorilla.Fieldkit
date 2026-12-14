@@ -84,7 +84,7 @@ def main(argv=None) -> int:
         if a.json:
             print(json.dumps(data, indent=1))
         elif a.action == "list":
-            print("\n".join(r.get("text") or []))
+            print(r.get("text") or "")
         elif a.action == "find":
             print(probe.answer_line(data))
         else:
