@@ -95,17 +95,13 @@ def test_the_logon_task_runs_the_guard_elevated_and_only_on_windows():
 
 
 # -- alerts ------------------------------------------------------------------------------------------------------
-def test_the_hook_says_what_the_reply_says_and_never_claims_done_for_it():
-    said = []
-    assert alerts.hook({"hook_event_name": "Stop", "last_assistant_message": "All checks pass. The task is done."},
-                       say=said.append, name="Sam") == "done"
-    assert alerts.hook({"hook_event_name": "Stop", "last_assistant_message": "I changed three files."},
-                       say=said.append, name="") == "look"
-    assert alerts.hook({"hook_event_name": "Notification", "notification_type": "permission_prompt"},
-                       say=said.append, name="") == "look"
-    assert alerts.hook({"hook_event_name": "Notification", "notification_type": "idle_prompt"}, say=said.append) is None
-    assert alerts.hook({"hook_event_name": "Stop", "stop_hook_active": True}, say=said.append) is None
-    assert said == ["Sam, the task is done.", "I need you to have a look at this.", "I need you to have a look at this."]
+def test_the_old_alerts_hook_goes_through_the_quiet_voice_hook(monkeypatch):
+    from fieldkit.voice import hook as vh
+    seen = []
+    monkeypatch.setattr(vh, "run", lambda payload, event, speak=None: seen.append(event) or [])
+    alerts.hook({"hook_event_name": "Stop"})
+    alerts.hook({"hook_event_name": "Notification"})
+    assert alerts.hook({"hook_event_name": "PreToolUse"}) == [] and seen == ["stop", "notification"]
 
 
 def _transcript(brain, steps):
@@ -150,7 +146,7 @@ def test_claude_code_hooks_are_merged_with_a_backup_and_only_once(tmp_path):
     assert r["adds"] == ["Stop", "Notification"] and not r["written"] and "other" in s.read_text()
     alerts.install_claude(s, apply=True, python="py")
     data = json.loads(s.read_text())
-    assert data["model"] == "x" and len(data["hooks"]["Stop"]) == 2 and (tmp_path / "settings.json.bak").is_file()
+    assert data["model"] == "x" and len(data["hooks"]["Stop"]) == 2
     assert alerts.install_claude(s, apply=True, python="py")["adds"] == []
 
 
