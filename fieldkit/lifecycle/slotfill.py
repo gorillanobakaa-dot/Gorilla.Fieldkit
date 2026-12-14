@@ -543,6 +543,14 @@ def row_done_in_note(note, row, mates):
     return bool(mine) and bool(DONE_WORDS.search(mine)) and not NOT_DONE.search(mine)
 
 
+def names_row(text, row):
+    """True when the PR text (title, body, branch, commit messages) names the row id as a whole token (G14.1 is not G14.10)."""
+    for form in (row, row.replace(".", "-")):
+        if re.search(rf"(?<![\w.]){re.escape(form)}(?![\w]|\.\w|-\d)", text, re.I):
+            return True
+    return False
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     out = []
@@ -558,6 +566,11 @@ def rule_plan_flip(p, cfg, st, ctx):
         m = p.pr_merged(n) or {}
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
+        if not names_row(m.get("text") or "", row):
+            rec["job"] = ""                            # 2026-12-14: a PR for ANOTHER row must not close this one; it stays open
+            out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: NOT flipped, PR {n} does not name the row "
+                                   "(title, body, branch, commits); the row stays open", False))
+            continue
         mates = [r for r, x in (st.get("rows") or {}).items() if x.get("job") == rec["job"]]
         if len(mates) > 1 and not row_done_in_note(t.get("note") or "", row, mates):
             rec["job"] = ""                            # a batch job's PR is not this row's: the row stays open and is tried again
