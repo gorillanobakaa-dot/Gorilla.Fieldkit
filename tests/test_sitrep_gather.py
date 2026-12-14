@@ -48,7 +48,7 @@ def test_a_started_task_whose_process_is_gone_is_died_not_running():
 
 
 def test_pull_requests_carry_their_ci_state():
-    assert facts()["prs"] == [{"number": 7, "title": "Add P35", "branch": "feat/x", "ci": "pending"}]
+    assert facts()["prs"] == [{"number": 7, "title": "Add", "branch": "feat/x", "ci": "pending"}]
     assert gather.ci_state([{"conclusion": "FAILURE"}]) == "failing"
     assert gather.ci_state([{"conclusion": "SUCCESS"}]) == "passing" and gather.ci_state([]) == "none"
 
