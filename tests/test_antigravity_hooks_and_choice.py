@@ -136,22 +136,22 @@ def test_multi_agent_menu_offers_claude_antigravity_agy_gemini_and_codex_while_g
 
     # Anthropic Claude models stay present and selectable alongside Gemini, agy, Antigravity, Codex, OpenCode
     assert {"haiku", "sonnet"} <= by_agent["claude"]
-    assert {"gemini-4-carbon-medium", "gemini-4-argon-medium", "gemini-3.8-flash-medium", "claude-sonnet-5-5-medium"} <= by_agent["agy"]
-    assert {"gemini-4-carbon-medium", "gemini-3.8-flash-medium"} <= by_agent["antigravity"]
+    assert {"gemini-4-hydrogen-medium", "gemini-4-neon-medium", "gemini-3.8-flash-medium", "claude-sonnet-5-5-medium"} <= by_agent["agy"]
+    assert {"gemini-4-hydrogen-medium", "gemini-3.8-flash-medium"} <= by_agent["antigravity"]
     assert {"auto", "flash", "pro"} <= by_agent["gemini"]
     assert {"gpt-5.4-mini", "gpt-5.6-luna"} <= by_agent["codex"]
-    assert "sonnet" in by_agent["gorilla-opencode"] and "gemini-4-carbon-medium" in by_agent["gorilla-opencode"]
+    assert "sonnet" in by_agent["gorilla-opencode"] and "gemini-4-hydrogen-medium" in by_agent["gorilla-opencode"]
 
     # Reviewer and flagship models remain gated by the spend guard
     all_usable_models = {o["model"] for o in opts}
-    for gated in ("opus", "fable", "claude-opus-5-5-high", "gemini-4-hydrogen-high", "gpt-5.6-terra"):
+    for gated in ("opus", "fable", "claude-opus-5-5-high", "gemini-4-carbon-high", "gpt-5.6-terra"):
         assert gated not in all_usable_models
 
 
 def test_session_launch_hook_forces_asking_owner_and_enforces_chosen_agent():
     sid = "sess-multi-1"
     claude_ask = "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"
-    agy_ask = "fieldkit peers link ask --agent agy --model gemini-4-carbon-medium --thinking medium --brief b.md"
+    agy_ask = "fieldkit peers link ask --agent agy --model gemini-4-hydrogen-medium --thinking medium --brief b.md"
 
     # 1. Unconfirmed launch is denied in toolrouter (no silent default to Claude!)
     out = tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": claude_ask}})
@@ -163,10 +163,10 @@ def test_session_launch_hook_forces_asking_owner_and_enforces_chosen_agent():
     # 2. Deterministic no-AI `task start --run` is NOT blocked
     assert session_choice.command_refusal("fieldkit task start --on peer --run -- pytest -q", sid) is None
 
-    # 3. Owner chooses `agy` + `gemini-4-carbon-medium` -> `agy` allowed, sneaking `claude` denied
+    # 3. Owner chooses `agy` + `gemini-4-hydrogen-medium` -> `agy` allowed, sneaking `claude` denied
     assert routing.main([
         "choose", "--session-agent", "agy", "--session-provider", "google",
-        "--session-model", "gemini-4-carbon-medium", "--session-thinking", "medium", "--session", sid,
+        "--session-model", "gemini-4-hydrogen-medium", "--session-thinking", "medium", "--session", sid,
     ]) == 0
     assert tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": agy_ask}}) is None
     sneak = tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": claude_ask}})
