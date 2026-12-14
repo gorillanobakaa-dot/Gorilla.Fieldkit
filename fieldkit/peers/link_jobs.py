@@ -70,10 +70,23 @@ def alive(j):
         return False
 
 
+def mark_deaths(root=None, now=None, alive_fn=None):
+    """G14.35: a job recorded as started whose process is gone and that was not stopped on purpose DIED. Say so in its
+    record (status died, once) and return the newly dead, so a listing reports it instead of leaving it silent."""
+    dead = []
+    for j in all_jobs(root):
+        if j.get("status") == "started" and not (alive_fn or alive)(j):
+            j.update(status="died", died=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)))
+            _save(j, root)
+            dead.append(j)
+    return dead
+
+
 def list_verb(req=None, root=None):
     import socket
+    died = [j["id"] for j in mark_deaths(root)]
     rows = [dict(j, alive=alive(j)) for j in all_jobs(root)]
-    return {"ok": True, "host": socket.gethostname(), "jobs": rows}
+    return {"ok": True, "host": socket.gethostname(), "jobs": rows, "died": died}
 
 
 def stop_verb(req, root=None, stop_fn=None, log=None):

@@ -269,6 +269,12 @@ aliases:
   # base system wave 7 (P79.7): fk build and fk ff are the front door of the build family
   build:        {run: "emerge {verb=list}", does: "every build in one place: fk build list, fk build plan NAME, fk build run NAME, fk build status NAME"}
   ff:           {run: "emerge {verb=plan} {recipe=firefox-windows}", does: "the Firefox build, step by step (fk ff status firefox-debian for the Linux one)"}
+  # base system wave 4 (P79.4, G15.11): the tidy-X cards are now modes of the tidy card; old names stay
+  tidy-status: {run: "tidy status", does: "old and forgotten work across local and GitHub, read-only (old name kept)"}
+  tidy-prove: {run: "tidy prove", does: "proves whether local changes are already published (old name kept)"}
+  tidy-plan: {run: "tidy plan", does: "shows what a cleanup would do, changes nothing (old name kept)"}
+  tidy-run: {run: "tidy run", does: "cleans up projects, every step with a way back (old name kept)"}
+  tidy-verify: {run: "tidy verify", does: "checks local copies match GitHub (old name kept)"}
   # base system wave 3 (P79.3, G15.11): parity-helpers and parity-installed are now modes of the parity card; old names stay
   parity-helpers: {run: "parity helpers", does: "the helper tools pinned for Windows, Linux and Mac match (old name kept)"}
   parity-installed: {run: "parity installed", does: "Gorilla OpenCode here, on the other computer and the newest release match (old name kept)"}

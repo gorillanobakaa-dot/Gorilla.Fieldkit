@@ -158,6 +158,26 @@ def test_the_newest_green_commit_is_taken_however_deep(tmp_path, monkeypatch):
     assert f"to {deep[:10]}" in r["why"] and "stayed 42 commit(s) behind the tip" in r["why"]
 
 
+def test_a_walk_stopped_by_an_unreadable_ci_says_why(tmp_path, monkeypatch):
+    """G15.15 (2026-12-14): sync named only the tip's reason; a read that failed 4 commits down hid a green commit."""
+    win, lin = _machines(tmp_path)
+    for i in range(5):
+        (lin / "n.txt").write_text(f"{i}\n")
+        _g(lin, "add", "-A")
+        _g(lin, "commit", "-qm", f"merge {i}")
+    _g(lin, "push", "-q", "origin", "HEAD:main")
+    monkeypatch.setattr(sync, "_slug", lambda repo: "o/r")
+    seen = []
+
+    def ci(s, h):
+        seen.append(h)
+        return (False, "CI unreadable (rate limit low)") if len(seen) == 3 else (False, f"not run on {h[:10]}")
+    r = sync.apply(sync.state(win), ci=ci)
+    assert len(seen) == 3 and r["verdict"] == "BEHIND" and _g(win, "rev-parse", "HEAD") != seen[0]
+    assert "the walk stopped 3 commit(s) down: CI unreadable (rate limit low)" in r["why"]
+    assert r["ci"].startswith("CI unreadable")
+
+
 class _FakeGH:
     """fk gh's reader shape: json(*args) -> (data, why)."""
     def __init__(self, answers):

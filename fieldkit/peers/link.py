@@ -213,7 +213,7 @@ def config():
 ROLES = ("boss", "worker", "")
 LINKS = ("cable", "lan")
 JOB_VERBS = ("job", "result", "resend", "ask", "mandate-receive", "start-app", "install-app", "purge-app",
-             "antigravity-send", "task-stop", "sync-repo")
+             "antigravity-send", "task-stop", "power", "sync-repo")
 KEPT = ("tag", "host", "model", "last_seen")   # what a device row learned by itself; `devices add` keeps it
 
 
@@ -1356,6 +1356,9 @@ def handle(req, verifier, popen=fkproc.Popen, inbox_add=None, agents_fn=agents, 
         jm = re.search(r"job ([^;,)\s]+)", why) if started else None
         return {"ok": True, "stored": item["n"], "started": started, "why": why,
                 "job": Path(jm.group(1)).name if jm else ""}
+    if verb == "power":                                   # G14.35: cable only (JOB_VERBS), fixed table, owner order to apply
+        from . import link_power
+        return link_power.power_verb(req, log=_log)
     if verb == "sync-repo":                               # G14.28: cable only (JOB_VERBS), three fixed steps
         from . import link_sync
         res = link_sync.sync_verb(req)
@@ -1819,7 +1822,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit peers link", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["agents", "pair", "approve", "serve", "hello", "send", "ask", "inbox", "doctor",
-                                       "put", "devices", "probe", "start-app", "connect", "stop", "sync-repo"])
+                                       "put", "devices", "probe", "start-app", "connect", "stop", "power", "sync-repo"])
     ap.add_argument("--device", help="hello/send/ask/put: which device of the household (fieldkit peers link devices)")
     ap.add_argument("--bundle", help="put: a git bundle of every ref of this repository")
     ap.add_argument("--retries", type=int, default=3, help="put: reconnect and resume this many times after a drop")
@@ -1936,6 +1939,12 @@ def main(argv=None):
         if not a.device and not a.json:
             print(f"NEXT: this ran on THIS computer ({r.get('host') or socket.gethostname()}); add --device NAME to start it on the other one")
         return 0 if r.get("ok") else 3
+    if a.action == "power":                               # G14.35: sleep/hibernate/hybrid-sleep/off the other computer
+        from . import link_power
+        if not a.rest:
+            print("power ACTION [--device D] [--apply --owner-order]: ACTION is sleep, hibernate, hybrid-sleep or off")
+            return 2
+        return link_power.power_remote(a.rest[0], a.device, apply=a.apply, owner_order=a.owner_order, as_json=a.json)
     if a.action == "sync-repo":                           # G14.28: fetch, ff-only merge, compile once, over the cable
         from . import link_sync
         return link_sync.sync_remote(a.device, as_json=a.json)
