@@ -1930,6 +1930,7 @@ METHODS = {
     "version-sync": ("versionsync", "every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])"),
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
     "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window (status | set wt|conhost|auto | undo)"),
+    "powertoys": ("powertoys", "PowerToys profiles: which modules are on (profile list | show NAME | apply NAME [--apply] | undo)"),
     "undo": ("undo", "one action journal and one undo for review, inbox, ideas and more: the last 10 actions in plain words, type a number to reverse one (last | N | --json)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
@@ -2979,7 +2980,7 @@ def build_parser():
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
     st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather", "types",
-                                       "state", "rhythm", "roundup"])
+                                       "state", "rhythm", "roundup", "open"])
     st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
                                             "import|list")
     st.add_argument("target", nargs="?", help="state: the job folder")
@@ -3466,6 +3467,17 @@ def cmd_sitrep(a):
         d = rhythm.run(a.interval_min)
         _emit(d, a.json, lambda x: print("\n".join(rhythm.lines(x))))
         return 0 if d["ok"] else 3
+    if a.action == "open":                            # G14.63: a long report is a file: 3 lines, its path, the open command
+        if not a.file:
+            raise SystemExit("fieldkit sitrep open FILE")
+        from .reports import pointer
+        try:
+            with open(a.file, encoding="utf-8-sig") as fh:
+                ptr = pointer.pointer(a.file, fh.read())
+        except OSError as e:
+            raise SystemExit(f"REFUSED: cannot read {a.file}: {e.strerror}")
+        _emit(ptr, a.json, lambda x: print("\n".join("  " + ln for ln in x["lines"])))
+        return 0
     if a.action == "roundup":                         # the session roundup, read from disk (fieldkit/lifecycle/roundup.py)
         from .lifecycle import roundup
         return roundup.main(["sitreps"] + (["--all"] if a.all_sessions else []) + (["--json"] if a.json else []))

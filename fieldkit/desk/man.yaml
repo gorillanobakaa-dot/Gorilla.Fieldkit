@@ -115,6 +115,45 @@ pages:
       next: fk use-terminal
     see:
     - fk use-terminal
+  powertoys:
+    examples:
+    - args:
+      - powertoys
+      - --show
+      out: 'powertoys = the PowerToys profiles (minimal, agent-dev, accessibility, presenter), then fk powertoys-apply
+        NAME (full command: fieldkit powertoys profile list)'
+    errors:
+    - when: PowerToys has no settings file here yet
+      next: start PowerToys once, then fk powertoys again
+    see:
+    - fk powertoys-apply
+    - fk powertoys-undo
+  powertoys-apply:
+    examples:
+    - args:
+      - powertoys-apply
+      - minimal
+      - --show
+      out: 'powertoys-apply = switch the PowerToys modules to a profile (old settings saved, undo: fk powertoys-undo)
+        (full command: fieldkit powertoys profile apply minimal --apply)'
+    errors:
+    - when: no profile with that name
+      next: fk powertoys
+    see:
+    - fk powertoys
+    - fk powertoys-undo
+  powertoys-undo:
+    examples:
+    - args:
+      - powertoys-undo
+      - --show
+      out: 'powertoys-undo = put back the PowerToys settings saved before the last profile (full command: fieldkit powertoys
+        profile undo)'
+    errors:
+    - when: no PowerToys change by fieldkit to undo
+      next: fk powertoys
+    see:
+    - fk powertoys
   step:
     examples:
     - args:

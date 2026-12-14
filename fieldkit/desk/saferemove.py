@@ -237,8 +237,52 @@ def one_at_a_time(what, say=None, wait=WAIT_S, shell=shell_pid):
                 say(f"Windows Explorer restarted while Fieldkit was removing {what}; nothing was lost.")
 
 
+REPORT_DIRS = ("state/reports", "state/coordination")
+
+
+def unsaved_reports(path, run=fkproc.run):
+    """-> the report files (state/reports, state/coordination: git-ignored) a job worktree holds that the main checkout
+    does not have with the same content. A recycled worktree would take them along (job T-20261214-040701 lost its
+    audit report so). [] for the main checkout, a non-worktree or any doubt about git."""
+    rc, top = _git(path, "rev-parse", "--show-toplevel", run=run)
+    rc2, common = _git(path, "rev-parse", "--path-format=absolute", "--git-common-dir", run=run)
+    if rc or rc2:
+        return []
+    main = Path(common).parent
+    top = Path(top)
+    if main.resolve() == top.resolve():
+        return []
+    rc, listing = _git(top, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *REPORT_DIRS, run=run)
+    if rc:
+        return []
+    out = []
+    for rel in filter(None, listing.splitlines()):
+        a, b = top / rel, main / rel
+        try:
+            if not b.is_file() or b.read_bytes() != a.read_bytes():
+                out.append(rel)
+        except OSError:
+            out.append(rel)
+    return out
+
+
 def recycle(argv, run=fkproc.run, out=print):
     """`size recycle ...`: delete the safe worktrees named. -> (argv left for gorilla-size or None, exit code)."""
+    held = []
+    args_ = iter(argv[1:])
+    for a in args_:
+        if a.startswith("-"):
+            if a in VALUED:
+                next(args_, "")
+            continue
+        for rel in unsaved_reports(a, run=run)[:20]:
+            held.append((a, rel))
+    if held:
+        for a, rel in held:
+            print(f"{a}: NOT recycled: it holds the report {rel}, which the main checkout does not have. "
+                  f"Copy it first (cp -r {a}/state/reports/. <main checkout>/state/reports/), then run this again.",
+                  file=sys.stderr)
+        return None, 3
     if "--whole-folder" not in argv or {"--plan", "--help", "-h"} & set(argv):
         return argv, 0
     as_json = "--json" in argv

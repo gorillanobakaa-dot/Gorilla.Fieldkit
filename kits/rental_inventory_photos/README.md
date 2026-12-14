@@ -1,9 +1,9 @@
-# PhotoKit
+# Rental inventory photos
 
-The photo part: review, de-duplicate and sort a folder of photos, offline (Python + Pillow).
-Card `photokit` in `fieldkit/desk/tools.yaml`; test `tests/test_photokit.py`.
+For people who cannot type long text (ADHD, older people with arthritis in their fingers). The photo part: review, de-duplicate and sort a folder of photos, offline (Python + Pillow).
+Card `rental-inventory-photos` in `fieldkit/desk/tools.yaml`; test `tests/test_rental_inventory_photos.py`.
 The full procedure that uses it (tenant photos against a letting agent's inventory report)
-is the skill `fieldkit-property-inventory`.
+is the skill `fieldkit-rental-inventory`.
 
 | Command | What it does |
 |---|---|
