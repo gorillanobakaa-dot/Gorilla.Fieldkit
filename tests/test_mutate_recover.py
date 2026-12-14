@@ -20,6 +20,40 @@ def test_killed_run_is_undone_by_the_next_one(tmp_path, monkeypatch):
     assert f.read_bytes() == original and not note.exists()
 
 
+def _note(tmp_path, monkeypatch, **who):
+    monkeypatch.setenv("FIELDKIT_MUTATE_JOURNAL", str(tmp_path / "j"))
+    f = tmp_path / "rule.py"
+    f.write_text("ok = True\n", encoding="utf-8")
+    original = f.read_bytes()
+    note = mu._journal_file(f)
+    note.parent.mkdir(parents=True)
+    note.write_text(json.dumps({"file": str(f.resolve()), "original": base64.b64encode(original).decode(), **who}))
+    f.write_text("ok = False\n", encoding="utf-8")
+    return f, note, original
+
+
+def test_a_live_run_is_left_alone(tmp_path, monkeypatch):
+    import os
+    f, note, _ = _note(tmp_path, monkeypatch, pid=os.getpid(), started=mu._proc_start(os.getpid()))
+    assert mu.recover() == []
+    assert f.read_text(encoding="utf-8") == "ok = False\n" and note.exists()
+
+
+def test_a_dead_run_is_restored(tmp_path, monkeypatch):
+    import subprocess
+    c = subprocess.Popen([sys.executable, "-c", "pass"])
+    c.wait()
+    f, note, original = _note(tmp_path, monkeypatch, pid=c.pid, started=1.0)
+    assert mu.recover() == [str(f.resolve())]
+    assert f.read_bytes() == original and not note.exists()
+
+
+def test_a_reused_pid_is_not_mistaken_for_the_run(tmp_path, monkeypatch):
+    import os
+    f, note, original = _note(tmp_path, monkeypatch, pid=os.getpid(), started=1.0)
+    assert mu.recover() == [str(f.resolve())] and f.read_bytes() == original
+
+
 def test_a_normal_run_leaves_no_journal(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_MUTATE_JOURNAL", str(tmp_path / "j"))
     f = tmp_path / "rule.py"
