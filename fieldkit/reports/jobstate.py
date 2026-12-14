@@ -235,6 +235,8 @@ def load(d):
 def write(d, session=None, run=_run, now=None):
     """Verify every item, write the README, register the folder. -> {"ok", "file", "counts", "problems"}"""
     d = Path(d)
+    if not items_path(d).is_file() and (d / README).is_file():
+        import_readme(d)    # G14.93: a README filled from `sitrep template --type state` is accepted as it is
     data = load(d)
     memo = {}
     results = [verify(it, run, memo) for it in data.get("items") or []]
