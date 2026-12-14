@@ -313,6 +313,9 @@ def main(argv=None, prog="fieldkit sessions"):
     if argv[:1] == ["hidden"]:                    # sessions the owner cannot see or stop (lifecycle/hidden.py)
         from . import hidden
         return hidden.main(argv[1:])
+    if argv[:1] == ["procs"]:                     # every AI process here: provider, headless or not, who, spend (G14.109)
+        from . import aiprocs
+        return aiprocs.main(argv[1:])
     if argv[:1] == ["board"]:                     # every finished session leaves its Board row (plan R3)
         from . import board
         return board.main(argv[1:])
