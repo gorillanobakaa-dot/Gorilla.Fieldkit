@@ -625,3 +625,12 @@ def test_a_failed_row_of_an_opus_kind_climbs_to_opus_high():
 
 def test_a_failed_sonnet_row_climbs_to_sonnet_high():
     assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 1, True)[:2] == ("sonnet", "high")
+
+
+def test_fk_queue_refuses_an_option_as_a_brief_and_puts_first_at_the_front(tmp_path, capsys):
+    assert slotfill.main(["add", "-h"], repo=tmp_path) == 0          # help, not a brief named -h
+    assert slotfill.main(["add", "-x"], repo=tmp_path) == 2
+    slotfill.main(["add", "a.md"], repo=tmp_path)
+    slotfill.main(["add", "b.md"], repo=tmp_path)
+    slotfill.main(["add", "b.md", "--first"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["b.md", "a.md"]
