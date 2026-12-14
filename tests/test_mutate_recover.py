@@ -44,3 +44,9 @@ def test_the_journal_is_written_before_the_file_is_changed(tmp_path, monkeypatch
     monkeypatch.setattr(mu, "run_test", spy)
     mu.mutate_once(f, "True", "False", ["x"])
     assert seen == {"journal": True, "mutated": True}
+
+
+def test_the_suite_gives_each_test_process_its_own_journal():
+    """Parallel workers sharing one journal undid each other's swaps (main red 2026-12-14, autoadopt 'swap(s) survived')."""
+    import os
+    assert "fieldkit-test-mutate-journal-" in os.environ["FIELDKIT_MUTATE_JOURNAL"]

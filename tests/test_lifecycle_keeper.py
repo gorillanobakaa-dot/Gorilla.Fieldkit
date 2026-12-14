@@ -124,6 +124,16 @@ def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_pa
     assert any("parked" in a["what"] for a in r["actions"])
 
 
+def test_died_without_work_asks_git_once_not_every_tick(env, tmp_path):
+    """G14.47: a stopped job with nothing to resume cost a `git status` at every 5-minute tick, for every worktree."""
+    calls = []
+    env.work_left = lambda t: calls.append(t["id"]) or ""
+    env.led = {"T-a": ledger_row("T-a", "died", tmp_path / "b.md", tmp_path)}
+    for i in range(4):
+        keeper.tick(env, CFG, NOW + 300 * i)
+    assert calls == ["T-a"]
+
+
 def test_died_without_work_is_not_restarted(env, tmp_path):
     env.led = {"T-a": ledger_row("T-a", "died", tmp_path / "b.md", tmp_path)}
     keeper.tick(env, CFG, NOW)

@@ -1,0 +1,8 @@
+# G11.45 memory british-english: every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/sitrep_us_spelling_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sitrep.py
+- file: fieldkit/sitrep/__init__.py
+  swap: ["    problems += us_spelling_problems(text, r.get(\"us_spelling\") or {})", "    pass"]
+  why: "sitrep check runs the US spelling gate"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["    return re.sub(r\"`[^`\\n]*`\", \" \", text)", "    return text"]
+  why: "a code span keeps its own spelling"

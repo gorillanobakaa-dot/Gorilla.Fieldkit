@@ -1,0 +1,8 @@
+# G11.45 memory gap 10: every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/capture_codex_memories_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_codex_memories.py
+- file: fieldkit/capture/codex_scan.py
+  swap: ["                             \"ORDER BY generated_at\").fetchall()", "                             \"ORDER BY generated_at DESC\").fetchall()"]
+  why: "memories come oldest first"
+- file: fieldkit/capture/codex_scan.py
+  swap: ["    except (sqlite3.Error, OSError, ValueError):", "    except OSError:"]
+  why: "an unreadable store reads as no memories"

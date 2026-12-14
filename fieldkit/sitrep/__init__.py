@@ -253,6 +253,24 @@ def owner_step_problems(text, asks, items=None, os_rules=None):
             f"as inbox [N] (owner, 2026-12-10)"]
 
 
+def _plain_prose(text):
+    """-> the text without fenced blocks and code spans (a command keeps its own spelling)."""
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    return re.sub(r"`[^`\n]*`", " ", text)
+
+
+def us_spelling_problems(text, words=None):
+    """-> [FAIL ...] one per British spelling in the prose (memory british-english: US English everywhere)."""
+    words = (rules().get("us_spelling") or {}) if words is None else words
+    out, seen = [], set()
+    for m in re.finditer(r"[A-Za-z]+", _plain_prose(text)):
+        w = m.group(0).lower()
+        if w in words and w not in seen:
+            seen.add(w)
+            out.append(f"FAIL British spelling '{w}': write '{words[w]}' (US English in every report and artefact)")
+    return out
+
+
 def check(text, items=None):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
     hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
@@ -297,6 +315,7 @@ def check(text, items=None):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
+    problems += us_spelling_problems(text, r.get("us_spelling") or {})
     for name, sec_items in sec.items():
         p, w = readability(name, sec_items, text, asks=(name == "What I need from you"))
         problems += p
