@@ -371,7 +371,7 @@ def _signature():
         parts.append(f"local:{registry.LOCAL_REGISTRY.stat().st_mtime_ns}")
     # the code that builds cards: a change to how cards are read must rebuild them
     here = Path(__file__).resolve().parent
-    for f in (here / "cards.py", here / "discover.py", here / "registry.py", here.parent / "harvest.py",
+    for f in (here / "cards.py", here / "discover.py", here / "registry.py", here.parent / "harvest" / "index.py",
               here.parent / "core" / "privacy.py"):
         parts.append(f"{f.name}:{f.stat().st_mtime_ns}")
     if gather.TOOLBOX.is_dir():
