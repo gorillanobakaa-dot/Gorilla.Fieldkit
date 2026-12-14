@@ -16,6 +16,7 @@
     fieldkit capture verify [--json]                         hash chain, duplicates, blobs, orphan events
     fieldkit capture status [--json]                         last capture, store size, hook install state
     fieldkit capture coverage [--json]                       every agent's transcripts on this computer: read, or listed with a reason
+    fieldkit capture stores [--agent A] [--json]             every agent's session stores on this disk: path, files, size (read-only)
     fieldkit capture requests [--json]                       how much of the noisy `problem` the clean `request` recovers
     fieldkit capture episodes [--dry-run] [--json]           store episodes (session + request -> ordered steps) in the journal
     fieldkit capture distill pairs|refusals|intents [--apply]  P18 stages 2-4 (no model): signatures, refusal table, intent groups
@@ -499,6 +500,9 @@ def main(argv=None):
     sh.add_argument("--find", nargs="+", help="best matching scripts on the shelf")
     sh.add_argument("--limit", type=int, default=None, help="stop after N transcript scripts (a trial)")
     sh.add_argument("--json", action="store_true")
+    so = sub.add_parser("stores", help="G14.105: every place on this disk where an AI agent keeps sessions (read-only map)")
+    so.add_argument("--agent", action="append", default=[], help="only this agent (codex, antigravity, ...)")
+    so.add_argument("--json", action="store_true")
     e = sub.add_parser("episodes", help="store episodes in the journal")
     e.add_argument("--json", action="store_true")
     e.add_argument("--dry-run", action="store_true")
@@ -550,6 +554,16 @@ def main(argv=None):
             return switch.cmd_state(a)
         with lesson.lock():
             return (switch.cmd_on if a.action == "on" else switch.cmd_off)(a)
+    if a.action == "stores":
+        from . import stores
+        rows = stores.scan(a.agent or None)
+        if a.json:
+            import json
+            print(json.dumps(rows, indent=1))
+        else:
+            print("\n".join(stores.lines(rows)))
+            print("NEXT: fieldkit capture coverage (which of these capture reads)")
+        return 0
     if a.action == "scripts":
         from . import scripthub
         return scripthub.cmd(a)
