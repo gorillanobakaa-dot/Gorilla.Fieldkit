@@ -121,7 +121,8 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
             for j in (jd or {}).get("jobs") or []:
                 out["jobs"].append({"os": runner_os(j.get("labels")), "status": j.get("status"),
                                     "created": ts(j.get("created_at")), "started": ts(j.get("started_at")),
-                                    "completed": ts(j.get("completed_at")), "run": run.get("name") or "", "run_id": run.get("id")})
+                                    "completed": ts(j.get("completed_at")), "run": run.get("name") or "", "run_id": run.get("id"),
+                                    "runner": bool(j.get("runner_name") or j.get("runner_id"))})
     if want_recent:
         d, _ = gh.json("api", "-X", "GET", f"repos/{full}/actions/runs", "-f", f"created=>={iso(since)}",
                        "-f", "per_page=100")
@@ -207,10 +208,12 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
             (running_b if st == "in_progress" else waiting_b).add((r["repo"], b))
         for j in r["jobs"]:
             o = j["os"]
-            if j["status"] == "in_progress":
+            # G14.97: GitHub marks a job in_progress before a computer takes it; busy = in_progress AND a runner holds it.
+            # An in_progress job with no runner is still waiting (2026-12-13: 16 "busy" shown, 1 really ran).
+            if j["status"] == "in_progress" and j.get("runner", True):
                 run[o] += 1
                 pr_["running"] += 1
-            elif j["status"] in ("queued", "waiting", "pending", "requested"):
+            elif j["status"] in ("queued", "waiting", "pending", "requested", "in_progress"):
                 wait[o] += 1
                 pr_["waiting"] += 1
                 if j["created"]:
