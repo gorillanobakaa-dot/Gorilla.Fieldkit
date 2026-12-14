@@ -118,7 +118,11 @@ def test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early(monkeypat
     import psutil
     child = _sleeper()
     real = psutil.Process.create_time
-    monkeypatch.setattr(psutil.Process, "create_time", lambda self: real(self) - 2.5 if self.pid == child.pid else real(self))
+    # psutil's children() drops a child dated before its parent (a reused pid). A worker that started under 2.5 s before
+    # the child would then lose it and the test would wait out its 30 s (red on two PRs, 2026-12-14): date the parent
+    # early by the same amount, so only the watchdog's own age check is under test.
+    early = {child.pid, os.getpid()}
+    monkeypatch.setattr(psutil.Process, "create_time", lambda self: real(self) - 2.5 if self.pid in early else real(self))
     dog = d.arm_watchdog("o/r", 0.2, die=lambda code: None)
     try:
         child.wait(timeout=30)
