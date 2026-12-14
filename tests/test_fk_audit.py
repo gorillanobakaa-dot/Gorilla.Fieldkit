@@ -53,3 +53,15 @@ def test_the_report_has_the_audit_shape_and_says_what_was_not_read(tmp_path, cap
     assert code == 3 and "| 1 | MISSING |" in out and "pull requests not read (--offline)" in out
     for part in ("## A.", "## B.", "## C.", "## D.", "## F."):
         assert part in out
+
+
+def test_every_old_audit_card_points_at_its_fk_audit_subcommand():
+    """G14.43: one audit tool. Each old card says which `fk audit` subcommand it is, so a search leads to one command."""
+    from pathlib import Path
+    import yaml
+    cards = yaml.safe_load((Path(auditall.__file__).parent / "desk" / "tools.yaml").read_text(encoding="utf-8"))
+    for sub, route in auditall.ROUTES.items():
+        hits = [c for c in cards if c.get("entry") == ["python", "-m", "fieldkit", *route]]
+        assert hits, sub
+        for card in hits:
+            assert card["title"].startswith(f"fk audit {sub}: "), card["id"]
