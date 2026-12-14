@@ -1148,7 +1148,8 @@ pages:
     - args:
       - kpi
       - --show
-      out: 'kpi = are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts (full command: fieldkit kpi)'
+      out: 'kpi = are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts (full command:
+        fieldkit kpi)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -1160,8 +1161,8 @@ pages:
     - args:
       - gh-findings
       - --show
-      out: 'gh-findings = GitHub roadblocks we measured, cost per day, fix; --check . scans a repo''s workflows (full command:
-        fieldkit gh findings)'
+      out: 'gh-findings = GitHub roadblocks we measured, cost per day, fix; --check . scans a repo''s workflows
+        (full command: fieldkit gh findings)'
     errors:
     - when: a finding is still open after 24 hours (exit 3)
       next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
@@ -1247,8 +1248,8 @@ pages:
     - args:
       - gh-supersede
       - --show
-      out: 'gh-supersede = cancel a queued main run that a newer main run already contains (proof, logged) (full command:
-        fieldkit gh supersede)'
+      out: 'gh-supersede = cancel a queued main run that a newer main run already contains (proof, logged) (full
+        command: fieldkit gh supersede)'
     errors:
     - when: the run is running, not on main, or no newer run contains its commit
       next: fk gh runs
@@ -1259,8 +1260,8 @@ pages:
     - args:
       - gh-limits
       - --show
-      out: 'gh-limits = how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs
-        the probe (full command: fieldkit gh limits)'
+      out: 'gh-limits = how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure
+        re-runs the probe (full command: fieldkit gh limits)'
     errors:
     - when: --collect has no repository and run number
       next: fk gh limits --collect OWNER/gorilla-runner-probe RUN_ID
@@ -1271,7 +1272,8 @@ pages:
     - args:
       - gh-runners
       - --show
-      out: 'gh-runners = check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines (full command: fieldkit gh runners)'
+      out: 'gh-runners = check the self-hosted runner switch, its threat model and that no job can run a fork code
+        on our machines (full command: fieldkit gh runners)'
     errors:
     - when: a finding is printed
       next: fk gh runners --json
@@ -1282,7 +1284,8 @@ pages:
     - args:
       - gh-docs
       - --show
-      out: 'gh-docs = what GitHub''s own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules) (full command: fieldkit gh docs)'
+      out: 'gh-docs = what GitHub''s own pages say about limits, checks, queues and rate limits, read from a local
+        copy (--effects: the cause -> effect rules) (full command: fieldkit gh docs)'
     errors:
     - when: nothing in the local copy matches the words
       next: read the GitHub page, then add it to fieldkit/github/docs.yaml
@@ -1396,7 +1399,8 @@ pages:
     - args:
       - update
       - --show
-      out: 'update = update Fieldkit on this computer, git checkout or release folder, to the newest checked version; fk undo takes it back (full command: fieldkit sync --apply)'
+      out: 'update = update Fieldkit on this computer, git checkout or release folder, to the newest checked version;
+        fk undo takes it back (full command: fieldkit sync --apply)'
   updates:
     examples:
     - args:
@@ -2572,10 +2576,9 @@ pages:
     examples:
     - args:
       - new
-      - demo
-      - --goal
-      - Sort photos by date
-      out: 'new = start a project with its goal, vision and plan files already in place (full command: fieldkit project new)'
+      - --show
+      out: 'new = start a project with its goal, vision and plan files already in place (fk new NAME --goal "one
+        sentence") (full command: fieldkit project new)'
     errors:
     - when: the name has a space or a slash
       next: use letters, digits, dot, dash and underscore only
@@ -2585,7 +2588,9 @@ pages:
     examples:
     - args:
       - project
-      out: 'project = does this project have its goal, vision and plan files; an empty vision is a finding (full command: fieldkit project)'
+      - --show
+      out: 'project = does this project have its goal, vision and plan files; an empty vision is a finding (draft,
+        fix, interview are its verbs) (full command: fieldkit project)'
     errors:
     - when: EMPTY VISION
       next: fk project draft, then confirm it
