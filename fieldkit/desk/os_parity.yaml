@@ -25,14 +25,7 @@ rows:
   laptop-video: {status: NATIVE-ONLY, reason: "the missing NVIDIA Control Panel is a Microsoft Store (DCH) packaging problem; on Linux nvidia-settings ships in the distro driver package"}
   power-drift: {status: PORT, order: 3, mechanism: "journalctl -u systemd-logind and systemd-sleep for sleep events plus /sys/power; Lenovo ibmpmsvc has no Linux twin, the sleep-during-work proof does"}
   power-audit: {status: PORT, order: 3, mechanism: "auditd execve rules (ausearch -k) or journalctl _AUDIT_TYPE=EXECVE for who ran a program"}
-  hdmi-status: {status: PORT, order: 4, mechanism: "/sys/class/drm/card*-HDMI-*/status + enabled + modes (xrandr --verbose, wlr-randr)"}
-  hdmi-doctor: {status: PORT, order: 4, mechanism: "drm sysfs + xrandr/wlr-randr + journalctl -k for the link"}
-  hdmi-diag: {status: PORT, order: 4, mechanism: "drm sysfs, EDID via /sys/class/drm/*/edid and edid-decode, journalctl -k"}
-  hdmi-profile-list: {status: PORT, order: 4, mechanism: "same profile data, applied with xrandr/wlr-randr"}
-  hdmi-tv-info: {status: PORT, order: 4, mechanism: "EDID of the connected sink (edid-decode) and cec-ctl --show-topology"}
-  hdmi-tv-wifi-report: {status: PORT, order: 4, mechanism: "nmcli / iw dev for the TV-side wifi facts the report reads"}
-  hdmi-fix: {status: PORT, order: 4, mechanism: "xrandr --output HDMI-n --mode/--auto, with the same undo record"}
-  hdmi-test-quick: {status: PORT, order: 4, mechanism: "mode set through xrandr plus a short ffplay/mpv clip"}
+  hdmi: {status: PORT, order: 4, mechanism: "drm sysfs + xrandr/wlr-randr + edid-decode + journalctl -k; fix and test-quick through xrandr --output HDMI-n --mode/--auto with the same undo record"}
   hdmi-tv-wake: {status: PORT, order: 4, mechanism: "HDMI-CEC: cec-ctl --tv --image-view-on, or xrandr --output off/auto"}
   wintweak: {status: NATIVE-ONLY, reason: "changes Windows registry values, services and apps; list, show and preview read the same data on Linux, apply answers not-this-platform"}
   win11-fit: {status: NATIVE-ONLY, reason: "judges Windows 11 service-profile entries (SIM, WSL, shares, printers); no Windows services exist on Linux"}

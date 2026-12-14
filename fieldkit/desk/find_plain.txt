@@ -336,16 +336,8 @@ tool:harness-firefox|Shows the steps and tools for the Gorilla browser.|Arată p
 tool:harness-kernel|Shows the steps and tools for the Linux core.|Arată pașii și uneltele pentru nucleul Linux.
 tool:harness-opencode|Shows the steps and tools for Gorilla OpenCode.|Arată pașii și uneltele pentru Gorilla OpenCode.
 tool:harvest-find|Finds your own script that does a job.|Găsește scriptul tău care face o treabă.
-tool:hdmi-diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.
-tool:hdmi-doctor|Checks if the TV tools can run here.|Verifică dacă uneltele pentru TV merg aici.
-tool:hdmi-fix|Connects the TV now.|Conectează televizorul acum.
 tool:hdmi-harness|Helps connect the computer to a TV.|Ajută la conectarea calculatorului la televizor.
-tool:hdmi-profile-list|Shows the best picture modes for the TV.|Arată cele mai bune moduri de imagine pentru TV.
-tool:hdmi-status|Says if the TV is connected right now.|Spune dacă televizorul e conectat acum.
-tool:hdmi-test-quick|Does a quick test of the TV connection.|Face un test rapid al legăturii cu televizorul.
-tool:hdmi-tv-info|Finds the TV on your network and shows details.|Găsește televizorul în rețea și arată detalii.
 tool:hdmi-tv-wake|Turns the TV on over the network.|Pornește televizorul prin rețea.
-tool:hdmi-tv-wifi-report|Shows why the TV cannot join your Wi-Fi.|Arată de ce televizorul nu intră pe Wi-Fi.
 tool:heal-round|Repairs a failing build one idea at a time.|Repară o construire care pică, câte o idee pe rând.
 tool:hog-churn|Counts how many processes the helpers start.|Numără câte procese pornesc ajutoarele.
 tool:hog-consoles|Shows which program owns each hidden console.|Arată ce program deține fiecare consolă ascunsă.
