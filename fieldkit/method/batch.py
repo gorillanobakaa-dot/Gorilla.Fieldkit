@@ -584,6 +584,11 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     pol = pol or policy()
     gh = gh or BatchGH(repo)
     rep = {"collected": [], "left": [], "rounds": [], "merged": [], "dropped": []}
+    if only and not any(p["number"] in only for p in gh.batch_prs()):
+        # G15.15 (2026-12-14): the e2e `batch run --only 0` read the live open batch PR, answered "waiting" (main red)
+        # and could close a red one. A selection that names no open PR stops here: it reads and closes nothing.
+        return dict(rep, ok=False, state="nothing-to-batch",
+                    next=f"no open PR among --only {' '.join(map(str, only))}: nothing to batch")
     if busy := _open_batch(repo, gh, pol):
         return dict(rep, ok=True, state="waiting", next=busy)
     c = collect(gh, pol, max_n, only=only)
