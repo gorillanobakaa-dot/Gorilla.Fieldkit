@@ -178,5 +178,5 @@ def test_a_report_never_shows_the_owner_a_plan_code_or_a_bare_pr_number():
         r = sitrep.check(_report(**{"What was achieved": [bad]}))
         assert not r["ok"] and any("internal code" in p for p in r["problems"]), bad
     # a machine tag, an operating system and a command in a code span are not plan codes
-    ok = sitrep.check(_report(**{"What was achieved": ["- L15 and W10 both pass.", "- Ran `fieldkit status` for PR 12."]}))
+    ok = sitrep.check(_report(**{"What was achieved": ["- L15 and W10 both pass.", "- Ran `fieldkit gh pr 12` to look."]}))
     assert not any("internal code" in p for p in ok["problems"]), ok["problems"]
