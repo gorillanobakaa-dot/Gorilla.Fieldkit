@@ -1322,6 +1322,36 @@ def gh_state_hint(call):
             f"{FK} gh (sitrep, every repo), gh pr [N], gh runs, gh log N --repo O/N, gh branches, gh --since 48h.")
 
 
+#: a scripted file write that changes line endings on Windows (memory windows-file-writes-keep-line-endings): hint only
+EOL_WRITE = re.compile(r"\.write_text\(|Set-Content\b|Out-File\b|\bsed\s+-i\b", re.I)
+#: a command that takes the real keyboard or foreground window (memory announce-before-keyboard-driving-tests)
+KEYBOARD = re.compile(r"SendKeys|SetForegroundWindow|verify_address_bar|keybd_event|pyautogui|xdotool\s+(?:key|type)"
+                      r"|osascript[^\n]*keystroke", re.I)
+
+
+def _shell_command(call):
+    ti = call.get("tool_input") or {}
+    ok = (call.get("tool_name") or "").lower() in ("bash", "powershell")
+    return ti.get("command", "") if ok else ""
+
+
+def eol_hint(call):
+    """-> one plain line when a shell command rewrites files by script (line endings may flip on Windows); else ""."""
+    if not EOL_WRITE.search(_shell_command(call)):
+        return ""
+    return ("TOOL ROUTER HINT: a scripted file write can flip LF to CRLF on Windows (a two-line edit became a whole-file "
+            "rewrite). Prefer the Edit/Write tools, or read_bytes/write_bytes; then check `git diff --stat` is small.")
+
+
+def keyboard_hint(call):
+    """-> one plain line when a command drives the real keyboard or window: tell the owner first, with a countdown."""
+    if not KEYBOARD.search(_shell_command(call)):
+        return ""
+    return ("TOOL ROUTER HINT: this command takes the keyboard or foreground window. Warn the owner in chat first (what it "
+            "does, how long, a countdown) so they can save work and stop typing; then run it, no yes needed. "
+            "Or run it in a hidden session (`fieldkit guard --`).")
+
+
 def _room(call):
     """The shared room, the hog's registry, the net lease and the rotation line, for an allowed call, in this process
     (C6, 2026-10-28: they were a second Python start per tool call, PostToolUse). Fails open."""
@@ -1349,7 +1379,8 @@ def hook(stdin=None):
             out["permissionDecisionReason"] = say.guard_line(head, call) + sep + tail
         print(json.dumps(deny))
         return 0
-    ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), _room(call)) if x)
+    ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), eol_hint(call), keyboard_hint(call),
+                          _room(call)) if x)
     if ctx:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}}))
     return 0

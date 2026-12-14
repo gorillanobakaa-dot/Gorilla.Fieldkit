@@ -1011,8 +1011,12 @@ def rule_died_restart(p, cfg, st, ctx):
             out.append(_act("died_restart", key, f"{t['id']} finished with open rows: not restarted, its rows go back to the slot filler",
                             False))
             continue
+        clean = f"clean:{t['id']}"
+        if clean in st["done"]:
+            continue                                     # G14.47: a stopped job's worktree no longer changes; ask git once, not every tick
         why = p.work_left(t)
         if not why:
+            st["done"][clean] = ctx["stamp"]
             continue                                     # nothing to resume: wake (watch.findings reports it)
         root = _root(st, t)
         if st["restarts"].get(root, 0) >= limit:

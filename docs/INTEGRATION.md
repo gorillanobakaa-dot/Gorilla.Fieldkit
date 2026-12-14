@@ -100,3 +100,11 @@ Review checklist (a reviewer ticks these by reading the output, not the diff):
 - [ ] CI shows `integration check` green on the pull request, with `--changed` the PR base.
 - [ ] A new tool, package, command or helper appears in all six surfaces above, not only in code.
 - [ ] No rule in `surfaces.yaml` or `mutations.yaml` was loosened in this change; a loosened rule needs a proof on a real tree.
+
+### Scale (owner: "design for extreme scale")
+
+A hook, scanner or gate that runs on every turn or every file is built for a run of months and a very large tree. It
+carries a scaling-curve test: `fieldkit.core.scalecurve.assert_scales(fn, make, sizes)` times it at three input sizes
+and fails when the time grows faster than n log n (a loop inside a loop over the input). Examples:
+`tests/test_scale_curve.py`. A scanner that cannot be tested this way (it is bound by a network or a disk) names why
+in its card.

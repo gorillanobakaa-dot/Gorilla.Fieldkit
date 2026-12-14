@@ -421,12 +421,28 @@ BLOCKS = {"core": ("<!-- fieldkit-core-rules", CORE_END), "tail": (TAIL_BEGIN, T
           "rotate": ("<!-- fieldkit-rotate-rule v1 -->", "<!-- /fieldkit-rotate-rule -->")}
 
 
-def local_block(home=None):
+def reply_language(home=None):
+    """-> the language the user wants replies in (~/.fieldkit/reply-language, one word), or ""."""
+    if not home:
+        return ""
+    p = Path(home) / ".fieldkit" / "reply-language"
+    try:
+        word = p.read_text(encoding="utf-8", errors="replace").strip().splitlines()[0].strip()
+    except (OSError, IndexError):
+        return ""
+    return word if re.fullmatch(r"[A-Za-z][A-Za-z \-]{1,30}", word) else ""
+
+
+def local_block(home=None, language=True):
     """-> optional per-user local rules block from ~/.fieldkit/rules-local.md, never tracked in git."""
     if not home:
         return None
     p = Path(home) / ".fieldkit" / "rules-local.md"
     body = p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").strip() if p.is_file() else ""
+    lang = reply_language(home) if language else ""
+    if lang:                    # G11.45 memory gap: "reply in my language" travels to every agent file
+        body = (f"Reply language: answer the user in {lang}, result first; repository files stay in US English.\n\n"
+                + body).strip()
     return f"{LOCAL_BEGIN}\n{body}\n{LOCAL_END}" if body else None
 
 

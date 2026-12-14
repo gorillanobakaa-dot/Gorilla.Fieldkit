@@ -3,7 +3,7 @@
 For each checkout named in a repos list (default repos.txt beside DIR) under DIR it adds what is MISSING, never
 overwrites: PHILOSOPHY.md (the shared core of docs/VISION.md, parts 1 and 2), AGENTS.md (the core rules block of
 rules/CORE.md plus a short own section) and, where the repository has no workflow at all, .github/workflows/checks.yml
-(a fast pull-request check named `checks`). Without --apply it only lists what it would add (exit 3 on a gap).
+(a fast pull-request check on BOTH systems, named `checks (ubuntu-latest)` and `checks (windows-latest)`). Without --apply it only lists what it would add (exit 3 on a gap).
 The Fieldkit checkout itself is skipped. Same on Windows and Linux.
 """
 import argparse
@@ -26,9 +26,20 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    name: checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Shared files are present
         run: |
           for f in README.md PHILOSOPHY.md AGENTS.md; do test -s "$f" || { echo "missing $f"; exit 1; }; done
@@ -36,7 +47,7 @@ jobs:
         run: |
           fail=0
           for f in $(git ls-files '*.sh'); do bash -n "$f" || fail=1; done
-          for f in $(git ls-files '*.py'); do python3 -m py_compile "$f" || fail=1; done
+          for f in $(git ls-files '*.py'); do python -m py_compile "$f" || fail=1; done
           exit $fail
 """
 
