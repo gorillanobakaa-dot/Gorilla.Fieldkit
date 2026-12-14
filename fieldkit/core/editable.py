@@ -25,6 +25,7 @@ import tempfile
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -104,7 +105,7 @@ def repair(row=None, main=None, run=fkproc.run):
     main = main or main_checkout()
     if row.get("mode") == "wheel":            # a wheel stays a wheel: a sandboxed agent still needs it (G10.2)
         return wheel(main, run=run)
-    r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(main)], capture_output=True,
+    r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(main)), capture_output=True,
             text=True, timeout=600)
     if r.returncode:
         print(f"fk command: repair FAILED. Copy this:\n  {row['install']}")
@@ -207,8 +208,8 @@ def wheel(src=None, run=fkproc.run, stamp=None):
     commit it was built from. -> exit code; one line, and the command when it fails."""
     # from a wheel, ROOT is site-packages: the stamp remembers the folder it was built from
     src = Path(src or main_checkout() or read_stamp(stamp).get("source") or ROOT)
-    r = run([sys.executable, "-m", "pip", "install", "--no-deps", "--no-cache-dir", "--force-reinstall", "-q",
-             str(src)], capture_output=True, text=True, timeout=900)
+    r = run(nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "-q",
+                         str(src)), capture_output=True, text=True, timeout=900)
     if r.returncode:
         print(f"fk wheel: install FAILED. Copy this:\n  {wheel_command(src)}")
         return 1
@@ -241,7 +242,7 @@ def install(src, forced=False, agy=None, run=fkproc.run, stamp=None):
         mode, code = "wheel", wheel(src, run=run, stamp=stamp)
     else:
         mode = "editable"
-        r = run([sys.executable, "-m", "pip", "install", "--no-deps", "--no-cache-dir", "-q", "-e", str(src)],
+        r = run(nowindow.pip("install", "--no-deps", "--no-cache-dir", "-q", "-e", str(src)),
                 capture_output=True, text=True, timeout=900)
         code = 1 if r.returncode else 0
         if code:
