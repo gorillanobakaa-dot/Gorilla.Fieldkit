@@ -447,7 +447,19 @@ def test_a_worker_start_without_sonnet_or_haiku_is_refused(ti):
 
 @pytest.mark.parametrize("model", ["claude-sonnet-5-5", "sonnet", "claude-haiku-5-5", "haiku"])
 def test_sonnet_and_haiku_pass(model):
-    assert tr._model_guard(_start(title="x", prompt="y", model=model)) is None
+    assert tr._model_guard(_start(title="x", prompt="y", model=model, effort="low")) is None
+
+
+@pytest.mark.parametrize("effort", [None, "", "high", "xhigh", "max"])
+def test_a_coder_session_without_low_or_medium_effort_is_refused(effort):
+    ti = {"title": "x", "prompt": "y", "model": "sonnet"}
+    if effort is not None:
+        ti["effort"] = effort
+    assert tr._model_guard(_start(**ti)) == tr.EFFORT_WHY
+
+
+def test_medium_effort_passes():
+    assert tr._model_guard(_start(title="x", prompt="y", model="sonnet", effort="medium")) is None
 
 
 @pytest.mark.parametrize("ti", [

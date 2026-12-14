@@ -45,7 +45,7 @@ lists what is not yet enforced (plan row P49).
 |---|---|---|
 | G1 | Nothing checks that Zero runs Opus at medium, or that an Opus session is not at high/xhigh | the check-in hook (`fieldkit zero` establish) reads the session effort and warns |
 | G2 | `fieldkit task start` / autopilot pass `--effort` only through `fieldkit escalate`; a plain worker runs at the CLI default | closed 2026-12-14: `autopilot/run.py` claude() defaults effort to low for role worker |
-| G3 | Desktop side sessions (`start_session`) carry a model but no effort | toolrouter.py MODEL_OK check: require an effort, low for coders |
+| G3 | Desktop side sessions (`start_session`) carry a model but no effort | closed 2026-12-14: `toolrouter._effort_gap` refuses a Sonnet/Haiku `start_session` with no effort or above medium |
 | G4 | Four parsers of a base's required checks: `ship.missing_contexts` (rulesets), `train.Gh.required_checks` (rulesets + classic), `cilocal.pinned`, `github/engine.values` | closed 2026-11-25: `ship.required_contexts` |
 | G5 | `repair/worktree_classify_recycle.open_names` matches open PRs by branch NAME (the bug class shiprefs fixed) | closed 2026-11-25: `shiprefs.matching` |
 | G6 | `shiptags` accepts a tag whose commit is on any remote branch, not on the base | closed 2026-11-25: kind `off-base` |
