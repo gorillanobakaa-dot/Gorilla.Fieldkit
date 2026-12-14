@@ -263,7 +263,7 @@ def main(argv=None, prog="fieldkit project"):
     a = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in a
     a = [x for x in a if x != "--json"]
-    if a and a[0] in ("-h", "--help"):
+    if "-h" in a or "--help" in a:
         print(__doc__.strip() + "\nNEXT: fk new NAME --goal \"one sentence\"")
         return 0
     verb = a[0] if a and a[0] in ("new", "check", "draft", "fix", "interview", "hook") else "check"
