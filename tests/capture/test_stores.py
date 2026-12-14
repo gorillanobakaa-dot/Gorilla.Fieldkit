@@ -29,7 +29,8 @@ def test_scan_lists_every_agent_and_a_failing_or_empty_one_stays_a_row():
 
     def inventory(roots, rules, groups, cutoff):
         assert groups == {"history"}
-        return ([one] if inventory.n == 0 else []), [], []
+        inventory.n += 1
+        return ([one] if inventory.n == 1 else []), [], []     # only the first agent has a store
     inventory.n = 0
     rows = stores.scan(["antigravity", "codex", "kiro"], discover, inventory)
     assert [r["agent"] for r in rows] == ["antigravity", "codex", "kiro"]
