@@ -37,6 +37,7 @@ import subprocess
 import sys
 import time
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 from pathlib import Path
 
 from . import ghhidden
@@ -381,7 +382,7 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
         if editable.wheel(repo, run=run):
             return False, "wheel rebuild FAILED"
         return True, "wheel rebuilt (packaging changed)"
-    r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(repo)], capture_output=True,
+    r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(repo)), capture_output=True,
             text=True, timeout=600)
     if r.returncode:
         return False, f"pip install -e FAILED: {(r.stderr or '').strip()[-120:]}"

@@ -31,6 +31,7 @@ import json
 import os
 import subprocess
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 import sys
 import time
 from pathlib import Path
@@ -339,7 +340,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
             failed = editable.wheel(tree, run=run)
             pip = "; wheel rebuilt (pyproject changed)" + (" FAILED" if failed else "")
         else:
-            r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(tree)], capture_output=True,
+            r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True,
                     text=True, timeout=600)
             failed = r.returncode
             pip = "; pip install -e re-run (pyproject changed)" + (

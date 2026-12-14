@@ -36,6 +36,7 @@ Usage:
     python3 scripts/prompt-audit/prompt_deps.py --install all --yes
 """
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 import argparse
 import importlib
 import subprocess
@@ -255,7 +256,7 @@ def ensure(key, assume_yes=False, stream=sys.stdout):
 
     print("  installing %s ..." % cap.pip, file=stream)
     try:
-        fkproc.run([sys.executable, "-m", "pip", "install", cap.pip],
+        fkproc.run(nowindow.pip("install", cap.pip),
                        check=True, timeout=1800)
     except subprocess.CalledProcessError as exc:
         print("  pip failed (exit %d). Nothing was changed by this script."
