@@ -392,3 +392,11 @@ signatures:
   source: "run 49368490770 (main red d1ce8aa8): both systems; P79.9 added HINTS = {'windows': ('powershell', ...)} to fieldkit/desk/command_cards.py"
   cause: "The Windows-only gate reads any list or tuple whose first string is a Windows program as a command line; a tuple of title keywords starting with powershell looked like one, and the PR ran only its selected tests."
   fix: "keep keyword lists as sets (frozenset), which can never be a command line; a real call gets an OS branch and a Linux path"
+
+- id: ci-new-verb-without-plain-line
+  pattern: "write a line in find_plain\\.txt for: \\['command:software leftovers'"
+  whole_log: true
+  gate: tests/testmap.yaml
+  source: "run 49376023067 (main red d8b4b536): both systems; P79.1 added software verify and leftovers with no find_plain line; PRs 1532 and 1534 inherited it"
+  cause: "A REPEAT of ci-registry-drift: the new verbs lived in fieldkit/software/cli.py, whose change ran only the software tests, never tests/test_desk_finder.py."
+  fix: "tests/testmap.yaml adds tests/test_desk_finder.py to every fieldkit/*/cli.py change (also: true); write the ID|English|Romanian line"
