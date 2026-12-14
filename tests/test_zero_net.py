@@ -346,7 +346,7 @@ def test_check_flags_silent_then_inbox_on_the_second_miss_once(tmp_path):
     (tmp_path / "PLAN.md").write_text("# plan\n\n## Board (x)\n\n| Session | Job | State | Next |\n|---|---|---|---|\n"
                                       "| other | row | x | y |\n", encoding="utf-8")
     opened()
-    net.checkin(GEM, now=T0, env={})
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
     box = []
     add = lambda *a: box.append(a)                                   # noqa: E731
     r = net.check(heal=False, now=T0 + 1801, inbox_add=add)
@@ -369,8 +369,8 @@ def test_an_ended_hook_station_is_logged_once_and_never_reaches_the_inbox():
     net.hook_line(hook_call("aaaaaaaa-1"), "UserPromptSubmit", now=T0 + 61)     # Zero, renewed by the hook too
     net.hook_line(hook_call("bbbbbbbb-1"), "UserPromptSubmit", now=T0)          # TWO: checked in by the hook only
     other = f"gemini:hand@{HOST}"
-    net.checkin(other, now=T0, env={})
-    net.checkin(GEM, now=T0, env={})
+    net.checkin(other, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
     box = []
     add = lambda *a: box.append(a)                                   # noqa: E731
     for t in (T0 + 3601, T0 + 5401, T0 + 9000):
