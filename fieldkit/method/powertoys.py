@@ -53,7 +53,7 @@ def plan(profile, current):
     enabled = current.get("enabled") or {}
     by_norm = {norm(k): k for k in enabled}
     out = {"change": [], "same": [], "missing": []}
-    for want, names in ((True, profile.get("on") or []), (False, profile.get("off") or [])):
+    for want, names in ((True, profile.get("enable") or []), (False, profile.get("disable") or [])):
         for n in names:
             key = by_norm.get(norm(n))
             if key is None:

@@ -25,7 +25,7 @@ def enabled(f):
 
 def test_every_profile_has_a_plain_line_and_modules():
     for name, p in pt.profiles().items():
-        assert p["plain"] and p["on"], name
+        assert p["plain"] and p["enable"], name
 
 
 def test_a_preview_writes_nothing(env):

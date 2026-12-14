@@ -6872,10 +6872,11 @@ tools:
 - id: powertoys
   title: PowerToys profiles - which modules are on (minimal, agent-dev, accessibility for ADHD, presenter), a preview first, the old settings saved, one undo
   harness: fieldkit
-  entry: [python, -m, fieldkit, powertoys]
+  entry: [python, -m, fieldkit, powertoys, profile]
   path: ${FIELDKIT}/fieldkit/method/powertoys.py
   inputs:
-    - {name: words, flag: null, type: str, required: false, help: "profile list | show NAME | apply NAME | undo"}
+    - {name: action, flag: null, type: str, required: true, help: "list | show | apply | undo"}
+    - {name: name, flag: null, type: str, required: false, help: "show, apply: the profile name"}
     - {name: apply, flag: --apply, type: bool, required: false, help: "apply: really write (without it only the preview)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [writes-files]

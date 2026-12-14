@@ -5,18 +5,18 @@
 profiles:
   minimal:
     plain: Almost nothing runs; only the launcher (Alt+Space) and the color picker stay on.
-    on: [powertoysrun, colorpicker]
-    off: [fancyzones, alwaysontop, awake, keyboardmanager, mouseutils, peek, powerrename, quickaccent, shortcutguide,
+    enable: [powertoysrun, colorpicker]
+    disable: [fancyzones, alwaysontop, awake, keyboardmanager, mouseutils, peek, powerrename, quickaccent, shortcutguide,
           textextractor, screenruler, cropandlock, advancedpaste, workspaces]
   agent-dev:
     plain: For long agent and coding work - keeps the computer awake, tidy windows, find who holds a file, edit hosts.
-    on: [powertoysrun, awake, fancyzones, alwaysontop, filelocksmith, hosts, environmentvariables, colorpicker, peek]
-    off: []
+    enable: [powertoysrun, awake, fancyzones, alwaysontop, filelocksmith, hosts, environmentvariables, colorpicker, peek]
+    disable: []
   accessibility:
     plain: For ADHD and easier reading - tidy windows, text from any picture, a pinned window, a key guide, accents.
-    on: [powertoysrun, fancyzones, alwaysontop, textextractor, shortcutguide, quickaccent, peek, awake]
-    off: [keyboardmanager]
+    enable: [powertoysrun, fancyzones, alwaysontop, textextractor, shortcutguide, quickaccent, peek, awake]
+    disable: [keyboardmanager]
   presenter:
     plain: For showing the screen to people - keeps the computer awake, finds the mouse, measures, picks colors.
-    on: [awake, mouseutils, alwaysontop, colorpicker, screenruler, powertoysrun]
-    off: [keyboardmanager]
+    enable: [awake, mouseutils, alwaysontop, colorpicker, screenruler, powertoysrun]
+    disable: [keyboardmanager]
