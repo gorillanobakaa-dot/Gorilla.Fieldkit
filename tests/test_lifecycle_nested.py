@@ -140,3 +140,19 @@ def test_antigravity_archive_refuses_a_running_session_and_zero(monkeypatch):
             h.archive_conversations([bad], env=env, http_post=post)
     assert not any(u.endswith("/UpdateConversation") for u in calls)
     assert h.archive_conversations(["done-1"], env=env, http_post=post)["ok"]
+
+
+def test_antigravity_archive_guard_survives_unreadable_rotation_record(monkeypatch):
+    import pytest
+    from fieldkit.antigravity import session_start
+    from fieldkit.lifecycle import antigravity_harness as h
+    monkeypatch.setattr(nested, "_zero_station", lambda: "antigravity:zzzz9999@m")
+
+    def boom(cid):
+        raise OSError("unreadable")
+    monkeypatch.setattr(session_start, "is_rotated", boom)
+    post = lambda url, body, csrf, timeout=15.0: {"conversations": [
+        {"id": "zzzz9999-x", "annotations": {"title": "z"}, "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2020-01-01T00:00:00Z"}}]}
+    env = {"ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:1", "ANTIGRAVITY_CSRF_TOKEN": "t", "ANTIGRAVITY_CONVERSATION_ID": "me"}
+    with pytest.raises(ValueError, match="ARCHIVE REFUSED"):
+        h.archive_conversations(["zzzz9999-x"], env=env, http_post=post)

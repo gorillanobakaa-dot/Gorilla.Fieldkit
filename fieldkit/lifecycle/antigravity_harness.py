@@ -107,7 +107,10 @@ def list_conversations(
         md = c.get("metadata") or {}
         title = str(ann.get("title") or st.get("summary") or "").strip()
         cid = str(c.get("id") or "")
-        rot = session_start.is_rotated(cid) if cid else None
+        try:
+            rot = session_start.is_rotated(cid) if cid else None
+        except Exception:  # noqa: BLE001  an unreadable rotation record must not hide the row (the archive guard needs every row)
+            rot = None
         rows.append(
             {
                 "id": cid,
