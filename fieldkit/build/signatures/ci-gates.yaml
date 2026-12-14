@@ -329,6 +329,14 @@ signatures:
   cause: A card was completed and the debt list was not rewritten, and the PR ran only its own tests.
   fix: "run python -m fieldkit.desk.card_debt --write after completing a card (test_no_new_incomplete_card_and_no_mended_line_left)"
 
+- id: ci-card-debt-mended-safety-items
+  pattern: "mended: run `python -m fieldkit.desk.card_debt --write`: {'autopilot': ['safety']"
+  whole_log: true
+  gate: tests/test_card_debt.py
+  source: "run 49362536137 (main red 579ffa2e): cards got their safety item, the debt list still named them"
+  cause: Several cards were given a safety item by separate PRs and none rewrote the debt list.
+  fix: "run python -m fieldkit.desk.card_debt --write and commit card_debt.yaml"
+
 - id: ci-scale-curve-quadratic-selftest-flaky
   pattern: "test_the_curve_check_catches_a_quadratic_scanner"
   whole_log: true
