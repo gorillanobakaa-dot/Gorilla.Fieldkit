@@ -12,7 +12,7 @@ def test_shipped_defaults_render_lay_first():
     s = RP.defaults_section(ROOT)
     assert "Jobs start on the cheaper model" in s
     assert "fk models menu" in s
-    assert s.index("**How to change it:**") < s.index("# Defaults: for developers") < s.index("fk scorecard")
+    assert s.index("**How to change it:**") < s.index("# Defaults: for developers") < s.index("- `fk scorecard`:")
 
 
 def _write(tmp, body, card=True):

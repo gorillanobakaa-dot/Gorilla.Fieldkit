@@ -385,6 +385,14 @@ signatures:
   cause: "A lambda made in a loop read the loop variable when called, not when made, so every patched function saw the last name."
   fix: "bind the loop variable as a default argument (lambda *a, _n=name, **k: ...)"
 
+- id: ci-order-check-first-match
+  pattern: "FAILED tests/test_release_defaults.py::test_shipped_defaults_render_lay_first"
+  whole_log: true
+  gate: tests/test_release_defaults.py
+  source: "run 49396035253 (PR 1546): both systems; assert 1202 < 1119"
+  cause: "An order check used str.index on a phrase that also appears earlier, in the plain-language part, so it found the first copy, not the one in the developer section."
+  fix: "anchor the order check on text that appears once (the developer bullet), not on a phrase both parts may use"
+
 - id: ci-winonly-gate-word-tuple
   pattern: "calls powershell with no OS branch"
   whole_log: true
