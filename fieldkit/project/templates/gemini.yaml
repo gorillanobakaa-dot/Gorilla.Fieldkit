@@ -1,0 +1,9 @@
+id: gemini
+path: GEMINI.md
+purpose: A thin pointer for Gemini; never a copy of AGENTS.md.
+read_by: Gemini CLI / Antigravity
+public_only: false
+sections: []
+body: 'See AGENTS.md. This file only points there so the rules exist once.
+
+  '

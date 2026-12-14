@@ -458,6 +458,11 @@ def cmd_icons(a):
     return iconkit.main(a.args, prog="fieldkit icons")
 
 
+def cmd_project(a):
+    from .project import starter
+    return starter.main(a.args, prog="fieldkit project")
+
+
 def cmd_cookbook(a):
     from .cookbook import cli as cbcli
     return cbcli.main(a.args, prog="fieldkit cookbook")
@@ -2098,6 +2103,10 @@ def build_parser():
                         help="the deterministic project load (P41a): load ID|--cwd PATH, list, show ID, check")
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
+    pj = sub.add_parser("project", add_help=False,
+                        help="the project starter kit (G12.6): new NAME, check [PATH], draft, fix, interview")
+    pj.add_argument("args", nargs=argparse.REMAINDER)
+    pj.set_defaults(fn=cmd_project)
     ec = sub.add_parser("economy", add_help=False,
                         help="deterministic agent economy enforcer: check, apply, strip, restore")
     ec.add_argument("args", nargs=argparse.REMAINDER)
@@ -3870,6 +3879,9 @@ def _main(argv=None):
                                                            "text-compare"):
         from .shot import look                        # look has its own parser; read/speedtest/verdict stay below
         return look.main(args[1:], prog="fieldkit shot")
+    if args[:1] == ["project"]:                       # G12.6: the project starter kit has its own parser
+        from .project import starter
+        return starter.main(args[1:], prog="fieldkit project")
     if args[:1] == ["cookbook"]:                      # the project load has its own parser (P41a)
         from .cookbook import cli as cbcli
         return cbcli.main(args[1:], prog="fieldkit cookbook")

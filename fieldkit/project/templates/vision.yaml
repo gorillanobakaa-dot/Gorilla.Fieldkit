@@ -1,0 +1,44 @@
+id: vision
+path: docs/VISION.md
+purpose: Goal, who it is for, what it is not, what success looks like, the hard lines.
+read_by: every agent (the vision guard checks work against it)
+public_only: false
+sections:
+- goal
+- users
+- non_goals
+- success
+- hard_lines
+body: '# Vision: {name}
+
+
+  STATUS: draft, not confirmed. Fill the sections, then set `confirmed: true` in vision.yaml.
+
+
+  ## Goal
+
+  {goal}
+
+
+  ## Who it is for
+
+  (users, in plain words)
+
+
+  ## Non-goals (what it will never be)
+
+  -
+
+
+  ## What success looks like
+
+  -
+
+
+  ## Hard lines (never crossed)
+
+  - No secrets or personal data in the repository.
+
+  - No telemetry.
+
+  '

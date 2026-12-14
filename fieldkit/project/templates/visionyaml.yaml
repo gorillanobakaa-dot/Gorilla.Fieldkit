@@ -1,0 +1,23 @@
+id: visionyaml
+path: vision.yaml
+purpose: The same vision as data, so tools read it without a model.
+read_by: tools and the vision guard
+public_only: false
+sections: []
+body: '# Machine-readable vision. A draft (confirmed: false) is treated as a draft.
+
+  confirmed: false
+
+  goal: "{goal}"
+
+  users: []
+
+  non_goals: []
+
+  success: []
+
+  constraints: []
+
+  unattended: false
+
+  '
