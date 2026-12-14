@@ -951,6 +951,17 @@ def _worker_ask(call):
         return None
 
 
+def _screen(call):
+    """P106: computer-use is refused unless the owner-away flag is set (lifecycle/screenguard.py). Other tools never
+    import it. Fails open for a broken import: only a computer-use call is ever at stake."""
+    if not str(call.get("tool_name") or "").lower().startswith("mcp__computer"):
+        return None
+    try:
+        from ..lifecycle import screenguard
+        return screenguard.refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
+
 def _no_card(call):
     """start_session with initiation own_initiative is refused: a card is a stop the owner must click."""
     if not str(call.get("tool_name") or "").endswith("start_session"):
@@ -974,7 +985,7 @@ def _mode_spawn(call):
 
 
 MODEL_OK = re.compile(
-    r"sonnet|haiku|gemini-3\.8-flash|gemini-4-(?:carbon|argon)|gpt-5\.(?:4-mini|5\b|6-luna)|gpt-oss",
+    r"sonnet|haiku|gemini-3\.8-flash|gemini-4-(?:hydrogen|neon)|gpt-5\.(?:4-mini|6-luna)|gpt-oss",
     re.I,
 )
 MODEL_WHY = ("Workers run on Sonnet (CLAUDE.md MODELS). Pass model=claude-sonnet-5-5. Opus 5.5 or Fable only by the "
@@ -983,6 +994,18 @@ MODEL_WHY = ("Workers run on Sonnet (CLAUDE.md MODELS). Pass model=claude-sonnet
 _PARKED = re.compile(r"\bparked\b", re.I)
 _REPAIR = re.compile(r"\brepair", re.I)
 _REVIEW = re.compile(r"\breview", re.I)
+
+
+EFFORT_OK = ("low", "medium")
+EFFORT_WHY = ("A coder session starts at low effort (docs/MODEL-EFFORT-STRATEGY.md G3). Pass effort=low "
+              "(medium at most); higher effort only through fieldkit escalate.")
+
+
+def _effort_gap(tool, ti):
+    """P49 G3: a start_session worker carries an effort, low or medium; high/xhigh/max or none is refused."""
+    if not tool.endswith("start_session"):
+        return None
+    return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY
 
 
 def _model_guard(call):
@@ -995,7 +1018,7 @@ def _model_guard(call):
     if ti.get("proposal_id") and not ti.get("prompt"):      # starting a stored proposal: its model was checked when it was made
         return None
     if MODEL_OK.search(str(ti.get("model") or "")):
-        return None
+        return _effort_gap(tool, ti)
     # 2026-12-10, owner: a worker SESSION may start on Opus 5.5 or Fable for a serious case, only while the owner's
     # exception from a real terminal is live (`fieldkit models allow`). Sub-agents (Agent/Task) never: helpers stay Haiku.
     if tool.endswith("start_session") and ti.get("model"):
@@ -1138,7 +1161,7 @@ def _chain(call):
 
 
 #: the gates in the order they are asked; each id is its row in fieldkit/autopilot/gates.yaml (workflow or hardline)
-GATES = (("worker-ask", _worker_ask), ("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
+GATES = (("worker-ask", _worker_ask), ("screen-guard", _screen), ("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
          ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
          ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
@@ -1311,6 +1334,36 @@ def gh_state_hint(call):
             f"{FK} gh (sitrep, every repo), gh pr [N], gh runs, gh log N --repo O/N, gh branches, gh --since 48h.")
 
 
+#: a scripted file write that changes line endings on Windows (memory windows-file-writes-keep-line-endings): hint only
+EOL_WRITE = re.compile(r"\.write_text\(|Set-Content\b|Out-File\b|\bsed\s+-i\b", re.I)
+#: a command that takes the real keyboard or foreground window (memory announce-before-keyboard-driving-tests)
+KEYBOARD = re.compile(r"SendKeys|SetForegroundWindow|verify_address_bar|keybd_event|pyautogui|xdotool\s+(?:key|type)"
+                      r"|osascript[^\n]*keystroke", re.I)
+
+
+def _shell_command(call):
+    ti = call.get("tool_input") or {}
+    ok = (call.get("tool_name") or "").lower() in ("bash", "powershell")
+    return ti.get("command", "") if ok else ""
+
+
+def eol_hint(call):
+    """-> one plain line when a shell command rewrites files by script (line endings may flip on Windows); else ""."""
+    if not EOL_WRITE.search(_shell_command(call)):
+        return ""
+    return ("TOOL ROUTER HINT: a scripted file write can flip LF to CRLF on Windows (a two-line edit became a whole-file "
+            "rewrite). Prefer the Edit/Write tools, or read_bytes/write_bytes; then check `git diff --stat` is small.")
+
+
+def keyboard_hint(call):
+    """-> one plain line when a command drives the real keyboard or window: tell the owner first, with a countdown."""
+    if not KEYBOARD.search(_shell_command(call)):
+        return ""
+    return ("TOOL ROUTER HINT: this command takes the keyboard or foreground window. Warn the owner in chat first (what it "
+            "does, how long, a countdown) so they can save work and stop typing; then run it, no yes needed. "
+            "Or run it in a hidden session (`fieldkit guard --`).")
+
+
 def _room(call):
     """The shared room, the hog's registry, the net lease and the rotation line, for an allowed call, in this process
     (C6, 2026-10-28: they were a second Python start per tool call, PostToolUse). Fails open."""
@@ -1338,7 +1391,8 @@ def hook(stdin=None):
             out["permissionDecisionReason"] = say.guard_line(head, call) + sep + tail
         print(json.dumps(deny))
         return 0
-    ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), _room(call)) if x)
+    ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), eol_hint(call), keyboard_hint(call),
+                          _room(call)) if x)
     if ctx:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}}))
     return 0

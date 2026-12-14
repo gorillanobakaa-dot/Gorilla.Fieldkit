@@ -1,0 +1,18 @@
+- file: fieldkit/core/relupdate.py
+  swap: ['    if got != want:', '    if False:']
+  why: A download that does not match SHA256SUMS must never be installed.
+- file: fieldkit/core/relupdate.py
+  swap: ['    if not old or vkey(new) <= vkey(old):', '    if not old:']
+  why: An equal or older release must never replace the folder.
+- file: fieldkit/core/relupdate.py
+  swap: ['    return u.scheme == "https" and (u.hostname or "") in hosts', '    return u.scheme == "https"']
+  why: Only GitHub's own hosts may serve a download.
+- file: fieldkit/core/relupdate.py
+  swap: ['if name.startswith("/") or ".." in parts or', 'if name.startswith("/") or False or']
+  why: A zip entry outside the folder must be refused.
+- file: fieldkit/core/relupdate.py
+  swap: ['        if not _loads(root, new, run):', '        if False:']
+  why: A new version that does not load must be put back, not left half installed.
+- file: fieldkit/core/relupdate.py
+  swap: ['    return rel.split("/")[0] in keep', '    return False']
+  why: The person's own folders are never replaced.

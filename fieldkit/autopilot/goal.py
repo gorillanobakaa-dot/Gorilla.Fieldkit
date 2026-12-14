@@ -78,10 +78,17 @@ def gdir(gid):
 
 
 def _rj(p, default=None):
-    try:
-        return json.loads(Path(p).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return default
+    # On Windows a read can hit a sharing violation (PermissionError) while another thread swaps the file in with
+    # os.replace; the file is there a moment later. A missing file is final; anything else is retried briefly.
+    for i in range(5):
+        try:
+            return json.loads(Path(p).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return default
+        except (OSError, ValueError):
+            if i < 4:
+                time.sleep(0.01 * (i + 1))
+    return default
 
 
 def _wj(p, data):
@@ -1023,10 +1030,8 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
     if st["status"] in ("done", "blocked", "stopped"):
         return {"status": st["status"], "why": st.get("why", "")}
     if (gdir(gid) / "STOP").exists() or hardlines.STOP_FILE.exists():
-        st.update(status="stopped", why="STOP file")
-        save_state(gid, st)
         event(gid, "stopped by a STOP file")
-        return {"status": "stopped", "why": "STOP file"}
+        return _finish(gid, st, "stopped", "STOP file", None)   # F20: a stop writes REPORT.md and a Board line too
     added = sync_criteria(goal, st)
     if added:
         save_state(gid, st)

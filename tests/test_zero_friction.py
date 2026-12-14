@@ -581,3 +581,24 @@ def _multi_mode_for_task_start(monkeypatch):
     """These tests start several jobs or send one to a peer; the Solo/Multiplayer gate (routing.yaml) is tested in
     tests/test_routing.py, so here the mode is multi."""
     monkeypatch.setenv("FIELDKIT_ROUTING_MODE", "multi")
+
+
+def test_a_dead_job_whose_pr_merged_is_done_not_died(tmp_path):
+    # P120: process gone, no report, no `exit 0` line, but its PR merged -> done from the merged PR
+    u1, u2 = "https://github.com/o/r/pull/5", "https://github.com/o/r/pull/6"
+    m = tmp_path / "m.log"
+    m.write_text(f"opened {u1}\nopened {u2}\ncrash\n", encoding="utf-8")
+    o = tmp_path / "o.log"
+    o.write_text(f"opened {u1}\ncrash\n", encoding="utf-8")
+    led = {"m": {"id": "m", "status": "started", "on": "here", "pid": 1, "log": str(m)},
+           "o": {"id": "o", "status": "started", "on": "here", "pid": 2, "log": str(o)}}
+    seen = []
+    def merged(url):
+        seen.append(url)
+        return url == u1
+    assert tasks.settle(led, alive=lambda pid: False, merged=merged) == ["m", "o"]
+    assert led["m"]["status"] == "done" and led["m"]["pr"] == u1 and led["m"]["source"] == "merged-pr"
+    assert led["o"]["status"] == "done"
+    led = {"n": {"id": "n", "status": "started", "on": "here", "pid": 3, "log": str(o)}}
+    assert tasks.settle(led, alive=lambda pid: False, merged=lambda u: False) == ["n"] and led["n"]["status"] == "died"
+    assert tasks.merged_pr(str(o), lambda u: False) == ""

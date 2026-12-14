@@ -59,6 +59,53 @@ def os_jobs(slug, path=None):
     return {o: tuple(names or ()) for o, names in (data.get(slug) or {}).items()}
 
 
+def derive_os_jobs(names, workflow_dir):
+    """-> {system: [check names]} read from the workflows: which of the required check `names` runs on Ubuntu and
+    which on Windows, by each job's `runs-on` (a literal, or a matrix list the check name's "(...)" part picks from).
+    For a repository ci_os_jobs.yaml does not list (G11.45: a new user's repositories need no YAML edit)."""
+    import re
+
+    import yaml
+    jobs = []                                   # (name prefix, id, [runs-on words, one per matrix cell])
+    for f in sorted(Path(workflow_dir).glob("*.y*ml")):
+        try:
+            data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        for jid, job in ((data.get("jobs") or {}) if isinstance(data, dict) else {}).items():
+            if not isinstance(job, dict):
+                continue
+            ro = job.get("runs-on")
+            cells = [str(x) for x in ro] if isinstance(ro, list) else [str(ro)]
+            m = re.search(r"matrix\.(\w+)", " ".join(cells))
+            if m:
+                vals = ((job.get("strategy") or {}).get("matrix") or {}).get(m.group(1))
+                cells = [str(v) for v in vals] if isinstance(vals, list) else cells
+            jobs.append((str(job.get("name") or jid), str(jid), cells))
+    out = {"ubuntu": [], "windows": []}
+    for n in names:
+        low = n.lower()
+        base = re.sub(r"\s*\(.*\)\s*$", "", n).strip()
+        system = None
+        for system_word, key in (("windows", "windows"), ("ubuntu", "ubuntu"), ("linux", "ubuntu")):
+            if system_word in low:
+                system = key
+        if system is None:
+            for jname, jid, cells in jobs:
+                if base in (jname, jid) or n in (jname, jid):
+                    words = [c.lower() for c in cells if c.lower() in low] or [c.lower() for c in cells]
+                    for w in words:
+                        key = "windows" if "windows" in w else "ubuntu" if ("ubuntu" in w or "linux" in w) else None
+                        if key:
+                            system = key
+                            break
+                if system:
+                    break
+        if system and n not in out[system]:
+            out[system].append(n)
+    return {k: v for k, v in out.items() if v}
+
+
 def missing_os(runs, need, slug, path=None):
     """-> the systems in `need` with no check run: a job named in ci_os_jobs.yaml for `slug`, else one whose name
     contains the system's word."""
@@ -361,6 +408,25 @@ def rules_row(root=ROOT, home=None, run=fkproc.run):
             "why": ", ".join(new) if new else "every agent has the current rules"}
 
 
+def portable_row(home=None):
+    """G11.32: where the rules are carried, every other item of `fieldkit portable` (guard hooks, skills, subagent
+    settings) is checked after an update and put back when missing, never over the user's own settings (merge, backup).
+    Only from a checkout that is origin/main's code: a worktree with unmerged changes never writes them. -> row | None."""
+    from .. import portable, rules
+    if not rules.carried(home):
+        return None
+    home = Path(home or Path.home())
+    bad = [r["id"] for r in portable.check(home) if not r["ok"]]
+    if not bad:
+        return {"repo": "portable items", "ok": True, "verdict": "OK", "why": "every hook, skill and setting is in place"}
+    if _git(ROOT, "diff", "--name-only", "origin/main", "--", "fieldkit", "skills", "rules"):
+        return {"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": "this checkout is not origin/main's"}
+    portable.apply(home)
+    left = [r["id"] for r in portable.check(home) if not r["ok"]]
+    return {"repo": "portable items", "ok": not left, "verdict": "WRITTEN" if not left else "ERROR",
+            "why": ("put back: " + ", ".join(bad)) if not left else "still missing: " + ", ".join(left)}
+
+
 def auto_update(now=None, spawn=fkproc.Popen, home=None, every=600):
     """Start `fieldkit sync --apply` in the background (never waited for: a hook must stay fast), at most once per
     `every` seconds; output goes to ~/.fieldkit/update.log. -> True when started."""
@@ -444,6 +510,13 @@ def run(do_apply=False, extra=(), fetch=True):
             rows.append(apply(row) if do_apply else row)
         except RuntimeError as e:
             rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(e)})
+    try:                                              # P59: a folder from a release (no git) follows the newest release
+        from . import relupdate
+        rel_row = relupdate.row(do_apply, fetch=fetch)
+        if rel_row:
+            rows.append(rel_row)
+    except Exception as e:  # noqa: BLE001 - reported as a row, never a crash
+        rows.append({"repo": "release folder", "ok": False, "verdict": "ERROR", "why": str(e)[:150]})
     if (ROOT / "install_skills.py").is_file():
         here = next((x for x in rows if Path(x["repo"]).resolve() == ROOT.resolve()), None)
         if here is None or here.get("verdict") in ("IN-SYNC", "TAKEN", "TAKEN-PART", "AHEAD", "NO-UPSTREAM"):
@@ -477,6 +550,12 @@ def run(do_apply=False, extra=(), fetch=True):
                 rows.append(row)
         except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
             rows.append({"repo": "agent rules", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
+        try:                                          # G11.32: hooks, skills, subagent settings follow every update
+            row = portable_row()
+            if row:
+                rows.append(row)
+        except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
+            rows.append({"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
         try:
             from .. import compileonce
             compileonce.build(ROOT)

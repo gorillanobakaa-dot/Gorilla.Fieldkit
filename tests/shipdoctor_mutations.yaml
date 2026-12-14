@@ -36,3 +36,6 @@
 - file: fieldkit/method/shipdoctor.py
   swap: ["    stale = sorted(have & set(unreported))\n", "    stale = []\n"]
   why: "a stale required name is a difference, exit 3"
+- file: fieldkit/method/shipdoctor.py
+  swap: ["            kind, why = \"decided\", \"standing owner decision (owner_decisions in the settings file)\"", "            kind, why = \"loosens\", \"this removes a protection\""]
+  why: "a standing owner decision (I-86, P118) is applied by the program, never filed as an inbox hardline"

@@ -157,6 +157,17 @@ def test_report_shown_before_a_compaction_summary_still_counts(tmp_path):
     assert gate.archive_refusal(call(tp)) is None
 
 
+def test_report_shown_after_a_compaction_summary_counts(tmp_path):
+    """P115: the report printed AFTER the compaction summary is what the gate must read (drain session 56ee4b59)."""
+    t0 = 1_800_000_000
+    tp = transcript(tmp_path,
+                    entry("user", "start", t0), say("working", t0 + 5),
+                    entry("user", "This session is being continued from a previous conversation...", t0 + 6),
+                    say(REPORT, t0 + 8))
+    checked(t0 + 7)
+    assert gate.archive_refusal(call(tp)) is None
+
+
 def test_archiving_another_session_counts_the_archivers_own_report(tmp_path):
     t0 = 1_800_000_000
     tp = transcript(tmp_path, entry("user", "go", t0), say(REPORT, t0 + 5))

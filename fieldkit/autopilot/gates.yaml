@@ -47,6 +47,7 @@ gates:
   - {id: secrets-read, class: hardline, says: "opening a credential file"}
   - {id: owner-files, class: hardline, says: "writing the owner's model exceptions or signed policy"}
   - {id: proof-tamper, class: hardline, says: "hand-writing the archive proof or deleting the HOLD flag"}
+  - {id: screen-guard, class: hardline, says: "computer-use while the owner is at the keyboard"}
   - {id: hold, class: hardline, says: "push or merge while HOLD is set"}
   - {id: model-guard, class: hardline, says: "a premium model start (money)"}
   - {id: audit-only, class: hardline, says: "audit mode runs only the audit tool"}

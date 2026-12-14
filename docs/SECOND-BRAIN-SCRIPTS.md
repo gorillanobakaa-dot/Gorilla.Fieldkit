@@ -117,3 +117,15 @@ They are a new dependency, so Fieldkit does not use them by itself.
   vectors are made offline.
 - Without them: `brain recall` says so in one line and points to `brain search` (FTS5, always works); `brain write`
   still writes the XML and `brain.db` and says that Chroma was not updated. Nothing is lost.
+
+## UK.Geospatial.and.Demographic.DB (G9.18, owner order 2026-12-09)
+
+One SQLite file of 2.8 GB with open UK data. The tool is public, the data is not packed.
+
+- `fieldkit uk-data tables|find|get` (card `uk-data`, Windows and Linux) reads the file read-only. Every answer names its
+  source table, the publisher and the licence (`SOURCES` in `fieldkit/brain/ukdata.py`; a table it does not know says
+  "check with the publisher before sharing").
+- The file stays on the owner's disk (`brain.root` in `fieldkit.local.json`). No recipe rebuilds it from the publishers
+  yet, so nothing is redistributed. Licences: Open Government Licence v3.0 for ONS and Ofcom; the Royal Mail and OS parts
+  of the postcode directory carry their own conditions; the TfL tables follow TfL's open data terms.
+- Harness: beside `brain` and `brain-lessons`; no new domain was needed.

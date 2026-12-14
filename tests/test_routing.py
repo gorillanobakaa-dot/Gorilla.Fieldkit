@@ -125,12 +125,26 @@ def test_start_pin_keeps_the_model(tmp_path):
     assert fake_start(tmp_path, EASY, model="sonnet", pin=True)["model"] == "sonnet"
 
 
-def test_start_parks_a_fable_job_in_the_inbox(tmp_path):
+def test_a_job_scored_for_fable_degrades_to_sonnet_and_is_never_parked(tmp_path, monkeypatch):
+    """rules/CORE.md MODELS: "a refusal degrades to Sonnet". 2026-12-14: 20-row briefs scored "needs fable" were parked
+    unseen and 72 open rows waited a day while five job slots sat idle. Fable stays the owner's pasted command."""
+    from fieldkit.lifecycle import slotfill
+    monkeypatch.setattr(slotfill, "opus_allowed", lambda: False)
     parked = []
-    with pytest.raises(routing.ModelParked):
-        fake_start(tmp_path, VERY, model="sonnet", park=lambda t, w: parked.append((t, w)))
-    assert parked and "fable" in parked[0][1]
-    assert not (tmp_path / "lc" / "tasks.jsonl").exists()
+    rec = fake_start(tmp_path, VERY, model="sonnet", park=lambda t, w: parked.append((t, w)))
+    assert rec["model"] == "sonnet" and not parked
+    last = [json.loads(x) for x in (tmp_path / "lc" / "routing.jsonl").read_text().splitlines()]
+    assert any(x["action"] == "degrade" and "fable" in x["why"] for x in last)
+
+
+def test_a_job_scored_for_fable_runs_on_opus_when_the_owner_allows_opus(tmp_path, monkeypatch):
+    """Owner 2026-12-14: never parked; a risky job goes to opus (allowed by `models allow`), fable stays the owner's."""
+    from fieldkit.lifecycle import slotfill, modelexception
+    monkeypatch.setattr(slotfill, "opus_allowed", lambda: True)
+    monkeypatch.setattr(modelexception, "active", lambda m, now=None: {"until": "x", "why": "test"} if "opus" in m else None)
+    parked = []
+    rec = fake_start(tmp_path, VERY, model="sonnet", park=lambda t, w: parked.append((t, w)))
+    assert "opus" in rec["model"] and not parked
 
 
 def test_start_solo_refuses_a_second_job(tmp_path, monkeypatch):
@@ -185,3 +199,34 @@ def test_multi_mode_runs_the_owner_chosen_six_jobs_at_once(monkeypatch):
     assert ok
     ok, why = routing.admit({**five, "T5": dict(five["T0"], id="T5")}, now=now, data=d, ch={"mode": "multi"}, window={})
     assert not ok and "6 job(s) at once" in why
+
+
+def test_parallel_starts_never_pass_the_cap(tmp_path, monkeypatch):
+    """2026-12-13: seven jobs ran against a cap of six. Admit and the ledger write are one step under a lock."""
+    import threading
+    monkeypatch.setenv("FIELDKIT_ROUTING_MODE", "multi")
+    cap = int(routing.load()["parallel"]["multi"])
+    brief = tmp_path / "b.md"
+    brief.write_text("x", encoding="utf-8")
+    seen, errs = [], []
+
+    def fake(brief_path, **kw):                       # the real admit, a slow launch, then the ledger line
+        ok, why = routing.admit(tasks.ledger(), None)
+        if not ok:
+            raise routing.ModeRefused(why)
+        time.sleep(0.05)
+        i = len(tasks.ledger())
+        tasks._append(job(i))
+        seen.append(i)
+
+    monkeypatch.setattr(tasks, "_start", fake)
+
+    def go():
+        try:
+            tasks.start(brief)
+        except routing.ModeRefused as e:
+            errs.append(e)
+    ts = [threading.Thread(target=go) for _ in range(cap + 4)]
+    [x.start() for x in ts]
+    [x.join() for x in ts]
+    assert len(seen) == cap and len(errs) == 4

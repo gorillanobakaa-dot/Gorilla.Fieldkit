@@ -1,0 +1,16 @@
+id: conduct
+path: CODE_OF_CONDUCT.md
+purpose: How people treat each other here (public repositories only).
+read_by: contributors
+public_only: true
+sections: []
+body: '# Code of Conduct
+
+
+  Be kind and patient; people here have different backgrounds and different ways of thinking.
+
+  No harassment, no insults, no sharing other people''s private information.
+
+  Maintainers may remove comments or contributions that break these rules.
+
+  '

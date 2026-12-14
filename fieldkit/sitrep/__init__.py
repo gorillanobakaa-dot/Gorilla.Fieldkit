@@ -193,6 +193,20 @@ def readability(name, items, text="", asks=False, exempt=()):
     return problems, warnings
 
 
+def plan_code_problems(name, items, patterns):
+    """FAIL lines for plan codes and bare PR numbers in the items of one section (owner memory: no internal codes to
+    the owner). Text in `code spans` is exempt: a command or path may carry a number."""
+    out = []
+    for item in items:
+        bare = re.sub(r"`[^`]*`", " ", item)
+        for pat in patterns:
+            m = re.search(pat, bare)
+            if m:
+                out.append(f"FAIL internal code under '{name}': '{m.group(0)}'. Say in plain words what it is")
+                break
+    return out
+
+
 _INBOX_CITE = re.compile(r"\binbox\s*\[?#?(\d+)\]?", re.I)
 
 
@@ -239,6 +253,24 @@ def owner_step_problems(text, asks, items=None, os_rules=None):
             f"as inbox [N] (owner, 2026-12-10)"]
 
 
+def _plain_prose(text):
+    """-> the text without fenced blocks and code spans (a command keeps its own spelling)."""
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    return re.sub(r"`[^`\n]*`", " ", text)
+
+
+def us_spelling_problems(text, words=None):
+    """-> [FAIL ...] one per British spelling in the prose (memory british-english: US English everywhere)."""
+    words = (rules().get("us_spelling") or {}) if words is None else words
+    out, seen = [], set()
+    for m in re.finditer(r"[A-Za-z]+", _plain_prose(text)):
+        w = m.group(0).lower()
+        if w in words and w not in seen:
+            seen.add(w)
+            out.append(f"FAIL British spelling '{w}': write '{words[w]}' (US English in every report and artefact)")
+    return out
+
+
 def check(text, items=None):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
     hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
@@ -283,10 +315,12 @@ def check(text, items=None):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
+    problems += us_spelling_problems(text, r.get("us_spelling") or {})
     for name, sec_items in sec.items():
         p, w = readability(name, sec_items, text, asks=(name == "What I need from you"))
         problems += p
         warnings += w
+        problems += plan_code_problems(name, sec_items, ban.get("plan_codes", []))
     ok = not problems
     return {"ok": ok, "problems": problems, "warnings": warnings,
             "counts": {k: len(v) for k, v in sec.items()}}

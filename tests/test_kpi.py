@@ -20,7 +20,7 @@ def speed(today=10, last=(30, 40, 50), red=3, queue=20 * 60):
 class Ports:
     def __init__(self, **over):
         self.v = {"speed": speed(), "live": {"busy": 30, "waiting": 0, "prs_waiting": 0, "red_main": [], "owner": "o"},
-                  "batches": 0, "main_red": 0, "blocked": [], "free_slots": 0, "idle": 0, "model_budget": 0.9, **over}
+                  "batches": 0, "main_red": 0, "blocked": [], "free_slots": 0, "idle": 0, "model_budget": 0.9, "findings": [], **over}
 
     def __getattr__(self, name):
         def read(now):
@@ -45,9 +45,9 @@ def run(ports, now=NOW, sent=None):
     return kpi.run(ports, CFG, now, send=(sent if sent is not None else []).append)
 
 
-def test_nine_kpis_each_with_one_actor():
+def test_ten_kpis_each_with_one_actor():
     res = run(Ports())
-    assert len(res["kpis"]) == 9 and all(r["actor"] for r in res["kpis"])
+    assert len(res["kpis"]) == 10 and all(r["actor"] for r in res["kpis"])
     assert set(CFG["blocker_order"]) == set(CFG["kpis"])
 
 
@@ -161,3 +161,12 @@ def test_the_real_readers_use_names_that_exist(monkeypatch, tmp_path):
     monkeypatch.setattr(keeper.Ports, "admit", lambda self, led, on=None: (True, ""))
     ports = kpi.Ports(kpi.config(), str(tmp_path))
     assert ports.free_slots(0) == 0 and ports.idle(1_800_000_000) == 0
+
+
+def test_a_finding_open_over_a_day_is_an_alarm_that_names_it_and_a_real_one_is_read(monkeypatch):
+    bad = by_id(run(Ports(findings=["F40"])))["findings"]
+    assert bad["status"] == "alarm" and "F40" in bad["text"]
+    assert by_id(run(Ports()))["findings"]["status"] != "alarm"
+    from fieldkit.github import findings
+    monkeypatch.setattr(findings, "load", lambda: [{"id": "F9", "status": "open", "date": "2020-01-01"}])
+    assert kpi.read_findings(1_800_000_000) == ["F9"]

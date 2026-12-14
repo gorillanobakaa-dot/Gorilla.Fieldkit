@@ -1,0 +1,17 @@
+# G13.9: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/g139_small_model_points_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g139_small_model_points.py
+- file: fieldkit/autopilot/say.py
+  swap:
+  - '    if bar and not _FILTER.fullmatch(filt.strip()):'
+  - '    if False:'
+  why: only a read-only filter may follow a guarded command
+- file: fieldkit/desk/size.py
+  swap:
+  - '    argv = [re.sub(r"^--(?:max)?depth(?==|$)", "--max-depth", a) for a in argv]'
+  - '    argv = list(argv)'
+  why: --depth and --maxdepth mean --max-depth
+- file: fieldkit/autopilot/goal.py
+  swap:
+  - '        return _finish(gid, st, "stopped", "STOP file", None)'
+  - '        return {"status": "stopped", "why": "STOP file"}'
+  why: a stop writes the report

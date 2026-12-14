@@ -118,3 +118,10 @@ def test_the_release_page_lists_why_each_explained_tool_exists(tmp_path):
     assert "## Why these tools exist (1 of 2 explained so far)" in table
     assert "- **`fieldkit demo`**: A plain problem" in table
     assert sum(1 for line in table.splitlines() if line.startswith("| `")) == 2
+
+
+def test_pre_commit_checks_the_rationale_rules_before_ci_does():
+    """G12.1: a 4-sentence how_it_works turned every shard red on 2026-12-13; the hook runs the same check at commit."""
+    from pathlib import Path
+    hook = (Path(__file__).resolve().parents[1] / "hooks" / "pre-commit").read_text(encoding="utf-8")
+    assert "-m fieldkit cards rationale" in hook and "desk/(rationale/|tools" in hook

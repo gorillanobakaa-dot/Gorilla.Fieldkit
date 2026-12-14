@@ -5,7 +5,7 @@ from test_lifecycle_keeper import NOW, Fake, ledger_row
 from fieldkit.lifecycle import keeper, slotfill
 
 CFG = {"every_min": 5, "hours": 24, "rules": {
-    "queue_start": {"enabled": True, "file": "q"}, "slot_fill": {"enabled": True}, "plan_flip": {"enabled": True}}}
+    "queue_start": {"enabled": True, "file": "q"}, "slot_fill": {"enabled": True, "rows_per_job": 1}, "plan_flip": {"enabled": True}}}
 
 STATUS = """# State of the job
 
@@ -37,6 +37,10 @@ class SlotFake(Fake):
         self.master.write_text(PLAN, encoding="utf-8")
         self.status.write_text(STATUS, encoding="utf-8")
         self.merged, self.woken = {}, []
+        self.free = 1                                # free slots at the start of the pass; each start takes one
+
+    def admit(self, led, on=None): return (self.slot and len(self.started) < self.free, "")
+    def opus_allowed(self): return getattr(self, "opus", False)
 
     def plan_files(self): return str(self.master), str(self.status)
     def plan_rows(self): return slotfill.open_rows(self.status.read_text(encoding="utf-8"))
@@ -55,6 +59,7 @@ class SlotFake(Fake):
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
     monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "_pause", lambda: None)
     return SlotFake(tmp_path)
 
 
@@ -70,6 +75,7 @@ def test_free_slot_and_empty_queue_starts_the_oldest_open_row_from_a_brief(env):
     text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
     assert "PLAN ITEM: F4" in text and "Fieldkit" in text and "five tests" in text and "ship push --auto" in text
     env.led = {"T-new1": ledger_row("T-new1", "started", env.master, env.master.parent, title="F4 One home")}
+    env.free = 2                                     # the first job still runs; one more slot is free
     keeper.tick(env, CFG, NOW + 300)
     assert [b.name for b, _ in env.started] == ["row-F4.md", "row-F5.md"], "F4 is not started twice"
 
@@ -77,6 +83,30 @@ def test_free_slot_and_empty_queue_starts_the_oldest_open_row_from_a_brief(env):
 def test_an_owner_row_is_never_started(env):
     env.status.write_text(STATUS.replace("| F4 | Fieldkit | TODO |", "| F4 | Fieldkit | OWNER |")
                           .replace("| F5 | Fieldkit | STARTED |", "| F5 | Fieldkit | HELD |"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert env.started == []
+
+
+def test_parked_noted_owner_rows_are_skipped_and_one_row_starts_per_tick(env):
+    env.status.write_text(STATUS.replace("| F4 | Fieldkit | TODO |", "| F4 | Fieldkit | PARKED |")
+                          .replace("| F5 | Fieldkit | STARTED |", "| F5 | Fieldkit | TODO |"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "PARKED, OWNER and NOTED are skipped; one free slot, one start"
+
+
+def test_three_free_slots_and_five_rows_start_three_jobs_in_one_pass(env):
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row {i} |\n" for i in range(1, 6))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 3
+    r = keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-R1.md", "row-R2.md", "row-R3.md"], "oldest first, one per free slot"
+    assert sum(a["rule"] == "slot_fill" and a["ok"] for a in r["actions"]) == 3
+    keeper.tick(env, CFG, NOW + 300)
+    assert len(env.started) == 3, "the room is full: the next pass starts none"
+
+
+def test_a_full_room_starts_none_even_with_many_rows(env):
+    env.free = 0
     keeper.tick(env, CFG, NOW)
     assert env.started == []
 
@@ -157,5 +187,421 @@ def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
     keeper.tick(env, CFG, NOW)                      # F4 refused
     refuse[0] = False
     keeper.tick(env, CFG, NOW + 300)                # the slot goes to the next row meanwhile
+    env.free = 3
     keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
     assert [b.name for b, _ in env.started][:2] == ["row-F5.md", "row-F4.md"]
+
+
+def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_failed_note(env, monkeypatch):
+    """P112: one missed note must not leave the pool empty for hours. (The refused rows are held for the whole test,
+    so only the wake cadence is measured; a refused row itself is tried again after REFUSED_AGAIN_S.)"""
+    monkeypatch.setattr(slotfill, "REFUSED_AGAIN_S", 86400)
+    env.start = lambda brief, **kw: (_ for _ in ()).throw(ValueError("refused"))
+    keeper.tick(env, CFG, NOW)                       # rows refused; Zero is told at once or on the next tick
+    keeper.tick(env, CFG, NOW + 300)                 # one refused row per tick; the third finds nothing startable
+    keeper.tick(env, CFG, NOW + 600)
+    first = len(env.woken)
+    assert first == 1
+    keeper.tick(env, CFG, NOW + 1800)
+    assert len(env.woken) == first, "not again inside the hour"
+    keeper.tick(env, CFG, NOW + 4300)
+    assert len(env.woken) == first + 1, "the pool stayed empty: Zero hears it again"
+    assert "plan row(s) are open" in env.woken[-1]
+    env.woken.clear()
+    ok = env.wake_zero
+    def boom(text): raise OSError("down")
+    env.wake_zero = boom
+    keeper.tick(env, CFG, NOW + 8000)
+    env.wake_zero = ok
+    keeper.tick(env, CFG, NOW + 8300)
+    assert len(env.woken) == 1, "a note that failed is retried on the next tick"
+
+
+# --- P59: the rows come from the one master plan and docs/plan/rows, not from a status file ----------------------
+
+MASTER = """# plan
+| Stage | Row | What |
+|---|---|---|
+| A | P53 | order table, not a row |
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G1.1 | Timeout | 1.1 | G | DONE: PR 210 |
+| G1.2 | Stall timer | 1.2 | G | TODO |
+| **G1.3** | Keep answer | 1.3 | F | PARTLY (PR 5) |
+| G1.4 | Owner thing | 1.4 | F | OWNER |
+| G1.2 | duplicate id | x | F | DONE |
+"""
+
+
+def _ports(tmp_path, monkeypatch, master):
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(master), ""))
+    return keeper.Ports(tmp_path)
+
+
+def test_master_rows_read_the_plan_table_itself():
+    rows = {r["row"]: r for r in slotfill.master_rows(MASTER)}
+    assert set(rows) == {"G1.1", "G1.2", "G1.3", "G1.4"}, "order-table lines and duplicate ids are not rows"
+    assert rows["G1.3"]["state"] == "PARTLY" and rows["G1.3"]["repo"] == "F"
+    assert [r["row"] for r in slotfill.startable(slotfill.master_rows(MASTER))] == ["G1.2", "G1.3"]
+
+
+def test_a_row_file_wins_over_the_table_row(tmp_path):
+    d = tmp_path / "rows"
+    d.mkdir()
+    (d / "G1.2.md").write_text("---\nstate: DONE (PR 9)\n---\nStall timer\n", encoding="utf-8")
+    (d / "P200.md").write_text("---\nstate: OPEN\n---\nNew row\n", encoding="utf-8")
+    (d / "README.md").write_text("not a row", encoding="utf-8")
+    rows = slotfill.merge_rows(slotfill.master_rows(MASTER), slotfill.file_rows(d))
+    assert [r["row"] for r in slotfill.startable(rows)] == ["G1.3", "P200"]
+
+
+def test_ports_plan_rows_need_no_status_file(tmp_path, monkeypatch):
+    master = tmp_path / "plan.md"
+    master.write_text(MASTER, encoding="utf-8")
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    (tmp_path / "docs" / "plan" / "rows" / "P200.md").write_text("---\nstate: TODO\n---\nNew\n", encoding="utf-8")
+    p = _ports(tmp_path, monkeypatch, master)
+    assert [r["row"] for r in slotfill.startable(p.plan_rows())] == ["G1.2", "G1.3", "P200"]
+    assert p.plan_problem() == ""
+
+
+def test_a_moved_plan_file_is_a_named_problem(tmp_path, monkeypatch):
+    gone = tmp_path / "moved.md"
+    p = _ports(tmp_path, monkeypatch, gone)
+    assert p.plan_rows() == [] and str(gone) in p.plan_problem()
+    empty = tmp_path / "empty.md"
+    empty.write_text("# nothing here\n", encoding="utf-8")
+    assert "no plan row" in _ports(tmp_path, monkeypatch, empty).plan_problem()
+
+
+def test_a_moved_plan_wakes_zero_once_with_the_path_and_again_after_a_fix(env):
+    env.plan_problem = lambda: "the master plan file is missing or moved: C:/x/plan.md"
+    keeper.tick(env, CFG, NOW)
+    keeper.tick(env, CFG, NOW + 300)
+    alarms = [w for w in env.woken if "PLAN NOT READABLE" in w]
+    assert len(alarms) == 1 and "C:/x/plan.md" in alarms[0], "once, with the path"
+    env.plan_problem = lambda: ""
+    keeper.tick(env, CFG, NOW + 600)
+    env.plan_problem = lambda: "the master plan file is missing or moved: C:/x/plan.md"
+    keeper.tick(env, CFG, NOW + 900)
+    assert len([w for w in env.woken if "PLAN NOT READABLE" in w]) == 2, "a fixed plan that breaks again is said again"
+
+
+def test_a_row_file_with_no_text_keeps_the_master_plan_text():
+    master = [{"row": "G9.2", "repo": "Fieldkit", "state": "STARTED", "line": "1", "what": "Every card names its harness"}]
+    files = [{"row": "G9.2", "repo": "Fieldkit", "state": "STARTED", "line": "", "what": ""}]
+    assert slotfill.merge_rows(master, files)[0]["what"] == "Every card names its harness"
+
+
+def test_a_row_title_is_never_the_bare_id():
+    assert slotfill.row_title({"row": "G9.2", "what": ""}) == "G9.2: work on this row of the master plan"
+    assert slotfill.row_title({"row": "G9.2", "what": "Every card names its harness"}).startswith("G9.2 Every card")
+
+
+def test_rows_per_job_puts_three_rows_of_one_repo_in_one_job(env):
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 6))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 2
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    assert [b.name for b, _ in env.started] == ["row-R1-R2-R3.md", "row-R4-R5.md"], "3 rows per job, oldest first"
+    text = env.started[0][0].read_text(encoding="utf-8")
+    assert "one PR per row" in text and "R1" in text and "R3" in text
+
+
+def test_group_rows_never_mixes_repositories():
+    rs = [{"row": "A", "repo": "x"}, {"row": "B", "repo": "y"}, {"row": "C", "repo": "y"}]
+    assert [[r["row"] for r in g] for g in slotfill.group_rows(rs, 3)] == [["A"], ["B", "C"]]
+
+
+def test_an_already_done_row_is_closed_and_the_slot_goes_to_the_next_row(env):
+    start = env.start
+
+    def maybe(brief, **kw):
+        if str(brief).replace("\\", "/").endswith("/row-F4.md"):
+            raise ValueError("AlreadyDone: already done: T-old")
+        return start(brief, **kw)
+
+    env.start = maybe
+    env.free = 1
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "a done row never holds the free slot"
+    env.free = 2
+    keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
+    assert "row-F4.md" not in [b.name for b, _ in env.started], "a closed row is never started again"
+
+
+def test_a_batch_note_flips_only_the_rows_it_says_are_done():
+    mates = ["G13.3", "G13.7", "G13.8"]
+    note = "G13.3 slice F3.4 in; F2.11 open. G13.8 already on main (cd6cf8d9). G13.7 not done (no bounded slice)."
+    assert [slotfill.row_done_in_note(note, r, mates) for r in mates] == [False, False, True]
+    said = note + " ROWS: G13.3=partly G13.7=open G13.8=done"
+    assert [slotfill.row_done_in_note(said, r, mates) for r in mates] == [False, False, True]
+
+
+def test_the_batch_brief_asks_for_the_rows_line(env):
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 3))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    assert "ROWS: R1=done R2=open" in env.started[0][0].read_text(encoding="utf-8")
+
+
+def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_done(env):
+    keeper.tick(env, CFG, NOW)
+    first = env.started[0][0]
+    assert first.name == "row-F4.md" and "## Try" not in first.read_text(encoding="utf-8")
+    for t in env.led.values():
+        t["status"] = "failed"                       # the first job ended without a PR
+    env.free = 2
+    keeper.tick(env, CFG, NOW + 300)
+    again = [b for b, _ in env.started[1:] if b.name == "row-F4.md"]
+    assert again and "## Try 2" in again[0].read_text(encoding="utf-8")
+    kw = [k for b, k in env.started[1:] if b.name == "row-F4.md"][0]
+    assert "try 2" in kw.get("again", ""), "a retry passes --again WHY, so the first finished job does not refuse it"
+
+
+def test_default_rows_per_job_is_fifty():
+    from fieldkit.lifecycle import slotfill
+    assert slotfill.ROWS_PER_JOB == 50, "owner 2026-12-14: up to 50 rows per job; big means over 100"
+
+
+def test_few_rows_are_split_over_every_free_slot(env):
+    """Owner 2026-12-14: 20 rows per job, but 6 open rows and 3 free slots give 3 jobs of 2, not 1 job of 6."""
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 7))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 3
+    env.free_slots = lambda led: 3
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 20}}}
+    keeper.tick(env, cfg, NOW)
+    assert [b.name for b, _ in env.started] == ["row-R1-R2.md", "row-R3-R4.md", "row-R5-R6.md"]
+
+
+def test_free_slots_reads_cap_minus_running(monkeypatch):
+    from fieldkit.lifecycle import routing
+    monkeypatch.setattr(routing, "admit", lambda led, on=None: (True, "multi mode, 2 of 6 running"))
+    assert keeper.Ports.free_slots(keeper.Ports.__new__(keeper.Ports), {}) == 4
+
+
+def test_a_row_of_another_repository_starts_in_that_checkout(tmp_path):
+    src = tmp_path / "Gorilla.Opencode"
+    src.mkdir()
+    projects = [{"id": "gorilla-opencode", "name": "Gorilla OpenCode",
+                 "repos": [{"name": "source", "github": "o/Gorilla.Opencode", "local": str(src)}]}]
+    assert slotfill.repo_cwd("Gorilla.Opencode", projects) == str(src)
+    assert slotfill.repo_cwd("G", projects) == str(src), "the master plan's short code G is Gorilla.Opencode"
+    assert slotfill.repo_cwd("Fieldkit", projects) == "" and slotfill.repo_cwd("F", projects) == ""
+    assert slotfill.repo_cwd("Unknown.Repo", projects) == ""
+
+
+def test_a_row_naming_a_plan_id_is_owned_by_that_ids_live_job(env, tmp_path):
+    """P77: row G15.8 said "(plan row P77)" while a job already owned P77; the slot filler started a second job."""
+    env.status.write_text(STATUS.replace("One home for each project", "One home (plan row P77)"), encoding="utf-8")
+    env.led = {"T-x": ledger_row("T-x", "started", tmp_path / "b.md", tmp_path, title="[L15-WIN] master adopt", plan="P77")}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "F4 names P77, which a live job owns: the next row starts"
+
+
+def test_a_named_plan_with_no_live_job_does_not_hold_the_row(env, tmp_path):
+    env.status.write_text(STATUS.replace("One home for each project", "One home (plan row P77)"), encoding="utf-8")
+    env.led = {"T-x": ledger_row("T-x", "done", tmp_path / "b.md", tmp_path, plan="P77")}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"]
+
+
+# 2026-12-14: Windows stopped the keeper pass at 5 minutes while it was starting jobs, before it saved its state; the
+# next pass started the same rows again (P49 three times, P39 twice). The ledger, the start-ahead record and an atomic
+# state file each stop it on their own.
+
+def test_a_row_whose_row_brief_job_is_done_without_a_pr_is_not_started_again_when_keeper_state_was_lost(env, tmp_path):
+    env.led = {"T-a": ledger_row("T-a", "done", tmp_path / "row-F4.md", tmp_path, plan="")}
+    keeper.tick(env, CFG, NOW)                       # keeper.json is empty: only the ledger remembers F4
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_a_row_whose_row_brief_job_still_runs_is_not_started_again(env, tmp_path):
+    env.led = {"T-a": ledger_row("T-a", "started", tmp_path / "row-F4-E10.md", tmp_path, title="x", plan="")}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_ledger_tries_count_when_keeper_state_was_lost(env, tmp_path):
+    env.led = {f"T-{n}": ledger_row(f"T-{n}", "done", tmp_path / "row-F4.md", tmp_path, plan="",
+                                    pr=f"https://github.com/o/r/pull/{n}", at=f"2026-12-14 1{n}:00:00") for n in (1, 2, 3, 4)}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "four tries are used: F4 waits a day"
+
+
+def test_a_job_zero_started_by_hand_for_the_row_is_not_a_used_try(env, tmp_path):
+    env.led = {f"T-z{n}": ledger_row(f"T-z{n}", "done", tmp_path / "zero-brief.md", tmp_path, plan="F4",
+                                     pr=f"https://github.com/o/r/pull/{n}") for n in (1, 2)}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"]
+
+
+def test_a_pass_cut_off_during_the_start_already_counted_the_try(env):
+    class Killed(BaseException):
+        pass
+
+    def killed(brief, **kw):
+        raise Killed()                               # the pass dies inside the start (Windows stopped the task)
+    env.start = killed
+    with pytest.raises(Killed):
+        keeper.tick(env, CFG, NOW)
+    assert keeper.load_state()["rows"]["F4"]["tries"] == 1, "the try is on disk before the start"
+
+
+def test_a_refused_start_does_not_use_a_try(env):
+    from fieldkit.lifecycle import routing
+
+    def refused(brief, **kw):
+        raise routing.ModeRefused("multi mode runs 6 job(s) at once")
+    env.start = refused                              # admit said yes, the start itself found the room full
+    keeper.tick(env, CFG, NOW)
+    assert "F4" not in (keeper.load_state().get("rows") or {})
+
+
+def test_the_state_file_is_written_whole_or_not_at_all(env):
+    keeper.save_state({"rows": {"F4": {"tries": 1}}})
+    d = keeper._state_path().parent
+    assert keeper.load_state()["rows"]["F4"]["tries"] == 1
+    assert not list(d.glob("keeper.json.*.tmp")), "no temporary file is left behind"
+
+
+def test_the_keeper_timer_never_stops_a_pass_on_time():
+    from fieldkit.zero import schedule
+    x = schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user=r"PC\someone", job=keeper.JOB)
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in x and "<MultipleInstancesPolicy>IgnoreNew<" in x
+    assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk", job=keeper.JOB)[0]
+    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
+
+
+def test_an_older_installed_timer_is_rewritten_by_an_update(tmp_path):
+    f = tmp_path / "fieldkit-keeper.xml"
+    plan = lambda: [("write-utf16", f, "<new/>"), ("run", ["schtasks"])]          # noqa: E731
+    assert keeper.timer_stale(plan), "missing files: write them"
+    f.write_text("<old PT5M/>", encoding="utf-16")
+    assert keeper.timer_stale(plan)
+    f.write_text("<new/>", encoding="utf-16")
+    assert not keeper.timer_stale(plan)
+
+
+def test_a_tick_refreshes_a_stale_timer(env):
+    env.timer_stale = lambda: True
+    env.timer_state = lambda: True
+    calls = []
+    env.timer_on = lambda: calls.append(1) or "installed"
+    r = keeper.tick(env, CFG, NOW)
+    if r.get("open"):
+        assert calls and any(a["key"] == "refresh" for a in r["actions"])
+
+
+# Owner 2026-12-14: a dynamic risk assessment picks the model once, at the start of each row; a failed row goes up to
+# opus at once (never a day per rung); no row is ever parked or dropped for its model or its tries.
+
+def test_an_easy_row_starts_on_sonnet_medium_never_on_a_default_effort(env):
+    env.opus = True
+    keeper.tick(env, CFG, NOW)
+    (b, kw), = env.started
+    assert b.name == "row-F4.md" and (kw["agent"], kw["model"], kw["thinking"], kw["pin"]) == ("claude", "sonnet", "medium", True)
+
+
+def test_a_hard_row_starts_on_opus_from_the_first_try(env):
+    env.opus = True
+    env.plan_row_text = lambda row: "| F4 | security migration of the schema, a race in the rewrite |"
+    keeper.tick(env, CFG, NOW)
+    (b, kw), = env.started
+    assert (kw["model"], kw["thinking"], kw["allow_expensive"]) == ("opus", "medium", True)
+    assert "opus, effort medium" in b.read_text(encoding="utf-8")
+
+
+def test_a_failed_row_climbs_at_once_sonnet_high_then_opus_high(env):
+    env.opus = True
+    keeper.save_state({"rows": {"F4": {"tries": 1, "at": NOW - 600}}})
+    keeper.tick(env, CFG, NOW)
+    kw = env.started[0][1]
+    assert (kw["model"], kw["thinking"]) == ("sonnet", "high"), "try 2 thinks harder, at once, not a day later"
+    env.started.clear()
+    keeper.save_state({"rows": {"F4": {"tries": 2, "at": NOW - 600}}})
+    keeper.tick(env, CFG, NOW + 300)
+    kw = env.started[0][1]
+    assert (kw["model"], kw["thinking"]) == ("opus", "high"), "try 3 goes up to opus"
+
+
+def test_without_opus_allowed_a_hard_row_still_starts_on_sonnet(env):
+    env.plan_row_text = lambda row: "| F4 | security migration of the schema, a race in the rewrite |"
+    keeper.save_state({"rows": {"F4": {"tries": 2, "at": NOW - 600}}})   # try 3 would be opus
+    keeper.tick(env, CFG, NOW)
+    kw = env.started[0][1]
+    assert [b.name for b, _ in env.started] == ["row-F4.md"] and (kw["model"], kw["thinking"]) == ("sonnet", "high")
+
+
+def test_easy_and_hard_rows_never_share_one_job(env):
+    env.opus = True
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 5))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.plan_row_text = lambda row: ("| security migration rewrite race |" if row["row"] in ("R2", "R4") else "| a typo |")
+    env.free = 2
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 50}}}
+    keeper.tick(env, cfg, NOW)
+    got = {b.name: kw.get("model") for b, kw in env.started}
+    assert got == {"row-R1-R3.md": "sonnet", "row-R2-R4.md": "opus"}
+
+
+def test_a_row_past_every_try_is_tried_again_a_day_later_never_dropped(env):
+    keeper.save_state({"rows": {"F4": {"tries": slotfill.MAX_TRIES, "at": NOW}}})
+    env.free = 2
+    keeper.tick(env, CFG, NOW + 600)
+    assert "row-F4.md" not in [b.name for b, _ in env.started]
+    keeper.tick(env, CFG, NOW + slotfill.AGAIN_AFTER_TRIES_S + 600)
+    assert "row-F4.md" in [b.name for b, _ in env.started]
+
+
+def test_triage_never_chooses_fable():
+    for tries in range(8):
+        m, _, _ = slotfill.triage({"row": "X"}, "security " * 50 + "x" * 40000, tries, True)
+        assert m == "opus"
+
+
+# 2026-12-14: rows P12-P30 say "row missing from the file; definition not recoverable"; a 15-row job closed 1 row in two
+# minutes ("nothing to build") and said the big rows were too big. Undefined rows are never started; the brief says a big
+# row gets its first stage.
+
+def test_a_row_with_no_definition_is_never_started(env):
+    env.status.write_text(STATUS.replace("One home for each project",
+                                         "row missing from the file; definition not recoverable from the repo"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_the_idle_note_names_the_rows_with_no_definition(env):
+    env.status.write_text(STATUS.replace("One home for each project", "definition not recoverable")
+                          .replace("Run each harness", "definition not recoverable"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert env.started == [] and "F4, F5" in env.woken[-1] and "no definition" in env.woken[-1]
+
+
+def test_the_brief_says_a_big_row_gets_its_first_stage(env):
+    keeper.tick(env, CFG, NOW)
+    text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
+    assert "first stage" in text and "never skipped" in text
+
+
+# 2026-12-14, the scorecard (2,540 jobs): PRs/GitHub and Python repairs succeed first try far more often on opus medium
+# (81% / 71%) than on sonnet medium (58% / 49%); read and report does best on sonnet low (89%). The start follows it.
+
+@pytest.mark.parametrize("what,want", [("Rebase and merge the open PRs", ("opus", "medium")),
+                                       ("Fix the crash in the keeper", ("opus", "medium")),
+                                       ("Audit and report the inbox", ("sonnet", "low")),
+                                       ("Add tests for the slot filler", ("sonnet", "medium"))])
+def test_the_start_model_follows_the_kind_of_task(what, want):
+    assert slotfill.triage({"what": what}, what, 0, True)[:2] == want
+
+
+def test_a_kind_meant_for_opus_without_opus_allowed_starts_on_sonnet_high():
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 0, False)[:2] == ("sonnet", "high")
+
+
+def test_a_failed_opus_kind_row_climbs_to_opus_high():
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 1, True)[:2] == ("opus", "high")

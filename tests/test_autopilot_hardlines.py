@@ -474,7 +474,7 @@ def test_every_ship_subcommand_is_classed_for_hard_line_1(nostop):
     # now fails here until someone decides which side it is on
     from fieldkit.method.ship import ACTIONS
     publishing = {"push", "merge", "release", "prune", "gh-release"}
-    reading = {"status", "plan", "sync", "commit", "audit", "tags", "release-ready", "ready", "train", "overlap", "freeze",
+    reading = {"status", "plan", "sync", "commit", "audit", "tags", "gaps","release-ready", "ready", "train", "overlap", "freeze",
                "unfreeze", "ci-wait", "update", "proof", "ci-record", "ci-local",
                "preflight", "watch",            # read-only: the gates before a push, the shared CI board
                "doctor", "numbers",             # settings: additive only under the mandate; looser ones need a terminal

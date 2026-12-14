@@ -1,0 +1,9 @@
+problem: Sessions stated GitHub limits and behaviours from memory (a runner count, how a required check or a queue works), and two settings that are harmless alone were never checked together; the audit only listed each setting on its own.
+without_it: A wrong number from memory sets a budget too low or too high, and a pair of settings can stop every merge while each looks fine in a list.
+analogy: 'A reference shelf in the workshop plus a checklist of "if this and that, then this breaks". Instead of asking someone who half remembers the manual, you read the page copied on the shelf, with the date you copied it, and the checklist tells you when two switches together lock the door.'
+it_term: a local documentation corpus (offline copy with source address and read date) plus a declarative rule table of cause to effect, evaluated against the repository settings by the audit (a rules engine over configuration, not code)
+protects_against: quoting GitHub from memory, reading each setting alone and missing a combined effect, and printing a theoretical ceiling of merges as if it were what happens.
+how_it_works: '`fk gh docs WORDS` searches fieldkit/github/docs.yaml (topic, address, date, facts). `fk gh docs --effects` lists fieldkit/github/effects.yaml: each rule names the settings and the state wanted of each (gap or ok), the plain effect and the pages that say why. `fieldkit github audit` evaluates the rules and prints a TOGETHER line for each that holds, and prints the pointer to the measured merges (`fk gh speed`) before the ceiling.'
+limits: The copy is only as fresh as its read date; a changed GitHub page is not noticed until someone re-reads it and edits the file. A rule explains, it never changes a setting. Rules cover only the settings speed.yaml knows.
+owner_words:
+- "GitHub knowledge: local docs and API corpus, cause -> effect rules, the audit checks interactions and reports MEASURED merges before any ceiling (owner, 2026-12-13)"

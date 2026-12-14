@@ -150,3 +150,14 @@ def test_watchdog_core_resets_on_cpu_and_kills_on_silence():
     assert not d.tick() and not killed          # only 9 s of silence
     t[0] = 19.5
     assert d.tick() and killed == ["n"]         # 10.5 s of silence
+
+
+def test_every_shard_job_uploads_its_log_even_when_cancelled(monkeypatch, tmp_path):
+    """G10.4 (d): a frozen or cancelled runner leaves no run log, so the file ci_tests.py writes is an artifact."""
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    text = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    step = text.split("keep the shard log", 1)[1].split("\n      - ", 1)[0]
+    assert "if: always()" in step
+    assert "upload-artifact" in step
+    assert "fieldkit-pytest-*.log" in step
+    assert ci.shard_log("3/16").name == "fieldkit-pytest-3.log"                # the name the glob matches

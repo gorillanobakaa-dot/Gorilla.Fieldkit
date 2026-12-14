@@ -1,0 +1,14 @@
+id: glossary
+path: docs/GLOSSARY.md
+purpose: The project's own words, each in one plain sentence.
+read_by: every newcomer and every agent
+public_only: false
+sections: []
+body: '# Glossary: {name}
+
+
+  | Word | Plain meaning |
+
+  |------|---------------|
+
+  '

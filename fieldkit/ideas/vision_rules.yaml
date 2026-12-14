@@ -1,0 +1,99 @@
+# Version: 1.0.0 · updated 26-12-14
+# Vision-guard rules (owner order 2026-12-14, plan G12.6): phrases or effects in an idea or review item that put a human
+# step, an approval, a wait, a fixed small cap, a time-based kill, one vendor only or a long command with no alias back
+# into an unattended run. DATA first: add a rule here, never in code. `fieldkit ideas vision-check` (fk vision) reads it.
+#
+# Each rule: id, test (1-5: the Nth numbered test of the project's goal file; docs/VISION.md "five tests"),
+# why (plain words), fix (how to keep the owner's intent without the brake), any: [regex, ...] (case-insensitive,
+# a hit when any matches), unless: [regex, ...] (a match here cancels the hit: the sentence is NEGATING the brake).
+# A hit is a WARNING shown to the owner, who still decides. A small model only explains a hit, never decides.
+rules:
+  - id: ask-the-owner
+    test: 1
+    why: "Puts the owner in the loop: the run waits for a person."
+    fix: "Let Zero decide inside the signed mandate; only secrets, money, physical steps and hard lines go to the inbox."
+    any:
+      - '\bask(s|ing)? (the )?(owner|user|human|person|operator)\b'
+      - '\b(owner|user|human|person) (must|should|has to|needs to) (approve|confirm|choose|pick|decide|answer|sign off|type|run)'
+      - '\b(wait|waits|waiting) (for|on) (the )?(owner|user|human|person|approval|confirmation|sign-?off)\b'
+      - '\b(prompt|prompts|prompting) (the )?(owner|user|human|person)\b'
+      - '\bmanual(ly)? (approv|confirm|review|step|check)'
+      - '\b(needs?|requires?|with) (an? )?(owner |human |manual )?(approval|confirmation|sign-?off)\b'
+      - '\b(confirm|approve) (each|every|before)\b'
+      - '\bwhich (model|agent|provider)\b.*\b(ask|choose|pick|select)|\b(ask|choose|pick|select)\b.*\bwhich (model|agent|provider)\b'
+    unless:
+      - '\b(never|no|without|not|instead of|removes?|replaces?|eliminates?|stops?) (ask|asking|wait|waiting|prompt|prompting|needing|requiring|an? approval|approvals?|human|manual)'
+  - id: wait-on-machine
+    test: 1
+    why: "Blocks the run on one machine or person being on; one machine off stops everything."
+    fix: "Queue the work and let any free machine take it; report once and carry on."
+    any:
+      - '\b(wait|waits|waiting|block(s|ed|ing)?|depends?|depending) (for|on|until) (the )?(vaio|macbook|mac|laptop|peer|other machine|second machine|linux (box|machine|session))'
+      - '\b(only|just) (on|runs on|works on) (the )?(vaio|l15|macbook|one machine|a single machine)\b'
+      - '\bonce the (vaio|macbook|mac|laptop|peer) (is|comes|boots|wakes)'
+    unless:
+      - '\b(never|no|without|not) (wait|waiting|block)'
+  - id: fixed-small-cap
+    test: 1
+    why: "A small fixed number (rows per job, retries, slots, parallel jobs) is a self-made brake on a run of months with 1,000 PRs queued."
+    fix: "Let the limit queue (never drop) and scale with what is free; keep the owner's own numbers (rows_per_job 20) in settings."
+    any:
+      - '\b(cap|capped|limit|limited|max(imum)?|at most|only|no more than|up to) (of )?(at )?(just )?(1|2|3|4|5|one|two|three|four|five) (\w+ ){0,2}(rows?|jobs?|prs?|pull requests?|sessions?|workers?|retries|retry|slots?|tasks?|items?|files?|machines?|runs?)\b'
+      - '\b(1|2|3|4|5|one|two|three|four|five) (rows?|jobs?|prs?|tasks?) per (job|session|run|batch|day|hour|worker)\b'
+      - '\b(throttle|rate[- ]?limit)s? (to|at) \d{1,2}\b'
+    unless:
+      - '\b(no|never|remove|removes|lift|lifts|raise|raises|instead of|replace|replaces) (\w+ ){0,3}(cap|limit)'
+  - id: time-based-kill
+    test: 1
+    why: "Kills, cancels, retires or takes over a job only because time passed; slow, queued or idle is not dead."
+    fix: "Act only on proof (process gone, it failed); otherwise report once and leave it; a time limit may only let the waiter give up."
+    any:
+      - '\b(kill|cancel|terminate|abort|retire|archive|stop|reap|evict|take ?over|restart)s?\b[^.]{0,60}\b(after|if (idle|silent|stuck|no (output|progress|heartbeat)|older than)|older than|when (idle|silent|stale)|(idle|stale|silent) (for|more than|longer than)|timeout|times? out)\b'
+      - '\b(idle|stale|silent|stuck|no output|no heartbeat)\b[^.]{0,40}\b(for|more than|longer than|over|>) ?\d+ ?(s|sec|seconds?|m|min|minutes?|h|hours?|days?)\b[^.]{0,40}\b(kill|cancel|stop|retire|archive|reap|restart|take ?over)'
+      - '\b(auto[- ]?(kill|cancel|archive|retire|expire)|expire[sd]? after|ttl)\b'
+    unless:
+      - '\b(never|not|no) (kill|cancel|terminate|abort|retire|archive|stop|reap|evict|take ?over|restart|act)[^.]{0,30}(on )?(time|silence|idle)'
+      - 'only on proof'
+  - id: one-vendor-only
+    test: 5
+    why: "Ties Fieldkit to a single agent or provider."
+    fix: "Make it a YAML adapter that covers every agent and provider; name Claude as just one adapter."
+    any:
+      - '\b(claude|anthropic|openai|gemini|codex|copilot|cursor)[- ]?(code )?(only|exclusive(ly)?)\b'
+      - '\bonly (for|on|with|in|works with|supports?) (claude|anthropic|openai|gemini|codex|copilot|cursor)\b'
+      - '\b(claude|anthropic|openai|gemini|codex)[- ]specific\b'
+      - '\bhard-?cod(e|ed|ing) (the )?(model|provider|vendor|claude|openai|gemini)\b'
+    unless:
+      - '\b(plus|and) (every|all|the other|other) (agent|provider)s?\b'
+      - '\badapter\b'
+  - id: no-alias
+    test: 3
+    why: "A command only a model can type; a person cannot remember a long command with paths."
+    fix: "Add a short fk alias with a plain line in the same commit and show the owner the fk form first."
+    any:
+      - '\bno (short )?(alias|fk name|short name)\b'
+      - '\b(long|full|absolute)[- ](path|command)s? (for|to) (the )?(owner|user|person|human)'
+      - '\bowner (types?|runs?|pastes?) [^.]{0,40}(powershell|bash|C:\\|/home/)'
+    unless:
+      - '\b(add|adds|with|and) (an? )?(fk )?alias\b'
+  - id: owner-homework
+    test: 2
+    why: "Hands the person homework (a command to copy, a wall of text, a raw id) instead of one short screen."
+    fix: "Run it for them; show the result first in 3-5 plain lines with an everyday comparison."
+    any:
+      - '\b(copy|paste) (and|then) (run|type|paste)\b'
+      - '\bowner (must|should|has to) (type|run|copy|paste|edit)\b'
+      - '\bwall of (text|output|json|logs?)\b'
+      - '\bdump (the )?(full|whole|entire) (log|json|output|report) (to|in|into) (the )?(chat|screen|owner)\b'
+    unless:
+      - '\b(never|no|without|instead of) (copy|paste|wall|dump|homework)'
+  - id: hard-budget-cap
+    test: 1
+    why: "A hard fixed budget or call cap stops the run when it is reached; on a run of months that is a brake the owner did not choose."
+    fix: "Keep the saving but make it queue and slow down (free local model by default, batching, a dry-run cost line) instead of halting; the owner's own signed limit stays in settings."
+    any:
+      - '\bhard (per-\w+ |daily |hourly |weekly )?(budget|cap|limit|quota)\b'
+      - '\bcap (the )?(model|api|token|llm) (calls|usage|spend)\b'
+      - '\b(halt|stop|refuse)s? (all )?(work|the run|everything) (when|once|if) (the )?(budget|cap|limit|quota)'
+    unless:
+      - '\b(never|no) (hard )?(cap|halt)'

@@ -222,3 +222,28 @@ def test_keeper_syncs_a_behind_copy_and_the_check_says_behind_without_it(repos, 
     assert acts and acts[0]["ok"] and inst.inspect(tree)["verdict"] == "OK"
     assert keeper.rule_installed_sync(P(), {}, {}, ctx) == [], "level: the next tick says nothing"
     assert "installed_sync" in keeper.RULES
+
+
+def test_stale_checkout_rule_fast_forwards_then_tells_zero_once_when_it_cannot():
+    """G13.12: a checkout left on old code is moved by the keeper; one that stays stale is told to Zero once, never reset."""
+    from fieldkit.lifecycle import keeper
+    assert "stale_checkout" in keeper.RULES and "stale_checkout" in keeper.load()["rules"]
+    moved = {"repo": "/r/a", "verdict": "TAKEN", "ok": True, "upstream_sha": "a" * 40}
+    stuck = {"repo": "/r/b", "verdict": "BEHIND", "ok": False, "why": "2 upstream commit(s); refused: dirty", "upstream_sha": "b" * 40}
+
+    class P:
+        rows = [moved, stuck]
+
+        def checkout_rows(self):
+            return self.rows
+
+    st, ctx = {}, {"now": 1000.0, "wake": [], "retry": []}
+    cfg = {"stale_after_min": 30}
+    acts = keeper.rule_stale_checkout(P(), cfg, st, ctx)
+    assert [a["rule"] for a in acts] == ["stale_checkout"] and ctx["wake"] == [], "young: only the fast-forward is said"
+    ctx["now"] = 1000.0 + 31 * 60
+    keeper.rule_stale_checkout(P(), cfg, st, ctx)
+    assert len(ctx["wake"]) == 1 and ctx["wake"][0]["state"] == "STALE" and "b" in ctx["wake"][0]["line"]
+    P.rows = [dict(stuck, verdict="IN-SYNC", ok=True)]
+    keeper.rule_stale_checkout(P(), cfg, st, ctx)
+    assert not any(k.startswith("stale_checkout_since") for k in st["done"]), "level again: the clock is cleared"

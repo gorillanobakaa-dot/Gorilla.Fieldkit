@@ -1,0 +1,17 @@
+id: philosophy
+path: PHILOSOPHY.md
+purpose: Who the project is for and the principles behind it (Gorilla canonical text).
+read_by: every agent and person
+public_only: false
+copy_from: PHILOSOPHY.md
+sections: []
+body: '# Philosophy
+
+
+  Made for people with little money, little time, ADHD, no IT background, and for learners.
+
+  Total transparency: every command and every file can be read and explained in plain words.
+
+  Nothing is hidden, nothing phones home, and a small model can use it as well as a large one.
+
+  '

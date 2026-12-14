@@ -137,6 +137,11 @@ def read_budget(now):
     return max(0.0, 1 - max((d.get(today, 0.0) for d in spend.values()), default=0.0) / cap)
 
 
+def read_findings(now):
+    """-> ids of measured findings still `open` after 24 h (G12.10: a measurement that sits unseen is the alarm)."""
+    from . import findings
+    return [r["id"] for r in findings.overdue(findings.load(), now)]
+
 class Ports:
     """The real readers, one method per source. A test passes its own object with the same names."""
 
@@ -182,11 +187,14 @@ class Ports:
     def model_budget(self, now):
         return read_budget(now)
 
+    def findings(self, now):
+        return read_findings(now)
+
 
 def collect(ports, now):
     """Every source on its own: its value, or {"error": why}. One that fails never costs the others."""
     facts = {}
-    for name in ("speed", "live", "batches", "main_red", "blocked", "free_slots", "idle", "model_budget"):
+    for name in ("speed", "live", "batches", "main_red", "blocked", "free_slots", "idle", "model_budget", "findings"):
         try:
             facts[name] = getattr(ports, name)(now)
         except (KeyboardInterrupt, SystemExit):
@@ -286,6 +294,11 @@ def values(facts, cfg, state, now):
         unknown("model_budget", _err(mb) or "not read")
     else:
         out["model_budget"] = (mb, f"{round(100 * mb)}% of today's cap left", mb < k["model_budget"]["min_left"])
+    fd = facts.get("findings")
+    if _err(fd) or fd is None:
+        unknown("findings", _err(fd) or "not read")
+    else:
+        out["findings"] = (len(fd), ", ".join(fd[:5]) + " open over 24 h" if fd else "none overdue", bool(fd))
     return out
 
 

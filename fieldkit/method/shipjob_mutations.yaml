@@ -1,0 +1,5 @@
+# Proof that the ship-job measure can fail (fieldkit mutate): break one rule, tests/test_shipjob_measure.py must fail.
+#   python -m fieldkit mutate --plan fieldkit/method/shipjob_mutations.yaml -- python -m pytest -q -x tests/test_shipjob_measure.py
+- {file: fieldkit/method/shipjob.py, swap: ['    if stage != before:                                     # measure', '    if stage == before:                                     # measure'], why: "only a stage change is logged"}
+- {file: fieldkit/github/findings.py, swap: ['"stuck": sorted(j for (_, j), st in last.items() if st != "merged")', '"stuck": []'], why: "a job not merged is named stuck"}
+- {file: fieldkit/github/findings.py, swap: ['if r["to"] == "merged":', 'if r["to"] != "merged":'], why: "merged jobs are counted"}

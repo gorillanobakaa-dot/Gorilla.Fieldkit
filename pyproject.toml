@@ -28,6 +28,7 @@ dependencies = [
   "pefile>=2023.2",        # reading Windows executables (leakgate/audit.py)
   "Pillow>=10",            # image checks (buildh/decisions.py image_sharp, icons)
   "numpy>=1.26",           # fieldkit icons build: recolouring the master picture (icons/iconkit.py)
+  "tiktoken",              # exact token counts for prompt-tokens and audits (kits/prompt_tokens.py); else a chars/4 guess
 ]
 
 [project.optional-dependencies]

@@ -1,0 +1,9 @@
+id: claude
+path: CLAUDE.md
+purpose: A thin pointer for Claude Code; never a copy of AGENTS.md.
+read_by: Claude Code
+public_only: false
+sections: []
+body: 'See AGENTS.md. This file only points there so the rules exist once.
+
+  '

@@ -1,0 +1,9 @@
+problem: Most of what makes Fieldkit safe (hooks, skills, rules files, subagent settings, the keeper timer) was set up by hand on the owner's laptop; a stranger who downloads the code may get none of it.
+without_it: "A new user runs agents with no guard at all and does not know: nothing refuses a push by hand or a permanent delete, and updates never reach the missing parts."
+analogy: 'Buying a car where the dealer keeps the keys, the mirrors and the seat belts. fk portable is the delivery checklist: it looks at each part, fits what is missing and then tests the brakes once.'
+it_term: installer parity test with an empty home folder (fresh-install and update tests), idempotent configuration merge with backup
+protects_against: a public install that is only code, a hook set that exists on one computer, an update that silently leaves a new guard out, and a guard that is present but never fires
+how_it_works: 'fieldkit/portable/manifest.yaml lists each item with its source in the repository, the installer and the updater. check looks at each item under a home folder (never your real one unless you say so); apply runs the installers (rules and hooks, skills, agent models) which merge and keep a backup; prove fires the guards once: a push typed by hand and a permanent delete are refused, and every hook command in settings.json runs. CI runs all three in an empty home on Ubuntu, Windows and macOS.'
+limits: 'The keeper timer belongs to the whole computer, so it is checked only with --machine and not in an empty home. Hooks are written only for agents whose folder or program exists. Hook commands name the Python that ran the installer; moving Python needs fieldkit portable apply again.'
+owner_words:
+- "a brand-new user gets every hook, loop, skill and guard (owner, 2026-12-14)"

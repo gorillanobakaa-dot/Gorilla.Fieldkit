@@ -1,4 +1,4 @@
-"""Run a build-harness command in its own visible window that outlives this session.
+"""Run a build-harness command in its own window (hidden by default, never in the foreground) that outlives this session.
 
     fieldkit build-harness window <command> [args ...]      e.g.  window build-run firefox-157.0-truth
 
@@ -172,10 +172,17 @@ def read_log(path):
     return body.decode("utf-16-le", "replace").lstrip("﻿") + tail.decode("utf-8", "replace")
 
 
-def command_line(args, log, python=None):
-    """powershell.exe with the script base64-encoded (no quoting can break it)."""
+def visible_windows(env=None):
+    """P117 (I-87, owner 2026-12-12: "somebody is flooding me with windows"): a job window is HIDDEN unless the owner
+    asks to watch with FIELDKIT_JOB_WINDOWS=visible. The log and the herald carry everything the window printed."""
+    return (env if env is not None else os.environ).get("FIELDKIT_JOB_WINDOWS", "").strip().lower() == "visible"
+
+
+def command_line(args, log, python=None, visible=None):
+    """powershell.exe with the script base64-encoded (no quoting can break it); hidden unless `visible`."""
     enc = base64.b64encode(script(args, log, python).encode("utf-16-le")).decode("ascii")
-    return f"powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand {enc}"
+    style = "" if (visible_windows() if visible is None else visible) else " -WindowStyle Hidden"
+    return f"powershell.exe -NoProfile -ExecutionPolicy Bypass{style} -EncodedCommand {enc}"
 
 
 def sh_script(args, log, python=None, herald=True, which=shutil.which):
@@ -216,6 +223,18 @@ def _launch_posix(args, log, popen=fkproc.Popen, herald=True):
     return {"pid": p.pid, "log": str(log)}
 
 
+# Owner 2026-12-13 14:20: job windows flooded the desktop and took the foreground every few seconds, so the workstation
+# could not be used. A job window never takes focus. Default: no window at all (headless; watch it with
+# `fk task watch ID` or its log). FIELDKIT_JOB_WINDOW=min starts it minimized without focus; nothing else shows it.
+SHOW_WINDOW = {"hidden": 0, "min": 7}          # SW_HIDE, SW_SHOWMINNOACTIVE
+
+
+def show_window(env=None):
+    """-> the ShowWindow value for a job window: 0 (hidden, default) or 7 (minimized, no focus); never a visible one."""
+    choice = ((env if env is not None else os.environ).get("FIELDKIT_JOB_WINDOW") or "hidden").strip().lower()
+    return SHOW_WINDOW.get(choice, SHOW_WINDOW["hidden"])
+
+
 def launch(args, run=fkproc.run, platform=None, popen=fkproc.Popen, herald=True):
     """Start the window through WMI (Windows) or a detached session (Linux) -> {"pid", "log"}; raises task.Refused when
     it was not started."""
@@ -225,8 +244,11 @@ def launch(args, run=fkproc.run, platform=None, popen=fkproc.Popen, herald=True)
     if (platform or sys.platform) != "win32":
         return _launch_posix(args, log, popen, herald)
     cl = command_line(args, log)
-    ps = ("$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=" + _ps_quote(cl)
-          + "; CurrentDirectory=" + _ps_quote(FK) + "}; Write-Output ($r.ReturnValue.ToString() + ' ' + $r.ProcessId)")
+    ps = ("$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]"
+          + str(show_window()) + "}; "
+          "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=" + _ps_quote(cl)
+          + "; CurrentDirectory=" + _ps_quote(FK) + "; ProcessStartupInformation=$si}; "
+          "Write-Output ($r.ReturnValue.ToString() + ' ' + $r.ProcessId)")
     out = run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60,
               creationflags=nowindow.flags(0, "win32")).stdout.strip()   # the window is WMI's; the helper has none
     parts = out.split()

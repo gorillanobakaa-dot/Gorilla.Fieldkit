@@ -198,6 +198,22 @@ def _check_not_caller(ids: list[str], env: dict | None = None) -> list[str]:
     return clean
 
 
+def _check_archive_guard(ids, env=None, http_post=None):
+    """The archive guard for Antigravity (G14.10): the Zero seat and a running conversation are never archived."""
+    from . import nested
+    try:
+        rows = {r["id"]: r for r in list_conversations(limit=100, env=env, http_post=http_post)["conversations"]}
+    except Exception:  # noqa: BLE001  no list, no facts: the caller guard above still holds
+        return
+    caller = str((env if env is not None else os.environ).get("ANTIGRAVITY_CONVERSATION_ID") or "")
+    for cid in ids:
+        r = rows.get(cid)
+        if r:
+            why = nested.agent_verdict("antigravity", cid, caller, r.get("run_state", ""), r.get("update_time", ""),
+                                       r.get("title", ""))
+            if why:
+                raise ValueError("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why))
+
 def archive_conversations(
     ids: list[str],
     *,
@@ -209,6 +225,8 @@ def archive_conversations(
     clean = _check_not_caller(ids, env=env)
     base, csrf = _ls_endpoint(env)
     post = http_post or session_start._http_post_json
+    if not unarchive:
+        _check_archive_guard(clean, env=env, http_post=http_post)
     results = []
     for cid in clean:
         annotations = {"archived": False} if unarchive else {"archived": True, "pinned": False}
@@ -972,13 +990,37 @@ def watchdog_sessions(
     }
 
 
+def latest_conversation_id(home: Path | None = None) -> str:
+    """The conversation ID whose transcript changed last (any Antigravity product folder), or ''."""
+    h = home or Path.home()
+    best, best_t = "", -1.0
+    for tp in h.glob(".gemini/*/brain/*/.system_generated/logs/transcript*.jsonl"):
+        try:
+            t = tp.stat().st_mtime
+        except OSError:
+            continue
+        if t > best_t:
+            best, best_t = tp.parents[2].name, t
+    return best
+
+
 def run_export(argv: list[str]) -> int:
     """Delegate `fieldkit antigravity export ...` to `fieldkit session-review` (default --source antigravity)."""
     from .. import session_review
 
     args = list(argv)
-    if not args or args[0] in ("-h", "--help"):
+    if args and args[0] in ("-h", "--help"):
         return session_review.main(["--help"])
+    if not args or args[0] == "--latest" or args[0] == "--out" or args[0].startswith("--out="):
+        # G14.29: no ID = the newest session, to the Desktop (a person has no export button in the GUI)
+        args = [a for a in args if a != "--latest"]
+        cid = latest_conversation_id()
+        if not cid:
+            print("no Antigravity session found under ~/.gemini/*/brain")
+            return 1
+        if not any(a == "--out" or a.startswith("--out=") for a in args):
+            args += ["--out", str(Path.home() / "Desktop" / "exported.session.md")]
+        args = ["export", cid, *args]
     if args[0] not in ("find", "export", "select", "guide"):
         args = ["export", *args]
     has_source = any(a == "--source" or a.startswith("--source=") for a in args)

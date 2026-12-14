@@ -134,6 +134,8 @@ inside the unzipped folder. On a computer with less than 8 GB of memory or no co
 the two small packages the core needs; the others come when a tool that needs them is wanted. First
 tried on a 2011 MacBook Air (macOS 10.13, 4 GB) on 2026-10-23.
 
+**Updating it later:** `fk update` brings the folder to the newest release. It downloads the release, checks it against the published SHA256SUMS before it changes anything, keeps every replaced file in `.update-backup`, and prints one line: the version you had, the version you have, and `fk undo` to go back. On a git checkout the same command moves it to the newest commit whose tests passed.
+
 Every command ends with a fixed number that programs can read: `0` all fine, `1` something broke,
 `2` the command was typed wrongly, `3` it found problems you should look at. Add `--json` to any
 command for an answer a program can read.

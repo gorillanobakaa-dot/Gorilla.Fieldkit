@@ -282,6 +282,8 @@ def claude(prompt, cwd=None, max_turns=10000, timeout=None, env_extra=None, resu
         "--max-turns", str(max_turns), "--output-format", "stream-json", "--verbose"]
     if resume:
         args += ["--resume", resume]
+    if not effort and role == "worker":         # docs/MODEL-EFFORT-STRATEGY.md G2: a coder starts at low, never the CLI default
+        effort = "low"
     if effort:                                  # fieldkit escalate: low first, high on a fresh retry
         args += ["--effort", str(effort)]
     # Spawn-time guard (lifecycle/models.py): the model flag and ANTHROPIC_MODEL are checked and rewritten; a headless

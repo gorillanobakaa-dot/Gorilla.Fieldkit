@@ -1,0 +1,31 @@
+# fieldkit mutate --plan tests/inbox_platform_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_platform.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if platform or not str(command or "").strip():'
+  - '    if True:'
+  why: a one-system command is refused without --platform
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    facts.setdefault("made_on", system_name())'
+  - '    pass'
+  why: the item records the system it was made on
+- file: fieldkit/review.py
+  swap:
+  - '    if want and want != here:'
+  - '    if False:'
+  why: an item for another system is not run and stays open
+- file: fieldkit/review.py
+  swap:
+  - '    if pl:'
+  - '    if False:'
+  why: the plain sentence is shown first
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if not READ_ONLY.match(str(command or "")):'
+  - '    if True:'
+  why: a read-only status command is refused as the approved action
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - "    m = ONE_SYSTEM.search(QUOTED.sub('\"\"', command)) or ONE_SYSTEM_PATH.search(command)"
+  - '    m = ONE_SYSTEM.search(command) or ONE_SYSTEM_PATH.search(command)'
+  why: a word inside a quoted argument is not a program of one system

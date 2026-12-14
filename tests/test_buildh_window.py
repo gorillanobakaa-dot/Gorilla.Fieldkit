@@ -17,7 +17,7 @@ def test_the_window_script_runs_the_command_logs_it_and_records_the_exit_code(tm
     # the log is UTF-8 without a byte-order mark, written line by line; never Tee-Object (UTF-16 in PowerShell 5.1)
     assert "Tee-Object" not in s and "System.IO.StreamWriter(" in s and "UTF8Encoding($false)" in s
     assert "$log.AutoFlush = $true" in s and s.index("$log.WriteLine('exit '") < s.index("$log.Close()")
-    cl = window.command_line(["build-run", "o'brien"], log, python="p")
+    cl = window.command_line(["build-run", "o'brien"], log, python="p", visible=True)
     assert cl.startswith("powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ")
     assert "-NoExit" not in cl                                        # a finished window closes itself (2026-10-19)
     assert s.rstrip().endswith("exit $code") and f"Start-Sleep -Seconds {window.CLOSE_AFTER}" in s
@@ -40,6 +40,23 @@ def test_launch_goes_through_wmi_and_refuses_when_windows_did_not_start_it(monke
         assert False, "should refuse"
     except task.Refused as e:
         assert "did not start" in str(e)
+
+
+def test_a_job_window_starts_hidden_and_never_takes_the_foreground(monkeypatch, tmp_path):
+    monkeypatch.setattr(task, "STATE", tmp_path / "build-harness")
+    monkeypatch.delenv("FIELDKIT_JOB_WINDOW", raising=False)
+    seen = {}
+    class R:
+        stdout = "0 7\n"
+    window.launch(["build-run", "t"], run=lambda cmd, **kw: seen.setdefault("cmd", cmd) and R(), platform="win32")
+    ps = seen["cmd"][-1]
+    assert "ProcessStartupInformation=$si" in ps and "ShowWindow=[uint16]0" in ps
+
+
+def test_the_window_setting_is_hidden_or_minimized_never_visible():
+    assert window.show_window({}) == 0
+    assert window.show_window({"FIELDKIT_JOB_WINDOW": "min"}) == 7
+    assert window.show_window({"FIELDKIT_JOB_WINDOW": "show"}) == 0      # a visible, focused window is not offered
 
 
 
@@ -160,3 +177,12 @@ def test_linux_awake_needs_a_live_process_and_systemd_inhibit(monkeypatch):
         w.hold_awake(me, platform="linux", popen=popen, which=lambda e: None)
     with pytest.raises(task.Refused, match="not running"):
         w.hold_awake(2 ** 22 + 12345, platform="linux", popen=popen, which=lambda e: "/x")
+
+
+def test_job_windows_are_hidden_by_default_so_no_flood_of_consoles(monkeypatch, tmp_path):
+    """P117: one visible console per job flooded the owner; hidden unless FIELDKIT_JOB_WINDOWS=visible."""
+    monkeypatch.delenv("FIELDKIT_JOB_WINDOWS", raising=False)
+    cl = window.command_line(["build-run", "t"], tmp_path / "x.log", python="p")
+    assert " -WindowStyle Hidden -EncodedCommand " in cl
+    monkeypatch.setenv("FIELDKIT_JOB_WINDOWS", "visible")
+    assert "-WindowStyle" not in window.command_line(["build-run", "t"], tmp_path / "x.log", python="p")

@@ -55,3 +55,7 @@ def test_cli_reports_a_mismatch_with_exit_3(monkeypatch, tmp_path, capsys):
     assert cli.main(["fetch", "oxipng", "--json"]) == 3
     assert "mismatch" in json.loads(capsys.readouterr().out)["rows"][0]["error"]
     assert list(tmp_path.iterdir()) == []
+
+
+def test_pinned_codecs_include_avif_next_to_webp_and_png():
+    assert {"oxipng", "cwebp", "avifenc"} <= set(fetch.pins())

@@ -65,6 +65,14 @@ def test_triage_names_headless_push_log():
     assert [m["id"] for m in r["matches"]] == ["headless-push-refused"]
 
 
+def test_a_test_failure_that_only_names_the_approval_variable_is_not_a_refused_push():
+    """G12.1: 11 shard failures on 2026-12-13 were named 'push refused' because the log merely printed the variable's
+    name (a traceback through the ship gate's source). Only the refusal itself matches."""
+    log = ("tests/test_x.py::test_y FAILED\nE       FileNotFoundError: 'fieldkit/harvest.py'\n"
+           "    env.get('GORILLA_OWNER_APPROVED')\n")
+    assert not [m for m in triage.triage_text(log, "release")["matches"] if m["id"] == "headless-push-refused"]
+
+
 def _cli(*a):
     env = {k: v for k, v in os.environ.items() if k != "XDG_DATA_HOME"}
     return subprocess.run([sys.executable, "-m", "fieldkit", "triage", *a], capture_output=True, text=True, env=env)

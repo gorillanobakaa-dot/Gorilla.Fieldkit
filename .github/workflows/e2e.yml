@@ -633,7 +633,7 @@ jobs:
     # fieldkit hookd: the real switch, server and client; a refusal warm and with the server gone.
     name: e2e-hookd-linux
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -641,6 +641,18 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/hookd.py
+      # G14.44 / I-44 step 1: the Rust hook client from source, its verdicts proven equal to the Python hook, and its
+      # time per call kept as the CI baseline (target under 10 ms; recorded, not gated: shared runners are noisy).
+      - run: cargo build --release --offline --locked
+        working-directory: rust/gorilla-hook
+      - run: python -m fieldkit.hookd.rustproof
+      - run: python -m fieldkit.hookd.rustproof --bench --limit 40 --out gorilla-hook-bench-ms.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: gorilla-hook-bench-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
+          path: gorilla-hook-bench-ms.json
+          if-no-files-found: ignore
   e2e-default-terminal-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-default-terminal-linux')
     # fieldkit default-terminal: the console host switch set, read back and undone (Windows); not-this-platform (Linux).
@@ -667,6 +679,32 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/default_terminal.py
+  e2e-powertoys-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-powertoys-linux')
+    # fieldkit powertoys: a profile previewed, applied and undone byte for byte on a fake settings folder.
+    name: e2e-powertoys-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/powertoys.py
+  e2e-powertoys-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-powertoys-windows')
+    # fieldkit powertoys: a profile previewed, applied and undone byte for byte on a fake settings folder.
+    name: e2e-powertoys-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/powertoys.py
   e2e-undo-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-undo-linux')
     # fieldkit undo: an action journaled, listed in plain words and undone exactly.
@@ -698,7 +736,7 @@ jobs:
     # fieldkit hookd: the real switch, server and client; a refusal warm and with the server gone.
     name: e2e-hookd-windows
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -706,6 +744,18 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/hookd.py
+      # G14.44 / I-44 step 1: the Rust hook client from source, its verdicts proven equal to the Python hook, and its
+      # time per call kept as the CI baseline (target under 10 ms; recorded, not gated: shared runners are noisy).
+      - run: cargo build --release --offline --locked
+        working-directory: rust/gorilla-hook
+      - run: python -m fieldkit.hookd.rustproof
+      - run: python -m fieldkit.hookd.rustproof --bench --limit 40 --out gorilla-hook-bench-ms.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: gorilla-hook-bench-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
+          path: gorilla-hook-bench-ms.json
+          if-no-files-found: ignore
   e2e-antigravity-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-antigravity-linux')
     name: e2e-antigravity-linux
@@ -754,6 +804,66 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/models_choice.py
+  e2e-scorecard-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-scorecard-linux')
+    name: e2e-scorecard-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/scorecard.py
+  e2e-scorecard-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-scorecard-windows')
+    name: e2e-scorecard-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/scorecard.py
+  e2e-scorecard-darwin:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-scorecard-darwin')
+    name: e2e-scorecard-darwin
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/scorecard.py
+  e2e-model-profile-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-model-profile-linux')
+    name: e2e-model-profile-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/model_profile.py
+  e2e-model-profile-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-model-profile-windows')
+    name: e2e-model-profile-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/model_profile.py
   e2e-agent-models-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-agent-models-linux')
     name: e2e-agent-models-linux
@@ -1310,6 +1420,28 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e .
       - run: python .github/e2e/who.py
+  e2e-one-master-plan-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-one-master-plan-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python .github/e2e/one_master_plan.py
+  e2e-one-master-plan-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-one-master-plan-windows')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python .github/e2e/one_master_plan.py
   e2e-next-order-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-next-order-linux')
     runs-on: ubuntu-latest
@@ -1378,6 +1510,30 @@ jobs:
       - run: python -m pip install -e .
       - run: python -m fieldkit cards rationale
       - run: python -m fieldkit explain rationale-check
+  e2e-vision-check-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-vision-check-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit ideas vision-check --all
+      - run: python -m fieldkit explain vision-check
+  e2e-vision-check-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-vision-check-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit ideas vision-check --all
+      - run: python -m fieldkit explain vision-check
   e2e-peers-unread-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-peers-unread-windows')
     runs-on: windows-latest
@@ -1656,3 +1812,35 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e .
       - run: python -m fieldkit docs plan
+  e2e-portable-linux:
+    # G11.32 the stranger test (an empty home: apply, check, guards fire once) and the update test (the newest release, then the update steps)
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-portable-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/portable.py stranger
+      - run: python .github/e2e/portable.py update
+  e2e-portable-windows:
+    # G11.32 the stranger test (an empty home: apply, check, guards fire once) and the update test (the newest release, then the update steps)
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-portable-windows')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/portable.py stranger
+      - run: python .github/e2e/portable.py update

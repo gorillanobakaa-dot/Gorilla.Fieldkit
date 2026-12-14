@@ -138,3 +138,15 @@ def test_the_1000_run_cap_is_reported_only_when_it_cuts_into_the_window():
     assert g["runs_cap_hit"]
     reaches_back = inside[:999] + [{"conclusion": "success", "createdAt": iso(-200)}]
     assert not metrics.github(SINCE, UNTIL, gh=lambda a: [] if a[0] == "pr" else reaches_back)["runs_cap_hit"]
+
+
+def test_collect_reads_the_net_log_once(monkeypatch, tmp_path):
+    from fieldkit.zero import net as zn
+    calls = []
+    monkeypatch.setattr(zn, "entries", lambda: calls.append(1) or [])
+    monkeypatch.setattr(zn, "load_net", lambda: {})
+    none = {"transcripts": lambda *a: {"sessions": 0, "subagents": 0, "active_days": [], "errors": 0, "refused": 0},
+            "tasks": lambda *a: {"total": 0, "by_device": {}, "by_status": {}, "first": None},
+            "rotations": lambda *a: 0, "money": lambda *a: None, "github": lambda *a: None}
+    metrics.collect(offline=True, root=tmp_path, parts=none)
+    assert len(calls) == 1

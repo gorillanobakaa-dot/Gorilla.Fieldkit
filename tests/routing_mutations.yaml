@@ -42,3 +42,6 @@
 - file: fieldkit/lifecycle/routing.py
   swap: ['_rung_of(c["ceiling"], d["ladder"]) >= 0:', '_rung_of(c["ceiling"], d["ladder"]) >= 0 and age < d.get("accept_valid_days", 1):']
   why: a choice made yesterday stays in force (midnight never resets it to solo)
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['    with _StartLock():\n        return _start(*args, **kw)', '    return _start(*args, **kw)']
+  why: admit and the ledger write are one step, so parallel starts never pass the cap

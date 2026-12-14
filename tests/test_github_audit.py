@@ -72,6 +72,7 @@ def test_defaults_plus_long_horizon_give_the_change_list(monkeypatch):
     assert "approvals" in r["needs_person"]
     text = audit.render(r)
     assert "Source: https://docs.github.com" in text
+    assert "not a measurement" in text and "fk gh speed" in text      # F7: a ceiling is never printed as the answer
 
 
 def test_serial_cap_only(monkeypatch):

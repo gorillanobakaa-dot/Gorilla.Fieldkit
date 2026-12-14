@@ -1,0 +1,32 @@
+# P106: the screen guard must be CAUGHT.
+#   fieldkit mutate --plan tests/screenguard_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_screenguard.py
+- file: fieldkit/lifecycle/screenguard.py
+  swap:
+  - '    if not is_screen_tool(call.get("tool_name")) or away():'
+  - '    if True:'
+  why: computer-use is refused while the owner is present
+- file: fieldkit/lifecycle/screenguard.py
+  swap:
+  - 'return d if isinstance(d, dict) and d.get("away") is True else None'
+  - 'return d'
+  why: only a real away flag opens the screen
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '("screen-guard", _screen), '
+  - ''
+  why: the router asks the screen gate
+- file: fieldkit/autopilot/gates.yaml
+  swap:
+  - 'id: screen-guard,'
+  - 'id: screen-guardx,'
+  why: the gate is a named row
+- file: fieldkit/autopilot/room.py
+  swap:
+  - '|mcp__computer-use__.*'
+  - ''
+  why: the hook is called for computer-use
+- file: fieldkit/autopilot/room.py
+  swap:
+  - '        return "screen", tool.rsplit'
+  - '        return None, tool.rsplit'
+  why: the room records computer-use calls

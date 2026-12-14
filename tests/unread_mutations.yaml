@@ -47,3 +47,7 @@
   swap: ["        if rec.get(\"off\") or net.misses(rec, now) < 2:", "        if False:"]
 - file: fieldkit/peers/unread_ledger.py
   swap: ["        if r[\"state\"] != OPEN or o == ZERO:", "        if r[\"state\"] != OPEN:"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        backlog = r[\"owner\"] == ZERO ", "        backlog = False "]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["seen.setdefault((r[\"channel\"], r[\"id\"], r[\"state\"]), (r, []))[1].append(r[\"owner\"])", "seen.setdefault((r[\"channel\"], r[\"id\"], r[\"state\"], r[\"owner\"]), (r, []))[1].append(r[\"owner\"])"]

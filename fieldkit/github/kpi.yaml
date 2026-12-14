@@ -15,8 +15,9 @@ kpis:
   free_slots:  {name: "free job slots with open rows",      actor: "the keeper (rules queue_start and slot_fill)", after_min: 10}
   idle:        {name: "sessions idle with work left",       actor: "the keeper (rule wake), then Zero", after_min: 0, idle_min: 15}
   blocked:     {name: "PRs blocked with all checks green",  actor: "github audit (fk gh audit), then Zero", after_min: 15}
+  findings:    {name: "measured findings open over 24 h",   actor: "Zero (turns each into a rule or tool, fk gh findings)", after_min: 0}
   model_budget: {name: "model money left today",            actor: "Zero (moves rows to small or local models)", after_min: 0, min_left: 0.20}
 # slots (G12.3): while jobs, runs, PRs or batches wait, busy machines must reach the WORKING limit (85 % of the
 # measured one, limits.yaml); below it for after_min = alarm with the cause.
 # the order in which alarms are called the top blocker
-blocker_order: [main_red, slots, blocked, red_share, queue_time, free_slots, idle, model_budget, merges]
+blocker_order: [main_red, slots, blocked, red_share, queue_time, free_slots, idle, model_budget, findings, merges]

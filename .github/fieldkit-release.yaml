@@ -1,3 +1,4 @@
 schema: 1
 distribution: source
 source_workflow: .github/workflows/release.yml
+source_archive: true   # P59: the release carries fieldkit-vX.zip + SHA256SUMS-vX.txt, the files `fk update` installs from

@@ -1,0 +1,14 @@
+id: security
+path: SECURITY.md
+purpose: How to report a vulnerability, and what the project promises.
+read_by: people who find a problem
+public_only: false
+sections: []
+body: '# Security
+
+
+  Report a vulnerability privately to the maintainers (use the repository''s private security advisory form).
+
+  Do not open a public issue with details. Never put secrets, keys or personal data in the repository.
+
+  '

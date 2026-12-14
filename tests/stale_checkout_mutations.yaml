@@ -1,0 +1,5 @@
+# Proof that the stale-checkout test can fail (fieldkit mutate), G13.12:
+#   python -m fieldkit mutate --plan tests/stale_checkout_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_installed.py -k stale_checkout
+- {file: fieldkit/lifecycle/keeper.py, swap: ['        if ctx["now"] - first < after:', '        if False:'], why: "a young stale checkout is not told to Zero"}
+- {file: fieldkit/lifecycle/keeper.py, swap: ['            done.pop(since_key, None)', '            pass'], why: "a checkout that is level again clears its clock"}
+- {file: fieldkit/lifecycle/keeper.py, swap: ['"installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout,', '"installed_sync": rule_installed_sync,'], why: "the keeper runs the rule"}

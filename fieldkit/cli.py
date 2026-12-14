@@ -327,6 +327,22 @@ def cmd_cv(a):
             r = cv.check(a.file, lang=a.lang, trades=a.trade)
             _emit(r, a.json, _check_lines)
             return 0 if r["ok"] else 3
+        elif a.action in ("ats", "export"):
+            from .career import cvexport
+            try:
+                r = cvexport.ats(a.file) if a.action == "ats" else cvexport.export(a.file, a.out, a.pt)
+            except LookupError as e:
+                _emit({"ok": False, "error": str(e)}, a.json, lambda d: print(f"REFUSED: {d['error']}"))
+                return 4
+            def _ats_lines(d):
+                print(("PASS" if d["ok"] else "FAIL") + f": {d.get('pdf') or d.get('file')}")
+                for x in d["problems"]:
+                    print(f"  PROBLEM: {x}")
+                for x in d["warnings"]:
+                    print(f"  note: {x}")
+                print(f"NEXT: {d['next']}")
+            _emit(r, a.json, _ats_lines)
+            return 0 if r["ok"] else 3
         else:
             r = cv.render(variant=a.variant, lang=a.lang or "en")
     except (BadProfile, FileNotFoundError, TypeError) as e:
@@ -457,6 +473,11 @@ def cmd_jobs(a):
 def cmd_icons(a):
     from .icons import iconkit
     return iconkit.main(a.args, prog="fieldkit icons")
+
+
+def cmd_project(a):
+    from .project import starter
+    return starter.main(a.args, prog="fieldkit project")
 
 
 def cmd_cookbook(a):
@@ -1389,7 +1410,7 @@ def cmd_inbox(a):
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                          snapshot=getattr(a, "snapshot", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
+                          snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("routed") == "zero":
             print("NOT an owner item: its only reason is a missing GitHub login or a refusal by the mandate. It went "
@@ -1464,7 +1485,7 @@ def _answer_inbox(n=None, text=None):
     try:
         review.answer_inbox(n, text=text, index=text is not None)
     except (review.Refused, ideas.Refused) as ex:
-        print(f"fk inbox: {ex}", file=sys.stderr)
+        review.say_error(f"fk inbox: {ex}")
 
 
 def cmd_publish(a):
@@ -1910,6 +1931,7 @@ METHODS = {
     "version-sync": ("versionsync", "every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])"),
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
     "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window (status | set wt|conhost|auto | undo)"),
+    "powertoys": ("powertoys", "PowerToys profiles: which modules are on (profile list | show NAME | apply NAME [--apply] | undo)"),
     "undo": ("undo", "one action journal and one undo for review, inbox, ideas and more: the last 10 actions in plain words, type a number to reverse one (last | N | --json)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
@@ -2018,9 +2040,11 @@ def build_parser():
     bk.add_argument("--quiet", action="store_true", help="remind: do not say it aloud")
     bk.set_defaults(fn=cmd_backup)
 
-    cvp = sub.add_parser("cv", parents=[common], help="check a CV against fixed rules; write CVs from the profile")
-    cvp.add_argument("action", choices=["init", "import", "check", "render"])
-    cvp.add_argument("file", nargs="?")
+    cvp = sub.add_parser("cv", parents=[common], help="check a CV against fixed rules; ats FILE: will a job-board parser read it; export SPEC OUT.pdf: plain layout PDF; write CVs from the profile")
+    cvp.add_argument("action", choices=["init", "import", "check", "render", "ats", "export"])
+    cvp.add_argument("file", nargs="?", help="ats: the .docx/.pdf to check; export: the CV spec (YAML/JSON)")
+    cvp.add_argument("out", nargs="?", help="export: the PDF to write (a plain DOCX is written beside it)")
+    cvp.add_argument("--pt", type=float, default=10.5, help="export: font size in points (10.5 keeps most CVs to 2 pages)")
     cvp.add_argument("--trade", action="append", help="check: a trade's rules (driver, security, warehouse ...); "
                                                       "default: the trades the CV looks like")
     cvp.add_argument("--variant", help="render: which cv_variants entry of the profile")
@@ -2099,6 +2123,10 @@ def build_parser():
                         help="the deterministic project load (P41a): load ID|--cwd PATH, list, show ID, check")
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
+    pj = sub.add_parser("project", add_help=False,
+                        help="the project starter kit (G12.6): new NAME, check [PATH], draft, fix, interview")
+    pj.add_argument("args", nargs=argparse.REMAINDER)
+    pj.set_defaults(fn=cmd_project)
     ec = sub.add_parser("economy", add_help=False,
                         help="deterministic agent economy enforcer: check, apply, strip, restore")
     ec.add_argument("args", nargs=argparse.REMAINDER)
@@ -2208,6 +2236,10 @@ def build_parser():
                          help="find and start any program by name on Windows, Linux and macOS: app find NAME, "
                               "app start NAME [-- ARGS] (fieldkit/app)")
     ap_.add_argument("args", nargs=argparse.REMAINDER)
+    sw_ = sub.add_parser("software", add_help=False,
+                         help="find out what programs are installed on this computer or another one: find NAME, where, "
+                              "version, list, audit; the same probes on Windows, Linux and macOS (fieldkit/software)")
+    sw_.add_argument("args", nargs=argparse.REMAINDER)
     lv = sub.add_parser("liveness", add_help=False,
                         help="process liveness: every harness long run OK, STALLED or ORPHAN; --act stops the "
                              "harness's own orphans and overdue steps (fieldkit liveness)")
@@ -2308,6 +2340,13 @@ def build_parser():
                         help="the KPIs of the 2000-merges goal: merges today, CI machines in use, main-red minutes, "
                              "top blocker (fk kpi)")
     kp.add_argument("args", nargs=argparse.REMAINDER)
+    po = sub.add_parser("portable", add_help=False,
+                        help="does a new computer get every hook, skill, rules file and guard: check, table, apply, prove "
+                             "(fk portable; G11.32)")
+    po.add_argument("args", nargs=argparse.REMAINDER)
+    gp = sub.add_parser("gaps", add_help=False,
+                        help="what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)")
+    gp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh, also fk ci now; read-only)")
@@ -2662,6 +2701,8 @@ def build_parser():
     ib.add_argument("--item-repo", dest="item_repo", help="add: the repository the item is about (own-repo-push)")
     ib.add_argument("--branch", help="add: the branch the item is about (own-repo-push)")
     ib.add_argument("--model", help="add: the model the item chooses (model-in-ladder)")
+    ib.add_argument("--platform", choices=["windows", "linux", "macos"], help="add: the one system COMMAND is for (needed when it "
+                    "names a program of one system only; better: put the work in a fieldkit command)")
     ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
                     help="add: one answer the owner can pick with a key (1, 2 ...); give 2 to 9; plain words only")
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
@@ -2944,7 +2985,7 @@ def build_parser():
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
     st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather", "types",
-                                       "state", "rhythm", "roundup"])
+                                       "state", "rhythm", "roundup", "open"])
     st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
                                             "import|list")
     st.add_argument("target", nargs="?", help="state: the job folder")
@@ -2995,12 +3036,14 @@ def build_parser():
     th.set_defaults(fn=cmd_thermal)
 
     pw = sub.add_parser("power", parents=[common], help="why a computer shut down or slept: incidents classed beside the thermal journal; the ibmpmsvc sleep drift check; investigate ranks the suspects of an unexplained cut")
-    pw.add_argument("action", choices=["incidents", "drift", "audit", "investigate"])
+    pw.add_argument("action", choices=["incidents", "drift", "audit", "investigate", "sleep", "hibernate", "hybrid-sleep", "off", "wake"])
+    pw.add_argument("--mac", help="wake: the other computer's wired MAC address")
+    pw.add_argument("--broadcast", help="wake: broadcast address (default 255.255.255.255)")
     pw.add_argument("--write-fix", action="store_true", help="audit: write the one self-elevating script for the missing admin steps")
     pw.add_argument("--callers", help="audit: who started PROCESS (e.g. powercfg.exe), from Security 4688")
     pw.add_argument("--since", help="incidents, investigate: YYYY-MM-DD (default 7 days ago)")
     pw.add_argument("--days", type=int, default=7, help="drift: how many days back")
-    pw.add_argument("--apply", action="store_true", help="drift: set the sleep button on AC to do nothing (no admin; before/after recorded)")
+    pw.add_argument("--apply", action="store_true", help="sleep/hibernate/hybrid-sleep/off: really do it (without: only says what it would run); drift: set the sleep button on AC to do nothing (no admin; before/after recorded)")
     pw.set_defaults(fn=cmd_power)
 
     bh = sub.add_parser("build-harness", parents=[common],
@@ -3429,6 +3472,17 @@ def cmd_sitrep(a):
         d = rhythm.run(a.interval_min)
         _emit(d, a.json, lambda x: print("\n".join(rhythm.lines(x))))
         return 0 if d["ok"] else 3
+    if a.action == "open":                            # G14.63: a long report is a file: 3 lines, its path, the open command
+        if not a.file:
+            raise SystemExit("fieldkit sitrep open FILE")
+        from .reports import pointer
+        try:
+            with open(a.file, encoding="utf-8-sig") as fh:
+                ptr = pointer.pointer(a.file, fh.read())
+        except OSError as e:
+            raise SystemExit(f"REFUSED: cannot read {a.file}: {e.strerror}")
+        _emit(ptr, a.json, lambda x: print("\n".join("  " + ln for ln in x["lines"])))
+        return 0
     if a.action == "roundup":                         # the session roundup, read from disk (fieldkit/lifecycle/roundup.py)
         from .lifecycle import roundup
         return roundup.main(["sitreps"] + (["--all"] if a.all_sessions else []) + (["--json"] if a.json else []))
@@ -3674,6 +3728,9 @@ def cmd_repro(a):
 
 def cmd_power(a):
     from .power import drift, incidents
+    if a.action in ("sleep", "hibernate", "hybrid-sleep", "off", "wake"):     # G14.36
+        from .power import control
+        return control.run_cmd(a.action, apply=a.apply, mac=a.mac, broadcast=a.broadcast, as_json=a.json)
     if a.action == "audit":
         from .power import audit
         return audit.run_cmd(write_fix=a.write_fix, proc=a.callers, since=a.since, as_json=a.json)
@@ -3871,6 +3928,9 @@ def _main(argv=None):
                                                            "text-compare"):
         from .shot import look                        # look has its own parser; read/speedtest/verdict stay below
         return look.main(args[1:], prog="fieldkit shot")
+    if args[:1] == ["project"]:                       # G12.6: the project starter kit has its own parser
+        from .project import starter
+        return starter.main(args[1:], prog="fieldkit project")
     if args[:1] == ["cookbook"]:                      # the project load has its own parser (P41a)
         from .cookbook import cli as cbcli
         return cbcli.main(args[1:], prog="fieldkit cookbook")
@@ -4067,6 +4127,12 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["gaps"]:                             # G11.45: this computer against a fresh install
+        from . import gaps
+        return gaps.main(args[1:])
+    if args[:1] == ["portable"]:                         # G11.32: a stranger's computer gets every hook, skill and guard
+        from . import portable
+        return portable.main(args[1:])
     if args[:1] == ["kpi"]:                              # G12.2: the KPIs of the 2000-merges goal (fk kpi)
         from .github import kpi
         return kpi.main(args[1:])
@@ -4081,9 +4147,15 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "runners"]:                # G12.9: self-hosted runner gate (threat model, switch, same-repo rule)
+            from .github import runners
+            return runners.main(args[2:])
         if args[:2] == ["gh", "limits"]:                 # P59: documented / measured / working GitHub runner limits
             from .github import limits
             return limits.main(args[2:])
+        if args[:2] == ["gh", "docs"]:                   # G12.7: the local GitHub corpus and the cause -> effect rules
+            from .github import ghdocs
+            return ghdocs.main(args[2:])
         if args[:2] == ["gh", "findings"]:               # G12.10: measured faults not yet turned into a gate
             from .github import findings
             return findings.main(args[2:])
@@ -4212,6 +4284,9 @@ def _main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["software"]:                      # what programs are installed here or on a peer (fieldkit/software, P79)
+        from .software import cli as software_cli
+        return software_cli.main(args[1:])
     if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
         from .desk import programs
         return programs.main(args[1:])

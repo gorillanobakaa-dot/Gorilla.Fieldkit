@@ -140,3 +140,14 @@ def test_the_command_line_exit_codes():
     assert run("check", "fieldkit doctor --lean").returncode == 0
     j = json.loads(run("check", "--json", INCIDENT).stdout)
     assert j["ok"] is False and j["findings"][0]["word"] == "leakgate"
+
+
+def test_a_verb_newer_than_the_tree_is_not_refused_as_unknown(monkeypatch):
+    """P114 (I-90, 2026-12-12): `fieldkit override` was refused as unknown because cmdtree.json predated it. The live
+    parser is the truth for a top-level verb, so a stale tree must not refuse a real command."""
+    stale = json.loads(json.dumps(cmdtree.tree()))
+    stale["v"].pop("override", None)
+    monkeypatch.setattr(cmdtree, "tree", lambda path=None: stale)
+    for cmd in ("fieldkit override --help", "python -m fieldkit override --help", "fk override --help"):
+        assert not_unknown(cmd), cmd
+    assert not not_unknown("fieldkit nosuchverbxyz foo")                       # a verb in neither place stays refused

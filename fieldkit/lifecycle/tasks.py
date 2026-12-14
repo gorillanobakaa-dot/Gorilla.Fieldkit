@@ -20,11 +20,13 @@ session, the command post included, sees it at its next hook) and a ledger line 
 import hashlib
 import json
 import os
+import subprocess
 import re
 import socket
 import time
 from pathlib import Path
 
+from .. import proc
 from . import jobcard, protocol
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
@@ -185,7 +187,37 @@ def money_gate(launch, now=None):
         costguard.require_money(now)
 
 
-def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
+class _StartLock:
+    """One start at a time between the admit check and the ledger line (2026-12-13: seven jobs ran against a cap of
+    six because parallel starts all read the ledger before any of them wrote its record). Same holder proof as the Zero
+    anchor lock: a holder whose process is gone is taken over; a live one is waited for, then the start is queued."""
+
+    def __init__(self, wait=None):
+        from ..zero import anchor
+        self.wait = float(os.environ.get("FIELDKIT_START_LOCK_S") or 180) if wait is None else wait
+        self._lock = anchor.Lock(wait=self.wait)
+        self._lock.path = state_dir() / "tasks.start.lock"
+
+    def __enter__(self):
+        from ..zero import anchor
+        try:
+            self._lock.__enter__()
+        except anchor.LockBusy as e:
+            raise routing.ModeRefused(f"another job start holds the admit lock; this one stays queued ({e})")
+        return self
+
+    def __exit__(self, *a):
+        self._lock.__exit__(*a)
+
+
+def start(*args, **kw):
+    """The ledger record of one started job (see _start). Admit and the ledger write are one atomic step: parallel
+    starts take turns, so the cap in routing.yaml is never passed."""
+    with _StartLock():
+        return _start(*args, **kw)
+
+
+def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
           park=None, agent=None, thinking=None, require_choice=False, by=None):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive
@@ -286,7 +318,20 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
         requested = model or routing.choice()["ceiling"]
         r = routing.route(text, model, pin, plan)
         routing.log({"id": tid, "action": r["action"], "model": r["model"], "why": r["why"]})
-        if r["action"] == "park":
+        if r["action"] == "park" and r["why"].startswith("risk score"):
+            # rules/CORE.md MODELS: "a refusal degrades to Sonnet". 2026-12-14: a 20-row brief scored "needs fable"
+            # (its length and the five tests' words), was parked, and 72 open rows waited a day while 5 slots sat idle.
+            # The job now starts on Sonnet; a stronger model stays the owner's pasted command (--model X --pin).
+            # Owner 2026-12-14: never parked for its size or risk; opus takes it when the owner allows opus
+            # (`models allow` or a signed mandate), else sonnet. Fable stays the owner's pasted command.
+            from . import slotfill as _sf
+            up = "opus" if _sf.opus_allowed() else "sonnet"
+            routing.log({"id": tid, "action": "degrade", "model": up,
+                         "why": f"{r['why']}; fable needs the owner's command: runs on {up}, never parked"})
+            r = dict(r, action="degrade", model=up)
+            if up == "opus":
+                model, pin, allow_expensive = "opus", True, True
+        if r["action"] == "park":                        # no model available now, or a floor above the owner's ceiling
             (park or routing.park)(plain, f"{r['why']}; start it with --model {model or 'fable'} "
                                    "--pin --allow-expensive if the owner agrees")
             raise routing.ModelParked(f"parked in the owner inbox: {r['why']}")
@@ -623,7 +668,7 @@ def ingest(items=None):
     return out
 
 
-def settle(tasks, alive=None):
+def settle(tasks, alive=None, merged=None):
     """A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report."""
@@ -657,11 +702,44 @@ def settle(tasks, alive=None):
                              "note": fin["note"], "source": "log", "reported": t["reported"]})
                     out.append(t["id"])
                     continue
+                pr = merged_pr(t.get("log"), merged)
+                if pr:                                   # P120: its PR merged, the process ended before it reported
+                    note = f"PR merged ({pr}); the process ended before its report, closed from the merged PR"
+                    t.update(status="done", note=note, pr=pr, source="merged-pr",
+                             reported=time.strftime("%Y-%m-%d %H:%M:%S"))
+                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": pr,
+                             "note": note, "source": "merged-pr", "reported": t["reported"]})
+                    out.append(t["id"])
+                    continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+def pr_is_merged(url):
+    """True only when GitHub says the PR is MERGED; any doubt (no gh, no network, timeout) is False (fail closed)."""
+    try:
+        r = proc.run(["gh", "pr", "view", url, "--json", "state", "--jq", ".state"], capture_output=True,
+                           text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and r.stdout.strip() == "MERGED"
+
+
+def merged_pr(log, merged=None, read=None):
+    """P120: the newest PR URL in a dead job's log whose PR is merged, else ''. A merged PR is proof the work landed."""
+    if not log:
+        return ""
+    try:
+        text = (read or (lambda p: Path(p).read_text(encoding="utf-8", errors="replace")))(log)
+    except OSError:
+        return ""
+    for url in reversed(list(dict.fromkeys(re.findall(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+", text)))):
+        if (merged or pr_is_merged)(url):
+            return url
+    return ""
 
 
 _NOT_DONE = re.compile(r"\bnot (yet )?(done|finished|complete)|needs? the owner|owner[- ]only|\bblocked\b", re.I)
@@ -762,6 +840,15 @@ def is_live(t, now, alive):
     return age <= int(t.get("wall") or 120) + SLACK_MINUTES
 
 
+def elapsed_cell(t, now):
+    """G14.103: 'ran 12 of 120 min' for a job that is running, so the agent and the reader pace against the limit."""
+    try:
+        age = int((now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60)
+    except (KeyError, ValueError, TypeError):
+        return ""
+    return f"  ran {max(age, 0)} of {int(t.get('wall') or 120)} min"
+
+
 def lines(tasks, everything=True, roots=None, now=None, alive=None):
     """One entry per job: live ones on top, each group newest first, with the plain title and the PART OF line.
     `everything=False` keeps only the newest ENDED_SHOWN ended jobs and says how many are not shown."""
@@ -779,6 +866,7 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
         part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
         status = "no report" if t.get("status") == "started" and t not in live else t.get("status", "?")
         L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
+                 + (elapsed_cell(t, now) if t in live and t.get("status") == "started" else "")
                  + (f"  branch {t['branch']}" if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
                  + (f"  ({t['answer'][:120]})" if t.get("status") in ("not-started", "died", "waiting-auth") else "")
                  + (f"  {owner_cell(t)[2:]}" if "owner_actions" in t else "")
