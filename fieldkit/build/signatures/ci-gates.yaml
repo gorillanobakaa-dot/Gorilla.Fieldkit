@@ -408,3 +408,11 @@ signatures:
   source: "run 49370766935 (PR 1526): the new voice-hook card had entry `voice hook` and no inputs of its own"
   cause: "A card for one verb of a command with several verbs, without `inputs`, gets inputs drafted from the whole command; the card check refuses that."
   fix: "give the card the verb's own inputs (name, flag, type, choices) in fieldkit/desk/tools.yaml"
+
+- id: ci-new-verb-without-plain-line
+  pattern: "write a line in find_plain\\.txt for: \\['command:software leftovers'"
+  whole_log: true
+  gate: tests/testmap.yaml
+  source: "run 49376023067 (main red d8b4b536): both systems; P79.1 added software verify and leftovers with no find_plain line; PRs 1532 and 1534 inherited it"
+  cause: "A REPEAT of ci-registry-drift: the new verbs lived in fieldkit/software/cli.py, whose change ran only the software tests, never tests/test_desk_finder.py."
+  fix: "tests/testmap.yaml adds tests/test_desk_finder.py to every fieldkit/*/cli.py change (also: true); write the ID|English|Romanian line"
