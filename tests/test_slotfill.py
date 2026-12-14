@@ -5,7 +5,7 @@ from test_lifecycle_keeper import NOW, Fake, ledger_row
 from fieldkit.lifecycle import keeper, slotfill
 
 CFG = {"every_min": 5, "hours": 24, "rules": {
-    "queue_start": {"enabled": True, "file": "q"}, "slot_fill": {"enabled": True}, "plan_flip": {"enabled": True}}}
+    "queue_start": {"enabled": True, "file": "q"}, "slot_fill": {"enabled": True, "rows_per_job": 1}, "plan_flip": {"enabled": True}}}
 
 STATUS = """# State of the job
 
@@ -357,3 +357,8 @@ def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_do
     assert again and "## Try 2" in again[0].read_text(encoding="utf-8")
     kw = [k for b, k in env.started[1:] if b.name == "row-F4.md"][0]
     assert "try 2" in kw.get("again", ""), "a retry passes --again WHY, so the first finished job does not refuse it"
+
+
+def test_default_rows_per_job_is_twenty():
+    from fieldkit.lifecycle import slotfill
+    assert slotfill.ROWS_PER_JOB == 20, "owner 2026-12-14: up to 20 rows per job in every project"

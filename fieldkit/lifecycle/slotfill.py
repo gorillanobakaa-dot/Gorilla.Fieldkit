@@ -185,7 +185,7 @@ def row_title(row):
     return f"{row['row']} {what[:60]}" if len(what.split()) >= 3 else f"{row['row']}: work on this row of the master plan"
 
 
-ROWS_PER_JOB = 1    # the default; keeper.yaml rows_per_job sets more (owner 2026-12-13: more PRs from the same six sessions)
+ROWS_PER_JOB = 20   # owner 2026-12-14: up to 20 rows per job in every project, even with no keeper.yaml key
 
 BATCH_HEAD = """# Rows {rows} of the master plan: one job, one PR per row
 
