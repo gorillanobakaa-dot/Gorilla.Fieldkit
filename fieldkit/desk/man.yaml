@@ -6,6 +6,15 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  vision:
+    examples:
+    - args:
+      - vision
+      - --show
+      out: 'vision = does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all (full command: fieldkit ideas vision-check)'
+    errors:
+    - when: 'WORKS AGAINST YOUR GOAL'
+      next: fk vision --all
   undo:
     examples:
     - args:

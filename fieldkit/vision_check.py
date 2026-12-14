@@ -53,9 +53,9 @@ def goal_file(root=None):
 
 
 def _first_sentence(t, cap=220):
-    """The first two sentences (the bold lead and the one after it), at most `cap` characters."""
+    """The first sentence (the bold lead), at most `cap` characters."""
     t = re.sub(r"\s+", " ", re.sub(r"[*_`]", "", t)).strip()
-    m = re.match(r"(.+?[.;:](?:\s.+?[.;:])?)(\s|$)", t)
+    m = re.match(r"(.+?[.;:])(\s|$)", t)
     s = m.group(1) if m else t
     return s[:cap].rstrip()
 
