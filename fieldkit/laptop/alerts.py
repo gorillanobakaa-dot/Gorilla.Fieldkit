@@ -88,9 +88,77 @@ def last_assistant_text(payload):
     return ""
 
 
-def hook(payload, say=None, name=None):
+BATCH_WAIT = 3
+
+
+def last_user_text(payload):
+    """The text of the newest user entry of the transcript ('' when unknown)."""
+    path = payload.get("transcript_path")
+    if not path or not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        rows = f.readlines()
+    for line in reversed(rows):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("type") != "user":
+            continue
+        c = (e.get("message") or {}).get("content")
+        parts = [c] if isinstance(c, str) else [x.get("text", "") for x in c or [] if isinstance(x, dict) and x.get("type") == "text"]
+        t = "\n".join(p for p in parts if p).strip()
+        if t:
+            return t
+    return ""
+
+
+def person_turn(payload, env=None):
+    """True only for a visible session whose turn a PERSON started (G15.12). Not headless (`claude -p`, SDK, a job:
+    FIELDKIT_JOB_DIR / FIELDKIT_HEADLESS) and not a turn woken by a notification (a task or hook message)."""
+    env = os.environ if env is None else env
+    if env.get("FIELDKIT_JOB_DIR") or env.get("FIELDKIT_HEADLESS") or env.get("FIELDKIT_KEEPER"):
+        return False
+    if (env.get("CLAUDE_CODE_ENTRYPOINT") or "").startswith("sdk"):
+        return False
+    last = last_user_text(payload).lstrip()
+    return not last.startswith(("<task-notification", "<system-reminder", "<fieldkit-notification"))
+
+
+def session_title(payload):
+    t = payload.get("session_title") or payload.get("title")
+    return str(t) if t else (Path(payload.get("cwd") or "").name or "a session")
+
+
+def _batched(title, queue=None, sleep=time.sleep, clock=time.time):
+    """-> the titles to speak in ONE line (this caller speaks) or None (another caller in the window speaks them)."""
+    q = Path(queue or Path(os.environ.get("TEMP") or "/tmp") / "fieldkit-voice-queue.json")
+    mine = f"{os.getpid()}:{clock()}"
+    try:
+        rows = json.loads(q.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rows = []
+    rows = [r for r in rows if clock() - r[0] < 60] + [[clock(), title, mine]]
+    q.write_text(json.dumps(rows), encoding="utf-8")
+    sleep(BATCH_WAIT)
+    try:
+        rows = json.loads(q.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not rows or rows[0][2] != mine:
+        return None
+    q.write_text("[]", encoding="utf-8")
+    seen = []
+    for r in rows:
+        if r[1] not in seen:
+            seen.append(r[1])
+    return seen
+
+
+def hook(payload, say=None, name=None, env=None, queue=None, sleep=time.sleep):
     """-> the kind spoken, or None. Stop: the reply's own phrase, else 'look'. Notification: a permission prompt or a
-    question for the person is 'look'; anything else is not spoken."""
+    question for the person is 'look'; anything else is not spoken. Never for headless or notification-woken turns;
+    says WHERE (session title); several sessions in one window become one line."""
     event = payload.get("hook_event_name", "")
     if event == "Stop":
         if payload.get("stop_hook_active"):
@@ -100,7 +168,13 @@ def hook(payload, say=None, name=None):
         k = "look"
     else:
         return None
-    _speak(sentence(k, name), say)
+    if not person_turn(payload, env):
+        return None
+    titles = _batched(session_title(payload), queue, sleep)
+    if titles is None:
+        return k
+    where = titles[0] if len(titles) == 1 else ", ".join(titles[:-1]) + " and " + titles[-1]
+    _speak(f"{sentence(k, name).rstrip('.')}, in {where}.", say)
     return k
 
 
@@ -227,6 +301,11 @@ def install_claude(settings_path=None, apply=False, python=None):
     hooks = data.setdefault("hooks", {})
     want = claude_hooks(python)
     changed = []
+    for event in ("Stop", "Notification"):           # the old bare speech hooks fired from every session
+        keep = [e for e in hooks.get(event, []) if not any("System.Speech" in h.get("command", "") for h in e.get("hooks", []))]
+        if len(keep) != len(hooks.get(event, [])):
+            hooks[event] = keep
+            changed.append(event)
     for event, entry in want.items():
         cmds = [h.get("command") for e in hooks.get(event, []) for h in e.get("hooks", [])]
         if entry[0]["hooks"][0]["command"] not in cmds:
