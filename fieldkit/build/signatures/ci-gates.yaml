@@ -400,3 +400,11 @@ signatures:
   source: "run 49377692392 (main red after PR 1536): both systems; P79.1 added software verify and software leftovers to the CLI choices"
   cause: "New verbs were added to an existing command's choices; the PR ran only its selected tests, so the plain-line test that reads every command did not run until main."
   fix: "add a command:NAME VERB line to fieldkit/desk/find_plain.txt for each new verb in the same commit (fieldkit ship preflight names it)"
+
+- id: ci-card-subcommand-without-inputs
+  pattern: "the card's inputs were read from the code of all of"
+  whole_log: true
+  gate: tests/test_methods.py
+  source: "run 49370766935 (PR 1526): the new voice-hook card had entry `voice hook` and no inputs of its own"
+  cause: "A card for one verb of a command with several verbs, without `inputs`, gets inputs drafted from the whole command; the card check refuses that."
+  fix: "give the card the verb's own inputs (name, flag, type, choices) in fieldkit/desk/tools.yaml"
