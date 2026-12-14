@@ -1,0 +1,11 @@
+# G14.105 stage 1: fieldkit mutate --plan tests/capture/stores_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/capture/test_stores.py
+- file: fieldkit/capture/stores.py
+  swap:
+  - '        if any(p in taken for p in path.parents):'
+  - '        if False:'
+  why: a nested match counted twice
+- file: fieldkit/capture/stores.py
+  swap:
+  - '            row["errors"].append(f"{type(e).__name__}: {e}")'
+  - '            raise'
+  why: one agent's failure hides every other agent
