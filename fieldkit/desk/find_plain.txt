@@ -382,12 +382,12 @@ tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fiș
 tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
 tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
 tool:mandate-inbox|Lets your signed approval answer safe inbox items while you sleep, never a hard line.|Lasă aprobarea ta semnată să răspundă singură la cererile sigure din inbox cât dormi, niciodată la o linie roșie.
-tool:mandate-doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
+command:mandate doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
 tool:mandate-gate|Lets a push go only when it was approved.|Lasă trimiterea doar dacă a fost aprobată.
 tool:mandate-install-hooks|Installs the push guard in each project.|Instalează paznicul de trimitere în fiecare proiect.
-tool:mandate-prereqs|Lists what this computer must have allowed first.|Arată ce trebuie permis pe acest calculator.
-tool:mandate-receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
-tool:mandate-renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
+command:mandate prereqs|Lists what this computer must have allowed first.|Arată ce trebuie permis pe acest calculator.
+command:mandate receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
+command:mandate renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
 tool:markdir-ignore|Makes search tools skip a folder.|Face ca uneltele de căutare să sară un dosar.
 tool:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
 tool:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
