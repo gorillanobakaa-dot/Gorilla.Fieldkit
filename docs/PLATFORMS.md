@@ -105,7 +105,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-47 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 30 native-only.
+49 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 32 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -126,7 +126,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `stage:firefox-linux` | linux | windows | INCOMPATIBLE | DOCUMENT | the firefox-windows pipeline is the Windows counterpart (same stages, Windows tools) | M |  | fieldkit/build/pipelines/firefox-linux.yaml:25 |
 | `stage:firefox-windows` | windows | linux | INCOMPATIBLE | DOCUMENT | the firefox-linux pipeline is the Linux counterpart (same stages, Linux tools) | M |  | fieldkit/build/pipelines/firefox-windows.yaml:16 |
 | `stage:sensors-gorilla` | linux | windows | INCOMPATIBLE | DOCUMENT | gorilla-tpfancontrol and fieldkit hog read the sensors on Windows | M |  | fieldkit/emerge/recipes/sensors-gorilla.yaml:43 |
-| `module:fieldkit/build/kernel.py` | linux | windows | NATIVE-ONLY | CREATE | a Linux kernel is built only on Linux (POSIX date shim, make, dpkg-buildpackage); Windows… | M |  | fieldkit/build/kernel.py:395 |
+| `module:fieldkit/build/kernel.py` | linux | windows | NATIVE-ONLY | CREATE | a Linux kernel is built only on Linux (POSIX date shim, make, dpkg-buildpackage); Windows… | M |  | fieldkit/build/kernel.py:398 |
 | `module:fieldkit/buildh/task.py` | windows | linux | NATIVE-ONLY | CREATE | UAC elevation (the _elevated check) exists only on Windows; a root action on Linux goes t… | M |  | fieldkit/buildh/task.py:984 |
 | `module:fieldkit/core/longpath.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows 260-character path limit and its registry switch have no Linux twin; Linux PA… | M |  | fieldkit/core/longpath.py:233 |
 | `module:fieldkit/desk/recyclebin.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linu… | M |  | fieldkit/desk/recyclebin.py:76 |
@@ -144,6 +144,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/who/answers.py` | windows | linux | NATIVE-ONLY | CREATE | only the license check reads the Windows registry (Sysinternals records an accepted EULA… | M |  | fieldkit/who/answers.py:38 |
 | `module:fieldkit/who/setup.py` | windows | linux | NATIVE-ONLY | CREATE | it sizes the Windows Security event log (where process-start event 4688 lives) with wevtu… | M |  | fieldkit/who/setup.py:32 |
 | `module:fieldkit/winkb/fixes.py` | windows | linux | NATIVE-ONLY | CREATE | the fix recipes change Windows registry values and Windows service start types, which Lin… | M |  | fieldkit/winkb/fixes.py:131 |
+| `skill:fieldkit-admin-unattended` | windows | linux | NATIVE-ONLY | CREATE | the elevate tool, UAC, services, HKLM and Program Files exist only on Windows | M |  | skills/fieldkit-admin-unattended/SKILL.md:3 |
+| `skill:fieldkit-fan-control-test` | windows | linux | NATIVE-ONLY | CREATE | Gorilla TPFanControl is a Windows program for the ThinkPad embedded controller | M |  | skills/fieldkit-fan-control-test/SKILL.md:3 |
 | `skill:fieldkit-linux-leftovers` | linux | windows | NATIVE-ONLY | CREATE | XDG autostart, desktop menu entries, systemd user units and dpkg leftovers exist only on… | M |  | skills/fieldkit-linux-leftovers/SKILL.md:3 |
 | `skill:fieldkit-win11` | windows | linux | NATIVE-ONLY | CREATE | the Windows 11 tweaks framework (registry, services, AppX) has no Linux twin | M |  | skills/fieldkit-win11/SKILL.md:3 |
 | `stage:black-gorilla-theme` | linux | windows | NATIVE-ONLY | CREATE | a GTK/libadwaita theme exists only on a Linux desktop | M |  | fieldkit/emerge/recipes/black-gorilla-theme.yaml:37 |
@@ -154,8 +156,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `stage:kernel-7.0.9-unleashed` | linux | windows | NATIVE-ONLY | CREATE | the Linux kernel is built only on Linux; Windows has no kernel to build | M |  | fieldkit/emerge/recipes/kernel-7.0.9-unleashed.yaml:37 |
 | `stage:windows-11-tweaks` | windows | linux | NATIVE-ONLY | CREATE | the Windows 11 tweaks framework changes Windows-only settings (registry, services, AppX) | M |  | fieldkit/emerge/recipes/windows-11-tweaks.yaml:40 |
 | `workflow:release.yml:desktop-file-validate for fieldkit ins…` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/release.yml:106 |
-| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:158 |
-| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:248 |
+| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:160 |
+| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:250 |
 
 ## How each single-system command is routed (core/crossos.py)
 

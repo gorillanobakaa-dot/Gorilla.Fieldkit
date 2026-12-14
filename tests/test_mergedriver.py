@@ -158,3 +158,23 @@ def test_index_rows_both_sides_changed_merge_as_sets_and_removal_against_a_chang
 
 def test_gitattributes_sends_every_driver_file():
     assert md.attributes_ok(ROOT) == []
+
+
+def test_a_merge_sweeps_the_stale_temp_copies_a_dead_run_left(tmp_path):
+    """G11.45: twenty 680 KB .merge_file_* copies sat in a checkout root; every exit path now sweeps stale ones."""
+    import os
+    import time
+    from fieldkit.method import mergedriver as md
+    old = tmp_path / ".merge_file_OLD111"
+    new = tmp_path / ".merge_file_NEW222"
+    o, a, b = (tmp_path / n for n in (".merge_file_o", ".merge_file_a", ".merge_file_b"))
+    for f in (old, new, o, a, b):
+        f.write_text("x: 1\n", encoding="utf-8")
+    long_ago = time.time() - 2 * md.STALE_S
+    for f in (old, o, a, b):
+        os.utime(f, (long_ago, long_ago))
+    assert md.merge(str(o), str(a), str(b), "not/a/driver/file.txt") in (0, 1)
+    assert not old.exists(), "the stale copy is swept"
+    assert new.exists() and o.exists() and a.exists() and b.exists(), "a young copy and this run's own three stay"
+    assert (tmp_path / ".gitignore").exists() is False
+    assert ".merge_file_*" in (Path(__file__).resolve().parents[1] / ".gitignore").read_text(encoding="utf-8")

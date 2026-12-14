@@ -60,3 +60,11 @@ items:
   updated_by: fieldkit keeper install is idempotent; keeper rule installed_sync keeps the code level
   scope: machine
   check: keeper_timer
+- id: hog-timer
+  agent: all
+  what: "the 5-minute hog watch (scheduled task, systemd user timer or launchd agent): finds runaway processes"
+  template: fieldkit/hog/install.py (plan, scheduled)
+  installed_by: fieldkit hog install --apply (fieldkit portable apply --machine runs it; found by fk gaps, G11.45)
+  updated_by: idempotent; fieldkit portable apply --machine
+  scope: machine
+  check: hog_timer

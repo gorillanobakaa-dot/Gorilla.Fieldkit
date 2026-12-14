@@ -151,3 +151,20 @@ def test_a_p_item_opens_a_guard_commit_only_while_open_and_only_with_a_proof(env
     assert "no mutate proof" in commit(p7)[1]                               # open, but no proof yet
     prove(repo)
     assert commit(p7)[0] == "allow"
+
+
+def _row_file(tmp_path, ident, state):
+    d = tmp_path / "fk" / "docs" / "plan" / "rows"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{ident}.md").write_text(f"---\nstate: {state}\nplan: docs/HARNESS-PLAN.md\n---\n{ident} text\n",
+                                   encoding="utf-8")
+
+
+def test_a_new_item_kept_as_a_row_file_is_read(env):
+    _row_file(env, "P90", "OPEN")
+    assert hl.plan_item(brief(env, "Plan: P90 do the thing")) == "P90"
+
+
+def test_a_row_file_marked_done_closes_the_table_item(env):
+    _row_file(env, "O4", "DONE (PR #1)")
+    assert hl.plan_item(brief(env, "Plan: O4 waits")) is None

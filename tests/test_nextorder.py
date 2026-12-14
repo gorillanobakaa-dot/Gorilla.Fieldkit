@@ -187,6 +187,12 @@ def test_a_scoped_session_is_never_offered_a_plan_row():
     assert no.leases() == []
 
 
+def test_a_brief_limited_to_its_own_faults_gets_no_plan_row():      # G14.64 (I-66)
+    for line in ("Scope: only the 4-day faults of the bake-in", "brief limited to 4-day faults", "Work only on the 4-day faults"):
+        assert _decide(ports=FakePorts(task=POOL + "\n" + line))["action"] == "stop", line
+    assert no.leases() == []
+
+
 def test_a_pool_worker_still_gets_a_row_by_its_brief_or_by_its_mark():
     stage = "# Stage C: finish the oldest open rows of the owner's plan (Zero)\n\nDo them."
     assert _decide("worker-aaaa", ports=FakePorts(task=stage))["key"] == "row:A4"

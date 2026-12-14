@@ -1,0 +1,17 @@
+# powertoys: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/powertoys_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_powertoys.py
+- file: fieldkit/method/powertoys.py
+  swap:
+  - '    shutil.copy2(f, backup)                                    # the old settings first, before the first change'
+  - '    pass'
+  why: the old settings are saved before the first change, so undo has something to put back
+- file: fieldkit/method/powertoys.py
+  swap:
+  - '    if r["rc"] != 0 or not do_apply:'
+  - '    if r["rc"] != 0:'
+  why: without --apply nothing is written, only the preview
+- file: fieldkit/method/powertoys.py
+  swap:
+  - '            if key is None:'
+  - '            if False:'
+  why: a module this PowerToys does not have is reported, never invented

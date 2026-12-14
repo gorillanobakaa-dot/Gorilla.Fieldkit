@@ -1288,6 +1288,7 @@ command:sitrep check|Checks that a status report is short and clear.|Verifică d
 command:sitrep doctor|Checks that the status report tool works.|Verifică dacă unealta de rapoarte merge.
 command:sitrep example|Shows a sample status report.|Arată un exemplu de raport de stare.
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
+command:sitrep open|Shows three lines of a long report, its full path and the command that opens it.|Arată trei rânduri dintr-un raport lung, calea completă și comanda care îl deschide.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
 command:task lease|Shows which side job holds which folder, so no job runs twice.|Arată ce lucrare secundară ține fiecare folder, ca nicio lucrare să nu ruleze de două ori.
@@ -1672,6 +1673,7 @@ command:flaky list|show the tests that sometimes fail and are skipped in batch c
 command:flaky drop|a flaky test is fixed, take it off the skip list|un test nesigur a fost reparat, scoate-l de pe lista celor sarite
 command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
 command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
+command:plan master|Shows the one master plan and its one left number, writes the owner's copy, and finds a second list.|Arată planul principal și numărul lui rămas, scrie copia proprietarului și găsește o a doua listă.
 command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.
 command:ci generated|Rebuilds the files the program makes from its own code.|Reface fișierele pe care programul le face din propriul cod.
 command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
@@ -1697,6 +1699,12 @@ tool:default-terminal|Opens every command window in Windows Terminal instead of 
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
+tool:powertoys|Switches the PowerToys modules to a ready profile (minimal, agent-dev, accessibility, presenter), with a preview and an undo.|Pune modulele PowerToys pe un profil gata făcut (minimal, agent-dev, accesibilitate, prezentare), cu previzualizare și anulare.
+command:powertoys|Ready-made PowerToys settings: list them, preview one, apply it, undo it.|Setări PowerToys gata făcute: le vezi, previzualizezi una, o aplici, o anulezi.
+command:powertoys profile list|Lists the PowerToys profiles in plain words.|Arată profilele PowerToys pe înțelesul tuturor.
+command:powertoys profile show|Shows what a profile would change, and changes nothing.|Arată ce ar schimba un profil, fără să schimbe nimic.
+command:powertoys profile apply|Applies a profile after saving the old settings (only with --apply).|Aplică un profil după ce salvează setările vechi (doar cu --apply).
+command:powertoys profile undo|Puts back the PowerToys settings saved before the last profile.|Pune înapoi setările PowerToys salvate înainte de ultimul profil.
 tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
 command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-click menu again.|Scoate din nou intrarea Gorilla Trash din meniul click-dreapta.
 command:uk-data find|Finds a UK postcode, place or area code in your UK open data and names the source.|Găsește un cod poștal, un loc sau un cod de zonă britanic în datele tale deschise și spune sursa.
