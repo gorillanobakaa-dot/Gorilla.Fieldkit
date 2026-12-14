@@ -193,7 +193,7 @@ def test_a_hand_edit_of_one_row_in_a_stale_copy_is_applied_alone(tmp_path):
     out.write_text(out.read_text(encoding="utf-8").replace("| G1.3 | third | OPEN |", "| G1.3 | third | DROPPED: owner |"),
                    encoding="utf-8")
     r = mp.adopt(tmp_path, out, public=True)
-    assert r["changed"] == ["G1.3"]
+    assert r["changed"] == ["G1.3"] and r["differs"] == [], "G1.2 was not edited in the copy: no clash to report"
     rows = mp.entries(tmp_path)
     assert rows["G1.3"]["state"] == "DROPPED: owner" and rows["G1.2"]["state"] == "DONE (PR #7)"
 
@@ -230,3 +230,11 @@ def test_changing_the_state_of_a_renumbered_row_keeps_its_old_id(tmp_path):
     mp._write_row(tmp_path, "X1", "OPEN", "Reach every device by cable", was="C1")
     planrows.put("X1", state="DONE (PR #8)", root=tmp_path)
     assert planrows.load(tmp_path)["X1"]["was"] == "C1"
+
+
+def test_a_state_only_row_file_keeps_the_tables_title(tmp_path):
+    """2026-12-14: 68 rows changed with `fk row ID --state S` showed an empty title in the owner's copy."""
+    make(tmp_path)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    assert mp.entries(tmp_path)["G1.2"]["text"] == "second"
+    assert "| G1.2 | second | DONE (PR #7) |" in mp.render(tmp_path)

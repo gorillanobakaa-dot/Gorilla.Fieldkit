@@ -1,5 +1,5 @@
 # P77: every mutation must be CAUGHT:
-#   fieldkit mutate --plan tests/masterplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_masterplan.py tests/test_one_list_check.py
+#   fieldkit mutate --plan tests/masterplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_masterplan.py tests/test_one_list_check.py tests/test_slotfill.py
 - file: hooks/pre-commit
   swap:
   - '"$PY" -m fieldkit plan master check >"$OUT" 2>&1'
@@ -70,3 +70,8 @@
   - '"alias": old.get("alias", ""), "was": old.get("was", "")}'
   - '"alias": old.get("alias", "")}'
   why: a state change keeps the id a renumbered row came with
+- file: fieldkit/masterplan.py
+  swap:
+  - '"text": r["text"] or table_text,'
+  - '"text": r["text"],'
+  why: a row file that only changes the state keeps the title the plan table gives it

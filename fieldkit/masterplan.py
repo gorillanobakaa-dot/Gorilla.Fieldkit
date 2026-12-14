@@ -80,7 +80,8 @@ def entries(root=None):
         for i, (what, state) in table_entries(text).items():
             out[i] = {"state": state, "text": what, "plan": rel, "private": False, "alias": ""}
     for i, r in found.items():
-        out[i] = {"state": r["state"], "text": r["text"], "plan": r["plan"], "private": bool(r.get("private")),
+        table_text = (out.get(i) or {}).get("text", "")          # a state-only row file keeps the table's title
+        out[i] = {"state": r["state"], "text": r["text"] or table_text, "plan": r["plan"], "private": bool(r.get("private")),
                   "alias": r.get("alias", "")}
     for r in list(out.values()):
         for a in re.split(r"[\s,;]+", r["alias"]):
