@@ -1282,6 +1282,19 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, profile or danger or hwinfo]
 
+- id: thermal-sensors
+  title: "Every hardware sensor on one screen on Windows: CPU (with its source), fan, ACPI zones, battery, disks; the sensors-gorilla dashboard for the ThinkPad L15"
+  harness: thermal
+  entry: [python, -m, fieldkit, thermal, sensors]
+  path: ${FIELDKIT}/fieldkit/thermal/dashboard.py
+  inputs: []
+  effects: [reads-files, hardware]
+  safety: read-only
+  headline: "One line per sensor; 'not reported' where Windows gives no reading."
+  platforms: [windows]
+  platforms_why: "the Windows half of sensors-gorilla (WMI, CIM, TPFanControl); Linux runs sensors-gorilla itself"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_dashboard.py"]
+
 - id: thermal-ensure
   title: "The machine thermal governor is always running: start it when it is down, install the keeper that checks it at logon, every 5 min and on resume; heavy work refuses while it is down (Windows and Linux)"
   harness: thermal

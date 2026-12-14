@@ -1,0 +1,12 @@
+problem: The sensor dashboard (sensors-gorilla) existed only on the Linux laptop; on the Windows laptop there was no
+  single place to see temperatures, fan, battery and disks.
+without_it: On Windows you open several programs, or guess, to know if the laptop is too hot or a disk is wearing out.
+analogy: The same dashboard in every car of the household, not only in one of them.
+it_term: hardware monitoring dashboard (WMI / CIM readers)
+protects_against: Missing overheating or a failing disk on the Windows laptop because nothing showed it.
+how_it_works: One command asks Windows (one PowerShell call, no admin) for thermal zones, battery and disk health, and
+  takes the CPU reading from the proven sources Fieldkit already uses. A missing reading says "not reported".
+limits: Windows hides some sensors without admin rights or a helper (TPFanControl, HWiNFO); those lines say "not
+  reported" rather than guess.
+owner_words:
+- Owner 2026-11-09 expected gorilla-sensors on the Windows laptop

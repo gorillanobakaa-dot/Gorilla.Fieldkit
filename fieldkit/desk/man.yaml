@@ -6,6 +6,21 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  sensors:
+    examples:
+    - args:
+      - sensors
+      - --show
+      out: 'sensors = every hardware sensor on one screen: CPU, fan, zones, battery, disks (Windows) (full command:
+        fieldkit thermal sensors)'
+    errors:
+    - when: it says not supported (Linux or Mac)
+      next: sensors-gorilla
+    - when: a sensor says not reported
+      next: fieldkit thermal status
+    see:
+    - fieldkit thermal status
+    - fieldkit thermal prove
   build:
     examples:
     - args:

@@ -25,6 +25,7 @@ commands:
     dispatch: {linux: [emerge, run, firefox-debian]}
     why: "the Linux build of Gorilla Firefox is the firefox-debian recipe (firefox-linux pipeline); the release it builds comes from fieldkit.local.json firefox.version / firefox.src (the newest ported tree), so the task word is not passed"
   build-harness capture: {route: offload, why: "firefox.exe copies, pktmon and taskkill: the capture of the Windows build runs on the Windows laptop"}
+  thermal sensors: {route: dispatch, dispatch: {linux: [thermal, status]}, why: "on Linux the sensors-gorilla dashboard is the source; thermal status reads it (vaio.snapshot)"}
   build-harness clip-check: {route: offload, why: "the stock control is Mozilla's linux-x86_64 tarball: runs on the Linux machine"}
   build-harness decode-test: {route: offload, why: "intel_gpu_top and /proc on the Linux machine"}
   build-harness installer-test: {route: offload, why: "the NSIS installer is Windows-only: tested on the Windows laptop"}
