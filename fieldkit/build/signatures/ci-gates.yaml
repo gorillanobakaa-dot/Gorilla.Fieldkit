@@ -440,3 +440,11 @@ signatures:
   source: "run 49401608695 (main red c21f150e): Windows shard 9 only; the next commit passed the same test"
   cause: "On a busy Windows runner the Rust hook client missed its 0.4 s handshake with the proof's server on some calls and correctly ran the Python fallback; the proof counted those calls as not reaching the server."
   fix: "rustproof.run_rust replays a call that fell back (up to 2 times) through the server and reports how many it replayed; a client that never reaches the server still fails the proof"
+
+- id: ci-archive-guard-blinded-by-rotation-record
+  pattern: "Failed: DID NOT RAISE ValueError"
+  whole_log: true
+  gate: tests/test_lifecycle_nested.py
+  source: "run 49410424169 (main red de15879a): Windows shard 14, test_antigravity_archive_refuses_a_running_session_and_zero"
+  cause: "list_conversations let an error from session_start.is_rotated escape; the archive guard swallowed it and returned without checking, so the Zero seat was not refused."
+  fix: "list_conversations treats an unreadable rotation record as not rotated; a test makes is_rotated raise and the guard must still refuse"
