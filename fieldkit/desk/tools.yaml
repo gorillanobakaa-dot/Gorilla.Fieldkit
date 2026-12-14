@@ -10569,7 +10569,7 @@ tools:
     - {name: machine, flag: --machine, type: flag, required: false, help: "also look at the keeper timer of this computer"}
     - {name: profile, flag: --profile, type: choice, required: false, help: "apply: public or full rules text"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [write]
+  effects: [reads-files, writes-files]
   safety: safe
   output: own
   exits: {0: "everything present and proven", 1: "it failed", 2: "bad usage", 3: "an item is missing or a guard is silent"}
