@@ -387,13 +387,30 @@ def derived_wanted(slug, have, repo, wanted):
     return wanted
 
 
+def _required_now(run, repo, base):
+    """-> {context: app} the base requires now (rulesets and classic), or None when unreadable."""
+    ok, out, _ = _gh(run, repo, "api", f"repos/{{owner}}/{{repo}}/rules/branches/{base}")
+    if not ok:
+        return None
+    try:
+        rules = json.loads(out or "[]")
+    except ValueError:
+        return None
+    okc, outc, _ = _gh(run, repo, "api", f"repos/{{owner}}/{{repo}}/branches/{base}/protection/required_status_checks")
+    try:
+        classic = json.loads(outc or "null") if okc else None
+    except ValueError:
+        classic = None
+    return required_contexts(rules, classic if isinstance(classic, dict) else None)
+
+
 def _timer_start():
     from ..lifecycle import keeper
     return keeper.ensure_timer()
 
 
 def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add, counter=None,
-         timer_start=None):
+         timer_start=None, bootstrapper="default"):
     """push, then the branch's PR (found or created), then auto-merge on for the pushed commit. The push stands whatever
     gh says. Exit 3 for PARKED (2+ commits of the branch red on CI): no auto-merge, a note in the owner's inbox."""
     st = (pusher or push)(repo, base)
@@ -479,9 +496,26 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)
+    boot_why = ""
+    if bootstrapper == "default":                         # the real one only against the real gh; tests pass their own
+        from .shipbootstrap import bootstrap as bootstrapper
+        if run is not fkproc.run:
+            bootstrapper = None
+    if missing and bootstrapper is not None:             # G11.45: no check required at all yet -> the PR's own green ones
+        have = _required_now(run, repo, base)
+        if have == {}:
+            from .shiprelease import repo_slug as _slug_of
+            b = bootstrapper(_gh, run, repo, _slug_of(repo), sha)
+            boot_why = b.get("why", "")
+            if b.get("ok"):
+                missing, err = unrequired(run, repo, base)
+                if missing is None:
+                    return fail("gh api rules", err)
+                rep["bootstrapped"] = b["names"]
     if missing:
         why = (f"PR #{pr['number']} ({pr['url']}): {base} does not require {', '.join(missing)}, so GitHub could merge "
-               f"it before both OS checks pass. Auto-merge NOT enabled; the PR stays open.")
+               f"it before both OS checks pass. Auto-merge NOT enabled; the PR stays open."
+               + (f" Bootstrap waits: {boot_why}." if boot_why else ""))
         try:                                            # F2.4: a Board line, not an inbox item; the PR stays open
             from ..lifecycle import board
             board.note(f"No required CI check on {base}: PR #{pr['number']} left open", why)
