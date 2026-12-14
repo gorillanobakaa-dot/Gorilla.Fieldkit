@@ -245,6 +245,9 @@ def where_we_are(root=None, running=None):
 def _item_lines(k, e, titles):
     ref = e["ref"] + (f", plan row {e['plan']}" if e["plan"] else "")
     out = ["", f"{k}. {e['title']}  [{ref}]"]
+    pl = str((e.get("raw") or {}).get("plain") or "").strip()
+    if pl:
+        out.append(f"   In one sentence: {pl}")
     if e["plan"]:
         out.append(f"   Plan row: {e['plan']} - {titles.get(e['plan'], '(row not found)')}")
     out += [f"   What it is: {e['what'] or NO_WORDS}",
@@ -476,6 +479,16 @@ NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|
                           r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b")
 
 
+def other_system(it):
+    """-> one plain line when the item was made for another system than this one, else ''."""
+    ib = _inbox()
+    want = str(it.get("platform") or it.get("made_on") or "")
+    here = ib.system_name()
+    if want and want != here:
+        return f"it was made for {want} and this is {here}; do it on a {want} computer"
+    return ""
+
+
 def left_to_owner(it):
     """-> why `a` must not run or close this item (the owner does it, then `fk inbox done N`), or ""."""
     ib = _inbox()
@@ -484,6 +497,9 @@ def left_to_owner(it):
         return "it is done at the laptop, by you"
     if not cmd:
         return "" if needs_words(it) else "there is no command, so you do it by hand"
+    other = other_system(it)
+    if other:
+        return other
     if NEEDS_PERSON.search(cmd):
         return "its command needs your typing or never ends"
     return ""
@@ -504,7 +520,10 @@ def run_approved(raw, say=print, run=None):
     if not cmd:
         return None
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "item": raw.get("n"), "command": cmd, "ran": False, "rc": None}
-    if not runnable(cmd):
+    if other_system(raw):
+        say(f"  not run: {other_system(raw)}. The item stays open.")
+        row["why"] = "made for another system"
+    elif not runnable(cmd):
         say(f"  not run: {cmd!r} is not a command a program can run; type it yourself if you meant it")
         row["why"] = "not runnable"
     else:
