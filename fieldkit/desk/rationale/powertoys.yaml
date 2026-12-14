@@ -1,0 +1,9 @@
+problem: PowerToys was installed but every one of its tools was left at the factory setting, so nobody got the help it can give, and turning modules on by hand in its settings window is slow and confusing.
+without_it: A person with ADHD or no IT background faces forty switches and no hint which ones matter, and an agent has no safe way to set them.
+analogy: Like the scene buttons on a lamp (reading, party, night) instead of one slider per bulb, with an undo button that puts the room back as it was.
+it_term: declarative configuration profiles applied to an application's settings file, with preview (dry run), backup and rollback
+protects_against: A change nobody can see or reverse. Nothing is written without --apply, the old settings are copied first, the file is read back after the write, and undo restores it byte for byte.
+how_it_works: A profile is a short list in a data file saying which modules are on and which are off. `show NAME` compares it with the real settings file and lists the differences. `apply NAME --apply` saves a copy, changes only the switches that differ, and reads the file back; `undo` copies the saved file back.
+limits: Windows only (PowerToys itself). It changes only on/off switches of modules, not their inner options. A module this PowerToys version does not have is reported, never invented. PowerToys may need a restart to show the change.
+owner_words:
+- PowerToys profiles, installing is not enough (owner, 2026-12-11 16:10)

@@ -6869,6 +6869,24 @@ tools:
   e2e: {linux: e2e-default-terminal-linux, windows: e2e-default-terminal-windows}
   skill: skills/fieldkit-win11/SKILL.md
   notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
+- id: powertoys
+  title: PowerToys profiles - which modules are on (minimal, agent-dev, accessibility for ADHD, presenter), a preview first, the old settings saved, one undo
+  harness: fieldkit
+  entry: [python, -m, fieldkit, powertoys]
+  path: ${FIELDKIT}/fieldkit/method/powertoys.py
+  inputs:
+    - {name: words, flag: null, type: str, required: false, help: "profile list | show NAME | apply NAME | undo"}
+    - {name: apply, flag: --apply, type: bool, required: false, help: "apply: really write (without it only the preview)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "the write did not read back (old settings put back)", 2: "bad usage or unknown profile", 3: "no PowerToys settings file yet, or nothing to undo"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_powertoys.py"]
+  e2e: {linux: e2e-powertoys-linux, windows: e2e-powertoys-windows}
+  skill: skills/fieldkit-win11/SKILL.md
+  notes: "G14.65 (I-67, owner 2026-12-11): installing PowerToys is not enough. Profiles are data (fieldkit/method/powertoys_profiles.yaml); only keys already in the settings `enabled` map change, an unknown module is reported. Settings: %LOCALAPPDATA%/Microsoft/PowerToys/settings.json; backups in ~/.fieldkit/powertoys/backups. On Linux it reports not-this-platform."
 - id: undo
   title: One list of the last things you did, in plain words, and one command that reverses them (review, inbox, ideas, and the tools' own undos)
   harness: fieldkit
