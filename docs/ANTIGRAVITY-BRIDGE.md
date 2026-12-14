@@ -25,11 +25,11 @@ log and the cable; the Antigravity side reads it with `fieldkit net checkin` (pu
 session needs `agy` on the Opencode machine: Opencode runs `fieldkit antigravity send` as a tool call. No Opencode code
 change is needed for that; a native `/antigravity` command is the follow-up in the brief above.
 
-## Automatic Session Rotation at 400k (`start-session` & hooks `v2.2.0`)
-- **Thresholds (`fieldkit/tokens/rotate.py`):** Antigravity sessions use `WARN = 350,000` tokens and `ROTATE = 400,000` tokens on the 1M Gemini 4 context window (overridable in `fieldkit.local.json` under `rotate.antigravity`).
-- **Deterministic Hooks (`fieldkit/antigravity/hooks.py` `v2.2.0`):** `fieldkit rules install` installs `PreToolUse`, `PreInvocation`, `PostInvocation`, and `Stop` into the global Antigravity `hooks.json` using `windowless(python)` on Windows.
-  - At `>= 350k`: injects a one-time `ROTATE WARN` notice while keeping tools allowed.
-  - At `>= 400k`: `PreToolUse` returns `decision: "deny"` (never `force_ask`) for non-handover tools while allowing `git status/diff/add/commit`, `fieldkit antigravity start-session`, and MCP `antigravity_start_session`. An `agy` terminal session is denied nothing until its successor has written its first record.
+## Session length: Antigravity compacts itself (`start-session` & hooks)
+- **One rule for every agent (`fieldkit/tokens/surfaces.yaml`, `rotate.py`):** WARN at 60% and ROTATE at 75% of the model's real window (1M for Gemini, 200k for a Claude model). Antigravity compacts its own conversation, so context alone is never ROTATE: no lock, no successor. Set your own lines in `fieldkit.local.json` under `rotate.antigravity`.
+- **Deterministic Hooks (`fieldkit/antigravity/hooks.py`):** `fieldkit rules install` installs `PreToolUse`, `PreInvocation`, `PostInvocation`, and `Stop` into the global Antigravity `hooks.json` using `windowless(python)` on Windows.
+  - Over 60% of the window: a one-time `session rotation: WARN` notice; every tool stays allowed.
+  - The lock below applies only to an application whose `compacts` is `false`: `PreToolUse` returns `decision: "deny"` (never `force_ask`) for non-handover tools while allowing `git status/diff/add/commit`, `fieldkit antigravity start-session`, and MCP `antigravity_start_session`. An `agy` terminal session is denied nothing until its successor has written its first record.
   - After successor verification: writes `state/rotate/rotated/<old_id>.json`, causing `PostInvocation` to return `{"terminationBehavior": "terminate"}` immediately at 0 extra tokens. The message that names the successor is given once; a retry within a minute gets only the stop.
 - **Successor Spawn (`fieldkit antigravity start-session` / MCP `antigravity_start_session`):**
   - IDE surface: strictly validates `ANTIGRAVITY_LS_ADDRESS` on loopback (`127.0.0.1` / `::1`), calls `ConversationService/CreateConversation` with `model` (`gemini-4-neon-medium` or `gemini-4-carbon-medium`) and `/goal` prompt, pins the new session at the top of the left sidebar via `UpdateConversation`, verifies `GetConversation`, and pre-writes Economy Mode (`cap = 0`) in `state/mode/<new_id>.json`.

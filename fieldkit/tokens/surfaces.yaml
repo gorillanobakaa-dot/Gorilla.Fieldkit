@@ -7,14 +7,43 @@
 #             window    a new, named terminal window; nothing is blocked before the new session has its first record
 #             in-place  summarized in the same window: no successor, no block, never more than WARN
 #             advise    a text only; never blocked
-#   compacts  the application shortens its own conversation, so context alone is never ROTATE
+#
+# agents: parity as data. ONE rule for every agent: WARN at 60%, ROTATE at 75% of the model's real context window
+# (rotate.py DEFAULTS), and context alone rotates only an agent that cannot compact.
+#   compacts  the application shortens its own conversation, so context alone is never ROTATE (WARN at most)
+#   window    the context window in tokens; `windows` by model name prefix; none: 200000
+#   evidence  where the two above come from. `compacts: false` is stricter than the others: it needs `why`
+agents:
+  claude-code:
+    compacts: true
+    evidence: "compact_boundary records in its transcripts"
+  antigravity:
+    compacts: true
+    window: 1000000
+    windows: {"claude-": 200000}
+    evidence: "antigravity.google/docs/commands/compact; antigravity-cli CHANGELOG 1.5.15-1.5.30 (auto-compaction ceiling); AntigravityCompactionConfig in language_server (read 2026-12-14)"
+  codex:
+    compacts: true
+    evidence: "model_auto_compact_token_limit, learn.chatgpt.com/docs/config-file/config-reference (read 2026-12-14)"
+  kiro:
+    compacts: true
+    evidence: "kiro.dev/docs/compaction: automatic at 80% (read 2026-12-14)"
+  ibm-bob:
+    compacts: true
+    evidence: "bob.ibm.com/docs/ide/core-concepts/context-window-management, automatic context condensation (read 2026-12-14)"
+  gorilla-opencode:
+    compacts: true
+    evidence: "its own automatic compaction (Stage B2.5)"
+  generic:
+    compacts: false
+    why: "an agent nothing is known about: advice only, never blocked"
 surfaces:
-  - {source: claude-code, place: claude-desktop, how: sidebar, compacts: true}
-  - {source: claude-code, place: cli, how: window, compacts: true}
-  - {source: claude-code, place: "*", how: handover, compacts: true}
-  - {source: antigravity, place: antigravity-cli, how: window, compacts: false}
-  - {source: antigravity, place: "*", how: sidebar, compacts: false}
-  - {source: gorilla-opencode, place: "*", how: in-place, compacts: true}
-  - {source: codex, place: "*", how: advise, compacts: false}
-  - {source: ibm-bob, place: "*", how: advise, compacts: false}
-  - {source: generic, place: "*", how: advise, compacts: false}
+  - {source: claude-code, place: claude-desktop, how: sidebar}
+  - {source: claude-code, place: cli, how: window}
+  - {source: claude-code, place: "*", how: handover}
+  - {source: antigravity, place: antigravity-cli, how: window}
+  - {source: antigravity, place: "*", how: sidebar}
+  - {source: gorilla-opencode, place: "*", how: in-place}
+  - {source: codex, place: "*", how: advise}
+  - {source: ibm-bob, place: "*", how: advise}
+  - {source: generic, place: "*", how: advise}

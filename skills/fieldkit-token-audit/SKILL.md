@@ -32,8 +32,8 @@ local kit TokenAudit 2026-10-26), cards `session-cost`, `token-audit`, `trim`, `
 
 ## Session rotation (owner 2026-10-26: "get rid of the monster sessions and create new ones that costs less")
 
-- Verdict per session: context sent with its own last call >= 250k WARN, >= 350k ROTATE; its bill >= $40 WARN,
-  >= $75 ROTATE (override under `"rotate"` in `fieldkit.local.json`). Logged in `state/rotate/verdicts.jsonl`.
+- Verdict per session: context sent with its own last call >= 60% of the model's window WARN, >= 75% ROTATE (never
+  ROTATE for an agent that compacts itself, fieldkit/tokens/surfaces.yaml); its bill >= $40 WARN, >= $75 ROTATE (override under `"rotate"` in `fieldkit.local.json`). Logged in `state/rotate/verdicts.jsonl`.
 - The room hook adds a line to the session's context: WARN once; ROTATE at every prompt and once mid-turn. You do
   not have to ask for it.
 - On **SESSION ROTATION**: start no new work. At the next safe point (work committed or written down) run the
