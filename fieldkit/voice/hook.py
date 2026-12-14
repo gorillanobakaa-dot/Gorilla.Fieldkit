@@ -399,7 +399,7 @@ def run(payload, event, agent="claude", env=None, speak=None, sleep=time.sleep, 
 def command(event, python=None):
     from ..core import nowindow
     py = nowindow.windowless(python or sys.executable).replace("\\", "/")
-    return f'"{py}" -m fieldkit voice hook --event {event}'
+    return f'"{py}" -P -m fieldkit voice hook --event {event}'   # -P: never an old checkout in the cwd
 
 
 def install(settings_path=None, add=False, apply=True, python=None, d=None):
