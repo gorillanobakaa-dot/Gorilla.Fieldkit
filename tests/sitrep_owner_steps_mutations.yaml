@@ -15,3 +15,6 @@
 - file: fieldkit/sitrep/__init__.py
   swap: ["    if re.search(r\"`[^`]+`\", item):", "    if False:"]
   why: "a code span in an ask is a command"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["        problems += plan_code_problems(name, sec_items, ban.get(\"plan_codes\", []))", "        pass"]
+  why: "sitrep check refuses plan codes and bare PR numbers shown to the owner (memory: no internal codes to owner)"
