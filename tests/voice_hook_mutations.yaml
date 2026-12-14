@@ -1,0 +1,35 @@
+# fieldkit voice hook: every reason to stay silent must be CAUGHT when removed.
+#   fieldkit mutate --plan tests/voice_hook_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_voice_hook.py
+- file: fieldkit/voice/hook.py
+  swap: ['    if event == "stop" and who != "human":', '    if False:']
+  why: a turn a notification started would speak
+- file: fieldkit/voice/hook.py
+  swap: ['        elif entry not in ad.get("terminal_entrypoints", []):', '        elif False:']
+  why: a headless job would speak
+- file: fieldkit/voice/hook.py
+  swap: ['    if any(env.get(k) for k in ad.get("silent_env", [])):', '    if False:']
+  why: a keeper task would speak
+- file: fieldkit/voice/hook.py
+  swap: ['            if not rec or rec["archived"]:', '            if not rec:']
+  why: an archived session would speak
+- file: fieldkit/voice/hook.py
+  swap: ['        return "continuation"', '        return None']
+  why: a Stop-hook continuation would speak
+- file: fieldkit/voice/hook.py
+  swap: ['        if not (kind in ad.get("notify_types", []) if kind else', '        if not (True if kind else']
+  why: an idle ping would speak
+- file: fieldkit/voice/hook.py
+  swap: ['        if len(titles) == 1:', '        if True:']
+  why: a batch would not say how many sessions finished
+- file: fieldkit/voice/hook.py
+  swap: ['            if _pid_alive(pid) and born in (0, _born(pid)):', '            if False:']
+  why: a second voice would talk over a live one
+- file: fieldkit/voice/hook.py
+  swap: ['        if headless_process(ad, ancestors() if chain is None else chain):', '        if False:']
+  why: a headless run of another agent would speak
+- file: fieldkit/voice/hook.py
+  swap: ['    if settings_path is None and not folder.is_dir():', '    if False:']
+  why: an install would create folders for agents that are not there
+- file: fieldkit/voice/hook.py
+  swap: ['            if (had_bare or add) and not had_ours:\n                if w.get("async"):', '            if add and not had_ours:\n                if w.get("async"):']
+  why: an update would leave a user with no voice where the faulty hook was
