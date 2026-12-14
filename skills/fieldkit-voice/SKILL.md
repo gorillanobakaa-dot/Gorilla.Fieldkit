@@ -5,6 +5,25 @@ license: AGPL-3.0-or-later
 compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorillanobakaa-dot/Gorilla.Fieldkit; Python 3.11+ with PyYAML) on Linux. Works offline; no network access unless a step says so."
 ---
 
+# Voice alerts: only when there is something new (every system)
+
+```
+fk voice          on or off, what is muted, why the last alerts were silent
+fk speak          on: adds the Stop and Notification hooks
+fk quiet          off
+fk mute WORD      one session stays silent (a word from its title); fk unmute WORD
+fk voice test     hear it
+```
+
+The agent's hooks call `fieldkit voice hook --event stop|notification`. Silent for headless and keeper jobs,
+subagents, turns that a notification, another session or a Stop hook started, and idle pings. Never add a bare
+speech command (`System.Speech`, `say`, `spd-say`) to a hook: `fieldkit doctor --install` replaces one.
+Settings: `~/.fieldkit/voice.yaml` (name, language `en`/`ro`, voice_name, volume, rate, batch_seconds, mute).
+A new agent is an entry under `adapters:` in `fieldkit/voice/hook.yaml`, not code.
+
+---
+
+
 # A voice worth listening to, on Linux
 
 ## Do this, in this order

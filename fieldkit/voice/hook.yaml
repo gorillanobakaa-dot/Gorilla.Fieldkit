@@ -1,0 +1,90 @@
+# The voice alert: it speaks only when a person has something new to see, and says where (fieldkit/voice/hook.py).
+# Change your own settings in ~/.fieldkit/voice.yaml (any key below `settings:`), or with: fk voice on|off|mute NAME
+settings:
+  enabled: true
+  name: ""                  # said first: "Gorilla: Zero finished"
+  language: en              # en or ro
+  mute: []                  # words from session titles (or session ids) that stay silent
+  batch_seconds: 6          # sessions finishing within this window are said in one line
+  max_titles: 4             # more than this: "and 3 more"
+  title_chars: 40
+  voice_name: ""            # Windows / macOS voice, for example "Microsoft Zira Desktop"; empty = the system's
+  volume: 100               # Windows only
+  rate: 0                   # Windows only, -10 .. 10
+
+phrases:
+  en:
+    done: "{title} finished"
+    needs: "{title} needs you"
+    many_done: "{n} sessions finished: {titles}"
+    many_needs: "{n} sessions need you: {titles}"
+    more: "and {n} more"
+    test: "voice alerts are on"
+  ro:
+    done: "{title} a terminat"
+    needs: "{title} are nevoie de tine"
+    many_done: "{n} sesiuni au terminat: {titles}"
+    many_needs: "{n} sesiuni au nevoie de tine: {titles}"
+    more: "și încă {n}"
+    test: "alertele vocale sunt pornite"
+
+# The first program found speaks; none found = silence, never an error. The sentence is added as the last word
+# (Windows: it travels in FIELDKIT_SAY, never on the command line).
+speakers:
+  win32:
+    - [powershell, -NoProfile, -NonInteractive, -Command,
+       "Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; if($env:FIELDKIT_VOICE){try{$s.SelectVoice($env:FIELDKIT_VOICE)}catch{}}; $s.Volume=[int]$env:FIELDKIT_VOLUME; $s.Rate=[int]$env:FIELDKIT_RATE; $s.Speak(' '); $s.Speak($env:FIELDKIT_SAY)"]
+  linux:
+    - [spd-say, --wait]
+    - [espeak-ng]
+    - [espeak]
+  darwin:
+    - [say]
+
+# A hook command that speaks no matter what. `fieldkit doctor --install` and `fk voice on` replace these.
+bare_speech: ['System\.Speech', 'SpeechSynthesizer', '\bspd-say\b', '\bespeak(-ng)?\b', '^\s*say\s', 'laptop alerts hook']
+
+# One adapter per agent: how its hook input, environment and transcript tell a person's turn from a machine's.
+adapters:
+  claude:
+    session_id: [session_id]
+    transcript: [transcript_path]
+    # any of these: silent, nothing else is read
+    silent_payload: [agent_id]                          # a subagent
+    silent_events: [SubagentStop]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]    # a headless job of `fieldkit task start` / the keeper
+    silent_env_values: {CLAUDE_CODE_SESSION_ATTENDED: ["0"]}
+    entrypoint_field: entrypoint                        # in the transcript; wins over the environment
+    entrypoint_env: CLAUDE_CODE_ENTRYPOINT
+    desktop_entrypoints: [claude-desktop]               # visible when the desktop app has a record, not archived
+    terminal_entrypoints: [cli]                         # visible: an interactive terminal
+    host_env: CLAUDE_CODE_HOST_SESSION_ID
+    continuation_payload: [stop_hook_active]
+    continuation_prefixes: ["Stop hook feedback", "Goal check-in"]
+    origin_fields: [turnOrigin, origin.kind]
+    human_origins: [human]
+    machine_origins: [task_notification, task-notification, peer, host_synthetic, sdk]
+    skip_flags: [isCompactSummary, isSidechain]
+    skip_prefixes: ["This session is being continued", "[Request interrupted", "Base directory for this skill"]
+    machine_prefixes: ["<task-notification", "Another Claude session", "<cross-session-message", "<side-sessions-event", "<system-reminder", "<ci-monitor-event"]
+    notify_field: notification_type
+    notify_types: [permission_prompt, elicitation_dialog, agent_needs_input]
+    notify_messages: ["needs your permission", "needs your approval", "has a question"]   # only when there is no type
+  antigravity:
+    session_id: [conversationId, conversation_id, session_id]
+    transcript: [transcriptPath, transcript_path]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: always
+    transcript_kind: antigravity                        # source: USER_EXPLICIT is the person
+    human_origins: [USER_EXPLICIT]
+    machine_origins: [SYSTEM]
+    notify_types: []
+    notify_messages: ["needs your permission", "needs your approval", "has a question"]
+  generic:                                              # any other agent: its hook says the facts itself
+    session_id: [session_id]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: payload                                    # {"visible": true}
+    origin_payload: turn_origin                         # {"turn_origin": "human"}
+    human_origins: [human]
+    notify_field: notification_type
+    notify_types: [permission_prompt, question]

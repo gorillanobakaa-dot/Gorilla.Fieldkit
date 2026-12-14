@@ -4092,15 +4092,28 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_catchup.py", -p, "no:cacheprovider"]
   notes: "collect writes only into a NEW folder; pack writes DEST/<name>.zip via .part and never overwrites. The config (which folders to carry) is private: local/catchup.json. The bundle is internal documentation: hand-carried, never uploaded. verify is the receiver's check (zip vs .sha256, files vs MANIFEST.json; exit 3); ask/answer/questions keep the question ledger (local/catchup-questions.json), whose open questions ride in every bundle as QUESTIONS-OPEN.md. Procedure: skill fieldkit-machine-catchup."
 
+- id: voice-hook
+  title: Speak only when there is something new for you, and say which session (fk voice)
+  harness: media
+  entry: [python, -m, fieldkit, voice, hook]
+  effects: [writes-files, processes, hardware]
+  path: ${FIELDKIT}/fieldkit/voice/hook.py
+  platforms: [windows, linux, darwin]
+  changes: true
+  safety: reversible
+  e2e: {linux: e2e-voice-hook-linux, windows: e2e-voice-hook-windows, darwin: e2e-voice-hook-darwin}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice_hook.py"]
+  skill: skills/fieldkit-voice/SKILL.md
+  notes: "An agent's Stop and Notification hook (JSON on stdin). Silent for headless and keeper jobs, subagents, turns a notification, another session or a Stop hook started, and idle pings. Sessions finishing together: one line. Data: voice/hook.yaml; yours: ~/.fieldkit/voice.yaml; fk voice on|off|mute. fieldkit doctor --install puts it where a bare speech hook is."
 - id: voice
-  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
-  title: A voice worth listening to on Linux (Windows is untouched)
+  title: "Voice alerts and the voice: on, off, mute; on Linux also a better voice"
   harness: media
   entry: [python, -m, fieldkit, voice]
   effects: [writes-files, processes, hardware, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/voice
-  platforms: [linux]
+  platforms: [windows, linux, darwin]
   changes: true
+  e2e: {linux: e2e-voice-hook-linux, windows: e2e-voice-hook-windows, darwin: e2e-voice-hook-darwin}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
   skill: skills/fieldkit-voice/SKILL.md
 

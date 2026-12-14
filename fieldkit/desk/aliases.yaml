@@ -18,6 +18,12 @@ aliases:
   inventory: {run: "rental-inventory-photos steps {n=1}", does: "do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step)"}
   rental-inventory: {run: "rental-inventory-photos steps {n=1}", does: "the same as fk inventory, under its full name"}
   code-count: {run: "inventory", does: "count code, tests, config and skills per project folder (was fk inventory)"}
+  # voice alerts (2026-12-14): quiet unless there is something new on screen
+  voice: {run: "voice", does: "voice alerts: on or off, what is muted, why the last ones were silent"}
+  quiet: {run: "voice off", does: "stop the voice alerts"}
+  speak: {run: "voice on", does: "turn the voice alerts on (they speak only when there is something new for you)"}
+  mute: {run: "voice mute {word}", does: "keep one session silent: a word from its title"}
+  unmute: {run: "voice unmute {word}", does: "let that session speak again"}
   undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
   anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
   # job slots never sit empty (W3)

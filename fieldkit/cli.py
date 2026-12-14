@@ -56,7 +56,7 @@
     fieldkit refcheck manifest|markdown|python|regex TARGET   every named thing must exist (exit 3 if not)
     fieldkit repro compare A B [--root RA RB]     two builds byte for byte: REPRODUCED, or what differs and why (exit 3)
     fieldkit laptop cpu|alerts|sound|volume|video|wallpaper|rules ...   a laptop's everyday repairs (fieldkit/laptop)
-    fieldkit voice doctor|install|say|clean ...          a voice worth listening to, on Linux (fieldkit/voice)
+    fieldkit voice status|on|off|mute|hook ...            alerts only when there is something new (fieldkit/voice)
     fieldkit watchdog status|run|test|pause|resume|install ...  keep the laptop online, or say so out loud (fieldkit/watchdog)
     fieldkit network [help|show|diagnose|connect|scan|radios|on|off|profiles|routes|router|devices|watchdog ...]
                                                  unified human Wi-Fi, routing, router & offline-watchdog CLI (alias: `fieldkit wlan`)
@@ -210,6 +210,10 @@ def cmd_doctor(a):
         from . import completion
         from .core import editable
         repaired = editable.repair()
+        from .voice import hook as vh
+        v = vh.install()                    # a hook that speaks on every turn end becomes the quiet one
+        if v["changed"]:
+            print(f"voice: {', '.join(v['changed'])} now speak only when there is something new (fk undo takes it back)")
         return completion.install() or repaired
     way = None if doctor.git_state() == "real" else "zip"
     r = doctor.check(a.pipeline, lean=getattr(a, "lean", False), way=way)
@@ -2020,7 +2024,8 @@ def build_parser():
     dr.add_argument("--lean", action="store_true", help="only the packages a small or old computer needs (requirements.json lean)")
     dr.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean or full)")
     dr.add_argument("--for", dest="pipeline", help="also the programs this pipeline needs (e.g. debian-kernel)")
-    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
+    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell; "
+                    "a voice hook that speaks on every turn becomes the quiet one")
     dr.add_argument("--wheel", action="store_true",
                     help="install Fieldkit as a wheel, not editable, so an agent in a sandbox (Antigravity) can import "
                          "it without WinError 5; the sandbox is not widened")
@@ -2856,10 +2861,13 @@ def build_parser():
     lp.add_argument("--antigravity", action="store_true", help="alerts install: the watcher, started at login")
     lp.set_defaults(fn=cmd_laptop)
 
-    vp = sub.add_parser("voice", parents=[common], help="a voice worth listening to, on Linux: doctor, install, "
-                                                        "say, clean (fieldkit/voice). Windows is untouched.")
-    vp.add_argument("action", choices=["doctor", "install", "say", "clean"])
-    vp.add_argument("args", nargs="*", help="say: the sentence to speak")
+    vp = sub.add_parser("voice", parents=[common], help="voice alerts that speak only when there is something new for "
+                                                        "you (status, on, off, mute); on Linux also a better voice")
+    vp.add_argument("action", nargs="?", default="status",
+                    choices=["status", "on", "off", "mute", "unmute", "test", "hook", "doctor", "install", "say", "clean"])
+    vp.add_argument("--event", choices=["stop", "notification"], help="hook: which hook calls (JSON on stdin)")
+    vp.add_argument("--agent", default="claude", help="hook: the adapter in voice/hook.yaml")
+    vp.add_argument("args", nargs="*", help="say: the sentence; mute, unmute: a word from the session title")
     vp.add_argument("--apply", action="store_true", help="install, clean: do it (without: the plan)")
     vp.set_defaults(fn=cmd_voice)
 
@@ -3609,6 +3617,37 @@ def cmd_watchdog(a):
 
 def cmd_voice(a):
     from . import voice
+    from .voice import hook as vh
+    if a.action == "hook":
+        if not a.event:
+            raise SystemExit("fieldkit voice hook --event stop|notification")
+        vh.run(vh.read_payload(), a.event, a.agent)          # prints nothing: an agent reads a hook's output
+        return 0
+    if a.action in ("status", "on", "off", "mute", "unmute"):
+        if a.action in ("on", "off"):
+            vh.set_setting("enabled", a.action == "on")
+            if a.action == "on":
+                vh.install(add=True)
+        if a.action in ("mute", "unmute"):
+            word = " ".join(a.args)
+            if not word:
+                raise SystemExit(f"fk voice {a.action} WORD_FROM_THE_SESSION_TITLE")
+            muted = [m for m in vh.config()["mute"] if m != word] + ([word] if a.action == "mute" else [])
+            vh.set_setting("mute", muted)
+        r = vh.status()
+        _emit(r, a.json, lambda x: print("\n".join(
+            [f"voice alerts: {'ON' if x['enabled'] else 'OFF'} ({x['language']})",
+             f"muted: {', '.join(x['mute']) or 'nothing'}",
+             "speech program: " + ("found" if x["speaker"] else "none (alerts stay silent)"),
+             f"settings: {x['settings_file']}"] + x["last"] +
+            ["NEXT: fk voice test, fk voice off, fk voice mute WORD"])))
+        return 0
+    if a.action == "test":
+        d = vh.data()
+        cfg = vh.config(d)
+        ok = vh.say(f"{cfg['name']} {d['phrases'].get(cfg['language'], d['phrases']['en'])['test']}".strip(), d, cfg)
+        _emit({"spoken": ok}, a.json, lambda x: print("spoken (did you hear it?)" if x["spoken"] else "silent: no speech program worked"))
+        return 0 if ok else 3
     if a.action == "doctor":
         d = voice.doctor()
         _emit(d, a.json, lambda x: print("\n".join(voice.lines(x))))
@@ -3633,7 +3672,7 @@ def cmd_voice(a):
         r = voice.clean(apply_it=a.apply)
         _emit(r, a.json, lambda x: print(json.dumps(x, indent=1, default=str)))
         return 0 if r.get("status") != "refused" else 3
-    raise SystemExit("fieldkit voice doctor|install|say|clean")
+    raise SystemExit("fieldkit voice status|on|off|mute|unmute|test|hook|doctor|install|say|clean")
 
 
 def cmd_laptop(a):
