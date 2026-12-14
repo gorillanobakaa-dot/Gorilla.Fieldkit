@@ -844,7 +844,7 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
     if machine_of(me) != (net.get("zero") or {}).get("machine"):  # Zero is on the other computer: tell it there
         remote = (cable or ch.Cable()).push(e, net)
     return {"net": net, "me": me, "established": True, "entry": e, "pending": [x for _, x in items],
-            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off, start=True if start_ear else None),
+            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off, start=True if start_ear and os.environ.get("FIELDKIT_EAR_START") != "off" else None),
             "effort_warning": _effort_warning(env)}
 
 

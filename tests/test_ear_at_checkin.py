@@ -23,7 +23,7 @@ def test_a_broken_reader_never_fails_the_checkin():
 def test_checkin_result_and_cli_carry_the_ear():
     import inspect
     src = inspect.getsource(net)
-    assert '"ear": ear_at_checkin(me, off, start=True if start_ear else None)' in src and "start_ear=True)" in src and "EAR NOT RUNNING (" in src
+    assert 'start=True if start_ear and os.environ.get("FIELDKIT_EAR_START") != "off" else None)' in src and "start_ear=True)" in src and "EAR NOT RUNNING (" in src
 
 
 def test_deaf_station_gets_its_ear_started_in_the_background():
