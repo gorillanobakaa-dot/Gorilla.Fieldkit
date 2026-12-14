@@ -193,6 +193,7 @@ nothing_to_undo:
   trim: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   sensors-gorilla: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   wintrace: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  ship-gaps: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   ship-tags: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   shot-look: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   thermal-ensure: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"

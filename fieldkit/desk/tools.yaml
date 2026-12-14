@@ -6398,6 +6398,23 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Owner 2026-11-09: tags are never deleted indiscriminately. Read-only except --fix-local, which removes only a local tag that was never pushed. A tag on GitHub is never deleted or moved by an agent (hard line): the deletions are written as one PowerShell command for the owner. archive/* tags are never candidates."
 
+- id: ship-gaps
+  title: "Release gaps of every repo you own - its latest release and how many commits its default branch has since, read only from the cached GitHub reader (fk unreleased)"
+  harness: github
+  entry: [python, -m, fieldkit, ship, gaps]
+  path: ${FIELDKIT}/fieldkit/method/shipgaps.py
+  inputs:
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [network]
+  safety: reversible
+  output: own
+  exits: {3: "a repo has commits not in a release, has no release, or could not be read"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_shipgaps.py"]
+  e2e: {linux: e2e-ship-gaps-linux, windows: e2e-ship-gaps-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Plan G15.6 (owner 2026-12-14): every project's fixes reach its own release. Read only; it never makes a release."
+
 - id: merge-train
   title: "The merge train - a session declares its PR final (ship ready), Zero merges the declared PRs one at a time, dependencies first, brought up to date with main (generated files regenerated, cards entry by entry), never red, only with --match-head-commit; a merge of main proven to be only a merge skips the full pre-commit suite"
   harness: github
