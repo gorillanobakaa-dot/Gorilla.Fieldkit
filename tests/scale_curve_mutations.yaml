@@ -1,0 +1,5 @@
+# G11.45 memory design-for-extreme-scale: every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/scale_curve_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_scale_curve.py
+- file: fieldkit/core/scalecurve.py
+  swap: ["    return max(t1, FLOOR_S) / max(t0, FLOOR_S) <= allowed * slack", "    return True"]
+  why: "a quadratic scanner is refused"

@@ -84,3 +84,8 @@
   - '        if key(sid) != key(session) and not retired(sid) and _norm(rec.get("cwd")) == cwd:'
   - '        if False:'
   why: a live station working in a retired session's folder holds that work
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - '    if str(pol.get("billing", "api")).lower() == "subscription":'
+  - '    if False:'
+  why: a flat subscription never trips a dollar brake

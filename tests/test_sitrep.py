@@ -170,3 +170,13 @@ def test_owner_items_fail_closed_and_keep_only_owner_kinds(monkeypatch, tmp_path
     assert set(sitrep.owner_items()) == {1}
     monkeypatch.setattr(inbox, "items", lambda state="open": 1 / 0)
     assert sitrep.owner_items() == {}
+
+
+def test_a_report_in_british_spelling_fails_and_a_code_span_is_left_alone():
+    """G11.45 memory british-english: US English in every report; commands and quoted names keep their spelling."""
+    assert sitrep.check(_report())["ok"]
+    bad = sitrep.check(_report(**{"Where we are now": ["- The organisation of the colour list is done."]}))
+    assert not bad["ok"] and any("'organisation'" in p and "organization" in p for p in bad["problems"])
+    assert any("'colour'" in p for p in bad["problems"])
+    ok = sitrep.check(_report(**{"Where we are now": ["- The key `colour` stays as the file names it."]}))
+    assert ok["ok"], ok["problems"]

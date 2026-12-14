@@ -93,3 +93,44 @@ owner_steps:
   # when the turn's own user message asked for a command (one of these phrases), or in the Zero seat
   user_asks: [command, commands, comanda, comandă, comenzi, comenzile, comando, commande, befehl, powershell,
               terminal, script, how do i run, how to run, what do i run, what do i type, cum rulez, ce rulez, ce scriu]
+# G11.45 (memory british-english, owner: "use US spelling"): a report and every repository artefact use US English. A
+# word on this list is a British spelling; the answer is the US spelling. Code spans and fenced blocks are skipped
+# (a command or a quoted file name keeps its own spelling).
+us_spelling:
+  colour: color
+  colours: colors
+  behaviour: behavior
+  favour: favor
+  honour: honor
+  neighbour: neighbor
+  centre: center
+  centres: centers
+  organisation: organization
+  organisations: organizations
+  organise: organize
+  organised: organized
+  recognise: recognize
+  recognised: recognized
+  optimise: optimize
+  optimised: optimized
+  summarise: summarize
+  summarised: summarized
+  initialise: initialize
+  initialised: initialized
+  normalise: normalize
+  normalised: normalized
+  prioritise: prioritize
+  prioritised: prioritized
+  authorise: authorize
+  authorised: authorized
+  minimise: minimize
+  customise: customize
+  analyse: analyze
+  analysed: analyzed
+  catalogue: catalog
+  programme: program
+  grey: gray
+  whilst: while
+  judgement: judgment
+  licence: license
+  defence: defense

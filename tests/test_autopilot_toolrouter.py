@@ -540,3 +540,15 @@ def test_gh_state_hint_names_fk_gh_for_hand_made_reads_and_never_denies():
                 "echo high api", "ghost api"):
         assert tr.gh_state_hint(call(cmd)) == "", cmd
     assert tr.gh_state_hint({"tool_name": "Edit", "tool_input": {"command": "gh api user"}}) == ""
+
+
+def test_eol_and_keyboard_hints_teach_and_never_deny():
+    """G11.45 memories windows-file-writes-keep-line-endings and announce-before-keyboard-driving-tests."""
+    def sh(cmd):
+        return {"tool_name": "Bash", "tool_input": {"command": cmd}}
+    assert "LF to CRLF" in tr.eol_hint(sh("python -c \"open('a').write_text('x')\" && Path('a').write_text('y')"))
+    assert "LF to CRLF" in tr.eol_hint({"tool_name": "PowerShell", "tool_input": {"command": "Set-Content a.py x"}})
+    assert tr.eol_hint(sh("git status")) == "" and tr.eol_hint({"tool_name": "Edit", "tool_input": {"command": "x.write_text("}}) == ""
+    assert "countdown" in tr.keyboard_hint(sh("python verify_address_bar.py"))
+    assert "countdown" in tr.keyboard_hint({"tool_name": "PowerShell", "tool_input": {"command": "$w.SendKeys('a')"}})
+    assert tr.keyboard_hint(sh("ls")) == ""
