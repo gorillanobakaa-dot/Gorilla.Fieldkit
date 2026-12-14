@@ -89,12 +89,13 @@ triage:
     sonnet: [[sonnet, high], [opus, high], [opus, high]]
     opus: [[opus, high], [opus, high], [opus, high]]
   no_opus: [sonnet, high]
-  # The start by kind of task (scorecard.yaml kinds; `fk scorecard`, 2,540 jobs 2026-08-30..2026-12-14, first-try
-  # success): PRs and GitHub sonnet medium 58% / opus medium 81%; Python repairs 49% / 71%; read and report sonnet
-  # low 89% / medium 68%. Opus costs 2x sonnet per token (tokens/prices.json): opus first wins where it saves a whole
-  # second run in most jobs and the slot-hours that the 2,000-merges goal is short of. Tests (69% / 78%) and docs
-  # (72% / 74%) stay on sonnet first: the gain is too small for twice the price. A risky row still starts on opus.
+  # The start by kind of task decides on REAL MONEY per FINISHED job, every retry, re-read and unfinished job included
+  # (owner 2026-12-14: a success rate is a trap). `fk scorecard` cost.routing.md, 460 chains priced from token counts:
+  # sonnet medium first costs $1.87 per finished job, opus medium first $10.45; PRs/GitHub $2.02 vs $12.13 (144 / 31
+  # chains), Python repairs $1.95 vs $8.28, read and report $1.43 vs $10.08 (sonnet low $2.59 overall). Retries on
+  # sonnet waste 12% of the money, far less than opus's price. Every kind starts on sonnet medium; a failed try climbs.
+  # Re-run `fk scorecard` and change a kind here only when its real $ per finished job says so.
   by_kind:
-    pr-merge-and-github: [opus, medium]
-    python-fix: [opus, medium]
-    read-and-report: [sonnet, low]
+    pr-merge-and-github: [sonnet, medium]
+    python-fix: [sonnet, medium]
+    read-and-report: [sonnet, medium]

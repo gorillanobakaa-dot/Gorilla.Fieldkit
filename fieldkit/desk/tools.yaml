@@ -16,6 +16,7 @@ tools:
   title: Read, create, check and scrub Word/Excel/PowerPoint/PDF offline
   harness: files
   entry: [python, -m, fieldkit, office]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/office
   inputs:
@@ -37,6 +38,7 @@ tools:
   title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
   harness: devices
   entry: [python, -m, fieldkit, sync]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/core/sync.py
   platforms: [windows, linux]
   changes: true
@@ -80,6 +82,7 @@ tools:
   title: Unattended agent runs (Claude Code, Antigravity, agy, Codex, Gorilla OpenCode) with specific model and thinking level, held by hard lines, quota guards and no credential
   harness: fieldkit
   entry: [python, -m, fieldkit, autopilot]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/run.py
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [on, off, status, stop, resume, claude, workspace, quiet, antigravity, agy, codex, gorilla-opencode, login], help: "status first; claude/agy/codex/gorilla-opencode PROMPT runs one headless run"}
@@ -104,6 +107,7 @@ tools:
   title: Long horizon goals - a planner writes bounded jobs, fresh workers do them (budgets, checkpoints, resume), a separate verifier runs the acceptance criteria and decides; pre-approved decisions answered without a human; a supervisor resumes every unfinished goal at logon
   harness: fieldkit
   entry: [python, -m, fieldkit, goal]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/goal.py
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [new, status, run, stop, approve, report, reverify, supervisor-script], help: "status first; run = the supervisor; reverify = one job's checks on a fresh origin/main tree"}
@@ -125,6 +129,7 @@ tools:
   title: The harness runs a runbook's steps (logs, ETA, retries, STOP, inbox for owner steps); a model only fixes a failed step
   harness: fieldkit
   entry: [python, -m, fieldkit, runbook]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/runbook.py
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [run, status, start, check], help: "start = run in its own detached window; check = validate needs, budgets, fallback chains"}
@@ -239,6 +244,7 @@ tools:
   title: The owner inbox holds only HARD LINE items (owner, 2026-11-01 - zero owner steps); every other item an agent, worker, ship push, goal or the net files goes to the agent ledger (fieldkit inbox ledger), read by Zero, never by the owner
   harness: fieldkit
   entry: [python, -m, fieldkit, inbox]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/inbox.py
   inputs:
     - {name: action, flag: null, type: str, required: false, choices: [list, show, add, done, ledger], help: "list (default) | ledger [N]: the agent ledger's last N rows"}
@@ -253,6 +259,7 @@ tools:
   title: Push and release only after the privacy checks and the owner's typed yes; never inside autopilot
   harness: fieldkit
   entry: [python, -m, fieldkit, publish]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/inbox.py
   platforms: [windows, linux]
   changes: true
@@ -399,6 +406,7 @@ tools:
   title: Staged, resumable pipelines (Firefox on Windows, Debian kernel, Gorilla OpenCode and any Go app)
   harness: fieldkit
   entry: [python, -m, fieldkit, pipeline]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, processes, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/core/pipeline.py
   inputs: []                        # running one is the owner's: agents read the plan, and `next` says the step
@@ -679,7 +687,7 @@ tools:
   title: Which of the owner's scripts does this job? Search every script by what it does
   harness: fieldkit
   entry: [python, -m, fieldkit, harvest, --find]
-  path: ${FIELDKIT}/fieldkit/harvest.py
+  path: ${FIELDKIT}/fieldkit/harvest/index.py
   inputs:
     - {name: words, flag: null, type: list, required: true, help: "what the script should do, in plain words"}
   effects: [reads-files]
@@ -1091,6 +1099,7 @@ tools:
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
   harness: kernel
   entry: [bash, "${FIELDKIT}/toolbox/debian-kernel/kernel_selftest.sh"]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/toolbox/debian-kernel
   effects: [reads-files]   # from the title and path (2026-10-19); confirm on adoption
   repo: gorillanobakaa-dot/debian-kernel
@@ -1162,6 +1171,7 @@ tools:
   title: Check a CV against fixed rules and the questions to ask; write UK CVs in English and Romanian; ats FILE checks a job-board parser will read it; export SPEC OUT.pdf makes a plain-layout PDF
   harness: fieldkit
   entry: [python, -m, fieldkit, cv]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/career
   platforms: [windows, linux]
@@ -1172,6 +1182,7 @@ tools:
   title: UK job hunt - official APIs, scoring, application packs, tracking (never submits)
   harness: fieldkit
   entry: [python, -m, fieldkit, jobs]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/career
   platforms: [windows, linux]
@@ -1417,7 +1428,7 @@ tools:
   notes: "Owner order 2026-12-14 (P78). Data: fieldkit/lifecycle/profiles.yaml (modes, roles, tiers, task pairs, the agents' own setting keys). Prices come from fieldkit/tokens/prices.json, the one price table (page URL, date, sha256); nothing is typed twice. The active mode is ~/.fieldkit/model-profile/active.json (JSON, so the pre-tool hook loads no YAML); roles.worker_model and modelpolicy.worker_choice read it. crunch records its approval through `models allow` (until revoked) and leaving it revokes it."
 
 - id: models-scorecard
-  title: "Gorilla Scorecard Audit (fk scorecard): how often each AI model and effort level finished a job on the FIRST try, per kind of task, counted from this computer's records and GitHub, never guessed; so the model for a job is picked from real numbers"
+  title: "Gorilla Scorecard Audit (fk scorecard): what a FINISHED job really costs in dollars, per kind of task and per way of starting it, counted from the agents' own logs (every retry and re-read included), with the start it recommends; a number with no record is NO_DATA"
   harness: models
   entry: [python, -m, fieldkit, models, scorecard]
   path: ${FIELDKIT}/fieldkit/lifecycle/scorecard.py
@@ -1427,6 +1438,8 @@ tools:
     - {name: ledger, flag: --ledger, type: str, required: false, help: "a Fieldkit state/lifecycle folder (found by itself inside Fieldkit)"}
     - {name: offline, flag: --offline, type: flag, required: false, help: "use the GitHub answer saved by the last run"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+    - {name: lang, flag: --lang, type: str, required: false, help: "language of README.md: en (default) or ro"}
+    - {name: cost, flag: --cost, type: flag, required: false, help: "write only the two money files (cost.routing.md and .yaml); the default run writes them too"}
     - {name: export_standalone, flag: --export-standalone, type: str, required: false, help: "copy the tool into a folder; it runs there without Fieldkit"}
     - {name: schedule, flag: --schedule, type: flag, required: false, help: "show the weekly run (--apply creates it)"}
     - {name: unschedule, flag: --unschedule, type: flag, required: false, help: "show how to remove the weekly run (--apply removes it)"}
@@ -1439,7 +1452,7 @@ tools:
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_scorecard.py"]
   e2e: {linux: e2e-scorecard-linux, windows: e2e-scorecard-windows, darwin: e2e-scorecard-darwin}
-  notes: "Owner order 2026-12-14. Data: fieldkit/lifecycle/scorecard.yaml (kind keywords, harness-stop words, each agent's log places and fields, the summary wording). Writes state/reports/model-scorecard/ (success.failure.profile.for.models.yaml, raw.csv, README.md). Read only on every record and on GitHub. Runs without Fieldkit after --export-standalone (scorecard.cmd / scorecard.sh)."
+  notes: "Owner order 2026-12-14. Data: fieldkit/lifecycle/scorecard.yaml (kind words, each agent's log places and token fields, formulas, thresholds, output words). Writes state/reports/model-scorecard/ (README.md leading with the money, cost.routing.md and .yaml, success.failure.profile.for.models.yaml, raw.csv). Token counts are read for Claude Code and Codex; Kiro, OpenCode and Antigravity logs give NO_DATA. Read only on every record and on GitHub. Runs without Fieldkit after --export-standalone."
 
 - id: models-remember
   title: "P39: record the owner's choice (agent, provider, model, reasoning) for headless jobs of one type, so a job with no person present uses it instead of stopping; without a record such a job stops with an inbox item, never a hidden fallback"
@@ -1561,6 +1574,7 @@ tools:
   title: Sharp desktop icons - the icon cache (Windows/GTK/KDE), .ico frames and checks, crisp recoloured icons
   harness: fieldkit
   entry: [python, -m, fieldkit, icons]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, registry, processes]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/icons/iconkit.py
   inputs: []                        # many subcommands: the agent reaches them through the cards below
@@ -4097,6 +4111,7 @@ tools:
   title: A voice worth listening to on Linux (Windows is untouched)
   harness: media
   entry: [python, -m, fieldkit, voice]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [writes-files, processes, hardware, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/voice
   platforms: [linux]
@@ -4159,6 +4174,7 @@ tools:
   title: Keep this laptop online, or say so out loud when it cannot
   harness: thermal
   entry: [python, -m, fieldkit, watchdog]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [network, processes, hardware]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/watchdog
   platforms: [windows, linux]
@@ -6020,7 +6036,7 @@ tools:
   inputs:
     - {name: command, flag: null, type: list, required: true, help: "the build-harness command and all its options, exactly as typed"}
   effects: [processes, power, writes-files]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_buildh_window.py", -k, "window or launch or linux_window"]
   notes: "Safety is that of the command it runs. Windows: a new PowerShell window via WMI Win32_Process.Create (-NoExit), SetThreadExecutionState keep-awake while it runs (no setting changed), herald on the log. Linux: setsid detached session, systemd-inhibit. Log in state/windows/<stamp>-<command>.log ending 'exit <code>'. Exit 0 once started."
@@ -6113,7 +6129,7 @@ tools:
     - {name: action, flag: null, type: str, required: true, choices: [run, status, start], help: "run the steps, show them, or start them in their own window"}
     - {name: file, flag: null, type: str, required: true, help: "the runbook .md"}
   effects: [processes, writes-files]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_autopilot_runbook.py"]
   notes: "Same engine as the `runbook` card (fieldkit runbook). Effects are the runbook's steps; a failed step may call a model (runbook_main fix=True). Usage: build-harness runbook run|status|start FILE.md; FILE required (refused with usage otherwise; fixed 2026-10-18 by the orchestrator session, tested in test_autopilot_runbook.py)."
@@ -6221,7 +6237,7 @@ tools:
     - {name: timeout, flag: --timeout, type: float, required: false, help: "deadline in seconds (600)"}
     - {name: every, flag: --every, type: float, required: false, help: "seconds between checks (5)"}
   effects: [processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: "deadline reached"}
   platforms: [windows, linux]
@@ -6262,7 +6278,7 @@ tools:
     - {name: cwd, flag: --cwd, type: str, required: false, help: "record: folder to run the command in"}
     - {name: command, flag: null, type: list, required: false, help: "record, after --: the test command"}
   effects: [writes-files, processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: "new failures"}
   platforms: [windows, linux]
@@ -6280,7 +6296,7 @@ tools:
     - {name: gen, flag: --gen, type: str, required: true, help: "the generator command, as one string; it prints the file"}
     - {name: cwd, flag: --cwd, type: str, required: false, help: "folder to run the generator in"}
   effects: [reads-files, processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: findings}
   platforms: [windows, linux]
@@ -6319,7 +6335,7 @@ tools:
     - {name: cwd, flag: --cwd, type: str, required: false, help: "folder to start the server in"}
     - {name: server, flag: null, type: list, required: true, help: "after --: the server command (stdio)"}
   effects: [processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: third-party
   exits: {3: "the server does not speak the protocol"}
   platforms: [windows, linux]
@@ -6366,7 +6382,7 @@ tools:
     - {name: langs, flag: --langs, type: str, required: false, help: "comma-separated languages / list positions"}
     - {name: keys_from, flag: --keys-from, type: str, required: false, help: "a command printing every source string in use, one per line"}
   effects: [reads-files, processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: findings}
   platforms: [windows, linux]
@@ -6510,7 +6526,7 @@ tools:
     - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths; drop: listed test ids"}
     - {name: "n", flag: -n, type: int, required: false, help: "runs per test (repeat 10, log 5)"}
   effects: [reads-files, processes, writes-files]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: "a test is REAL or FLAKY"}
   platforms: [windows, linux]
@@ -8423,6 +8439,9 @@ tools:
   output: own
   exits: {0: "SAME / ALONE / aligned / done / preflight ok / doctor ok", 1: "PARTIAL (a peer on an older Fieldkit) / align TODO (the root line for that machine) / preflight warn / doctor problem", 2: "preflight stop (bench or measure on drift, shared ground, a foreign model, a machine not quiet)", 3: "DRIFT, a named device absent, or align/rollback failed"}
   platforms: [windows, linux, darwin]
+  modes:
+    helpers: [python, -m, fieldkit, parity, helpers]
+    installed: [python, -m, fieldkit, parity, installed]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_parity.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Owner 2026-10-26: 'update the binaries on both computers ... run it from the same version ... same capabilities ... deterministic checks ... before you start a test, the tests will not be impacted by different sessions that can skew the results'. Measured that day: Windows v0.1.152, VAIO v0.1.151, release v0.1.154; a go.exe of another session pinned a core during a test. Network: align --apply only (gh release view + download of ONE asset and SHA256SUMS from the pinned repo); compare uses the household link (signed, read-only verb `manifest`, outside JOB_VERBS like hello). Never updates in the background, never runs sudo. The run guard (core/preflight.py STEPS) calls preflight_check on every guarded run: WARN for tests and builds, STOP for kinds bench and measure; it sets FIELDKIT_PARITY_MANIFEST and testcost writes the hash into every result row. Mutations: tests/parity_mutations.yaml."
@@ -8469,39 +8488,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_osparity.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_drift.yaml. Execution stays separate: fieldkit task start BRIEF."
-
-- id: parity-helpers
-  title: "Gorilla OpenCode pins the same helpers for windows-amd64, linux-amd64 and darwin-amd64 (internal/toolbox/SHA256SUMS) and parityBacklog is empty; names what each system lacks"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, parity, helpers]
-  path: ${FIELDKIT}/fieldkit/parity_goal.py
-  inputs:
-    - {name: repo, flag: null, type: str, required: false, help: "the Gorilla.Opencode clone (default: sync.repos in fieldkit.local.json)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  exits: {0: "same helpers on all three systems, backlog empty", 1: "the repo's files cannot be read", 3: "a system lacks a helper or the backlog is not empty"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_adopt_every_script.py"]
-  skill: skills/fieldkit-methods/SKILL.md
-  notes: "Owner 2026-11-01: goal parity-everywhere C1; was local/goal-checks/oc_parity.py, a loose script. Mutations: tests/adopt_every_script_mutations.yaml."
-
-- id: parity-installed
-  title: "gorilla-opencode's version on this computer and on the peer (over the cable) equal each other and the newest release tag"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, parity, installed]
-  path: ${FIELDKIT}/fieldkit/parity_goal.py
-  inputs:
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, network]
-  safety: read-only
-  output: own
-  exits: {0: "both computers run the newest release", 1: "the newest tag cannot be learned (gh)", 3: "a computer differs from the newest release, or no peer answered"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_adopt_every_script.py"]
-  skill: skills/fieldkit-methods/SKILL.md
-  notes: "Owner 2026-11-01: goal parity-everywhere C3; was local/goal-checks/both_installed.py. Network: one gh release view of the pinned repo; the peer is asked the read-only manifest verb. Mutations: tests/adopt_every_script_mutations.yaml."
 
 - id: image-doctor
   title: "Which picture tools are present (ImageMagick, Tesseract, cwebp, avifenc, mozjpeg cjpeg, oxipng): version, path, and for each missing one the exact install command and source; installs nothing"
@@ -9026,7 +9012,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ci_gates.py"]
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
-
 
 - id: lessons-add
   title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
@@ -9609,7 +9594,6 @@ tools:
   headline: "TIDY OK or TIDY N open, followed by NEXT"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
   e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
-
 
 - id: tidy-status
   title: Read-only repository drift and stale branch inventory within a 10 s budget
@@ -10541,6 +10525,23 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
   notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
+
+- id: harvest-discover
+  title: "Find every coding agent's stores on this computer (Claude, Codex, Gemini, Antigravity, agy, Copilot, OpenCode, Kiro ...): transcripts, databases, scratch folders; unknown ones are listed, secret files are never opened"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, harvest, discover]
+  path: ${FIELDKIT}/fieldkit/harvest/discover.py
+  inputs:
+    - {name: root, flag: --root, type: list, required: false, help: "walk only these folders"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "stores found", 2: "bad usage", 3: "no store found"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_harvest_discover.py"]
+  notes: "Stage A of the harvest pipeline; one YAML file per agent in fieldkit/harvest/agents/. Rationale: fieldkit/desk/rationale/harvest-discover.yaml."
 
 - id: portable
   title: "Does a new computer get every hook, skill, rules file and guard: check each item in a home folder, apply the installers, prove the guards fire once (fk portable)"

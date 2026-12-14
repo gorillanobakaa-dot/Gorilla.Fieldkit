@@ -39,44 +39,165 @@ agents:
     model: payload.model
     effort: payload.effort
     time: timestamp
+    tokens:                     # one record per model call; `input` includes the cached tokens
+      record: token_usage_record
+      id: payload.response_id
+      model: payload.model
+      input: payload.usage.input_tokens
+      cache_read: payload.usage.cached_input_tokens
+      cache_write: payload.usage.cache_write_input_tokens
+      output: payload.usage.output_tokens
+      input_includes_cache: true
+      cwd: payload.cwd
+      branch: payload.git.branch
+      role: payload.role
+      content: payload.content
+      commands: [payload.input, payload.arguments]
   kiro:
     format: jsonl
     paths: {all: ["~/.kiro/sessions/*/*/messages.jsonl"]}
+    no_tokens: "its logs hold credits, not token counts"
     model: payload.reasoningModelId
     effort: payload.effort
     time: timestamp
   gorilla-opencode:
     format: sqlite
+    no_tokens: "its database keeps session totals this tool cannot verify, not per call counts"
     paths: {all: ["~/.local/share/gorilla-opencode/*.db"], darwin: ["~/Library/Application Support/gorilla-opencode/*.db"]}
     query: "select s.id, s.title, m.model, m.created_at from sessions s join messages m on m.session_id = s.id where m.role = 'assistant'"
   opencode:
     format: sqlite
+    no_tokens: "the token layout of this database is not verified yet"
     paths: {all: ["~/.local/share/opencode/*.db"]}
     query: "select s.id, s.title, m.model, m.created_at from sessions s join messages m on m.session_id = s.id where m.role = 'assistant'"
   antigravity:
     format: sqlite
+    no_tokens: "its conversation summaries hold no token counts"
     paths: {all: ["~/.gemini/antigravity*/conversation_summaries.db"]}
     query: "select conversation_id, title, NULL, last_modified_time from conversation_summaries"
 
 readme:
   file: README.md
-  title: "Cât de des reușește fiecare model din prima"
-  intro: "Măsurat din {jobs} lucrări, între {start} și {end}. Judecate (succes sau greșeala modelului): {judged}."
-  table_head: ["Model", "Efort", "Lucrări", "Reușite din prima", "Greșeli model", "Opriri din harness", "Rată"]
-  too_few: "prea puține"
-  unknown_model: "model necunoscut"
-  not_recorded: "nenotat"
-  findings_title: "Ce arată"
-  best: "Cea mai bună rată cu destule lucrări: {model}, efort {effort}: {rate}% din {n} lucrări judecate."
-  worst: "Cea mai slabă rată cu destule lucrări: {model}, efort {effort}: {rate}% din {n} lucrări judecate."
-  stops: "Din {total} lucrări oprite sau reușite, {harness} s-au oprit din cauza uneltelor (harness), nu a modelului: {pct}%. Greșeli ale modelului: {own}."
-  missing: "La {unknown} lucrări nu se știe modelul, iar la {noeffort} nu e notat efortul. Acolo nu am ghicit."
-  limits_title: "Ce NU spune"
-  limits:
-    - "O lucrare fără PR îmbinat nu poate fi „reușită”; cele terminate fără PR nu intră în rată."
-    - "Roșul din CI e pus pe model doar dacă după el a mai fost un commit care nu e simplă îmbinare și a picat o verificare care nu pica și pe main."
-    - "Un commit suprascris cu forță nu mai apare pe GitHub, deci primul CI poate părea mai bun decât a fost."
-    - "Modelele au primit lucrări diferite: rata arată ce s-a întâmplat, nu care model e mai bun la aceeași lucrare."
-    - "Opririle din harness se văd doar la lucrările din registru, deci sunt mai multe decât arată tabelul."
-    - "Registrul de lucrări începe la {ledger_start}; înainte de asta datele vin doar din conversații și PR-uri."
-  details: "Fișiere: success.failure.profile.for.models.yaml (cifrele) și raw.csv (o linie pe lucrare, cu regula aplicată)."
+  en:
+    title: "What a finished job costs, per way of starting it"
+    rates_title: "Inputs: success on the first try"
+    intro: "Measured from {jobs} jobs between {start} and {end}. Judged (success or the model's mistake): {judged}."
+    table_head: [Model, Effort, Jobs, "First-try successes", "Model mistakes", "Harness stops", Rate]
+    too_few: "too few"
+    unknown_model: "model unknown"
+    not_recorded: "not recorded"
+    findings_title: "What it shows"
+    best: "Best rate with enough jobs: {model}, effort {effort}: {rate}% of {n} judged jobs."
+    worst: "Worst rate with enough jobs: {model}, effort {effort}: {rate}% of {n} judged jobs."
+    stops: "Of {total} jobs that stopped or succeeded, {harness} stopped because of the tools (harness), not the model: {pct}%. Model mistakes: {own}."
+    missing: "The model is unknown for {unknown} jobs and the effort is not recorded for {noeffort}. Nothing was guessed."
+    limits_title: "What it does NOT say"
+    limits:
+      - "A job with no merged pull request cannot count as a success; finished jobs without one are left out of the rate."
+      - "Red CI is put on the model only when a commit that is not a plain merge followed and a check failed that was not failing on main."
+      - "A force-pushed commit is gone from GitHub, so the first CI run can look better than it was."
+      - "Models were given different jobs: the rate shows what happened, not which model is better at the same job."
+      - "Harness stops are seen only for jobs in the ledger, so there are more than the table shows."
+      - "The job ledger starts on {ledger_start}; before that the data comes from conversations and pull requests."
+    details: "Files: cost.routing.md (the money tables), success.failure.profile.for.models.yaml (the figures) and raw.csv (one line per job with the rule applied)."
+  ro:
+    rates_title: "Date de intrare: reușite din prima"
+    title: "Cât de des reușește fiecare model din prima"
+    intro: "Măsurat din {jobs} lucrări, între {start} și {end}. Judecate (succes sau greșeala modelului): {judged}."
+    table_head: ["Model", "Efort", "Lucrări", "Reușite din prima", "Greșeli model", "Opriri din harness", "Rată"]
+    too_few: "prea puține"
+    unknown_model: "model necunoscut"
+    not_recorded: "nenotat"
+    findings_title: "Ce arată"
+    best: "Cea mai bună rată cu destule lucrări: {model}, efort {effort}: {rate}% din {n} lucrări judecate."
+    worst: "Cea mai slabă rată cu destule lucrări: {model}, efort {effort}: {rate}% din {n} lucrări judecate."
+    stops: "Din {total} lucrări oprite sau reușite, {harness} s-au oprit din cauza uneltelor (harness), nu a modelului: {pct}%. Greșeli ale modelului: {own}."
+    missing: "La {unknown} lucrări nu se știe modelul, iar la {noeffort} nu e notat efortul. Acolo nu am ghicit."
+    limits_title: "Ce NU spune"
+    limits:
+      - "O lucrare fără PR îmbinat nu poate fi „reușită”; cele terminate fără PR nu intră în rată."
+      - "Roșul din CI e pus pe model doar dacă după el a mai fost un commit care nu e simplă îmbinare și a picat o verificare care nu pica și pe main."
+      - "Un commit suprascris cu forță nu mai apare pe GitHub, deci primul CI poate părea mai bun decât a fost."
+      - "Modelele au primit lucrări diferite: rata arată ce s-a întâmplat, nu care model e mai bun la aceeași lucrare."
+      - "Opririle din harness se văd doar la lucrările din registru, deci sunt mai multe decât arată tabelul."
+      - "Registrul de lucrări începe la {ledger_start}; înainte de asta datele vin doar din conversații și PR-uri."
+    details: "Fișiere: success.failure.profile.for.models.yaml (cifrele) și raw.csv (o linie pe lucrare, cu regula aplicată)."
+
+# --cost (owner order 2026-12-14): which kinds of task cost less per finished job when started directly on Opus.
+# The formulas are the owner's, read by scorecard_cost.py; change them here, not in the code.
+cost:
+  min_jobs: 10                  # fewer Sonnet-started chains than this: LOW_SAMPLE
+  min_direct: 10                # fewer direct Opus chains than this: BIASED_CO, Opus cost = the escalated runs
+  context_tokens: 200000        # the window a restart on Opus has to read again, cold
+  context_model: claude-opus-5-5
+  context_price: cache_write_1h  # Claude Code caches with 1 hour writes (every usage record read on 2026-12-14)
+  reread_turns: 1               # first turns of a later try whose input and cache writes count as re-reading
+  start_slack_minutes: 10       # a session that began earlier than this before the job was given out is not the job's
+  not_a_job_session: "command post|zero[ .]control"   # a Zero session names many jobs and did none of them
+  max_user_turns: 5             # a session with more typed messages than this is a conversation, not a job
+  formulas:
+    p_f: "N_fail / N"
+    E_A: "(1 - p_f) * C_sp + p_f * (C_sf + C_o_esc_tot)"
+    E_B: "C_o_base"
+    p_f_star: "(C_o_base - C_sp) / (C_o_esc_tot + C_sf - C_sp)"
+    Delta: "E_A - E_B"
+    Waste_Sonnet: "N_fail * C_sf"
+    Total_Savings: "N * Delta"
+  # start: the first try's model and effort; steps: all a chain may contain; direct: Strategy B; needs: a failed
+  # chain counts only when it holds this step
+  tables:
+    owner: {start: sonnet-medium, direct: opus-medium, steps: [sonnet-medium, opus-medium]}
+    haiku: {start: haiku-medium, direct: opus-medium, steps: [haiku-medium, sonnet-medium, opus-medium]}
+    opus_high: {start: sonnet-medium, direct: opus-medium, needs: opus-high, steps: [sonnet-medium, opus-medium, opus-high]}
+  file_md: cost.routing.md
+  file_yaml: cost.routing.yaml
+  titles:
+    real: "Real money per kind of task (every try, any model)"
+    owner: "Sonnet Medium first, or Opus Medium at once"
+    haiku: "Haiku Medium, then Sonnet Medium, then Opus Medium"
+    opus_high: "Sonnet Medium first, escalated to Opus High"
+  real_head: [Category, Chains, Finished, "Never finished", "Tries per chain (mean, max)", "Real $ spent, all tries",
+              "Real $ per FINISHED job", "Of which wasted on failed tries ($, %)", "Of which context re-reads ($, %)",
+              "Same jobs if started on Opus Medium ($)", "Difference ($)"]
+  formula_head: [Category, N, "p_f (%)", "p_f* (%)", C_sp, C_sf, C_o_base, C_o_esc_tot, E_A, E_B, Waste_Sonnet,
+                 Waste_Ctx, Total_Savings, Route, Flags]
+  ladder_line: "{ladder}: {chains} chains, {finished} finished, {per} per finished job"
+  left_line: "not counted, {why}: {n} chains"
+  differ_line: "{kind}: the formulas say {formula}, the real money says {money}; the real money wins."
+  words:
+    en:
+      answer: "Start on {start}: {per} per finished job, against {other_per} on {other} (all kinds together)."
+      no_answer: "No start can be recommended yet: fewer than two ways of starting have enough finished jobs on record."
+      nothing: "NO_DATA: no job with token counts and a proven result was found on this computer."
+      basis: "{chains} chains of tries priced from token counts, prices read {prices}. Kinds with a recommendation: {kinds}."
+      pick_title: "Recommended start per kind of task"
+      pick_head: [Kind, "Start on", "$ per finished job", "Compared with", "$ per finished job there"]
+      starts_title: "Real $ per finished job, by the way the job was started"
+      starts_head: [Kind, Start, Chains, Finished, Unfinished, "Tries (mean, max)", "$ spent", "$ per FINISHED job",
+                    "$ wasted on failed tries", "$ re-reading context", Flags]
+      left_line: "not counted, {why}: {n} chains"
+      no_price: "NO_PRICE: {model} has no price in prices.json ({n} chains)"
+      silent: "NO_DATA for {agent} ({n} session files): {why}"
+      talk: "not compared: {n} conversations (more than {turns} typed messages), {spent} spent"
+      agree: "No kind of task where the formulas and the real money disagree."
+      limits:
+        - "Ways of starting were given different jobs: a cheaper start is not proof it would be cheaper on the same job."
+        - "Finished means a merged pull request, a ledger result, or a commit made in the session."
+    ro:
+      answer: "Pornește pe {start}: {per} pe lucrare terminată, față de {other_per} pe {other} (toate tipurile)."
+      no_answer: "Încă nu pot recomanda un model de pornire: nu există două variante cu destule lucrări terminate."
+      nothing: "NO_DATA: pe acest calculator nu am găsit nicio lucrare cu tokeni și rezultat dovedit."
+      basis: "{chains} lanțuri de încercări, socotite din tokeni, prețuri citite la {prices}. Tipuri cu recomandare: {kinds}."
+      pick_title: "De unde să pornești, pe tip de lucrare"
+      pick_head: [Tip, "Pornește pe", "$ pe lucrare terminată", "Față de", "$ pe lucrare acolo"]
+      starts_title: "Dolari reali pe lucrare terminată, după cum a fost pornită"
+      starts_head: [Tip, Pornire, Lanțuri, Terminate, Neterminate, "Încercări (medie, max)", "$ cheltuiți",
+                    "$ pe lucrare TERMINATĂ", "$ pierduți pe încercări ratate", "$ pe recitit contextul", Semne]
+      left_line: "nesocotite, {why}: {n} lanțuri"
+      no_price: "NO_PRICE: {model} nu are preț în prices.json ({n} lanțuri)"
+      silent: "NO_DATA pentru {agent} ({n} fișiere): {why}"
+      talk: "necomparate: {n} conversații (peste {turns} mesaje scrise), {spent} cheltuiți"
+      agree: "La niciun tip formulele și banii reali nu se contrazic."
+      limits:
+        - "Variantele au primit lucrări diferite: una mai ieftină nu dovedește că ar fi mai ieftină la aceeași lucrare."
+        - "Terminată înseamnă PR îmbinat, rezultat în registru sau un commit făcut în sesiune."

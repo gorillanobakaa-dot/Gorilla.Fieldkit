@@ -1,4 +1,5 @@
 """I-45: sync --apply moves a clean detached primary checkout, and nothing else; the session hook's update."""
+import json
 import subprocess
 
 import pytest
@@ -126,3 +127,40 @@ def test_merged_rules_reach_the_agents_by_themselves_but_never_the_first_time_or
     (here / "rules").mkdir()
     commit(here, "rules/rules.yaml")
     assert sync.rules_row(here, home, run)["verdict"] == "SKIPPED" and len(calls) == 1
+
+
+def _fieldkit_tree(root):
+    (root / "fieldkit" / "core").mkdir(parents=True)
+    (root / "fieldkit" / "core" / "sync.py").write_text("", encoding="utf-8")
+    (root / ".git").mkdir()
+    return root
+
+
+def test_a_release_folder_syncs_the_checkout_it_runs_in(tmp_path, monkeypatch):
+    """G15.15: `fieldkit` from a release folder (no .git) listed no repository and said SYNC: OK while the main
+    checkout it ran in was 18 commits behind."""
+    co = _fieldkit_tree(tmp_path / "Fieldkit")
+    other = tmp_path / "other"
+    (other / ".git").mkdir(parents=True)
+    (co / "fieldkit.local.json").write_text(json.dumps({"sync": {"repos": [str(other)]}}), encoding="utf-8")
+    (co / "docs").mkdir()
+    monkeypatch.setattr(sync, "ROOT", tmp_path / "site-packages")
+    monkeypatch.setattr("fieldkit.core.settings.local_settings", lambda: {})
+    got = {p.resolve() for p in sync.repos(cwd=co / "docs")}
+    assert co.resolve() in got and other.resolve() in got
+
+
+def test_a_release_folder_outside_a_checkout_syncs_nothing_else(tmp_path, monkeypatch):
+    plain = tmp_path / "proj"
+    (plain / ".git").mkdir(parents=True)                       # a git tree, but not Fieldkit's
+    monkeypatch.setattr(sync, "ROOT", tmp_path / "site-packages")
+    monkeypatch.setattr("fieldkit.core.settings.local_settings", lambda: {})
+    assert sync.repos(cwd=plain) == [] and sync.cwd_checkout(tmp_path) is None
+
+
+def test_a_git_checkout_root_does_not_add_the_cwd(tmp_path, monkeypatch):
+    root = _fieldkit_tree(tmp_path / "root")
+    co = _fieldkit_tree(tmp_path / "Fieldkit")
+    monkeypatch.setattr(sync, "ROOT", root)
+    monkeypatch.setattr("fieldkit.core.settings.local_settings", lambda: {})
+    assert co.resolve() not in {p.resolve() for p in sync.repos(cwd=co)}

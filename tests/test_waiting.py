@@ -115,3 +115,17 @@ def test_one_pass_starts_every_waiting_job_the_room_admits(tmp_path):
     port = Port([{"id": "T3", "status": "started"}, routing.ModeRefused(HOT)])
     _tick(port)
     assert len(waiting.items()) == 1, "the room is full after one: the other stays for the next pass"
+
+
+def test_task_status_shows_saved_jobs_in_text_and_json(tmp_path, monkeypatch, capsys):
+    # 20 saved jobs were invisible in `fk task status` (G14.104)
+    waiting.add(_brief(tmp_path), HOT)
+    for name in ("ingest", "collect_jobs", "resume_waiting", "attach_owner_actions", "settle"):
+        monkeypatch.setattr(tasks, name, lambda *a, _n=name, **k: [] if _n != "settle" else None)
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    from fieldkit.lifecycle import worktrees
+    monkeypatch.setattr(worktrees, "reap", lambda *a, **k: {"told": [], "kept": []})
+    assert lifecycle.cmd_task(["status"]) == 0
+    assert "1 saved job(s) waiting" in capsys.readouterr().out
+    assert lifecycle.cmd_task(["status", "--json"]) == 0
+    assert '"status": "waiting"' in capsys.readouterr().out

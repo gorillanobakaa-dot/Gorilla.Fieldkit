@@ -23,6 +23,15 @@ def test_loss_audit_is_a_subcommand(monkeypatch):
     assert "fk audit loss" in auditall.__doc__
 
 
+def test_one_man_page_names_every_audit_subcommand():
+    import pathlib
+    import yaml
+    man = yaml.safe_load((pathlib.Path(auditall.__file__).parent / "desk" / "man.yaml").read_text(encoding="utf-8"))
+    see = " ".join(man["pages"]["audit"]["see"])
+    for sub in auditall.ROUTES:
+        assert f"fk audit {sub}" in see, sub
+
+
 def rec(text, **more):
     return dict({"type": "user", "timestamp": "2026-11-30T10:00:00Z", "message": {"content": text}}, **more)
 
