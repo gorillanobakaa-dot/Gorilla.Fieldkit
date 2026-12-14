@@ -6,6 +6,36 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  build:
+    examples:
+    - args:
+      - build
+      - --show
+      out: 'build = every build in one place: fk build list, fk build plan NAME, fk build run NAME, fk build status
+        NAME (full command: fieldkit emerge list)'
+    errors:
+    - when: no recipe NAME
+      next: fk build list
+    - when: a stage failed
+      next: fk build status NAME
+    see:
+    - fieldkit emerge list
+    - fk ff
+  ff:
+    examples:
+    - args:
+      - ff
+      - --show
+      out: 'ff = the Firefox build, step by step (fk ff status firefox-debian for the Linux one) (full command:
+        fieldkit emerge plan firefox-windows)'
+    errors:
+    - when: a stage failed
+      next: fk ff status firefox-windows
+    - when: you are on Linux
+      next: fk ff plan firefox-debian
+    see:
+    - fk build
+    - fieldkit emerge plan firefox-windows
   scorecard:
     examples:
     - args:
