@@ -73,6 +73,19 @@ def one_system_problem(command, platform=""):
             "add --platform windows|linux|macos.")
 
 
+READ_ONLY = re.compile(r"^\s*(?:fieldkit|fk)\s+(?:zero\s+(?:check|rollcall)|status|show|list)\b[^;&|]*$", re.I)
+
+
+def read_only_problem(command):
+    """-> why `command` may not be the approved action (it only reads status, so pressing A changes nothing), or ''.
+    Inbox 481 (2026-12-14): the owner approved giving a job GitHub access and got `fieldkit zero check`, a roll call."""
+    if not READ_ONLY.match(str(command or "")):
+        return ""
+    return (f"COMMAND {str(command).strip()!r} only reads status, so approving it would not do what the owner approves. "
+            "Put the approved action in the command (the fieldkit command that does the work), or file it without a COMMAND "
+            "if an agent acts on the answer.")
+
+
 def command_unknown(command):
     """-> '' or what is wrong with the fieldkit commands in `command` (every verb, sub-verb and flag is looked up in the
     live command tree, fieldkit/core/cmdtree.json). A command that does not exist must never reach the owner."""
@@ -196,6 +209,9 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
     a new item (2026-10-28: 49 of 103 open items were "<peer> does not answer on the cable")."""
     facts.setdefault("made_on", system_name())
     bad = one_system_problem(command, str(facts.get("platform") or ""))
+    if bad:
+        return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
+    bad = read_only_problem(command)
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     bad = command_unknown(command)
