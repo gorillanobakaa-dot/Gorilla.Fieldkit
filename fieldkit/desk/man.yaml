@@ -666,6 +666,19 @@ pages:
     see:
     - fk who
     - fk memory
+  retry:
+    folder: the Fieldkit checkout; it writes the keeper state (state/keeper/keeper.json)
+    examples:
+    - args:
+      - retry
+      - --show
+      out: 'retry = give plan rows their tries back: fk retry ROW --why WORDS (full command: fieldkit queue retry)'
+    errors:
+    - when: the keeper still skips the row after the retry
+      next: fk queue (a queued brief goes first) and fk task status (a live job of the row holds it)
+    see:
+    - fk queue
+    - fk task
   memory:
     folder: any folder; it reads this computer and writes nothing
     examples:
