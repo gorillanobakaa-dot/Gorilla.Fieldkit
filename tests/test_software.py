@@ -234,3 +234,15 @@ def test_start_dry_run_and_missing(monkeypatch, capsys):
     assert "DRY RUN" in capsys.readouterr().out
     assert cli.main(["start", "nope"]) == 3
     assert cli.main(["start", "git", "--apply"]) == 0 and started
+
+
+def test_debloat_preview_by_default_and_platform_honest(capsys):
+    from fieldkit.software import cli
+    seen = []
+    assert cli.debloat("light", platform="win32", run=lambda a: seen.append(a) or 0) == 0
+    assert seen[0][-4:] == ["app-debloat", "preview", "--tier", "light"]
+    assert cli.debloat("super", apply=True, platform="win32", run=lambda a: seen.append(a) or 0) == 0
+    assert seen[1][-3] == "apply"
+    assert cli.debloat("bogus", platform="win32", run=lambda a: 0) == 2
+    assert cli.debloat("light", platform="linux", run=lambda a: 1 / 0) == 0
+    assert "not-this-platform" in capsys.readouterr().out
