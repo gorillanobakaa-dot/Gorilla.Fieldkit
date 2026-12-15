@@ -343,7 +343,8 @@ def test_agents_status_measured_and_triggered(tmp_path, monkeypatch):
 
 def test_every_adapter_has_a_surface_and_an_unknown_one_is_only_advised(tmp_path, monkeypatch):
     surfaces = rotate._surface_data()["surfaces"]
-    assert set(sc.ADAPTERS) == {s["source"] for s in surfaces}
+    sources = {s["source"] for s in surfaces}      # a generic-contract agent (kiro) has a row, named by its folder
+    assert set(sc.ADAPTERS) <= sources <= set(rotate._surface_data()["agents"])
     assert {s["how"] for s in surfaces} <= {"sidebar", "handover", "window", "in-place", "advise"}
     assert rotate.surface({"source": "never-heard-of"})["how"] == "advise"
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
@@ -354,11 +355,17 @@ def test_every_adapter_has_a_surface_and_an_unknown_one_is_only_advised(tmp_path
 
 
 def test_gorilla_opencode_is_never_told_to_hand_over():
-    row = {"source": "gorilla-opencode", "context_last": 400_000, "usd": 900.0, "session": "g", "path": "g", "model": None}
+    row = {"source": "gorilla-opencode", "context_last": 300_000, "usd": 900.0, "session": "g", "path": "g", "model": None}
     r = rotate.judged(row, dict(rotate.DEFAULTS), None)
     assert r["level"] == "WARN" and r["compactable"] and "this window" in r["why"][-1]
     text = rotate.start_text(r)
     assert "start nothing" in text and "fresh" not in text and "handover" not in text
+
+
+def test_gorilla_opencode_hands_over_at_the_shared_line():
+    row = {"source": "gorilla-opencode", "context_last": 400_000, "usd": 0.0, "session": "g", "path": "g", "model": None}
+    r = rotate.judged(row, dict(rotate.DEFAULTS), None)
+    assert r["level"] == "ROTATE" and "fresh" in rotate.start_text(r)
 
 
 def test_gorilla_opencode_data_folder_follows_its_own_rules(tmp_path, monkeypatch):

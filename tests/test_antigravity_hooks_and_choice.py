@@ -87,6 +87,7 @@ def test_agy_binary_on_path_counts_as_installed_for_new_machine(tmp_path, monkey
 def cannot_compact(monkeypatch):
     """These tests are about the lock and the successor: the path for an application that cannot compact."""
     agents = rotate._surface_data()["agents"]
+    monkeypatch.setitem(rotate._surface_data(), "rotate_at", 0)   # the one shared 400k line has its own tests (test_rotate_parity)
     monkeypatch.setitem(agents, "antigravity", {**{k: v for k, v in agents["antigravity"].items() if k != "rotate_at"},
                                             "compacts": False})   # the 150k hard line has its own test
     monkeypatch.setitem(rotate.SOURCE_DEFAULTS, "antigravity",
