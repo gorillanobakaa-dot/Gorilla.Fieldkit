@@ -6,6 +6,17 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  goal.cost:
+    examples:
+    - args:
+      - goal.cost
+      - --show
+      out: 'goal.cost = what /goal (repeat until done) costs in dollars, and the warning before you turn it on;
+        fk goal.cost SESSION prices a real session (full command: fieldkit goal-cost)'
+    errors:
+    - when: goal-cost - no session
+      next: fk sessions-where
+    see:
   pipeline-plan:
     examples:
     - args:

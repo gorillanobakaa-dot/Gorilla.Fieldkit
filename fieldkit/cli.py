@@ -114,6 +114,7 @@
     fieldkit cost daily                          one line: yesterday's $, the most expensive session, both machines
     fieldkit cost report --since DATE [--bill $] both machines per day, by source, the real bill beside it
     fieldkit cost firstcall [--parts]            a session's first call here, in tokens, by part (MCP, skills, tools)
+    fieldkit goal-cost [SESSION] [--write]       what /goal costs: the warning, or a session's turns priced by what started them
     fieldkit rotate check|handover|finished      OK / WARN / ROTATE per session; hand a monster session over to a fresh one
     fieldkit kernel localversion --base 7.1.2 --tags unleashed gorilla eapd
     fieldkit kernel fragment INJECTOR.py [--out fragment.yaml]
@@ -2291,6 +2292,7 @@ def build_parser():
                                        "hook text (fieldkit token-audit)"),
                        ("cost", "one daily cost line: yesterday's dollars here, the most expensive session and what it "
                                 "did, both machines' total when the other's numbers came over the cable (fieldkit cost)"),
+                       ("goal-cost", "what /goal (repeat until done) costs: the warning shown before it, or a session's turns priced by what started them"),
                        ("agent-models", "keep Claude Code's Explore subagent on Haiku: check, enforce (template back), audit (models subagents really ran on)"),
                        ("installed", "the installed Fieldkit follows origin/main: check (PASS/FAIL), sync (fast-forward, verify), where"),
                        ("rotate", "session rotation: OK / WARN / ROTATE per session by context per call and dollars; "
@@ -4159,6 +4161,9 @@ def _main(argv=None):
     if args[:1] == ["installed"]:                     # the installed copy follows origin/main
         from .core import installed
         return installed.main(args[1:])
+    if args[:1] == ["goal-cost"]:                     # the warning before /goal and what it costs (tokens/goal_cost, G15.38)
+        from .tokens import goal_cost
+        return goal_cost.main(args[1:])
     if args[:1] == ["cost"]:                          # one daily cost line for the owner (fieldkit/tokens/cost_daily)
         from .tokens import cost_daily
         return cost_daily.main(args[1:])

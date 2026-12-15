@@ -7879,6 +7879,29 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "O1 of docs/HARNESS-PLAN.md, 2026-10-28. `claude -p ... --output-format stream-json --verbose --max-turns 1 --no-session-persistence`; parts by --strict-mcp-config, --disable-slash-commands, --tools \"\". The parts overlap (skills off also drops the Skill tool's text), so the rest can be negative. Run by hand to measure a change, never in a loop. Mutations: tests/o1_mutations.yaml."
 
+- id: goal-cost
+  title: "What /goal (repeat until done) costs: the plain warning shown the moment a user turns it on (Claude Code, Codex, Gemini CLI, Antigravity, Gorilla OpenCode; never blocks), every number read from fieldkit/tokens/goal_cost.yaml; with a SESSION it prices that session's turns by what started them (you, the /goal Stop hook, background notifications) from its log with the one price table, and --write refreshes the measured numbers"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, goal-cost]
+  path: ${FIELDKIT}/fieldkit/tokens/goal_cost.py
+  inputs:
+    - {name: session, flag: null, type: str, required: false, help: "a session id (or its first characters) or a transcript file to price (default: show the warning)"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "claude codex gemini antigravity opencode (default claude)"}
+    - {name: hook, flag: --hook, type: flag, required: false, help: "the hook: the agent's hook call on stdin, the warning on stdout when the prompt is the repeat command"}
+    - {name: write, flag: --write, type: flag, required: false, help: "refresh `measured` in goal_cost.yaml from SESSION"}
+    - {name: model, flag: --model, type: str, required: false, help: "price the scenarios for this model (default: the measured reference)"}
+    - {name: lang, flag: --lang, type: str, required: false, help: "en or ro (default: this computer's language)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "one JSON object, nothing else on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible             # writes state/tokens/goal-cost.jsonl and, with --write, the measured block of goal_cost.yaml
+  output: own
+  exits: {0: "shown, hook ran, or measured", 1: "no such session", 2: "bad usage or unknown agent"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-goal-cost-linux, windows: e2e-goal-cost-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_goal_cost.py"]
+  skill: skills/fieldkit-tools/SKILL.md
+  notes: "G15.38, owner order 2026-12-15. Hook: fieldkit/autopilot/room.py (Claude Code) and fieldkit/zero/hooks.py (the other agents). PROVEN from transcripts: after /goal the UserPromptSubmit hook runs with the prompt 'A session-scoped Stop hook is now active with condition: ...'. Fallback where a hook cannot see the command: the first restart (Stop hook feedback). Prices only from fieldkit/tokens/prices.json via lifecycle/scorecard_cost.py."
+
 - id: skill-sets
   title: "Skills load on demand: Claude Code lists them by name only (skills used in the last window_minutes keep their description), other agents get one stub skill; find and load read a skill when needed; --check flags a startup list that grew back"
   harness: fieldkit
