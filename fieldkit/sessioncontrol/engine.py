@@ -33,7 +33,7 @@ def adapters():
 
 
 def route(agent, action, visible=False, data=None):
-    """-> (kind, text): kind is process | handover | app | unsupported; text the plain words for app/unsupported."""
+    """-> (kind, text): kind is process | handover | manual | app | unsupported; text the plain words for app/unsupported."""
     defaults, agents = data or adapters()
     entry = agents.get(agent) or agents.get("generic") or {}
     if visible and (entry.get("visible") or {}).get(action):
@@ -45,7 +45,7 @@ def route(agent, action, visible=False, data=None):
     if isinstance(value, str) and value.startswith("unsupported"):
         return "unsupported", value.partition(":")[2].strip() or "no route known"
     if value == "handover" and not entry.get("fresh"):
-        return "unsupported", "no known start command for this agent"
+        return "manual", "no known start command: the session is stopped and the handover file is written; start the agent and give it that file"
     return value.partition(":")[0], value.partition(":")[2].strip() if ":" in value else ""
 
 
@@ -202,7 +202,10 @@ def act(action, row, force_zero=False, ptable=None, do=None, journal=None):
         res.update(ok=not r["left"], detail=f"stopped {len(r['stopped'])}, still alive {len(r['left'])}")
         _journal(journal, "session-stop", row, None)
         if action in ("restart", "clear") and res["ok"]:
-            res.update(start_fresh(row, res["handover"]))
+            if kind == "manual":
+                res.update(started=False, detail=f"{res['detail']}; {text}: {res['handover']}")
+            else:
+                res.update(start_fresh(row, res["handover"]))
     return res
 
 
