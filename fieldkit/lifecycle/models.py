@@ -572,6 +572,57 @@ def _rec_ts(rec: dict) -> float:
         return 0.0
 
 
+def _iso_ts(text) -> float:
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def live_session_ok(agent: str, since: float, data=None, home=None) -> float:
+    """G14.34: a session on this computer that got a real reply from the account after `since` is proof the account
+    works: -> the newest such reply's epoch, 0.0 when none. The places to look are data (models.yaml
+    agent_availability.accounts.NAME.live_transcripts, globs under the home folder); an API error the agent wrote
+    into its own transcript (isApiErrorMessage, a limit text) is not a reply. Reads only files changed after `since`."""
+    globs = _account_cfg(agent, data).get("live_transcripts") or []
+    if not globs or not since:
+        return 0.0
+    base = Path(home or Path.home())
+    files = []
+    for g in globs:
+        for f in base.glob(str(g)):
+            try:
+                m = f.stat().st_mtime
+            except OSError:
+                continue
+            if m > since:
+                files.append((m, f))
+    best = 0.0
+    for _, f in sorted(files, reverse=True)[:5]:
+        try:
+            with open(f, "rb") as fh:
+                fh.seek(0, 2)
+                fh.seek(max(0, fh.tell() - 262144))
+                tail = fh.read().decode("utf-8", "replace").splitlines()
+        except OSError:
+            continue
+        for line in reversed(tail):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict) or e.get("type") != "assistant":
+                continue
+            if e.get("isApiErrorMessage") or e.get("error"):
+                continue
+            t = _iso_ts(e.get("timestamp"))
+            if t > since:
+                best = max(best, t)
+            break
+    return best
+
+
 def unavailable_agents(now=None, data=None) -> dict:
     """Return {agent: {"reason", "until", "source"}} for coding agents currently blocked by quota or owner pin."""
     now = time.time() if now is None else now
@@ -594,7 +645,7 @@ def unavailable_agents(now=None, data=None) -> dict:
             continue
         if rec.get("source") != "owner":                 # the account answered after this hold was written: stale
             last_ok = float((accts.get(account_of(k, d)[0]) or {}).get("last_ok") or 0)
-            if last_ok > _rec_ts(rec):
+            if last_ok > _rec_ts(rec) or live_session_ok(k, _rec_ts(rec), d) > _rec_ts(rec):
                 continue
         end = float(rec.get("until") or 0)
         if end > now and (k.lower() not in out or end > out[k.lower()]["until"]):
