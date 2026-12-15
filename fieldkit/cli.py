@@ -1405,6 +1405,11 @@ def cmd_inbox(a):
                       "Why: the owner decides with full context or not at all.")
                 print("NEXT: add the flags, one plain sentence each; see fk man inbox")
                 return 2
+        bad_cmd = inbox.command_problem(a.rest[2] if len(a.rest) > 2 else "")
+        if bad_cmd:
+            print("inbox add: not filed, " + bad_cmd + ".")
+            print("NEXT: fix the COMMAND (fk what WORDS finds the right one) and add it again")
+            return 2
         from .lifecycle import onestart
         from .method import undo
         with undo.record("setting", [inbox.INBOX], journal=inbox.INBOX.parent / "undo",
