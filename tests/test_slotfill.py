@@ -747,9 +747,13 @@ def test_reset_at_and_gate_deaths_are_not_tries():
 def test_queue_retry_resets_tries(env):
     keeper.tick(env, CFG, NOW)
     assert slotfill.retry(["F4"]) == 2, "needs --why"
+    in_flight = keeper.load_state()                 # a keeper tick holds this copy while the retry is asked
     assert slotfill.retry(["F4", "--why", "gate bug"]) == 0
+    keeper.save_state(in_flight)                    # ...and saves it afterwards: the old direct write was lost here
+    keeper.tick(env, CFG, NOW + 1)
     r = keeper.load_state()["rows"]["F4"]
-    assert r["tries"] == 0 and r["reset_at"] > 0
+    assert r["reset_at"] > 0 and r["reset_why"] == "gate bug", "a retry survives a tick that held old state"
+    assert not (keeper.state_dir() / slotfill.RETRY_FILE).exists(), "applied once, then the request is gone"
 
 
 def test_the_short_line_never_ends_inside_a_command():
