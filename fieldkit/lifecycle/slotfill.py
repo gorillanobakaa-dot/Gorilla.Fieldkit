@@ -29,6 +29,8 @@ from pathlib import Path
 QUEUE_REL = "state/coordination/QUEUE.yaml"
 STARTABLE = ("TODO", "PARTLY", "STARTED", "OPEN")
 ROW_ID = re.compile(r"^[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*$")
+# G15.2: a gap row of `fieldkit gaps` (G11.45-<kind>-<key>-<hash>) is a plan row too, so the keeper starts it
+GAP_ROW_ID = re.compile(r"^G11\.45-[a-z0-9-]+$")
 ROWS_REL = "docs/plan/rows"
 MAX_TRIES = 4               # owner 2026-12-14: try 1 on the triaged model, every later try on opus at once
 AGAIN_AFTER_TRIES_S = 86400  # past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
@@ -101,7 +103,7 @@ def file_rows(directory):
     """-> the rows of docs/plan/rows/<ID>.md (front matter `state:`, body = the row text); a file wins over the plan table."""
     out = []
     for f in sorted(Path(directory).glob("*.md")):
-        if not ROW_ID.match(f.stem):
+        if not (ROW_ID.match(f.stem) or GAP_ROW_ID.match(f.stem)):
             continue
         try:
             txt = f.read_text(encoding="utf-8")
