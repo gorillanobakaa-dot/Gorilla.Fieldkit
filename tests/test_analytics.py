@@ -1,6 +1,7 @@
 """Gorilla.Analytics (I-57): the rules, the paced client, the watermark and the hand-off. No network: GitHub is faked."""
 import io
 import json
+import os
 import urllib.error
 from pathlib import Path
 
@@ -284,3 +285,27 @@ def test_the_cli_is_wired_and_status_needs_no_network(tmp_path, monkeypatch, cap
     assert cli.main(["status", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["next"].startswith("fieldkit analytics run")
+
+
+def test_a_cache_file_held_by_another_process_never_fails_the_github_call(tmp_path, monkeypatch):
+    """2026-12-15: two sessions shared ratelimit.tmp; os.replace raised WinError 5 and every `fk gh` call failed.
+    Each writer has its own temp file; a target still held is skipped, never raised."""
+    from fieldkit.analytics import ghclient
+    target = tmp_path / "ratelimit.json"
+    calls = []
+
+    def held(src, dst):
+        calls.append(src)
+        raise PermissionError(5, "Access is denied")
+    monkeypatch.setattr(ghclient.os, "replace", held)
+    monkeypatch.setattr(ghclient.time, "sleep", lambda s: None)
+    assert ghclient._put(target, "{}") is False
+    assert len(calls) > 1 and all(str(os.getpid()) in Path(c).name for c in calls)
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_two_writers_use_two_temp_files(tmp_path):
+    from fieldkit.analytics import ghclient
+    target = tmp_path / "entry.json"
+    assert ghclient._put(target, '{"a": 1}') is True
+    assert target.read_text(encoding="utf-8") == '{"a": 1}'

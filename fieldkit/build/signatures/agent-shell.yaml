@@ -155,3 +155,19 @@ signatures:
   source: common
   cause: "A reply or tool call was cut by the vendor's safety classifier (seen 60+ times in 6 months)."
   fix: "Do not repeat the same text. Say what you were doing in plain words, split the step, or run it through a Fieldkit command that names the action; report it once, then continue the rest."
+
+- id: router-unknown-fieldkit-command
+  pattern: "TOOL ROUTER: no such fieldkit command"
+  check: null
+  whole_log: true
+  source: common
+  cause: "A fieldkit or fk verb was typed from memory and is not in the command tree (G15.4: seen again and again in transcripts)."
+  fix: "Run the line the router prints (python -m fieldkit tools find WORDS), or fieldkit cmd check; never guess a verb."
+
+- id: router-hard-line
+  pattern: "HARD LINE \\d+:"
+  check: null
+  whole_log: true
+  source: common
+  cause: "A hook refused the command because it crosses a hard line of the core rules (push, delete, credential, secret)."
+  fix: "Do not retry the same command or work around the hook: use the fieldkit command the rules name, or fieldkit inbox add --kind hardline if only the owner can do it."
