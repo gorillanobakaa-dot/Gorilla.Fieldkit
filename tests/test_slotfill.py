@@ -671,8 +671,9 @@ def test_fk_queue_refuses_an_option_as_a_brief_and_puts_first_at_the_front(tmp_p
 
 def _run(env, rows, dt):
     st = {"rows": rows, "queue": [], "done": []}
+    env.free = len(env.started) + 1                  # one free slot at every pass
     ctx = {"now": NOW + dt, "led": env.led, "actions": [], "own": {}}
-    slotfill.rule_slot_fill(env, CFG, st, ctx)
+    slotfill.rule_slot_fill(env, CFG["rules"]["slot_fill"], st, ctx)
     return st
 
 
@@ -703,6 +704,7 @@ def test_g15_20_an_already_done_refusal_gets_a_new_brief_text(env):
         return start(brief, **kw)
     env.start = maybe
     keeper.tick(env, CFG, NOW)
+    env.free = 3                                     # a slot is free again for the second pass
     keeper.tick(env, CFG, NOW + slotfill.CLOSED_RECHECK_S + 600)
     assert len(texts) == 2 and texts[0] != texts[1] and "## Try 2" in texts[1]
 
