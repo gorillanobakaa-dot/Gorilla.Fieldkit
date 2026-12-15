@@ -21,12 +21,37 @@ class SettingsError(ValueError):
     pass
 
 
+def installed_home():
+    """The checkout whose state/ an installed (site-packages) fieldkit must use, never package data (G15.22):
+    $FIELDKIT_HOME, else "fieldkit_home" in fieldkit.local.json beside the package or in the working folder, else
+    ~/Documents/Scripts/Fieldkit. Returns None when none of them holds a state/ folder."""
+    cands = []
+    if os.environ.get("FIELDKIT_HOME"):
+        cands.append(Path(os.environ["FIELDKIT_HOME"]))
+    for base in (ROOT, Path.cwd()):
+        try:
+            data = json.loads((base / "fieldkit.local.json").read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("fieldkit_home"):
+                cands.append(Path(os.path.expandvars(str(data["fieldkit_home"]))).expanduser())
+        except (OSError, ValueError):
+            pass
+    cands.append(Path.home() / "Documents" / "Scripts" / "Fieldkit")
+    for c in cands:
+        if (c / "state").is_dir():
+            return c
+    return None
+
+
 def state_root(root=None):
     """The folder whose state/ every checkout shares: the main checkout when `root` (default ROOT) is a linked git
     worktree, else `root` itself. 2026-10-28: each worktree wrote its own state/, so a task ledger, a hold, a turbo
     marker or a ROOM line written from a worktree never reached the command post (turbo stayed off with its original
     value recorded only in a worktree). Pure file reads, no git call."""
     root = Path(root or ROOT)
+    if root == ROOT and not (root / ".git").exists():
+        home = installed_home()                       # installed layout (site-packages): the live state folder
+        if home is not None:
+            return home
     try:
         line = (root / ".git").read_text(encoding="utf-8").strip()
     except OSError:
