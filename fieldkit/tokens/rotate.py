@@ -1,5 +1,6 @@
 # Version: 1.2.0 · updated 26-11-03
-"""Session rotation: get rid of the monster sessions before they cost more, and start a fresh one. Deterministic.
+"""Session rotation: one rule for every agent: WARN at 320k, ROTATE at 400k (surfaces.yaml rotate_at, G15.33; the Zero seat compacts).
+Get rid of the monster sessions before they cost more, and start a fresh one. Deterministic.
 
     fieldkit rotate check [--hours 24] [--session ID] [--json]   every session active in the last N hours, measured,
                                                                  one verdict each: OK / WARN / ROTATE (exit 0 / 1 / 2); the
@@ -227,7 +228,10 @@ def surface(row):
 
 def agent_rule(source, key, default=None):
     """One field of an agent's surfaces.yaml row (rotate_at, successor_model, ...), else `default`."""
-    return ((_surface_data().get("agents") or {}).get(str(source or "").strip().lower()) or {}).get(key, default)
+    own = (_surface_data().get("agents") or {}).get(str(source or "").strip().lower()) or {}
+    if key == "rotate_at":                            # the one shared line (G15.33), unless the owner signed another
+        return own.get(key, _surface_data().get("rotate_at", default))
+    return own.get(key, default)
 
 
 def can_compact(facts, env=None):
@@ -239,10 +243,10 @@ def can_compact(facts, env=None):
     return not any((env.get(k) or "").strip().lower() not in ("", "0", "false", "no") for k in NO_COMPACT_ENV)
 
 
-def verdict(context_last, usd, cfg=None, window=None, compact=False, compactions=0):
+def verdict(context_last, usd, cfg=None, window=None, compact=False, compactions=0, hard=0):
     """-> (level, [reasons]). The worst of the two rules wins. `window`: the model's real context window (the
     context lines become the lower of the absolute line and its share of the window). `compact`: the session
-    compacts itself, so context alone never makes it ROTATE (WARN at most)."""
+    compacts itself, so context alone never makes it ROTATE (WARN at most) below `hard`, the shared rotate_at line."""
     cfg = cfg or DEFAULTS
     cw, cr = ctx_lines(window, cfg)
     level, why = 0, []
@@ -251,7 +255,13 @@ def verdict(context_last, usd, cfg=None, window=None, compact=False, compactions
         ctx = label.startswith("context")
         share = (f" ({round(value * 100 / window)}% of the {_fmt(window, label)} window)"
                  if ctx and window and window != DEFAULTS["window"] else "")
-        if value >= rot:
+        if ctx and hard and value >= hard:            # the one shared line (surfaces.yaml rotate_at): even a compactor hands over
+            level = max(level, 2)
+            why.append(f"{label} {_fmt(value, label)}{share} >= ROTATE {_fmt(hard, label)} (the rule for every agent)")
+        elif ctx and hard and compact and value >= int(hard * 0.8):
+            level = max(level, 1)
+            why.append(f"{label} {_fmt(value, label)}{share} >= WARN {_fmt(int(hard * 0.8), label)} (80% of the shared rotate line)")
+        elif value >= rot:
             if compact and ctx:     # a self-compacting session: context alone is WARN, never ROTATE
                 level = max(level, 1)
                 why.append(f"{label} {_fmt(value, label)}{share} >= ROTATE {_fmt(rot, label)}, but the session "
@@ -444,9 +454,11 @@ def judged(facts, cfg=None, compact=None):
     cfg = cfg_for_source(facts.get("source"), cfg)
     compact = can_compact(facts) if compact is None else bool(compact)
     win = window_of(facts.get("model"), cfg)
+    hard = int(agent_rule(facts.get("source"), "rotate_at") or 0)
     level, why = verdict(facts["context_last"], facts["usd"], cfg, window=win, compact=compact,
-                         compactions=facts.get("compactions") or 0)
-    if surface(facts)["how"] == "in-place" and level != "OK":
+                         compactions=facts.get("compactions") or 0, hard=hard)
+    over_hard = bool(hard) and facts["context_last"] >= hard
+    if surface(facts)["how"] == "in-place" and level != "OK" and not over_hard:
         level = "WARN"                                # there is no other session to rotate to
         why.append("the conversation is summarized in this window and the work goes on there")
     if level != "OK" and rotate_stop.permanent_zero(str(facts.get("session") or "")):
@@ -687,7 +699,7 @@ def start_text(row, owner=False):
     never a silent headless or Haiku fallback (owner 2026-11-03). CLI: a fresh `claude`."""
     where = row.get("cwd") or "the same folder"
     how = surface(row)["how"]
-    if how == "in-place":
+    if how == "in-place" and row.get("level") != "ROTATE":
         return "start nothing: the conversation is summarized in the same window and the work goes on there"
     if how == "window" and row.get("source") != "antigravity":
         return (f"run `python -m fieldkit rotate successor --brief <the brief file> --title \"<job>\" --origin user`: it "

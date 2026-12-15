@@ -56,7 +56,7 @@ def test_dollars_still_rotate_a_compacting_session():
 
 
 def test_measure_counts_compactions_and_judged_does_not_rotate(tmp_path):
-    p = _transcript(tmp_path)
+    p = _transcript(tmp_path, read=300_000)
     facts = rotate.measure(sc.ClaudeCode(tmp_path / "projects"), p)
     assert (facts["compactions"], facts["compact_at"], facts["model"]) == (2, 120_000, "claude-opus-5-5")
     r = rotate.judged(facts, CFG)
