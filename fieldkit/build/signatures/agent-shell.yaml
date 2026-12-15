@@ -170,4 +170,4 @@ signatures:
   whole_log: true
   source: common
   cause: "A hook refused the command because it crosses a hard line of the core rules (push, delete, credential, secret)."
-  fix: "Do not retry the same command or work around the hook: use the fieldkit command the rules name, or fieldkit inbox add --kind hardline if only the owner can do it."
+  fix: "Do not retry the same command or work around the hook: use the command the rules name, or fieldkit inbox add --kind hardline if only the owner can do it."
