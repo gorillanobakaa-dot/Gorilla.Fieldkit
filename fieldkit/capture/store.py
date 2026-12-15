@@ -134,7 +134,7 @@ def budget():
     """The size budget (data: budget.yaml next to this file). Env FIELDKIT_CAPTURE_SEGMENT_BYTES overrides segment_bytes."""
     import yaml
     b = yaml.safe_load((Path(__file__).with_name("budget.yaml")).read_text(encoding="utf-8")) or {}
-    with contextlib.suppress(ValueError, TypeError):
+    with contextlib.suppress(KeyError, ValueError, TypeError):
         b["segment_bytes"] = int(os.environ["FIELDKIT_CAPTURE_SEGMENT_BYTES"])
     return b
 
