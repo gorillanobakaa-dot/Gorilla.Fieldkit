@@ -63,6 +63,8 @@ def _vision_with(text, items):
 def build(root=None):
     """Write docs/PRINCIPLES.md and the VISION block. -> "same" | "written"."""
     root, items, out = Path(root or ROOT), load(root), "same"
+    if not (root / VISION).is_file():
+        return out                              # a tree without Fieldkit's docs (another project, a rules/ copy)
     doc = root / DOC
     if not doc.is_file() or doc.read_text(encoding="utf-8").replace("\r\n", "\n") != render_doc(items):
         doc.write_bytes(render_doc(items).encode("utf-8"))
@@ -87,6 +89,8 @@ def drift(root=None):
     ids = [p.get("id") for p in items]
     if len(ids) != len(set(ids)):
         bad.append("two principles share an id")
+    if not (root / VISION).is_file():
+        return bad + ([f"{VISION} is missing"] if root.resolve() == ROOT.resolve() else [])
     doc = root / DOC
     if not doc.is_file() or doc.read_text(encoding="utf-8").replace("\r\n", "\n") != render_doc(items):
         bad.append(f"{DOC} is not what {DATA} generates (fieldkit rules build writes it)")
