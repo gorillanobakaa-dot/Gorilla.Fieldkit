@@ -1430,6 +1430,10 @@ def tick(p=None, cfg=None, now=None, dry=False):
         if not held:
             return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running"}
         st = load_state()
+        from . import slotfill as _sf
+        if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
+            save_state(st)
+            _sf.clear_retry_requests()
         led = p.ledger()
         try:
             prs = p.prs()

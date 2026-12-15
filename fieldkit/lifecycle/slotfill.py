@@ -21,6 +21,7 @@ gets DONE, the PR number and the merge commit written into that row's Status cel
 `fieldkit zero anchor`, master plan 1); an old MASTER-PLAN-STATUS file, if there is one, is only recounted. An unmerged job
 changes nothing.
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -757,6 +758,37 @@ def read_lines(path):
         return []
 
 
+RETRY_FILE = "retry-requests.jsonl"
+
+
+def apply_retry_requests(st, now=None):
+    """Called by the keeper tick under its lock, right after load_state: every `fk queue retry` request gets its tries
+    back. -> the rows reset. The file is removed only after the state holding them is saved by the caller."""
+    import time
+    from . import keeper
+    req = keeper.state_dir() / RETRY_FILE
+    try:
+        lines = req.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    rows, done = st.setdefault("rows", {}), []
+    for line in lines:
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        for r in d.get("rows") or []:
+            rows[r] = {k: v for k, v in (rows.get(r) or {}).items() if k not in ("closed", "refused", "why")}
+            rows[r].update(tries=0, reset_at=d.get("at") or now or time.time(), reset_why=d.get("why", ""))
+            done.append(r)
+    return done
+
+
+def clear_retry_requests():
+    from . import keeper
+    (keeper.state_dir() / RETRY_FILE).unlink(missing_ok=True)
+
+
 def retry(a, repo=None):
     """G15.21: `fk queue retry ROW... --why WORDS`: the tries of the rows start again from now (a reset_at time)."""
     import time
@@ -768,17 +800,13 @@ def retry(a, repo=None):
     if not a or not why:
         print("fk queue retry ROW... --why WORDS: start the tries of these rows again (WORDS: why)", file=sys.stderr)
         return 2
-    st = keeper.load_state() if hasattr(keeper, "load_state") else None
-    if st is None:
-        print("fk queue retry: keeper state not readable", file=sys.stderr)
-        return 1
-    rows = st.setdefault("rows", {})
-    now = time.time()
-    for r in a:
-        rows[r] = {k: v for k, v in (rows.get(r) or {}).items() if k not in ("closed", "refused", "why")}
-        rows[r].update(tries=0, reset_at=now, reset_why=why)
-    keeper.persist(st)
-    print(f"queue: tries reset for {', '.join(a)} ({why})\nNEXT: the keeper starts them when a slot is free")
+    # A keeper tick holds its own copy of the state and saves it at the end, so a direct write here was lost
+    # (2026-12-15: 26 rows reset at 06:40 were back at 4 tries by 08:00). The request goes to a file the keeper
+    # applies under its own lock at the start of its next tick (keeper.apply_retry_requests).
+    req = keeper.state_dir() / RETRY_FILE
+    with req.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"rows": a, "why": why, "at": time.time()}) + "\n")
+    print(f"queue: tries reset for {', '.join(a)} ({why}), applied at the keeper's next tick\nNEXT: the keeper starts them when a slot is free")
     return 0
 
 
