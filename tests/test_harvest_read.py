@@ -56,3 +56,21 @@ def test_copilot_events(tmp_path):
     ev = list(read.read(p, "copilot-events"))
     assert [e["kind"] for e in ev] == ["message", "command", "event", "event"]
     assert ev[1]["text"] == "dir" and ev[1]["session"] == "P1" and ev[2]["result"] == "ok" and ev[3]["result"] == "quota"
+
+def test_gemini_chat_and_logs(tmp_path):
+    chat = tmp_path / "session-1.json"
+    chat.write_text(json.dumps({"sessionId": "G1", "startTime": "2026-12-01T00:00:00Z", "messages": [
+        {"type": "user", "content": "fix it", "timestamp": "2026-12-01T00:00:01Z"},
+        {"type": "gemini", "content": "ok", "toolCalls": [
+            {"name": "run_shell_command", "args": {"command": "ls"}, "resultDisplay": "a.txt"}]}]}), encoding="utf-8")
+    ev = list(read.read(chat, "gemini-json"))
+    assert [e["kind"] for e in ev] == ["message", "message", "command"]
+    assert ev[0]["role"] == "user" and ev[2]["text"] == "ls" and ev[2]["result"] == "a.txt" and ev[2]["session"] == "G1"
+    logs = tmp_path / "logs.json"
+    logs.write_text(json.dumps([{"sessionId": "G1", "type": "user", "message": "hi", "timestamp": "2026-12-01T00:00:00Z"}]),
+                    encoding="utf-8")
+    ev = list(read.read(logs, "gemini-json"))
+    assert len(ev) == 1 and ev[0]["text"] == "hi" and ev[0]["role"] == "user"
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    assert list(read.read(bad, "gemini-json")) == []
