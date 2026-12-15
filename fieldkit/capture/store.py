@@ -4,7 +4,9 @@ Layout (dir = $FIELDKIT_CAPTURE_DIR, default <Fieldkit>/state/capture, git-ignor
     journal.jsonl   one JSON line per entry: seq, ts, prev, type, data, hash (sha256 over prev + the rest)
     journal.torn    bytes of a write that was cut off by a crash; kept, never deleted
     blobs/<sha>     big fields (> SPILL bytes) moved out of the journal line, addressed by content hash
-    index.json      derived cache of the journal (rebuilt whenever it does not match); never the source of truth
+    index.json      derived cache of the journal, gzip-compressed (a plain-JSON one is still read) (rebuilt whenever it does not match); never the source of truth
+    segments/       sealed journal pieces (seg-<last seq>.jsonl.gz): the active journal is cut at budget.yaml segment_bytes,
+                    compressed, and read first by every replay; the hash chain runs on across them, nothing is dropped
     journal.lock    OS lock (released by the OS when a process dies)
 
 Entry types: episode (P18 stage 1: one session working on one request, its steps linked to items), event (a raw hook payload, written BEFORE it is parsed), item (a captured record, state raw), dup (the same
@@ -12,6 +14,8 @@ content seen again: counted, never dropped), state (raw|processing|tool|procedur
 failed attempt -> its later correction), error (an internal failure, journaled, never raised to the agent).
 """
 import contextlib
+import functools
+import gzip
 import hashlib
 import json
 import os
@@ -121,6 +125,25 @@ def _locked(path):
         f.close()
 
 
+@functools.lru_cache(maxsize=1)
+def _budget_file():
+    import yaml
+    return yaml.safe_load((Path(__file__).with_name("budget.yaml")).read_text(encoding="utf-8")) or {}
+
+def budget():
+    """The size budget (data: budget.yaml next to this file). Env FIELDKIT_CAPTURE_SEGMENT_BYTES overrides segment_bytes."""
+    import yaml
+    b = yaml.safe_load((Path(__file__).with_name("budget.yaml")).read_text(encoding="utf-8")) or {}
+    with contextlib.suppress(KeyError, ValueError, TypeError):
+        b["segment_bytes"] = int(os.environ["FIELDKIT_CAPTURE_SEGMENT_BYTES"])
+    return b
+
+def _read_cache(path):
+    raw = path.read_bytes()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    return json.loads(raw.decode("utf-8"))
+
 def _empty():
     return {"offset": 0, "seq": 0, "last_hash": GENESIS, "items": {}, "by_hash": {}, "counts": {}, "occ": {},
             "state": {}, "links": {}, "fixes": {}, "events": {}, "paths": {}, "open_fail": {}, "episodes": {}, "dups": 0,
@@ -213,12 +236,27 @@ class Store:
         self.blobs = self.root / "blobs"
         self.cache = self.root / "index.json"
         self.lock = self.root / "journal.lock"
+        self.segdir = self.root / "segments"
         self.root.mkdir(parents=True, exist_ok=True)
         self._held = None
 
     # ---- reading -------------------------------------------------------------------------------------------
-    def _lines(self, offset=0):
-        """(entry|None, raw_bytes, end_offset) for every COMPLETE line from offset; a partial tail is not returned."""
+    def segments(self):
+        return sorted(self.segdir.glob("seg-*.jsonl.gz")) if self.segdir.is_dir() else []
+
+    def _lines(self, offset=0, segments=None):
+        """(entry|None, raw_bytes, end_offset) for every COMPLETE line from offset; a partial tail is not returned.
+        From the start (segments=None, offset 0) the sealed segments come first (their end offset is 0)."""
+        if segments is None:
+            segments = offset == 0
+        if segments:
+            for seg in self.segments():
+                with gzip.open(seg, "rb") as g:
+                    for raw in g:
+                        try:
+                            yield json.loads(raw.decode("utf-8")), raw, 0
+                        except ValueError:
+                            yield None, raw, 0
         if not self.journal.is_file():
             return
         with open(self.journal, "rb") as f:
@@ -255,20 +293,20 @@ class Store:
     def state(self):
         """Cached fold, extended from the cache's offset; falls back to a full replay when the cache cannot be trusted."""
         try:
-            c = json.loads(self.cache.read_text(encoding="utf-8"))
+            c = _read_cache(self.cache)
             size = self.journal.stat().st_size if self.journal.is_file() else 0
             ok = c["offset"] <= size
             if ok and c["offset"]:
                 ok = _last_line_hash(self.journal, c["offset"]) == c["last_hash"]
             if ok:
                 self._cache_offset = c["offset"]
-                for e, raw, end in self._lines(c["offset"]):
+                for e, raw, end in self._lines(c["offset"], segments=False):
                     if e is None:
                         raise ValueError("bad line")
                     fold(c, e)
                     c["offset"] = end
                 return c
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, EOFError):
             pass
         self._cache_offset = None
         return self.replay()[0]
@@ -281,16 +319,62 @@ class Store:
             return
         tmp = self.cache.with_suffix(".tmp")
         try:
-            tmp.write_text(json.dumps(st), encoding="utf-8")
+            tmp.write_bytes(gzip.compress(json.dumps(st).encode("utf-8"), 1))
             os.replace(tmp, self.cache)
         except OSError:
             pass
 
     # ---- writing -------------------------------------------------------------------------------------------
+    def _first_seq(self):
+        with contextlib.suppress(OSError, ValueError):
+            with open(self.journal, "rb") as f:
+                return json.loads(f.readline().decode("utf-8")).get("seq")
+        return None
+
+    def rotate(self, st, force=False):
+        """Seal the active journal into segments/seg-<last seq>.jsonl.gz when it passes segment_bytes (under the lock).
+        The segment is fsync'd and in place BEFORE the journal is emptied; a crash between the two leaves the same
+        lines twice, and _heal cuts the journal's copy. The cache offset restarts at 0; the chain (last_hash) goes on."""
+        try:
+            size = self.journal.stat().st_size
+        except OSError:
+            return False
+        if not size or (size < int(budget()["segment_bytes"]) and not force):
+            return False
+        self.segdir.mkdir(exist_ok=True)
+        dest = self.segdir / f"seg-{st['seq']:012d}.jsonl.gz"
+        tmp = dest.with_suffix(".tmp")
+        with open(self.journal, "rb") as src, open(tmp, "wb") as raw:
+            with gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=6, mtime=0) as g:
+                while chunk := src.read(1 << 20):
+                    g.write(chunk)
+            raw.flush()
+            os.fsync(raw.fileno())
+        os.replace(tmp, dest)
+        with open(self.journal, "r+b") as f:
+            f.truncate(0)
+            f.flush()
+            os.fsync(f.fileno())
+        st["offset"] = 0
+        self._cache_offset = None                           # the cache must be rewritten now: its old offset is void
+        return True
+
+    def _drop_sealed_copy(self):
+        """A crash after a segment was sealed but before the journal was emptied: cut the journal's duplicate."""
+        segs = self.segments()
+        first = self._first_seq() if segs else None
+        if first is None:
+            return
+        last_sealed = int(segs[-1].name[4:16])
+        if first <= last_sealed:
+            with open(self.journal, "r+b") as f:
+                f.truncate(0)
+
     def _heal(self):
         """A crash can leave a half line at the end. Keep its bytes in journal.torn and cut the journal back."""
         if not self.journal.is_file():
             return
+        self._drop_sealed_copy()
         with open(self.journal, "rb") as f:
             f.seek(0, 2)
             size = f.tell()
@@ -339,6 +423,7 @@ class Store:
             self._heal()
             st = self.state()
             yield st
+            self.rotate(st)
             self._save_cache(st)
 
     @contextlib.contextmanager
@@ -352,6 +437,7 @@ class Store:
                 yield self._held
             finally:
                 st, self._held = self._held, None
+                self.rotate(st)
                 self._save_cache(st)
 
     def append(self, typ, data):

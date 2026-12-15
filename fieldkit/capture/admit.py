@@ -132,12 +132,26 @@ def drain_all(store=None, scope=None, chunk=CHUNK, lock=None):
                             except (ValueError, KeyError, TypeError):
                                 out["bad"] += 1
                                 with open(d / "spool.bad", "ab") as b:      # a torn row is kept, never dropped
-                                    b.write(line)
+                                    b.write(line if line.endswith(b"\n") else line + b"\n")
+                                bad_count(d, 1)
                     _offsets(mark, {claim.name: f.tell()})
             os.remove(claim)
             mark.unlink(missing_ok=True)
         store.recover()
     return out
+
+def bad_count(d, add=0):
+    """How many torn spool rows are kept in spool.bad (one file, one count in spool.bad.count)."""
+    p = d / "spool.bad.count"
+    try:
+        n = int(p.read_text().strip())
+    except (OSError, ValueError):
+        bad = d / "spool.bad"
+        n = sum(1 for _ in open(bad, "rb")) - add if bad.is_file() else 0
+    if add:
+        n += add
+        p.write_text(str(n))
+    return n
 
 def hook(stdin=None, agent="claude"):
     """The capture hook as the resident server runs it: admit only. A stated lesson files synchronously, so it is
