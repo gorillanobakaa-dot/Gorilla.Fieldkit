@@ -191,22 +191,7 @@ def plan_item(transcript):
         st = plan.items(planrows.plan_text(plan.PLAN, plan.ROOT))
     except (OSError, ValueError, TypeError, AttributeError):
         return None
-    hit = next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)
-    return hit or _master_row(text)
-
-
-MASTER_ID = re.compile(r"\b[A-Z]{1,2}\d+(?:\.\d+)+[a-z]?\b")
-
-
-def _master_row(text):
-    """-> an open master-plan row id (G13.3) named in the brief that has its own file in docs/plan/rows, or None
-    (owner yes, inbox 513, 2026-12-15). An id with no row file is still refused."""
-    try:
-        from .. import plan, planrows
-        found = planrows.load(plan.ROOT)
-        return next((i for i in MASTER_ID.findall(text) if i in found and not plan.is_done(found[i]["state"])), None)
-    except (OSError, ValueError, TypeError, AttributeError, KeyError):
-        return None
+    return next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)
 
 
 def _plan_guard_only(text):
