@@ -19,7 +19,8 @@ moves only by a PR merged on green CI), never a dirty tree, never `reset --hard`
 equal origin/main and the installed `fieldkit --version` must load, else FAIL.
 
 Finding the installed tree: FIELDKIT_INSTALLED_DIR, else where a fresh `python -I` imports `fieldkit` from (the
-editable install), else nothing: NOT-FOUND (a machine that runs from a checkout has no separate installed copy).
+editable install), else the `Fieldkit-installed` worktree beside the checkout or under ~/Documents/Scripts (no env variable
+needed), else nothing: NOT-FOUND (a machine that runs from a checkout has no separate installed copy).
 
 The SessionStart line starts no process when nothing moved (measured 2026-11-22 with `fieldkit hog churn hooks`:
 6 git + 1 python children, 2.27 s, on every session start). The tree found is cached for a day; HEAD and
@@ -59,7 +60,21 @@ def locate(env=None, run=fkproc.run):
     if not origin:
         return None
     root = Path(origin).resolve().parents[1]
-    return root if (root / ".git").exists() else None
+    if (root / ".git").exists():
+        return root
+    return _sibling_installed(env)
+
+
+def _sibling_installed(env):
+    """No env variable, no editable install (a plain copy in site-packages has no .git): the conventional
+    `Fieldkit-installed` worktree next to the main checkout, or under ~/Documents/Scripts. A git tree only."""
+    cands = []
+    for base in (Path(__file__).resolve().parents[2].parent, Path(env.get("HOME") or env.get("USERPROFILE") or Path.home()) / "Documents" / "Scripts"):
+        cands.append(base / "Fieldkit-installed")
+    for c in cands:
+        if (c / ".git").exists() and (c / "fieldkit").is_dir():
+            return c
+    return None
 
 
 LOCATE_TTL = 24 * 3600
