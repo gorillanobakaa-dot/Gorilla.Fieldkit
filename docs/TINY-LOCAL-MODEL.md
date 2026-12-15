@@ -19,9 +19,9 @@ results. Everything stays on the machine. Nothing is sent out and nothing person
 | Stage | What | Done when |
 |-------|------|-----------|
 | 1 | This plan, and the rule that training data is built only from local, privacy-scanned sources | merged |
-| 2 | `fieldkit tinymodel dataset`: write `state/tinymodel/train.jsonl` (prompt, answer pairs) from lessons, finished briefs and their reports, using the `fk sessions` export; every row passes `fieldkit privacy scan` first; rows from failed jobs are dropped | a test proves a seeded secret and a failed job never reach the file |
-| 3 | `fieldkit tinymodel eval`: a fixed held-out set of routine tasks (find a tool, pick the right command, write a report) scored by a script, not by a model | score printed as one line |
-| 4 | `fieldkit tinymodel train`: fine-tune a small open model within the machine's measured limits (`admit`, `models-gguf`; VAIO and Mac have no AVX2), run through `fieldkit guard --` | model file plus eval score |
+| 2 | `fieldkit tinymodel dataset` (planned; the command does not exist yet): write `state/tinymodel/train.jsonl` (prompt, answer pairs) from lessons, finished briefs and their reports, using the `fk sessions` export; every row passes `fieldkit privacy scan` first; rows from failed jobs are dropped | a test proves a seeded secret and a failed job never reach the file |
+| 3 | `fieldkit tinymodel eval` (planned; the command does not exist yet): a fixed held-out set of routine tasks (find a tool, pick the right command, write a report) scored by a script, not by a model | score printed as one line |
+| 4 | `fieldkit tinymodel train` (planned; the command does not exist yet): fine-tune a small open model within the machine's measured limits (`admit`, `models-gguf`; VAIO and Mac have no AVX2), run through `fieldkit guard --` | model file plus eval score |
 | 5 | Route: `fieldkit models menu` lists the local model; the spend guard sends routine rows to it and climbs to a paid model on a failed eval | a row finished with the local model and no provider call |
 
 ## Limits
