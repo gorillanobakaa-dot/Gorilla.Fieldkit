@@ -292,3 +292,14 @@ def test_toolbox_root_comes_from_the_local_file(tmp_path):
     (tmp_path / "fieldkit.local.json").write_text(json.dumps({"toolbox": {"root": str(tmp_path / "TB")}}), encoding="utf-8")
     assert toolbox_export.toolbox_root(start=tmp_path) == tmp_path / "TB"
     assert toolbox_export.toolbox_root("x") == Path("x")
+
+
+def test_every_adapter_command_has_its_placeholder():
+    """A `fresh` command carries the handover ({prompt}); a `reopen` that names a session carries its id ({sid}) or
+    the agent proves its sessions by folder (proof: cwd). A new agent entry that forgets either would restart blind."""
+    defaults, agents = engine.adapters()
+    for name, entry in agents.items():
+        if entry.get("fresh"):
+            assert any("{prompt}" in a for a in entry["fresh"]), f"{name}: fresh has no {{prompt}}"
+        if entry.get("reopen") and (entry.get("proof") or defaults.get("proof")) == "sid":
+            assert any("{sid}" in a for a in entry["reopen"]), f"{name}: reopen has no {{sid}}"
