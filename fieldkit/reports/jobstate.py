@@ -232,9 +232,25 @@ def load(d):
     return data
 
 
+def _adopt_template_readme(d):
+    """A README.md that `sitrep template --type state` produced (its first line is the state report mark) is renamed
+    to the README name the writer reads. Any other README.md is left alone."""
+    src = d / "README.md"
+    try:
+        head = src.read_text(encoding="utf-8").lstrip().splitlines()[:1]
+    except (OSError, UnicodeDecodeError):
+        return False
+    if head and re.match(r"<!--\s*report:\s*state\s*-->", head[0]):
+        src.rename(d / README)
+        return True
+    return False
+
+
 def write(d, session=None, run=_run, now=None):
     """Verify every item, write the README, register the folder. -> {"ok", "file", "counts", "problems"}"""
     d = Path(d)
+    if not items_path(d).is_file() and not (d / README).is_file():
+        _adopt_template_readme(d)    # G14.93: the template saved as README.md is taken under the expected name
     if not items_path(d).is_file() and (d / README).is_file():
         import_readme(d)    # G14.93: a README filled from `sitrep template --type state` is accepted as it is
     data = load(d)

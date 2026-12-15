@@ -137,3 +137,47 @@ def test_write_passes_its_own_check_with_a_long_kpi_line_and_an_item_without_pat
     r = jobstate.write(d, run=fake_run({}))
     assert r["ok"], r["problems"]
     assert len(jobstate.short_kpi(long_line).split()) <= 25
+
+
+_FILLED = """<!-- report: state -->
+# State of the job
+
+## SITREP
+
+- The fix is merged.
+
+## Items
+
+| # | Item | Status | Claimed | Paths | Evidence |
+|---|---|---|---|---|---|
+| 1 | Fix the writer | done | merged | C:\\\\jobs\\\\x | gorillanobakaa-dot/Fieldkit#1517 |
+
+## Next step
+
+Nothing is left.
+"""
+
+
+def test_g14_93_write_accepts_a_readme_filled_from_its_own_template(tmp_path, monkeypatch):
+    _reg(monkeypatch, tmp_path)
+    for name in (jobstate.README, "README.md"):
+        d = tmp_path / name.replace(".", "_")
+        d.mkdir()
+        (d / name).write_text(_FILLED, encoding="utf-8")
+        res = jobstate.write(d, run=fake_run({}))
+        assert res["ok"], res
+        assert jobstate.items_path(d).is_file() and (d / jobstate.README).is_file()
+        assert jobstate.staleness(d) is None
+
+
+def test_g14_93_a_foreign_readme_md_is_left_alone(tmp_path, monkeypatch):
+    _reg(monkeypatch, tmp_path)
+    d = tmp_path / "job"
+    d.mkdir()
+    (d / "README.md").write_text("# My project\n", encoding="utf-8")
+    try:
+        jobstate.write(d, run=fake_run({}))
+        raise AssertionError("expected a refusal")
+    except FileNotFoundError:
+        pass
+    assert (d / "README.md").is_file()
