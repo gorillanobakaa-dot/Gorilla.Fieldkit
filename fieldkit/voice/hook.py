@@ -239,7 +239,7 @@ def short_title(title, limit):
     t = re.sub(r"^(\s*\[[^\]]*\])+\s*", "", title or "").strip()
     head = re.split(r":\s|\s[-–—(]\s?", t)[0].strip()
     t = speakable(head if len(head) >= 6 else t)
-    t = half_name(t)
+    t = t if t.lower().startswith("a background job") else half_name(t)   # the folder fallback stays whole
     if len(t) <= limit:
         return t
     return t[:limit + 1].rsplit(" ", 1)[0]
