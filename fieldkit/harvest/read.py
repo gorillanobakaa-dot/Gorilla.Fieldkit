@@ -1,4 +1,4 @@
-"""fk harvest, stage B: read one store file into events (events.py). Formats: claude-jsonl, codex-rollout, copilot-events.
+"""fk harvest, stage B: read one store file into events (events.py). Formats: claude-jsonl, codex-rollout, copilot-events, gemini-json.
 Unreadable lines are skipped, never fatal; secrets are redacted by events.make."""
 import io
 import json
@@ -120,7 +120,45 @@ def read_copilot(path):
         elif t == "session.error":
             yield events.make(kind="event", text="error", result=str(d.get("message", "")), **base)
 
-READERS = {"claude-jsonl": read_claude, "codex-rollout": read_codex, "copilot-events": read_copilot}
+def read_gemini(path):
+    """gemini-json: Gemini CLI chats/session-*.json ({sessionId, messages: [{type, content, toolCalls}]}) or logs.json
+    (a list of {sessionId, type, message, timestamp}). A whole-file JSON; a broken file yields nothing."""
+    try:
+        data = json.loads("".join(_lines(path)))
+    except ValueError:
+        return
+    src = str(path)
+    if isinstance(data, list):                      # logs.json: what the user typed
+        for n, o in enumerate(data, 1):
+            if isinstance(o, dict) and isinstance(o.get("message"), str):
+                yield events.make(kind="message", text=o["message"], role="user" if o.get("type") == "user" else "assistant",
+                                  agent="gemini", session=str(o.get("sessionId", "")), time=o.get("timestamp"),
+                                  source=f"{src}:{n}")
+        return
+    if not isinstance(data, dict):
+        return
+    session = str(data.get("sessionId") or Path(path).stem)
+    for n, m in enumerate(data.get("messages") or [], 1):
+        if not isinstance(m, dict):
+            continue
+        base = dict(agent="gemini", session=session, time=m.get("timestamp") or data.get("startTime"), source=f"{src}:{n}")
+        role = "user" if m.get("type") == "user" else "assistant"
+        text = _text(m.get("content")) if not isinstance(m.get("content"), str) else m["content"]
+        if text:
+            yield events.make(kind="message", text=text, role=role, **base)
+        for c in m.get("toolCalls") or []:
+            if not isinstance(c, dict):
+                continue
+            name, args = c.get("name") or "", c.get("args") or {}
+            cmd = args.get("command") if isinstance(args, dict) else None
+            kind = "command" if isinstance(cmd, str) else _kind(name)
+            files = [args[k] for k in ("file_path", "path", "absolute_path") if isinstance(args, dict) and isinstance(args.get(k), str)]
+            res = c.get("resultDisplay") if c.get("resultDisplay") is not None else c.get("result")
+            yield events.make(kind=kind, text=cmd if isinstance(cmd, str) else json.dumps(args, ensure_ascii=False),
+                              tool=name, files=files, role="assistant",
+                              result=res if isinstance(res, str) else json.dumps(res, ensure_ascii=False) if res else "", **base)
+
+READERS = {"claude-jsonl": read_claude, "codex-rollout": read_codex, "copilot-events": read_copilot, "gemini-json": read_gemini}
 
 def read(path, fmt):
     if fmt not in READERS:
