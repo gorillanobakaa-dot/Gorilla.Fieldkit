@@ -250,7 +250,7 @@ def kind_of_row(row, row_text):
         return "other"
 
 
-def triage(row, row_text, tries, opus_ok, data=None):
+def triage(row, row_text, tries, opus_ok, data=None, outside=0):
     """Dynamic risk assessment, once per row at the start (owner 2026-12-14): -> (model, effort, why).
     The row's own text picks the start (routing.yaml triage.start); a failed try climbs at once (triage.climb), never a
     day per rung. Fable is never chosen here: it stays the owner's yes. Without opus allowed, an opus step runs as
@@ -263,10 +263,19 @@ def triage(row, row_text, tries, opus_ok, data=None):
     kind = kind_of_row(row, row_text)
     by_kind = (tr.get("by_kind") or {}).get(kind)
     base = "opus" if (hard or (by_kind or [""])[0] == "opus") and opus_ok else "sonnet"
-    if tries:
+    own = max(0, tries - max(0, int(outside or 0)))  # G14.32: only the model's own failures climb; a try stopped by
+                                                     # an outside cause (push refused, usage limit, main red) re-runs
+                                                     # on the same rung, never paid for at a higher one
+    if own:
         steps = tr["climb"][base]
-        m, e = steps[min(tries, len(steps)) - 1]
+        m, e = steps[min(own, len(steps)) - 1]
         why = f"try {tries + 1}: an earlier try failed, so it climbs at once"
+    elif tries and not (by_kind and not hard):
+        m, e = tr["start"][base]
+        why = f"try {tries + 1}: the earlier try stopped for an outside cause, so the same rung again"
+    elif tries:
+        m, e = by_kind
+        why = f"try {tries + 1}: the earlier try stopped for an outside cause, so the same rung again"
     elif by_kind and not hard:
         m, e = by_kind
         why = f"a {kind} row: {m} {e} has the lowest real $ per finished job (routing.yaml triage.by_kind, fk scorecard)"
@@ -366,11 +375,35 @@ def ledger_jobs(led, row):
             if row in _row_ids_of_brief(t.get("brief")) or (t.get("plan") or "") == row]
 
 
-def ledger_says(led, row):
+NEVER_RAN = re.compile(r"prepare|not-this-platform|start gate|gate refused|refused at the start", re.I)
+PART_WORDS = re.compile(r"\b(stage\s*\d+|slice|part\s*\d+|step\s*\d+\s*of|partial(ly)?|first half|WIP)\b", re.I)
+
+
+def says_part(text):
+    """G15.21: True when the PR title, body or commit headlines say it is only a part of the row (stage 2, slice, WIP...)."""
+    return bool(PART_WORDS.search(text or ""))
+
+
+def _epoch(at):
+    import time
+    try:
+        return time.mktime(time.strptime(str(at)[:19], "%Y-%m-%d %H:%M:%S"))
+    except (ValueError, OverflowError):
+        return 0.0
+
+
+def died_before_model(t):
+    """G15.21: a job that ended before any model ran (the prepare gate refused it) is never a used try."""
+    return t.get("status") in ("failed", "died", "blocked", "stopped") and (
+        t.get("model_ran") is False or bool(NEVER_RAN.search(str(t.get("note") or ""))))
+
+
+def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
     live = any(t.get("status") == "started" for t in ledger_jobs(led, row))
-    jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))]
+    jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))
+            and not died_before_model(t) and _epoch(t.get("at")) > since]   # G15.21: reset_at and gate deaths do not count
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr")))
     return live, len(jobs), done_no_pr
@@ -416,6 +449,21 @@ def idle_reasons(p, st, ctx):
     return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
 
 
+def outside_stops(led, row, cfg=None):
+    """G14.32: -> how many of the row's slot-fill jobs ended for an OUTSIDE cause (scorecard.judge: push refused, gate,
+    usage limit, main red), not a failure of the model. Those never climb the effort ladder. Unreadable -> 0."""
+    try:
+        from . import scorecard
+        cfg = cfg or scorecard.config()
+        jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))
+                and t.get("status") not in ("started", None)]
+        return sum(1 for t in jobs if scorecard.judge({"status": t.get("status"), "note": t.get("note"),
+                                                       "evidence": t.get("evidence")}, cfg, {})[0]
+                   == scorecard.HARNESS_STOP)
+    except Exception:  # noqa: BLE001 - no verdict: every try counts as the model's (the old, safe climb)
+        return 0
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
@@ -434,7 +482,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     ready = []
     for r in startable(p.plan_rows()):
         mine = rows.get(r["row"]) or {}
-        live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"])
+        live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"], mine.get("reset_at", 0))
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
@@ -466,7 +514,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     picked = {}
     for r in ready:                                  # triage each row once; one job holds rows of one model only
         picked[r["row"]] = triage(r, (with_(r) or "") if with_ else r.get("what", ""),
-                                  (rows.get(r["row"]) or {}).get("tries", 0), ok_opus)
+                                  (rows.get(r["row"]) or {}).get("tries", 0), ok_opus,
+                                  outside=outside_stops(ctx["led"], r["row"]))
     order = list(dict.fromkeys(v[:2] for v in picked.values()))
     groups = [g for k in order for g in group_rows([r for r in ready if picked[r["row"]][:2] == k], per_job)]
     for group in groups:
@@ -514,7 +563,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done") if old.get(k)}}
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at") if old.get(k)}}
             keeper.persist(st)
             st.pop("slots_idle", None)
             out.append(a)
@@ -603,8 +652,22 @@ def keeper_act_skip(row, n):
     return keeper._act("plan_flip", f"row:{row}", f"row {row}: NOT flipped, PR {n} never names the row; row stays open", False)
 
 
+def _part_note(p, row, n, text):
+    """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR."""
+    m = PART_WORDS.search(text)
+    line = f"- {m.group(0).lower() if m else 'part'} merged, PR {n}: the row stays open until the rest is done."
+    f = getattr(p, "row_file", None)
+    path = Path(f(row)) if f else Path(__file__).resolve().parents[2] / "docs" / "plan" / "rows" / f"{row}.md"
+    if not path.is_file():
+        return
+    t = path.read_text(encoding="utf-8")
+    if f"PR {n}:" not in t:
+        path.write_text(t.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
+    from . import keeper
     out = []
     for row, rec in list((st.get("rows") or {}).items()):
         if rec.get("closed") or not rec.get("job"):
@@ -621,6 +684,11 @@ def rule_plan_flip(p, cfg, st, ctx):
         if not names_row(m.get("text") or "", row):
             rec["job"] = ""                            # G15.19: the PR never names this row: it stays open, tried again
             out.append(keeper_act_skip(row, n))
+            continue
+        if says_part(m.get("text") or ""):             # G15.21: a part of the row is merged: say so, keep the row open
+            _part_note(p, row, n, m.get("text") or "")
+            rec["job"] = ""
+            out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: PR {n} is a part; noted, row stays open", True))
             continue
         mates = [r for r, x in (st.get("rows") or {}).items() if x.get("job") == rec["job"]]
         if len(mates) > 1 and not row_done_in_note(t.get("note") or "", row, mates):
@@ -675,14 +743,42 @@ def read_lines(path):
         return []
 
 
+def retry(a, repo=None):
+    """G15.21: `fk queue retry ROW... --why WORDS`: the tries of the rows start again from now (a reset_at time)."""
+    import time
+    from . import keeper
+    why = ""
+    if "--why" in a:
+        i = a.index("--why")
+        why, a = " ".join(a[i + 1:]).strip(), a[:i]
+    if not a or not why:
+        print("fk queue retry ROW... --why WORDS: start the tries of these rows again (WORDS: why)", file=sys.stderr)
+        return 2
+    st = keeper.load_state() if hasattr(keeper, "load_state") else None
+    if st is None:
+        print("fk queue retry: keeper state not readable", file=sys.stderr)
+        return 1
+    rows = st.setdefault("rows", {})
+    now = time.time()
+    for r in a:
+        rows[r] = {k: v for k, v in (rows.get(r) or {}).items() if k not in ("closed", "refused", "why")}
+        rows[r].update(tries=0, reset_at=now, reset_why=why)
+    keeper.persist(st)
+    print(f"queue: tries reset for {', '.join(a)} ({why})\nNEXT: the keeper starts them when a slot is free")
+    return 0
+
+
 def main(argv=None, repo=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if any(x in ("-h", "--help") for x in a):
-        print("fk queue [list] | add BRIEF.md [--first] | remove BRIEF.md\n"
+        print("fk queue [list] | add BRIEF.md [--first] | remove BRIEF.md | retry ROW... --why WORDS\n"
+              "  retry: give rows their tries back (only jobs after now count)\n"
               "  the keeper starts the first brief when a job slot is free; --first puts an emergency at the front")
         return 0
     first = "--first" in a
     a = [x for x in a if x != "--first"]
+    if a and a[0] == "retry":
+        return retry(a[1:], repo)
     verb = a.pop(0) if a and a[0] in ("list", "add", "remove") else "list"
     bad = [x for x in a if x.startswith("-")]
     if bad:                                    # 2026-12-14: `queue add -h` queued a brief named -h

@@ -541,6 +541,21 @@ def test_g14_32_opus_starts_low_and_a_failed_try_reruns_high():
     assert slotfill.triage({"what": hard}, hard, 1, True)[:2] == ("opus", "high")
 
 
+def test_g14_32_an_outside_stop_reruns_on_the_same_rung_not_higher():
+    """G14.32: only a real failure of the model climbs; a try stopped by an outside cause re-runs at the start rung."""
+    hard = "| F4 | security migration of the schema, a race in the rewrite |"
+    assert slotfill.triage({"what": hard}, hard, 1, True, outside=1)[:2] == ("opus", "low")
+    assert slotfill.triage({"what": hard}, hard, 2, True, outside=1)[:2] == ("opus", "high")
+
+
+def test_g14_32_outside_stops_reads_the_ledger_verdict():
+    brief = "state/jobs/x/row-G9.md"
+    led = {"a": {"brief": brief, "status": "failed", "note": "push refused by the hook"},
+           "b": {"brief": brief, "status": "failed", "note": "tests red, my bug"},
+           "c": {"brief": brief, "status": "started"}}
+    assert slotfill.outside_stops(led, "G9") == 1
+
+
 def test_a_failed_row_climbs_at_once_sonnet_high_then_opus_high(env):
     env.opus = True
     keeper.save_state({"rows": {"F4": {"tries": 1, "at": NOW - 600}}})
@@ -696,3 +711,38 @@ def test_g15_20_the_idle_line_counts_rows_by_reason(env):
     st = {"rows": {"F4": {"closed": NOW, "kind": "nopr"}, "F5": {"closed": NOW}}}
     msg = slotfill.idle_reasons(env, st, {"now": NOW + 5, "led": env.led})
     assert "1 closed: done with no PR" in msg and "1 closed: plan_flip" in msg
+
+
+def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
+    """G15.21: 'stage 2 of 4' names the row but does not close it."""
+    rowfile = tmp_path / "F4.md"
+    rowfile.write_text("---\nstate: TODO\n---\nOne home.\n", encoding="utf-8")
+    env.row_file = lambda row: rowfile
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F4: one home, stage 2 of 4\nfix/f4"}}
+    keeper.tick(env, CFG, NOW + 300)
+    assert env.master.read_text(encoding="utf-8") == PLAN
+    assert "stage 2 merged, PR 77" in rowfile.read_text(encoding="utf-8")
+
+
+def test_says_part_words():
+    for t in ("stage 2 of 4", "a slice", "part 3", "step 1 of 5", "partial fix", "first half", "WIP: x"):
+        assert slotfill.says_part(t), t
+    assert not slotfill.says_part("F4: one home, done")
+
+
+def test_reset_at_and_gate_deaths_are_not_tries():
+    led = {f"T-{i}": ledger_row(f"T-{i}", "failed", "state/briefs/row-F4.md", "w") for i in range(4)}
+    assert slotfill.ledger_says(led, "F4")[1] == 4
+    assert slotfill.ledger_says(led, "F4", since=4102444800)[1] == 0, "jobs before reset_at do not count"
+    gate = {"T-g": ledger_row("T-g", "died", "state/briefs/row-F4.md", "w", note="prepare gate refused: not-this-platform")}
+    assert slotfill.ledger_says(gate, "F4")[1] == 0, "died before a model ran: never a try"
+
+
+def test_queue_retry_resets_tries(env):
+    keeper.tick(env, CFG, NOW)
+    assert slotfill.retry(["F4"]) == 2, "needs --why"
+    assert slotfill.retry(["F4", "--why", "gate bug"]) == 0
+    r = keeper.load_state()["rows"]["F4"]
+    assert r["tries"] == 0 and r["reset_at"] > 0

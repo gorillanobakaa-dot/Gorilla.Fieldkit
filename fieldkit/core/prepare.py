@@ -47,6 +47,21 @@ def family(h=None):
     return _family(h)
 
 
+def stated_area(text):
+    """The words of a brief that say what the job IS: evidence is dropped (an `Evidence`/`Proof` section, code
+    spans, fenced blocks, and file names such as test_leakgate_x.py), so a quoted test name starts no job (I-80)."""
+    import re
+    out = []
+    for line in text.splitlines():
+        if re.match(r"\s*#*\s*(evidence|proof|log|output)\b", line, re.I):
+            break
+        out.append(line)
+    t = "\n".join(out)
+    t = re.sub(r"```.*?```", " ", t, flags=re.S)
+    t = re.sub(r"`[^`\n]*`", " ", t)
+    return re.sub(r"\S*\.(py|md|ya?ml|json|txt|sh|toml)\b", " ", t)
+
+
 def resolve(target, tbl=None):
     """target: a job id, an emerge recipe, a brief file or its text -> (sorted job ids, what it was)."""
     tbl = tbl or table()
@@ -63,7 +78,7 @@ def resolve(target, tbl=None):
             text = p.read_text(encoding="utf-8", errors="replace")
     except (OSError, ValueError):
         pass
-    low = text.lower()
+    low = stated_area(text).lower()
     found = {n for n, j in jobs.items() if any(w.lower() in low for w in (j.get("match") or []))}
     return sorted(found), "brief"
 
@@ -131,6 +146,10 @@ def check(target, tbl=None, which=None, h=None, mach=None, fam=None):
     fam = fam or family(h)
     jobs, kind = resolve(target, tbl)
     spec = tbl.get("jobs") or {}
+    # A job that names its systems (`families:`) is not this machine's job elsewhere: a brief that only mentions the
+    # Linux leak gate must not stop a Windows job (27 rows died 4 times on missing ip/nft/strace). Say it, go on.
+    skipped = [j for j in jobs if (spec.get(j) or {}).get("families") and fam not in spec[j]["families"]]
+    jobs = [j for j in jobs if j not in skipped]
     ids = list(dict.fromkeys(t for j in ["core"] + jobs for t in (spec.get(j) or {}).get("tools", [])))
     rows = _tool_rows(ids, tbl, fam, which)
     mach = mach or machine()
@@ -149,7 +168,7 @@ def check(target, tbl=None, which=None, h=None, mach=None, fam=None):
     network = sorted({n for j in jobs for n in (spec.get(j) or {}).get("network", [])})
     return {"ok": not blockers and all(r["ok"] for r in rows), "target": target if len(target) < 80 else "brief",
             "jobs": jobs, "kind": kind, "family": fam, "rows": rows, "blockers": blockers, "root_cmds": root_cmds,
-            "network": network, "machine": mach}
+            "network": network, "machine": mach, "not_this_platform": skipped}
 
 
 def _sha256(path):
@@ -244,6 +263,7 @@ def lines(r):
     for x in r["rows"]:
         out.append(f"  {'ok ' if x['ok'] else 'MISSING':<8}{x['tool']:<10}{x['detail']}"
                    + (f"   [{x['step']}] {x['cmd']}" if x["cmd"] and not x["ok"] else ""))
+    out += [f"  skipped  {j}: not-this-platform ({r.get('family')})" for j in r.get("not_this_platform", [])]
     out += [f"  BLOCKER  {b}" for b in r["blockers"]] + [f"  done     {d}" for d in r.get("done", [])]
     if r["network"]:
         out.append("  network  " + ", ".join(r["network"]) + "  (listed, not probed)")

@@ -27,3 +27,6 @@
 - file: fieldkit/core/prepare.py
   swap: ['lines.append("sudo apt-get install -y " + " ".join(apt))', 'lines.append("sudo apt-get install -y " + " ".join(apt[:1]))']
   why: "every root step is in the one script"
+- file: fieldkit/core/prepare.py
+  swap: ['and fam not in spec[j]["families"]]', 'and False]']
+  why: "a Linux-only job named in a brief must not stop a Windows job (27 rows died 4 times)"

@@ -197,3 +197,22 @@ def test_the_real_table_is_well_formed():
             assert tool.get("pip_root"), tid
     # the Debian 13 case from the owner: mitmproxy is not in apt, dnsmasq is the binary package
     assert "debian" in t["tools"]["mitmdump"]["not_in"] and t["tools"]["dnsmasq"]["pkg"]["debian"] == "dnsmasq-base"
+
+
+def _check(text, tbl, fam):
+    return prepare.check(text, tbl, _which({"git"}), mach=MACH, fam=fam)
+
+
+def test_a_linux_only_job_named_in_a_brief_does_not_stop_a_windows_job():
+    tbl = json.loads(json.dumps(TBL))
+    tbl["jobs"]["leakgate"]["families"] = ["debian", "fedora"]
+    r = _check("the leak gate row", tbl, "windows")
+    assert r["ok"] and r["not_this_platform"] == ["leakgate"] and [x["tool"] for x in r["rows"]] == ["git"]
+    r = _check("the leak gate row", tbl, "debian")
+    assert not r["ok"] and r["not_this_platform"] == []
+
+
+def test_evidence_text_and_file_names_in_a_brief_start_no_job():
+    brief = "Fix the ship step.\nA test named test_leakgate_x.py failed; `mitmdump` said no.\n## Evidence\nthe leak gate log"
+    assert prepare.resolve(brief, TBL)[0] == []
+    assert prepare.resolve("Fix the ship step. Run the leak gate.", TBL)[0] == ["leakgate"]

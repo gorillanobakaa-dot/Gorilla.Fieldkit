@@ -1,0 +1,8 @@
+problem: A television on an HDMI cable stays black or not found, and it is hard to tell why.
+without_it: You guess, unplug cables and restart the computer, losing open work.
+analogy: One mechanic who checks the cable, the plug and the picture, and fixes the connection.
+it_term: display topology diagnostics and graphics driver recovery
+protects_against: A stuck screen connection that otherwise needs a reboot.
+how_it_works: 'Modes: status, doctor, diag, profile-list, tv-info, tv-wifi-report (all read-only), fix and test-quick
+  (activate the TV; a stuck driver is restarted). The old names hdmi-status, hdmi-doctor, hdmi-diag and the rest stay.'
+limits: fix restarts the graphics driver, which blanks the screens briefly and needs administrator rights. Windows only.

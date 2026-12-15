@@ -6,6 +6,18 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  pipeline-plan:
+    examples:
+    - args:
+      - pipeline-plan
+      - --show
+      out: 'pipeline-plan = what a pipeline would do, fully resolved, read-only (old name kept) (full command: fieldkit
+        pipeline plan)'
+    errors:
+    - when: no pipeline NAME
+      next: fieldkit pipeline list
+    see:
+    - fieldkit pipeline plan
   sensors:
     examples:
     - args:
@@ -654,6 +666,19 @@ pages:
     see:
     - fk who
     - fk memory
+  retry:
+    folder: the Fieldkit checkout; it writes the keeper state (state/keeper/keeper.json)
+    examples:
+    - args:
+      - retry
+      - --show
+      out: 'retry = give plan rows their tries back: fk retry ROW --why WORDS (full command: fieldkit queue retry)'
+    errors:
+    - when: the keeper still skips the row after the retry
+      next: fk queue (a queued brief goes first) and fk task status (a live job of the row holds it)
+    see:
+    - fk queue
+    - fk task
   memory:
     folder: any folder; it reads this computer and writes nothing
     examples:

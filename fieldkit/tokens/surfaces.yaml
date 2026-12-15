@@ -24,8 +24,8 @@ agents:
     compacts: true
     window: 1000000
     windows: {"claude-": 200000}
-    rotate_at: 150000                       # owner approved 2026-12-14 (idea I-37, plan G14.37)
-    successor_model: gemini-4-carbon-medium
+    rotate_at: 400000                       # owner order 2026-12-14 23:50 (inbox 509): rotate like Claude, at 400k
+                                            # no successor_model: the successor keeps the owner's model, never Carbon on its own
     evidence: "antigravity.google/docs/commands/compact; antigravity-cli CHANGELOG 1.5.15-1.5.30 (auto-compaction ceiling); AntigravityCompactionConfig in language_server (read 2026-12-14)"
   codex:
     compacts: true

@@ -13,7 +13,7 @@
 #   download:  {url, sha256, dest}: fetched into a user dir and checked (a download without a checksum is refused)
 #   not_in:    families whose package manager lacks it (the fallback source is then the only way)
 #   fallback:  what the job does when the owner does not provide it (the owner may choose it once, at the start)
-# jobs.<id>: match (words that put a brief on this job), recipes (emerge recipes), tools, privileges, disk_gb,
+# jobs.<id>: families (only these systems; elsewhere the job is skipped as not-this-platform), match (words that put a brief on this job), recipes (emerge recipes), tools, privileges, disk_gb,
 #   ram_gb, network (hosts the job talks to; listed, never probed: a probe is a ping out).
 version: 1
 tools:
@@ -41,7 +41,7 @@ tools:
   ffmpeg:    {bins: [ffmpeg], why: "video work", pkg: {debian: ffmpeg, fedora: ffmpeg-free, mac: ffmpeg, windows: Gyan.FFmpeg}}
 jobs:
   core:     {tools: [git, python3], disk_gb: 1}
-  leakgate: {match: ["leak gate", "leakgate", "mitmdump", "leak-gate"],
+  leakgate: {match: ["leak gate", "leakgate", "mitmdump", "leak-gate"], families: [debian, fedora],
              tools: [ip, ss, nft, dnsmasq, tcpdump, strace, mitmdump, pipx], privileges: [root], disk_gb: 5, ram_gb: 4,
              network: [github.com]}
   build-linux: {recipes: [firefox-debian, firefox-linux, debian-kernel, kernel-6.19.13-ultimate, kernel-7.0.5-release, kernel-7.0.9-unleashed],
