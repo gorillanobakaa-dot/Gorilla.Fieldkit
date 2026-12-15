@@ -118,8 +118,10 @@ def _run(a, as_json):
         return _send(a, as_json)
     if v == "status" and a.folder is None:
         return _status_all()
+    if v in ("add", "fold") and core.outbox(a.folder):
+        raise core.Offline("an earlier step is still waiting in the outbox; this one goes after it, in order")
     if v == "new":
-        folder = a.folder or "bug-" + "-".join(core.words(a.title)[:4] or ["draft"])
+        folder = a.folder or "bug-" + "-".join(core.slug(a.title) or ["draft"])
         core.new(a.profile, a.title, folder, a.repo)
         print(f"DRAFT: {folder}/title.txt and {folder}/body.md (replace every TODO with your own words)")
         print(f"NEXT: {nxt('new', folder)}")

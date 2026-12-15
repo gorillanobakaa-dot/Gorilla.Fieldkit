@@ -132,6 +132,11 @@ def _body(folder):
     return (Path(folder) / "body.md").read_text(encoding="utf-8")
 
 
+def slug(title):
+    """The folder name words: every word of the title but the filler, so 'lost' stays."""
+    return [w for w in re.findall(r"[A-Za-z0-9]+", title.lower()) if w not in {"the", "a", "an", "of", "to", "in", "on", "for", "and"}][:4]
+
+
 def words(title):
     stop = {"the", "a", "an", "of", "to", "in", "on", "for", "and", "is", "it", "add", "lost", "right", "with"}
     ws = [w for w in re.findall(r"[A-Za-z0-9]+", title.lower()) if w not in stop and len(w) > 2]
@@ -226,8 +231,10 @@ def file_issue(folder):
     if not ask_yes(f"This will PUBLISH a new issue on {st['repo']}: '{_title(folder)}'. Post it?"):
         tmp.unlink()
         raise Refused("not posted: you said no")
-    url = run_gh(["issue", "create", "--repo", st["repo"], "--title", _title(folder), "--body-file", str(tmp)]).strip().splitlines()[-1]
-    tmp.unlink()
+    try:
+        url = run_gh(["issue", "create", "--repo", st["repo"], "--title", _title(folder), "--body-file", str(tmp)]).strip().splitlines()[-1]
+    finally:
+        tmp.unlink(missing_ok=True)
     m = re.search(r"/issues/(\d+)", url)
     st["url"], st["number"] = url, int(m.group(1)) if m else None
     save_state(folder, st)
@@ -457,7 +464,7 @@ def walk(read, say, base=None):
     steps = read("What did you do, step by step? One line: ").strip()
     expected = read("What did you expect to happen instead? ").strip()
     pics = read("Pictures? Type each file path, separated by commas, or press Enter for none: ").strip()
-    folder = Path(base or ".") / ("bug-" + "-".join(words(title)[:4] or ["draft"]))
+    folder = Path(base or ".") / ("bug-" + "-".join(slug(title) or ["draft"]))
     new(prof, title, folder, repo or None)
     body = _fill(p["template"], title, happened, expected, steps)
     for f in [x.strip().strip('"') for x in pics.split(",") if x.strip()]:
@@ -509,11 +516,11 @@ def send(folder, say=print):
     done = []
     while items:
         it = items[0]
-        if it["op"] == "file" and it.get("dupes_skipped"):
-            say("Duplicate search was skipped offline; running it now:")
-            for i in dupes(folder).get("found", []):
-                say(f"  #{i['number']} [{i['state']}] {i['title']}  {i['url']}")
         try:
+            if it["op"] == "file" and it.get("dupes_skipped"):
+                say("Duplicate search was skipped offline; running it now:")
+                for i in dupes(folder).get("found", []):
+                    say(f"  #{i['number']} [{i['state']}] {i['title']}  {i['url']}")
             if it["op"] == "file":
                 file_issue(folder)
             elif it["op"] == "add":
