@@ -3304,124 +3304,37 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_speaker_loudness.py"]
 
 # HDMI Harness, through fieldkit hdmi (fieldkit/hdmi/run.py says why it needs a launcher)
-- id: hdmi-status
+- id: hdmi
   platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "Is the TV connected over HDMI right now: on the cable, active as a screen, the helper and the mode (Windows, offline, quick)"
+  title: "Is the TV connected over HDMI, and make it work: status, doctor, diag, profile-list, tv-info, tv-wifi-report, fix, test-quick (Windows)"
   harness: network
-  entry: [python, -m, fieldkit, hdmi, status]
+  entry: [python, -m, fieldkit, hdmi]
   path: ${FIELDKIT}/fieldkit/hdmi/run.py
   repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
   inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: third-party
-  headline: "TV on the HDMI cable: {tv_on_cable}. TV active as a screen: {tv_active}."
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
-
-- id: hdmi-doctor
-  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "Does this computer have what the HDMI Harness needs (Python, packages, the helper task)? Installs nothing"
-  harness: network
-  entry: [python, -m, fieldkit, hdmi, doctor]
-  path: ${FIELDKIT}/fieldkit/hdmi/run.py
-  repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
-
-- id: hdmi-diag
-  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "Check the laptop and the TV: about 25 checks, each with what it measured and advice, changing nothing (about a minute)"
-  harness: network
-  entry: [python, -m, fieldkit, hdmi, diag]
-  path: ${FIELDKIT}/fieldkit/hdmi/run.py
-  repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
-  inputs:
-    - {name: area, flag: --area, type: str, required: false, help: "only the laptop or only the TV checks", choices: [laptop, tv]}
-  effects: [reads-files, network]
-  safety: read-only
+  effects: [reads-files, network, hardware, admin, writes-files]
+  safety: irreversible   # fix and test-quick change the display; the read-only modes are in folded
   output: third-party
   platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
-
-- id: hdmi-profile-list
-  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "The TV's EDID: the best HDMI mode for each profile and every mode with its score (the TV must be active)"
-  harness: network
-  entry: [python, -m, fieldkit, hdmi, profile-list]
-  path: ${FIELDKIT}/fieldkit/hdmi/run.py
-  repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
-  inputs:
-    - {name: arg, flag: null, type: str, required: false, help: "profile to score the full list with (default balanced)", choices: [balanced, clarity, speed, media, safe]}
-  effects: [reads-files]
-  safety: read-only
-  output: third-party
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
-
-- id: hdmi-tv-info
-  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "Find the Samsung TV on the local network and show its device info (model, power, network)"
-  harness: network
-  entry: [python, -m, fieldkit, hdmi, tv-info]
-  path: ${FIELDKIT}/fieldkit/hdmi/run.py
-  repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
-  inputs: []
-  effects: [network]
-  safety: read-only
-  output: third-party
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
-
-- id: hdmi-tv-wifi-report
-  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "What would stop the TV joining a Wi-Fi network (hidden, WPA3-only, 6 GHz)"
-  harness: network
-  entry: [python, -m, fieldkit, hdmi, tv-wifi-report]
-  path: ${FIELDKIT}/fieldkit/hdmi/run.py
-  repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
-  inputs:
-    - {name: arg, flag: null, type: str, required: false, help: "network name (default: the one the laptop is on)"}
-  effects: [network]
-  safety: read-only
-  output: third-party
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
-
-- id: hdmi-fix
-  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "Connect the TV now: activate it in the configured topology; if the driver is stuck (TV seen, 0 modes), restart the GPU driver - the repair the harness exists for. Elevated (Windows asks)"
-  harness: network
-  entry: [python, -m, fieldkit, hdmi, fix]
-  path: ${FIELDKIT}/fieldkit/hdmi/run.py
-  repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
-  inputs: []
-  effects: [hardware, admin, writes-files]
-  safety: irreversible    # a topology change and a driver restart have no undo: they are the repair
-  output: third-party
   modes:
-    verify:
-      - {command: [python, -m, fieldkit, hdmi, status]}
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
-
-- id: hdmi-test-quick
-  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
-  title: "Live HDMI checks H01-H08 (read-only), then the TV back in the configured topology; on a stuck driver that is the same repair as fix. Elevated (Windows asks)"
-  harness: network
-  entry: [python, -m, fieldkit, hdmi, test-quick]
-  path: ${FIELDKIT}/fieldkit/hdmi/run.py
-  repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
-  inputs:
-    - {name: only, flag: --only, type: str, required: false, help: "comma-separated test ids, e.g. H01,H07"}
-  effects: [hardware, admin, writes-files]
-  safety: irreversible
-  output: third-party
-  platforms: [windows]
+    status: [python, -m, fieldkit, hdmi, status]
+    doctor: [python, -m, fieldkit, hdmi, doctor]
+    diag: [python, -m, fieldkit, hdmi, diag]
+    profile-list: [python, -m, fieldkit, hdmi, profile-list]
+    tv-info: [python, -m, fieldkit, hdmi, tv-info]
+    tv-wifi-report: [python, -m, fieldkit, hdmi, tv-wifi-report]
+    fix: [python, -m, fieldkit, hdmi, fix]
+    test-quick: [python, -m, fieldkit, hdmi, test-quick]
+  # folded in (P79 wave 8): the eight old hdmi-* cards are modes here; each keeps its safety and inputs
+  folded:
+    status: {effects: [reads-files], safety: read-only}
+    doctor: {effects: [reads-files], safety: read-only}
+    diag: {effects: [reads-files, network], safety: read-only, inputs: [area]}
+    profile-list: {effects: [reads-files], safety: read-only, inputs: [arg]}
+    tv-info: {effects: [network], safety: read-only}
+    tv-wifi-report: {effects: [network], safety: read-only, inputs: [arg]}
+    fix: {effects: [hardware, admin, writes-files], safety: irreversible}
+    test-quick: {effects: [hardware, admin, writes-files], safety: irreversible, inputs: [only]}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-tv-wake

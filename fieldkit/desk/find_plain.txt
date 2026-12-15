@@ -336,16 +336,9 @@ tool:harness-firefox|Shows the steps and tools for the Gorilla browser.|Arată p
 tool:harness-kernel|Shows the steps and tools for the Linux core.|Arată pașii și uneltele pentru nucleul Linux.
 tool:harness-opencode|Shows the steps and tools for Gorilla OpenCode.|Arată pașii și uneltele pentru Gorilla OpenCode.
 tool:harvest-find|Finds your own script that does a job.|Găsește scriptul tău care face o treabă.
-tool:hdmi-diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.
-tool:hdmi-doctor|Checks if the TV tools can run here.|Verifică dacă uneltele pentru TV merg aici.
-tool:hdmi-fix|Connects the TV now.|Conectează televizorul acum.
+tool:hdmi|Checks and fixes the TV connection on the HDMI cable.|Verifică și repară legătura cu televizorul pe cablul HDMI.
 tool:hdmi-harness|Helps connect the computer to a TV.|Ajută la conectarea calculatorului la televizor.
-tool:hdmi-profile-list|Shows the best picture modes for the TV.|Arată cele mai bune moduri de imagine pentru TV.
-tool:hdmi-status|Says if the TV is connected right now.|Spune dacă televizorul e conectat acum.
-tool:hdmi-test-quick|Does a quick test of the TV connection.|Face un test rapid al legăturii cu televizorul.
-tool:hdmi-tv-info|Finds the TV on your network and shows details.|Găsește televizorul în rețea și arată detalii.
 tool:hdmi-tv-wake|Turns the TV on over the network.|Pornește televizorul prin rețea.
-tool:hdmi-tv-wifi-report|Shows why the TV cannot join your Wi-Fi.|Arată de ce televizorul nu intră pe Wi-Fi.
 tool:heal-round|Repairs a failing build one idea at a time.|Repară o construire care pică, câte o idee pe rând.
 tool:hog-churn|Counts how many processes the helpers start.|Numără câte procese pornesc ajutoarele.
 tool:hog-consoles|Shows which program owns each hidden console.|Arată ce program deține fiecare consolă ascunsă.
@@ -617,7 +610,6 @@ command:win-kb fix undo|Puts back what a Windows fix changed.|Pune la loc ce a s
 command:win-kb fix verify|Checks that a Windows fix is in place.|Verifică dacă o reparație Windows e aplicată.
 command:win-kb sources|Lists which Microsoft documentation is included and what is left out.|Arată ce documentație Microsoft e inclusă și ce rămâne afară.
 command:win-kb status|Says whether the Microsoft documentation index is installed.|Spune dacă indexul documentației Microsoft e instalat.
-command:hdmi|Checks a screen or TV connected with an HDMI cable.|Verifică un ecran sau un televizor legat cu cablu HDMI.
 command:hog act|Unloads idle AI models and stops leftover programs that slow the computer.|Descarcă modelele AI nefolosite și oprește programele rămase care încetinesc.
 command:hog check|Checks once what slows this computer and says what it found.|Verifică o dată ce încetinește calculatorul și spune ce a găsit.
 command:hog churn hooks|Counts how many programs start behind each step of the AI assistant.|Numără câte programe pornesc la fiecare pas al asistentului AI.
@@ -1633,6 +1625,14 @@ command:dual-track-session-prep|Collects what happened in a work session.|Adună
 command:dual-track-session-render|Writes the report of a work session.|Scrie raportul unei sesiuni de lucru.
 command:fk-aliases|Lists the short names of the commands.|Arată numele scurte ale comenzilor.
 command:gpudecode|Lets the graphics chip play video.|Lasă placa grafică să redea filmele.
+command:hdmi diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.
+command:hdmi doctor|Checks if the TV tools can run here.|Verifică dacă uneltele pentru TV merg aici.
+command:hdmi fix|Connects the TV now.|Conectează televizorul acum.
+command:hdmi profile-list|Shows the best picture modes for the TV.|Arată cele mai bune moduri de imagine pentru TV.
+command:hdmi status|Says if the TV is connected right now.|Spune dacă televizorul e conectat acum.
+command:hdmi test-quick|Does a quick test of the TV connection.|Face un test rapid al legăturii cu televizorul.
+command:hdmi tv-info|Finds the TV on your network and shows details.|Găsește televizorul în rețea și arată detalii.
+command:hdmi tv-wifi-report|Shows why the TV cannot join your Wi-Fi.|Arată de ce televizorul nu intră pe Wi-Fi.
 command:hdmi-tv-wake|Turns the TV on over the home network.|Pornește televizorul prin rețeaua de acasă.
 command:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
 command:install-sh|Installs Fieldkit on Linux or Mac.|Instalează Fieldkit pe Linux sau Mac.

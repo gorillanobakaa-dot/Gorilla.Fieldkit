@@ -2,15 +2,8 @@
 # equivalent. It only shrinks: fix a site and delete its line (a stale line fails CI); a new site never enters.
 port_cards:
 - bh-build-run
-- hdmi-diag
-- hdmi-doctor
-- hdmi-fix
-- hdmi-profile-list
-- hdmi-status
-- hdmi-test-quick
-- hdmi-tv-info
+- hdmi
 - hdmi-tv-wake
-- hdmi-tv-wifi-report
 - power-audit
 - power-drift
 - wintrace
