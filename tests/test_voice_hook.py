@@ -49,7 +49,7 @@ def call(tmp, recs, event="stop", env=None, entry="claude-desktop", **payload):
 def test_a_human_started_turn_speaks_the_title(box):
     tmp, store = box
     record(store)
-    assert call(tmp, [user("fix it"), RESULT, ANSWER]) == ["Gorilla: Zero finished"]
+    assert call(tmp, [user("fix it"), RESULT, ANSWER]) == ["Yo Gorilla. Zero has finished. Have a look."]
 
 
 @pytest.mark.parametrize("last", [
@@ -69,7 +69,7 @@ def test_typing_while_a_machine_turn_runs_is_answered_aloud(box):
     tmp, store = box
     record(store)
     queued = {"type": "attachment", "attachment": {"type": "queued_command", "origin": {"kind": "human"}}}
-    assert call(tmp, [user("n", "task_notification"), queued, ANSWER]) == ["Gorilla: Zero finished"]
+    assert call(tmp, [user("n", "task_notification"), queued, ANSWER]) == ["Yo Gorilla. Zero has finished. Have a look."]
 
 
 def test_headless_keeper_subagent_and_archived_are_silent(box):
