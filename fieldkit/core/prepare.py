@@ -131,6 +131,10 @@ def check(target, tbl=None, which=None, h=None, mach=None, fam=None):
     fam = fam or family(h)
     jobs, kind = resolve(target, tbl)
     spec = tbl.get("jobs") or {}
+    # A job that names its systems (`families:`) is not this machine's job elsewhere: a brief that only mentions the
+    # Linux leak gate must not stop a Windows job (27 rows died 4 times on missing ip/nft/strace). Say it, go on.
+    skipped = [j for j in jobs if (spec.get(j) or {}).get("families") and fam not in spec[j]["families"]]
+    jobs = [j for j in jobs if j not in skipped]
     ids = list(dict.fromkeys(t for j in ["core"] + jobs for t in (spec.get(j) or {}).get("tools", [])))
     rows = _tool_rows(ids, tbl, fam, which)
     mach = mach or machine()
@@ -149,7 +153,7 @@ def check(target, tbl=None, which=None, h=None, mach=None, fam=None):
     network = sorted({n for j in jobs for n in (spec.get(j) or {}).get("network", [])})
     return {"ok": not blockers and all(r["ok"] for r in rows), "target": target if len(target) < 80 else "brief",
             "jobs": jobs, "kind": kind, "family": fam, "rows": rows, "blockers": blockers, "root_cmds": root_cmds,
-            "network": network, "machine": mach}
+            "network": network, "machine": mach, "not_this_platform": skipped}
 
 
 def _sha256(path):
@@ -244,6 +248,7 @@ def lines(r):
     for x in r["rows"]:
         out.append(f"  {'ok ' if x['ok'] else 'MISSING':<8}{x['tool']:<10}{x['detail']}"
                    + (f"   [{x['step']}] {x['cmd']}" if x["cmd"] and not x["ok"] else ""))
+    out += [f"  skipped  {j}: not-this-platform ({r.get('family')})" for j in r.get("not_this_platform", [])]
     out += [f"  BLOCKER  {b}" for b in r["blockers"]] + [f"  done     {d}" for d in r.get("done", [])]
     if r["network"]:
         out.append("  network  " + ", ".join(r["network"]) + "  (listed, not probed)")
