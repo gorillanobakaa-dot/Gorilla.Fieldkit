@@ -243,3 +243,18 @@ def test_the_firefox_recipe_runs_preflight_before_it_compiles():
     assert "migrate-preflight" in st
     assert "source" in st["migrate-preflight"]["needs"]
     assert "migrate-preflight" in st["bootstrap"]["needs"]
+
+
+# --- WORKTREE: patches applied but not committed (the Linux pipeline) ------------------------------------------------
+
+def test_worktree_mode_sees_uncommitted_patches_and_commits_nothing(tmp_path):
+    base = {GENAI: "export const GenAI = {};\n", TABS: GETTER + "lazy.GenAI.go();\n"}
+    repo = tree(tmp_path, base, {})
+    _write(repo, {GENAI: None})                      # the patch set deletes the module, uncommitted
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    assert _static(repo)["LAZY"] == []               # HEAD still pristine
+    s = preflight.static(repo, preflight.WORKTREE)
+    assert len(s["LAZY"]) == 1 and "lazy.GenAI is used" in s["LAZY"][0]
+    assert subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout == head
+    assert subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-only"], capture_output=True,
+                          text=True).stdout.strip() == ""
