@@ -1,5 +1,5 @@
 name: firefox
-about: Firefox on Bugzilla. Web guide only: the tool never makes an account and never types a password.
+about: "Firefox on Bugzilla. Web guide only: the tool never makes an account and never types a password."
 tracker: {kind: web, url: https://bugzilla.mozilla.org/enter_bug.cgi?product=Firefox}
 how_to_file: |
   1. Sign in at https://bugzilla.mozilla.org in your own browser (make an account there yourself if you have none).

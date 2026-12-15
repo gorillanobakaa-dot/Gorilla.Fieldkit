@@ -1,5 +1,5 @@
 name: kernel
-about: The Linux kernel mailing lists. Plain text only: no HTML, no pictures, lines of 72 characters or less.
+about: "The Linux kernel mailing lists. Plain text only: no HTML, no pictures, lines of 72 characters or less."
 tracker: {kind: mailing-list, url: https://docs.kernel.org/admin-guide/reporting-issues.html}
 how_to_file: |
   1. Find the right list: `scripts/get_maintainer.pl` in the kernel source, or https://docs.kernel.org/admin-guide/reporting-issues.html

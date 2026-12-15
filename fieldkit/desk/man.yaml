@@ -2196,6 +2196,21 @@ pages:
     see:
     - fk slate
     - fieldkit capture clean
+  bug.report:
+    examples:
+    - args:
+      - bug.report
+      - --show
+      out: 'bug.report = report a bug or ask for a feature upstream, one step at a time (full command: fieldkit
+        bugreport)'
+    errors:
+    - when: No network (offline, on a plane)
+      next: the step is kept in the report's outbox; when you are online run fk bug.report send
+    - when: A public post, edit or delete is about to happen
+      next: the tool asks for your yes first; nothing is posted without it
+    see:
+    - fk bug.report status
+    - fieldkit privacy scan
   clean-gorilla-opencode:
     examples:
     - args:
