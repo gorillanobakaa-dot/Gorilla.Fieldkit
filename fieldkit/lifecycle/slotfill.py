@@ -473,8 +473,9 @@ def row_pattern(row):
 def git_row_hits(repo, row, limit=5):
     """W8: no-model check, -> short ids of origin/main commits whose message names the row id as a whole word."""
     import subprocess
+    from fieldkit import proc as fkproc
     try:
-        r = subprocess.run(["git", "-C", str(repo), "log", "origin/main", "-E", "--grep=" + row_pattern(row),
+        r = fkproc.run(["git", "-C", str(repo), "log", "origin/main", "-E", "--grep=" + row_pattern(row),
                             "--format=%h", f"-n{limit}"], capture_output=True, text=True, timeout=120,
                            stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
@@ -486,12 +487,13 @@ def git_main_text(repo, path):
     """W8: -> the text of `path` on origin/main (`git show`), or None when it is not there or not in this repository.
     A local checkout may be dirty or behind; GitHub is the truth."""
     import subprocess
+    from fieldkit import proc as fkproc
     p = Path(path).resolve()
     try:
-        top = subprocess.run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+        top = fkproc.run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                              timeout=60, stdin=subprocess.DEVNULL).stdout.strip()
         rel = p.relative_to(Path(top).resolve()).as_posix()
-        r = subprocess.run(["git", "-C", str(repo), "show", f"origin/main:{rel}"], capture_output=True, timeout=120,
+        r = fkproc.run(["git", "-C", str(repo), "show", f"origin/main:{rel}"], capture_output=True, timeout=120,
                            stdin=subprocess.DEVNULL)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
