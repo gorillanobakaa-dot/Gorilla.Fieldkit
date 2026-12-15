@@ -1273,6 +1273,20 @@ def rule_silent_child(p, cfg, st, ctx):
     return []
 
 
+def rule_prompt_hung(p, cfg, st, ctx):
+    """A Fieldkit program waiting at --More-- with no console is proof nobody can press a key: stop it by PID, log the
+    proof, tell Zero once. Proof only, never age (an old process that is not proven hung is left alone)."""
+    from .. import hung
+    found = (getattr(p, "hung_scan", None) or hung.scan)()
+    if not found:
+        return []
+    done = (getattr(p, "hung_stop", None) or hung.stop)(found)
+    for h in done:
+        ctx["wake"].append({"key": f"hung:{h['pid']}", "state": "HUNG",
+                            "line": f"stopped pid {h['pid']}: {h['proof']}" + (" (old code)" if h.get("stale") else ""),
+                            "next": "none: the next tick starts it again with the current code"})
+    return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
+
 def rule_wake(p, cfg, st, ctx):
     """Whatever a rule could not decide, plus watch's findings no rule handled. Said at once; a headless job when old."""
     out, found = [], list(ctx["wake"])
@@ -1472,7 +1486,7 @@ def rule_main_red(p, cfg, st, ctx):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
-         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
+         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
 

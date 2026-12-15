@@ -161,6 +161,7 @@ groups:
       - compileonce.py
       - completion.py
       - front.py
+      - hung.py
       - once.py
       - ideas.py
       - inbox_index.py

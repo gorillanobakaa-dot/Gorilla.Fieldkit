@@ -746,3 +746,17 @@ def test_a_blocked_job_that_ends_with_a_rows_line_is_finished_not_restarted(env,
     assert env.started == []
     assert keeper.finished_with_rows({"status": "blocked", "note": "x\nROWS: G1.1=open"})
     assert not keeper.finished_with_rows({"status": "blocked", "note": "stuck on a test"})
+
+
+def test_prompt_hung_stops_a_proven_hung_program_and_leaves_the_rest(env):
+    """Only a scan's proof is stopped (never age); nothing found means no action."""
+    cfg = {**CFG, "rules": {**CFG["rules"], "prompt_hung": {"enabled": True}}}
+    env.hung_scan = lambda: []
+    r = keeper.tick(env, cfg, NOW)
+    assert not any(a.get("rule") == "prompt_hung" for a in r["actions"])
+    stopped = []
+    env.hung_scan = lambda: [{"pid": 4242, "proof": "waits at --More-- with no console"}]
+    env.hung_stop = lambda found: stopped.append(found) or [{**h, "stopped": True} for h in found]
+    r = keeper.tick(env, cfg, NOW + 300)
+    assert stopped and stopped[0][0]["pid"] == 4242
+    assert any("4242" in a["what"] for a in r["actions"])
