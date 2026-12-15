@@ -6,7 +6,8 @@
     fieldkit software list [--on PEER] [--json]         everything the package managers and app folders list
     fieldkit software audit [--json]                    the list saved with a date; what changed since the last audit
     fieldkit software install|upgrade|uninstall NAME [--apply]   dry run by default; --apply runs it, then verifies
-    fieldkit software verify NAME [--gone]              really there (or really gone, --gone) after a change?
+    fieldkit software start NAME [--apply]              open the program (dry run shows the path)
+    fieldkit software verify NAME[--gone]              really there (or really gone, --gone) after a change?
     fieldkit software leftovers NAME                    folders a removed program left behind (read only)
 
 Short names: `fk has NAME` (is it here?), `fk sw`. The answer of `find` is ONE fixed line a small model can read:
@@ -21,6 +22,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -68,7 +70,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit software", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
     ap.add_argument("action", choices=["find", "where", "version", "list", "audit", "install", "upgrade", "uninstall",
-                                       "verify", "leftovers"])
+                                       "verify", "leftovers", "start"])
     ap.add_argument("name", nargs="?", help="the program (every action except list and audit)")
     ap.add_argument("--gone", action="store_true", help="verify: the program must be absent (after uninstall)")
     ap.add_argument("--on", metavar="PEER", help="another computer of the household (fieldkit peers link devices)")
@@ -98,6 +100,17 @@ def main(argv=None) -> int:
         v = actions.verify(a.action, p["name"])
         print(("PASS" if v["ok"] else "FAIL") + ": verified: " + v["line"])
         return 0 if v["ok"] else 3
+    if a.action == "start":
+        r = probe.find(a.name or "", want_version=False) if a.name and probe.NAME_OK.match(a.name) and not a.on else None
+        if not r or not r["installed"] or not r.get("where"):
+            print("FAIL: not installed here, or no name. NEXT: fieldkit software find " + (a.name or "git"))
+            return 3
+        print(("RUN: " if a.apply else "DRY RUN (add --apply): ") + r["where"])
+        if a.apply:
+            kw = {"creationflags": 0x00000008 | 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
+            subprocess.Popen([r["where"]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+            print("PASS: started " + a.name)
+        return 0
     if a.action in ("verify", "leftovers"):
         from . import actions
         if a.on or not probe.NAME_OK.match(a.name or ""):
