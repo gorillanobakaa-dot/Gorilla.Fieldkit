@@ -446,7 +446,15 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             cmd += ["--title", title or branch, *(["--body-file", body_file] if body_file else ["--body", ""])]
         else:
             cmd += ["--fill"]
-        ok, out, err = _gh(run, repo, *cmd)
+        from . import shipjournal as sj
+
+        def _find():
+            o, u, _e = _gh(run, repo, "pr", "list", "--head", branch, "--base", base, "--state", "all",
+                           "--json", "url", "-q", ".[0].url")
+            return u.strip() if o else ""
+        how, res = sj.guarded(sj.journal_path(repo), "pr-send", f"{slug}:{branch}", _find,
+                              lambda: _gh(run, repo, *cmd))
+        ok, out, err = (True, res, "") if how == "adopted" else res
         if not ok:
             return fail("gh pr create", err)
         m = re.search(r"https?://\S+/pull/(\d+)", out)
@@ -647,8 +655,12 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
                 "next": bad[0]["run"] or f"fieldkit ship release-ready {tag}"}
     delay, last = 2, ""
     for _ in range(tries):
-        r = git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env())
-        if r.returncode == 0:
+        from . import shipjournal as sj
+        how, r = sj.guarded(sj.journal_path(repo), "tag-send", tag,
+                            lambda: bool(git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}",
+                                             env=ship_env()).stdout.strip()),
+                            lambda: git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env()))
+        if how == "adopted" or r.returncode == 0:
             _mandate_log(mpath, "tag", why, tag=tag)
             return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
         last = (r.stderr or r.stdout).strip()
@@ -770,8 +782,18 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
     if empty:          # v0.1.164 (2026-11-16) was created with no files and no page: its own install checks failed
         return {"ok": False, "state": "bad-input", "tag": tag, "error": empty,
                 "next": "give the release files and --notes-file PAGE after --; nothing was published"}
-    r = run(["gh", "release", "create", tag, "--verify-tag", "-R", slug, *extra], cwd=str(repo),
-            capture_output=True, text=True, env=ship_env())
+    from . import shipjournal as sj
+
+    def _exists():
+        v = run(["gh", "release", "view", tag, "-R", slug, "--json", "url", "-q", ".url"], cwd=str(repo),
+                capture_output=True, text=True, env=ship_env())
+        return (v.stdout or "").strip() if v.returncode == 0 else ""
+    how, r = sj.guarded(sj.journal_path(repo), "release-send", f"{slug}@{tag}", _exists,
+                        lambda: run(["gh", "release", "create", tag, "--verify-tag", "-R", slug, *extra],
+                                    cwd=str(repo), capture_output=True, text=True, env=ship_env()))
+    if how == "adopted":
+        _mandate_log(mpath, "release", why, tag=tag, url=r[-200:])
+        return {"ok": True, "state": "released", "tag": tag, "mandate": why, "next": r[-200:], "adopted": True}
     if r.returncode != 0:
         return {"ok": False, "state": "refused", "tag": tag, "error": (r.stderr or r.stdout).strip()[-300:],
                 "next": "nothing was published"}
