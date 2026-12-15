@@ -2,7 +2,7 @@
 # Change your own settings in ~/.fieldkit/voice.yaml (any key below `settings:`), or with: fk voice on|off|mute NAME
 settings:
   enabled: true
-  name: ""                  # said first: "Gorilla: Zero finished"
+  name: "Yo Gorilla"        # said first: "Yo Gorilla. Zero has finished. Have a look."
   language: en              # en or ro
   mute: []                  # words from session titles (or session ids) that stay silent
   batch_seconds: 6          # sessions finishing within this window are said in one line
@@ -14,17 +14,17 @@ settings:
 
 phrases:
   en:
-    done: "{title} finished"
-    needs: "{title} needs you"
-    many_done: "{n} sessions finished: {titles}"
-    many_needs: "{n} sessions need you: {titles}"
+    done: "{title} has finished. Have a look"
+    needs: "{title} needs you. Have a look"
+    many_done: "{n} sessions have finished: {titles}. Have a look"
+    many_needs: "{n} sessions need you: {titles}. Have a look"
     more: "and {n} more"
     test: "voice alerts are on"
   ro:
-    done: "{title} a terminat"
-    needs: "{title} are nevoie de tine"
-    many_done: "{n} sesiuni au terminat: {titles}"
-    many_needs: "{n} sesiuni au nevoie de tine: {titles}"
+    done: "{title} a terminat. Uită-te"
+    needs: "{title} are nevoie de tine. Uită-te"
+    many_done: "{n} sesiuni au terminat: {titles}. Uită-te"
+    many_needs: "{n} sesiuni au nevoie de tine: {titles}. Uită-te"
     more: "și încă {n}"
     test: "alertele vocale sunt pornite"
 
@@ -73,6 +73,7 @@ adapters:
   # -- every other agent. What each one really offers, from its own documentation (read 2026-12-14); "no" is written
   # where it offers nothing. None of these five was run against a live agent: `limits` says so.
   antigravity:
+    title_payload: [session_title, conversation_name, conversationName, title]   # the name the sidebar shows
     session_id: [conversationId]
     transcript: [transcriptPath]
     silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
