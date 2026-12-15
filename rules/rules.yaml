@@ -413,7 +413,7 @@ generated:
     heading: |-
       ## Session rotation (fieldkit rotate)
     text: |-
-      At task start and at commits: `fieldkit rotate check --source <agent> --cwd . --newest` (Antigravity omits `--cwd .`). On ROTATE, at the next safe point: `fieldkit rotate handover --session <id> --title T --done D --next N --not-verified V`, start the successor, end.
+      At task start and at commits: `fieldkit rotate check --source <agent> --cwd . --newest` (Antigravity omits `--cwd .`). ROTATE: at the next safe point (SHORT SESSIONS) run `fieldkit rotate handover --session <id> --title T --done D --next N --not-verified V`, start the successor, end.
 
 # Each agent's own lines, after the core block (generated: `fieldkit rules install` replaces them).
 tails:
