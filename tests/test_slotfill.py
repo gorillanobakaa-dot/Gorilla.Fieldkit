@@ -1,4 +1,6 @@
 """W3: a free job slot with open plan rows is filled by the keeper with no model; the plan flips by itself on merge."""
+from pathlib import Path
+
 import pytest
 from test_lifecycle_keeper import NOW, Fake, ledger_row
 
@@ -698,7 +700,7 @@ def test_g15_20_an_already_done_refusal_gets_a_new_brief_text(env):
 
     def maybe(brief, **kw):
         if str(brief).replace("\\", "/").endswith("/row-F4.md"):
-            texts.append(brief.read_text(encoding="utf-8"))
+            texts.append(Path(brief).read_text(encoding="utf-8"))   # the keeper may pass a str
             if len(texts) == 1:
                 raise ValueError("AlreadyDone: already done: T-old")
         return start(brief, **kw)
