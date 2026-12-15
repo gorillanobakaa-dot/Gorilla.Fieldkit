@@ -1,6 +1,5 @@
 # One everyday sentence for what the search can show, in English and Romanian.
 # One line: ID|English.|Romanian.   No ; and no | inside a sentence. goals.yaml and find_languages/ro.yaml win.
-alias:antigravity|Works with the Antigravity coding program.|Lucrează cu programul de cod Antigravity.
 alias:rules|Shows the main rules every AI helper follows.|Arată regulile de bază ale ajutoarelor AI.
 alias:shot|Reads the numbers from a picture of the screen.|Citește numerele dintr-o poză a ecranului.
 build-recipe:agy-tools|Makes the small Antigravity helper programs.|Construiește micile programe ajutătoare pentru Antigravity.
@@ -128,7 +127,7 @@ tool:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe mod
 tool:agents|Lets one AI helper ask another.|Lasă un ajutor AI să întrebe altul.
 tool:antigravity-check|Checks an Antigravity settings file.|Verifică un fișier de setări Antigravity.
 tool:antigravity-doors|Lists the outside connections your AI programs have.|Listează legăturile externe ale programelor AI.
-tool:antigravity-harness|Lists, saves or removes Antigravity sessions.|Listează, arhivează sau șterge sesiuni Antigravity.
+tool:antigravity-harness|Lists, saves, removes or talks to Antigravity sessions.|Listează, arhivează, șterge sau vorbește cu sesiuni Antigravity.
 tool:antigravity-migrate-workflows|Moves old Antigravity instructions to the new place, with undo.|Mută instrucțiunile vechi Antigravity la locul nou, cu anulare.
 tool:antigravity.start-session|Opens a new Antigravity session you can see.|Deschide o sesiune Antigravity vizibilă.
 tool:app|Finds and starts a program by its name.|Găsește și pornește un program după nume.
