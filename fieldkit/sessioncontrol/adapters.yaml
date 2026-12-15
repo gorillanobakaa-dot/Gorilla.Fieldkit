@@ -8,6 +8,7 @@
 #   reopen      argv to start the agent again in the same session ({sid}); fresh: argv for a new one ({prompt} {cwd})
 #   stop / pause / resume / restart / clear
 #               process       the proven process tree (stop: polite then forced; pause: suspend; resume: continue)
+#               (restart, agent with `reopen`: stop the tree, start `reopen` in the SAME session; context kept)
 #               handover      write a short handover, stop the tree, start `fresh` with the handover as the prompt;
 #                             an agent with no `fresh` gets the same stop and handover file, and the reply names
 #                             the file to give the agent by hand (route kind "manual")
