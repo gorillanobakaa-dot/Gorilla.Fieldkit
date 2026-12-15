@@ -199,3 +199,9 @@ def test_a_report_suggesting_what_the_owner_ruled_out_fails():
     assert any("'onedrive'" in p for p in bad["problems"]) and any("'searxng'" in p for p in bad["problems"])
     ok = sitrep.check(_report(**{"Where we are now": ["- The setting `onedrive` is read, never changed."]}))
     assert ok["ok"], ok["problems"]
+
+
+def test_a_report_suggesting_the_antigravity_carbon_model_fails():
+    """G15.3 memory antigravity-rotate-400k-no-carbon."""
+    bad = sitrep.check(_report(**{"Where we are now": ["- I would run Antigravity Carbon for this row."]}))
+    assert not bad["ok"] and any("'antigravity carbon'" in p for p in bad["problems"])
