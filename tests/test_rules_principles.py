@@ -92,3 +92,8 @@ def test_install_copy_writes_the_principles_for_an_install(tmp_path):
     assert rp.install_copy(tmp_path) == "same"
     f.write_text("stale", encoding="utf-8")
     assert rp.install_copy(tmp_path) == "written"
+
+
+def test_slice4_universal_principles_ship():
+    """G15.38 slice 4: two more universal lessons from the memory inventory reach every install."""
+    assert {"refusal-is-not-the-owner", "no-small-caps"} <= {p["id"] for p in rp.load(ROOT)}
