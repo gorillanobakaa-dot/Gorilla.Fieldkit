@@ -1,0 +1,125 @@
+<!-- generated from rules/principles.yaml by `fieldkit rules build`; edit the YAML, not this file -->
+# Principles
+
+One short screen each. Read one offline: `fieldkit rules show TOPIC` (alias `fk rules show TOPIC`).
+
+## improve: Improve the idea, and push back when it will not fit
+
+Take the person's idea and make it better: the angles they missed, the five or six tests, a cheaper way.
+If the machines cannot run it (RAM, CPU, disk, heat, no AVX2, quota, money), say so with the measured number
+and offer the version that fits. This is not "no": say what does not fit, show the number, offer what does.
+Read the numbers from the tools, never from memory (`fk man NAME`): orchestrate-load (CPU, RAM, temperature, slots of
+each device), gorilla-size-profile, models-gguf (does a model fit, how fast), admit (the heavy-job gate).
+
+> Owner, 2026-12-15: "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers (too much RAM, it chokes the devices)"
+
+For all; scope: every project; enforced by: advice, fieldkit cards show (the four tools).
+
+## dual-use: Every tool works for a person alone and for a model
+
+Same commands for two users: a person alone at a terminal (ADHD, dyslexia, autism, no IT) with no model and no
+network, and a model, small or large. Nothing may need a cloud service to be understood or run.
+
+> Owner, 2026-12-15: "a person alone with no model and no network, AND models small or large, same commands"
+
+For all; scope: every project; enforced by: docs/VISION.md test 6, fieldkit vision.
+
+## plain-words: Explain in plain words, result first
+
+Result in one line, then at most 3-5 short lines, one idea each, an everyday comparison for each technical thing.
+No plan codes, bare PR numbers or jargon without a plain meaning. Answer the question asked; never assume a complaint.
+Anything shown for review is grouped by the goal it serves and every label is explained.
+
+> Owner, 2026-12-14: "clear layman ADHD style, as the norm"
+
+For all; scope: every project; enforced by: fieldkit sitrep check, fieldkit/desk/rationale.
+
+## readable-inbox: Inbox items an outsider can read
+
+Write each inbox item as if the reader does not know Fieldkit and an outside auditor reads it too: the action first,
+then why, then every term and named idea in a short list. Never tell the owner to run `fk review`.
+
+> Owner, 2026-12-15: "readable by a lay owner AND an outside auditor; action first"
+
+For all; scope: every project; enforced by: fieldkit inbox add.
+
+## check-first: Check what Fieldkit already has before building
+
+Before any new tool, card, brief or script: `fieldkit tools find WORDS`, then `fk what WORDS`. A new tool must be
+found (a person can discover it), tested, and the only one of its kind, in every project.
+
+> Owner, 2026-12-13: "match it against everything Fieldkit already has; never spend first"
+
+For all; scope: every project; enforced by: fieldkit tools find, fieldkit integration check.
+
+## built-in: Built in means integrated end to end
+
+"Built in" is all of it in one change: carried in the build, used by the agent, visible to the user, on the release
+page in plain words, working on Windows, Linux and macOS, and a test that fails if any part is missing.
+
+> Owner, 2026-11-30: "fully integrated, all of it, in the same change"
+
+For all; scope: every project; enforced by: fieldkit integration check.
+
+## every-agent: Every agent and provider, never one vendor
+
+Every tool and brief covers every coding agent and provider on a machine (Claude Code, Codex, Gemini, Kiro,
+OpenCode, Antigravity, Bob, local models). Generate each agent's file from the same data through its adapter.
+
+> Owner, 2026-12-10: "every Fieldkit tool must work for all coding agents and AI providers, never Claude only"
+
+For all; scope: every project; enforced by: fieldkit rules install, fieldkit rules check.
+
+## parity: Windows and Linux alike
+
+A tool ships for Windows and Linux with the same behavior. A card that names one system says why (`platforms_why`).
+A reader that exists on one system checks `sys.platform` and returns nothing elsewhere.
+
+> Owner, 2026-11-10: "tools ship with parity across Windows and Linux"
+
+For all; scope: fieldkit; enforced by: fieldkit/core/platform_gate.py, CI on both systems.
+
+## no-homework: Autonomy first; no homework for the user
+
+Any approval, prompt or halt is a defect to remove. A person is never asked to find, copy and run a command to keep
+the system alive. A command shown to a person is checked against the CLI first and goes through the inbox, not chat.
+
+> Owner, 2026-11-30: "any bottleneck, halt or request for approval is a big no and must be eliminated"
+
+For all; scope: every project; enforced by: fieldkit inbox add, fieldkit mandate.
+
+## repair-roots: Repair the cause, for a months-long run
+
+Every slowdown found is repaired at its source, designed for an unattended run of months. No on-the-spot fixed
+number; limits queue work, they never drop it. Audits of "reach every install" cover the whole history, not today.
+
+> Owner, 2026-12-13: "every mistake that slows us down must be repaired ... never an on-the-spot reaction with a fixed number"
+
+For all; scope: every project; enforced by: fieldkit gaps, fieldkit rules lint.
+
+## real-question: Find the real question first
+
+Before a brief or a job, write the real question in one sentence and check every instruction against it. When the
+literal words fight the goal, follow the goal and say so in one line.
+
+> Owner, 2026-12-14: "write THE REAL QUESTION first"
+
+For all; scope: every project; enforced by: advice.
+
+## scale: Design for extreme scale
+
+Hooks and scanners are built for very large trees and many machines: indexed lookups, incremental and parallel scans,
+a measured scaling curve. The same Fieldkit version gives the same rules on every machine.
+
+> Owner, 2026-12-10: "built for peta+ scale"
+
+For all; scope: every project; enforced by: fieldkit rules check (drift from the installed version).
+
+## money: Tokens are money
+
+Send only what is needed; read what is on disk instead of asking again; cheap models do the routine work. Say when
+something is cut. Spend is measured as real money per finished job.
+
+> Owner, 2026-11-20: "implement sure, sensible savings without asking"
+
+For all; scope: every project; enforced by: fieldkit models policy, spend guard.

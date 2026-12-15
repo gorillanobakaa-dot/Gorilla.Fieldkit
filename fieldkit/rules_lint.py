@@ -242,6 +242,9 @@ def lint(data=None, root=None):
     if have.replace("\r\n", "\n") != want:
         found.append(_f("drift", "CORE.md", "rules/CORE.md is not what rules/rules.yaml generates "
                                             "(fieldkit rules build writes it)"))
+    from . import rules_principles
+    for msg in rules_principles.drift(root):
+        found.append(_f("drift", "principles", msg))
     for r in data["core"]:
         for k in ("when", "why"):
             if len(str(r.get(k) or "").strip()) < 15:
