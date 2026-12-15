@@ -4,6 +4,7 @@ started by another session, $703). A brief names the plan item it serves and sta
 nothing but the brief, and every token of it is re-sent on every call.
 
     no plan id      REFUSED by `fieldkit task start` (a job that serves no plan item is not started)
+    no REAL QUESTION  a warning now (I-122 intent bridge); a refusal once the brief writers add the line
     over N tokens   a finding (MAX_TOKENS, estimated at 4 characters per token); the start records it as a warning
 """
 import re
@@ -96,6 +97,15 @@ def e2e_jobs(root="."):
     return names
 
 
+REAL_QUESTION = re.compile(r"^\s*(?:#+\s*|\*\*)?(?:THE\s+)?REAL\s+QUESTION\b\**\s*[:\n-]\s*\S", re.I | re.M)
+
+
+def real_question(text):
+    """I-122 intent bridge: -> the text under a `THE REAL QUESTION:` line (what the owner really asked), or ''."""
+    m = REAL_QUESTION.search(text)
+    return text[m.end() - 1:m.end() + 300].strip() if m else ""
+
+
 def lint(text, root=".", plan=None):
     """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text."""
     out = []
@@ -106,6 +116,10 @@ def lint(text, root=".", plan=None):
     elif not plan_id_of(text, root):
         out.append(("refuse", "the brief names no plan id (a row of docs/HARNESS-PLAN.md, e.g. O3); name the item "
                               "it serves, or pass --plan ID"))
+    if not real_question(text):
+        # stage 1 (G15.26): a warning, so every brief writer can add the line; stage 2 turns it into a refusal
+        out.append(("warn", "the brief has no `THE REAL QUESTION: ...` line first (what the owner really asked, in one "
+                            "plain sentence, before the work)"))
     if ports_to_os(text) and not e2e_named(text):
         out.append(("refuse", "the brief ports a feature to an OS but names no end-to-end CI job: add a line "
                               "`E2E: JOB` (a job of .github/workflows/e2e.yml that runs the real entry point on that "
