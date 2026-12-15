@@ -288,8 +288,8 @@ def unseen(session_id):
 
 #: owner 2026-11-16 (I-30), rules/CORE.md ASK FIRST: the fixed last line of every injection; owner 2026-12-08: in full
 #: once per session, then only its name (604 copies of 175 bytes in 25 sessions)
-ASK_FIRST = ("ASK FIRST: if a row above surprises you, ask that session (fieldkit zero send) before "
-             "objecting or telling the owner; never assume the owner did not approve it; if it confirms, cooperate.")
+ASK_FIRST = ("ASK FIRST: if a row surprises you, ask that session (fieldkit zero send) before "
+             "objecting or telling the owner; never assume the owner said no; if it confirms, cooperate.")
 ASK_SHORT = "ASK FIRST (the line given earlier this session)"
 
 
