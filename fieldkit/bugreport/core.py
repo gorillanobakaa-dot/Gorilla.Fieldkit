@@ -6,13 +6,14 @@ import json
 import os
 import re
 import struct
-import subprocess
 import sys
 import urllib.request
 import webbrowser
 from pathlib import Path
 
 import yaml
+
+from .. import proc as fkproc
 
 PROFILES = Path(__file__).parent / "profiles"
 ASSET = re.compile(r"https://github\.com/user-attachments/assets/[0-9a-fA-F-]+")
@@ -28,7 +29,7 @@ class Refused(Exception):
 # ---- seams -------------------------------------------------------------------------------------------------
 
 def run_gh(args, text=None):
-    p = subprocess.run(["gh", *args], input=text, capture_output=True, text=True, encoding="utf-8")
+    p = fkproc.run(["gh", *args], input=text, capture_output=True, text=True, encoding="utf-8")
     if p.returncode:
         raise Refused(f"gh {' '.join(args[:3])} failed: {(p.stderr or p.stdout).strip()[:300]}")
     return p.stdout

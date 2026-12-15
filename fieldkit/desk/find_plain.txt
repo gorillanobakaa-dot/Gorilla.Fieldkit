@@ -1738,4 +1738,11 @@ command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbeas
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
 command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.
-command:bugreport|file a bug report or a feature request to Anthropic, GitHub, Firefox or the kernel, add pictures, merge comments into one post|depune un raport de eroare sau o cerere de functie la Anthropic, GitHub, Firefox sau kernel, cu poze, intr-o singura postare
+command:bugreport new|Starts a bug report or feature request draft from a template.|Începe o schiță de raport de eroare sau cerere de funcție dintr-un șablon.
+command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
+command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.
+command:bugreport file|Posts the report after your own yes.|Postează raportul după acordul tău.
+command:bugreport pictures|Guides adding pictures and links them to the post.|Te ghidează să adaugi poze și le leagă de postare.
+command:bugreport add|Merges more text into the one post, with a backup.|Adaugă text în aceeași postare, cu copie de siguranță.
+command:bugreport fold|Merges your own comments into the post and removes them.|Mută comentariile tale în postare și le șterge.
+command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
