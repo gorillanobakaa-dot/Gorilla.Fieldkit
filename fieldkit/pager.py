@@ -149,6 +149,7 @@ class Budget:
         self.where, self.part, self.all, self.held = Pages(), "", [], []
         self.stopped = False
         self.starts_json = None
+        self.run = 0                     # lines since the last blank one, at a terminal (G15.34)
 
     def __getattr__(self, name):
         return getattr(self.stream, name)
@@ -166,11 +167,15 @@ class Budget:
     def _line(self, line):
         self.all.append(line)
         if self.tty:
-            from .readable import color_wanted, highlight
+            from .readable import BLOCK_LIMIT, color_wanted, highlight
             shown = highlight(line, color_wanted(True))
             if not self.stopped and self.where.add(line):
                 self._pause()
             if not self.stopped or KEEP.search(line):
+                self.run = self.run + 1 if line.strip() else 0
+                if self.run > BLOCK_LIMIT:      # a wall of text gets a breath every BLOCK_LIMIT lines
+                    self.stream.write("\n")
+                    self.run = 1
                 self.stream.write(shown + "\n")
         elif not self.held and not self.where.add(line):
             self.stream.write(line + "\n")
