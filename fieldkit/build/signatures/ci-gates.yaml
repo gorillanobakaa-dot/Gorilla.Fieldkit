@@ -17,6 +17,14 @@ signatures:
   cause: A test fails that did not change the failing code. An EARLIER test in the same worker left a timer, a child process, an environment variable, the folder or a signal handler behind, and it killed or changed this test's child.
   fix: "Find the test before it: the leak guard (tests/conftest.py) names the leaking test and what it left (`LEAK:` line). Fix the leak at the source (cancel the timer, monkeypatch the env, kill only what you started). Never rerun."
 
+- id: ci-hook-process-loads-yaml
+  pattern: "test_a_refused_premium_start_in_the_hook_process_loads_no_yaml"
+  whole_log: true
+  gate: tests/test_modelpolicy.py
+  source: "main run 49586694009, 2026-12-15 (Linux shard 15, Windows shard 5)"
+  cause: A test of the hook process saw the YAML parser loaded because a live `models allow` exception on the machine (FIELDKIT_MODEL_EXCEPTIONS not isolated) made modelexception.standing() read modelnames.yaml.
+  fix: "Point FIELDKIT_MODEL_EXCEPTIONS at an empty tmp file in the subprocess env; never weaken the no-yaml assertion. Any new import in the hook path must be lazy."
+
 - id: ci-registry-drift
   pattern: "test_a_new_command_needs_a_sentence|find_plain\\.txt names \\S+ twice|write a line in find_plain\\.txt|test_every_command_is_reachable_from_fk_what|test_every_command_has_a_short_name|test_every_short_name_has_a_page|test_every_method_is_on_the_command_line|test_the_docs_rules_skills_cards_and_generated_lines_name_real_commands"
   whole_log: true
