@@ -1972,6 +1972,7 @@ class _Parser(argparse.ArgumentParser):
 # A tool card that has no command of its own gets one here: `fieldkit NAME` is `fieldkit agent run NAME`, with the same
 # safety rules. `fk integrate` writes the lines.
 CARD_COMMANDS = {
+    "bugreport": 'File, merge, amend and illustrate a bug report or feature request upstream, one step per verb',
     "catchup": 'Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)',
     "code-review": 'Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)',
     "code-review-doctor": "Which code analysers are installed for a project's languages, what is missing and how to install it",
@@ -2182,6 +2183,11 @@ def build_parser():
                              "elevated) (fieldkit hdmi)")
     hd.add_argument("args", nargs=argparse.REMAINDER)
     hd.set_defaults(fn=lambda a: __import__("fieldkit.hdmi.cli", fromlist=["main"]).main(a.args))
+    bg = sub.add_parser("bugreport", add_help=False,
+                        help="report a bug or ask for a feature upstream, one step per verb: new, dupes, check, file, "
+                             "pictures, add, fold, status (fk bug.report)")
+    bg.add_argument("args", nargs=argparse.REMAINDER)
+    bg.set_defaults(fn=lambda a: __import__("fieldkit.bugreport.cli", fromlist=["main"]).main(a.args))
     sub.add_parser("mandate", add_help=False, help="one owner approval per project, valid on both computers")
     pe = sub.add_parser("peers", add_help=False,
                         help="messages between AI sessions on this computer, in Gorilla OpenCode's protocol: list, "
@@ -4033,6 +4039,9 @@ def _main(argv=None):
     if args[:1] == ["academic"]:                      # so is the academic module
         from .academic import cli as academic_cli
         return academic_cli.main(args[1:])
+    if args[:1] == ["bugreport"]:                     # fk bug.report: every verb is one step on a draft folder
+        from .bugreport import cli as bugreport_cli
+        return bugreport_cli.main(args[1:])
     if args[:1] == ["hdmi"]:                          # the HDMI Harness, elevated and waited for (fieldkit/hdmi)
         from .hdmi import cli as hdmi_cli
         return hdmi_cli.main(args[1:])
