@@ -64,12 +64,12 @@ understand.
 ## 3. The goals
 
 Fieldkit runs for a long time without anyone watching, on one computer or a whole fleet, with every agent and
-provider. Every decision is checked against five tests.
+provider. Every decision is checked against six tests.
 
-### The five tests every decision passes (owner, 2026-12-10)
+### The six tests every decision passes (owner, 2026-12-10; test 6 2026-12-15)
 
 Every action, past, present and future (a feature, a fix, a rule, a brief, a design choice), is checked against these
-five before it is made. A change that fails one is not done.
+six before it is made. A change that fails one is not done.
 
 1. **Long-horizon, no approvals.** Fieldkit runs for days on any number of machines, anywhere in the world, while the
    owner sleeps. Nothing waits for a person. A worker asks its coordinator, a coordinator asks Zero, Zero decides
@@ -84,6 +84,22 @@ five before it is made. A change that fails one is not done.
    codes; a small local model can drive it as well as a large one.
 5. **Every agent and provider.** Claude Code, Gorilla OpenCode with local models, Codex, Antigravity, Kiro, IBM Bob,
    Aggie and the rest, through data adapters. Never one vendor only.
+6. **Human-ready with no model and no network (dual use).** Every tool is built twice over: for a person alone at a
+   terminal and for a model, with the same commands. It works when there is no model at all: the internet is down,
+   the user is on a plane, the user has no money for a cloud quota, or a tiny local model chokes on it. Then:
+   - **Offline first.** Every step that needs the network saves the work on disk (an outbox) and prints how to send
+     it later; `send` (or the same command again) finishes it when the network is back.
+   - **Guided by itself.** Run with no arguments, the tool asks one plain question at a time, shows the next step as
+     `NEXT:` and never needs a manual. `fk man NAME` works offline.
+   - **Portable.** Windows, Linux and macOS, any terminal, over SSH, with no GUI, no animation, no account of ours.
+     Colour helps, but nothing depends on it (`NO_COLOR`, screen readers, copy-paste).
+   - **Resumable.** State lives in plain files the person can read; stopping halfway costs nothing.
+   - **Cheap for models too.** Short deterministic output, `--json`, exit codes: a model spends tokens on the
+     decision, not on reading the tool.
+   A tool that only a model can drive, or only a person can drive, is half a tool.
+   **Scope (owner, 2026-12-15):** this applies to every tool that exists today, every future tool, every adjustment,
+   and every Gorilla project, not only Fieldkit. Each one is built for people with ADHD, dyslexia, autism or decision
+   paralysis and, at the same time, for large and small models: one design that serves both.
 
 ### Why the five tests matter: a real example (owner, 2026-12-10)
 

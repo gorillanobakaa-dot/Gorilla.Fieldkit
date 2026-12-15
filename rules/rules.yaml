@@ -25,12 +25,12 @@ core:
   enforced_by:
   - fieldkit emerge (recipes; content-addressed stages)
   - fieldkit overhead (time per job against the script)
-  owner: '2026-10-28; vision added 2026-12-10 (owner, every action we take, past, present, future)'
+  owner: '2026-10-28; vision added 2026-12-10 (owner, every action we take, past, present, future); offline test 2026-12-15'
   text: |-
     GOAL. One command builds a product unattended; models run only on failure, and fixes become scripts.
     VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD and
-    non-IT people, from the terminal; (3) as easy for small and large models; (4) every agent and provider;
-    (5) every command has a short alias (`fk review`). WHY: PHILOSOPHY.md. Full text of any topic: `fieldkit rules show TOPIC`.
+    non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
+    (5) every command has a short alias; long paths are for models only. WHY: PHILOSOPHY.md. Full text of any topic: `fieldkit rules show TOPIC`.
 - id: LONG HORIZON
   subject: slow is not dead
   audience: all
