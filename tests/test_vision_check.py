@@ -39,9 +39,17 @@ def test_the_goal_is_read_from_the_project(tmp_path):
     assert vc.goal_tests(tmp_path)[1] == "Alone."
 
 
-def test_the_real_goal_has_five_tests():
+def test_the_real_goal_has_six_tests():
     g = vc.goal_tests()
-    assert all(g.get(i) for i in range(1, 6)), g
+    assert all(g.get(i) for i in range(1, 7)), g      # test 6 (dual use) since 2026-12-15
+
+
+def test_a_renamed_count_heading_is_still_read(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "VISION.md").write_text(
+        "# V\n\n### The six tests every decision passes\n\n1. **Alone.** A.\n2. **Easy.** B.\n\n"
+        "### Why the five tests matter\n\nStory.\n\n### End\n", encoding="utf-8")
+    assert vc.goal_tests(tmp_path)[2] == "Easy."
 
 
 def test_the_gate_logs_each_hit_once(tmp_path):
