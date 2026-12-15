@@ -496,3 +496,11 @@ signatures:
   source: "run 49485972615 (main red 6d875e31): every shard with tests/test_vision_check.py, after PR 1627 renamed the VISION heading"
   cause: "PR 1627 renamed '### The five tests' to '### The six tests every decision passes'; goal_tests matched only the words 'five tests', so it found the later 'Why the five tests matter' heading, which has no numbered list."
   fix: "goal_tests accepts any count word or digit before 'tests' and skips a 'why ... matter' heading; the real-goal test now checks six tests"
+
+- id: ci-timers-inventory-missing-row
+  pattern: "but is not in fieldkit/lifecycle/timers\\.yaml"
+  whole_log: true
+  gate: tests/test_long_horizon.py
+  source: "run 49505202560 (main red 3d211eae): PR 1658 added fieldkit/sessioncontrol/procs.py:stop, which stops processes and reads a clock"
+  cause: "A new function that stops processes and reads a clock was merged without a row in the timers inventory; the PR ran only its own tests, not the long-horizon gate."
+  fix: "added the procs.py:stop row (basis report: acts only on PIDs of an explicit stop request); a new stopper adds its timers.yaml row in the same PR"
