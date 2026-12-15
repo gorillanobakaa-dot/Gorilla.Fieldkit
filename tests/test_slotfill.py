@@ -858,3 +858,14 @@ def test_the_brief_names_only_branch_prefixes_the_mandate_lets_a_session_push():
     line = next(ln for ln in text.splitlines() if ln.startswith("2. Do the row on a"))
     named = re.findall(r"`(\w+/)`", line.split("(the mandate")[0])
     assert named and all(any(p.startswith(n) for p in pushable) for n in named), (named, pushable)
+
+
+def test_a_gap_row_of_fk_gaps_is_an_open_row(tmp_path):
+    """G15.2: `fieldkit gaps` names its rows G11.45-<kind>-<key>-<hash>; the keeper must read them, or a gap never runs."""
+    from fieldkit import gaps
+    g = gaps._gap("skill", "fieldkit-x", "a skill only here", "ship it")
+    (tmp_path / f"{g['id']}.md").write_text(gaps.row_text(g), encoding="utf-8")
+    (tmp_path / "notes.md").write_text("---\nstate: OPEN\n---\nnot a row\n", encoding="utf-8")
+    rows = slotfill.file_rows(tmp_path)
+    assert [r["row"] for r in rows] == [g["id"]]
+    assert rows[0]["state"] in slotfill.STARTABLE

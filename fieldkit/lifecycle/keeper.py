@@ -475,7 +475,11 @@ class Ports(HookPorts):
         with contextlib.suppress(OSError):
             text = Path(master).read_text(encoding="utf-8") if master else ""
         files = Path(self.repo) / slotfill.ROWS_REL
-        return slotfill.merge_rows(slotfill.master_rows(text), slotfill.file_rows(files) if files.is_dir() else [])
+        # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
+        from ..core import settings
+        found = settings.state_root() / "state" / "gaps" / "rows"
+        extra = slotfill.file_rows(found) if found.is_dir() else []
+        return slotfill.merge_rows(slotfill.master_rows(text), extra + (slotfill.file_rows(files) if files.is_dir() else []))
 
     def plan_problem(self):
         from . import slotfill
