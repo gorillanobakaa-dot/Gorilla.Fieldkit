@@ -465,3 +465,11 @@ signatures:
   source: "run 49418899536 (main red e8bfe162): e2e-ship-batch-run on Linux and Windows while batch PR 1577 was open"
   cause: "The e2e `ship batch run --only 0` ran against the live repository; batch.run read the open train batch PR before applying --only and answered waiting (exit 0). On a red batch it would have closed that real PR."
   fix: "batch.run: an --only selection that names no open PR stops at nothing-to-batch before reading or closing any batch PR"
+
+- id: ci-stop-hook-typeerror-iso-lambda
+  pattern: "stop hook failed \\(TypeError: iso\\.<locals>\\.<lambda>\\(\\) takes 0 positional arguments"
+  whole_log: true
+  gate: tests/test_nextorder.py
+  source: "run 49459958249 (main red d7a4acd5): Linux shard 4 only; the merge touched only the plan-item lock; reverted"
+  cause: "A test fixture named iso patches a function with a zero-argument lambda; the Stop hook called it with one argument, so the hook failed (TypeError) when a new test file moved tests between shards."
+  fix: "the merge was reverted; re-apply G15.32 only after the leaking zero-argument patch is found and made to accept the real arguments"
