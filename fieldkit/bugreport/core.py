@@ -220,7 +220,7 @@ def file_issue(folder):
         raise Refused(f"already filed as #{st['number']}: {st['url']}; change it with `fk bug.report add`")
     _must_pass(folder)
     # Local picture lines cannot work in a post: they are placed after the pictures step.
-    body = IMG_MD.sub(lambda m: m.group(0) if m.group(2).startswith("http") else f"*(picture {m.group(2)}: added in the next step)*", _body(folder))
+    body = IMG_MD.sub(lambda m: m.group(0) if m.group(2).startswith("http") else f"*(picture: {m.group(1) or 'screenshot'}, added in the next step)*"  # never the local file name, _body(folder))
     tmp = Path(folder) / ".body-to-post.md"
     tmp.write_text(body, encoding="utf-8")
     if not ask_yes(f"This will PUBLISH a new issue on {st['repo']}: '{_title(folder)}'. Post it?"):
