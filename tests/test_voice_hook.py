@@ -1,5 +1,6 @@
 """fieldkit voice hook: it speaks only when a person has something new to see, and says where."""
 import json
+import re
 import os
 
 import pytest
@@ -12,7 +13,7 @@ SID, CLI = "local_abc", "c0ffee"
 @pytest.fixture
 def box(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_VOICE_HOME", str(tmp_path / "home"))
-    monkeypatch.setattr(vh, "_user", lambda: {"name": "Gorilla", "batch_seconds": 0})
+    monkeypatch.setattr(vh, "_user", lambda: {"name": "Yo Gorilla", "batch_seconds": 0})
     store = tmp_path / "app" / "claude-code-sessions" / "acc" / "org"
     store.mkdir(parents=True)
     monkeypatch.setenv("FIELDKIT_CLAUDE_APP_DIRS", str(tmp_path / "app"))
@@ -92,7 +93,7 @@ def test_a_headless_child_of_a_desktop_session_is_not_that_session(box):
 
 def test_a_terminal_session_says_its_folder(box):
     tmp, _ = box
-    assert call(tmp, [user("go", None), ANSWER], entry="cli", cwd="/x/myproject") == ["Gorilla: myproject finished"]
+    assert call(tmp, [user("go", None), ANSWER], entry="cli", cwd="/x/myproject") == ["Yo Gorilla. a background job myproject has finished. Have a look."]
 
 
 def test_notification_speaks_only_when_waiting_on_the_person(box):
@@ -100,7 +101,7 @@ def test_notification_speaks_only_when_waiting_on_the_person(box):
     record(store, title="Red PR repair")
     recs = [user("n", "task_notification"), ANSWER]
     assert call(tmp, recs, "notification", notification_type="idle_prompt") == []
-    assert call(tmp, recs, "notification", notification_type="permission_prompt") == ["Gorilla: Red PR repair needs you"]
+    assert call(tmp, recs, "notification", notification_type="permission_prompt") == ["Yo Gorilla. Red PR repair needs you. Have a look."]
 
 
 def test_three_sessions_finishing_together_are_one_line(box):
@@ -116,7 +117,7 @@ def test_three_sessions_finishing_together_are_one_line(box):
 
     vh.run({"session_id": "c0", "transcript_path": transcript(tmp, user("go"))}, "stop", env={},
            speak=said.append, sleep=others)
-    assert said == ["Gorilla: 3 sessions finished: Zero, Cost analysis, Red PR repair"]
+    assert said == ["Yo Gorilla. 3 sessions have finished: Zero, Cost analysis, Red PR repair. Have a look."]
 
 
 def test_a_dead_speakers_lock_is_taken_over_and_a_live_one_is_not(box):
@@ -128,7 +129,7 @@ def test_a_dead_speakers_lock_is_taken_over_and_a_live_one_is_not(box):
     lock.write_text(f"{os.getpid()} 0")
     assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == [] and lock.is_file()
     lock.write_text("999999999 0")
-    assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == ["Gorilla: A finished"]
+    assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == ["Yo Gorilla. A has finished. Have a look."]
 
 
 def test_mute_off_and_romanian(box, monkeypatch):
@@ -139,8 +140,8 @@ def test_mute_off_and_romanian(box, monkeypatch):
     assert call(tmp, human) == []
     monkeypatch.setattr(vh, "_user", lambda: {"enabled": False})
     assert call(tmp, human) == []
-    monkeypatch.setattr(vh, "_user", lambda: {"language": "ro", "name": "Gorilla", "batch_seconds": 0})
-    assert call(tmp, human) == ["Gorilla: Zero a terminat"]
+    monkeypatch.setattr(vh, "_user", lambda: {"language": "ro", "name": "Yo Gorilla", "batch_seconds": 0})
+    assert call(tmp, human) == ["Yo Gorilla. Zero a terminat. Uită-te."]
 
 
 def test_no_speech_program_is_silence_not_an_error():
@@ -231,7 +232,7 @@ def test_an_agent_that_waits_for_its_hook_gets_a_speaker_of_its_own(box):
     started = []
     assert vh.run({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", env={}, chain=[],
                   spawn=lambda: started.append(1)) == []
-    assert started and vh.drain(sleep=lambda s: None, speak=lambda t: None) == ["Gorilla: p finished"]
+    assert started and vh.drain(sleep=lambda s: None, speak=lambda t: None) == ["Yo Gorilla. a background job p has finished. Have a look."]
 
 
 def test_codex_says_the_thread_name(box):
@@ -251,3 +252,45 @@ def test_the_other_adapters_tell_a_person_from_a_machine(box):
     base = {"session_id": "s", "visible": True}
     assert vh.decide(dict(base, turn_origin="human"), "stop", "generic", {}, d)[0]
     assert not vh.decide(dict(base, turn_origin="timer"), "stop", "generic", {}, d)[0]
+
+
+def test_the_greeting_is_there_by_default(box, monkeypatch):
+    tmp, store = box
+    record(store, title="Red PR repair")
+    monkeypatch.setattr(vh, "_user", lambda: {"batch_seconds": 0})
+    assert call(tmp, [user("go"), ANSWER]) == ["Yo Gorilla. Red PR repair has finished. Have a look."]
+
+
+def test_an_id_or_long_number_is_never_spoken(box):
+    sid = "9f2c1ab4-1111-4222-8333-444455556666"
+    for title in ("T-20261215-041351-ad57cc", sid, "local_" + sid, "run 20261215041351", "deadbeef12"):
+        assert not re.search(r"\d{6}|[0-9a-f]{7,}", vh.scrub(title)), title
+    assert vh.scrub("G15.24 PR 1607 red") == "G15.24 pull request 1607 red"
+    assert vh.scrub("fix #930") == "fix pull request 930"
+    d = vh.data()
+    line = vh.compose([{"kind": "done", "title": "x 20261215041351", "session": "a"}], dict(d["settings"]),
+                      d["phrases"]["en"])
+    assert "20261215041351" not in line
+
+
+def test_the_title_wins_over_the_id(box):
+    tmp, store = box
+    record(store, title="[L15-WIN] Red PR repair: 10 open red PRs")
+    got = call(tmp, [user("go"), ANSWER])
+    assert got and "Red PR repair" in got[0] and SID not in got[0] and CLI not in got[0]
+
+
+def test_nothing_known_says_a_background_job_and_the_folder():
+    got = vh.decide({"session_id": "s", "cwd": "/x/Fieldkit"}, "stop", "gemini", {}, vh.data(), chain=[])[0]
+    assert got["title"] == "a background job Fieldkit"
+
+
+def test_each_agent_has_a_title_source(box):
+    d = vh.data()
+    assert vh.decide({"session_id": "s", "visible": True, "turn_origin": "human", "session_title": "Order 17"},
+                     "stop", "generic", {}, d)[0]["title"] == "Order 17"
+    p = transcript(box[0], {"source": "USER_EXPLICIT"}, {"source": "MODEL"}, name="b.jsonl")
+    assert vh.decide({"transcriptPath": p, "conversation_name": "Execute Fieldkit Order 17"}, "stop",
+                     "antigravity", {}, d)[0]["title"] == "Execute Fieldkit Order 17"
+    assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", {"FIELDKIT_TASK_TITLE": "G15.24 PR 1607 red"},
+                     d, chain=[])[0]["title"] == "G15.24 pull request 1607 red"
