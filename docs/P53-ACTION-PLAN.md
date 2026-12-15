@@ -325,7 +325,7 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G0.1b | Proposed in session "Qwen4 35B tokens per second slowdown": leave any TrueType font alone. Dropped: conhost's own default (Consolas 16) would then always win and the owner's 22 would never apply. A user keeps their own font with `GORILLA_FONT`, `GORILLA_FONT_SIZE` or `GORILLA_NO_FONT_OVERRIDE` | - | G | DROPPED (reason in this row) |
 | G0.2 | `state/` untracked in Gorilla (`git rm --cached`, `.gitignore`), keep plan-named docs | O4 | G | DONE: Gorilla.Opencode PR 220 (auto-merge on green): two tool logs untracked, `state/` ignored; no plan-named doc lived there |
 | G0.3 | Recycle the 2 stale `.claude/worktrees/` copies; add the folder to search ignores; `fieldkit tidy` flags it | O6 | G | TODO |
-| G0.4 | One version source stamped by `fieldkit emerge`; no release build from a dirty tree (`VERSION` 0.1.172 vs binary 0.1.173+dirty) | O5 | G | TODO |
+| G0.4 | One version source stamped by `fieldkit emerge`; no release build from a dirty tree (`VERSION` 0.1.172 vs binary 0.1.173+dirty) | O5 | G | DONE (Gorilla.Opencode main, commit 84229f9a, NOT verified until released) |
 
 ### G1. Stability (P0): the answer is never lost
 
@@ -336,21 +336,21 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G1.3 | A timeout we caused is shown: "timed out after N s waiting for the model to read X tokens at Y tok/s" | 1.4 | G | DONE: Gorilla.Opencode PR 211 (local timeout says prompt reading, not shared-endpoint start-up) |
 | G1.4 | The model can never kill its own host (`Stop-Process` of the running gorilla-opencode PID or image); tool and hook refuse with the reason | 1.6, X1 | G+F | DONE, NOT verified live: Gorilla tool refuses it (Gorilla.Opencode PR 213); the Fieldkit hook refuses a kill by PID of a running agent host, judged by its image (`host_kill_refusal`, tests/test_toolrouter_host_kill.py), a name kill by the kill-by-name row |
 | G1.5 | Steer now: a key and Enter-while-busy reach the model at the next stream chunk, not the next tool boundary; queue shows its age | 4.2, 1.7, class E | G | DONE: PR 215 (Enter while the model writes stops the answer, keeps it, sends the steer; a running tool finishes first) |
-| G1.2b | Chunked summary when the history is larger than the window (summarize old half, then the rest) | 1.1c | G | TODO |
-| G1.6 | Prefix stability: hash the request prefix per turn, log the first differing offset, move volatile text after the stable prefix (LM Studio `f_sim_best = 0.237`) | 1.2, X6 | G | TODO |
-| G1.7 | High re-sent share with no prefix cache: trim old tool results before the next request (no model call) | second pass | G | TODO |
+| G1.2b | Chunked summary when the history is larger than the window (summarize old half, then the rest) | 1.1c | G | DONE (Gorilla.Opencode main, commit c522feae, NOT verified until released) |
+| G1.6 | Prefix stability: hash the request prefix per turn, log the first differing offset, move volatile text after the stable prefix (LM Studio `f_sim_best = 0.237`) | 1.2, X6 | G | DONE (Gorilla.Opencode main, commit 66559e1a, NOT verified until released) |
+| G1.7 | High re-sent share with no prefix cache: trim old tool results before the next request (no model call) | second pass | G | DONE (Gorilla.Opencode main, commit 14b087ad, NOT verified until released) |
 
 ### G2. Cost (P0): fewer tokens per request
 
 | Step | What | Roadmap | Repo | State |
 |---|---|---|---|---|
-| G2.1 | Tool budget: CI bound on total tool tokens (target under 2,000 for the default set), the five biggest descriptions cut to one line + one example | 2.2, R3 | G | TODO |
+| G2.1 | Tool budget: CI bound on total tool tokens (target under 2,000 for the default set), the five biggest descriptions cut to one line + one example | 2.2, R3 | G | DONE (Gorilla.Opencode main, commit 713cb477, NOT verified until released) |
 | G2.2 | Compact schema (variant B or C) default for on-machine models after the benchmark. Order 17 Part 5 is PARTIAL (cloud 92/96, local 1/96) and Part 6.1 (`patch`/`files` deferred) NOT DONE: finish both, then decide | 2.3, Order 17 | G | TODO |
-| G2.3 | `tool_search`: at most 3 one-line hits, capped results, "tools sent / deferred" in `/context`, regression bound in `toolsearch_saving_test.go` | 2.3 | G | TODO |
-| G2.4 | `/work economy` says honestly "limits helpers only"; add real levers: per-turn token ceiling, cheapest reader for read-only helpers, high-effort warning, session budget stop | 3.1 | G | TODO |
-| G2.5 | No persona openers in shipped prompts (`coder-modern.txt:1`, fallback `prompt.go:45`); CI grep test | 2.1, X7 | G | TODO |
-| G2.6 | `files list`/`find` on a home or drive root: refused or capped; small-model prompt line "start from the file the user named, search with find/pfind"; append to a plan file with one small edit per step | 2.5, R2, second pass | G | TODO |
-| G2.7 | "Change one constant" benchmark task in CI with a turn and token budget | 2.5, R2 | G | TODO |
+| G2.3 | `tool_search`: at most 3 one-line hits, capped results, "tools sent / deferred" in `/context`, regression bound in `toolsearch_saving_test.go` | 2.3 | G | DONE (Gorilla.Opencode main, commit 26ee8e05, NOT verified until released) |
+| G2.4 | `/work economy` says honestly "limits helpers only"; add real levers: per-turn token ceiling, cheapest reader for read-only helpers, high-effort warning, session budget stop | 3.1 | G | DONE (Gorilla.Opencode main, commit aa316668, NOT verified until released) |
+| G2.5 | No persona openers in shipped prompts (`coder-modern.txt:1`, fallback `prompt.go:45`); CI grep test | 2.1, X7 | G | DONE (Gorilla.Opencode main, commit 8931bf67, NOT verified until released) |
+| G2.6 | `files list`/`find` on a home or drive root: refused or capped; small-model prompt line "start from the file the user named, search with find/pfind"; append to a plan file with one small edit per step | 2.5, R2, second pass | G | DONE (Gorilla.Opencode main, commit d0df2924, NOT verified until released) |
+| G2.7 | "Change one constant" benchmark task in CI with a turn and token budget | 2.5, R2 | G | DONE (Gorilla.Opencode main, commit f004af8b, NOT verified until released) |
 
 ### G3. Fieldkit side: `/find`, routers, economy
 
@@ -372,10 +372,10 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 
 | Step | What | Roadmap | Repo | State |
 |---|---|---|---|---|
-| G4.1 | One command table in the registry (name, aliases, class A-E, busy behaviour, help); help, dispatch, docs and the busy warning generated from it; every alias in `docs/COMMANDS.md` registered | 4.1, 4.3, 4.5, O7, O9 | G | TODO |
-| G4.2 | Classes A and B run while busy; C queued with a banner; D obeys the helper leash with the real reason. Four tests per command | command audit | G | TODO |
-| G4.3 | `/clear`: one prompt, one status bar, no old text, popup dismissed (PTY golden test, 5x `/clear`) | 4.4, 5.1 | G | TODO |
-| G4.4 | Spacing model in the scrollback printer: one blank line between block kinds, diffs keep blank context lines, footer on its own line | S, 5.3 | G | TODO |
+| G4.1 | One command table in the registry (name, aliases, class A-E, busy behaviour, help); help, dispatch, docs and the busy warning generated from it; every alias in `docs/COMMANDS.md` registered | 4.1, 4.3, 4.5, O7, O9 | G | DONE (Gorilla.Opencode main, commit f653afaa, NOT verified until released) |
+| G4.2 | Classes A and B run while busy; C queued with a banner; D obeys the helper leash with the real reason. Four tests per command | command audit | G | DONE (Gorilla.Opencode main, commit db7482eb, NOT verified until released) |
+| G4.3 | `/clear`: one prompt, one status bar, no old text, popup dismissed (PTY golden test, 5x `/clear`) | 4.4, 5.1 | G | DONE (Gorilla.Opencode main, commit c724553d, NOT verified until released) |
+| G4.4 | Spacing model in the scrollback printer: one blank line between block kinds, diffs keep blank context lines, footer on its own line | S, 5.3 | G | DONE (Gorilla.Opencode main, commit 9cd33c30, NOT verified until released) |
 | G4.5 | Toasts: one line, no emoji frame, identical ones merged with a count, errors in a dismissible block; bold only for the verb and the title, body in normal weight, one blank line around each system message | second pass | G | TODO |
 | G4.6 | Details pages: height from terminal rows, one column layout, wrap instead of cut (`shortPreview` 48/56 and `fit()`), test at 80x24 and 169x43 | 5.4, 5.5 | G | TODO |
 | G4.7 | `files` tool labelled Listed/Read/Searched with the path, never "Edited" with raw JSON | second pass | G | TODO |
