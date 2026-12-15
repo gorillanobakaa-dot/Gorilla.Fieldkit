@@ -866,6 +866,19 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-read
+  session.control:
+    examples:
+    - args:
+      - session.control
+      - --show
+      out: 'session.control = control your AI sessions: pick, stop, pause, resume, restart, clear context; here and on
+        linked computers (full command: fieldkit agent-sessions control)'
+    errors:
+    - when: 'sessions control: give at least one id'
+      next: fk session.control list
+    see:
+    - fk sessions-list
+    - fk sessions-find
   sessions-where:
     examples:
     - args:

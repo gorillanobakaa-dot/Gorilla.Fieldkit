@@ -9468,7 +9468,7 @@ tools:
     - {name: days, flag: --days, type: str, required: false, help: "sessions active in the last N days (default 7)"}
     - {name: force_zero, flag: --force-zero, type: flag, required: false, help: "the owner only: act on Zero's own seat"}
     - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable output"}
-  effects: [reads-files, writes-files, runs-processes]
+  effects: [reads-files, writes-files, processes, network]
   safety: reversible
   output: own
   platforms: [windows, linux, darwin]
