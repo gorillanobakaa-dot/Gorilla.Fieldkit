@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-NT = os.name == "nt"
+NT = sys.platform == "win32"
 
 
 def _run(cmd, **kw):
@@ -20,7 +20,7 @@ def _run(cmd, **kw):
         from fieldkit import proc as fkproc
         return fkproc.run(cmd, **kw)
     except ImportError:
-        if NT:
+        if sys.platform == "win32":
             kw.setdefault("creationflags", 0x08000000)
         return getattr(subprocess, "run")(cmd, **kw)
 
@@ -29,7 +29,7 @@ def table():
     """-> [{pid, ppid, name, cmd}] of every process; [] when the system gives none."""
     rows = []
     try:
-        if NT:
+        if sys.platform == "win32":
             ps = ("Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | "
                   "ConvertTo-Json -Compress")
             out = _run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
@@ -93,7 +93,7 @@ def tree_of(rows, sid, name_patterns, me=None):
 
 def alive(pid):
     try:
-        if NT:
+        if sys.platform == "win32":
             return any(r["pid"] == pid for r in table())
         os.kill(pid, 0)
         return True
@@ -118,13 +118,13 @@ def _nt_each(pids, fn):
 
 def pause(pids):
     """Suspend each pid. -> the pids suspended."""
-    if NT:
+    if sys.platform == "win32":
         return _nt_each(pids, "NtSuspendProcess")
     return _sig(pids, signal.SIGSTOP)
 
 
 def resume(pids):
-    if NT:
+    if sys.platform == "win32":
         return _nt_each(pids, "NtResumeProcess")
     return _sig(pids, signal.SIGCONT)
 
@@ -144,7 +144,7 @@ def stop(pids, grace=10, sleep=time.sleep):
     """Polite stop first, then after `grace` seconds a forced kill of what is left. -> {stopped, left}."""
     soft = signal.SIGTERM
     try:
-        if NT:
+        if sys.platform == "win32":
             _run(["taskkill"] + [a for p in pids for a in ("/PID", str(p))], capture_output=True, timeout=30)
         else:
             for pid in pids:
@@ -156,7 +156,7 @@ def stop(pids, grace=10, sleep=time.sleep):
         sleep(0.5)
     rest = [p for p in pids if alive(p)]
     try:
-        if NT:
+        if sys.platform == "win32":
             if rest:
                 _run(["taskkill", "/F"] + [a for p in rest for a in ("/PID", str(p))], capture_output=True, timeout=30)
         else:
