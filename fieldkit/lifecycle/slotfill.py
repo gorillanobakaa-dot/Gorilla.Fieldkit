@@ -418,6 +418,21 @@ def died_before_model(t):
         t.get("model_ran") is False or bool(NEVER_RAN.search(str(t.get("note") or ""))))
 
 
+def pr_waits(p, n):
+    """True while the job's PR is open or merged (rule plan_flip flips the row). A PR CLOSED unmerged waits for
+    nothing: the row starts again as a new try. 2026-12-15: 8 rows sat for days behind closed PRs
+    (1518, 1574, 1616, 297). Unreadable: it waits (never a second job on a guess)."""
+    look = getattr(p, "pr_merged", None)
+    if not look:
+        return True
+    try:
+        info = look(n) or {}
+    except Exception:  # noqa: BLE001 - gh down: keep waiting
+        return True
+    state = info.get("state") or ("MERGED" if info.get("merged") else "")
+    return state != "CLOSED"
+
+
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
@@ -519,7 +534,8 @@ def rule_slot_fill(p, cfg, st, ctx):
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
-        if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))):
+        if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))
+                                             and pr_waits(p, pr_number(jt.get("pr")))):
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
         if jt.get("status") == "done" and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
