@@ -454,6 +454,52 @@ If there is none, reopen the row with a note and do the work.
 """
 
 
+VERIFY_HITS_TEXT = """
+
+## Verify first (W8)
+
+Merged commits on origin/main already name {rows}: {hits}. Do NOT build. Compare the row text with those commits
+(`git show COMMIT`). If the row is complete, flip it DONE in the plan with the commit ids as evidence. If not, write
+what is missing into the row, set it PARTLY, and stop: a worker takes it next.
+"""
+
+
+def row_pattern(row):
+    """-> an extended regex matching the row id as a whole word (G14.3 must not match G14.35 or G14.3.1)."""
+    rid = row.replace(".", r"\.")
+    return r"(^|[^[:alnum:]._])" + rid + r"([^[:alnum:]_.]|[.]([^[:alnum:]]|$)|$)"
+
+
+def git_row_hits(repo, row, limit=5):
+    """W8: no-model check, -> short ids of origin/main commits whose message names the row id as a whole word."""
+    import subprocess
+    from fieldkit import proc as fkproc
+    try:
+        r = fkproc.run(["git", "-C", str(repo), "log", "origin/main", "-E", "--grep=" + row_pattern(row),
+                            "--format=%h", f"-n{limit}"], capture_output=True, text=True, timeout=120,
+                           stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return r.stdout.split() if r.returncode == 0 else []
+
+
+def git_main_text(repo, path):
+    """W8: -> the text of `path` on origin/main (`git show`), or None when it is not there or not in this repository.
+    A local checkout may be dirty or behind; GitHub is the truth."""
+    import subprocess
+    from fieldkit import proc as fkproc
+    p = Path(path).resolve()
+    try:
+        top = fkproc.run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             timeout=60, stdin=subprocess.DEVNULL).stdout.strip()
+        rel = p.relative_to(Path(top).resolve()).as_posix()
+        r = fkproc.run(["git", "-C", str(repo), "show", f"origin/main:{rel}"], capture_output=True, timeout=120,
+                           stdin=subprocess.DEVNULL)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+
+
 def recheck_closed(mine, now):
     """G15.20: drop the keeper's `closed` mark on a row the plan still calls open. A row closed for "done with no PR"
     gets ONE verify job (the job flips it DONE with evidence, or reopens it); the rest simply start again."""
@@ -540,8 +586,13 @@ def rule_slot_fill(p, cfg, st, ctx):
         if jt.get("status") == "done" and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
             continue                                 # never restarted: the start would be refused as AlreadyDone
+        hits = []
+        if not mine.get("verified") and getattr(p, "row_hits", None):
+            hits = p.row_hits(r["row"])              # W8: main's history already names this row: verify, never build
+        if hits:
+            mine = rows[r["row"]] = {**mine, "hits": hits}
         ready.append(r)
-    free = getattr(p, "free_slots", None)
+    free =getattr(p, "free_slots", None)
     n_free = free(ctx["led"]) if free else 1
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, -(-len(ready) // n_free)))   # never one job holding all while five sit idle
@@ -552,6 +603,8 @@ def rule_slot_fill(p, cfg, st, ctx):
         picked[r["row"]] = triage(r, (with_(r) or "") if with_ else r.get("what", ""),
                                   (rows.get(r["row"]) or {}).get("tries", 0), ok_opus,
                                   outside=outside_stops(ctx["led"], r["row"]))
+        if (rows.get(r["row"]) or {}).get("hits"):
+            picked[r["row"]] = ("haiku", "low", "W8: merged commits on main already name this row, so a short verify job")
     # one job holds rows of ONE model and ONE repository: a Gorilla.Opencode row batched behind a Fieldkit head ran in
     # the Fieldkit tree and was left open as "not checked out here" (2026-12-15, G14.101)
     key_of = lambda r: (*picked[r["row"]][:2], r.get("repo") or "")   # noqa: E731
@@ -569,6 +622,10 @@ def rule_slot_fill(p, cfg, st, ctx):
         extra = sum((rows.get(i) or {}).get("again_done", 0) for i in ids)
         if tries[head["row"]] or extra:              # a retry is a new brief, never refused as the same one already done
             text += f"\n\n## Try {tries[head['row']] + extra + 1}\n\nAn earlier job left these rows open. Read its report first, then finish what it did not.\n"
+        hit_ids = [i for i in ids if (rows.get(i) or {}).get("hits")]
+        if hit_ids:
+            text += VERIFY_HITS_TEXT.format(rows=", ".join(hit_ids), hits="; ".join(
+                f"{i}: {' '.join(rows[i]['hits'])}" for i in hit_ids))
         pend = [i for i in ids if (rows.get(i) or {}).get("verify_pending")]
         if pend:
             text += VERIFY_TEXT.format(rows=", ".join(pend))
@@ -609,7 +666,8 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at") if old.get(k)}}
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at") if old.get(k)},
+                           **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             st.pop("slots_idle", None)
             out.append(a)
