@@ -13,6 +13,14 @@ ci = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ci)
 
 
+@pytest.fixture(autouse=True)
+def _not_inside_a_batch_run(monkeypatch):
+    """These tests run INSIDE GitHub Actions: in a batch PR's own run GITHUB_HEAD_REF is night/batch-* and the event
+    body says full, so selection() answered "the whole suite" to every test (batch 2026-12-15 22:48 went red on
+    test_full_when_asked_or_no_before, test_docs_only_runs_nothing, test_only_the_covering_tests). A test sets them."""
+    for k in ("GITHUB_HEAD_REF", "GITHUB_EVENT_PATH", "GITHUB_EVENT_NAME", "GITHUB_BASE_REF"):
+        monkeypatch.delenv(k, raising=False)
+
 
 
 def test_required_statuses_depend_on_the_e2e_verdict():
