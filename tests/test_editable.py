@@ -207,3 +207,18 @@ def test_doctor_starts_one_fresh_python_for_both_checks(tmp_path, monkeypatch):
     assert editable.imported_from() == tmp_path
     assert editable.import_denied() is None
     assert len(seen) == 1                                                    # one Python, read twice
+
+
+def test_a_failed_reinstall_is_tried_again_before_fk_is_left_broken(tmp_path, capsys):
+    """2026-12-15: sync's wheel install failed half-way and left every session without fieldkit; a second try works."""
+    main = _repo(tmp_path / "main", "new")
+    calls = []
+
+    def flaky(argv, **kw):
+        calls.append(argv)
+        code = 1 if len(calls) == 1 else 0
+        return subprocess.CompletedProcess(argv, code, "abc123\n", "ERROR: [WinError 32] file in use")
+    assert editable.wheel(main, run=flaky, stamp=tmp_path / "stamp.json") == 0
+    assert sum(1 for a in calls if "pip" in a) == 2
+    assert editable.wheel(main, run=_ran(1, err="ERROR: [WinError 32] file in use"), stamp=tmp_path / "s.json") == 1
+    assert "WinError 32" in capsys.readouterr().out
