@@ -343,7 +343,8 @@ def test_agents_status_measured_and_triggered(tmp_path, monkeypatch):
 
 def test_every_adapter_has_a_surface_and_an_unknown_one_is_only_advised(tmp_path, monkeypatch):
     surfaces = rotate._surface_data()["surfaces"]
-    assert set(sc.ADAPTERS) == {s["source"] for s in surfaces}
+    sources = {s["source"] for s in surfaces}      # a generic-contract agent (kiro) has a row, named by its folder
+    assert set(sc.ADAPTERS) <= sources <= set(rotate._surface_data()["agents"])
     assert {s["how"] for s in surfaces} <= {"sidebar", "handover", "window", "in-place", "advise"}
     assert rotate.surface({"source": "never-heard-of"})["how"] == "advise"
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
