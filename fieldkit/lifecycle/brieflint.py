@@ -96,6 +96,15 @@ def e2e_jobs(root="."):
     return names
 
 
+NEW_TOOL = re.compile(r"\b(?:new|create|add|build|write)\b[^.\n]{0,30}\b(?:tool|verb|subcommand)\b", re.I)
+OVERLAPS = re.compile(r"tools find|overlap", re.I)
+
+
+def new_tool_without_overlaps(text):
+    """G15.38 merge-the-parts: a brief that makes a new tool must show what `fieldkit tools find` already has."""
+    return bool(NEW_TOOL.search(text)) and not OVERLAPS.search(text)
+
+
 def lint(text, root=".", plan=None):
     """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text."""
     out = []
@@ -119,6 +128,10 @@ def lint(text, root=".", plan=None):
                         + cmdtree.describe(f)))
     except Exception:  # noqa: BLE001
         pass
+    if new_tool_without_overlaps(text):
+        out.append(("warn", "the brief creates a new tool but lists no `fieldkit tools find` overlaps: run it, name the "
+                            "tools that already cover part of it, and merge them into ONE tool with the old names as "
+                            "aliases (principle merge-the-parts: fieldkit rules show merge-the-parts)"))
     n = tokens(text)
     if n > MAX_TOKENS:
         out.append(("warn", f"the brief is about {n} tokens (over {MAX_TOKENS}): point at files and plan rows "
