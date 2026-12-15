@@ -121,7 +121,13 @@ def stop(found, kill=None, log=None) -> list[dict]:
 
 
 def main(argv=None) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
+    import argparse
+    ap = argparse.ArgumentParser(prog="fieldkit hung",
+                                 description="List Fieldkit programs stuck waiting for a key nobody can press.")
+    ap.add_argument("--stop", action="store_true",
+                    help="stop each one by PID (only with proof: alive and no console) and log the proof line")
+    ns = ap.parse_args(list(sys.argv[1:] if argv is None else argv))
+    args = ["--stop"] if ns.stop else []
     found = scan()
     if "--stop" in args:
         found = stop(found)
