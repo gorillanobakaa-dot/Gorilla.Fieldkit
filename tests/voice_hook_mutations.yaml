@@ -33,3 +33,18 @@
 - file: fieldkit/voice/hook.py
   swap: ['            if (had_bare or add) and not had_ours:\n                if w.get("async"):', '            if add and not had_ours:\n                if w.get("async"):']
   why: an update would leave a user with no voice where the faulty hook was
+- file: fieldkit/voice/hook.py
+  swap: ['    title = scrub(title) or ("a background job " + folder).strip()', '    title = title or folder']
+  why: an id would be read out as the title
+- file: fieldkit/voice/hook.py
+  swap: ['    line = scrub_line(line)', '    pass']
+  why: the last guard against ids is gone
+- file: fieldkit/voice/hook.yaml
+  swap: ['name: "Yo Gorilla"', 'name: ""']
+  why: the greeting is gone
+- file: fieldkit/voice/hook.py
+  swap: ['    t = speakable(head if len(head) >= 6 else t)', '    t = head if len(head) >= 6 else t']
+  why: dots, dashes and underscores in a session name would be read out
+- file: fieldkit/voice/speakable.py
+  swap: ['    fixed = unjoin(dehyphenate(text))', '    fixed = dehyphenate(text)']
+  why: a dot or underscore that joins two words would be read out in every spoken line (finding 4)

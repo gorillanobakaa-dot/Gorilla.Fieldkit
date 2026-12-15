@@ -212,3 +212,13 @@ def test_the_real_thermal_alert_is_cleaned():
     "sixty ... one degrees" with a stop wedged in the middle."""
     fixed, _ = speakable("The temperature is down to sixty-one degrees.")
     assert fixed == "The temperature is down to sixty one degrees."
+
+
+def test_marks_that_join_words_are_not_read_out():
+    # finding 4 (owner 2026-12-15): "Zero DOT Control DOT Session"
+    from fieldkit.voice.speakable import name_for_speech, speakable, unjoin
+    assert speakable("Zero.Control.Session has finished.")[0] == "Zero Control Session has finished."
+    assert unjoin("red_pr/repair+wave") == "red pr repair wave"
+    assert unjoin("version 2.4 at 10:30") == "version 2.4 at 10:30"      # a number is said as a number
+    assert unjoin("Done. Next") == "Done. Next"                           # a full stop between sentences stays
+    assert name_for_speech("[x] fix_voice-names/now? (yes!)") == "x fix voice names now yes"
