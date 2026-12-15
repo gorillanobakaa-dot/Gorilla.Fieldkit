@@ -14,7 +14,9 @@ SID, CLI = "local_abc", "c0ffee"
 def box(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_VOICE_HOME", str(tmp_path / "home"))
     monkeypatch.setattr(vh, "_user", lambda: {"name": "Yo Gorilla", "batch_seconds": 0})
-    store = tmp_path / "app" / "claude-code-sessions" / "acc" / "org"
+    from fieldkit.peers import machine
+    monkeypatch.setattr(machine, "current", lambda: "[L15-WIN]")   # this machine, whatever runs the test
+    store =tmp_path / "app" / "claude-code-sessions" / "acc" / "org"
     store.mkdir(parents=True)
     monkeypatch.setenv("FIELDKIT_CLAUDE_APP_DIRS", str(tmp_path / "app"))
     return tmp_path, store
