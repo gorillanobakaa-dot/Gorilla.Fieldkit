@@ -1378,6 +1378,12 @@ def rule_wake(p, cfg, st, ctx):
         if own_job(st, ctx["led"].get(f["key"].split(":", 1)[-1])):
             st["woken"][f["key"]] = "own job"             # said above; a job about a job about a job is the loop
             continue
+        states = cfg.get("states")                        # owner 2026-12-15 (inbox 532): only alarms that block work start a job
+        if states is not None and f["state"] not in states:
+            continue                                      # said above; an information-only alarm waits for Zero
+        if _last_place_for_main(st, ctx, int(cfg.get("reserve_for_main_red", 0))):
+            out.append(_act("wake", f["key"], f"main is red: the last model job of the day is kept for its fix; {f['key']} stays for Zero", False))
+            continue                                      # not marked woken: it may start once main is green again
         if spent >= day:                                  # a model costs money: the cap is per day, the rest stays said, not started
             out.append(_act("wake", f["key"], f"{day} headless wake jobs in 24 h: {f['key']} stays for Zero or the owner", False))
             st["woken"][f["key"]] = "capped"
@@ -1392,6 +1398,16 @@ def rule_wake(p, cfg, st, ctx):
         out.append(_start(p, "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
     return out
+
+
+def _last_place_for_main(st, ctx, reserve):
+    """True while main is red and starting one more unasked job would leave fewer than `reserve` of the shared daily
+    limit (model_jobs_per_day) for main's fix. Owner 2026-12-15, inbox 532: a red main comes before every alarm."""
+    if reserve <= 0 or (st.get("main") or {}).get("state") != "red":
+        return False
+    own, limit = ctx.get("own") or {}, int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY))
+    spent = sum(1 for r in own.values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
+    return spent + 1 > limit - reserve
 
 
 def rule_approved_stale(p, cfg, st, ctx):

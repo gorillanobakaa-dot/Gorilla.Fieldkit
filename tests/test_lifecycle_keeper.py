@@ -313,8 +313,11 @@ def test_a_wake_job_from_before_the_list_was_kept_is_known_by_its_title(env, tmp
 
 
 def test_shipped_settings_and_missing_numbers_start_no_wake_job(env, tmp_path):
+    """Owner 2026-12-15 (inbox 532): up to 4 wake jobs a day, still inside the shared limit of 4 unasked jobs."""
     shipped = keeper.load()
-    assert shipped["rules"]["wake"]["max_per_day"] == 0 and 0 < shipped["model_jobs_per_day"] <= 4
+    w = shipped["rules"]["wake"]
+    assert 0 < w["max_per_day"] <= shipped["model_jobs_per_day"] <= 4
+    assert "RED" in w["states"] and "STALE" not in w["states"] and w["reserve_for_main_red"] >= 1
     env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
     env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-b", "line": "UNHANDLED T-b", "next": "x"}]
     cfg = json.loads(json.dumps(CFG))
@@ -779,3 +782,28 @@ def test_a_ghost_job_past_githubs_limit_is_re_run_once_and_never_cancelled(benv)
     benv.ci = {"g1": ("green", ""), "b1": ("pending", "")}
     keeper.tick(benv, BCFG, NOW + 4000)
     assert asked.count(1711) == 1, "a finished head is never read for ghosts"
+
+
+def test_an_information_alarm_starts_no_job_and_a_blocking_one_does(env, tmp_path):
+    """Owner 2026-12-15 (inbox 532): only an alarm that blocks work wakes a headless job."""
+    cfg = json.loads(json.dumps(CFG))
+    cfg["rules"]["wake"].update(max_per_day=4, states=["UNHANDLED"])
+    env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
+    env.watch_findings = lambda led: [{"state": "STALLED", "id": "T-s", "line": "STALLED T-s", "next": "x"}]
+    _hours(env, cfg, 2)
+    assert env.started == [] and env.acted, "an alarm outside the list is said, not started"
+    env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-b", "line": "UNHANDLED T-b", "next": "x"}]
+    _hours(env, cfg, 2)
+    assert len(env.started) == 1
+
+
+def test_while_main_is_red_an_alarm_never_takes_the_last_job_of_the_day():
+    """Owner 2026-12-15 (inbox 532): the fix of a red main comes before every alarm."""
+    ctx = {"now": NOW, "model_jobs_per_day": 4,
+           "own": {f"T-{i}": {"rule": "wake", "at": NOW - 60} for i in range(2)}}
+    red, green = {"main": {"state": "red"}}, {"main": {"state": "green"}}
+    assert not keeper._last_place_for_main(red, ctx, 1), "2 of 4 used: a third still leaves one"
+    ctx["own"]["T-2"] = {"rule": "died_restart", "at": NOW - 60}
+    assert keeper._last_place_for_main(red, ctx, 1), "3 of 4 used: the last one is main's"
+    assert not keeper._last_place_for_main(green, ctx, 1), "a green main keeps nothing back"
+    assert not keeper._last_place_for_main(red, ctx, 0), "no reserve set: nothing kept back"

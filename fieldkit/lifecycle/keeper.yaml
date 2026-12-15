@@ -96,6 +96,8 @@ rules:
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45
-    max_per_day: 0        # headless wake jobs per 24 h (each is a model run). 0 = never (owner 2026-12-08: no loops that eat credit)
+    max_per_day: 4        # headless wake jobs per 24 h, inside model_jobs_per_day (owner 2026-12-15, inbox 532; was 0 since 2026-12-08)
+    states: [RED, GHOST, HUNG, DIED, UNHANDLED, STALLED]   # only an alarm that blocks work starts a job; the rest waits for Zero
+    reserve_for_main_red: 1   # while main is red, an alarm never takes the last unasked job of the day: main's fix comes first
     plan: P9              # the plan id the situation brief carries (brieflint refuses a brief without one)
     model: sonnet
