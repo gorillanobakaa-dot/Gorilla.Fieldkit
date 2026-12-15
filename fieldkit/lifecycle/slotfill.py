@@ -32,6 +32,7 @@ ROWS_REL = "docs/plan/rows"
 MAX_TRIES = 4               # owner 2026-12-14: try 1 on the triaged model, every later try on opus at once
 AGAIN_AFTER_TRIES_S = 86400  # past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
 REWAKE_MIN = 60              # an empty pool with open rows is said to Zero again after this long
+CLOSED_RECHECK_S = 3600      # G15.20: a row the keeper closed but the plan still calls open is looked at again after this long
 REFUSED_AGAIN_S = 3600       # a refused row waits an hour and is tried again: queued, never dropped (was a day)
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
@@ -408,6 +409,46 @@ def ledger_says(led, row, since=0):
     return live, len(jobs), done_no_pr
 
 
+VERIFY_TEXT = """
+
+## Verify first (G15.20)
+
+An earlier job for {rows} ended with no PR and the keeper closed the row as "already on main". Check that this is true:
+find a commit on main that names the row. If there is one, flip the row DONE in the plan with that commit as evidence.
+If there is none, reopen the row with a note and do the work.
+"""
+
+
+def recheck_closed(mine, now):
+    """G15.20: drop the keeper's `closed` mark on a row the plan still calls open. A row closed for "done with no PR"
+    gets ONE verify job (the job flips it DONE with evidence, or reopens it); the rest simply start again."""
+    keep = {k: v for k, v in mine.items() if k not in ("closed", "why", "kind")}
+    keep["job"] = ""
+    if mine.get("kind") == "nopr" and not mine.get("verify"):
+        keep["verify"] = now
+        keep["verify_pending"] = True
+    return keep
+
+
+def idle_reasons(p, st, ctx):
+    """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line."""
+    c = {}
+    for r in startable(p.plan_rows()):
+        m = (st.get("rows") or {}).get(r["row"]) or {}
+        if m.get("closed"):
+            k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
+        elif m.get("tries", 0) >= MAX_TRIES:
+            k = "all tries used"
+        elif _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
+            k = "has a job"
+        elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
+            k = "refused, waits"
+        else:
+            k = "other"
+        c[k] = c.get(k, 0) + 1
+    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
+
+
 def outside_stops(led, row, cfg=None):
     """G14.32: -> how many of the row's slot-fill jobs ended for an OUTSIDE cause (scorecard.judge: push refused, gate,
     usage limit, main red), not a failure of the model. Those never climb the effort ladder. Unreadable -> 0."""
@@ -445,8 +486,10 @@ def rule_slot_fill(p, cfg, st, ctx):
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
-        if done_no_pr and not mine.get("closed"):
-            rows[r["row"]] = {**mine, "closed": ctx["now"], "why": "job done with no PR: already on main (ledger)"}
+        if mine.get("closed") and ctx["now"] - mine["closed"] >= CLOSED_RECHECK_S:
+            mine = rows[r["row"]] = recheck_closed(mine, ctx["now"])   # G15.20: the plan says open: the keeper's word loses
+        if done_no_pr and not mine.get("closed") and not mine.get("verify"):
+            rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main (ledger)"}
             continue
         if mine.get("tries", 0) >= MAX_TRIES and ctx["now"] - mine.get("at", 0) < AGAIN_AFTER_TRIES_S:
             continue                                 # every try used: once a day again, never dropped (Zero told once)
@@ -458,8 +501,8 @@ def rule_slot_fill(p, cfg, st, ctx):
         jt = ctx["led"].get(job) or {} if job else {}
         if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))):
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
-        if jt.get("status") == "done":
-            rows[r["row"]] = {**mine, "closed": ctx["now"], "why": "job done with no PR: already on main"}
+        if jt.get("status") == "done" and not mine.get("verify"):
+            rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
             continue                                 # never restarted: the start would be refused as AlreadyDone
         ready.append(r)
     free = getattr(p, "free_slots", None)
@@ -484,8 +527,12 @@ def rule_slot_fill(p, cfg, st, ctx):
         name = f"row-{'-'.join(ids)}.md"
         text = parts[0] if len(parts) == 1 else (BATCH_HEAD.format(rows=", ".join(ids), first=ids[0], second=ids[1]) + "\n\n---\n\n".join(parts))
         tries = {i: (rows.get(i) or {}).get("tries", 0) for i in ids}
-        if tries[head["row"]]:                       # a retry is a new brief, never refused as the same one already done
-            text += f"\n\n## Try {tries[head['row']] + 1}\n\nAn earlier job left these rows open. Read its report first, then finish what it did not.\n"
+        extra = sum((rows.get(i) or {}).get("again_done", 0) for i in ids)
+        if tries[head["row"]] or extra:              # a retry is a new brief, never refused as the same one already done
+            text += f"\n\n## Try {tries[head['row']] + extra + 1}\n\nAn earlier job left these rows open. Read its report first, then finish what it did not.\n"
+        pend = [i for i in ids if (rows.get(i) or {}).get("verify_pending")]
+        if pend:
+            text += VERIFY_TEXT.format(rows=", ".join(pend))
         bp = p.write_brief(name, text)
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
@@ -514,8 +561,9 @@ def rule_slot_fill(p, cfg, st, ctx):
         if a["ok"]:
             rec = [k for k in (ctx.get("own") or {}) if (ctx["own"][k] or {}).get("key") == key]
             for i in ids:
-                rows[i] = {**{k: v for k, v in (rows.get(i) or {}).items() if k == "reset_at"},
-                       "job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"]}
+                old = rows.get(i) or {}
+                rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at") if old.get(k)}}
             keeper.persist(st)
             st.pop("slots_idle", None)
             out.append(a)
@@ -525,7 +573,8 @@ def rule_slot_fill(p, cfg, st, ctx):
             return out + [a]
         if "AlreadyDone" in a["what"]:
             for i in ids:
-                rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "why": "already done"}
+                rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "kind": "done", "why": "already done",
+                             "again_done": (rows.get(i) or {}).get("again_done", 0) + 1}
             out.append(a)
             continue                                 # a done row never holds the free slot from the next rows
         for i in ids:
@@ -566,7 +615,7 @@ def _idle(p, st, ctx, cfg=None):
     allrows = p.plan_rows()
     rows, blank = len(startable(allrows)), [r["row"] for r in undefined(allrows)]
     msg = (f"SLOTS IDLE (keeper): a job slot is free, {rows} plan row(s) are open and nothing could be started "
-           "(tries used, refused, or the queue is empty): fill the slots (`fk queue`)."
+           f"({idle_reasons(p, st, ctx) or 'queue is empty'}): fill the slots (`fk queue`)."
            + (f" {len(blank)} open row(s) have no definition and are never started: {', '.join(blank[:12])}." if blank else ""))
     wake = getattr(p, "wake_zero", None)
     try:

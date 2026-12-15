@@ -1,4 +1,6 @@
 """W3: a free job slot with open plan rows is filled by the keeper with no model; the plan flips by itself on merge."""
+from pathlib import Path
+
 import pytest
 from test_lifecycle_keeper import NOW, Fake, ledger_row
 
@@ -346,7 +348,7 @@ def test_an_already_done_row_is_closed_and_the_slot_goes_to_the_next_row(env):
     keeper.tick(env, CFG, NOW)
     assert [b.name for b, _ in env.started] == ["row-F5.md"], "a done row never holds the free slot"
     env.free = 2
-    keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
+    keeper.tick(env, CFG, NOW + 600)
     assert "row-F4.md" not in [b.name for b, _ in env.started], "a closed row is never started again"
 
 
@@ -667,6 +669,52 @@ def test_fk_queue_refuses_an_option_as_a_brief_and_puts_first_at_the_front(tmp_p
     slotfill.main(["add", "b.md"], repo=tmp_path)
     slotfill.main(["add", "b.md", "--first"], repo=tmp_path)
     assert slotfill.read_lines(slotfill._file(tmp_path)) == ["b.md", "a.md"]
+
+
+def _run(env, rows, dt):
+    st = {"rows": rows, "queue": [], "done": []}
+    env.free = len(env.started) + 1                  # one free slot at every pass
+    ctx = {"now": NOW + dt, "led": env.led, "actions": [], "own": {}}
+    slotfill.rule_slot_fill(env, CFG["rules"]["slot_fill"], st, ctx)
+    return st
+
+
+def test_g15_20_a_plan_flip_closed_row_is_open_again_after_the_recheck(env):
+    rows = {"F4": {"closed": NOW, "job": "J1"}}
+    st = _run(env, rows, 60)
+    assert "row-F4.md" not in [b.name for b, _ in env.started] and st["rows"]["F4"].get("closed")
+    st = _run(env, rows, slotfill.CLOSED_RECHECK_S + 1)
+    assert "row-F4.md" in [b.name for b, _ in env.started] and not st["rows"]["F4"].get("closed")
+
+
+def test_g15_20_a_done_with_no_pr_row_gets_one_verify_job(env):
+    rows = {"F4": {"closed": NOW, "kind": "nopr", "why": "job done with no PR: already on main"}}
+    _run(env, rows, slotfill.CLOSED_RECHECK_S + 1)
+    brief = [b for b, _ in env.started if b.name == "row-F4.md"][0].read_text(encoding="utf-8")
+    assert "Verify first" in brief and "commit on main" in brief
+
+
+def test_g15_20_an_already_done_refusal_gets_a_new_brief_text(env):
+    texts = []
+    start = env.start
+
+    def maybe(brief, **kw):
+        if str(brief).replace("\\", "/").endswith("/row-F4.md"):
+            texts.append(Path(brief).read_text(encoding="utf-8"))   # the keeper may pass a str
+            if len(texts) == 1:
+                raise ValueError("AlreadyDone: already done: T-old")
+        return start(brief, **kw)
+    env.start = maybe
+    keeper.tick(env, CFG, NOW)
+    env.free = 3                                     # a slot is free again for the second pass
+    keeper.tick(env, CFG, NOW + slotfill.CLOSED_RECHECK_S + 600)
+    assert len(texts) == 2 and texts[0] != texts[1] and "## Try 2" in texts[1]
+
+
+def test_g15_20_the_idle_line_counts_rows_by_reason(env):
+    st = {"rows": {"F4": {"closed": NOW, "kind": "nopr"}, "F5": {"closed": NOW}}}
+    msg = slotfill.idle_reasons(env, st, {"now": NOW + 5, "led": env.led})
+    assert "1 closed: done with no PR" in msg and "1 closed: plan_flip" in msg
 
 
 def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
