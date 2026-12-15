@@ -299,9 +299,23 @@ def group_rows(rows, per_job):
     return out
 
 
+def short_what(what, limit=70):
+    """-> the row text cut at a word, before any bracket the cut leaves open. A cut inside
+    "(fieldkit integration check)" left "(fieldkit in", which the brief command check refused (row G15.17)."""
+    what = " ".join((what or "").split())
+    if len(what) <= limit:
+        return what
+    cut = what[:limit].rsplit(" ", 1)[0]
+    for opener, closer in (("(", ")"), ("`", "`"), ("[", "]")):
+        open_at = cut.rfind(opener)
+        if open_at >= 0 and (cut.count(opener) > cut.count(closer) if opener != closer else cut.count(opener) % 2):
+            cut = cut[:open_at]
+    return cut.rstrip(" ,;:-")
+
+
 def brief_text(row, plan_row_text=""):
     text = plan_row_text or row["what"]
-    return BRIEF.format(row=row["row"], repo=row["repo"], short=row["what"][:70].replace("\n", " "), text=text,
+    return BRIEF.format(row=row["row"], repo=row["repo"], short=short_what(row["what"]), text=text,
                         state=row["state"])
 
 
