@@ -504,3 +504,11 @@ signatures:
   source: "run 49505202560 (main red 3d211eae): PR 1658 added fieldkit/sessioncontrol/procs.py:stop, which stops processes and reads a clock"
   cause: "A new function that stops processes and reads a clock was merged without a row in the timers inventory; the PR ran only its own tests, not the long-horizon gate."
   fix: "added the procs.py:stop row (basis report: acts only on PIDs of an explicit stop request); a new stopper adds its timers.yaml row in the same PR"
+
+- id: ci-link-transfer-retry-races-partial-save
+  pattern: "AssertionError: \\{'ok': True, 'saved': .*received.*tree"
+  whole_log: true
+  gate: tests/test_peers_link_transfer.py
+  source: "run 49535917257 (main red ed179399): windows shard 4; the merge touched no link code"
+  cause: "test_put_retries_by_itself_after_a_drop opened the retry connection before the first receiver thread had saved its partial, so nothing was resumed (resumed_bytes 0)."
+  fix: "the test receiver joins earlier receiver threads before each new connection; a test that retries in process waits for the other end to finish saving"
