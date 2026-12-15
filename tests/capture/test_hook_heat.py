@@ -36,7 +36,7 @@ def test_state_extends_cache_when_last_line_is_long(tmp_path, monkeypatch):
 def test_state_still_replays_when_cache_is_wrong(tmp_path, monkeypatch):
     s = _store(tmp_path, monkeypatch)
     s._save_cache(s.state())
-    c = json.loads(s.cache.read_text(encoding="utf-8"))
+    c = s._read_cache(s.cache)
     c["last_hash"] = "0" * 64
     s.cache.write_text(json.dumps(c), encoding="utf-8")
     assert st.Store().state()["seq"] == s.state()["seq"]
@@ -52,7 +52,7 @@ def test_cache_is_not_rewritten_for_every_append(tmp_path, monkeypatch):
     assert (s.cache.stat().st_mtime_ns, s.cache.stat().st_size) == before
     monkeypatch.setattr(st, "SAVE_EVERY", 1)
     st.Store().append("event", {"id": "ev-last", "agent": "claude", "payload": {}})
-    assert json.loads(s.cache.read_text(encoding="utf-8"))["seq"] == s.state()["seq"]
+    assert s._read_cache(s.cache)["seq"] == s.state()["seq"]
 
 
 def test_heal_cuts_a_torn_line(tmp_path, monkeypatch):
