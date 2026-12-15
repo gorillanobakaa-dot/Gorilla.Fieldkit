@@ -410,7 +410,7 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G7.2 | Answer language follows a rule, not the owner's history; stop words for more languages or the stop key only | X10, O3 | G | TODO |
 | G7.3 | Review the 126 discarded errors in tui/agent/provider; lint: new `_ =` needs a comment | O8 | G | TODO |
 | G7.4 | The 7 audit checks the router blocked (tests writing real user folders, goroutines without recover, hard-coded Windows paths, provider cache parity, settings defaults, Fieldkit scripts without README, every dialog at 80x24) | O, "checks I did not finish" | G+F | TODO |
-| G7.5 | The 5 unread screenshots (080455, 082241, 082418, 083011, 081542) | screenshot table | - | TODO |
+| G7.5 | The 5 unread screenshots (080455, 082241, 082418, 083011, 081542); 082241, 082418, 083011 dropped by the owner 2026-12-15 (gone, never ask again) | screenshot table | - | TODO |
 | G7.6 | Release: fixes merged in both repos ship in the next public release of each (CORE DONE rule) | - | G+F | TODO |
 
 ### G8. Own audit: what the owner's list did not name (owner, 2026-12-09: "run an audit yourselves and find what is missing")
