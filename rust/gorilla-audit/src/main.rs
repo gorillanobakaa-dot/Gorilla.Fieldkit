@@ -203,6 +203,11 @@ fn note_due(last: &mut Option<std::time::Instant>, now: std::time::Instant) -> b
     }
 }
 
+/// A bare repository (a server-side copy, `git init --bare`) has no `.git`: HEAD, objects and refs sit in the folder.
+fn is_bare_repo(p: &Path) -> bool {
+    p.join("HEAD").is_file() && p.join("objects").is_dir() && p.join("refs").is_dir()
+}
+
 fn walk_note(inv: &Inventory, at: &Path) -> String {
     format!("walking: {} files, {} folders, {} MB so far, now in {}", inv.files, inv.dirs, inv.bytes / 1_000_000, disp(at))
 }
@@ -212,7 +217,7 @@ fn walk(root: &Path, depth: usize, max_depth: usize, inv: &mut Inventory) {
         inv.too_deep += 1;
         return;
     }
-    if root.join(".git").exists() {
+    if root.join(".git").exists() || is_bare_repo(root) {
         inv.repos.push(root.to_path_buf());
     }
     let rd = match fs::read_dir(root) {
@@ -419,13 +424,20 @@ fn classify(r: &RepoState) -> String {
 }
 
 fn is_finding(r: &RepoState) -> bool {
-    r.state != "synced-with-tracking-ref" && r.state != "behind-upstream"
+    r.state != "synced-with-tracking-ref" && r.state != "behind-upstream" && r.state != "bare"
 }
 
 fn audit_repo(repo: &Path, o: &Opts) -> Option<RepoState> {
-    let st = git(repo, &["status", "--porcelain=v2", "--branch", "--untracked-files=normal"])?;
     let mut r = RepoState { path: disp(repo), ..Default::default() };
-    parse_status(&st, &mut r);
+    let bare = git(repo, &["rev-parse", "--is-bare-repository"]).map_or(false, |s| s.trim() == "true");
+    if bare {
+        // no work tree: nothing staged or untracked; HEAD may name a branch with no commit yet
+        r.head = git(repo, &["rev-parse", "--verify", "-q", "HEAD"]).map(|s| s.trim().to_string()).unwrap_or_default();
+        r.branch = git(repo, &["symbolic-ref", "--short", "-q", "HEAD"]).map(|s| s.trim().to_string()).unwrap_or_default();
+    } else {
+        let st = git(repo, &["status", "--porcelain=v2", "--branch", "--untracked-files=normal"])?;
+        parse_status(&st, &mut r);
+    }
     let count = |args: &[&str]| git(repo, args).map(|s| s.lines().filter(|l| !l.is_empty()).count() as u64).unwrap_or(0);
     r.stashes = count(&["stash", "list"]);
     r.worktrees = git(repo, &["worktree", "list", "--porcelain"])
@@ -436,7 +448,7 @@ fn audit_repo(repo: &Path, o: &Opts) -> Option<RepoState> {
     r.remotes = git(repo, &["remote"]).map(|s| s.lines().map(String::from).collect()).unwrap_or_default();
     let since = format!("--since={}", git_since(&o.since));
     r.recent_commits = count(&["log", "--all", "--format=%H", &since]);
-    r.state = classify(&r);
+    r.state = if bare { "bare".to_string() } else { classify(&r) };
     Some(r)
 }
 
@@ -1040,6 +1052,7 @@ mod tests {
         nou.state = classify(&nou);
         assert_eq!(nou.state, "no-upstream");
         assert!(is_finding(&nou));
+        assert!(!is_finding(&RepoState { state: "bare".into(), ..Default::default() }));
     }
 
     #[test]
