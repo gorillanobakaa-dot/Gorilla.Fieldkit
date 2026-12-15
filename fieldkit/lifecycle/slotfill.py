@@ -194,6 +194,11 @@ PLAN ITEM: {row}
 """
 
 
+def _stamp_of(t):
+    import time
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(t or 0))
+
+
 def row_title(row):
     """-> a plain job title for a plan row; never the bare id (tasks.start refuses a title without plain words)."""
     what = re.sub(r"[`*|]", "", row.get("what") or "").strip()
@@ -531,8 +536,11 @@ def rule_slot_fill(p, cfg, st, ctx):
         picked[r["row"]] = triage(r, (with_(r) or "") if with_ else r.get("what", ""),
                                   (rows.get(r["row"]) or {}).get("tries", 0), ok_opus,
                                   outside=outside_stops(ctx["led"], r["row"]))
-    order = list(dict.fromkeys(v[:2] for v in picked.values()))
-    groups = [g for k in order for g in group_rows([r for r in ready if picked[r["row"]][:2] == k], per_job)]
+    # one job holds rows of ONE model and ONE repository: a Gorilla.Opencode row batched behind a Fieldkit head ran in
+    # the Fieldkit tree and was left open as "not checked out here" (2026-12-15, G14.101)
+    key_of = lambda r: (*picked[r["row"]][:2], r.get("repo") or "")   # noqa: E731
+    order = list(dict.fromkeys(key_of(r) for r in ready))
+    groups = [g for k in order for g in group_rows([r for r in ready if key_of(r) == k], per_job)]
     for group in groups:
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
@@ -548,10 +556,17 @@ def rule_slot_fill(p, cfg, st, ctx):
         pend = [i for i in ids if (rows.get(i) or {}).get("verify_pending")]
         if pend:
             text += VERIFY_TEXT.format(rows=", ".join(pend))
+        reset = [i for i in ids if (rows.get(i) or {}).get("reset_at")]
+        if reset:                                    # `fk queue retry`: a new brief, never refused as already done
+            last = max((rows.get(i) or {}).get("reset_at", 0) for i in reset)
+            text += (f"\n\n## Started again by `fk queue retry` ({_stamp_of(last)})\n\n"
+                     f"{(rows.get(reset[0]) or {}).get('reset_why', '')}. Read the earlier reports first, then finish the rows.\n")
         bp = p.write_brief(name, text)
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
         again = {"again": f"try {tries[head['row']] + 1}: an earlier job left row(s) {', '.join(ids)} open"} if tries[head["row"]] else {}
+        if reset and not again:
+            again = {"again": f"fk queue retry: {(rows.get(reset[0]) or {}).get('reset_why', 'tries given back')}"[:200]}
         model, effort, why_model = picked[head["row"]]
         again.update(agent="claude", model=model, thinking=effort, pin=True)   # the triage decides: no default effort
         if model == "opus":

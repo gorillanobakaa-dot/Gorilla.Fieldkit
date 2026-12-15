@@ -764,3 +764,32 @@ def test_the_short_line_never_ends_inside_a_command():
     assert "fieldkit in" not in short and "(" not in short
     assert short.startswith("THREE CONDITIONS") and len(short) <= 70
     assert slotfill.short_what("a short row") == "a short row"
+
+
+def test_a_batch_never_mixes_repositories(env):
+    """2026-12-15: G14.101 (Gorilla.Opencode) rode in a Fieldkit batch, ran in the Fieldkit tree and stayed open."""
+    rows = ("| R1 | Fieldkit | TODO | 1 | Row number 1 of the plan |\n"
+            "| R2 | Gorilla.Opencode | TODO | 2 | Row number 2 of the plan |\n"
+            "| R3 | Fieldkit | TODO | 3 | Row number 3 of the plan |\n")
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 2
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    names = [b.name for b, _ in env.started]
+    assert "row-R1-R3.md" in names and "row-R2.md" in names, names
+
+
+def test_a_queue_retry_restart_is_a_new_brief_with_again(env):
+    """2026-12-15: rows given their tries back were refused AlreadyDone (same brief text, no --again)."""
+    keeper.tick(env, CFG, NOW)
+    for t in env.led.values():
+        t["status"] = "failed"
+    st = keeper.load_state()
+    st["rows"]["F4"].update(tries=0, reset_at=NOW + 10, reset_why="gate bug fixed")
+    keeper.save_state(st)
+    env.free = 2
+    keeper.tick(env, CFG, NOW + 300)
+    again = [(b, kw) for b, kw in env.started[1:] if b.name == "row-F4.md"]
+    assert again, env.started
+    assert "fk queue retry" in again[0][0].read_text(encoding="utf-8")
+    assert "gate bug fixed" in str(again[0][1].get("again", ""))
