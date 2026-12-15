@@ -442,7 +442,12 @@ def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monke
     assert ci.batch_full(str(ev), "night/batch-1") is True
     assert ci.batch_full(str(ev), "feat/x") is False                 # only a batch branch is measured on everything
     ev.write_text(json.dumps({"pull_request": {"body": '<!-- fieldkit-batch {"tests": ["tests/a.py"]} -->'}}))
-    assert ci.batch_full(str(ev), "night/batch-1") is False
+    assert ci.batch_full(str(ev), "night/batch-1") is True           # no "full" key (an older keeper): fail closed
+    ev.write_text(json.dumps({"pull_request": {"body": '<!-- fieldkit-batch {"members": [1737], "tests": []} -->'}}))
+    assert ci.batch_full(str(ev), "night/batch-1") is True           # 2026-12-15: this body merged with zero tests
+    ev.write_text(json.dumps({"pull_request": {"body": '<!-- fieldkit-batch {"full": false, "tests": ["tests/a.py"]} -->'}}))
+    assert ci.batch_full(str(ev), "night/batch-1") is False          # only an explicit false narrows a batch
+    assert ci.batch_full(str(tmp_path / "missing.json"), "night/batch-1") is True
     ev.write_text(json.dumps({"pull_request": {"body": '<!-- fieldkit-batch {"full": true} -->'}}))
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(ev))
     monkeypatch.setenv("GITHUB_HEAD_REF", "night/batch-1")

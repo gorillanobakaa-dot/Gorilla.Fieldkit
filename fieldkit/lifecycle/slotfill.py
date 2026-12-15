@@ -560,7 +560,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     rows = st.setdefault("rows", {})
     out = []
     per_job = max(1, int(cfg.get("rows_per_job", ROWS_PER_JOB)))
-    ready = []
+    ready, exhausted = [], []
     for r in startable(p.plan_rows()):
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"], mine.get("reset_at", 0))
@@ -573,6 +573,8 @@ def rule_slot_fill(p, cfg, st, ctx):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main (ledger)"}
             continue
         if mine.get("tries", 0) >= MAX_TRIES and ctx["now"] - mine.get("at", 0) < AGAIN_AFTER_TRIES_S:
+            if not (live or mine.get("closed") or _live(ctx["led"], r["row"])):
+                exhausted.append((mine.get("at", 0), r))
             continue                                 # every try used: once a day again, never dropped (Zero told once)
         if (live or mine.get("closed") or _live(ctx["led"], r["row"])
                 or owned_by_named_plan(ctx["led"], r.get("what"))
@@ -594,6 +596,14 @@ def rule_slot_fill(p, cfg, st, ctx):
         ready.append(r)
     free =getattr(p, "free_slots", None)
     n_free = free(ctx["led"]) if free else 1
+    if not ready and exhausted and cfg.get("idle_takes_used_rows", True):
+        # 2026-12-15: slots sat idle 17:55-22:00 with 56 open rows, 33 of them "all tries used" and waiting a whole day.
+        # An idle slot does no work at all; a fresh look at the oldest such rows (tries given back, brief says read the
+        # earlier reports) does. Proof, not time: the pool has a free slot and nothing else can start.
+        for _at, r in sorted(exhausted, key=lambda x: x[0])[:max(1, n_free) * per_job]:
+            rows[r["row"]] = {**(rows.get(r["row"]) or {}), "tries": 0, "reset_at": ctx["now"],
+                              "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
+            ready.append(r)
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, -(-len(ready) // n_free)))   # never one job holding all while five sit idle
     with_ = getattr(p, "plan_row_text", None)
