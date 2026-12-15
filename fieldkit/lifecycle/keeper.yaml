@@ -42,6 +42,8 @@ rules:
     rows_per_job: 50       # owner 2026-12-14: one job takes up to 20 rows of one repo, one PR per row (was 3)
   plan_flip:              # W3: a row's job ended with a MERGED PR: DONE + PR + merge commit into the master plan, counts redone
     enabled: true
+  prompt_hung:            # a Fieldkit program waiting for a key with no console (marker in state/hung): stopped by PID on that proof, never on age
+    enabled: true
   silent_child:           # a worker with an open order from Zero that went quiet, or reported rotating: wake Zero
     enabled: true
     silent_after_min: 30  # no report, room activity or live ci-wait for this long

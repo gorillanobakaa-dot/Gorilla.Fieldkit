@@ -120,6 +120,7 @@ aliases:
   gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
   gh-supersede: {run: "gh supersede", does: "cancel a queued main run that a newer main run already contains (proof, logged)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
+  hung:         {run: "hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-runners:   {run: "gh runners", does: "check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines"}
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}

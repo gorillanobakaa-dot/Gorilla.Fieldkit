@@ -90,6 +90,9 @@ Read the code of such a tool instead of running it.
 
 `fieldkit trashmenu build|install-admin|register|status` builds, trusts (elevated, via the elevate tool) and registers the signed sparse package that puts "Empty with Gorilla Trash..." in the first menu. Windows only.
 
+## A program stuck at --More-- with no screen
+`fieldkit hung` (`fk hung`) lists Fieldkit programs waiting for a key nobody can press; `fk hung --stop` ends them by PID. The keeper does it each tick.
+
 ## Find by what you want to do
 
 `fieldkit find WORDS` searches tools, commands, recipes and skills at once, in plain words, with misspellings corrected;

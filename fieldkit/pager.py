@@ -87,6 +87,10 @@ def is_terminal(stream) -> bool:
 
 
 def read_key() -> str:
+    """One key from a person. With no real console on stdin (pythonw, NUL, a pipe) nobody can press one: continue at
+    once, on every OS (2026-12-15: 31 keeper ticks waited for days)."""
+    if not is_terminal(sys.stdin):
+        return "q"
     try:
         if sys.platform == "win32":
             import msvcrt
@@ -104,6 +108,16 @@ def read_key() -> str:
         return "q"
 
 
+def _waiting(key) -> str:
+    """Read a key under a marker (hung.py): a program found waiting with no console is stopped by `fk hung --stop`."""
+    from . import hung
+    path = hung.mark(is_terminal(sys.stdin))
+    try:
+        return key()
+    finally:
+        hung.unmark(path)
+
+
 def browse(lines, ask=input, key=read_key, out=None):
     """Page `lines` at a person's terminal before a question. -> None: ask the question now (after the last page);
     "": q, nothing is answered; else the answer the person started typing on any page."""
@@ -118,7 +132,7 @@ def browse(lines, ask=input, key=read_key, out=None):
         out.write(foot)
         out.flush()
         while True:
-            k = key()
+            k = _waiting(key)
             if k in ("\r", "\n", " ", "b", "B", "q", "Q", "\x03", "a", "f", "p") or k.isdigit():
                 break
         out.write("\r" + " " * len(foot) + "\r")
@@ -189,7 +203,7 @@ class Budget:
         while True:
             self.stream.write(MORE)
             self.stream.flush()
-            k = self.key().lower()
+            k = _waiting(self.key).lower()
             self.stream.write("\r" + " " * len(MORE) + "\r")
             if k == "q":
                 self.stopped = True
