@@ -244,7 +244,11 @@ def where_we_are(root=None, running=None):
 
 def _item_lines(k, e, titles):
     ref = e["ref"] + (f", plan row {e['plan']}" if e["plan"] else "")
-    out = ["", f"{k}. {e['title']}  [{ref}]"]
+    out = ["", f"{k}. {e['title']}  [{ref}]", ""]
+    raw = e.get("raw") or {}
+    if e["type"] == "inbox":                    # the action first, as the full screen does (owner, 2026-12-15)
+        advice = " ".join(str(raw.get("recommend") or "").split())[:70] or "no advice written yet"
+        out += [f"   ACTION: type {k} a TO APPROVE (Zero advises: {advice}), or {k} f to forget, or Enter to wait.", ""]
     pl = str((e.get("raw") or {}).get("plain") or "").strip()
     if pl:
         out.append(f"   In one sentence: {pl}")
@@ -508,6 +512,10 @@ def left_to_owner(it):
 RUNNER = None          # tests put a recorder here; None = subprocess.run
 
 
+def _ib_again(cmd):
+    return bool(_inbox().review_again_problem(cmd))
+
+
 def run_approved(raw, say=print, run=None):
     """An approval given at the owner's own terminal runs its command right there, in the same step (owner, 2026-11-12:
     "this is yet another example of bottleneck which has to be eliminated"; the review recorded 'a' and ran nothing, so
@@ -523,13 +531,18 @@ def run_approved(raw, say=print, run=None):
     if other_system(raw):
         say(f"  not run: {other_system(raw)}. The item stays open.")
         row["why"] = "made for another system"
+    elif _ib_again(cmd):
+        say("  not run: this command opens the review, and the review cannot run itself (it would crash reading the "
+            "keyboard twice). The item stays open; do it by hand outside the review, then press d.")
+        row["why"] = "review inside review"
     elif not runnable(cmd):
         say(f"  not run: {cmd!r} is not a command a program can run; type it yourself if you meant it")
         row["why"] = "not runnable"
     else:
         say(f"  running now: {cmd}")
         try:
-            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, cwd=str(state_root(ROOT)))
+            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, cwd=str(state_root(ROOT)),
+                    stdin=subprocess.DEVNULL)   # a command that reads the keyboard gets end-of-input, never the review's keys
             row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
@@ -541,7 +554,9 @@ def run_approved(raw, say=print, run=None):
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except OSError:
         pass
-    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"]}
+    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"],
+            "failed": bool(row["ran"] and row["rc"] != 0) or row.get("why") == "review inside review",
+            "tail": row.get("tail", "")}
 
 
 def idea_said(r):
@@ -602,10 +617,19 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"When it is done:\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
+            ran = run_approved(e["raw"], say=say, run=run)
+            if ran and ran.get("failed"):                  # G15.28: a failed command never closes the item
+                with _journal("inbox-keep", n):
+                    ib.keep_approved(n, answer=typed)
+                say(f"{e['ref']} STAYS OPEN: its command failed" + (f" (exit {ran['rc']})" if ran.get("rc") not in (None, 0) else "")
+                    + ". Nothing is closed. Read the lines above, fix the cause or do it by hand, then press a again "
+                      f"(or d when it is done, f to forget it).")
+                res.append({"id": e["ref"], "status": "failed-open", "brief": None, "plan_id": None, "ran": "ran",
+                            "rc": ran.get("rc")})
+                continue
             with _journal("inbox-approve", n):
                 ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
             say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
-            ran = run_approved(e["raw"], say=say, run=run)
         else:
             with _journal("inbox-deny", n):
                 ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)

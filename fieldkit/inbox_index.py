@@ -192,8 +192,12 @@ class InboxView:
         return f"{it['n']:>3}  {tags}{clean(it.get('title', ''))}"
 
     def detail(self, e):
-        from .autopilot import inbox
-        return inbox.detail(e["raw"], here=True)
+        from .autopilot import inbox_card
+        return inbox_card.plain(e["raw"], here=True)
+
+    def styled(self, e):
+        from .autopilot import inbox_card
+        return inbox_card.card(e["raw"], here=True)
 
     def confirm(self, entries, running):
         return f"Approve all {len(entries)}? {running} command(s) will run. Press y or A = YES, any other key = cancel"
@@ -286,12 +290,19 @@ class Index:
                 rows.append(k)
         return rows
 
+    def color(self):
+        from .autopilot import inbox_card
+        return inbox_card.use_color(self.out)
+
     def draw(self, body, foot, wrap=False):
         _, height = self.size()
         gap = max(0, height - len(foot) - sum(rows for _, rows, _ in body))
-        styles = {True: "\x1b[7m", "dim": "\x1b[2m"}
-        lines = [(f"{styles[lit]}{self.text(s)}\x1b[0m" if lit else self.text(s)) + "\x1b[K" for s, _, lit in body]
-        lines += ["\x1b[K"] * gap + [self.text(f) + "\x1b[K" for f in foot]
+        from .autopilot import inbox_card
+        color = self.color()
+        styles = {True: "\x1b[7m", "dim": "\x1b[2m", **(inbox_card.STYLES if color else {})}
+        lines = [(f"{styles[lit]}{self.text(s)}\x1b[0m" if lit in styles else self.text(s)) + "\x1b[K" for s, _, lit in body]
+        keybar = (lambda f: f"{inbox_card.STYLES['keys']}{self.text(f)}\x1b[0m") if color else self.text   # the key bar is seen
+        lines += ["\x1b[K"] * gap + [keybar(f) + "\x1b[K" for f in foot]
         # autowrap only where a long command must stay one logical line, so that it copies whole
         self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[J")
         self.out.flush()
@@ -319,7 +330,7 @@ class Index:
     def rows_of(self, line, width):
         return max(1, (len(line) - 1) // width + 1)
 
-    def page(self, lines, top, keys, dim=()):
+    def page(self, lines, top, keys, dim=(), styles=None):
         """Draw `lines` from `top`. -> how many lines fit."""
         width, height = self.size()
         foot = self.footer(keys, width)
@@ -331,13 +342,23 @@ class Index:
             rows = self.rows_of(line, width)
             if body and used + rows > room:
                 break
-            body.append((line, rows, "dim" if line in dim else False))
+            body.append((line, rows, "dim" if line in dim else (styles or {}).get(line, False)))
             used += rows
         fit = len(body)
         if top + fit < len(lines):
             foot = ["-- more below --"] + foot
         self.draw(body, foot, wrap=True)
         return fit
+
+    def wrapped_styled(self, pairs, keep=()):
+        """-> (lines, {line: style}) for a card: a long line keeps its colour on every row it wraps to."""
+        lines, styles = [], {}
+        for text, style in pairs:
+            for ln in self.wrapped([text], keep):
+                lines.append(ln)
+                if style and ln:
+                    styles[ln] = style
+        return lines, styles
 
     def wrapped(self, lines, keep=()):
         """Prose is wrapped at words; a line in `keep` (a command to copy) is left whole."""
@@ -368,8 +389,11 @@ class Index:
         options = {o["key"]: o for o in e["raw"].get("options") or ()} if e["type"] == "inbox" else {}
         chosen = next((o for o in options.values() if o.get("recommended")), None)
         while True:
-            lines = self.wrapped(self.view.detail(e), keep={command})
-            fit = self.page(lines, top, self.choice_keys(options) if options else self.view.view_keys)
+            if hasattr(self.view, "styled"):
+                lines, styles = self.wrapped_styled(self.view.styled(e), keep={command})
+            else:
+                lines, styles = self.wrapped(self.view.detail(e), keep={command}), {}
+            fit = self.page(lines, top, self.choice_keys(options) if options else self.view.view_keys, styles=styles)
             k = self.key()
             if k in ("q", "Q", "esc", "quit", "backspace"):
                 return

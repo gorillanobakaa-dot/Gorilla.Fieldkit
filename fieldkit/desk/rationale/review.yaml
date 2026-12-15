@@ -1,7 +1,7 @@
-problem: Things waiting for the owner are scattered across several lists.
-without_it: An important approval is missed because it sat in a list nobody opened.
-analogy: One tray on the desk with every paper needing a signature, each explained.
-it_term: consolidated owner decision queue
-protects_against: Forgotten decisions and repeated interruptions.
-how_it_works: It shows parked ideas and open inbox items together, in plain language. The owner answers them in one sitting.
-limits: Only the owner can answer; until then the items wait.
+problem: We started with a grey fog screen. On 2026-12-15 we found the action half-way down, no colour, the key bar unseen, "9 parked ideas" with no list, and a review that crashed when it ran itself.
+without_it: A person with ADHD, dyslexia or decision paralysis cannot find what to press, and an outside auditor cannot tell who asked, when, or why.
+analogy: One tray on the desk with every paper needing a signature. Each paper has a coloured sticker that says what to do, then the same numbered boxes in the same order, like an army message form (US Army FM 101-5-2).
+it_term: consolidated owner decision queue with a fixed message format
+protects_against: Forgotten decisions, a wrong key pressed by someone who did not understand, and an audit that cannot follow the trail.
+how_it_works: Every item shows a coloured ACTION line first, then HOW TO DO IT in its own colour. Then come numbered lines (who asked and when, what, where, why, approve, leave, forget, every term and every named idea listed) and a highlighted key bar, with space between blocks. NO_COLOR gives the same text without colour, and a command that fails keeps the item open.
+limits: Only the owner can answer; until then the items wait. A name Fieldkit does not know is left unexplained, and the item says so.
