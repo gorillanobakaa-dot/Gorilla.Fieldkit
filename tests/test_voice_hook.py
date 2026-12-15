@@ -49,7 +49,7 @@ def call(tmp, recs, event="stop", env=None, entry="claude-desktop", **payload):
 def test_a_human_started_turn_speaks_the_title(box):
     tmp, store = box
     record(store)
-    assert call(tmp, [user("fix it"), RESULT, ANSWER]) == ["Yo Gorilla. Zero has finished.."]
+    assert call(tmp, [user("fix it"), RESULT, ANSWER]) == ["Yo Gorilla. Zero has finished."]
 
 
 @pytest.mark.parametrize("last", [
@@ -69,7 +69,7 @@ def test_typing_while_a_machine_turn_runs_is_answered_aloud(box):
     tmp, store = box
     record(store)
     queued = {"type": "attachment", "attachment": {"type": "queued_command", "origin": {"kind": "human"}}}
-    assert call(tmp, [user("n", "task_notification"), queued, ANSWER]) == ["Yo Gorilla. Zero has finished.."]
+    assert call(tmp, [user("n", "task_notification"), queued, ANSWER]) == ["Yo Gorilla. Zero has finished."]
 
 
 def test_headless_keeper_subagent_and_archived_are_silent(box):
@@ -93,7 +93,7 @@ def test_a_headless_child_of_a_desktop_session_is_not_that_session(box):
 
 def test_a_terminal_session_says_its_folder(box):
     tmp, _ = box
-    assert call(tmp, [user("go", None), ANSWER], entry="cli", cwd="/x/myproject") == ["Yo Gorilla. a background job myproject has finished.."]
+    assert call(tmp, [user("go", None), ANSWER], entry="cli", cwd="/x/myproject") == ["Yo Gorilla. a background job myproject has finished."]
 
 
 def test_notification_speaks_only_when_waiting_on_the_person(box):
@@ -101,7 +101,7 @@ def test_notification_speaks_only_when_waiting_on_the_person(box):
     record(store, title="Red PR repair")
     recs = [user("n", "task_notification"), ANSWER]
     assert call(tmp, recs, "notification", notification_type="idle_prompt") == []
-    assert call(tmp, recs, "notification", notification_type="permission_prompt") == ["Yo Gorilla. Red PR needs you.."]
+    assert call(tmp, recs, "notification", notification_type="permission_prompt") == ["Yo Gorilla. Red PR needs you."]
 
 
 def test_three_sessions_finishing_together_are_one_line(box):
@@ -117,7 +117,7 @@ def test_three_sessions_finishing_together_are_one_line(box):
 
     vh.run({"session_id": "c0", "transcript_path": transcript(tmp, user("go"))}, "stop", env={},
            speak=said.append, sleep=others)
-    assert said == ["Yo Gorilla. 3 have finished: Zero, Cost, Red PR.."]
+    assert said == ["Yo Gorilla. 3 have finished: Zero, Cost, Red PR."]
 
 
 def test_a_dead_speakers_lock_is_taken_over_and_a_live_one_is_not(box):
@@ -129,7 +129,7 @@ def test_a_dead_speakers_lock_is_taken_over_and_a_live_one_is_not(box):
     lock.write_text(f"{os.getpid()} 0")
     assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == [] and lock.is_file()
     lock.write_text("999999999 0")
-    assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == ["Yo Gorilla. A has finished.."]
+    assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == ["Yo Gorilla. A has finished."]
 
 
 def test_mute_off_and_romanian(box, monkeypatch):
@@ -232,7 +232,7 @@ def test_an_agent_that_waits_for_its_hook_gets_a_speaker_of_its_own(box):
     started = []
     assert vh.run({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", env={}, chain=[],
                   spawn=lambda: started.append(1)) == []
-    assert started and vh.drain(sleep=lambda s: None, speak=lambda t: None) == ["Yo Gorilla. a background job p has finished.."]
+    assert started and vh.drain(sleep=lambda s: None, speak=lambda t: None) == ["Yo Gorilla. a background job p has finished."]
 
 
 def test_codex_says_the_thread_name(box):
@@ -258,7 +258,7 @@ def test_the_greeting_is_there_by_default(box, monkeypatch):
     tmp, store = box
     record(store, title="Red PR repair")
     monkeypatch.setattr(vh, "_user", lambda: {"batch_seconds": 0})
-    assert call(tmp, [user("go"), ANSWER]) == ["Yo Gorilla. Red PR repair has finished.."]
+    assert call(tmp, [user("go"), ANSWER]) == ["Yo Gorilla. Red PR repair has finished."]
 
 
 def test_an_id_or_long_number_is_never_spoken(box):
