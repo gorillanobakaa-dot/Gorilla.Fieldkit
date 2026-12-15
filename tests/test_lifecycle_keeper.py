@@ -773,7 +773,7 @@ def test_a_ghost_job_past_githubs_limit_is_re_run_once_and_never_cancelled(benv)
     benv.rerun_run = lambda rid: (reran.append(rid) or (True, ""))
     r1 = keeper.tick(benv, BCFG, NOW)
     r2 = keeper.tick(benv, BCFG, NOW + 300)
-    assert reran == [77], "re-run exactly once"
+    assert [str(x) for x in reran] == ["77"], "re-run exactly once"
     assert any("past GitHub's own job limit" in a["what"] for a in r1["actions"])
     assert asked.count(1711) == 1, "a pending head is read at most twice an hour"
     benv.ci = {"g1": ("green", ""), "b1": ("pending", "")}

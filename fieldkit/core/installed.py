@@ -322,7 +322,7 @@ def _sync_sibling_installed(tree, target_sha):
     return f"; Fieldkit-installed moved {srow['head'][:10]} -> {target_sha[:10]}{pyc}"
 
 
-def _wheel_level(run=fkproc.run, check=None, fix=None):
+def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     """A WHEEL install is a copy: it runs the commit it was built from, whatever the folders say. 2026-12-15: the wheel
     stayed at 11:49 code until 22:50 while every fix merged in between (full suite in batches, fk hung, ...) sat in the
     folders unused, because a rebuild happened only when pyproject.toml changed. Rebuild whenever the stamp's commit is
@@ -330,6 +330,13 @@ def _wheel_level(run=fkproc.run, check=None, fix=None):
     from . import editable
     if check is None and editable.install_mode()[0] != "wheel":
         return ""                                      # editable: the folder IS the code; nothing to rebuild
+    if tree is not None:                               # only the folder the wheel is built from moves it
+        src = editable.read_stamp().get("source")
+        try:
+            if not src or Path(src).resolve() != Path(tree).resolve():
+                return ""
+        except OSError:
+            return ""
     row = (check or editable.stale)(run=run)
     if not row or row.get("mode") != "wheel":
         return ""
@@ -350,7 +357,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     if row["verdict"] == "OK":
         sib = _sync_sibling_installed(tree, row["head"])
-        sib += _wheel_level(run)
+        sib += _wheel_level(run, tree=tree)
         ok, ver = _smoke(tree, run)
         if ok:
             _join_hook_server(tree)
@@ -382,7 +389,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         if failed:
             return _fail(row, f"moved {old[:10]} -> {new[:10]}{pip}")
     if not changed:
-        pip = _wheel_level(run)                        # any moved commit: a wheel copy is rebuilt, not only on pyproject
+        pip = _wheel_level(run, tree=tree)             # any moved commit: a wheel copy is rebuilt, not only on pyproject
     _, head, _ = _git(tree, "rev-parse", "HEAD")
     pyc = _precompile(tree)
     sib = _sync_sibling_installed(tree, head)

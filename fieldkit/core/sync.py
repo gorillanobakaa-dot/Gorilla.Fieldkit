@@ -377,7 +377,7 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     -> (ok, text); text is "" when nothing had to run."""
     if not _git(repo, "diff", "--name-only", old, new, "--", *PACKAGING):
         from . import installed as _inst               # 2026-12-15: a wheel copy runs old code until it is rebuilt
-        txt = _inst._wheel_level(run)
+        txt = _inst._wheel_level(run, tree=repo)
         return ("FAILED" not in txt), txt.lstrip("; ")
     from . import installed
     tree = installed_from if installed_from is not None else installed.locate()
