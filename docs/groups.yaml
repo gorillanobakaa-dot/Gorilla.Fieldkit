@@ -189,6 +189,7 @@ groups:
       - plan_progress.py
       - planrows.py
       - proc.py
+      - readable.py
       - review_verdict.py
       - rules.py
       - rules_lint.py
