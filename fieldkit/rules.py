@@ -381,9 +381,11 @@ def build(root=None):
     """Write rules/CORE.md from rules/rules.yaml. -> "same" | "written"."""
     root = Path(root or ROOT)
     p = root / CORE
+    from . import rules_principles
+    pr = rules_principles.build(root)
     want = lint_mod.generate_core(lint_mod.load(root))
     if p.is_file() and p.read_text(encoding="utf-8").replace("\r\n", "\n") == want:
-        return "same"
+        return pr
     p.write_bytes(want.encode("utf-8"))
     return "written"
 
@@ -405,6 +407,9 @@ def main(argv=None):
             argv[:1] == ["lint"] and "--files" in argv):          # P37: the song sheet (rules_song.py)
         from . import rules_song
         return rules_song.main(argv)
+    if argv[:1] in (["show"], ["profile"]):                       # G15.38: the principles, offline
+        from . import rules_principles
+        return rules_principles.main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit rules", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["check", "install", "uninstall", "lint", "build", "prove", "inventory", "sync", "hooks"])
