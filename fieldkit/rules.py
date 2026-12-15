@@ -48,7 +48,8 @@ from . import rules_lint as lint_mod
 from .software import probe
 from .core.settings import state_root
 
-ROOT = Path(__file__).resolve().parents[1]
+from .core.rulesroot import rules_root
+ROOT = rules_root(Path(__file__).resolve().parents[1])
 CORE = "rules/CORE.md"
 START = "<!-- fieldkit-core-rules"
 END = "<!-- /fieldkit-core-rules -->"

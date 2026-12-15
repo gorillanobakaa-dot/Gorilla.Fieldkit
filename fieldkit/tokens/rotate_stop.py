@@ -46,7 +46,7 @@ def permanent_zero(stem):
     if zero_session(stem):
         return True
     try:
-        f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (Path(__file__).resolve().parents[2] / "rules" / "permanent_zero.json")
+        f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (__import__("fieldkit.core.rulesroot", fromlist=["x"]).rules_root() / "rules" / "permanent_zero.json")
         return bool(stem) and stem in (json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or [])
     except Exception:  # noqa: BLE001 - unreadable list: nobody is exempt
         return False

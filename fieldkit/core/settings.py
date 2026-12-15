@@ -26,7 +26,10 @@ def state_root(root=None):
     worktree, else `root` itself. 2026-10-28: each worktree wrote its own state/, so a task ledger, a hold, a turbo
     marker or a ROOM line written from a worktree never reached the command post (turbo stayed off with its original
     value recorded only in a worktree). Pure file reads, no git call."""
-    root = Path(root or ROOT)
+    if root is None:
+        from .rulesroot import rules_root          # G15.23: from a wheel ROOT is site-packages, not a git folder
+        root = rules_root(ROOT)
+    root = Path(root)
     try:
         line = (root / ".git").read_text(encoding="utf-8").strip()
     except OSError:

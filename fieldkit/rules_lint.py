@@ -34,7 +34,8 @@ import importlib
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from .core.rulesroot import rules_root
+ROOT = rules_root(Path(__file__).resolve().parents[1])
 DATA = "rules/rules.yaml"
 RULE_BUDGET = 1000                       # bytes per core rule (HARD LINES, the longest, is about 900)
 FILE_LIMIT = 8 * 1024
