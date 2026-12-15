@@ -1569,6 +1569,30 @@ jobs:
       - run: python -m pip install -e .
       - run: python -m fieldkit cards rationale
       - run: python -m fieldkit explain rationale-check
+  e2e-tinymodel-dataset-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-tinymodel-dataset-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit tinymodel dataset --out e2e-train.jsonl --json
+      - run: python -m fieldkit explain tinymodel-dataset
+  e2e-tinymodel-dataset-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-tinymodel-dataset-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit tinymodel dataset --out e2e-train.jsonl --json
+      - run: python -m fieldkit explain tinymodel-dataset
   e2e-sessions-control-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-sessions-control-linux')
     runs-on: ubuntu-latest
