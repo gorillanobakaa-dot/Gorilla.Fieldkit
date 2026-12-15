@@ -473,3 +473,11 @@ signatures:
   source: "run 49459958249 (main red d7a4acd5): Linux shard 4 only; the merge touched only the plan-item lock; reverted"
   cause: "A test fixture named iso patches a function with a zero-argument lambda; the Stop hook called it with one argument, so the hook failed (TypeError) when a new test file moved tests between shards."
   fix: "the merge was reverted; re-apply G15.32 only after the leaking zero-argument patch is found and made to accept the real arguments"
+
+- id: ci-install-ps1-powershell-cold-start-timeout
+  pattern: "subprocess\\.TimeoutExpired: Command .*powershell.*ParseFile"
+  whole_log: true
+  gate: tests/test_install_ps1.py
+  source: "run 49468606036 (main red 36894c7e): windows shard 14; the merge touched only rotate code"
+  cause: "Windows PowerShell 5.1 cold start on a loaded runner took longer than the 60 s timeout of the parse test; nothing in the merge touched install.ps1."
+  fix: "tests/test_install_ps1.py waits up to 600 s for PowerShell; never judge a PowerShell test by a short timeout on a shared runner"
