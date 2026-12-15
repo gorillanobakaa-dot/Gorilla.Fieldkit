@@ -91,6 +91,8 @@ def drift(root=None):
     ids = [p.get("id") for p in items]
     if len(ids) != len(set(ids)):
         bad.append("two principles share an id")
+    if bad:
+        return bad                              # a malformed entry cannot be rendered; say what is wrong first
     if not (root / VISION).is_file():
         return bad + ([f"{VISION} is missing"] if root.resolve() == ROOT.resolve() else [])
     doc = root / DOC
