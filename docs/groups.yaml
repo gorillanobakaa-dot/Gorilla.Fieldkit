@@ -296,8 +296,8 @@ groups:
     sources: ["kerneltweak/*.py"]
 
   - name: agentsessions
-    title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export"
-    sources: ["agentsessions/*.py"]
+    title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export; and one control panel over them (stop, pause, resume, restart, clear), here and on linked computers"
+    sources: ["agentsessions/*.py", "sessioncontrol/*.py"]
 
   - name: winkb
     title: "Microsoft's own Windows documentation searched offline: the index, the pack, the word search with the address to cite"

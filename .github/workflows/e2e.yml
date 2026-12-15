@@ -1569,6 +1569,30 @@ jobs:
       - run: python -m pip install -e .
       - run: python -m fieldkit cards rationale
       - run: python -m fieldkit explain rationale-check
+  e2e-sessions-control-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-sessions-control-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit agent-sessions control list --json
+      - run: python -m fieldkit explain sessions-control
+  e2e-sessions-control-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-sessions-control-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit agent-sessions control list --json
+      - run: python -m fieldkit explain sessions-control
   e2e-vision-check-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-vision-check-linux')
     runs-on: ubuntu-latest

@@ -213,7 +213,7 @@ def config():
 ROLES = ("boss", "worker", "")
 LINKS = ("cable", "lan")
 JOB_VERBS = ("job", "result", "resend", "ask", "mandate-receive", "start-app", "install-app", "purge-app",
-             "antigravity-send", "task-stop", "power", "sync-repo")
+             "antigravity-send", "task-stop", "power", "sync-repo", "session-act")
 KEPT = ("tag", "host", "model", "last_seen")   # what a device row learned by itself; `devices add` keeps it
 
 
@@ -1369,6 +1369,11 @@ def handle(req, verifier, popen=fkproc.Popen, inbox_add=None, agents_fn=agents, 
         from . import link_sync
         res = link_sync.sync_verb(req)
         _log(f"sync-repo from {req.get('from_host')}: {'ok' if res.get('ok') else res.get('error')}")
+        return res
+    if verb in ("session-list", "session-act"):           # G15.39: `fk sessions control --on PEER`; act is cable only
+        from ..sessioncontrol import remote
+        res = remote.answer(req)
+        _log(f"{verb} from {req.get('from_host')}: {'ok' if res.get('ok') else res.get('error')}")
         return res
     if verb == "task-list":                               # G11.17: read-only, the jobs the cable started here
         from . import link_jobs
