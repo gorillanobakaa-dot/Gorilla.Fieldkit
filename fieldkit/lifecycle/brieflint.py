@@ -47,8 +47,10 @@ def upstream_rows(root):
     refuse a job for a row that was merged on GitHub (Zero 2026-12-15: G15.36/38/39 refused). Reads the last
     fetched origin/main, no network; none when git or the ref is missing."""
     import subprocess
+
+    from fieldkit import proc
     try:
-        out = subprocess.run(["git", "-C", str(root), "ls-tree", "--name-only", "origin/main", "docs/plan/rows/"],
+        out = proc.run(["git", "-C", str(root), "ls-tree", "--name-only", "origin/main", "docs/plan/rows/"],
                              capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.SubprocessError):
         return set()
