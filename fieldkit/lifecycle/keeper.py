@@ -429,6 +429,44 @@ class Ports(HookPorts):
         found = sorted((Path(self.repo) / "state" / "coordination").glob("MASTER-PLAN-STATUS-*.md"))
         return master, str(found[-1]) if found else ""
 
+    def ship_flips(self, files, rows):
+        """G15.19: write plan-file changes {repo-relative path: text} in a scratch worktree of origin/main and ship them as
+        ONE PR ("Plan: ROWS DONE by their merged PRs"); the main checkout is never written. -> (ok, plain line)."""
+
+        repo = str(self.repo)
+
+        def run(*a, cwd=repo):
+            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+        g = self.gh()
+        open_prs = g._json("pr", "list", "-R", g.slug, "--state", "open", "--search", "Plan: in:title", "--json", "title,headRefName") or []
+        blob = " ".join(str(x.get("title")) for x in open_prs if isinstance(x, dict))
+        rows = [r for r in rows if not re.search(rf"(?<![\w.]){re.escape(r)}(?![\w.])", blob)]
+        if not rows:
+            return True, "an open Plan PR already names these rows"
+        r = run(sys.executable, "-m", "fieldkit", "scratch", "new", "plan-flip", "--print-path")
+        base = (r.stdout or "").strip().splitlines()
+        if r.returncode or not base:
+            return False, "no scratch folder: " + (r.stderr or "")[-200:]
+        wt = str(Path(base[-1]) / "wt")
+        branch = "plan/flip-" + time.strftime("%Y%m%d-%H%M%S")
+        run("git", "fetch", "origin", "main")
+        r = run("git", "worktree", "add", "-b", branch, wt, "origin/main")
+        if r.returncode:
+            return False, "worktree: " + (r.stderr or "")[-200:]
+        for rel, text in files.items():
+            dest = Path(wt) / rel
+            if dest.is_file():
+                dest.write_text(text, encoding="utf-8")
+        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        run("git", "add", "-A", cwd=wt)
+        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
+            return True, "origin/main already has these flips"
+        c = run("git", "commit", "-m", title, cwd=wt)
+        if c.returncode:
+            return False, "commit: " + (c.stderr or c.stdout)[-200:]
+        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
+        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + (r.stdout + r.stderr)[-200:]
+
     def plan_rows(self):
         """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
         from . import slotfill

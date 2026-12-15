@@ -151,6 +151,42 @@ def test_a_merged_job_flips_its_row_and_the_counts(env, tmp_path):
     assert "original plan (stages A-F): 2 left" in st and "added (stage G): 1 left" in st
 
 
+def _ship_env(env, tmp_path, ship):
+    """G15.19: plan files live in the tracked docs/ of the checkout; the fake ships flips instead of writing them."""
+    docs = tmp_path / "docs" / "plan"
+    docs.mkdir(parents=True)
+    env.repo = str(tmp_path)
+    env.master, env.status = docs / "plan.md", docs / "status.md"
+    env.master.write_text(PLAN, encoding="utf-8")
+    env.status.write_text(STATUS, encoding="utf-8")
+    env.ship_flips = ship
+    return env
+
+
+def test_g15_19_a_merged_job_flips_the_row_through_the_ship_path_not_the_checkout(env, tmp_path):
+    shipped = []
+    _ship_env(env, tmp_path, lambda files, rows: (shipped.append((files, rows)) or (True, "PR opened")))
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F4: one home"}}
+    keeper.tick(env, CFG, NOW + 300)
+    assert env.master.read_text(encoding="utf-8") == PLAN, "the main checkout is never written"
+    assert env.status.read_text(encoding="utf-8") == STATUS
+    (files, rows), = shipped
+    assert rows == ["F4"] and "DONE: PR 77" in files["docs/plan/plan.md"]
+
+
+def test_g15_19_the_write_to_the_checkout_would_fail_the_test(env, tmp_path):
+    """Mutation check: without ship_flips (the old direct write) the checkout is changed, so the test above can fail."""
+    _ship_env(env, tmp_path, None)
+    del env.ship_flips
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F4: one home"}}
+    keeper.tick(env, CFG, NOW + 300)
+    assert env.master.read_text(encoding="utf-8") != PLAN
+
+
 def test_a_merged_pr_that_names_another_row_does_not_close_this_one(env, tmp_path):
     """G15.19: PR for F5 must not close F4."""
     keeper.tick(env, CFG, NOW)

@@ -698,7 +698,45 @@ def keeper_act_skip(row, n):
     return keeper._act("plan_flip", f"row:{row}", f"row {row}: NOT flipped, PR {n} never names the row; row stays open", False)
 
 
-def _part_note(p, row, n, text):
+class _Pending:
+    """G15.19: changes to tracked plan files are held here and shipped as ONE PR; the main checkout is never written.
+    Without p.ship_flips (a test fake) or outside the repo's docs/ (the untracked master plan) the file is written at once."""
+
+    def __init__(self, p):
+        self.p, self.held, self.rows = p, {}, []
+        self.repo = Path(getattr(p, "repo", "") or ".").resolve()
+
+    def _tracked(self, path):
+        if not hasattr(self.p, "ship_flips"):
+            return False
+        try:
+            Path(path).resolve().relative_to(self.repo / "docs")
+            return True
+        except ValueError:
+            return False
+
+    def read(self, path):
+        return self.held[str(path)] if str(path) in self.held else Path(path).read_text(encoding="utf-8")
+
+    def write(self, path, text, row=""):
+        if self._tracked(path):
+            self.held[str(path)] = text
+            if row and row not in self.rows:
+                self.rows.append(row)
+        else:
+            Path(path).write_text(text, encoding="utf-8")
+
+    def flush(self):
+        """-> one act line when a PR was made, else None. Nothing in the main checkout is touched."""
+        from . import keeper
+        if not self.held:
+            return None
+        files = {str(Path(k).resolve().relative_to(self.repo)).replace("\\", "/"): v for k, v in self.held.items()}
+        ok, why = self.p.ship_flips(files, list(self.rows))
+        return keeper._act("plan_flip", "ship:" + ",".join(self.rows), f"plan flips for {', '.join(self.rows)}: {why}", bool(ok))
+
+
+def _part_note(p, row, n, text, pend=None):
     """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR."""
     m = PART_WORDS.search(text)
     line = f"- {m.group(0).lower() if m else 'part'} merged, PR {n}: the row stays open until the rest is done."
@@ -707,14 +745,18 @@ def _part_note(p, row, n, text):
     if not path.is_file():
         return
     t = path.read_text(encoding="utf-8")
+    if pend is not None:
+        t = pend.read(path)
     if f"PR {n}:" not in t:
-        path.write_text(t.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
+        new = t.rstrip("\n") + "\n" + line + "\n"
+        pend.write(path, new, row) if pend is not None else path.write_text(new, encoding="utf-8")
 
 
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
     out = []
+    pend = _Pending(p)
     for row, rec in list((st.get("rows") or {}).items()):
         if rec.get("closed") or not rec.get("job"):
             continue
@@ -732,7 +774,7 @@ def rule_plan_flip(p, cfg, st, ctx):
             out.append(keeper_act_skip(row, n))
             continue
         if says_part(m.get("text") or ""):             # G15.21: a part of the row is merged: say so, keep the row open
-            _part_note(p, row, n, m.get("text") or "")
+            _part_note(p, row, n, m.get("text") or "", pend)
             rec["job"] = ""
             out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: PR {n} is a part; noted, row stays open", True))
             continue
@@ -743,18 +785,20 @@ def rule_plan_flip(p, cfg, st, ctx):
         master, status = p.plan_files()
         done_plan = False
         if master and Path(master).is_file():
-            txt = Path(master).read_text(encoding="utf-8")
+            txt = pend.read(master)
             new, ch = flip_row(txt, row, n, m.get("sha") or "")
             if ch:
-                Path(master).write_text(new, encoding="utf-8")
+                pend.write(master, new, row)
                 done_plan = True
         if status and Path(status).is_file():
-            s = Path(status).read_text(encoding="utf-8")
-            Path(status).write_text(refresh_counts(s, (row,)), encoding="utf-8")
+            pend.write(status, refresh_counts(pend.read(status), (row,)), row)
         rec["closed"] = ctx["now"]
         from . import keeper
         out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, PR {n}, merge {str(m.get('sha'))[:8]}"
                                + ("" if done_plan else " (row not found in the master plan: counts only)"), done_plan))
+    last = pend.flush()
+    if last:
+        out.append(last)
     return out
 
 
