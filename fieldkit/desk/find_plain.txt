@@ -1723,6 +1723,7 @@ command:software install|Shows the command that installs a program with the pack
 command:software uninstall|Shows the command that removes a program. --apply runs it. The undo line says how to put it back.|Arată comanda care șterge un program. Adaugă --apply ca s-o pornești. Linia undo spune cum îl pui la loc.
 command:software upgrade|Shows the command that brings a program to its newest version. Add --apply to run it.|Arată comanda care aduce un program la ultima versiune. Adaugă --apply ca s-o pornești.
 command:software leftovers|Lists the folders a removed program left behind. It only reads, nothing is deleted.|Arată folderele rămase după un program șters. Doar citește, nu șterge nimic.
+command:software start|Shows the path of an installed program. Add --apply to open it.|Arată calea unui program instalat. Adaugă --apply ca să-l deschizi.
 command:software verify|Checks that an installed program is found and really starts.|Verifică dacă un program instalat este găsit și chiar pornește.
 command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.
 command:watchdog install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
