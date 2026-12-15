@@ -16,7 +16,7 @@ pages:
     errors:
     - when: goal-cost - no session
       next: fk sessions-where
-    see:
+    see: null
   pipeline-plan:
     examples:
     - args:
@@ -29,6 +29,18 @@ pages:
       next: fieldkit pipeline list
     see:
     - fieldkit pipeline plan
+  hung:
+    examples:
+    - args:
+      - hung
+      - --show
+      out: 'hung = list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them (full command:
+        fieldkit hung)'
+    errors:
+    - when: it lists a program that is still working
+      next: fk hung (run it again; only a program waiting for a key with no screen is listed)
+    see:
+    - fieldkit hung --stop
   sensors:
     examples:
     - args:
@@ -669,8 +681,8 @@ pages:
     - args:
       - busy
       - --show
-      out: 'busy = what is using the processor and the disk right now, and whose it is (full command: fieldkit
-        who busy)'
+      out: 'busy = what is using the processor and the disk right now, and whose it is (full command: fieldkit who
+        busy)'
     errors:
     - when: CPU is high but no listed program explains it
       next: fk busy --seconds 10 (short-lived programs started and ended inside the sample)
@@ -882,8 +894,8 @@ pages:
     - args:
       - session.control
       - --show
-      out: 'session.control = control your AI sessions: pick, stop, pause, resume, restart, clear context; here and on
-        linked computers (full command: fieldkit agent-sessions control)'
+      out: 'session.control = control your AI sessions: pick, stop, pause, resume, restart, clear context; here
+        and on linked computers (full command: fieldkit agent-sessions control)'
     errors:
     - when: 'sessions control: give at least one id'
       next: fk session.control list

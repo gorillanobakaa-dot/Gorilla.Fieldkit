@@ -2206,6 +2206,8 @@ def build_parser():
                    help="one machine-wide gate for heavy jobs (suite, mutate, builds, go test): N at once, the rest "
                         "queue and never ask (fieldkit admit status)")
 
+    sub.add_parser("hung", add_help=False,
+                   help="list Fieldkit programs stuck waiting for a key nobody can press (no console); --stop ends them")
     sub.add_parser("many", add_help=False,
                    help="run many commands at once in one console, without overloading the computer: a list of "
                         "commands, or one command and many files (fieldkit many --help)")
@@ -4088,6 +4090,9 @@ def _main(argv=None):
     if args[:1] == ["admit"]:                         # the machine-wide gate for heavy jobs (fieldkit/admission.py)
         from . import admission
         return admission.main(args[1:])
+    if args[:1] == ["hung"]:                          # programs waiting at --More-- with no console (fieldkit/hung.py)
+        from . import hung
+        return hung.main(args[1:])
     if args[:1] == ["many"]:                          # many commands, one console, no overload (fieldkit/many.py)
         from . import many
         return many.main(args[1:])

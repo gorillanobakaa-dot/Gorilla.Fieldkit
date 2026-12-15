@@ -111,6 +111,27 @@ def test_start_fresh_uses_the_agents_command(tmp_path):
     assert out["started"] and started == [["claude", "-p", "hello"]]
 
 
+def test_restart_reopens_the_same_session_and_clear_starts_fresh():
+    """G15.39 slice 2: restart keeps the context (the agent's own resume command with the session id); clear does not.
+    An agent with neither a reopen nor a fresh command gets the manual route."""
+    assert engine.route("claude", "restart")[0] == "reopen"
+    assert engine.route("claude", "clear")[0] == "handover"
+    assert engine.route("bob", "restart")[0] == "manual"
+    started = []
+    out = engine.reopen_session(row(), spawn=lambda argv, **kw: started.append(argv) or type("P", (), {"pid": 7})())
+    assert out["started"] and out["reopened"] and started == [["claude", "--resume", SID]]
+
+
+def test_restart_through_act_stops_then_reopens(monkeypatch):
+    calls = []
+    monkeypatch.setattr(engine.procs, "tree_of", lambda *a, **k: [4242])
+    monkeypatch.setattr(engine, "reopen_session", lambda r: calls.append(r["conversation"]) or {"started": True, "reopened": True})
+    fake = type("D", (), {"stop": staticmethod(lambda pids: {"stopped": pids, "left": []})})
+    res = engine.act("restart", row(), ptable=[], do=fake, journal=lambda *a: None)
+    assert res["ok"] and res["how"] == "reopen" and res.get("reopened") and calls == [SID]
+    assert res["handover"]
+
+
 # --- adapters ---------------------------------------------------------------------------------------------------
 def test_every_agent_answers_every_action_with_a_route_or_a_reason():
     defaults, agents = engine.adapters()
@@ -119,7 +140,7 @@ def test_every_agent_answers_every_action_with_a_route_or_a_reason():
         assert name in agents
         for action in engine.ACTIONS:
             kind, text = engine.route(name, action)
-            assert kind in ("process", "handover", "manual", "app", "unsupported"), (name, action, kind)
+            assert kind in ("process", "handover", "reopen", "manual", "app", "unsupported"), (name, action, kind)
             if kind == "unsupported":
                 assert text, f"{name} {action}: unsupported needs a reason"
 

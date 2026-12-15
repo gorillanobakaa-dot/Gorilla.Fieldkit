@@ -7794,6 +7794,23 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-12-07: a background run opened about 410 terminal windows, one process per file from a parent with no console. One hidden console for the whole run, inherited by every command; each command in its own container (fieldkit/core/contain.py), stopped by PID only. Other heavy jobs, heat and the memory floor come from admission.py and hog/thresholds.json. Every command passes the hard lines and the tool router before anything starts. For Fieldkit's own loops: fieldkit.many.run(calls). macOS: no end-to-end run yet."
 
+- id: hung
+  title: "List Fieldkit programs stuck waiting for a key nobody can press (no console), and stop them by process id on that proof - never on age"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, hung]
+  path: ${FIELDKIT}/fieldkit/hung.py
+  inputs:
+    - {name: stop, flag: --stop, type: flag, required: false, help: "stop every proven-hung program by PID and log the proof"}
+  effects: [processes]
+  safety: irreversible
+  output: own
+  exits: {3: "a hung program was found and not stopped"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pager.py"]
+  e2e: {linux: e2e-hung-linux, windows: e2e-hung-windows}
+  headline: "HUNG pid ... or: no Fieldkit program is waiting for a key nobody can press."
+  notes: "Born 2026-12-15: 31 keeper ticks waited at --More-- for days with no console. The pager writes a marker (state/hung) before it waits; the keeper rule prompt_hung runs this each tick."
+
 - id: trim
   title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
   harness: fieldkit
