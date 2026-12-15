@@ -482,6 +482,13 @@ signatures:
   cause: "Windows PowerShell 5.1 cold start on a loaded runner took longer than the 60 s timeout of the parse test; nothing in the merge touched install.ps1."
   fix: "tests/test_install_ps1.py waits up to 600 s for PowerShell; never judge a PowerShell test by a short timeout on a shared runner"
 
+- id: ci-doc-names-planned-verb
+  pattern: "unknown verb `tinymodel`"
+  whole_log: true
+  gate: tests/test_cmdtree.py
+  source: "run 49511965872 (main red a21e808b): docs/TINY-LOCAL-MODEL.md from PR 97aa84c5 (G15.25 stage 1)"
+  cause: "a plan document wrote planned commands (fieldkit tinymodel dataset/eval/train) as if they existed; the docs command check refuses a verb the tree does not have"
+  fix: "a planned command in a doc says on the same line that it does not exist yet (the check skips such lines); build the verb before writing it plain"
 - id: ci-vision-goal-tests-heading-renamed
   pattern: "test_the_real_goal_has_five_tests"
   whole_log: true

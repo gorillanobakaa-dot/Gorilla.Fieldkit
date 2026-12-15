@@ -463,7 +463,7 @@ class Ports(HookPorts):
         text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
                          + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
                             for c in (r.get("commits") or []) if isinstance(c, dict)])
-        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
+        return {"merged": r.get("state") == "MERGED", "state": r.get("state") or "", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
                 "text": text}
 
     def wake_zero(self, text):
