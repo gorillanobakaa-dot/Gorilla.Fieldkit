@@ -90,7 +90,10 @@ def debloat(tier, apply=False, on=None, platform=None, run=None) -> int:
         return 0
     argv = debloat_argv(tier, apply)
     print(("RUN: " if apply else "PREVIEW (add --apply): ") + " ".join(argv[1:]))
-    code = (run or subprocess.call)(argv)
+    if run is None:
+        from .. import proc
+        run = proc.call
+    code = run(argv)
     print(("PASS" if code == 0 else f"FAIL (exit {code})") + f": debloat {tier} " + ("applied" if apply else "previewed"))
     return 0 if code == 0 else (3 if code == 3 else 1)
 
