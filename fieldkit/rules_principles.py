@@ -80,6 +80,20 @@ def build(root=None):
     return out
 
 
+def install_copy(home=None, root=None):
+    """Write ~/.fieldkit/PRINCIPLES.md so an install (or an agent with no repo) reads the principles offline. -> "same"|"written"|"none"."""
+    items = load(root)
+    if not items:
+        return "none"
+    dst = Path(home or Path.home()) / ".fieldkit" / "PRINCIPLES.md"
+    text = render_doc(items)
+    if dst.is_file() and dst.read_text(encoding="utf-8").replace("\r\n", "\n") == text:
+        return "same"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(text.encode("utf-8"))
+    return "written"
+
+
 def drift(root=None):
     """-> [problem]: a generated part that is not what the YAML gives, or a malformed entry."""
     root, items, bad = Path(root or ROOT), load(root), []
