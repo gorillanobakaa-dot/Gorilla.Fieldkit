@@ -164,6 +164,7 @@ groups:
       - once.py
       - ideas.py
       - inbox_index.py
+      - inboxmsg.py
       - refusals.py
       - review.py
       - lmstudio.py

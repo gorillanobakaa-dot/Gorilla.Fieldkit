@@ -18,6 +18,8 @@ import time
 
 MIN_COLUMNS, MIN_ROWS = 40, 10
 ENTER_SCREEN, LEAVE_SCREEN = "\x1b[?1049h\x1b[?25l", "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
+from . import inboxmsg  # noqa: E402
+
 KEYS = ("↑↓ select", "Enter read", "a approve", "f forget", "d done", "Space mark", "A approve all", "q quit")
 VIEW_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "f forget", "d done", "q/Esc back")
 RESULT_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "Enter back to the list")
@@ -192,8 +194,9 @@ class InboxView:
         return f"{it['n']:>3}  {tags}{clean(it.get('title', ''))}"
 
     def detail(self, e):
+        from . import inboxmsg
         from .autopilot import inbox
-        return inbox.detail(e["raw"], here=True)
+        return inbox.detail(e["raw"], here=True) if e["raw"].get("options") else inboxmsg.message(e["raw"], here=True)
 
     def confirm(self, entries, running):
         return f"Approve all {len(entries)}? {running} command(s) will run. Press y or A = YES, any other key = cancel"
@@ -225,8 +228,9 @@ class ReviewView(InboxView):
 
     def detail(self, e):
         if e["type"] == "inbox":
+            from . import inboxmsg
             from .autopilot import inbox
-            return inbox.detail(e["raw"], here=True)
+            return inbox.detail(e["raw"], here=True) if e["raw"].get("options") else inboxmsg.message(e["raw"], here=True)
         return [f"{e['ref']}  {e['title']}", "NEW IDEA (not in the plan until you accept it)", "",
                 "WHAT IT IS", str(e["what"]), "", "IF YOU APPROVE IT", str(e["if_approve"]), "",
                 "IF YOU LEAVE IT", str(e["if_leave"]), "", "press a to approve, p to keep it waiting, f to forget it"]
@@ -289,7 +293,7 @@ class Index:
     def draw(self, body, foot, wrap=False):
         _, height = self.size()
         gap = max(0, height - len(foot) - sum(rows for _, rows, _ in body))
-        styles = {True: "\x1b[7m", "dim": "\x1b[2m"}
+        styles = {True: "\x1b[7m", "dim": "\x1b[2m", **inboxmsg.PAINT}
         lines = [(f"{styles[lit]}{self.text(s)}\x1b[0m" if lit else self.text(s)) + "\x1b[K" for s, _, lit in body]
         lines += ["\x1b[K"] * gap + [self.text(f) + "\x1b[K" for f in foot]
         # autowrap only where a long command must stay one logical line, so that it copies whole
@@ -328,10 +332,11 @@ class Index:
             foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
         room, body, used = height - len(foot) - 1, [], 0
         for line in lines[top:]:
-            rows = self.rows_of(line, width)
+            rows = self.rows_of(inboxmsg.strip(line)[1], width)
             if body and used + rows > room:
                 break
-            body.append((line, rows, "dim" if line in dim else False))
+            style, text = inboxmsg.strip(line)
+            body.append((text, rows, style or ("dim" if line in dim else False)))
             used += rows
         fit = len(body)
         if top + fit < len(lines):
@@ -344,11 +349,12 @@ class Index:
         width = max(20, self.size()[0] - 1)
         out = []
         for line in lines:
-            line = clean(line)
+            mark = line[:1] if line[:1] in inboxmsg.MARKS else ""
+            line = clean(line[len(mark):])
             if len(line) <= width or line in keep:
-                out.append(line)
+                out.append(mark + line)
             else:
-                out += textwrap.wrap(line, width, break_on_hyphens=False) or [""]
+                out += [mark + w for w in textwrap.wrap(line, width, break_on_hyphens=False) or [""]]
         return out
 
     def scroll(self, key, top, fit, total):
