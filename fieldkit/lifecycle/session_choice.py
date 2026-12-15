@@ -117,6 +117,19 @@ def _segments(command):
     return out
 
 
+def _owner_allows(agent, model):
+    """G14.77 / I-79: the owner's live `fieldkit models allow` for this model (and its standing agent) is the owner's
+    own answer, so a session choice recorded earlier never refuses it as a MISMATCH. Unreadable: no override."""
+    try:
+        from . import modelexception
+        if not modelexception.active(model):
+            return False
+        st = modelexception.standing() or {}
+        return agent == str(st.get("agent") or "claude").lower()
+    except Exception:  # noqa: BLE001 - the refusal stands
+        return False
+
+
 def command_refusal(command, sid="unknown"):
     """-> refusal message when `command` launches `peers link ask` or `task start` without the owner's confirmed agent
     choice for `sid` (or with mismatched `--agent`/`--model`/`--thinking`), else None."""
@@ -163,7 +176,7 @@ def command_refusal(command, sid="unknown"):
             asked_agent != rec["agent"].lower()
             or not modelnames.same(asked_model, rec["model"])   # G10.5: any spelling of the same model
             or asked_think != rec["thinking"].lower()
-        ):
+        ) and not _owner_allows(asked_agent, asked_model):
             return (
                 f"SESSION AGENT MISMATCH: the owner chose agent={rec['agent']!r}, model={rec['model']!r}, "
                 f"thinking={rec['thinking']!r} for this session, but the command asked for "

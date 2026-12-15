@@ -8,7 +8,8 @@
                                         workflow runs N shards per OS in parallel, plan P9 item 7)
     A batch pull request (head branch night/batch-*, fieldkit ship batch) carries its selection in its body
     (<!-- fieldkit-batch {"tests": [...]} -->): what no member's own green head proved plus what two members both
-    cover. Without that marker, or with "tests": null, the normal selection above applies.
+    cover. With "full": true in the marker (the default, batch.yaml select.full_suite) the batch runs the whole suite and
+    reuses no receipt. Without that marker, or with "tests": null, the normal selection above applies.
 
 Never the whole suite for a change (owner, 2026-11-02: "I don't want 40,000 tests for a small change because some
 file has no card"). When the changed files cannot be read, there is no base to compare, or a changed file is covered
@@ -58,6 +59,21 @@ def batch_selection(event_path=None, head_ref=None):
     return sorted({t.replace("\\", "/") for t in tests}) if isinstance(tests, list) else None
 
 
+def batch_full(event_path=None, head_ref=None):
+    """-> True when a batch PR's body says "full": the whole suite runs on the batch before main moves (W8, owner
+    2026-12-15: main was red 32 times in 7 days because only selected tests ran before the merge). No receipt reuse."""
+    head_ref = os.environ.get("GITHUB_HEAD_REF", "") if head_ref is None else head_ref
+    event_path = os.environ.get("GITHUB_EVENT_PATH", "") if event_path is None else event_path
+    if not head_ref.startswith("night/batch-") or not event_path:
+        return False
+    try:
+        body = (json.load(open(event_path, encoding="utf-8")).get("pull_request") or {}).get("body") or ""
+        m = BATCH_MARK.search(body)
+        return bool(m and json.loads(m.group(1)).get("full") is True)
+    except (OSError, ValueError):
+        return False
+
+
 SELECTIONS = {}      # C4.4: both selections of the last testcost plan (import_selection, coverage_selection, gate)
 
 
@@ -75,6 +91,8 @@ SUITE_WIDE = {"tests/conftest.py", "fieldkit/method/leakguard.py"}
 
 def selection(base, merged=False):
     """-> (tests, why); tests None = the whole suite (only `full`), [] = nothing to run, REFUSED = fail, run nothing."""
+    if base != "full" and batch_full():
+        return None, "batch PR: the whole suite (a batch moves main only when everything is green)"
     picked = batch_selection() if base != "full" else None
     if picked is not None:
         return picked, f"batch PR: {len(picked)} test file(s) not already proven by a member's own green head"
@@ -396,7 +414,7 @@ def main(argv):
         return 0
     skip_nodes, reused_files = set(), 0
     evidence_token = os.environ.pop("FIELDKIT_CI_READ_TOKEN", "")
-    if os.getenv("FIELDKIT_REUSE_CI") == "1":
+    if os.getenv("FIELDKIT_REUSE_CI") == "1" and not batch_full():
         import ci_file_proof
 
         selected = tests if tests is not None else sorted({path.as_posix() for root in (Path("tests"), Path("local/tests"))

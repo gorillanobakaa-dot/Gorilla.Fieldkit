@@ -426,3 +426,17 @@ def test_last_test_line_names_where_pytest_was_last_seen(tmp_path):
     log.write_bytes(b"tests/a.py::t1 PASSED\n\ntests/b.py::t_hangs \n\n")
     assert ci.last_test_line(log) == "tests/b.py::t_hangs"
     assert ci.last_test_line(tmp_path / "missing.log") == ""
+
+
+def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monkeypatch):
+    ev = tmp_path / "e.json"
+    ev.write_text(json.dumps({"pull_request": {"body": '<!-- fieldkit-batch {"full": true, "tests": ["tests/a.py"]} -->'}}))
+    assert ci.batch_full(str(ev), "night/batch-1") is True
+    assert ci.batch_full(str(ev), "feat/x") is False                 # only a batch branch is measured on everything
+    ev.write_text(json.dumps({"pull_request": {"body": '<!-- fieldkit-batch {"tests": ["tests/a.py"]} -->'}}))
+    assert ci.batch_full(str(ev), "night/batch-1") is False
+    ev.write_text(json.dumps({"pull_request": {"body": '<!-- fieldkit-batch {"full": true} -->'}}))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(ev))
+    monkeypatch.setenv("GITHUB_HEAD_REF", "night/batch-1")
+    tests, why = ci.selection("abc123")
+    assert tests is None and "whole suite" in why                    # None = every test file; the member selection is ignored
