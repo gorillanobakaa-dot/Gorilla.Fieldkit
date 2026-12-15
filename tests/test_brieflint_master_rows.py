@@ -20,3 +20,10 @@ def test_an_undotted_master_plan_row_is_a_plan_id(tmp_path, monkeypatch):
 def test_a_table_header_is_not_a_plan_id(tmp_path, monkeypatch):
     _plan(tmp_path, monkeypatch, "| Row | What |\n|---|---|\n")
     assert brieflint.master_ids(tmp_path) == set()
+
+
+def test_new_tool_brief_without_overlaps_warns():
+    from fieldkit.lifecycle import brieflint as b
+    assert b.new_tool_without_overlaps("Build a new tool that sorts photos.")
+    assert not b.new_tool_without_overlaps("Build a new tool. Overlaps: fieldkit tools find photos shows x, y.")
+    assert not b.new_tool_without_overlaps("Fix the parser.")
