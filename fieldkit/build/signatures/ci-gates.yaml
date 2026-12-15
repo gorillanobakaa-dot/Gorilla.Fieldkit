@@ -208,6 +208,7 @@ signatures:
   source: "run 49109671325 (main red c1ecb67d); again run 49342799182 (main red d3bd99eb), Windows shard 9: 12 tries, test_lock_retries_while_windows_still_shows_a_deleted_lock"
   cause: On Windows a deleted tick.lock stays visible for a moment, so the one retry after a takeover could still find it and the lock came back None.
   fix: "retry the create up to 5 times after a takeover (test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment)"
+  # third time: run 49443251275 (main red 7d59b434, the merge touched only slotfill); now up to 60 tries and also on PermissionError (test_a_takeover_survives_a_long_lingering_deleted_lock)
 
 - id: ci-capture-hook-budget-flake
   pattern: "test_one_opencode_tool_call_lands_in_the_store|test_the_whole_hook_process_measured_and_loads_no_yaml"

@@ -460,13 +460,13 @@ def _once_slow(slug, pid):
 def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
-    for attempt in range(12):                # Windows keeps a deleted file visible for a moment: retry after a takeover
+    for attempt in range(60):                # Windows keeps a deleted file visible for a moment (up to ~10 s on a loaded runner): retry after a takeover
         try:
             fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, json.dumps({"pid": os.getpid(), "at": now, "born": _born(os.getpid())}).encode())
             os.close(fd)
             return p
-        except FileExistsError:
+        except (FileExistsError, PermissionError):   # a delete-pending file answers PermissionError on Windows
             h = holder(slug, now, wall_s)
             if h is not None and not h["stale"]:
                 if h.get("slow") and _once_slow(slug, h["pid"]):  # a waiter says who holds the lock; it never breaks it

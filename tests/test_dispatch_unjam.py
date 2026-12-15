@@ -96,6 +96,26 @@ def test_lock_retries_while_windows_still_shows_a_deleted_lock(monkeypatch):
     assert d._lock("o/r", now, 480) is not None
 
 
+def test_a_takeover_survives_a_long_lingering_deleted_lock(monkeypatch):
+    now = time.time()
+    child = _sleeper()
+    born = d._born(child.pid)
+    child.kill()
+    child.wait()
+    _lock_of(child.pid, now, born)
+    real = os.open
+    fails = {"n": 30}
+
+    def flaky(path, flags, *a):
+        if str(path).endswith("tick.lock") and fails["n"] > 0:
+            fails["n"] -= 1
+            raise (PermissionError if fails["n"] % 2 else FileExistsError)(path)
+        return real(path, flags, *a)
+    monkeypatch.setattr(os, "open", flaky)
+    monkeypatch.setattr(d.time, "sleep", lambda s: None)
+    assert d._lock("o/r", now, 480) is not None
+
+
 def test_the_watchdog_ends_a_hung_tick_and_frees_the_lock():
     died = []
     assert d._lock("o/r", time.time()) is not None
