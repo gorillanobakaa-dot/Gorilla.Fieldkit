@@ -2292,6 +2292,7 @@ def build_parser():
                                        "hook text (fieldkit token-audit)"),
                        ("cost", "one daily cost line: yesterday's dollars here, the most expensive session and what it "
                                 "did, both machines' total when the other's numbers came over the cable (fieldkit cost)"),
+                       ("goal-cost", "what /goal (repeat until done) costs: the warning shown before it, or a session's turns priced by what started them"),
                        ("agent-models", "keep Claude Code's Explore subagent on Haiku: check, enforce (template back), audit (models subagents really ran on)"),
                        ("installed", "the installed Fieldkit follows origin/main: check (PASS/FAIL), sync (fast-forward, verify), where"),
                        ("rotate", "session rotation: OK / WARN / ROTATE per session by context per call and dollars; "

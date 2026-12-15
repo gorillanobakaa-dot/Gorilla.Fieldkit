@@ -207,15 +207,15 @@ def receive(agent, event, raw, receive_line=None):
         from .net import hook_line
         receive_line = hook_line
     prompt = raw.get("prompt") or raw.get("user_prompt") or raw.get("message")
-    call = {"session_id": sid, "cwd": cwd if isinstance(cwd, str) else "", "_agent_kind": agent,
-            "prompt": prompt if isinstance(prompt, str) else ""}
+    call = {"session_id": sid, "cwd": cwd if isinstance(cwd, str) else "", "_agent_kind": agent}
     if agent == "codex":
         call["host_session"] = sid
     text = receive_line(call, event)
     from . import anchor                              # the Zero seat holder gets its anchor back
     text = "\n".join(x for x in (text, anchor.inject_for(sid, agent, event)) if x)
     from ..tokens import goal_cost                    # the cost warning before /goal or /loop (G15.38), every agent
-    goal = goal_cost.hook_line(call, event, agent)
+    goal = goal_cost.hook_line({**call, "prompt": prompt if isinstance(prompt, str) else "",
+                                "model": raw.get("model")}, event, agent)
     if not text and not goal:
         return {}
     from ..autopilot.room import redact
