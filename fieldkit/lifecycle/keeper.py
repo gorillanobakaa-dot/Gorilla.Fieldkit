@@ -474,8 +474,45 @@ class Ports(HookPorts):
         text = ""
         with contextlib.suppress(OSError):
             text = Path(master).read_text(encoding="utf-8") if master else ""
+        self.fetch_main()
+        on_main = slotfill.git_main_text(self.repo, master) if master else None   # W8: GitHub is the truth, not this checkout
+        if on_main is not None:
+            text = on_main
         files = Path(self.repo) / slotfill.ROWS_REL
-        return slotfill.merge_rows(slotfill.master_rows(text), slotfill.file_rows(files) if files.is_dir() else [])
+        file_rows = slotfill.file_rows(files) if files.is_dir() else []
+        if on_main is not None and files.is_dir():
+            file_rows = self._main_row_files(file_rows)
+        return slotfill.merge_rows(slotfill.master_rows(text), file_rows)
+
+    _fetched_at = 0.0
+
+    def fetch_main(self):
+        """W8: one `git fetch origin main` per keeper tick (at most one a minute); a failure leaves the last known origin/main."""
+        if time.time() - self._fetched_at < 60:
+            return
+        self._fetched_at = time.time()
+        with contextlib.suppress(Exception):
+            fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL, timeout=300)
+
+    def _main_row_files(self, local):
+        """Row files as they are on origin/main: a local file origin/main does not have is dropped, the rest read from main."""
+        from . import slotfill
+        out = []
+        for r in local:
+            t = slotfill.git_main_text(self.repo, Path(self.repo) / slotfill.ROWS_REL / f"{r['row']}.md")
+            if t is None:
+                continue
+            import tempfile
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / f"{r['row']}.md").write_text(t, encoding="utf-8")
+                out += slotfill.file_rows(d)
+        return out
+
+    def row_hits(self, row):
+        """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""
+        from . import slotfill
+        return slotfill.git_row_hits(self.repo, row)
 
     def plan_problem(self):
         from . import slotfill

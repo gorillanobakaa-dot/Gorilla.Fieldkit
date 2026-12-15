@@ -858,3 +858,63 @@ def test_the_brief_names_only_branch_prefixes_the_mandate_lets_a_session_push():
     line = next(ln for ln in text.splitlines() if ln.startswith("2. Do the row on a"))
     named = re.findall(r"`(\w+/)`", line.split("(the mandate")[0])
     assert named and all(any(p.startswith(n) for p in pushable) for n in named), (named, pushable)
+
+
+# ---- W8: a job never starts on a row that is already done on GitHub ------------------------------------------------
+import subprocess  # noqa: E402
+
+W8_PLAN = "| Step | What | State |\n|---|---|---|\n| G14.35 | Hub spoke | TODO |\n| G14.3 | Other | TODO |\n"
+
+
+def _git(cwd, *a):
+    return subprocess.run(["git", "-C", str(cwd), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def _w8_repo(tmp_path):
+    """origin (bare) with a plan whose row G14.35 is TODO but merged under a commit naming it."""
+    origin, clone = tmp_path / "origin.git", tmp_path / "clone"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    _git(tmp_path, "clone", "-q", str(origin), str(clone))
+    _git(clone, "checkout", "-q", "-b", "main")
+    (clone / "plan.md").write_text(W8_PLAN, encoding="utf-8")
+    _git(clone, "add", "-A")
+    _git(clone, "commit", "-qm", "plan")
+    (clone / "x.txt").write_text("x", encoding="utf-8")
+    _git(clone, "add", "-A")
+    _git(clone, "commit", "-qm", "Fix hub spoke (G14.35)")
+    _git(clone, "push", "-q", "origin", "main")
+    return clone
+
+
+def _w8_ports(clone, monkeypatch):
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(clone / "plan.md"), ""))
+    return keeper.Ports(repo=clone)
+
+
+def test_w8_row_hits_match_the_id_as_a_whole_word(tmp_path, monkeypatch):
+    p = _w8_ports(_w8_repo(tmp_path), monkeypatch)
+    assert p.row_hits("G14.35") and not p.row_hits("G14.3") and not p.row_hits("G14.99")
+
+
+def test_w8_a_dirty_behind_checkout_does_not_change_what_is_started(tmp_path, monkeypatch):
+    clone = _w8_repo(tmp_path)
+    (clone / "plan.md").write_text(W8_PLAN.replace("| G14.35 | Hub spoke | TODO |", "| G14.35 | Hub spoke | DONE |"), encoding="utf-8")
+    p = _w8_ports(clone, monkeypatch)
+    assert {r["row"]: r["state"] for r in p.plan_rows()}["G14.35"] == "TODO", "main says TODO; the dirty local edit is ignored"
+
+
+def test_w8_a_row_named_in_a_merged_commit_goes_to_a_haiku_verify_job(env):
+    env.row_hits = lambda row: ["abc1234"] if row == "F4" else []
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"]
+    text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
+    assert "Verify first (W8)" in text and "abc1234" in text and "Do NOT build" in text
+    assert env.started[0][1]["model"] == "haiku"
+
+
+def test_w8_a_row_with_no_hits_goes_to_a_worker(env):
+    env.row_hits = lambda row: []
+    keeper.tick(env, CFG, NOW)
+    assert env.started[0][1]["model"] != "haiku"
+    assert "Verify first (W8)" not in (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
