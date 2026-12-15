@@ -1,0 +1,6 @@
+# Size budget of the capture store (G15.24). Data, not code: change it here.
+# The active journal is cut into a gzip segment at segment_bytes; the index is stored compressed.
+# hot_bytes is what stays uncompressed and live (active journal + index): the store must never pass it.
+# Sealed segments are kept forever (zero-loss capture); `capture status` shows their total.
+segment_bytes: 67108864     # 64 MiB
+hot_bytes: 268435456        # 256 MiB (journal at most one segment; index compressed)
