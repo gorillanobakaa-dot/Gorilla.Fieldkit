@@ -107,8 +107,9 @@ def main(argv=None) -> int:
             return 3
         print(("RUN: " if a.apply else "DRY RUN (add --apply): ") + r["where"])
         if a.apply:
-            kw = {"creationflags": 0x00000008 | 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
-            subprocess.Popen([r["where"]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+            from .. import proc
+            proc.Popen([r["where"]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       **({} if sys.platform == "win32" else {"start_new_session": True}))
             print("PASS: started " + a.name)
         return 0
     if a.action in ("verify", "leftovers"):

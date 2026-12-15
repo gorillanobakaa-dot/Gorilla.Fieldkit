@@ -220,7 +220,8 @@ def test_verify_wants_found_after_install_and_gone_after_uninstall(tmp_path):
 def test_start_dry_run_and_missing(monkeypatch, capsys):
     monkeypatch.setattr(cli.probe, "find", lambda n, **k: {"installed": n == "git", "where": "/x/git"})
     started = []
-    monkeypatch.setattr(cli.subprocess, "Popen", lambda *a, **k: started.append(a))
+    from fieldkit import proc
+    monkeypatch.setattr(proc, "Popen", lambda *a, **k: started.append(a))
     assert cli.main(["start", "git"]) == 0 and not started
     assert "DRY RUN" in capsys.readouterr().out
     assert cli.main(["start", "nope"]) == 3
