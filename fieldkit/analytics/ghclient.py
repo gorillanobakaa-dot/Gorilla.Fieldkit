@@ -20,6 +20,7 @@ and ratelimit.json {core: {remaining, reset, at}, graphql: {...}}.
 """
 import hashlib
 import json
+import threading
 import os
 import time
 import urllib.error
@@ -33,6 +34,26 @@ RESERVE = 2500                 # calls left for every other tool and session; th
 BUDGET = 1000                  # most calls one round spends: a first big crawl takes a fifth of the hour, not all
 RETRIES = 3
 SECONDARY_WAIT_S = 60
+
+
+def _put(path, text):
+    """Write PATH through a temp file of this process only. Many sessions share the cache: one shared NAME.tmp made a
+    second writer's os.replace fail with WinError 5 on Windows and every `fk gh` call failed (2026-12-15). A file
+    another process holds is retried a few times; still held -> the write is skipped (a cache, never a failure)."""
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    for wait in (0, 0.05, 0.2, 0.5):
+        time.sleep(wait)
+        try:
+            os.replace(tmp, path)
+            return True
+        except PermissionError:
+            continue
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
+    return False
 
 
 class Paused(Exception):
@@ -107,9 +128,7 @@ class Client:
         data = self.limits()
         data[res] = {"remaining": int(rem), "reset": int(reset or 0), "at": int(self._clock())}
         self.cache.mkdir(parents=True, exist_ok=True)
-        tmp = self._rl_file().with_suffix(".tmp")
-        tmp.write_text(json.dumps(data), encoding="utf-8")
-        os.replace(tmp, self._rl_file())
+        _put(self._rl_file(), json.dumps(data))
 
     def _gate(self, resource):
         if self.budget is not None and self.calls >= self.budget:
@@ -199,10 +218,8 @@ class Client:
         etag = rh.get("ETag") or rh.get("Etag")
         if status == 200 and etag:
             entry_file.parent.mkdir(parents=True, exist_ok=True)
-            tmp = entry_file.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"url": url, "etag": etag, "status": status, "body": text,
-                                       "fetched": int(self._clock())}), encoding="utf-8")
-            os.replace(tmp, entry_file)
+            _put(entry_file, json.dumps({"url": url, "etag": etag, "status": status, "body": text,
+                                         "fetched": int(self._clock())}))
         return status, body, rh
 
     def graphql(self, query, variables=None):
