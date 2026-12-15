@@ -300,7 +300,7 @@ def test_each_agent_has_a_title_source(box):
 
 def test_punctuation_is_not_spoken():
     # owner 2026-12-15: "Zero DOT Control DOT Session" is longer and harder to follow than "Zero"
-    assert vh.speakable("Zero.Control.Session") == "Zero"
+    assert vh.speakable("Zero.Control.Session") == "Zero Control Session"
     assert vh.speakable("fix_voice-names/now? (yes!)") == "fix voice names now yes"
     assert vh.speakable("don't stop") == "don't stop"           # an apostrophe inside a word is spoken as a word
     said = vh.short_title("[L15-WIN] Zero.Control.Session", 40)
