@@ -39,3 +39,9 @@ def test_long_block_is_found():
     text = "\n".join(["x"] * 13) + "\n\nshort\nblock\n"
     assert readable.long_blocks(text) == [(1, 13)]
     assert readable.long_blocks("a\nb\n\nc") == []
+
+
+def test_heading_is_coloured_only_at_a_terminal():
+    assert readable.highlight("WHAT TO DO", True).startswith(readable.CYAN)
+    assert readable.highlight("WHAT TO DO", False) == "WHAT TO DO"
+    assert readable.highlight("Not a heading", True) == "Not a heading"
