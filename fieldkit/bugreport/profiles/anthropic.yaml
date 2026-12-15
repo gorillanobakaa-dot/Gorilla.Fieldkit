@@ -12,7 +12,7 @@ template: |
 
   **Product:** TODO (Claude Code CLI, desktop app, ...)
   **Type:** TODO (Bug | Feature request)
-  **Related:** TODO issue number from `fk bug dupes`, or delete this line
+  **Related:** TODO issue number from `fk bug.report dupes`, or delete this line
 
   ## 1. Problem
   TODO what happens today, and who it hurts.

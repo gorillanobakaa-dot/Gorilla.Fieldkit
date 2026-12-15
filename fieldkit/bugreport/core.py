@@ -1,4 +1,4 @@
-"""The steps of `fk bug`. Every step reads and writes one draft folder, so a stop halfway resumes with `fk bug status`.
+"""The steps of `fk bug.report`. Every step reads and writes one draft folder, so a stop halfway resumes with `fk bug.report status`.
 
 Seams for tests: run_gh (the user's own gh), ask_yes (the user's yes), http_status, head_bytes, open_url.
 Nothing here sends data anywhere except the user's own gh session and the image URLs the user's issue already holds."""
@@ -26,11 +26,22 @@ class Refused(Exception):
     """A step the tool will not take; the message is the one plain line shown."""
 
 
+class Offline(Refused):
+    """gh could not reach the network: the step is saved in outbox.json and goes out with `send`."""
+
+
+NET_WORDS = ("could not resolve", "dial tcp", "timeout", "timed out", "connection refused", "no such host",
+             "network is unreachable", "tls handshake", "error connecting", "unable to connect", "eof")
+
+
 # ---- seams -------------------------------------------------------------------------------------------------
 
 def run_gh(args, text=None):
     p = fkproc.run(["gh", *args], input=text, capture_output=True, text=True, encoding="utf-8")
     if p.returncode:
+        low = ((p.stderr or "") + (p.stdout or "")).lower()
+        if any(w in low for w in NET_WORDS):
+            raise Offline(f"no network: gh said: {low.strip()[:120]}")
         raise Refused(f"gh {' '.join(args[:3])} failed: {(p.stderr or p.stdout).strip()[:300]}")
     return p.stdout
 
@@ -83,7 +94,7 @@ def _state_file(folder):
 def load_state(folder):
     f = _state_file(folder)
     if not f.is_file():
-        raise Refused(f"{folder} is not a draft folder (no state.json): start one with `fk bug new PROFILE \"TITLE\"`")
+        raise Refused(f"{folder} is not a draft folder (no state.json): start one with `fk bug.report new PROFILE \"TITLE\"`")
     return json.loads(f.read_text(encoding="utf-8"))
 
 
@@ -101,7 +112,7 @@ def new(profile, title, folder, repo=None):
     prof = load_profile(profile)
     folder = Path(folder)
     if (folder / "state.json").exists():
-        raise Refused(f"{folder} already holds a draft; resume it with `fk bug status {folder}`")
+        raise Refused(f"{folder} already holds a draft; resume it with `fk bug.report status {folder}`")
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "title.txt").write_text(title.strip() + "\n", encoding="utf-8")
     (folder / "body.md").write_text(prof["template"], encoding="utf-8")
@@ -137,6 +148,8 @@ def dupes(folder):
         return {"kind": "web", "url": prof["dupes"]["url"].format(words="+".join(ws)), "found": []}
     out = run_gh(["issue", "list", "--repo", _repo(st), "--state", "all", "--search", " ".join(ws),
                   "--json", "number,title,url,state", "--limit", "10"])
+    st["dupes_done"] = True
+    save_state(folder, st)
     return {"kind": "github", "found": json.loads(out or "[]"), "words": ws}
 
 
@@ -193,7 +206,7 @@ def check(folder):
 def _must_pass(folder):
     bad = check(folder)
     if bad:
-        raise Refused("the draft does not pass `fk bug check`: " + "; ".join(bad[:4]))
+        raise Refused("the draft does not pass `fk bug.report check`: " + "; ".join(bad[:4]))
 
 
 # ---- file --------------------------------------------------------------------------------------------------
@@ -204,7 +217,7 @@ def file_issue(folder):
     if prof["tracker"]["kind"] != "github":
         return {"web": True, "steps": prof["how_to_file"].replace("FOLDER", str(folder))}
     if st.get("number"):
-        raise Refused(f"already filed as #{st['number']}: {st['url']}; change it with `fk bug add`")
+        raise Refused(f"already filed as #{st['number']}: {st['url']}; change it with `fk bug.report add`")
     _must_pass(folder)
     # Local picture lines cannot work in a post: they are placed after the pictures step.
     body = IMG_MD.sub(lambda m: m.group(0) if m.group(2).startswith("http") else f"*(picture {m.group(2)}: added in the next step)*", _body(folder))
@@ -241,7 +254,7 @@ def comments(st):
 
 def _need_filed(st):
     if not st.get("number"):
-        raise Refused("not filed yet: run `fk bug file FOLDER` first")
+        raise Refused("not filed yet: run `fk bug.report file FOLDER` first")
 
 
 def merge_text(body, addition, heading=None):
@@ -341,7 +354,7 @@ def pictures(folder, readback=False):
     if not prof["images"]:
         raise Refused("this tracker takes no pictures")
     if prof["tracker"]["kind"] != "github":
-        raise Refused("pictures on this tracker are attached on its web page; see `fk bug file` for the steps")
+        raise Refused("pictures on this tracker are attached on its web page; see `fk bug.report file` for the steps")
     _need_filed(st)
     files = local_pictures(folder)
     if not readback:
@@ -400,7 +413,129 @@ def status(folder):
 
 
 def next_step(stage, folder, prof_kind="github"):
-    return {"new": f"fk bug dupes {folder}", "dupes": f"fk bug check {folder}", "check": f"fk bug file {folder}",
-            "file": f"fk bug pictures {folder}", "pictures": f"fk bug pictures {folder} --readback",
-            "readback": f"fk bug status {folder}", "add": f"fk bug status {folder}", "fold": f"fk bug status {folder}",
-            "status": f"fk bug add {folder} FILE"}[stage]
+    return {"new": f"fk bug.report dupes {folder}", "dupes": f"fk bug.report check {folder}", "check": f"fk bug.report file {folder}",
+            "file": f"fk bug.report pictures {folder}", "pictures": f"fk bug.report pictures {folder} --readback",
+            "readback": f"fk bug.report status {folder}", "add": f"fk bug.report status {folder}", "fold": f"fk bug.report status {folder}",
+            "status": f"fk bug.report add {folder} FILE"}[stage]
+
+
+# ---- the guided walk and the offline outbox (G15.36b; no model and no network needed) -----------------------
+
+def _fill(template, title, happened, expected, steps):
+    """Put the person's answers into the profile template: the summary line, then each matching section."""
+    out, want = [], None
+    for line in template.splitlines():
+        key = re.sub(r"^(#+\s*)?(\d+\.\s*)?", "", line.strip()).lower()
+        if "todo one sentence" in line.lower():
+            line = title
+        elif key in ("steps to reproduce",):
+            want = steps
+        elif key in ("expected", "expected results"):
+            want = expected
+        elif key in ("problem", "actual", "actual results", "summary"):
+            want = happened
+        elif "TODO" in line and want:
+            line, want = re.sub(r"TODO.*", lambda m: want, line), None
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def walk(read, say, base=None):
+    """One plain question at a time. read(prompt) -> answer; say(line). Writes the folder; returns its path."""
+    names = profiles()
+    say("Which project is the problem in? Type a number:")
+    for i, n in enumerate(names, 1):
+        say(f"  {i}. {n}: {load_profile(n).get('about', '').strip()}")
+    pick = read("Number: ").strip()
+    prof = names[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(names) else pick
+    p = load_profile(prof)
+    repo = ""
+    if p["tracker"]["kind"] == "github" and not p["tracker"].get("repo"):
+        repo = read("Which repository? Type OWNER/REPO (as in github.com/OWNER/REPO): ").strip()
+    title = read("Give it a short title (one line): ").strip()
+    happened = read("What happened? One or two sentences: ").strip()
+    steps = read("What did you do, step by step? One line: ").strip()
+    expected = read("What did you expect to happen instead? ").strip()
+    pics = read("Pictures? Type each file path, separated by commas, or press Enter for none: ").strip()
+    folder = Path(base or ".") / ("bug-" + "-".join(words(title)[:4] or ["draft"]))
+    new(prof, title, folder, repo or None)
+    body = _fill(p["template"], title, happened, expected, steps)
+    for f in [x.strip().strip('"') for x in pics.split(",") if x.strip()]:
+        src = Path(f)
+        if src.is_file() and src.suffix.lower() in IMG_EXT:
+            (folder / src.name).write_bytes(src.read_bytes())
+            body = body.rstrip("\n") + f"\n\n![{src.stem}]({src.name})\n"
+        else:
+            say(f"skipped (not a picture file I can find): {f}")
+    (folder / "body.md").write_text(body, encoding="utf-8")
+    return folder
+
+
+def _outbox_file(folder):
+    return Path(folder) / "outbox.json"
+
+
+def outbox(folder):
+    f = _outbox_file(folder)
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []
+
+
+def _outbox_save(folder, items):
+    f = _outbox_file(folder)
+    if items:
+        f.write_text(json.dumps(items, indent=2), encoding="utf-8")
+    else:
+        f.unlink(missing_ok=True)
+
+
+def queue(folder, op, arg=None):
+    """Save a step that needed the network. `add` keeps a copy of its file, so later edits do not change what goes out."""
+    items = outbox(folder)
+    item = {"op": op}
+    if op == "add":
+        copy = f"outbox-add-{len(items) + 1:02d}.md"
+        (Path(folder) / copy).write_text(Path(arg).read_text(encoding="utf-8"), encoding="utf-8")
+        item["file"] = copy
+    if op == "file":
+        item["dupes_skipped"] = not load_state(folder).get("dupes_done")
+    items.append(item)
+    _outbox_save(folder, items)
+    return item
+
+
+def send(folder, say=print):
+    """Replay the outbox in order; each public post asks for its own yes. Stops at the first step that is offline again."""
+    items = outbox(folder)
+    done = []
+    while items:
+        it = items[0]
+        if it["op"] == "file" and it.get("dupes_skipped"):
+            say("Duplicate search was skipped offline; running it now:")
+            for i in dupes(folder).get("found", []):
+                say(f"  #{i['number']} [{i['state']}] {i['title']}  {i['url']}")
+        try:
+            if it["op"] == "file":
+                file_issue(folder)
+            elif it["op"] == "add":
+                add(folder, str(Path(folder) / it["file"]))
+            else:
+                fold(folder)
+        except Offline:
+            _outbox_save(folder, items)
+            return {"sent": done, "waiting": items, "offline": True}
+        except Refused:
+            _outbox_save(folder, items)
+            raise
+        done.append(items.pop(0))
+        _outbox_save(folder, items)
+    return {"sent": done, "waiting": [], "offline": False}
+
+
+def waiting(base="."):
+    """-> [(folder, [steps])] for the draft folders in base (and base itself) that hold an outbox."""
+    base = Path(base)
+    out = []
+    for d in [base, *sorted(p for p in base.iterdir() if p.is_dir())]:
+        if (d / "state.json").is_file() and outbox(d):
+            out.append((str(d), [i["op"] for i in outbox(d)]))
+    return out

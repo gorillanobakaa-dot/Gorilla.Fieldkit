@@ -2185,7 +2185,7 @@ def build_parser():
     hd.set_defaults(fn=lambda a: __import__("fieldkit.hdmi.cli", fromlist=["main"]).main(a.args))
     bg = sub.add_parser("bugreport", add_help=False,
                         help="report a bug or ask for a feature upstream, one step per verb: new, dupes, check, file, "
-                             "pictures, add, fold, status (fk bug)")
+                             "pictures, add, fold, status (fk bug.report)")
     bg.add_argument("args", nargs=argparse.REMAINDER)
     bg.set_defaults(fn=lambda a: __import__("fieldkit.bugreport.cli", fromlist=["main"]).main(a.args))
     sub.add_parser("mandate", add_help=False, help="one owner approval per project, valid on both computers")
@@ -4039,7 +4039,7 @@ def _main(argv=None):
     if args[:1] == ["academic"]:                      # so is the academic module
         from .academic import cli as academic_cli
         return academic_cli.main(args[1:])
-    if args[:1] == ["bugreport"]:                     # fk bug: every verb is one step on a draft folder
+    if args[:1] == ["bugreport"]:                     # fk bug.report: every verb is one step on a draft folder
         from .bugreport import cli as bugreport_cli
         return bugreport_cli.main(args[1:])
     if args[:1] == ["hdmi"]:                          # the HDMI Harness, elevated and waited for (fieldkit/hdmi)

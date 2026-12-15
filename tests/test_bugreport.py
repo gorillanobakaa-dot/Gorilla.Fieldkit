@@ -1,4 +1,4 @@
-"""fk bug (G15.36): the steps done by hand on 2026-12-15 (create, pictures, add, fold, verify), against a fake gh.
+"""fk bug.report (G15.36): the steps done by hand on 2026-12-15 (create, pictures, add, fold, verify), against a fake gh.
 
 Mutations: fieldkit mutate --plan tests/bugreport_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_bugreport.py"""
 import json
@@ -230,6 +230,107 @@ def test_kernel_profile_is_plain_text_and_non_github_prints_steps(tmp_path):
 
 def test_cli_prints_next_and_refusals(env, capsys):
     gh, folder = env
-    assert cli.main(["check", str(folder)]) == 0 and "NEXT: fk bug file" in capsys.readouterr().out
+    assert cli.main(["check", str(folder)]) == 0 and "NEXT: fk bug.report file" in capsys.readouterr().out
     assert cli.main(["status", str(folder / "nowhere")]) == 2
     assert cli.main(["new", "nope", "t", "--folder", str(folder.parent / "z")]) == 2
+
+
+# ---- G15.36b: the name, the guided walk with no model, the offline outbox, NO_COLOR ----------------------------
+
+def _answers(monkeypatch, lines):
+    it = iter(lines)
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(it))
+
+
+def test_alias_is_bug_dot_report_and_tab_offers_it():
+    from fieldkit import aliases, completion
+    al = aliases.load_all()[0]
+    assert "bug.report" in al and "bug" not in al and al["bug.report"]["run"] == "bugreport"
+    assert "bug.report" in completion.candidates(["fk", "bu"], tree={"v": {}}, aliases=al)
+
+
+def test_guided_walk_with_piped_answers_writes_the_folder(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "shot.png").write_bytes(png(10, 10))
+    names = core.profiles()
+    _answers(monkeypatch, [str(names.index("github-generic") + 1), "acme/widget", "Sidebar lost copy menu",
+                           "The copy entry is gone.", "Right-click a file.", "A copy entry.", "shot.png"])
+    assert cli.main([]) == 0
+    out = capsys.readouterr().out
+    folder = tmp_path / "bug-sidebar-lost-copy-menu"
+    body = (folder / "body.md").read_text(encoding="utf-8")
+    assert "NEXT: fk bug.report dupes" in out and "TODO" not in body
+    assert "![shot](shot.png)" in body and (folder / "shot.png").is_file()
+    assert core.load_state(folder)["repo"] == "acme/widget"
+    assert core.check(folder) == []
+
+
+class Flaky:
+    """A gh that has no network for the first `down` calls, then behaves as FakeGh."""
+    def __init__(self, inner, down):
+        self.inner, self.down, self.calls = inner, down, 0
+
+    def __call__(self, args, text=None):
+        self.calls += 1
+        if self.calls <= self.down:
+            raise core.Offline("no network")
+        return self.inner(args, text)
+
+
+def test_offline_outbox_saves_then_send_replays_in_order(env, monkeypatch, capsys):
+    gh, folder = env
+    flaky = Flaky(gh, down=10 ** 6)
+    monkeypatch.setattr(core, "run_gh", flaky)
+    assert cli.main(["file", str(folder)]) == 0
+    out = capsys.readouterr().out
+    assert "SAVED" in out and "NEXT: fk bug.report send" in out
+    assert [i["op"] for i in core.outbox(folder)] == ["file"] and core.outbox(folder)[0]["dupes_skipped"] is True
+    assert not core.load_state(folder).get("number")
+    extra = folder / "more.md"
+    extra.write_text("More words.\n", encoding="utf-8")
+    assert cli.main(["add", str(folder), str(extra)]) == 0
+    assert [i["op"] for i in core.outbox(folder)] == ["file", "add"]
+    assert cli.main(["status", str(folder)]) == 0
+    assert "WAITING" in capsys.readouterr().out
+    flaky.down = 0                                       # the network is back
+    monkeypatch.chdir(folder.parent)
+    assert cli.main(["status"]) == 0 and "WAITING: draft" in capsys.readouterr().out
+    assert cli.main(["send"]) == 0
+    out = capsys.readouterr().out
+    assert "Duplicate search was skipped offline" in out and "SENT" in out
+    assert core.outbox(folder) == [] and not (folder / "outbox.json").exists()
+    assert core.load_state(folder)["number"] == 117370
+    kinds = [c[:2] for c in gh.calls]
+    assert kinds.index(["issue", "list"]) < kinds.index(["issue", "create"]) < kinds.index(["issue", "edit"])
+    assert "More words." in gh.body
+
+
+def test_send_stops_while_still_offline_and_keeps_the_outbox(env, monkeypatch, capsys):
+    gh, folder = env
+    monkeypatch.setattr(core, "run_gh", Flaky(gh, down=10 ** 6))
+    core.queue(folder, "file")
+    assert cli.main(["send", str(folder)]) == 3
+    assert "OFFLINE" in capsys.readouterr().out and len(core.outbox(folder)) == 1
+
+
+def test_real_gh_network_failure_is_offline(monkeypatch):
+    class P:
+        returncode, stderr, stdout = 1, "error connecting to api.github.com", ""
+    monkeypatch.setattr(core.fkproc, "run", lambda *a, **k: P)
+    with pytest.raises(core.Offline):
+        core.run_gh(["issue", "list"])
+
+
+def test_no_color_gives_no_escape_codes(monkeypatch):
+    import io
+    import sys
+
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+    monkeypatch.setattr(sys, "stdout", Tty())
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm")
+    assert "\033[" in cli._c("x", 1)
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert cli._c("x", 1) == "x"

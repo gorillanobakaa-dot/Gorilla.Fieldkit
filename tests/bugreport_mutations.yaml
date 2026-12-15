@@ -1,4 +1,4 @@
-# fk bug (G15.36): every check must be CAUGHT.
+# fk bug.report (G15.36): every check must be CAUGHT.
 #   fieldkit mutate --plan tests/bugreport_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_bugreport.py
 - file: fieldkit/bugreport/core.py
   swap:

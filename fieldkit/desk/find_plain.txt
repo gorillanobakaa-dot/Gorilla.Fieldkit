@@ -1746,3 +1746,4 @@ command:bugreport pictures|Guides adding pictures and links them to the post.|Te
 command:bugreport add|Merges more text into the one post, with a backup.|Adaugă text în aceeași postare, cu copie de siguranță.
 command:bugreport fold|Merges your own comments into the post and removes them.|Mută comentariile tale în postare și le șterge.
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
+command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.

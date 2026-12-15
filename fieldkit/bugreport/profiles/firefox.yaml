@@ -6,7 +6,7 @@ how_to_file: |
   2. Open https://bugzilla.mozilla.org/enter_bug.cgi?product=Firefox
   3. Paste title.txt into Summary and body.md into Description.
   4. Attach pictures with "Attach New File" under the description.
-  5. Save the bug number in FOLDER/number.txt so `fk bug status` can show it.
+  5. Save the bug number in FOLDER/number.txt so `fk bug.report status` can show it.
 images: true
 max_body_chars: 60000
 sections: [Steps to reproduce, Actual results, Expected results]

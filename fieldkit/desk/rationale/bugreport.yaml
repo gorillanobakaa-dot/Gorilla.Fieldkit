@@ -4,4 +4,4 @@ analogy: A form-filling clerk who lays out the paper, checks it, hands it over f
 it_term: a templated issue workflow with backup and verify
 protects_against: a half-finished report, a leaked secret or personal detail, a lost original text, and a post made without your yes
 how_it_works: Each verb does one step on a draft folder kept on disk. Public steps ask for your own yes at the terminal. Profiles in YAML say where each tracker lives.
-limits: It cannot upload pictures by itself (GitHub allows only the web page), makes no accounts, types no passwords, and only deletes your own comments.
+limits: With no model and no network it still works end to end. `fk bug.report` alone asks one plain question at a time and writes the draft; with no internet the public steps are saved in outbox.json and `fk bug.report send` replays them in order, asking your yes per post; NO_COLOR is honoured. It cannot upload pictures by itself (GitHub allows only the web page), makes no accounts, types no passwords, and only deletes your own comments.
