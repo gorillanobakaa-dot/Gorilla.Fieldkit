@@ -34,6 +34,8 @@ notes: ""
 
 def load(root=None):
     p = Path(root or ROOT) / DATA
+    if not p.is_file():
+        return []                                   # a tree without Fieldkit's principles (another project)
     return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("principles", [])
 
 
