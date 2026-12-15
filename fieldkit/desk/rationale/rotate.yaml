@@ -4,7 +4,7 @@ without_it: One session grows until each step costs many times what it should, a
 analogy: 'A watch rotation: a tired sentry hands over with a written brief, and a fresh one takes the post.'
 it_term: session rotation (context-size budget with handover)
 protects_against: Runaway token costs and slow, overloaded sessions.
-how_it_works: It measures each live session's size and cost per step against one share of the model's window,
-  the same for every agent. An agent whose application shortens its own conversation is never made to start over
-  for size alone; only one that cannot is told to write a handover and continue in a fresh one.
+how_it_works: It measures each live session against one line for every agent, kept in one place (rotate_at in
+  surfaces.yaml, 400,000 tokens), warns at 80% of it, and at the line even an agent that shortens its own
+  conversation writes a handover and continues in a fresh session on the same model, while the Zero seat only compacts.
 limits: It measures and advises; the quality of the handover still depends on what the session writes in it.
