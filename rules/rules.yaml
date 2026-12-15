@@ -47,6 +47,22 @@ core:
     never kill, cancel, retire, archive or take over a session, job, CI run, lock or process on time alone, only
     on proof (its process is gone, it failed); else report it once and leave it. A time limit only lets the WAITER
     give up. Never trust state a stopped loop left behind.
+- id: SABOTAGE
+  subject: sabotage, as the owner defines it
+  audience: all
+  enforced_by:
+  - fieldkit/method/weaken.py (fieldkit ship preflight gate weaken; fk weaken)
+  - fieldkit/method/mainfix.py (gate main-fix-lesson)
+  - fieldkit ship ci-wait (two strikes)
+  owner: '2026-12-15 (owner order: explain to every session and LLM what sabotage is in our context; docs/MANIFESTO.md)'
+  public: same
+  proofs:
+  - demand: a branch that removes an assert from a test is refused unless a commit says why
+    test: tests/test_weaken.py::test_a_removed_assert_is_a_finding
+    mutate: [fieldkit/method/weaken.py, "    if not weak or reason(messages):", "    if True:"]
+  text: |-
+    SABOTAGE. Harm whatever the intent: lost time, money or merges, broken unattended work, needless questions, a
+    green that proves nothing. Verify what RUNS; never weaken a check. docs/MANIFESTO.md.
 - id: WORK UNATTENDED
   subject: nothing waits on the owner
   audience: all

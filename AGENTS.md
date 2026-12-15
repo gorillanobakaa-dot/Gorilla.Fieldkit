@@ -3,6 +3,7 @@
 The rules for every project are in `rules/CORE.md` (the one source; your global CLAUDE.md, GEMINI.md or
 ~/.codex/AGENTS.md carries a copy). This file holds only what is Fieldkit's own. Details: `docs/AGENTS-REFERENCE.md`. An agent with no
 global rules file (Gorilla OpenCode) reads `rules/CORE.md` first.
+Read first, every session: `docs/MANIFESTO.md` (the goal on one page, and what sabotage means here).
 Why Fieldkit exists and for whom: `PHILOSOPHY.md` (read once per session). Where the harness is going: `docs/VISION.md`; the work that gets it there, item by item: `docs/HARNESS-PLAN.md`.
 Where a plan, idea, hand-over or brief is kept, and where a new one goes: `docs/WHERE-THINGS-LIVE.md`.
 

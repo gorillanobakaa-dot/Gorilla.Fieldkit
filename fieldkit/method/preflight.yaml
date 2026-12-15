@@ -29,6 +29,14 @@ gates:
   source: "P23, 2026-12-13: five causes made main red 01:05-08:45; only one fix left a signature; repeat-failure rate 70 percent"
   timeout: 20
 
+- id: weaken
+  what: the branch does not quietly weaken its tests (asserts or test functions removed, skip/xfail/deselect added)
+  fn: fieldkit.method.weaken:gate
+  when: ["tests/*", "*conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", ".github/ci_tests.py"]
+  fix: "put the check back; if the test is really obsolete or replaced, add a commit line `Weakens-tests: WHY`"
+  source: "owner 2026-12-15, docs/MANIFESTO.md (sabotage: a green light that no longer tests anything)"
+  timeout: 20
+
 - id: main-red
   what: main's CI is green (a red main WARNS with the red run and the fix of main; it never refuses, inbox 433)
   fn: fieldkit.method.ciwatch:main_red_gate

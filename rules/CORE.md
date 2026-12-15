@@ -14,6 +14,9 @@ never kill, cancel, retire, archive or take over a session, job, CI run, lock or
 on proof (its process is gone, it failed); else report it once and leave it. A time limit only lets the WAITER
 give up. Never trust state a stopped loop left behind.
 
+SABOTAGE. Harm whatever the intent: lost time, money or merges, broken unattended work, needless questions, a
+green that proves nothing. Verify what RUNS; never weaken a check. docs/MANIFESTO.md.
+
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:
 `fieldkit inbox add TITLE WHY COMMAND --kind hardline` and tell Zero in the same turn, then continue;
