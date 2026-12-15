@@ -1753,3 +1753,4 @@ command:bugreport fold|Merges your own comments into the post and removes them.|
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
 command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
+command:tools measure|Shows how many tool cards are still left to merge into the base system, and how big the tool list is in tokens.|Arată câte unelte mai sunt de unit în sistemul de bază și cât de mare e lista uneltelor în tokeni.
