@@ -208,14 +208,23 @@ def scrub(text):
     parts.append(_ID.sub("", t[last:]))
     return re.sub(r"\s{2,}", " ", "".join(parts)).strip(" ,;:-")
 
+#: owner 2026-12-15: "Zero.Control.Session" was read "Zero DOT Control DOT Session". A person says a name with spaces,
+#: so every mark a speaker would read out (dots, dashes, underscores, slashes, brackets, quotes, ? ! : ; ,) becomes a
+#: space; an apostrophe inside a word (don't) stays
+_UNSPOKEN = re.compile(r"[._/\\|#*~^=+<>{}()\[\]\"`?!:;,–—-]+|'(?!\w)|(?<!\w)'")
+
+def speakable(text):
+    """A name as a person says it: marks become spaces, runs of spaces become one."""
+    return re.sub(r"\s+", " ", _UNSPOKEN.sub(" ", text or "")).strip()
+
 def short_title(title, limit):
     title = scrub(title)
     t = re.sub(r"^(\s*\[[^\]]*\])+\s*", "", title or "").strip()
     head = re.split(r":\s|\s[-–—(]\s?", t)[0].strip()
-    t = head if len(head) >= 6 else t
+    t = speakable(head if len(head) >= 6 else t)
     if len(t) <= limit:
         return t
-    return t[:limit + 1].rsplit(" ", 1)[0].rstrip(",;.")
+    return t[:limit + 1].rsplit(" ", 1)[0]
 
 
 def ancestors():

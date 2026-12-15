@@ -42,3 +42,6 @@
 - file: fieldkit/voice/hook.yaml
   swap: ['name: "Yo Gorilla"', 'name: ""']
   why: the greeting is gone
+- file: fieldkit/voice/hook.py
+  swap: ['    t = speakable(head if len(head) >= 6 else t)', '    t = head if len(head) >= 6 else t']
+  why: dots, dashes and underscores in a session name would be read out

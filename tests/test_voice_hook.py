@@ -293,4 +293,14 @@ def test_each_agent_has_a_title_source(box):
     assert vh.decide({"transcriptPath": p, "conversation_name": "Execute Fieldkit Order 17"}, "stop",
                      "antigravity", {}, d)[0]["title"] == "Execute Fieldkit Order 17"
     assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", {"FIELDKIT_TASK_TITLE": "G15.24 PR 1607 red"},
-                     d, chain=[])[0]["title"] == "G15.24 pull request 1607 red"
+                     d, chain=[])[0]["title"] == "G15 24 pull request 1607 red"
+
+
+def test_punctuation_is_not_spoken():
+    # owner 2026-12-15: "Zero DOT Control DOT Session" is longer and harder to follow than "Zero Control Session"
+    assert vh.speakable("Zero.Control.Session") == "Zero Control Session"
+    assert vh.speakable("fix_voice-names/now? (yes!)") == "fix voice names now yes"
+    assert vh.speakable("don't stop") == "don't stop"           # an apostrophe inside a word is spoken as a word
+    said = vh.short_title("[L15-WIN] Zero.Control.Session", 40)
+    assert said == "Zero Control Session"
+    assert not re.search(r"[._\-–—/\\?!#]", vh.short_title("G15.35 — voice_names / sessions?", 60))
