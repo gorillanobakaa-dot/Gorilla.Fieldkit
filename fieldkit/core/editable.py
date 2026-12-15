@@ -208,10 +208,17 @@ def wheel(src=None, run=fkproc.run, stamp=None):
     commit it was built from. -> exit code; one line, and the command when it fails."""
     # from a wheel, ROOT is site-packages: the stamp remembers the folder it was built from
     src = Path(src or main_checkout() or read_stamp(stamp).get("source") or ROOT)
-    r = run(nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "-q",
-                         str(src)), capture_output=True, text=True, timeout=900)
+    argv = nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "-q", str(src))
+    r = run(argv, capture_output=True, text=True, timeout=900)
     if r.returncode:
-        print(f"fk wheel: install FAILED. Copy this:\n  {wheel_command(src)}")
+        # 2026-12-15: a force-reinstall that failed half-way (a file held by another fk process) had already removed
+        # the old package: every session's fk said "No module named 'fieldkit'". The same install a second time
+        # succeeds once the file is free, so it is tried once more before anyone is told.
+        r = run(argv, capture_output=True, text=True, timeout=900)
+    if r.returncode:
+        last = ((r.stderr or "").strip().splitlines() or [""])[-1][:200]
+        print(f"fk wheel: install FAILED ({last or 'pip gave no reason'}); fk may be unusable until it is installed. "
+              f"Copy this:\n  {wheel_command(src)}")
         return 1
     data = {"source": str(src), "commit": _commit(src, "HEAD", run), "python": sys.executable}
     try:
