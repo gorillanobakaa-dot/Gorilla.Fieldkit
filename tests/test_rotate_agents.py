@@ -314,7 +314,7 @@ def test_rule_install_add_same_update_keeps_crlf(tmp_path):
     assert rotate.install_rule(f) == "same"
     raw = f.read_bytes()
     assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")
-    f.write_bytes(raw.replace(b"fieldkit rotate check", b"OLD TEXT")   # a phrase the rule keeps (test below) + b"Tail line.\r\n")
+    f.write_bytes(raw.replace(b"fieldkit rotate check", b"OLD TEXT") + b"Tail line.\r\n")  # a phrase the rule keeps
     assert rotate.install_rule(f) == "updated"
     t = f.read_text(encoding="utf-8")
     assert "OLD TEXT" not in t and t.count(rotate.RULE_BEGIN) == 1 and t.rstrip().endswith("Tail line.")
