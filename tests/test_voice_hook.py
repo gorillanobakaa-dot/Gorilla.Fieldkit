@@ -49,7 +49,7 @@ def call(tmp, recs, event="stop", env=None, entry="claude-desktop", **payload):
 def test_a_human_started_turn_speaks_the_title(box):
     tmp, store = box
     record(store)
-    assert call(tmp, [user("fix it"), RESULT, ANSWER]) == ["Yo Gorilla. Zero has finished. Have a look."]
+    assert call(tmp, [user("fix it"), RESULT, ANSWER]) == ["Yo Gorilla. Zero has finished.."]
 
 
 @pytest.mark.parametrize("last", [
@@ -69,7 +69,7 @@ def test_typing_while_a_machine_turn_runs_is_answered_aloud(box):
     tmp, store = box
     record(store)
     queued = {"type": "attachment", "attachment": {"type": "queued_command", "origin": {"kind": "human"}}}
-    assert call(tmp, [user("n", "task_notification"), queued, ANSWER]) == ["Yo Gorilla. Zero has finished. Have a look."]
+    assert call(tmp, [user("n", "task_notification"), queued, ANSWER]) == ["Yo Gorilla. Zero has finished.."]
 
 
 def test_headless_keeper_subagent_and_archived_are_silent(box):
@@ -93,7 +93,7 @@ def test_a_headless_child_of_a_desktop_session_is_not_that_session(box):
 
 def test_a_terminal_session_says_its_folder(box):
     tmp, _ = box
-    assert call(tmp, [user("go", None), ANSWER], entry="cli", cwd="/x/myproject") == ["Yo Gorilla. a background job myproject has finished. Have a look."]
+    assert call(tmp, [user("go", None), ANSWER], entry="cli", cwd="/x/myproject") == ["Yo Gorilla. a background job myproject has finished.."]
 
 
 def test_notification_speaks_only_when_waiting_on_the_person(box):
@@ -101,7 +101,7 @@ def test_notification_speaks_only_when_waiting_on_the_person(box):
     record(store, title="Red PR repair")
     recs = [user("n", "task_notification"), ANSWER]
     assert call(tmp, recs, "notification", notification_type="idle_prompt") == []
-    assert call(tmp, recs, "notification", notification_type="permission_prompt") == ["Yo Gorilla. Red PR repair needs you. Have a look."]
+    assert call(tmp, recs, "notification", notification_type="permission_prompt") == ["Yo Gorilla. Red PR needs you.."]
 
 
 def test_three_sessions_finishing_together_are_one_line(box):
@@ -117,7 +117,7 @@ def test_three_sessions_finishing_together_are_one_line(box):
 
     vh.run({"session_id": "c0", "transcript_path": transcript(tmp, user("go"))}, "stop", env={},
            speak=said.append, sleep=others)
-    assert said == ["Yo Gorilla. 3 sessions have finished: Zero, Cost analysis, Red PR repair. Have a look."]
+    assert said == ["Yo Gorilla. 3 have finished: Zero, Cost, Red PR.."]
 
 
 def test_a_dead_speakers_lock_is_taken_over_and_a_live_one_is_not(box):
@@ -129,7 +129,7 @@ def test_a_dead_speakers_lock_is_taken_over_and_a_live_one_is_not(box):
     lock.write_text(f"{os.getpid()} 0")
     assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == [] and lock.is_file()
     lock.write_text("999999999 0")
-    assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == ["Yo Gorilla. A has finished. Have a look."]
+    assert vh.announce(entry, d, speak=lambda t: None, sleep=lambda s: None) == ["Yo Gorilla. A has finished.."]
 
 
 def test_mute_off_and_romanian(box, monkeypatch):
@@ -141,7 +141,7 @@ def test_mute_off_and_romanian(box, monkeypatch):
     monkeypatch.setattr(vh, "_user", lambda: {"enabled": False})
     assert call(tmp, human) == []
     monkeypatch.setattr(vh, "_user", lambda: {"language": "ro", "name": "Yo Gorilla", "batch_seconds": 0})
-    assert call(tmp, human) == ["Yo Gorilla. Zero a terminat. Uită-te."]
+    assert call(tmp, human) == ["Yo Gorilla. Zero a terminat."]
 
 
 def test_no_speech_program_is_silence_not_an_error():
@@ -232,7 +232,7 @@ def test_an_agent_that_waits_for_its_hook_gets_a_speaker_of_its_own(box):
     started = []
     assert vh.run({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", env={}, chain=[],
                   spawn=lambda: started.append(1)) == []
-    assert started and vh.drain(sleep=lambda s: None, speak=lambda t: None) == ["Yo Gorilla. a background job p has finished. Have a look."]
+    assert started and vh.drain(sleep=lambda s: None, speak=lambda t: None) == ["Yo Gorilla. a background job p has finished.."]
 
 
 def test_codex_says_the_thread_name(box):
@@ -258,7 +258,7 @@ def test_the_greeting_is_there_by_default(box, monkeypatch):
     tmp, store = box
     record(store, title="Red PR repair")
     monkeypatch.setattr(vh, "_user", lambda: {"batch_seconds": 0})
-    assert call(tmp, [user("go"), ANSWER]) == ["Yo Gorilla. Red PR repair has finished. Have a look."]
+    assert call(tmp, [user("go"), ANSWER]) == ["Yo Gorilla. Red PR repair has finished.."]
 
 
 def test_an_id_or_long_number_is_never_spoken(box):
@@ -291,18 +291,18 @@ def test_each_agent_has_a_title_source(box):
                      "stop", "generic", {}, d)[0]["title"] == "Order 17"
     p = transcript(box[0], {"source": "USER_EXPLICIT"}, {"source": "MODEL"}, name="b.jsonl")
     assert vh.decide({"transcriptPath": p, "conversation_name": "Execute Fieldkit Order 17"}, "stop",
-                     "antigravity", {}, d)[0]["title"] == "Execute Fieldkit Order 17"
+                     "antigravity", {}, d)[0]["title"] == "Execute Fieldkit"
     assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", {"FIELDKIT_TASK_TITLE": "G15.24 PR 1607 red"},
                      d, chain=[])[0]["title"] == "G15 24 pull request 1607 red"
 
 
 def test_punctuation_is_not_spoken():
-    # owner 2026-12-15: "Zero DOT Control DOT Session" is longer and harder to follow than "Zero Control Session"
-    assert vh.speakable("Zero.Control.Session") == "Zero Control Session"
+    # owner 2026-12-15: "Zero DOT Control DOT Session" is longer and harder to follow than "Zero"
+    assert vh.speakable("Zero.Control.Session") == "Zero"
     assert vh.speakable("fix_voice-names/now? (yes!)") == "fix voice names now yes"
     assert vh.speakable("don't stop") == "don't stop"           # an apostrophe inside a word is spoken as a word
     said = vh.short_title("[L15-WIN] Zero.Control.Session", 40)
-    assert said == "Zero Control Session"
+    assert said == "Zero"
     assert not re.search(r"[._\-–—/\\?!#]", vh.short_title("G15.35 — voice_names / sessions?", 60))
 
 
@@ -311,9 +311,32 @@ def test_no_sidebar_name_is_spoken_with_its_marks(box):
     d = vh.data()
     p = transcript(box[0], {"source": "USER_EXPLICIT"}, {"source": "MODEL"}, name="c.jsonl")
     assert vh.decide({"transcriptPath": p, "conversation_name": "Execute.Fieldkit_Order/17?"}, "stop",
-                     "antigravity", {}, d)[0]["title"] == "Execute Fieldkit Order 17"
+                     "antigravity", {}, d)[0]["title"] == "Execute Fieldkit"
     assert vh.decide({"session_id": "s", "visible": True, "turn_origin": "human",
                       "session_title": "[L15-WIN] Zero.Control.Session"}, "stop", "generic", {}, d)[0]["title"] \
-        == "Zero Control Session"
+        == "Zero"
     assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", "codex",
-                     {"FIELDKIT_TASK_TITLE": "red_pr.repair — wave/2"}, d, chain=[])[0]["title"] == "red pr repair"
+                     {"FIELDKIT_TASK_TITLE": "red_pr.repair — wave/2"}, d, chain=[])[0]["title"] == "red pr"
+
+
+def test_g1535b_short_names_and_machine(monkeypatch):
+    from fieldkit.peers import machine
+    from fieldkit.voice import speakable as sp
+    d = vh.data()
+    assert vh.short_title("Red PR repair: 10 open red PRs", 40) == "Red PR"
+    assert "session" not in vh.short_title("the chat session job", 40).lower()
+    monkeypatch.setattr(machine, "current", lambda: "[L15-WIN]")
+    assert vh.machine_words("[L15-WIN] Zero", d) == ""
+    assert vh.machine_words("[L15-LNX] Red PR", d) == "L15 Linux"
+    monkeypatch.setattr(machine, "current", lambda: "")
+    assert vh.machine_words("[L15-LNX] Red PR", d) == ""
+    cfg, ph = {"name": "Yo Gorilla", "max_titles": 4}, d["phrases"]["en"]
+    e = lambda t, w: {"kind": "done", "session": "a", "title": t, "where": w}
+    assert vh.compose([e("Red PR", "L15 Linux")], cfg, ph) == "Yo Gorilla. L15 Linux, Red PR has finished."
+    assert vh.compose([e("", "L15 Linux")], cfg, ph) == "Yo Gorilla. L15 Linux has finished."
+    assert vh.compose([e("Zero", "")], cfg, ph) == "Yo Gorilla. Zero has finished."
+    for kind in ("done", "needs"):
+        one = [{"kind": kind, "session": "0", "title": "Alpha Bravo Charlie", "where": "VAIO Linux"}]
+        many = [{"kind": kind, "session": str(i), "title": "Alpha Bravo Charlie", "where": ""} for i in range(6)]
+        for ents in (one, many):
+            assert len(vh.compose(ents, cfg, ph)) <= sp.SPOKEN_LIMIT
