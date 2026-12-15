@@ -520,3 +520,11 @@ signatures:
   source: "run 49535917257 (main red ed179399): windows shard 4; the merge touched no link code"
   cause: "test_put_retries_by_itself_after_a_drop opened the retry connection before the first receiver thread had saved its partial, so nothing was resumed (resumed_bytes 0)."
   fix: "the test receiver joins earlier receiver threads before each new connection; a test that retries in process waits for the other end to finish saving"
+
+- id: ci-card-input-not-in-hand-rolled-help
+  pattern: "input stop: --stop is not in the command's help"
+  whole_log: true
+  gate: tests/test_methods.py
+  source: "run 49605930730 (main red after PR 1716): windows shard 10, test_every_reviewed_card_agrees_with_its_command"
+  cause: "fk hung read --stop from sys.argv by hand, so --help printed nothing that names it; the card check reads inputs from the command's help."
+  fix: "fk hung parses with argparse and its --help lists --stop; a new command parses its flags with argparse so --help names every input"
