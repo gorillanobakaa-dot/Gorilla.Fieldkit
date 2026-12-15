@@ -9455,6 +9455,28 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Owner 2026-12-09 (G9.14): replaces looking in one agent's folder by hand; session-review find/export and handoff keep working and reach the same agents. Every store is copied (with its -wal and -shm) before it is read, so a running app is never locked or changed. A store that is absent on this system lists nothing. Transcripts are personal: exports are redacted of secrets and the files stay with the owner; fixtures in the repo are synthetic."
 
+- id: sessions-control
+  title: "Control your AI sessions from one table: list, stop, pause, resume, restart and clear the context of the sessions of every coding agent, on this computer and on linked computers (cable first, SSH second); a full-screen picker with the pink line for a person (fk session.control), plain verbs and --json for models; only a process proven to hold the session id is touched"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, agent-sessions, control]
+  path: ${FIELDKIT}/fieldkit/sessioncontrol/cli.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: false, choices: [list, stop, pause, resume, restart, clear], help: "no verb opens the picker on a keyboard screen; list prints the table"}
+    - {name: ids, flag: null, type: str, required: false, help: "conversation or session ids (6+ characters of a unique start are enough)"}
+    - {name: peer, flag: --on, type: str, required: false, help: "a linked computer by name, or all"}
+    - {name: all, flag: --all, type: flag, required: false, help: "also ended and old sessions"}
+    - {name: days, flag: --days, type: str, required: false, help: "sessions active in the last N days (default 7)"}
+    - {name: force_zero, flag: --force-zero, type: flag, required: false, help: "the owner only: act on Zero's own seat"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable output"}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sessioncontrol.py"]
+  e2e: {linux: e2e-sessions-control-linux, windows: e2e-sessions-control-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Owner order 2026-12-15 (G15.39). Adapters are data: fieldkit/sessioncontrol/adapters.yaml. The listener verbs session-list (read-only) and session-act (cable only) are in fieldkit/peers/link.py. A self-contained copy for any computer is made by python -m fieldkit.sessioncontrol.toolbox_export."
+
 - id: ff-ftl-repair
   title: Fluent (.ftl) locale files damaged by a brand rename repaired - doubled brand words collapsed, brand words taken out of PLATFORM() variant keys, messages the vanilla tree has grafted back, and a parse gate (0 Junk)
   harness: firefox

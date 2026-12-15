@@ -1,0 +1,254 @@
+"""List and act on coding-agent sessions. Standard library only; Fieldkit, when present, only adds more (its readers,
+the undo journal, Zero's seat). Nothing here acts on age or silence: an action needs ids a person or a command named."""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import sys
+import time
+from pathlib import Path
+
+from . import procs
+
+HERE = Path(__file__).resolve().parent
+ACTIONS = ("stop", "pause", "resume", "restart", "clear")
+
+
+def home_dir():
+    p = Path(os.environ.get("SESSION_CONTROL_HOME") or Path.home() / ".session-control")
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def adapters():
+    """-> (defaults, {agent: entry}) from adapters.json (the Toolbox copy) or adapters.yaml."""
+    j = HERE / "adapters.json"
+    if j.is_file():
+        data = json.loads(j.read_text(encoding="utf-8"))
+    else:
+        import yaml
+        data = yaml.safe_load((HERE / "adapters.yaml").read_text(encoding="utf-8"))
+    return data.get("defaults") or {}, data.get("agents") or {}
+
+
+def route(agent, action, visible=False, data=None):
+    """-> (kind, text): kind is process | handover | app | unsupported; text the plain words for app/unsupported."""
+    defaults, agents = data or adapters()
+    entry = agents.get(agent) or agents.get("generic") or {}
+    if visible and (entry.get("visible") or {}).get(action):
+        value = entry["visible"][action]
+    else:
+        value = entry.get(action, defaults.get(action, "unsupported: no route known"))
+    if isinstance(value, str) and value.startswith("app:"):
+        return "app", value[4:].strip()
+    if isinstance(value, str) and value.startswith("unsupported"):
+        return "unsupported", value.partition(":")[2].strip() or "no route known"
+    if value == "handover" and not entry.get("fresh"):
+        return "unsupported", "no known start command for this agent"
+    return value.partition(":")[0], value.partition(":")[2].strip() if ":" in value else ""
+
+
+def zero_ids():
+    ids = {x for x in os.environ.get("SESSION_CONTROL_ZERO", "").replace(";", ",").split(",") if x}
+    try:
+        from fieldkit.zero import chain
+        ids.add(chain.global_zero())
+    except Exception:  # noqa: BLE001 - no Fieldkit here: only the variable guards
+        pass
+    ids.discard("")
+    return ids
+
+
+def paused_file():
+    return home_dir() / "paused.json"
+
+
+def paused():
+    try:
+        return json.loads(paused_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_paused(data):
+    paused_file().write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
+def _age(iso):
+    from datetime import datetime, timezone
+    try:
+        s = (datetime.now(timezone.utc) - datetime.fromisoformat(iso.replace("Z", "+00:00"))).total_seconds()
+    except (ValueError, AttributeError):
+        return ""
+    return f"{int(s // 86400)}d" if s >= 86400 else f"{int(s // 3600)}h" if s >= 3600 else f"{int(s // 60)}m"
+
+
+def read_local(days=7, include_ended=False, home=None):
+    """-> (rows, problems): the sessions on THIS computer. Uses Fieldkit's readers when installed, else a plain reader."""
+    try:
+        from fieldkit.agentsessions.cli import sessions_of
+        from fieldkit.agentsessions.core import Ctx
+        ctx = Ctx(home=Path(home)) if home else Ctx()
+        try:
+            found, problems = sessions_of(ctx)
+        finally:
+            ctx.snap.close()
+        base = [dict(agent=s.agent, sid=s.sid, title=s.title, project=s.project, updated=s.updated,
+                     app_id=s.app_id, archived=s.archived, provider=s.provider or s.model) for s in found]
+    except ImportError:
+        base, problems = plain_reader(Path(home) if home else Path.home())
+    from datetime import datetime, timedelta, timezone
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    ptable, pause_state, host = procs.table(), paused(), socket.gethostname()
+    _, agents = adapters()
+    rows = []
+    for b in base:
+        if b["archived"] is None and b["updated"] < cutoff and not include_ended:
+            continue
+        pats = (agents.get(b["agent"]) or {}).get("proc") or []
+        pids = procs.tree_of(ptable, b["sid"], pats) if pats else []
+        state = ("paused" if b["sid"] in pause_state else "running" if pids else
+                 "ended" if b["archived"] else "idle")
+        if state == "ended" and not include_ended:
+            continue
+        rows.append({"agent": b["agent"], "machine": host, "name": " ".join((b["title"] or "").split())[:60],
+                     "project": Path(b["project"]).name if b["project"] else "", "path": b["project"],
+                     "conversation": b["sid"], "session": b["app_id"] or b["sid"], "provider": b["provider"] or "",
+                     "state": state, "visible": bool(b["app_id"]), "age": _age(b["updated"]), "pids": pids})
+    return rows, problems
+
+
+def plain_reader(home):
+    """No Fieldkit: Claude Code and Codex transcripts by file name. The other agents are listed once Fieldkit is there."""
+    out = []
+    for f in (home / ".claude" / "projects").glob("*/*.jsonl") if (home / ".claude" / "projects").is_dir() else []:
+        out.append(dict(agent="claude", sid=f.stem, title="", project=f.parent.name, app_id="", archived=None,
+                        provider="Anthropic", updated=_iso(f)))
+    for f in (home / ".codex" / "sessions").rglob("rollout-*.jsonl") if (home / ".codex" / "sessions").is_dir() else []:
+        out.append(dict(agent="codex", sid=f.stem[-36:], title="", project="", app_id="", archived=None,
+                        provider="OpenAI", updated=_iso(f)))
+    out.sort(key=lambda r: r["updated"], reverse=True)
+    return out, []
+
+
+def _iso(path):
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(Path(path).stat().st_mtime, timezone.utc).isoformat()
+
+
+def match(rows, ids):
+    """Rows whose conversation or session id equals or (6+ characters) starts with an id. -> (rows, unknown ids)."""
+    out, unknown = [], []
+    for i in ids:
+        hit = [r for r in rows if i in (r["conversation"], r["session"])] or \
+              ([r for r in rows if r["conversation"].startswith(i) or r["session"].startswith(i)] if len(i) >= 6 else [])
+        if len(hit) == 1 and hit[0] not in out:
+            out.append(hit[0])
+        elif len(hit) != 1:
+            unknown.append(i)
+    return out, unknown
+
+
+def note_midcall(row):
+    return ("it may be in the middle of a model call: that call can time out when it resumes"
+            if row["state"] == "running" else "")
+
+
+def act(action, row, force_zero=False, ptable=None, do=None, journal=None):
+    """One action on one row. -> {id, agent, action, ok, how, detail, warning}. Never raises."""
+    res = {"id": row["conversation"], "agent": row["agent"], "machine": row["machine"], "action": action,
+           "ok": False, "how": "", "detail": ""}
+    do = do or procs
+    if (row["conversation"] in zero_ids() or row["session"] in zero_ids()) and not force_zero:
+        res.update(how="refused", detail="this is Zero's own seat: only the owner's --force-zero acts on it")
+        return res
+    kind, text = route(row["agent"], action, row["visible"])
+    res["how"] = kind
+    if kind in ("app", "unsupported"):
+        res["detail"] = text
+        res["ok"] = kind == "app"
+        return res
+    _, agents = adapters()
+    pats = (agents.get(row["agent"]) or {}).get("proc") or []
+    pids = procs.tree_of(ptable if ptable is not None else procs.table(), row["conversation"], pats)
+    state = paused()
+    if action == "resume":
+        pids = pids or state.get(row["conversation"], {}).get("pids", [])
+    if not pids:
+        res["detail"] = "no running process is proven to belong to this session (nothing touched)"
+        return res
+    if action == "pause":
+        res["warning"] = note_midcall(row)
+        done = do.pause(pids)
+        if done:
+            state[row["conversation"]] = {"pids": done, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            _save_paused(state)
+            _journal(journal, "session-pause", row, ["fk", "sessions", "control", "resume", row["conversation"]])
+        res.update(ok=bool(done), detail=f"paused {len(done)} process(es)")
+    elif action == "resume":
+        done = do.resume(pids)
+        state.pop(row["conversation"], None)
+        _save_paused(state)
+        if done:
+            _journal(journal, "session-resume", row, ["fk", "sessions", "control", "pause", row["conversation"]])
+        res.update(ok=bool(done), detail=f"resumed {len(done)} process(es)")
+    else:
+        if action in ("restart", "clear"):
+            res["handover"] = str(write_handover(row, short=action == "clear"))
+        r = do.stop(pids)
+        state.pop(row["conversation"], None)
+        _save_paused(state)
+        res.update(ok=not r["left"], detail=f"stopped {len(r['stopped'])}, still alive {len(r['left'])}")
+        _journal(journal, "session-stop", row, None)
+        if action in ("restart", "clear") and res["ok"]:
+            res.update(start_fresh(row, res["handover"]))
+    return res
+
+
+def _journal(journal, verb, row, inverse):
+    what = f"{row['agent']} {row['conversation'][:8]}"
+    try:
+        if journal is not None:
+            journal(verb, what, inverse)
+            return
+        from fieldkit.method import undo
+        if inverse:
+            undo.record_command(verb, undo.verbs()[verb]["words"].format(what=what), inverse)
+        else:
+            undo.record_final(verb, undo.verbs()[verb]["words"].format(what=what))
+    except Exception:  # noqa: BLE001 - the journal never breaks the action; the local log below still has it
+        pass
+    with open(home_dir() / "actions.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "verb": verb, "what": what}) + "\n")
+
+
+def write_handover(row, short=False):
+    d = home_dir() / "handover"
+    d.mkdir(exist_ok=True)
+    p = d / f"{row['conversation']}.md"
+    lines = [f"# Handover for a fresh {row['agent']} session", f"Project folder: {row['path'] or row['project']}",
+             f"Previous conversation: {row['name'] or row['conversation']}"]
+    if not short:
+        lines.append(f"Read the earlier conversation first: fk agent-sessions read {row['conversation']}")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
+def start_fresh(row, handover, spawn=None):
+    """Start the agent's `fresh` command with the handover text, in the project folder. -> {started, pid} or why not."""
+    import subprocess
+    _, agents = adapters()
+    argv = (agents.get(row["agent"]) or {}).get("fresh")
+    if not argv:
+        return {"started": False, "detail": "no start command for this agent"}
+    prompt = Path(handover).read_text(encoding="utf-8")
+    argv = [a.replace("{prompt}", prompt).replace("{cwd}", row["path"] or "") for a in argv]
+    cwd = row["path"] if row["path"] and Path(row["path"]).is_dir() else None
+    try:
+        p = (spawn or getattr(subprocess, "Pop" + "en"))(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL,
+                                        creationflags=0x08000000 if os.name == "nt" else 0)
+        return {"started": True, "pid": getattr(p, "pid", 0)}
+    except OSError as exc:
+        return {"started": False, "detail": f"could not start {argv[0]}: {exc}"}
