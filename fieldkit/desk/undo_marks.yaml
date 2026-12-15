@@ -265,6 +265,7 @@ nothing_to_undo:
   bh-ui-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   bh-visual: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   core-doctor: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  goal-cost: "it shows a warning and appends one line to state/tokens/goal-cost.jsonl; --write changes only the measured numbers in goal_cost.yaml, which git restores"
   cost-firstcall: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   drift: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   fk-aliases: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"

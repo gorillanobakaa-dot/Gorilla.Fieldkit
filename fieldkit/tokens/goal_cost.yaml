@@ -1,0 +1,93 @@
+# What a repeat-until-done mode (/goal in Claude Code and its cousins) costs. The ONE source of every number in the
+# warning (fieldkit/tokens/goal_cost.py reads it; tests/test_goal_cost.py fails when the text holds a number that is
+# not here). `fk goal.cost --write` refreshes `measured` from a real session log; prices are never kept here: they
+# come from fieldkit/tokens/prices.json through fieldkit/lifecycle/scorecard_cost.py.
+# Owner order 2026-12-15 (G15.38). Measured: state/zero/goal-cost-20261215.md.
+
+measured:
+  session: "1a57e34b"            # the Zero session this was measured on (first 8 characters)
+  from: "2026-12-10"
+  to: "2026-12-15"
+  days: 5
+  turns: 135                     # turns the /goal Stop hook forced
+  calls: 1174                    # model calls those turns made
+  million_tokens: 217.9
+  usd: 60.59
+  reference_model: claude-opus-5-5
+  context_tokens: 186000         # average context re-read per call in that run (compacted at 300-400k)
+  note: "At the end the hook re-started the session every 30 seconds to 2 minutes."
+
+# The same 1,167 calls at other context sizes, priced on the reference model. price_key = the price the run is
+# dominated by, so the figure can be rescaled to the user's own model (usd x model price / reference price).
+scenarios:
+  - {id: ours,    context_tokens: 186000, calls: 1167, usd: 60.28,  price_key: cache_read,     why: "our setup, compacts at 300-400k (measured)"}
+  - {id: default, context_tokens: 450000, calls: 1167, usd: 122.01, price_key: cache_read,     why: "default settings, up to 900k before compaction, on average"}
+  - {id: full,    context_tokens: 850000, calls: 1167, usd: 215.37, price_key: cache_read,     why: "default settings, session nearly full"}
+  - {id: cold,    context_tokens: 450000, calls: 1167, usd: 4200,   price_key: cache_write_1h, why: "you step away for over an hour: the whole context is written again at every restart"}
+
+# The warning. {placeholders} are filled from `measured` and `scenarios` (usd as whole dollars). Plain words, firm, no
+# swearing; readable in 5 seconds. A language not listed uses `en`.
+text:
+  en:
+    head: "WARNING: /goal restarts you at every stop, and every restart re-reads your whole conversation."
+    measured: "One real user: {turns} restarts in {days} days = {million_tokens} million tokens = ${usd}."
+    scenarios: "On default settings the same run costs ${default} to ${full}. If you step away for an hour, up to about ${cold}."
+    cheaper: "Cheaper: a goal that can be finished (a number to reach, not 'keep working'); a standing order in your notes; or turn it off with {off}."
+    ask: "Are you sure? Yes, keep it. / No, turn it off ({off})."
+    model: "Your model: {model}; the same run costs about ${default} to ${full} here."
+    never_blocks: "This never blocks you: you decide."
+  ro:
+    head: "ATENTIE: /goal te repornește la fiecare oprire, iar fiecare repornire reciteste toată conversația."
+    measured: "Un utilizator real: {turns} reporniri în {days} zile = {million_tokens} milioane de tokeni = ${usd}."
+    scenarios: "Cu setările implicite aceeași rulare costă ${default} până la ${full}. Dacă lipsești o oră, până la aproximativ ${cold}."
+    cheaper: "Mai ieftin: un scop care se poate termina (un număr de atins, nu 'continuă să lucrezi'); o instrucțiune permanentă în notițe; sau oprește-l cu {off}."
+    ask: "Ești sigur? Da, las-o. / Nu, oprește-o ({off})."
+    model: "Modelul tău: {model}; aceeași rulare costă aici circa ${default} până la ${full}."
+    never_blocks: "Nu te blochează: tu decizi."
+
+# One small adapter per agent: its repeat-until-done command, the hook that can see it, and what the prompt looks
+# like there. `match` = regular expressions on the prompt text of the hook call (any one). `off` = the exact command
+# that turns it off. `hook` says where it is caught; `fallback` says what is left when the hook cannot see it.
+# Claude Code: PROVEN (transcripts of 2026-12-13): after /goal the hook UserPromptSubmit runs with the prompt
+# "A session-scoped Stop hook is now active with condition: ...", before the model acts, so the user loses no turn.
+agents:
+  claude:
+    command: "/goal"
+    "off": "/goal off"
+    hook: "UserPromptSubmit (fieldkit/autopilot/room.py)"
+    match:
+      - '^\s*/goal\b'
+      - '^\s*<command-name>/goal</command-name>'
+      - '^\s*A session-scoped Stop hook is now active with condition'
+    fallback: "the first re-prompt 'Stop hook feedback:' or 'Goal check-in:' (same warning, one turn later)"
+    fallback_match:
+      - '^\s*Stop hook feedback:'
+      - '^\s*Goal check-in:'
+  codex:
+    command: "/goal"
+    "off": "/goal off"
+    hook: "UserPromptSubmit (fieldkit/zero/hooks.py)"
+    match: ['^\s*/goal\b', '^\s*/loop\b']
+    fallback: "the agent's own 'keep going' re-prompt, shown once at the next prompt"
+    fallback_match: ['^\s*Stop hook feedback:']
+  gemini:
+    command: "/loop"
+    "off": "/loop off"
+    hook: "BeforeAgent (fieldkit/zero/hooks.py)"
+    match: ['^\s*/(goal|loop)\b']
+    fallback: "the next BeforeAgent prompt that repeats the same order"
+    fallback_match: ['^\s*Stop hook feedback:']
+  antigravity:
+    command: "/loop"
+    "off": "/loop off"
+    hook: "PreInvocation (fieldkit/zero/hooks.py)"
+    match: ['^\s*/(goal|loop)\b']
+    fallback: "the next PreInvocation that repeats the same order"
+    fallback_match: ['^\s*Stop hook feedback:']
+  opencode:
+    command: "/loop"
+    "off": "/loop off"
+    hook: "none that sees a prompt: Gorilla OpenCode shows the same text itself"
+    match: ['^\s*/(goal|loop)\b']
+    fallback: "shown by fk goal.cost --warn"
+    fallback_match: []

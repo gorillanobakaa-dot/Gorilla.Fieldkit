@@ -19,6 +19,7 @@ aliases:
   rental-inventory: {run: "rental-inventory-photos steps {n=1}", does: "the same as fk inventory, under its full name"}
   code-count: {run: "inventory", does: "count code, tests, config and skills per project folder (was fk inventory)"}
   # voice alerts (2026-12-14): quiet unless there is something new on screen
+  goal.cost: {run: "goal-cost", does: "what /goal (repeat until done) costs in dollars, and the warning before you turn it on; fk goal.cost SESSION prices a real session"}
   voice: {run: "voice", does: "voice alerts: on or off, what is muted, why the last ones were silent"}
   quiet: {run: "voice off", does: "stop the voice alerts"}
   speak: {run: "voice on", does: "turn the voice alerts on (they speak only when there is something new for you)"}
