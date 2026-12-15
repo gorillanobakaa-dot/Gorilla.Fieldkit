@@ -190,3 +190,12 @@ def test_a_report_in_british_spelling_fails_and_a_code_span_is_left_alone():
     assert any("'colour'" in p for p in bad["problems"])
     ok = sitrep.check(_report(**{"Where we are now": ["- The key `colour` stays as the file names it."]}))
     assert ok["ok"], ok["problems"]
+
+
+def test_a_report_suggesting_what_the_owner_ruled_out_fails():
+    """G15.3 memories no-onedrive-windows-dislike, own-browser-direct-search."""
+    bad = sitrep.check(_report(**{"Where we are now": ["- I would back it up to OneDrive and use SearXNG."]}))
+    assert not bad["ok"]
+    assert any("'onedrive'" in p for p in bad["problems"]) and any("'searxng'" in p for p in bad["problems"])
+    ok = sitrep.check(_report(**{"Where we are now": ["- The setting `onedrive` is read, never changed."]}))
+    assert ok["ok"], ok["problems"]

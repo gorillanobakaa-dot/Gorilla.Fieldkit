@@ -161,3 +161,39 @@ type long commands can still use it. Show the short form first.
 > Owner, 2026-12-15: "every new verb gets an easy fk short name + plain line in the same commit"
 
 For all; scope: every project; enforced by: fieldkit integration check.
+
+## autonomy-first: Any approval, prompt or halt is a defect
+
+A job runs unattended for months. A prompt that waits for a person is a bug in the tool: fix the tool so it
+decides, or queues the one owner-only step in the inbox and carries on with the rest.
+
+> Owner, 2026-12-15: "any approval/prompt/halt is a defect; agents do the admin themselves"
+
+For all; scope: every project; enforced by: fieldkit inbox, rules/CORE.md WORK UNATTENDED.
+
+## one-list: One master plan, one count
+
+Each project has one master plan. Any other list is merged into it the same day, so there is one number
+for what is left (`fk master`).
+
+> Owner, 2026-12-14: "ONE master plan; every other list is merged in the same day"
+
+For all; scope: every project; enforced by: fieldkit master, second-list gate.
+
+## exact-deletes: Delete only an exact, shown list
+
+Before any cleanup, show the exact paths, recycle only those (`fieldkit size recycle`), and say how to
+restore them. Never a wildcard, never a permanent delete.
+
+> Owner, 2026-12-14: "show exact paths, recycle only those, give restore steps"
+
+For all; scope: every project; enforced by: fieldkit size recycle.
+
+## one-console: One console, files in batches
+
+Never open a window or start a process per file on Windows. One hidden console, files in batches
+(`fieldkit many`).
+
+> Owner, 2026-12-15: "never a window or process per file; one hidden console, files in batches"
+
+For all; scope: every project; enforced by: fieldkit many, fieldkit guard.

@@ -847,3 +847,14 @@ def test_a_row_behind_a_closed_or_merged_pr_starts_again():
         def pr_merged(self, n):
             raise OSError("gh down")
     assert slotfill.pr_waits(Down(), 5) is True, "unreadable: wait, never a second job on a guess"
+
+
+def test_the_brief_names_only_branch_prefixes_the_mandate_lets_a_session_push():
+    """G15.4 (owner correction): a brief that says `g/` sent jobs to a refused push; the advice follows the mandate."""
+    import re
+    import yaml
+    pushable = yaml.safe_load((Path(slotfill.__file__).parents[1] / "mandate" / "owner-wide.yaml").read_text(encoding="utf-8"))["defaults"]["push"]
+    text = Path(slotfill.__file__).read_text(encoding="utf-8")
+    line = next(ln for ln in text.splitlines() if ln.startswith("2. Do the row on a"))
+    named = re.findall(r"`(\w+/)`", line.split("(the mandate")[0])
+    assert named and all(any(p.startswith(n) for p in pushable) for n in named), (named, pushable)

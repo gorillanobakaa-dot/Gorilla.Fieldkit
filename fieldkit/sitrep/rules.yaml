@@ -143,3 +143,8 @@ us_spelling:
   judgement: judgment
   licence: license
   defence: defense
+# G15.3 (memories no-onedrive-windows-dislike, own-browser-direct-search): things the owner ruled out are never
+# suggested in a report. Prose only; a code span or block is exempt. The word, then the reason shown to the writer.
+never_suggest:
+  onedrive: the owner never wants OneDrive or cloud sync mentioned, detected, installed or used
+  searxng: the own browser searches directly; SearXNG is never suggested
