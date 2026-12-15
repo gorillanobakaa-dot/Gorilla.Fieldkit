@@ -181,6 +181,34 @@ def recommended(it):
     return next((o for o in it.get("options") or () if o.get("recommended")), None)
 
 
+def command_problem(command, root=None):
+    """G15.31 -> why an item's COMMAND cannot work (not in the command tree, a plan row that does not exist, the
+    review itself), else "". Checked before filing so the owner is never shown a command that fails."""
+    cmd = str(command or "").strip()
+    if not cmd:
+        return ""
+    m = re.match(r"^(?:fieldkit|fk)\s+(.*)$", cmd)
+    if not m:
+        return ""
+    rest = m.group(1).split()
+    if rest[:1] == ["review"]:
+        return "the command is the review itself: the review never runs the review (it needs a person at the keyboard)"
+    try:
+        from .. import planrows
+        from ..gdocs import checks
+        bad = checks.check_command("fieldkit " + m.group(1))
+        if bad:
+            return f"the command does not exist in the command tree: {bad}"
+        if rest[:2] == ["plan", "row"] and len(rest) > 2 and planrows.ID.match(rest[2]):
+            ids = set(planrows.load(root))
+            for rel in planrows.PLANS:
+                ids |= set(planrows.table_rows(planrows.plan_text(rel, root)))
+            if rest[2] not in ids:
+                return f"the plan has no row {rest[2]}"
+    except Exception:          # a broken checker never blocks filing
+        return ""
+    return ""
+
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
         options=(), recommend="", plain=False, explain=None, **facts):
     """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
