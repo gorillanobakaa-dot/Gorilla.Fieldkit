@@ -793,3 +793,21 @@ def test_a_queue_retry_restart_is_a_new_brief_with_again(env):
     assert again, env.started
     assert "fk queue retry" in again[0][0].read_text(encoding="utf-8")
     assert "gate bug fixed" in str(again[0][1].get("again", ""))
+
+
+def test_a_row_behind_a_closed_or_merged_pr_starts_again():
+    """2026-12-15: rows whose job PR was CLOSED unmerged were never started again; a merged one waits for plan_flip."""
+    class P:
+        def __init__(self, state):
+            self.state = state
+
+        def pr_merged(self, n):
+            return {"merged": self.state == "MERGED", "state": self.state}
+    assert slotfill.pr_waits(P("OPEN"), 5) is True
+    assert slotfill.pr_waits(P("CLOSED"), 5) is False
+    assert slotfill.pr_waits(P("MERGED"), 5) is True
+
+    class Down:
+        def pr_merged(self, n):
+            raise OSError("gh down")
+    assert slotfill.pr_waits(Down(), 5) is True, "unreadable: wait, never a second job on a guess"
