@@ -119,7 +119,7 @@ def test_every_agent_answers_every_action_with_a_route_or_a_reason():
         assert name in agents
         for action in engine.ACTIONS:
             kind, text = engine.route(name, action)
-            assert kind in ("process", "handover", "app", "unsupported"), (name, action, kind)
+            assert kind in ("process", "handover", "manual", "app", "unsupported"), (name, action, kind)
             if kind == "unsupported":
                 assert text, f"{name} {action}: unsupported needs a reason"
 

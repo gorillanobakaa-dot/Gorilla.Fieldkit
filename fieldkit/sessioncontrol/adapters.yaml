@@ -8,7 +8,9 @@
 #   reopen      argv to start the agent again in the same session ({sid}); fresh: argv for a new one ({prompt} {cwd})
 #   stop / pause / resume / restart / clear
 #               process       the proven process tree (stop: polite then forced; pause: suspend; resume: continue)
-#               handover      write a short handover, stop the tree, start `fresh` with the handover as the prompt
+#               handover      write a short handover, stop the tree, start `fresh` with the handover as the prompt;
+#                             an agent with no `fresh` gets the same stop and handover file, and the reply names
+#                             the file to give the agent by hand (route kind "manual")
 #               app: TEXT     a visible desktop session: the app's own lawful route, printed, never faked
 #               unsupported: WHY
 defaults:
@@ -83,8 +85,8 @@ agents:
     stop: process
     pause: process
     resume: process
-    restart: "unsupported: bob has no documented resume by id; stop it and start a new task"
-    clear: "unsupported: bob has no documented clear route"
+    restart: handover
+    clear: handover
   chatgpt:
     title: ChatGPT (exported conversations only)
     probe: no
@@ -98,5 +100,5 @@ agents:
     title: Any agent on the generic contract
     proc: []
     stop: "process: the job record's PID tree (task stop)"
-    restart: "unsupported: no known start command"
-    clear: "unsupported: no known start command"
+    restart: handover
+    clear: handover
