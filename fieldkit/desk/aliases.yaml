@@ -62,6 +62,7 @@ aliases:
   tv: {run: "kit hdmi-harness", does: "diagnose and connect an HDMI TV (Windows)"}
   black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
+  bug:          {run: "bugreport", does: "report a bug or ask for a feature upstream, one step at a time"}
   integrate:    {run: "integration fix --repo {path=.}", does: "write the pieces a new tool still lacks: skill, help, alias, platforms"}
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}

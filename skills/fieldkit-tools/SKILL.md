@@ -207,45 +207,18 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 
 ## Tools by command (written by `fk integrate`)
 
-`fieldkit audio` `fieldkit catchup` `fieldkit code-review` `fieldkit code-review-doctor` `fieldkit core-doctor`
-`fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track-cleanup` `fieldkit dual-track-code-render`
-`fieldkit dual-track-generator` `fieldkit dual-track-precheck` `fieldkit dual-track-release-prep`
-`fieldkit dual-track-release-render` `fieldkit dual-track-session-prep` `fieldkit dual-track-session-render`
-`fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi`
-`fieldkit hdmi-tv-wake` `fieldkit heal-round` `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh`
-`fieldkit inventory` `fieldkit laptop` `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath`
-`fieldkit metrics` `fieldkit model-eval` `fieldkit model-eval-grade` `fieldkit rental-inventory-photos` `fieldkit platform-check`
-`fieldkit refcheck` `fieldkit release-cycle` `fieldkit repro` `fieldkit searchfox` `fieldkit searchfox-blast-radius`
-`fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers` `fieldkit searchfox-map`
-`fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla` `fieldkit snapshot`
-`fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach` `fieldkit terminal`
-`fieldkit thermal-profile-daemon` `fieldkit toolrouter` `fieldkit update` `fieldkit version-sync` `fieldkit videokit`
-`fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
-## Stand-alone kits
-
-`fieldkit kit` lists them; `fieldkit kit NAME --help` shows one kit's options.
-
-- `fk json-check` = `fieldkit kit validate-json`: check that every JSON file in a folder parses
-- `fk pwsh-check` = `fieldkit kit validate-pwsh`: syntax-check every PowerShell script in a folder
-- `fk mojibake` = `fieldkit kit sweep-encoding`: find text files with broken characters
-- `fk backup-fresh` = `fieldkit kit preflight-backup`: is there a fresh backup of this file or folder?
-- `fk safe-replace` = `fieldkit kit blast-radius`: replace a file only if the change is small
-- `fk same-files` = `fieldkit kit duplicate-report`: find files with identical content
-- `fk fix-citations` = `fieldkit kit citation-fixer`: turn local Microsoft Learn paths into real web addresses
-- `fk ms-docs` = `fieldkit kit msdocs`: keep an offline copy of Microsoft Learn pages up to date
-- `fk prompt-cost` = `fieldkit kit prompt-audit`: what written instructions cost and where they contradict
-- `fk token-count` = `fieldkit kit prompt-tokens`: count the tokens in a text or file
-- `fk tool-manners` = `fieldkit kit tool-discipline-benchmark`: does a model use tools only when asked?
-- `fk no-index` = `fieldkit kit markdir-ignore`: make search tools skip one folder
-- `fk tools-missing` = `fieldkit kit env-bootstrap`: install missing tools
-- `fk net-triage` = `fieldkit kit nettriage`: why is the internet not working? (Windows)
-- `fk wifi-radios` = `fieldkit kit wifiradios`: wifi radios here
-- `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes (Windows)
-- `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
-- `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
-- `fk gh` / `fk kpi` (cards gh, kpi): GitHub sitrep; 2000-merges KPIs
-- `fk portable`/`fieldkit portable`, `fk gaps`/`fieldkit gaps`: what a fresh install lacks
-- `fk black-theme` = `fieldkit kit black-gorilla-theme`: pure black high-contrast theme (Linux)
-- `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
-- `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
-- `fieldkit project` (`fk new`): starter files; empty vision = finding
+`fieldkit audio` `fieldkit bugreport` `fieldkit catchup` `fieldkit code-review` `fieldkit code-review-doctor`
+`fieldkit core-doctor` `fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track-cleanup`
+`fieldkit dual-track-code-render` `fieldkit dual-track-generator` `fieldkit dual-track-precheck`
+`fieldkit dual-track-release-prep` `fieldkit dual-track-release-render` `fieldkit dual-track-session-prep`
+`fieldkit dual-track-session-render` `fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gaps`
+`fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi` `fieldkit hdmi-tv-wake` `fieldkit heal-round`
+`fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh` `fieldkit inventory` `fieldkit kit` `fieldkit laptop`
+`fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath` `fieldkit metrics` `fieldkit model-eval`
+`fieldkit model-eval-grade` `fieldkit platform-check` `fieldkit portable` `fieldkit project` `fieldkit refcheck`
+`fieldkit release-cycle` `fieldkit rental-inventory-photos` `fieldkit repro` `fieldkit searchfox`
+`fieldkit searchfox-blast-radius` `fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers`
+`fieldkit searchfox-map` `fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla`
+`fieldkit snapshot` `fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach`
+`fieldkit terminal` `fieldkit thermal-profile-daemon` `fieldkit timers` `fieldkit toolrouter` `fieldkit undo`
+`fieldkit update` `fieldkit version-sync` `fieldkit videokit` `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`

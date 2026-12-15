@@ -1,0 +1,31 @@
+name: kernel
+about: The Linux kernel mailing lists. Plain text only: no HTML, no pictures, lines of 72 characters or less.
+tracker: {kind: mailing-list, url: https://docs.kernel.org/admin-guide/reporting-issues.html}
+how_to_file: |
+  1. Find the right list: `scripts/get_maintainer.pl` in the kernel source, or https://docs.kernel.org/admin-guide/reporting-issues.html
+  2. Send body.md as PLAIN TEXT (no HTML, no attachments of pictures) with the subject from title.txt:
+     git send-email --to=LIST --cc=MAINTAINER --subject="$(cat title.txt)" ... or your mail program in plain-text mode.
+  3. Keep the message id from the reply; save it in FOLDER/number.txt.
+images: false
+max_body_chars: 20000
+max_line: 72
+plain_text: true
+sections: [Summary, Kernel version, Steps to reproduce, Expected, Actual]
+dupes: {kind: web, url: "https://lore.kernel.org/all/?q={words}"}
+template: |
+  TODO one sentence: what is wrong.
+
+  Summary
+  TODO
+
+  Kernel version
+  TODO (uname -r)
+
+  Steps to reproduce
+  1. TODO
+
+  Expected
+  TODO
+
+  Actual
+  TODO

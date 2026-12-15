@@ -10320,3 +10320,30 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_project_starter.py"]
   notes: "Owner order 2026-12-14 (G12.6). Templates are data in fieldkit/project/templates/*.yaml; only missing files are written. The SessionStart hook (cookbook/cli.py hook) starts the interview. Rationale: fieldkit/desk/rationale/project.yaml."
+
+- id: bugreport
+  title: File, merge, amend and illustrate a bug report or feature request upstream, one step per verb
+  harness: fieldkit
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - bugreport
+  path: ${FIELDKIT}/fieldkit/bugreport/cli.py
+  inputs: []
+  effects:
+  - writes-files
+  - network
+  safety: irreversible
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: quick
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_bugreport.py

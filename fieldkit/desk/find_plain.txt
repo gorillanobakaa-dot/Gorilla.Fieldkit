@@ -1738,3 +1738,4 @@ command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbeas
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
 command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.
+command:bugreport|file a bug report or a feature request to Anthropic, GitHub, Firefox or the kernel, add pictures, merge comments into one post|depune un raport de eroare sau o cerere de functie la Anthropic, GitHub, Firefox sau kernel, cu poze, intr-o singura postare

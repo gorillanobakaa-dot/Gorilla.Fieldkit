@@ -1,0 +1,7 @@
+problem: A person who finds a real bug in someone else's product rarely reports it, because filing well is a long chain of small steps.
+without_it: You find a missing menu entry, spend an hour on gh commands, lose the thread when the pictures will not upload, and never post it.
+analogy: A form-filling clerk who lays out the paper, checks it, hands it over for your signature, and keeps a photocopy of everything.
+it_term: a templated issue workflow with backup and verify
+protects_against: a half-finished report, a leaked secret or personal detail, a lost original text, and a post made without your yes
+how_it_works: Each verb does one step on a draft folder kept on disk. Public steps ask for your own yes at the terminal. Profiles in YAML say where each tracker lives.
+limits: It cannot upload pictures by itself (GitHub allows only the web page), makes no accounts, types no passwords, and only deletes your own comments.

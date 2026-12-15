@@ -282,6 +282,10 @@ groups:
     title: "The HDMI Harness for an agent: read-only checks, and connect the TV with the GPU-driver repair, elevated and waited for"
     sources: ["hdmi/*.py"]
 
+  - name: bugreport
+    title: "Report a bug or ask for a feature upstream, one step per verb: draft, check, file, pictures, merge into one post, verify"
+    sources: ["bugreport/*.py"]
+
   - name: win11
     title: "The Windows 11 tweaks framework, driven safely: modules, fit to this PC, the maker's buttons, elevated runs"
     sources: ["win11/*.py"]

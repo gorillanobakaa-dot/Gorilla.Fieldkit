@@ -1,0 +1,57 @@
+# fk bug (G15.36): every check must be CAUGHT.
+#   fieldkit mutate --plan tests/bugreport_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_bugreport.py
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '    if not ask_yes(f"This will PUBLISH a new issue'
+  - '    if False and not ask_yes(f"This will PUBLISH a new issue'
+  why: posting publicly without the user's yes
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '    if not ask_yes(question):'
+  - '    if False:'
+  why: editing or deleting without the user's yes
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '    mine = [c for c in comments(st) if c["user"]["login"] == me(st)]'
+  - '    mine = [c for c in comments(st)]'
+  why: deleting someone else's comment
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '    _privacy_text(new_body)'
+  - '    pass'
+  why: publishing private or secret text on add or fold
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '    for kind_text in (title, body):'
+  - '    for kind_text in ():'
+  why: check must scan for private text
+- file: fieldkit/bugreport/core.py
+  swap:
+  - "    _backup(folder, st, f\"backup-body-{n:02d}.md\", cur)\n    text ="
+  - "    text ="
+  why: add without a backup of the old body
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '        _backup(folder, st, f"backup-comment-{c[''id'']}.md", c["body"])'
+  - '        pass'
+  why: fold without a backup of each comment
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '    res["ok"] = res["summary_first"] and res["images_ok"]'
+  - '    res["ok"] = True'
+  why: verify must fail on a dead picture or a heading first
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '        hit = [u for u in urls if sizes.get(u) == sz and u not in used]'
+  - '        hit = [u for u in urls if u not in used]'
+  why: pictures matched by pixel size, not by order
+- file: fieldkit/bugreport/core.py
+  swap:
+  - "    if i >= 0:\n        return body[:i]"
+  - "    if False:\n        return body[:i]"
+  why: the author's own words stay last
+- file: fieldkit/bugreport/core.py
+  swap:
+  - '    if not (sys.stdin and sys.stdin.isatty()):'
+  - '    if False:'
+  why: a non-terminal caller answering for the user
