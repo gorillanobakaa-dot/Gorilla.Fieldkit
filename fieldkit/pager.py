@@ -149,10 +149,12 @@ class Budget:
     def _line(self, line):
         self.all.append(line)
         if self.tty:
+            from .readable import color_wanted, highlight
+            shown = highlight(line, color_wanted(True))
             if not self.stopped and self.where.add(line):
                 self._pause()
             if not self.stopped or KEEP.search(line):
-                self.stream.write(line + "\n")
+                self.stream.write(shown + "\n")
         elif not self.held and not self.where.add(line):
             self.stream.write(line + "\n")
         else:
