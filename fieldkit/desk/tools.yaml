@@ -9463,7 +9463,7 @@ tools:
   inputs:
     - {name: verb, flag: null, type: str, required: false, choices: [list, stop, pause, resume, restart, clear], help: "no verb opens the picker on a keyboard screen; list prints the table"}
     - {name: ids, flag: null, type: str, required: false, help: "conversation or session ids (6+ characters of a unique start are enough)"}
-    - {name: on, flag: --on, type: str, required: false, help: "a linked computer by name, or all"}
+    - {name: peer, flag: --on, type: str, required: false, help: "a linked computer by name, or all"}
     - {name: all, flag: --all, type: flag, required: false, help: "also ended and old sessions"}
     - {name: days, flag: --days, type: str, required: false, help: "sessions active in the last N days (default 7)"}
     - {name: force_zero, flag: --force-zero, type: flag, required: false, help: "the owner only: act on Zero's own seat"}
