@@ -2206,6 +2206,10 @@ def build_parser():
                               "safely (fieldkit win11)")
     w11.add_argument("args", nargs=argparse.REMAINDER)
     w11.set_defaults(fn=lambda a: __import__("fieldkit.win11.cli", fromlist=["main"]).main(a.args))
+    wad = sub.add_parser("winadmin", add_help=False,
+                         help="every Windows admin and diagnostic command in one numbered menu (fk wa)")
+    wad.add_argument("args", nargs=argparse.REMAINDER)
+    wad.set_defaults(fn=lambda a: __import__("fieldkit.winadmin.cli", fromlist=["main"]).main(a.args))
     wtw = sub.add_parser("wintweak", add_help=False,
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
@@ -4087,6 +4091,9 @@ def _main(argv=None):
     if args[:1] == ["win11"]:                         # the Windows 11 tweaks framework (fieldkit/win11)
         from .win11 import cli as win11_cli
         return win11_cli.main(args[1:])
+    if args[:1] == ["winadmin"]:                      # the Windows admin menu (fieldkit/winadmin, I-125)
+        from .winadmin import cli as winadmin_cli
+        return winadmin_cli.main(args[1:])
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])

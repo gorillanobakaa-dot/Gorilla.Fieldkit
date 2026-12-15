@@ -3562,6 +3562,21 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 # -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
+- id: winadmin
+  title: "Every Windows admin and diagnostic command in one numbered menu (rows are data)"
+  harness: windows
+  entry: [python, -m, fieldkit, winadmin]
+  path: ${FIELDKIT}/fieldkit/winadmin/cli.py
+  inputs:
+  - {name: verb, type: str, required: false, help: "menu, list, run KEY or show KEY"}
+  effects: []
+  safety: read-only
+  output: own
+  exits: {2: bad input}
+  skill: skills/fieldkit-win11/SKILL.md
+  platforms: [windows]
+  platforms_why: "it lists and starts Windows administration commands; list and show read the data on every system"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_winadmin.py"]
 - id: wintweak
   title: "Every Windows tweak as one tool: preview, apply, undo, verify a tweak or an old tweak-script id (values are data)"
   harness: windows

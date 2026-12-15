@@ -27,6 +27,7 @@ rows:
   power-audit: {status: PORT, order: 3, mechanism: "auditd execve rules (ausearch -k) or journalctl _AUDIT_TYPE=EXECVE for who ran a program"}
   hdmi: {status: PORT, order: 4, mechanism: "drm sysfs + xrandr/wlr-randr + edid-decode + journalctl -k; fix and test-quick through xrandr --output HDMI-n --mode/--auto with the same undo record"}
   hdmi-tv-wake: {status: PORT, order: 4, mechanism: "HDMI-CEC: cec-ctl --tv --image-view-on, or xrandr --output off/auto"}
+  winadmin: {status: NATIVE-ONLY, reason: "starts Windows administration commands; list and show read the same data on Linux"}
   wintweak: {status: NATIVE-ONLY, reason: "changes Windows registry values, services and apps; list, show and preview read the same data on Linux, apply answers not-this-platform"}
   win11-fit: {status: NATIVE-ONLY, reason: "judges Windows 11 service-profile entries (SIM, WSL, shares, printers); no Windows services exist on Linux"}
   win11-oem: {status: NATIVE-ONLY, reason: "reads the Windows 11 OEM pre-load state; Linux has no OEM image layer"}

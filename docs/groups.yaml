@@ -286,6 +286,10 @@ groups:
     title: "The Windows 11 tweaks framework, driven safely: modules, fit to this PC, the maker's buttons, elevated runs"
     sources: ["win11/*.py"]
 
+  - name: winadmin
+    title: "Every Windows admin and diagnostic command in one numbered menu"
+    sources: ["winadmin/*.py"]
+
   - name: wintweak
     title: "Every Windows tweak as one tool: preview, apply, undo, verify from data; the old card ids as aliases"
     sources: ["wintweak/*.py"]
