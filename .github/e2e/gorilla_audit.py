@@ -267,4 +267,12 @@ with tempfile.TemporaryDirectory() as d:
     g = fk("git", str(sha), "--format", "json")
     row = find(json.loads(g.stdout))
     assert g.returncode == 3 and row["state"] == "no-upstream" and len(row["head"]) >= 64, (g.stdout, g.stderr)
+    # A bare repository (no work tree, no .git folder) is found by a folder read and audited from its refs alone.
+    bare = d / "bare-scan" / "server.git"
+    bare.parent.mkdir()
+    subprocess.run(["git", "clone", "-q", "--bare", full.as_uri(), str(bare)], check=True, capture_output=True)
+    g = fk("git", str(bare.parent), "--format", "json")
+    row = find(json.loads(g.stdout))
+    assert g.returncode == 0 and row and row["state"] == "bare", (g.stdout, g.stderr)
+    assert row["branch"] == "main" and row["recent_commits"] == 3 and row["staged"] == 0, row
 print("E2E gorilla-audit: PASS")
