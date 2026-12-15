@@ -21,7 +21,8 @@ from .. import proc
 from ..lifecycle import nested, workers
 from . import net as N
 
-RULES = Path(__file__).resolve().parents[2] / "rules" / "chain_of_command.yaml"
+from ..core.rulesroot import rules_root
+RULES = rules_root() / "rules" / "chain_of_command.yaml"
 
 
 def levels():
