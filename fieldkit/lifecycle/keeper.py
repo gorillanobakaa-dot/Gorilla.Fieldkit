@@ -301,6 +301,32 @@ class Ports(HookPorts):
         return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
                                 after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
 
+    def ghost_jobs(self, run_id, limit_min=360):
+        """-> [(job name, minutes)] of jobs GitHub still lists as in_progress past its own per-job limit (360 min).
+        PROOF, not age: GitHub ends every job at that limit, so a job still 'running' past it is a ghost
+        (2026-12-15: PR 1711's test (windows-latest) 'ran' 416 min and held the release gate all evening)."""
+        import datetime as _dt
+        g = self.gh()
+        d = g._json("api", f"repos/{g.slug}/actions/runs/{run_id}/jobs") or {}
+        out, now = [], time.time()
+        for j in d.get("jobs") or []:
+            if j.get("status") != "in_progress" or not j.get("started_at"):
+                continue
+            age = now - _dt.datetime.fromisoformat(j["started_at"].replace("Z", "+00:00")).timestamp()
+            if age > limit_min * 60:
+                out.append((j.get("name") or "?", int(age // 60)))
+        return out
+
+    def cancel_run(self, run_id):
+        g = self.gh()
+        rc, _, err = g._gh("run", "cancel", str(run_id), "-R", g.slug)
+        return rc == 0, (err or "").strip()[:120]
+
+    def rerun_run(self, run_id):
+        g = self.gh()
+        rc, _, err = g._gh("run", "rerun", str(run_id), "-R", g.slug)
+        return rc == 0, (err or "").strip()[:120]
+
     def rerun(self, ids):
         """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
         hundreds of others. A job that truly hangs is ended by its own `timeout-minutes` in the workflow, which
@@ -729,11 +755,28 @@ def rule_batch_join(p, cfg, st, ctx):
         if key in st["done"]:
             continue
         ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
-        if ids:
+        ghost = st.setdefault("ghost_runs", {})
+        for rid in ids if hasattr(p, "ghost_jobs") else []:
+            jobs = p.ghost_jobs(rid, float(cfg.get("job_limit_min", 360)))
+            if jobs and str(rid) not in ghost:
+                ok, err = p.cancel_run(rid)
+                if ok:
+                    ghost[str(rid)] = {"at": ctx["now"], "pr": pr["number"]}
+                out.append(_act("batch_join", f"ghost:{rid}", f"PR {pr['number']}: run {rid} cancelled, then re-run: "
+                                f"{jobs[0][0]} listed as running {jobs[0][1]} min, past GitHub's own job limit (proof, not age)"
+                                + ("" if ok else f" (cancel FAILED {err})"), ok))
+        if ids and not any(str(r) in ghost for r in ids):
             st["done"][key] = ctx["stamp"]
             out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} in progress over "
                             f"{int(cfg.get('stuck_after_min', batchwatch.STUCK_AFTER_MIN))} min: left running (a queue of "
                             "hundreds of PRs is slow, not stuck; each job's own time limit ends a real hang)", True))
+    for rid, g in list((st.get("ghost_runs") or {}).items()):     # a cancelled ghost is run again once it has ended
+        if g.get("rerun") or not hasattr(p, "rerun_run"):
+            continue
+        ok, err = p.rerun_run(rid)
+        if ok:
+            g["rerun"] = ctx["now"]
+            out.append(_act("batch_join", f"ghost-rerun:{rid}", f"PR {g.get('pr')}: run {rid} re-run after its ghost job was cancelled", True))
     if not batching:
         _green_unmerged(cfg, st, ctx, waiting)
         return out

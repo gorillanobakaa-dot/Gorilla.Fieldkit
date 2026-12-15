@@ -376,7 +376,9 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     """pip install --no-deps -e, only when packaging changed old..new and the command is installed from `repo`.
     -> (ok, text); text is "" when nothing had to run."""
     if not _git(repo, "diff", "--name-only", old, new, "--", *PACKAGING):
-        return True, ""
+        from . import installed as _inst               # 2026-12-15: a wheel copy runs old code until it is rebuilt
+        txt = _inst._wheel_level(run)
+        return ("FAILED" not in txt), txt.lstrip("; ")
     from . import installed
     tree = installed_from if installed_from is not None else installed.locate()
     if not tree or Path(tree).resolve() != Path(repo).resolve():

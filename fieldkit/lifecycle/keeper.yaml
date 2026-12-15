@@ -89,6 +89,8 @@ rules:
   main_red:               # G11.44: main's full run is red: one fix job naming the merges (method/mainred.py); no model
     enabled: true         # unless it is red
     again_h: 24           # still red this long after the job started: one more
+    max_jobs_per_streak: 3  # a fix job that ENDED (failed, died, blocked, stopped, done without a PR) with main still red: the next starts at once, up to this many
+    rerun_once: true      # a new red streak first re-runs its failed jobs once: a pass on the same commit is a flake
     plan: R7              # a row of docs/HARNESS-PLAN.md (G11.44 was not: no fix job ever started, 2026-12-12/13)
     model: sonnet
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,

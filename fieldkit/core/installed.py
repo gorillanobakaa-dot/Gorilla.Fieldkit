@@ -322,6 +322,21 @@ def _sync_sibling_installed(tree, target_sha):
     return f"; Fieldkit-installed moved {srow['head'][:10]} -> {target_sha[:10]}{pyc}"
 
 
+def _wheel_level(run=fkproc.run, check=None, fix=None):
+    """A WHEEL install is a copy: it runs the commit it was built from, whatever the folders say. 2026-12-15: the wheel
+    stayed at 11:49 code until 22:50 while every fix merged in between (full suite in batches, fk hung, ...) sat in the
+    folders unused, because a rebuild happened only when pyproject.toml changed. Rebuild whenever the stamp's commit is
+    not the main checkout's (editable.stale says so). -> "" when level, else the one-line result."""
+    from . import editable
+    if check is None and editable.install_mode()[0] != "wheel":
+        return ""                                      # editable: the folder IS the code; nothing to rebuild
+    row = (check or editable.stale)(run=run)
+    if not row or row.get("mode") != "wheel":
+        return ""
+    code = (fix or editable.repair)(row, run=run)
+    return "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
+
+
 def sync(tree=None, fetch=True, run=fkproc.run):
     """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
     tree = tree if tree is not None else locate()
@@ -335,6 +350,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     if row["verdict"] == "OK":
         sib = _sync_sibling_installed(tree, row["head"])
+        sib += _wheel_level(run)
         ok, ver = _smoke(tree, run)
         if ok:
             _join_hook_server(tree)
@@ -365,6 +381,8 @@ def sync(tree=None, fetch=True, run=fkproc.run):
                 f" FAILED: {(r.stderr or '').strip()[-120:]}" if failed else "")
         if failed:
             return _fail(row, f"moved {old[:10]} -> {new[:10]}{pip}")
+    if not changed:
+        pip = _wheel_level(run)                        # any moved commit: a wheel copy is rebuilt, not only on pyproject
     _, head, _ = _git(tree, "rev-parse", "HEAD")
     pyc = _precompile(tree)
     sib = _sync_sibling_installed(tree, head)
