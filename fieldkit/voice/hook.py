@@ -193,13 +193,31 @@ def desktop_record(cli, host, dirs=None):
     return None
 
 
+_PR = re.compile(r"(?i)\b(?:pull request|PR)\s*#?\s*(\d{1,5})\b|#(\d{1,5})\b")
+_ID = re.compile(r"(?i)\b(?:[A-Z]-\d[\w-]{8,}|local_[\w-]+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+                 r"|(?=[a-z]*\d)(?=\d*[a-f])[0-9a-f]{7,}|\w*\d{6,}\w*)\b")
+
+def scrub(text):
+    """Words fit to be heard: a pull request number is read as such; any id, hash or long number is dropped."""
+    t = _PR.sub(lambda m: "pull request " + (m.group(1) or m.group(2)), text or "")
+    keep = re.compile(r"pull request \d+")
+    parts, last = [], 0
+    for m in keep.finditer(t):
+        parts.append(_ID.sub("", t[last:m.start()]) + m.group(0))
+        last = m.end()
+    parts.append(_ID.sub("", t[last:]))
+    return re.sub(r"\s{2,}", " ", "".join(parts)).strip(" ,;:-")
+
+from .speakable import name_for_speech as speakable   # ONE rule for every spoken name, every agent (finding 4)
+
 def short_title(title, limit):
+    title = scrub(title)
     t = re.sub(r"^(\s*\[[^\]]*\])+\s*", "", title or "").strip()
     head = re.split(r":\s|\s[-–—(]\s?", t)[0].strip()
-    t = head if len(head) >= 6 else t
+    t = speakable(head if len(head) >= 6 else t)
     if len(t) <= limit:
         return t
-    return t[:limit + 1].rsplit(" ", 1)[0].rstrip(",;.")
+    return t[:limit + 1].rsplit(" ", 1)[0]
 
 
 def ancestors():
@@ -275,7 +293,8 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None, chain=No
         return None, f"the turn did not finish ({payload.get('finish_reason') or 'unknown'})"
     entry = entry or env.get(ad.get("entrypoint_env") or "", "")
 
-    title, session = str(payload.get("session_title") or ""), cli
+    title, session = str(_first(payload, ad.get("title_payload") or ["session_title"]) or
+                         env.get("FIELDKIT_TASK_TITLE") or ""), cli
     if ad.get("visible") == "payload":
         if payload.get("visible") is not True:
             return None, "not a visible session"
@@ -293,7 +312,8 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None, chain=No
             return None, f"headless ({entry or 'unknown entrypoint'})"
     if event == "stop" and who != "human":
         return None, f"the turn was not started by a person ({who or 'unknown'})"
-    title = title or Path(str(payload.get("cwd") or "")).name or "a session"
+    folder = scrub(Path(str(payload.get("cwd") or "")).name)
+    title = scrub(title) or ("a background job " + folder).strip()
     if any(str(m).lower() in title.lower() or str(m) == session for m in cfg["mute"] or []):
         return None, f"muted: {title}"
     return {"kind": "needs" if event == "notification" else "done", "session": session,
@@ -301,6 +321,10 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None, chain=No
 
 
 # -- one line for everything that happened together --------------------------------------------------------------
+def scrub_line(line):
+    """The last guard: nothing that is an id or a long number reaches the speaker."""
+    return scrub(line) if _ID.search(_PR.sub("", line)) else line
+
 def compose(entries, cfg, phrases):
     said, parts = set(), []
     needs = {e["session"]: e["title"] for e in entries if e["kind"] == "needs"}
@@ -318,7 +342,8 @@ def compose(entries, cfg, phrases):
             shown += ", " + phrases["more"].format(n=len(titles) - cap)
         parts.append(phrases["many_" + kind].format(n=len(titles), titles=shown))
     line = ". ".join(parts)
-    return f"{cfg['name']}: {line}" if line and cfg["name"] else line
+    line = scrub_line(line)
+    return f"{cfg['name']}. {line}." if line and cfg["name"] else (line + "." if line else line)
 
 
 def speaker(d, platform=None, which=shutil.which):
