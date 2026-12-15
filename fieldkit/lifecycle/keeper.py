@@ -264,6 +264,10 @@ class Ports(HookPorts):
             return []
         return combo.clash(g.files(n), g.changed_between(base, main), depth)
 
+    def master_copy(self):                               # rule master_copy
+        from .. import masterplan
+        return masterplan.refresh_copy()
+
     def installed_sync(self):                            # rule installed_sync
         from ..core import installed
         tree = installed.locate()
@@ -703,6 +707,17 @@ def rule_gaps(p, cfg, st, ctx):
     new = fn() if fn else []
     return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
                  "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
+
+
+def rule_master_copy(p, cfg, st, ctx):
+    """The owner's copy of the master plan (plan.master_copy) follows the rows with no person: written again when
+    the rows changed, said once per new text. It went 3 h stale on 2026-12-15 because only a hand `fk master render`
+    wrote it. No copy path set: nothing happens."""
+    fn = getattr(p, "master_copy", None)
+    row = fn() if fn else None
+    if not row or not row.get("written"):
+        return []
+    return [_act("master_copy", "master_copy:" + row.get("sha", "")[:12], f"owner's master plan copy rewritten: {row.get('path')}")]
 
 
 def rule_installed_sync(p, cfg, st, ctx):
@@ -1380,7 +1395,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
