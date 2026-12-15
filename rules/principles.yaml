@@ -188,3 +188,43 @@ principles:
   audience: all
   scope: every project
   enforced_by: [fieldkit integration check]
+- id: autonomy-first
+  title: Any approval, prompt or halt is a defect
+  text: |-
+    A job runs unattended for months. A prompt that waits for a person is a bug in the tool: fix the tool so it
+    decides, or queues the one owner-only step in the inbox and carries on with the rest.
+  owner_words: "any approval/prompt/halt is a defect; agents do the admin themselves"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit inbox, rules/CORE.md WORK UNATTENDED]
+- id: one-list
+  title: One master plan, one count
+  text: |-
+    Each project has one master plan. Any other list is merged into it the same day, so there is one number
+    for what is left (`fk master`).
+  owner_words: "ONE master plan; every other list is merged in the same day"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit master, second-list gate]
+- id: exact-deletes
+  title: Delete only an exact, shown list
+  text: |-
+    Before any cleanup, show the exact paths, recycle only those (`fieldkit size recycle`), and say how to
+    restore them. Never a wildcard, never a permanent delete.
+  owner_words: "show exact paths, recycle only those, give restore steps"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit size recycle]
+- id: one-console
+  title: One console, files in batches
+  text: |-
+    Never open a window or start a process per file on Windows. One hidden console, files in batches
+    (`fieldkit many`).
+  owner_words: "never a window or process per file; one hidden console, files in batches"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit many, fieldkit guard]
