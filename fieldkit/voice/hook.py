@@ -208,14 +208,7 @@ def scrub(text):
     parts.append(_ID.sub("", t[last:]))
     return re.sub(r"\s{2,}", " ", "".join(parts)).strip(" ,;:-")
 
-#: owner 2026-12-15: "Zero.Control.Session" was read "Zero DOT Control DOT Session". A person says a name with spaces,
-#: so every mark a speaker would read out (dots, dashes, underscores, slashes, brackets, quotes, ? ! : ; ,) becomes a
-#: space; an apostrophe inside a word (don't) stays
-_UNSPOKEN = re.compile(r"[._/\\|#*~^=+<>{}()\[\]\"`?!:;,–—-]+|'(?!\w)|(?<!\w)'")
-
-def speakable(text):
-    """A name as a person says it: marks become spaces, runs of spaces become one."""
-    return re.sub(r"\s+", " ", _UNSPOKEN.sub(" ", text or "")).strip()
+from .speakable import name_for_speech as speakable   # ONE rule for every spoken name, every agent (finding 4)
 
 def short_title(title, limit):
     title = scrub(title)

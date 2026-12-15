@@ -304,3 +304,16 @@ def test_punctuation_is_not_spoken():
     said = vh.short_title("[L15-WIN] Zero.Control.Session", 40)
     assert said == "Zero Control Session"
     assert not re.search(r"[._\-–—/\\?!#]", vh.short_title("G15.35 — voice_names / sessions?", 60))
+
+
+def test_no_sidebar_name_is_spoken_with_its_marks(box):
+    # owner 2026-12-15: the rule holds for every session in every sidebar, not only Claude and Zero
+    d = vh.data()
+    p = transcript(box[0], {"source": "USER_EXPLICIT"}, {"source": "MODEL"}, name="c.jsonl")
+    assert vh.decide({"transcriptPath": p, "conversation_name": "Execute.Fieldkit_Order/17?"}, "stop",
+                     "antigravity", {}, d)[0]["title"] == "Execute Fieldkit Order 17"
+    assert vh.decide({"session_id": "s", "visible": True, "turn_origin": "human",
+                      "session_title": "[L15-WIN] Zero.Control.Session"}, "stop", "generic", {}, d)[0]["title"] \
+        == "Zero Control Session"
+    assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", "codex",
+                     {"FIELDKIT_TASK_TITLE": "red_pr.repair — wave/2"}, d, chain=[])[0]["title"] == "red pr repair"

@@ -45,3 +45,6 @@
 - file: fieldkit/voice/hook.py
   swap: ['    t = speakable(head if len(head) >= 6 else t)', '    t = head if len(head) >= 6 else t']
   why: dots, dashes and underscores in a session name would be read out
+- file: fieldkit/voice/speakable.py
+  swap: ['    fixed = unjoin(dehyphenate(text))', '    fixed = dehyphenate(text)']
+  why: a dot or underscore that joins two words would be read out in every spoken line (finding 4)
