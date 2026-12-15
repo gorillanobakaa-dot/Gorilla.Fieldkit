@@ -29,7 +29,7 @@ from pathlib import Path
 
 from fieldkit import proc as fkproc
 
-from .core.settings import state_root
+from .core.settings import live_root, state_root
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = ("parked", "accepted", "forgotten")
@@ -208,7 +208,7 @@ def _owner_only():
 
 def _next_plan_id(data, root):
     used = [int(m.group(1)) for e in data["ideas"] if e.get("plan_id") and (m := re.fullmatch(r"P(\d+)", e["plan_id"]))]
-    p = Path(root or ROOT) / "docs" / "HARNESS-PLAN.md"
+    p = live_root(root or ROOT) / "docs" / "HARNESS-PLAN.md"
     if p.is_file():
         used += [int(x) for x in re.findall(r"^\|\s*P(\d+)\s*\|", p.read_text(encoding="utf-8"), re.M)]
     return f"P{max(used or [0]) + 1}"
@@ -262,7 +262,7 @@ def _set_status(ids, status, root=None, now=None, note=""):
 
 def _row_naming(iid, root, day):
     """-> the id of the plan row that names this idea ("idea I-01") AND its date (ids were reused across months), or ""."""
-    p = Path(root or ROOT) / "docs" / "HARNESS-PLAN.md"
+    p = live_root(root or ROOT) / "docs" / "HARNESS-PLAN.md"
     if not p.is_file() or not day:
         return ""
     for m in re.finditer(rf"(?m)^\|\s*([A-Z]\d+)\s*\|[^\n]*\bidea {re.escape(iid)}\b[^\n]*", p.read_text(encoding="utf-8")):

@@ -42,6 +42,17 @@ def installed_home():
     return None
 
 
+def live_root(root=None):
+    """The checkout whose docs/ (the master plan) a command reads (G15.22 stage 2): the live checkout from
+    installed_home() when this is an installed layout (no .git beside the package) and `root` is the package,
+    else `root` itself. Unlike state_root, a worktree keeps its own docs."""
+    if (root is None or Path(root) == ROOT) and not (ROOT / ".git").exists():
+        home = installed_home()
+        if home is not None:
+            return home
+    return Path(root or ROOT)
+
+
 def state_root(root=None):
     """The folder whose state/ every checkout shares: the main checkout when `root` (default ROOT) is a linked git
     worktree, else `root` itself. 2026-10-28: each worktree wrote its own state/, so a task ledger, a hold, a turbo

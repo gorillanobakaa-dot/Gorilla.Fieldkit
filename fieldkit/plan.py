@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 from . import planrows
-from .core.settings import state_root
+from .core.settings import live_root, state_root
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "docs/HARNESS-PLAN.md"
@@ -133,7 +133,7 @@ def is_held(status):
 
 def next_(root=None, run=fkproc.run):
     """-> {"phase", "open", "done", "line", ...}: the first phase with an open item, and the plan's one line."""
-    root = Path(root or ROOT)
+    root = live_root(root or ROOT)
     p = root / PLAN
     if not p.is_file():
         return {"ok": False, "line": f"PLAN: {PLAN} is missing here", "phases": []}
