@@ -237,17 +237,11 @@ timers:
   reason: 'Was time only: cancelled every queued run, which read as red behind 20 PRs. PR 1151 (fix/keeper-stuck-queued) never
     cancels a queued run; an in-progress run only after 90 min. Slow is not stuck.'
 - where: fieldkit/lifecycle/keeper.py:ghost_jobs
-  acts_on: a CI run of a waiting PR head (cancel_run, then rerun_run)
+  acts_on: a CI run of a waiting PR head (rerun_run only; the keeper never cancels)
   trigger: a job GitHub itself still lists as in_progress past GitHub's own per-job limit (360 min)
   basis: proof
   reason: GitHub ends every job at its 360 min limit, so a job still listed as running past it cannot be running; that
     listing is the proof (2026-12-15, PR 1711 held 416 min). A slow or queued run is never touched.
-- where: fieldkit/lifecycle/keeper.py:cancel_run
-  acts_on: one CI run named by id
-  trigger: only a run that keeper.py:ghost_jobs proved holds a job past GitHub's own 360 min job limit
-  basis: proof
-  reason: Called only with a run whose job GitHub lists as running past the limit GitHub enforces itself; never on age,
-    a queue or a slow run.
 - where: fieldkit/lifecycle/lmbench/benchmark.py:cancel_loader
   acts_on: a process this code started
   trigger: its own timeout or an explicit stop

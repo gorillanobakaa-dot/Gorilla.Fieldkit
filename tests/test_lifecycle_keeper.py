@@ -760,3 +760,22 @@ def test_prompt_hung_stops_a_proven_hung_program_and_leaves_the_rest(env):
     r = keeper.tick(env, cfg, NOW + 300)
     assert stopped and stopped[0][0]["pid"] == 4242
     assert any("4242" in a["what"] for a in r["actions"])
+
+
+def test_a_ghost_job_past_githubs_limit_is_re_run_once_and_never_cancelled(benv):
+    """2026-12-15: PR 1711's test (windows-latest) was listed as running 474 min in a run GitHub called completed; it
+    held the release gate all evening. Past GitHub's own 360 min job limit is proof: the run is re-run, never cancelled."""
+    benv.pr_list = [pr(1711, "g1"), pr(845, "b1")]
+    benv.ci = {"g1": ("pending", ""), "b1": ("pending", "")}
+    asked, reran = [], []
+    benv.ghost_runs = lambda p_, limit_min=360: (asked.append(p_["number"]) or
+                                                 ([(77, [("test (windows-latest)", 474)])] if p_["number"] == 1711 else []))
+    benv.rerun_run = lambda rid: (reran.append(rid) or (True, ""))
+    r1 = keeper.tick(benv, BCFG, NOW)
+    r2 = keeper.tick(benv, BCFG, NOW + 300)
+    assert reran == [77], "re-run exactly once"
+    assert any("past GitHub's own job limit" in a["what"] for a in r1["actions"])
+    assert asked.count(1711) == 1, "a pending head is read at most twice an hour"
+    benv.ci = {"g1": ("green", ""), "b1": ("pending", "")}
+    keeper.tick(benv, BCFG, NOW + 4000)
+    assert asked.count(1711) == 1, "a finished head is never read for ghosts"
