@@ -2,7 +2,6 @@
 import json
 
 import pytest
-import zstandard
 
 from fieldkit.harvest import read
 
@@ -17,13 +16,26 @@ def test_claude_command_and_result(tmp_path):
     assert [e["kind"] for e in ev] == ["command", "message", "event"]
     assert ev[0]["text"] == "ls" and ev[0]["session"] == "S" and ev[2]["result"] == "out"
 
-def test_codex_zst(tmp_path):
-    rows = [{"type": "session_meta", "payload": {"id": "C1"}},
+def _codex_rows():
+    return [{"type": "session_meta", "payload": {"id": "C1"}},
             {"timestamp": "2026-12-01T00:00:00Z", "type": "response_item",
              "payload": {"type": "function_call", "name": "shell", "arguments": json.dumps({"command": ["git", "status"]})}},
             {"type": "response_item", "payload": {"type": "function_call_output", "output": "clean"}}]
+
+def _check_codex(ev):
+    assert ev[0]["kind"] == "command" and ev[0]["text"] == "git status" and ev[0]["session"] == "C1"
+    assert ev[1]["result"] == "clean"
+
+def test_codex_plain_jsonl(tmp_path):
+    """Runs on every CI machine: no compression package needed."""
+    p = tmp_path / "rollout-a.jsonl"
+    p.write_text("\n".join(map(json.dumps, _codex_rows())), encoding="utf-8")
+    _check_codex(list(read.read(p, "codex-rollout")))
+
+def test_codex_zst(tmp_path):
+    zstandard = pytest.importorskip("zstandard")      # only to WRITE the fixture; read.py also takes stdlib zstd
     p = tmp_path / "rollout-a.jsonl.zst"
-    p.write_bytes(zstandard.ZstdCompressor().compress("\n".join(map(json.dumps, rows)).encode()))
+    p.write_bytes(zstandard.ZstdCompressor().compress("\n".join(map(json.dumps, _codex_rows())).encode()))
     ev = list(read.read(p, "codex-rollout"))
     assert ev[0]["kind"] == "command" and ev[0]["text"] == "git status" and ev[0]["session"] == "C1"
     assert ev[1]["result"] == "clean"

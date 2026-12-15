@@ -9,9 +9,11 @@ from . import events
 def _lines(path):
     path = Path(path)
     if path.name.endswith(".zst"):
-        import zstandard
-        with open(path, "rb") as f, zstandard.ZstdDecompressor().stream_reader(f) as r:
-            yield from io.TextIOWrapper(r, encoding="utf-8", errors="replace")
+        from ..tokens.session_cost import _zstd_reader     # stdlib zstd on 3.14+, else the zstandard package
+        unzst = _zstd_reader()
+        if unzst is None:
+            raise OSError("a .zst store file needs Python 3.14 or the zstandard package: " + path.name)
+        yield from io.StringIO(unzst(path.read_bytes()).decode("utf-8", "replace"))
     else:
         with open(path, encoding="utf-8", errors="replace") as f:
             yield from f
