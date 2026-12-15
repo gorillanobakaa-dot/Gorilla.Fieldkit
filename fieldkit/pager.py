@@ -69,6 +69,23 @@ def must_keep(lines) -> list:
     return out
 
 
+def is_terminal(stream) -> bool:
+    """A person's screen, not just isatty(). On Windows the null device (NUL, what a detached run's DEVNULL is)
+    answers isatty() True; 2026-12-15 the keeper's `ship batch run` waited 3 h at --More-- for a key nobody could
+    press, and the merge train stopped. A real console has a console mode; NUL has none."""
+    try:
+        if not stream.isatty():
+            return False
+        if sys.platform != "win32":
+            return True
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_ulong()
+        return bool(ctypes.windll.kernel32.GetConsoleMode(msvcrt.get_osfhandle(stream.fileno()), ctypes.byref(mode)))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def read_key() -> str:
     try:
         if sys.platform == "win32":
@@ -242,7 +259,7 @@ def budget(args):
         yield
         return
     try:
-        tty = bool(real.isatty() and sys.stdin and sys.stdin.isatty())
+        tty = bool(is_terminal(real) and sys.stdin and is_terminal(sys.stdin))
     except (OSError, ValueError):
         tty = False
     out = Budget(real, tty)
