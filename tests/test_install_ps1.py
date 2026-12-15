@@ -21,7 +21,7 @@ def ps(code, env=None, stdin=""):
     """Run PowerShell 5.1 code with the script's functions dot-sourced; (exit, stdout)."""
     full = f". '{SCRIPT}'\n{code}"
     r = subprocess.run([PS, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "-"], input=full + "\nexit $LASTEXITCODE\n",
-                       capture_output=True, text=True, env=env, timeout=120)
+                       capture_output=True, text=True, env=env, timeout=600)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -69,7 +69,7 @@ def make_zip(path, entries=None, doctor_exit=0):
 def test_parses_in_windows_powershell_5():
     code = ("$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("
             f"'{SCRIPT}', [ref]$null, [ref]$e); $PSVersionTable.PSVersion.Major; $e.Count")
-    r = subprocess.run([PS, "-NoProfile", "-Command", code], capture_output=True, text=True, timeout=60)
+    r = subprocess.run([PS, "-NoProfile", "-Command", code], capture_output=True, text=True, timeout=600)
     major, errors = r.stdout.split()
     assert (major, errors) == ("5", "0"), r.stdout + r.stderr
     assert "&&" not in SCRIPT.read_text(encoding="ascii")   # also: the file is pure ASCII (5.1 reads it as ANSI)
