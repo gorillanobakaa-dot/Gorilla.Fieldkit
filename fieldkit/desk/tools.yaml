@@ -9205,7 +9205,7 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
 
 - id: antigravity-harness
-  title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions; also talks to Antigravity coding sessions (sessions, send, stream, listen, station, bind-check) with replies fenced as untrusted data, binding only loopback or the cable"
+  title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions, and talk to Antigravity coding sessions (sessions, send, stream, listen, station, bind-check) with replies fenced as untrusted data, binding only loopback or the cable"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
   path: ${FIELDKIT}/fieldkit/lifecycle/antigravity_harness.py
