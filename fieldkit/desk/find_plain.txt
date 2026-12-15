@@ -1739,7 +1739,3 @@ command:voice drain|Says the queued alerts as one sentence.|Rostește într-o si
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
 command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.
 command:winadmin|Shows one numbered menu of the Windows admin commands.|Arată un meniu numerotat cu comenzile de administrare Windows.
-command:winadmin menu|Shows the numbered menu and runs the number you type.|Arată meniul numerotat și rulează numărul tastat.
-command:winadmin list|Prints the numbered menu without asking anything.|Tipărește meniul numerotat fără să întrebe nimic.
-command:winadmin run|Runs one menu entry by its key or number.|Rulează o intrare din meniu după nume sau număr.
-command:winadmin show|Shows what one menu entry runs and whether it changes the PC.|Arată ce rulează o intrare și dacă schimbă calculatorul.
