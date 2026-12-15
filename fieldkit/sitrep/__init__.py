@@ -271,6 +271,13 @@ def us_spelling_problems(text, words=None):
     return out
 
 
+def never_suggest_problems(text, words=None):
+    """-> [FAIL ...] one per thing the owner ruled out (memories no-onedrive-windows-dislike, own-browser-direct-search)."""
+    words = (rules().get("never_suggest") or {}) if words is None else words
+    prose = _plain_prose(text).lower()
+    return [f"FAIL '{w}' is ruled out by the owner: {why}" for w, why in words.items() if w.lower() in prose]
+
+
 def check(text, items=None):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
     hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
@@ -316,6 +323,7 @@ def check(text, items=None):
                             f"(the owner's rule: it must run from any folder)")
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
     problems += us_spelling_problems(text, r.get("us_spelling") or {})
+    problems += never_suggest_problems(text, r.get("never_suggest") or {})
     for name, sec_items in sec.items():
         p, w = readability(name, sec_items, text, asks=(name == "What I need from you"))
         problems += p
