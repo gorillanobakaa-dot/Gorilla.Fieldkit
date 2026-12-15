@@ -1,4 +1,4 @@
-"""fk harvest, stage B: read one store file into events (events.py). Formats: claude-jsonl, codex-rollout.
+"""fk harvest, stage B: read one store file into events (events.py). Formats: claude-jsonl, codex-rollout, copilot-events.
 Unreadable lines are skipped, never fatal; secrets are redacted by events.make."""
 import io
 import json
@@ -92,7 +92,35 @@ def read_codex(path):
             out = p.get("output")
             yield events.make(kind="event", text="tool_result", result=out if isinstance(out, str) else json.dumps(out), **base)
 
-READERS = {"claude-jsonl": read_claude, "codex-rollout": read_codex}
+def read_copilot(path):
+    """copilot-events: <session>/events.jsonl; user/assistant messages, tool starts (commands, edits), completions, errors."""
+    session, cwd = Path(path).parent.name, ""
+    for n, o in _json(_lines(path)):
+        d = o.get("data") if isinstance(o.get("data"), dict) else {}
+        t = o.get("type", "")
+        if t == "session.start":
+            session = d.get("sessionId") or session
+            cwd = (d.get("context") or {}).get("cwd") or ""
+            continue
+        base = dict(agent="copilot", session=session, time=o.get("timestamp"), cwd=cwd, source=f"{path}:{n}")
+        if t in ("user.message", "assistant.message"):
+            if d.get("content"):
+                yield events.make(kind="message", text=d["content"], role=t.split(".")[0], **base)
+        elif t == "tool.execution_start":
+            name, args = d.get("toolName") or "", d.get("arguments") or {}
+            cmd = args.get("command") if isinstance(args, dict) else None
+            kind = "command" if isinstance(cmd, str) else _kind(name)
+            files = [args[k] for k in ("path", "file_path") if isinstance(args, dict) and isinstance(args.get(k), str)]
+            yield events.make(kind=kind, text=cmd if isinstance(cmd, str) else json.dumps(args, ensure_ascii=False),
+                              tool=name, files=files, role="assistant", **base)
+        elif t == "tool.execution_complete":
+            r = d.get("result")
+            r = r.get("content", "") if isinstance(r, dict) else r
+            yield events.make(kind="event", text="tool_result", result=r if isinstance(r, str) else json.dumps(r), **base)
+        elif t == "session.error":
+            yield events.make(kind="event", text="error", result=str(d.get("message", "")), **base)
+
+READERS = {"claude-jsonl": read_claude, "codex-rollout": read_codex, "copilot-events": read_copilot}
 
 def read(path, fmt):
     if fmt not in READERS:

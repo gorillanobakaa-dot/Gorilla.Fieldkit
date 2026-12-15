@@ -43,3 +43,16 @@ def test_codex_zst(tmp_path):
 def test_unknown_format(tmp_path):
     with pytest.raises(ValueError):
         list(read.read(tmp_path / "x", "nope"))
+
+def test_copilot_events(tmp_path):
+    p = tmp_path / "SID" / "events.jsonl"
+    p.parent.mkdir()
+    rows = [{"type": "session.start", "data": {"sessionId": "P1", "context": {"cwd": "/w"}}},
+            {"type": "user.message", "timestamp": "2026-12-01T00:00:00Z", "data": {"content": "hi"}},
+            {"type": "tool.execution_start", "data": {"toolName": "powershell", "arguments": {"command": "dir"}}},
+            {"type": "tool.execution_complete", "data": {"result": {"content": "ok"}}},
+            {"type": "session.error", "data": {"message": "quota"}}]
+    p.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    ev = list(read.read(p, "copilot-events"))
+    assert [e["kind"] for e in ev] == ["message", "command", "event", "event"]
+    assert ev[1]["text"] == "dir" and ev[1]["session"] == "P1" and ev[2]["result"] == "ok" and ev[3]["result"] == "quota"
