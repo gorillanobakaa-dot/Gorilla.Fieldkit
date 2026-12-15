@@ -9205,35 +9205,31 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
 
 - id: antigravity-harness
-  title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions"
+  title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions, and talk to Antigravity coding sessions (sessions, send, stream, listen, station, bind-check) with replies fenced as untrusted data, binding only loopback or the cable"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
   path: ${FIELDKIT}/fieldkit/lifecycle/antigravity_harness.py
   inputs:
-    - {name: command, flag: "", type: str, required: true, choices: [list, archive, delete, pin, audit, skills, export, dispatch, sweep, watchdog], help: "list | archive | delete (--confirm --backup) | pin | audit (--economy) | skills (list|park|unpark) | export | dispatch | sweep (--archive-done|--revive ID) | watchdog"}
+    - {name: command, flag: "", type: str, required: true, choices: [list, archive, delete, pin, audit, skills, export, dispatch, sweep, watchdog, sessions, send, stream, listen, station, bind-check], help: "list | archive | delete (--confirm --backup) | pin | audit (--economy) | skills (list|park|unpark) | export | dispatch | sweep (--archive-done|--revive ID) | watchdog | sessions | send | stream | listen | station | bind-check"}
     - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable JSON output"}
   effects: [reads-files, writes-files, processes, network]
   safety: reversible
   headline: "ANTIGRAVITY HARNESS: sidebar list/archive/delete(--backup)/pin, dispatch, sweep, watchdog, Economy bloat audit, skill parking, or session export."
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-antigravity-linux, windows: e2e-antigravity-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_harness.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_harness.py", "${FIELDKIT}/tests/test_antigravity_bridge.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
+  old_names: [antigravity-bridge]
 
 - id: antigravity-bridge
-  title: "Antigravity Harness: talk to Antigravity coding sessions via `fieldkit antigravity` (sessions, send, stream, listen, station, bind-check); replies are fenced as untrusted data, and the bridge only ever binds loopback or the cable (Windows and Linux)"
+  title: "Old name of antigravity-harness (merged 2026-12-15, plan row P52: one command, one card)"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
   path: ${FIELDKIT}/fieldkit/antigravity/bridge.py
-  inputs:
-    - {name: command, flag: "", type: str, required: false, help: "sessions | send | stream | station | bind-check"}
-  effects: [reads-files, network]
-  safety: safe
-  headline: "ANTIGRAVITY HARNESS: sessions list (source, id), or a fenced reply; NEXT names the follow-up."
+  retired: true
+  merged_into: antigravity-harness
   platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-antigravity-linux, windows: e2e-antigravity-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_bridge.py"]
-  skill: skills/fieldkit-lifecycle/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_only_one_merged.py"]
   notes: "Owner order 2026-11-15 (Deterministic.tools interoperability). Port of bridge.rs; the Rust orchestrator (own :47078 listener, own key) is NOT ported: the cable relay is Fieldkit's link listener on 47077 with its pairing key. Doc docs/ANTIGRAVITY-BRIDGE.md."
 
 - id: escalate
