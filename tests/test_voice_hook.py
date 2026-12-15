@@ -218,7 +218,7 @@ def test_a_headless_run_of_another_agent_is_silent(box, agent, argv):
     d = vh.data()
     assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", agent, {}, d, chain=[(argv[0], argv)])[0] is None
     got = vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", agent, {}, d, chain=[(argv[0], argv[:-1][:1])])[0]
-    assert got and got["title"] == "p"
+    assert got and got["title"] == "a background job p"
 
 
 def test_opencode_reads_its_variables_and_skips_a_canceled_turn(box):
