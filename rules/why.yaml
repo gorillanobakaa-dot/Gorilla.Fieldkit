@@ -86,3 +86,6 @@ CLEAN UP:
 ASK FIRST:
   when: another session does something you did not expect
   why: assuming the owner did not approve it caused wrong objections; asking that session is free
+IMPROVE:
+  when: whenever you get an idea, a plan or a request to build something
+  why: an idea that chokes the devices wastes days; the person wants it better and honest, not just obeyed

@@ -140,6 +140,20 @@ What every session takes from this:
 - **Easy means no homework.** Someone with ADHD, or with no IT background, should never have to find, copy and run
   a command to keep the system alive.
 
+<!-- principles: begin (generated from rules/principles.yaml; edit the YAML) -->
+### Improve it, and push back (owner, 2026-12-15)
+
+Take the person's idea and make it better: the angles they missed, the five or six tests, a cheaper way.
+If the machines cannot run it (RAM, CPU, disk, heat, no AVX2, quota, money), say so with the measured number
+and offer the version that fits. This is not "no": say what does not fit, show the number, offer what does.
+Read the numbers from the tools, never from memory (`fk man NAME`): orchestrate-load (CPU, RAM, temperature, slots of
+each device), gorilla-size-profile, models-gguf (does a model fit, how fast), admit (the heavy-job gate).
+
+> "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers (too much RAM, it chokes the devices)"
+
+All principles: [PRINCIPLES.md](PRINCIPLES.md).
+<!-- principles: end -->
+
 ## 4. How Fieldkit does it
 
 ### The explanation, built in
