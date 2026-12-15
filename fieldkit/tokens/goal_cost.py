@@ -40,22 +40,46 @@ def load(path=None):
 
 
 # ---- prices: only from scorecard_cost / prices.json ---------------------------------------------------------------
+def _codex_price(model):
+    """-> a price entry from lifecycle/models.yaml (Codex / OpenAI table) for a model prices.json lacks, or None."""
+    try:
+        row = (yaml.safe_load((Path(__file__).resolve().parents[1] / "lifecycle" / "models.yaml").read_text(encoding="utf-8"))
+               .get("codex_models") or {}).get(str(model).lower())
+    except (OSError, ValueError):
+        return None
+    if not row:
+        return None
+    return {"input": row["input_per_1m_usd"], "output": row["output_per_1m_usd"], "cache_read": row["cached_per_1m_usd"]}
+
+
 def _price(model):
+    """-> the saved price of a model: prices.json through scorecard_cost first, else the Codex table; never a guess."""
     from ..lifecycle import scorecard_cost as c
-    return c.price_of(c.prices(), model or REFERENCE)
+    return c.price_of(c.prices(), model or REFERENCE) or _codex_price(model or REFERENCE)
+
+
+WRITE_FALLBACK = {"cache_write_1h": ("cache_write_1h", "cache_write_5m", "input"), "cache_read": ("cache_read",)}
+
+
+def _rate(price, key):
+    for k in WRITE_FALLBACK.get(key, (key,)):
+        if price.get(k):
+            return price[k]
+    return None
 
 
 def scenario_usd(data, scenario, model=None):
     """-> the scenario's dollars for `model` (default: the reference model's, as measured): the measured figure scaled by
-    the ratio of the model's price to the reference price on the price that dominates the run."""
+    the ratio of the model's price to the reference price on the price that dominates the run. None when the model has
+    no saved price (the caller says so; no guess)."""
     usd = float(scenario["usd"])
     if not model or model == data["measured"]["reference_model"]:
         return usd
     mine, ref = _price(model), _price(data["measured"]["reference_model"])
     key = scenario["price_key"]
-    if not mine or not ref or not mine.get(key) or not ref.get(key):
-        return usd                                    # no price for that model: the reference figure, never a guess
-    return usd * mine[key] / ref[key]
+    if not mine or not ref or not _rate(mine, key) or not _rate(ref, key):
+        return None
+    return usd * _rate(mine, key) / _rate(ref, key)
 
 
 def dollars(x):
@@ -71,7 +95,10 @@ def fields(data, agent="claude", model=None):
     f = {"turns": m["turns"], "days": m["days"], "million_tokens": m["million_tokens"], "usd": f"{m['usd']:.0f}",
          "off": data["agents"][agent]["off"], "model": model or m["reference_model"], "agent": agent}
     for i, s in by.items():
-        f[i] = dollars(scenario_usd(data, s, model))
+        v = scenario_usd(data, s, model)
+        f[i] = dollars(v) if v is not None else None
+        f["m_" + i] = f"{s['context_tokens'] * s['calls'] / 1e6:.0f}"      # million tokens re-read, any price
+    f["priced"] = all(f[i] is not None for i in by)
     return f
 
 
@@ -80,9 +107,13 @@ def warning(data=None, agent="claude", lang="en", model=None):
     data = data or load()
     t = data["text"].get(lang) or data["text"]["en"]
     f = fields(data, agent, model)
-    parts = ["head", "measured", "scenarios"]
-    if model and model != data["measured"]["reference_model"]:
-        parts.append("model")
+    parts = ["head", "measured"]
+    if not f["priced"]:
+        parts.append("unknown")                       # no saved price: the tokens, never a guessed dollar figure
+    else:
+        parts.append("scenarios")
+        if model and model != data["measured"]["reference_model"]:
+            parts.append("model")
     parts += ["cheaper", "ask", "never_blocks"]
     return "\n".join(t[p].format(**f) for p in parts)
 
@@ -119,6 +150,8 @@ def _stamp(session):
 def _model_of(call):
     """-> the model a session last used (read from the tail of its transcript), or None."""
     path = call.get("transcript_path")
+    if not path and isinstance(call.get("model"), str):
+        return call["model"]
     try:
         if path and Path(path).is_file():
             with open(path, "rb") as f:
@@ -131,7 +164,7 @@ def _model_of(call):
                     return m.group(1)
     except OSError:
         pass
-    return os.environ.get("ANTHROPIC_MODEL") or None
+    return call.get("model") if isinstance(call.get("model"), str) else os.environ.get("ANTHROPIC_MODEL") or None
 
 
 def hook_line(call, event, agent=None, data=None, lang=None):

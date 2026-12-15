@@ -26,6 +26,7 @@ def allowed(data):
     out = {str(m["turns"]), str(m["days"]), str(m["million_tokens"]), f"{m['usd']:.0f}"}
     for s in data["scenarios"]:
         out.add(g.dollars(s["usd"]).replace(",", ""))
+        out.add(f"{s['context_tokens'] * s['calls'] / 1e6:.0f}")
     return out
 
 
@@ -73,7 +74,13 @@ def test_another_model_rescales_by_the_price_table_and_unknown_models_never_gues
     assert g.scenario_usd(data, cold) == 4200
     sonnet = g.scenario_usd(data, cold, "claude-sonnet-5-5")
     assert 0 < sonnet < 4200                                    # cheaper model, from prices.json
-    assert g.scenario_usd(data, cold, "no-such-model") == 4200
+    assert g.scenario_usd(data, cold, "no-such-model") is None   # no saved price: never a guess
+    assert g.scenario_usd(data, cold, "gpt-6.2-sol") < 4200        # Codex / OpenAI, from prices.json
+    assert g._price("gemini-4-neon") and g._price("gemini-4-hydrogen")  # Antigravity models are priced too
+    assert g._codex_price("gpt-6.1-terra")["cache_read"] == 0.05     # the models.yaml table is the fallback
+    unknown = g.warning(data, "codex", "en", "no-such-model")
+    assert "price unknown, see `fk profile check`" in unknown and "million tokens" in unknown
+    assert "$" not in unknown.split("\n")[2]                         # no dollar figure for a model with no price
     assert "claude-sonnet-5-5" in g.warning(data, "claude", "en", "claude-sonnet-5-5")
 
 

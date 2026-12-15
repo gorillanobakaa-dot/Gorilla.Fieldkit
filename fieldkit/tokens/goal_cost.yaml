@@ -35,6 +35,7 @@ text:
     cheaper: "Cheaper: a goal that can be finished (a number to reach, not 'keep working'); a standing order in your notes; or turn it off with {off}."
     ask: "Are you sure? Yes, keep it. / No, turn it off ({off})."
     model: "Your model: {model}; the same run costs about ${default} to ${full} here."
+    unknown: "Your model {model}: price unknown, see `fk profile check`. The same run re-reads {m_default} to {m_full} million tokens."
     never_blocks: "This never blocks you: you decide."
   ro:
     head: "ATENTIE: /goal te repornește la fiecare oprire, iar fiecare repornire reciteste toată conversația."
@@ -43,6 +44,7 @@ text:
     cheaper: "Mai ieftin: un scop care se poate termina (un număr de atins, nu 'continuă să lucrezi'); o instrucțiune permanentă în notițe; sau oprește-l cu {off}."
     ask: "Ești sigur? Da, las-o. / Nu, oprește-o ({off})."
     model: "Modelul tău: {model}; aceeași rulare costă aici circa ${default} până la ${full}."
+    unknown: "Modelul tău {model}: preț necunoscut, vezi `fk profile check`. Aceeași rulare reciteste {m_default} până la {m_full} milioane de tokeni."
     never_blocks: "Nu te blochează: tu decizi."
 
 # One small adapter per agent: its repeat-until-done command, the hook that can see it, and what the prompt looks
