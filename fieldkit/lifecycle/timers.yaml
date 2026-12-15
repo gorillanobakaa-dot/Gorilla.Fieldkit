@@ -503,3 +503,9 @@ timers:
   basis: proof
   reason: Cancels only on proof read from GitHub (queued, push on main, a newer same-workflow run contains the commit); the
     run's age is only used to tell which run is newer, never as the reason; running or finished runs are never touched.
+- where: fieldkit/sessioncontrol/procs.py:stop
+  acts_on: processes named by PID in an explicit stop request
+  trigger: an explicit stop request; the grace wait only delays the forced kill after the polite stop
+  basis: report
+  reason: Acts only on PIDs named in an explicit stop request, never on idleness; the grace seconds are a wait before the
+    forced kill of what the polite stop did not end, and the result lists what is left.
