@@ -1051,7 +1051,9 @@ def _model_guard(call):
         # owner's active profile). Otherwise a refusal told the agent to pass the very model it had just refused.
         try:
             w = modelpolicy.worker_choice()["model"]
-            if modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model")):
+            # A Sonnet/Haiku standing choice can never equal the premium name refused above: compare names (which
+            # reads YAML) only when the standing choice is itself premium, so the default refusal stays YAML-free.
+            if not MODEL_OK.search(str(w)) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model")):
                 return None
         except Exception:  # noqa: BLE001 - unreadable: the refusal stands
             pass
