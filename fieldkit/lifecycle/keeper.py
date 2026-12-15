@@ -432,12 +432,11 @@ class Ports(HookPorts):
     def ship_flips(self, files, rows):
         """G15.19: write plan-file changes {repo-relative path: text} in a scratch worktree of origin/main and ship them as
         ONE PR ("Plan: ROWS DONE by their merged PRs"); the main checkout is never written. -> (ok, plain line)."""
-        import json
-        import tempfile
+
         repo = str(self.repo)
 
         def run(*a, cwd=repo):
-            return subprocess.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
         g = self.gh()
         open_prs = g._json("pr", "list", "-R", g.slug, "--state", "open", "--search", "Plan: in:title", "--json", "title,headRefName") or []
         blob = " ".join(str(x.get("title")) for x in open_prs if isinstance(x, dict))
