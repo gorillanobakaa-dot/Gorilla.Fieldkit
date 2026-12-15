@@ -1030,6 +1030,14 @@ def _model_guard(call):
         from ..lifecycle import modelpolicy
         if modelpolicy.decide(ti)["grant"]:
             return None
+        # G14.77: the guard accepts what its own DEGRADE line names: the standing worker choice (models allow, or the
+        # owner's active profile). Otherwise a refusal told the agent to pass the very model it had just refused.
+        try:
+            w = modelpolicy.worker_choice()["model"]
+            if modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model")):
+                return None
+        except Exception:  # noqa: BLE001 - unreadable: the refusal stands
+            pass
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
     if _REVIEW.search(text) or (_REPAIR.search(text) and _PARKED.search(text)):
         return None
