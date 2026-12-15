@@ -750,3 +750,13 @@ def test_queue_retry_resets_tries(env):
     assert slotfill.retry(["F4", "--why", "gate bug"]) == 0
     r = keeper.load_state()["rows"]["F4"]
     assert r["tries"] == 0 and r["reset_at"] > 0
+
+
+def test_the_short_line_never_ends_inside_a_command():
+    """Row G15.17: a cut at 70 characters left `(fieldkit in`, and the brief command check refused the job."""
+    what = ("THREE CONDITIONS FOR EVERY TOOL, EVERY PROJECT: one check (fieldkit integration check / sweep, "
+            "CI in every Gorilla repo) fails")
+    short = slotfill.short_what(what)
+    assert "fieldkit in" not in short and "(" not in short
+    assert short.startswith("THREE CONDITIONS") and len(short) <= 70
+    assert slotfill.short_what("a short row") == "a short row"
