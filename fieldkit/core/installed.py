@@ -58,7 +58,7 @@ def locate(env=None, run=fkproc.run):
     except (OSError, subprocess.SubprocessError):
         return None
     if not origin:
-        return None
+        return _sibling_installed(env)
     root = Path(origin).resolve().parents[1]
     if (root / ".git").exists():
         return root
@@ -69,7 +69,8 @@ def _sibling_installed(env):
     """No env variable, no editable install (a plain copy in site-packages has no .git): the conventional
     `Fieldkit-installed` worktree next to the main checkout, or under ~/Documents/Scripts. A git tree only."""
     cands = []
-    for base in (Path(__file__).resolve().parents[2].parent, Path(env.get("HOME") or env.get("USERPROFILE") or Path.home()) / "Documents" / "Scripts"):
+    home = Path(env.get("HOME") or env.get("USERPROFILE") or Path.home())
+    for base in (home / "Documents" / "Scripts", Path(__file__).resolve().parents[2].parent):
         cands.append(base / "Fieldkit-installed")
     for c in cands:
         if (c / ".git").exists() and (c / "fieldkit").is_dir():

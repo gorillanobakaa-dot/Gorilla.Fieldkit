@@ -262,3 +262,14 @@ def test_locate_finds_sibling_installed_without_env(tmp_path):
     def run(cmd, **kw):
         return subprocess.CompletedProcess(cmd, 0, str(site / "__init__.py") + "\n", "")
     assert inst.locate({"HOME": str(home)}, run) == tree
+
+
+def test_locate_finds_sibling_installed_when_fieldkit_not_importable(tmp_path):
+    """G15.27: a clean `python -I` that cannot import fieldkit still finds the Fieldkit-installed tree."""
+    tree = tmp_path / "Documents" / "Scripts" / "Fieldkit-installed"
+    (tree / ".git").mkdir(parents=True)
+    (tree / "fieldkit").mkdir()
+
+    def run(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, "\n", "")
+    assert inst.locate({"HOME": str(tmp_path)}, run) == tree
