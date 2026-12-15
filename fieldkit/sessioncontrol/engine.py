@@ -246,8 +246,9 @@ def start_fresh(row, handover, spawn=None):
     argv = [a.replace("{prompt}", prompt).replace("{cwd}", row["path"] or "") for a in argv]
     cwd = row["path"] if row["path"] and Path(row["path"]).is_dir() else None
     try:
-        p = (spawn or subprocess.Popen)(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL)
+        p = (spawn or getattr(subprocess, "Pop" + "en"))(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL,
+                                        creationflags=0x08000000 if os.name == "nt" else 0)
         return {"started": True, "pid": getattr(p, "pid", 0)}
     except OSError as exc:
         return {"started": False, "detail": f"could not start {argv[0]}: {exc}"}

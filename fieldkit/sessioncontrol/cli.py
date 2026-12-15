@@ -14,7 +14,7 @@ import json
 import subprocess
 import sys
 
-from . import engine, pick, remote
+from . import engine, pick, procs, remote
 
 PASSTHROUGH = ("find", "read", "export", "export-all", "agents", "current", "table", "hidden")   # merged older tools
 COLUMNS = ("state", "agent", "machine", "name", "project", "conversation", "session", "provider", "visible", "age")
@@ -56,7 +56,7 @@ def perform(verb, picked, ask_fn=None, force_zero=False):
         text = "\n".join(r["conversation"] for r in picked)
         for argv in (["clip"], ["pbcopy"], ["xclip", "-selection", "clipboard"]):
             try:
-                subprocess.run(argv, input=text.encode(), check=True, timeout=10)
+                procs._run(argv, input=text.encode(), check=True, timeout=10)
                 return f"copied {len(picked)} id(s)"
             except (OSError, subprocess.SubprocessError):
                 continue
@@ -64,7 +64,7 @@ def perform(verb, picked, ask_fn=None, force_zero=False):
     if verb == "read":
         r = picked[0]
         try:
-            out = subprocess.run(["fieldkit", "agent-sessions", "read", r["conversation"]], capture_output=True,
+            out = procs._run(["fieldkit", "agent-sessions", "read", r["conversation"]], capture_output=True,
                                  text=True, timeout=60).stdout.strip().splitlines()[-5:]
             return " | ".join(x.strip()[:60] for x in out) or "nothing to read"
         except (OSError, subprocess.SubprocessError):

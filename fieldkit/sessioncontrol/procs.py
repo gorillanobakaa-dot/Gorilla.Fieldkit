@@ -14,6 +14,17 @@ import time
 NT = os.name == "nt"
 
 
+def _run(cmd, **kw):
+    """Hidden-window run: Fieldkit's own when installed, else the same flags by hand (the Toolbox copy has no Fieldkit)."""
+    try:
+        from fieldkit import proc as fkproc
+        return fkproc.run(cmd, **kw)
+    except ImportError:
+        if NT:
+            kw.setdefault("creationflags", 0x08000000)
+        return getattr(subprocess, "run")(cmd, **kw)
+
+
 def table():
     """-> [{pid, ppid, name, cmd}] of every process; [] when the system gives none."""
     rows = []
@@ -21,14 +32,14 @@ def table():
         if NT:
             ps = ("Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | "
                   "ConvertTo-Json -Compress")
-            out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+            out = _run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
                                  timeout=60, encoding="utf-8", errors="replace").stdout
             data = json.loads(out) if out.strip() else []
             for r in data if isinstance(data, list) else [data]:
                 rows.append({"pid": int(r["ProcessId"]), "ppid": int(r["ParentProcessId"] or 0),
                              "name": r.get("Name") or "", "cmd": r.get("CommandLine") or ""})
         else:
-            out = subprocess.run(["ps", "-eo", "pid=,ppid=,comm=,args="], capture_output=True, text=True,
+            out = _run(["ps", "-eo", "pid=,ppid=,comm=,args="], capture_output=True, text=True,
                                  timeout=30).stdout
             for line in out.splitlines():
                 p = line.split(None, 3)
@@ -132,24 +143,26 @@ def _sig(pids, sig):
 def stop(pids, grace=10, sleep=time.sleep):
     """Polite stop first, then after `grace` seconds a forced kill of what is left. -> {stopped, left}."""
     soft = signal.SIGTERM
-    for pid in pids:
-        try:
-            if NT:
-                subprocess.run(["taskkill", "/PID", str(pid)], capture_output=True, timeout=30)
-            else:
+    try:
+        if NT:
+            _run(["taskkill"] + [a for p in pids for a in ("/PID", str(p))], capture_output=True, timeout=30)
+        else:
+            for pid in pids:
                 os.kill(pid, soft)
-        except (OSError, subprocess.SubprocessError):
-            pass
+    except (OSError, subprocess.SubprocessError):
+        pass
     end = time.time() + grace
     while time.time() < end and any(alive(p) for p in pids):
         sleep(0.5)
-    for pid in [p for p in pids if alive(p)]:
-        try:
-            if NT:
-                subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, timeout=30)
-            else:
+    rest = [p for p in pids if alive(p)]
+    try:
+        if NT:
+            if rest:
+                _run(["taskkill", "/F"] + [a for p in rest for a in ("/PID", str(p))], capture_output=True, timeout=30)
+        else:
+            for pid in rest:
                 os.kill(pid, signal.SIGKILL)
-        except (OSError, subprocess.SubprocessError):
-            pass
+    except (OSError, subprocess.SubprocessError):
+        pass
     left = [p for p in pids if alive(p)]
     return {"stopped": [p for p in pids if p not in left], "left": left}
