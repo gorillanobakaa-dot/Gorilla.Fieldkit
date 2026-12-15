@@ -667,3 +667,38 @@ def test_fk_queue_refuses_an_option_as_a_brief_and_puts_first_at_the_front(tmp_p
     slotfill.main(["add", "b.md"], repo=tmp_path)
     slotfill.main(["add", "b.md", "--first"], repo=tmp_path)
     assert slotfill.read_lines(slotfill._file(tmp_path)) == ["b.md", "a.md"]
+
+
+def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
+    """G15.21: 'stage 2 of 4' names the row but does not close it."""
+    rowfile = tmp_path / "F4.md"
+    rowfile.write_text("---\nstate: TODO\n---\nOne home.\n", encoding="utf-8")
+    env.row_file = lambda row: rowfile
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F4: one home, stage 2 of 4\nfix/f4"}}
+    keeper.tick(env, CFG, NOW + 300)
+    assert env.master.read_text(encoding="utf-8") == PLAN
+    assert "stage 2 merged, PR 77" in rowfile.read_text(encoding="utf-8")
+
+
+def test_says_part_words():
+    for t in ("stage 2 of 4", "a slice", "part 3", "step 1 of 5", "partial fix", "first half", "WIP: x"):
+        assert slotfill.says_part(t), t
+    assert not slotfill.says_part("F4: one home, done")
+
+
+def test_reset_at_and_gate_deaths_are_not_tries():
+    led = {f"T-{i}": ledger_row(f"T-{i}", "failed", "state/briefs/row-F4.md", "w") for i in range(4)}
+    assert slotfill.ledger_says(led, "F4")[1] == 4
+    assert slotfill.ledger_says(led, "F4", since=4102444800)[1] == 0, "jobs before reset_at do not count"
+    gate = {"T-g": ledger_row("T-g", "died", "state/briefs/row-F4.md", "w", note="prepare gate refused: not-this-platform")}
+    assert slotfill.ledger_says(gate, "F4")[1] == 0, "died before a model ran: never a try"
+
+
+def test_queue_retry_resets_tries(env):
+    keeper.tick(env, CFG, NOW)
+    assert slotfill.retry(["F4"]) == 2, "needs --why"
+    assert slotfill.retry(["F4", "--why", "gate bug"]) == 0
+    r = keeper.load_state()["rows"]["F4"]
+    assert r["tries"] == 0 and r["reset_at"] > 0
