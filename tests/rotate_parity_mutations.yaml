@@ -14,3 +14,12 @@
 - file: fieldkit/tokens/rotate.py
   swap: ["        src = folder if folder in agents else src", "        src = src"]
   why: "a generic-contract agent is named by its folder"
+- file: fieldkit/tokens/surfaces.yaml
+  swap: ["rotate_at: 400000\nagents:", "rotate_at: 0\nagents:"]
+  why: "the one shared 400k line for every agent"
+- file: fieldkit/tokens/surfaces.yaml
+  swap: ["{source: codex, place: \"*\", how: handover}", "{source: codex, place: \"*\", how: advise}"]
+  why: "Codex hands over like the others"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    hard = int(agent_rule(facts.get(\"source\"), \"rotate_at\") or 0)", "    hard = 0"]
+  why: "a compacting agent still hands over at the shared line"

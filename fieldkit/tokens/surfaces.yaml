@@ -16,6 +16,11 @@
 #                   visible /goal session (WARN at 80% of it)
 #   successor_model the model that fresh session starts on (an explicit --model still wins)
 #   evidence  where the two above come from. `compacts: false` is stricter than the others: it needs `why`
+# ONE rule for every agent (owner order 2026-12-15 03:55, G15.33; 2026-12-14 inbox 509): a compacting agent still
+# hands over at rotate_at (WARN at 80% of it). The successor keeps the owner's model. An agent may carry its own
+# `rotate_at` only with a `rotate_at_why` the owner signed (tests/test_rotate_parity.py fails otherwise).
+# The Zero seat compacts, it never rotates.
+rotate_at: 400000
 agents:
   claude-code:
     compacts: true
@@ -24,8 +29,6 @@ agents:
     compacts: true
     window: 1000000
     windows: {"claude-": 200000}
-    rotate_at: 400000                       # owner order 2026-12-14 23:50 (inbox 509): rotate like Claude, at 400k
-                                            # no successor_model: the successor keeps the owner's model, never Carbon on its own
     evidence: "antigravity.google/docs/commands/compact; antigravity-cli CHANGELOG 1.5.15-1.5.30 (auto-compaction ceiling); AntigravityCompactionConfig in language_server (read 2026-12-14)"
   codex:
     compacts: true
@@ -49,6 +52,7 @@ surfaces:
   - {source: antigravity, place: antigravity-cli, how: window}
   - {source: antigravity, place: "*", how: sidebar}
   - {source: gorilla-opencode, place: "*", how: in-place}
-  - {source: codex, place: "*", how: advise}
-  - {source: ibm-bob, place: "*", how: advise}
+  - {source: codex, place: "*", how: handover}
+  - {source: kiro, place: "*", how: handover}
+  - {source: ibm-bob, place: "*", how: handover}
   - {source: generic, place: "*", how: advise}

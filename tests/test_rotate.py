@@ -303,7 +303,7 @@ def test_handover_writes_note_and_plan_section(tmp_path, monkeypatch):
     assert r["plan_written"]
     text = plan.read_text(encoding="utf-8")
     assert text.startswith("# PLAN\n") and "session rotated: [TEST-LNX] Rotation / job (sess-big)" in text
-    assert "| ROTATE: context per call 400k >= ROTATE 150k | module | write tests | CI |" in text
+    assert "| ROTATE: context per call 400k >= ROTATE 400k (the rule for every agent) | module | write tests | CI |" in text
     note = Path(r["note"]).read_text(encoding="utf-8")
     assert Path(r["note"]).name.endswith("-sess-big.md")
     assert "## Next\n\nwrite tests" in note and "feat/x" in note and "https://github.com/o/r/pull/7" in note

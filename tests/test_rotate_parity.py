@@ -24,8 +24,27 @@ def _row(source, context, model=None, path="s.jsonl"):
 
 @pytest.mark.parametrize("agent", AGENTS)
 def test_no_agent_that_compacts_is_rotated_for_context(agent):
-    r = rotate.judged(_row(agent, 990_000), dict(rotate.DEFAULTS))
+    r = rotate.judged(_row(agent, 390_000), dict(rotate.DEFAULTS))
     assert r["compactable"] and r["level"] == "WARN", r
+
+@pytest.mark.parametrize("agent", AGENTS)
+def test_every_agent_rotates_at_the_one_shared_line(agent):
+    """G15.33: 400k for every agent, one place (surfaces.yaml rotate_at); WARN at 80% of it."""
+    assert rotate.agent_rule(agent, "rotate_at") == rotate._surface_data()["rotate_at"] == 400_000
+    assert rotate.judged(_row(agent, 400_000), dict(rotate.DEFAULTS))["level"] == "ROTATE"
+    assert rotate.judged(_row(agent, 330_000), dict(rotate.DEFAULTS))["level"] == "WARN"
+
+def test_an_own_line_needs_an_owner_signed_why():
+    for name, a in rotate._surface_data()["agents"].items():
+        assert "rotate_at" not in a or a.get("rotate_at_why"), name
+
+@pytest.mark.parametrize("agent", ["codex", "kiro", "ibm-bob"])
+def test_agents_that_only_advised_now_hand_over(agent):
+    assert rotate.surface({"source": agent})["how"] == "handover"
+
+def test_the_zero_seat_still_only_compacts(monkeypatch):
+    monkeypatch.setattr(rotate.rotate_stop, "permanent_zero", lambda sid: True)
+    assert rotate.judged(_row("claude-code", 900_000), dict(rotate.DEFAULTS))["level"] == "COMPACT"
 
 
 @pytest.mark.parametrize("agent", AGENTS)

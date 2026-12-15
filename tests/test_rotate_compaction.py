@@ -56,7 +56,7 @@ def test_dollars_still_rotate_a_compacting_session():
 
 
 def test_measure_counts_compactions_and_judged_does_not_rotate(tmp_path):
-    p = _transcript(tmp_path)
+    p = _transcript(tmp_path, read=300_000)
     facts = rotate.measure(sc.ClaudeCode(tmp_path / "projects"), p)
     assert (facts["compactions"], facts["compact_at"], facts["model"]) == (2, 120_000, "claude-opus-5-5")
     r = rotate.judged(facts, CFG)
@@ -101,7 +101,7 @@ def test_budget_fraction_ignores_context_when_compactable():
 
 
 def test_hook_marks_warn_so_the_stop_gate_does_not_block(tmp_path):
-    p = _transcript(tmp_path)
+    p = _transcript(tmp_path, read=300_000)
     call = {"transcript_path": str(p), "session_id": p.stem, "hook_event_name": "UserPromptSubmit"}
     rotate.hook_line(call, "UserPromptSubmit")
     said = json.loads((tmp_path / "rot" / "said" / (p.stem + ".json")).read_text(encoding="utf-8"))
