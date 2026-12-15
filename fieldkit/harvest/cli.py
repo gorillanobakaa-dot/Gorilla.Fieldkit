@@ -9,9 +9,9 @@ import argparse
 import json
 import sys
 
-from . import discover
+from . import discover, read
 
-VERBS = ("discover",)
+VERBS = ("discover", "read")
 
 
 def cmd_discover(a):
@@ -31,6 +31,14 @@ def cmd_discover(a):
     return 0 if result["stores"] else 3
 
 
+def cmd_read(a):
+    n = 0
+    for e in read.read(a.path, a.format):
+        print(json.dumps(e, ensure_ascii=False))
+        n += 1
+    return 0 if n else 3
+
+
 def main(argv):
     p = argparse.ArgumentParser(prog="fieldkit harvest", description="find, copy and read what coding agents did")
     sub = p.add_subparsers(dest="verb", required=True)
@@ -38,6 +46,10 @@ def main(argv):
     d.add_argument("--root", action="append", help="walk only this folder (repeat); default: home, temp, scratch")
     d.add_argument("--json", action="store_true")
     d.set_defaults(fn=cmd_discover)
+    r = sub.add_parser("read", help="stage B: print one store file as events (JSON lines)")
+    r.add_argument("path")
+    r.add_argument("--format", required=True, choices=sorted(read.READERS))
+    r.set_defaults(fn=cmd_read)
     a = p.parse_args(argv)
     return a.fn(a)
 
