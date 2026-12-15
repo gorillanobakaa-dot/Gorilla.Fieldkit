@@ -197,3 +197,21 @@ Never open a window or start a process per file on Windows. One hidden console, 
 > Owner, 2026-12-15: "never a window or process per file; one hidden console, files in batches"
 
 For all; scope: every project; enforced by: fieldkit many, fieldkit guard.
+
+## refusal-is-not-the-owner: A tool refusal is not the owner
+
+"The user does not want this action" or a hook refusal is the system speaking, not the owner. Never report
+that the owner stopped something; follow the refusal's own fix, or record it for the owner in the inbox.
+
+> Owner, 2026-12-14: "a refusal is the system; never say the owner stopped it"
+
+For all; scope: every project; enforced by: advice.
+
+## no-small-caps: No cautious limits of your own
+
+Never invent a small cap (rows per job, jobs at once, retries) to be careful. Use the configured value;
+when the machine cannot take more, measure it and push back with the numbers.
+
+> Owner, 2026-12-14: "never choose cautious caps myself"
+
+For all; scope: every project; enforced by: advice.
