@@ -2397,6 +2397,9 @@ def build_parser():
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
                              "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
     an.add_argument("args", nargs=argparse.REMAINDER)
+    sg = sub.add_parser("signin", add_help=False,
+                        help="free-account sign-in screen for any installed coding agent, in your language (fieldkit signin)")
+    sg.add_argument("args", nargs=argparse.REMAINDER)
     ft = sub.add_parser("fit", add_help=False,
                         help="the experience layer: what kind of developer machine this is (Firefox, kernel, local "
                              "models, GitHub CI, laptop heat, Windows dev) and which cards apply (fieldkit fit)")
@@ -4276,6 +4279,9 @@ def _main(argv=None):
     if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards
         from .experience import cli as fit_cli
         return fit_cli.main(args[1:])
+    if args[:1] == ["signin"]:                        # I-69 free-account sign-in screen
+        from .signin import cli as signin_cli
+        return signin_cli.main(args[1:])
     if args[:1] == ["analytics"]:                     # I-57 Gorilla.Analytics: GitHub failure mining into gates
         from .analytics import cli as analytics_cli
         return analytics_cli.main(args[1:])

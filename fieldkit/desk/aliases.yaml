@@ -161,6 +161,7 @@ aliases:
   retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
   cap:          {run: "costguard cap", does: "money spent today and this month, and your limit if you set one"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
+  signin:       {run: "signin", does: "which coding agents are installed, and how to move each to a free account, in your language (--lang 2)"}
   fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
   setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}
   distill:      {run: "cards distill", does: "sort your own tools: publish, keep private, or merge into an existing one"}

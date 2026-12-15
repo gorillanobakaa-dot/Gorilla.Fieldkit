@@ -1,0 +1,18 @@
+# Coding agents the sign-in screen knows (I-69). Data, not code: add an agent here.
+# exe: program names looked up on PATH. login/logout: the agent's own command, shown as text (never run here).
+# Nothing here stores or reads a password; the agent's own screen does the sign-in.
+agents:
+  - {id: codex, name: Codex, exe: [codex], logout: "codex logout", login: "codex login"}
+  - {id: agy, name: agy, exe: [agy], logout: "agy auth logout", login: "agy auth login"}
+  - {id: antigravity, name: Antigravity IDE, exe: [antigravity], logout: "open Antigravity, Account menu, Sign out", login: "open Antigravity, choose Sign in with a personal Google account"}
+  - {id: kiro, name: Kiro, exe: [kiro, kiro-cli], logout: "kiro-cli logout", login: "kiro-cli login"}
+  - {id: bob, name: IBM Bob, exe: [bob], logout: "open Bob, Account menu, Sign out", login: "open Bob, choose the free plan"}
+  - {id: claude, name: Claude Code, exe: [claude], logout: "claude /logout", login: "claude /login"}
+  - {id: opencode, name: Gorilla OpenCode, exe: [opencode, gorilla-opencode], logout: "opencode auth logout", login: "opencode auth login"}
+# Language 1 is English (default). A user picks a language by its number.
+languages:
+  - {n: 1, code: en, name: English,  title: "Free-account sign-in", none: "No coding agent found on this computer.", installed: "installed", missing: "not installed", out: "1. Sign out", inn: "2. Sign in with a FREE account", next: "Pick an agent: fk signin AGENT"}
+  - {n: 2, code: ro, name: Romana,   title: "Conectare cu cont gratuit", none: "Niciun agent de cod gasit pe acest calculator.", installed: "instalat", missing: "neinstalat", out: "1. Deconecteaza-te", inn: "2. Conecteaza-te cu un cont GRATUIT", next: "Alege un agent: fk signin AGENT"}
+  - {n: 3, code: de, name: Deutsch,  title: "Anmeldung mit kostenlosem Konto", none: "Kein Coding-Agent auf diesem Computer gefunden.", installed: "installiert", missing: "nicht installiert", out: "1. Abmelden", inn: "2. Mit einem KOSTENLOSEN Konto anmelden", next: "Agent waehlen: fk signin AGENT"}
+  - {n: 4, code: fr, name: Francais, title: "Connexion avec un compte gratuit", none: "Aucun agent de code trouve sur cet ordinateur.", installed: "installe", missing: "non installe", out: "1. Se deconnecter", inn: "2. Se connecter avec un compte GRATUIT", next: "Choisissez un agent: fk signin AGENT"}
+  - {n: 5, code: es, name: Espanol,  title: "Inicio de sesion con cuenta gratuita", none: "No hay agentes de codigo en este equipo.", installed: "instalado", missing: "no instalado", out: "1. Cerrar sesion", inn: "2. Iniciar sesion con una cuenta GRATUITA", next: "Elija un agente: fk signin AGENT"}

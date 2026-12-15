@@ -402,6 +402,10 @@ groups:
     title: Gorilla.Analytics - failed CI jobs classified and clustered locally, with the same rules in Rust and Python
     sources: ["analytics/*.py"]
 
+  - name: signin
+    title: Free-account sign-in screen for any installed coding agent, in the user's language
+    sources: ["signin/*.py"]
+
   - name: documentation
     title: Gorilla.Documentation.IBM.Style, the documentation workflow itself
     sources: ["gdocs/*.py"]

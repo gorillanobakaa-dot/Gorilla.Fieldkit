@@ -10369,3 +10369,21 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_bugreport.py
+
+- id: signin
+  title: Free-account sign-in screen - lists the coding agents installed here and the two plain steps to move each to a free account, in the user's language
+  harness: fieldkit
+  entry: [python, -m, fieldkit, signin]
+  path: ${FIELDKIT}/fieldkit/signin/cli.py
+  inputs:
+    - {name: agent, flag: null, type: str, required: false, help: "codex | agy | antigravity | kiro | bob | claude | opencode (default: list the installed ones)"}
+    - {name: lang, flag: --lang, type: str, required: false, help: "language number or code (1 English default, 2 Romanian, 3 German, 4 French, 5 Spanish)"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {2: "unknown agent"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_signin.py"]
+  e2e: {linux: e2e-signin-linux, windows: e2e-signin-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  notes: "I-69 (owner approved 2026-12-14), stage 1: the text screen and the agent list as data (fieldkit/signin/agents.yaml). Reads PATH only; no network, no password. Later stages: a visible window, more languages, running the agent's own login."
