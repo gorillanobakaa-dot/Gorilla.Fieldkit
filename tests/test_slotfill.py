@@ -541,6 +541,21 @@ def test_g14_32_opus_starts_low_and_a_failed_try_reruns_high():
     assert slotfill.triage({"what": hard}, hard, 1, True)[:2] == ("opus", "high")
 
 
+def test_g14_32_an_outside_stop_reruns_on_the_same_rung_not_higher():
+    """G14.32: only a real failure of the model climbs; a try stopped by an outside cause re-runs at the start rung."""
+    hard = "| F4 | security migration of the schema, a race in the rewrite |"
+    assert slotfill.triage({"what": hard}, hard, 1, True, outside=1)[:2] == ("opus", "low")
+    assert slotfill.triage({"what": hard}, hard, 2, True, outside=1)[:2] == ("opus", "high")
+
+
+def test_g14_32_outside_stops_reads_the_ledger_verdict():
+    brief = "state/jobs/x/row-G9.md"
+    led = {"a": {"brief": brief, "status": "failed", "note": "push refused by the hook"},
+           "b": {"brief": brief, "status": "failed", "note": "tests red, my bug"},
+           "c": {"brief": brief, "status": "started"}}
+    assert slotfill.outside_stops(led, "G9") == 1
+
+
 def test_a_failed_row_climbs_at_once_sonnet_high_then_opus_high(env):
     env.opus = True
     keeper.save_state({"rows": {"F4": {"tries": 1, "at": NOW - 600}}})

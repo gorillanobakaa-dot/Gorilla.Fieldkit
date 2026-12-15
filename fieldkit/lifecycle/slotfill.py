@@ -249,7 +249,7 @@ def kind_of_row(row, row_text):
         return "other"
 
 
-def triage(row, row_text, tries, opus_ok, data=None):
+def triage(row, row_text, tries, opus_ok, data=None, outside=0):
     """Dynamic risk assessment, once per row at the start (owner 2026-12-14): -> (model, effort, why).
     The row's own text picks the start (routing.yaml triage.start); a failed try climbs at once (triage.climb), never a
     day per rung. Fable is never chosen here: it stays the owner's yes. Without opus allowed, an opus step runs as
@@ -262,10 +262,19 @@ def triage(row, row_text, tries, opus_ok, data=None):
     kind = kind_of_row(row, row_text)
     by_kind = (tr.get("by_kind") or {}).get(kind)
     base = "opus" if (hard or (by_kind or [""])[0] == "opus") and opus_ok else "sonnet"
-    if tries:
+    own = max(0, tries - max(0, int(outside or 0)))  # G14.32: only the model's own failures climb; a try stopped by
+                                                     # an outside cause (push refused, usage limit, main red) re-runs
+                                                     # on the same rung, never paid for at a higher one
+    if own:
         steps = tr["climb"][base]
-        m, e = steps[min(tries, len(steps)) - 1]
+        m, e = steps[min(own, len(steps)) - 1]
         why = f"try {tries + 1}: an earlier try failed, so it climbs at once"
+    elif tries and not (by_kind and not hard):
+        m, e = tr["start"][base]
+        why = f"try {tries + 1}: the earlier try stopped for an outside cause, so the same rung again"
+    elif tries:
+        m, e = by_kind
+        why = f"try {tries + 1}: the earlier try stopped for an outside cause, so the same rung again"
     elif by_kind and not hard:
         m, e = by_kind
         why = f"a {kind} row: {m} {e} has the lowest real $ per finished job (routing.yaml triage.by_kind, fk scorecard)"
@@ -375,6 +384,21 @@ def ledger_says(led, row):
     return live, len(jobs), done_no_pr
 
 
+def outside_stops(led, row, cfg=None):
+    """G14.32: -> how many of the row's slot-fill jobs ended for an OUTSIDE cause (scorecard.judge: push refused, gate,
+    usage limit, main red), not a failure of the model. Those never climb the effort ladder. Unreadable -> 0."""
+    try:
+        from . import scorecard
+        cfg = cfg or scorecard.config()
+        jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))
+                and t.get("status") not in ("started", None)]
+        return sum(1 for t in jobs if scorecard.judge({"status": t.get("status"), "note": t.get("note"),
+                                                       "evidence": t.get("evidence")}, cfg, {})[0]
+                   == scorecard.HARNESS_STOP)
+    except Exception:  # noqa: BLE001 - no verdict: every try counts as the model's (the old, safe climb)
+        return 0
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
@@ -423,7 +447,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     picked = {}
     for r in ready:                                  # triage each row once; one job holds rows of one model only
         picked[r["row"]] = triage(r, (with_(r) or "") if with_ else r.get("what", ""),
-                                  (rows.get(r["row"]) or {}).get("tries", 0), ok_opus)
+                                  (rows.get(r["row"]) or {}).get("tries", 0), ok_opus,
+                                  outside=outside_stops(ctx["led"], r["row"]))
     order = list(dict.fromkeys(v[:2] for v in picked.values()))
     groups = [g for k in order for g in group_rows([r for r in ready if picked[r["row"]][:2] == k], per_job)]
     for group in groups:
