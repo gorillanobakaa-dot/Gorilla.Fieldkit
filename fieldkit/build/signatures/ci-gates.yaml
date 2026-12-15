@@ -142,7 +142,15 @@ signatures:
   gate: tests/test_main_red_causes.py
   source: "main red 2026-12-13 (macOS runner), .github/e2e/models_bench.py; fix PR 1286"
   cause: An end-to-end script asserted that a small model fits this computer, but the 7 GB macOS runner can have less free RAM than trial 1 needs.
-  fix: "assert the measured reason (the plan's available_gib against the trial's start_gib), never that the runner is big enough; a test reads the script for the comparison"
+  fix: "assert the measured reason (the plan's available_gib against the trial's start_gib), never that the runner is big enough on any system (Linux and Windows runners under load had 3.1 GiB too); a test reads the script for the comparison"
+
+- id: ci-hook-room-yaml
+  pattern: "the room step loaded the YAML parser"
+  whole_log: true
+  gate: tests/test_zero_command.py
+  source: "main red 2026-12-15 13:33, fieldkit/tokens/goal_cost.py imported yaml at module level"
+  cause: A module the room step of every hook imports (goal_cost, through room._goalcost) did `import yaml` at the top, 40 ms on every tool call.
+  fix: "import yaml inside the function that reads the file, never at module level in a hook-path module"
 
 - id: ci-flaky-reused-pid
   pattern: "test_a_live_hold_names_the_run|test_a_dead_pid_handed_to_a_new_process"
