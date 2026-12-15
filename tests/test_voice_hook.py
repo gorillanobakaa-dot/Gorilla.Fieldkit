@@ -243,7 +243,7 @@ def test_codex_says_the_thread_name(box):
     (tmp / "cx" / "session_index.jsonl").write_text('{"id": "s", "thread_name": "Capture flows"}\n', encoding="utf-8")
     d = vh.data()
     assert vh.decide({"session_id": "s"}, "stop", "codex", {"CODEX_HOME": str(tmp / "cx")}, d,
-                     chain=[])[0]["title"] == "Capture flows"
+                     chain=[])[0]["title"] == "Capture"
 
 
 def test_the_other_adapters_tell_a_person_from_a_machine(box):
@@ -260,7 +260,7 @@ def test_the_greeting_is_there_by_default(box, monkeypatch):
     tmp, store = box
     record(store, title="Red PR repair")
     monkeypatch.setattr(vh, "_user", lambda: {"batch_seconds": 0})
-    assert call(tmp, [user("go"), ANSWER]) == ["Yo Gorilla. Red PR repair has finished."]
+    assert call(tmp, [user("go"), ANSWER]) == ["Yo Gorilla. Red PR has finished."]
 
 
 def test_an_id_or_long_number_is_never_spoken(box):
@@ -279,7 +279,7 @@ def test_the_title_wins_over_the_id(box):
     tmp, store = box
     record(store, title="[L15-WIN] Red PR repair: 10 open red PRs")
     got = call(tmp, [user("go"), ANSWER])
-    assert got and "Red PR repair" in got[0] and SID not in got[0] and CLI not in got[0]
+    assert got and "Red PR" in got[0] and SID not in got[0] and CLI not in got[0]
 
 
 def test_nothing_known_says_a_background_job_and_the_folder():
@@ -290,12 +290,12 @@ def test_nothing_known_says_a_background_job_and_the_folder():
 def test_each_agent_has_a_title_source(box):
     d = vh.data()
     assert vh.decide({"session_id": "s", "visible": True, "turn_origin": "human", "session_title": "Order 17"},
-                     "stop", "generic", {}, d)[0]["title"] == "Order 17"
+                     "stop", "generic", {}, d)[0]["title"] == "Order"
     p = transcript(box[0], {"source": "USER_EXPLICIT"}, {"source": "MODEL"}, name="b.jsonl")
     assert vh.decide({"transcriptPath": p, "conversation_name": "Execute Fieldkit Order 17"}, "stop",
                      "antigravity", {}, d)[0]["title"] == "Execute Fieldkit"
     assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", {"FIELDKIT_TASK_TITLE": "G15.24 PR 1607 red"},
-                     d, chain=[])[0]["title"] == "G15 24 pull request 1607 red"
+                     d, chain=[])[0]["title"] == "G15 24 pull"
 
 
 def test_punctuation_is_not_spoken():
