@@ -82,3 +82,13 @@ def test_fresh_home_install_then_check_is_clean_and_update_stays_clean(tmp_path,
         rules.install_all(home=tmp_path, backup_dir=tmp_path / "bk")
         bad = [x for x in rules.check(home=tmp_path) if not x["ok"] and not x.get("missing")]
         assert bad == []
+
+
+def test_install_copy_writes_the_principles_for_an_install(tmp_path):
+    from fieldkit import rules_principles as rp
+    assert rp.install_copy(tmp_path) == "written"
+    f = tmp_path / ".fieldkit" / "PRINCIPLES.md"
+    assert "## improve:" in f.read_text(encoding="utf-8")
+    assert rp.install_copy(tmp_path) == "same"
+    f.write_text("stale", encoding="utf-8")
+    assert rp.install_copy(tmp_path) == "written"
