@@ -73,6 +73,7 @@ aliases:
   inbox-why:    {run: "mandate inbox check {n}", does: "why the mandate would or would not approve inbox item N"}
   inbox-auto-off: {run: "mandate inbox revoke", does: "owner: stop the mandate approving inbox items by itself"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
+  hung:         {run: "hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
   peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}

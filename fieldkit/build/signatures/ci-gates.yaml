@@ -528,3 +528,11 @@ signatures:
   source: "run 49605930730 (main red after PR 1716): windows shard 10, test_every_reviewed_card_agrees_with_its_command"
   cause: "fk hung read --stop from sys.argv by hand, so --help printed nothing that names it; the card check reads inputs from the command's help."
   fix: "fk hung parses with argparse and its --help lists --stop; a new command parses its flags with argparse so --help names every input"
+
+- id: ci-batch-merged-with-zero-tests
+  pattern: "shard \\(\\w+-latest, \\$\\{\\{ matrix\\.shard \\}\\}\\)\\s+skipping"
+  whole_log: true
+  gate: tests/test_ci_tests.py
+  source: "PR 1738 (batch 2026-12-15 22:23): selection gave tests [] and n_windows 0; both shards skipped, test (os) green in 3 s"
+  cause: "The batch was opened by a keeper running stale local code (checkout held at the last green main for 11 h), so its marker had no full flag; ci_tests.batch_full read a missing flag as false and the batch ran nothing."
+  fix: "batch_full fails closed: a night/batch-* PR runs the whole suite unless its marker says full false; an unreadable event is the whole suite"
