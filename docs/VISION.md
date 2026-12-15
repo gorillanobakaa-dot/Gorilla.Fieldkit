@@ -249,6 +249,10 @@ with no history works from it alone. The full text, the owner's words and the de
   change becomes authoritative only through a PR merged on green CI.
 - **One engine per job, one plugin per project.** Code two projects need is a shared engine; project-only code lives
   in the project plugin. Duplicate tool families are merged.
+- **Three conditions for every tool (owner, 2026-12-14).** A tool saves money and tokens only if it is FOUND (a card,
+  an `fk` alias, search words, so `fk what` returns it in one call), TESTED (a CI test that can fail, so a model can
+  trust it) and the ONLY one for its job (extend or merge, never a second). This holds for every Gorilla project,
+  past, current and future; a tool that fails one is a defect, found by a check, not by the owner.
 
 ### One system, later
 

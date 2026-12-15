@@ -240,11 +240,11 @@ core:
   - fieldkit tools find
   - fieldkit sweep
   - fieldkit/core/crossos.py (tests/test_crossos.py)
-  owner: 2026-10-28
+  owner: 2026-10-28, 2026-12-14 (three conditions)
   public: |-
     USE THE HARNESS. Before you write a script, run `fieldkit tools find WORDS`: the tool may exist.
   text: |-
-    USE THE HARNESS. Run `fieldkit tools find WORDS` first; find commands with `fk what WORDS` / `fk man NAME`, never by reading source; new scripts go in Documents/Scripts/<Tool>/ with README.
+    USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one.
 - id: SUB-AGENTS
   subject: session mode and sub-agents
   audience: all
