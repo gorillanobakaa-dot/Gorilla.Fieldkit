@@ -47,6 +47,21 @@ def family(h=None):
     return _family(h)
 
 
+def stated_area(text):
+    """The words of a brief that say what the job IS: evidence is dropped (an `Evidence`/`Proof` section, code
+    spans, fenced blocks, and file names such as test_leakgate_x.py), so a quoted test name starts no job (I-80)."""
+    import re
+    out = []
+    for line in text.splitlines():
+        if re.match(r"\s*#*\s*(evidence|proof|log|output)\b", line, re.I):
+            break
+        out.append(line)
+    t = "\n".join(out)
+    t = re.sub(r"```.*?```", " ", t, flags=re.S)
+    t = re.sub(r"`[^`\n]*`", " ", t)
+    return re.sub(r"\S*\.(py|md|ya?ml|json|txt|sh|toml)\b", " ", t)
+
+
 def resolve(target, tbl=None):
     """target: a job id, an emerge recipe, a brief file or its text -> (sorted job ids, what it was)."""
     tbl = tbl or table()
@@ -63,7 +78,7 @@ def resolve(target, tbl=None):
             text = p.read_text(encoding="utf-8", errors="replace")
     except (OSError, ValueError):
         pass
-    low = text.lower()
+    low = stated_area(text).lower()
     found = {n for n, j in jobs.items() if any(w.lower() in low for w in (j.get("match") or []))}
     return sorted(found), "brief"
 
