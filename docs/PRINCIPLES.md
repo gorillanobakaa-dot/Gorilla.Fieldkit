@@ -123,3 +123,41 @@ something is cut. Spend is measured as real money per finished job.
 > Owner, 2026-11-20: "implement sure, sensible savings without asking"
 
 For all; scope: every project; enforced by: fieldkit models policy, spend guard.
+
+## merge-the-parts: Merge the parts into one tool
+
+When a new tool idea overlaps several existing tools, build ONE unified tool that absorbs them. The old names stay
+as aliases, so nothing breaks. Give the new tool a dotted, memorable name (never a 2-letter code).
+Before writing a brief for a new tool, list the overlaps `fieldkit tools find WORDS` shows.
+
+> Owner, 2026-12-15: "a new tool that several existing tools partly cover becomes ONE unified tool; old names stay as aliases; dotted memorable names"
+
+For all; scope: every project; enforced by: fieldkit task lint (warns when a brief for a new tool lists no tools find overlaps), fieldkit tools find.
+
+## long-horizon: Idle is not dead (long horizon)
+
+Judge every hook, loop, timer and automatic action against an unattended run of months with 1,000 jobs queued.
+Slow, queued, idle or silent is not dead: never kill, cancel or take over on time alone, only on proof
+(the process is gone, it failed). A time limit only lets the waiter give up.
+
+> Owner, 2026-12-15: "never act on silence alone"
+
+For all; scope: every project; enforced by: advice, fieldkit rules hooks.
+
+## three-conditions: Every tool is found, tested, and the only one
+
+A tool can be FOUND (a card, `fieldkit tools find`), is TESTED (a test that can fail), and is the ONLY one for its
+job. Check the existing tools first; a second tool for the same job is merged, not added.
+
+> Owner, 2026-12-15: "every tool FOUND, TESTED, the ONLY one, every project; owner never repeats it"
+
+For all; scope: every project; enforced by: fieldkit integration check, fieldkit mutate.
+
+## short-alias: Every command has a short alias
+
+Every new verb gets an easy short `fk` name and one plain line in the same commit, so a person who does not
+type long commands can still use it. Show the short form first.
+
+> Owner, 2026-12-15: "every new verb gets an easy fk short name + plain line in the same commit"
+
+For all; scope: every project; enforced by: fieldkit integration check.

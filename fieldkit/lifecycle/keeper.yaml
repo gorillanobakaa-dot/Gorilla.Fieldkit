@@ -57,6 +57,8 @@ rules:
   tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
     enabled: true
     every_h: 2
+  master_copy:            # the owner's copy of the master plan (plan.master_copy in fieldkit.local.json) is rewritten
+    enabled: true         # when the rows changed; a hand edit in it is adopted first (masterplan.write_copy)
   installed_sync:         # W3: main moved (its merges need green required checks): the installed copy every hook runs from
     enabled: true         # is fast-forwarded to it (fieldkit installed sync; never dirty, never reset). hookd reimports per call
   stale_checkout:         # G13.12: a checkout left on old code while jobs start: fast-forwarded to green main each tick;

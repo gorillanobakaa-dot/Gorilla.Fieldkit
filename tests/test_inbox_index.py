@@ -48,7 +48,7 @@ def test_enter_reads_one_item_and_q_returns_to_the_same_place(box):
     ix, out = _index(box, ["j", "down", "enter", "pgdn", "pgdn", "q", "q"])
     ix.loop()
     text = out.getvalue()
-    assert CMD in text and "IF YOU FORGET IT" in text and "press a" in text
+    assert CMD in text and "IF YOU DO IT, IF YOU SKIP IT" in text and "Press a" in text  # G15.30 message format
     assert ix.sel == 2 and "> " in _frame(out) and set(_states().values()) == {("open", None)}
 
 
