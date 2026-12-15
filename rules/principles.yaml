@@ -228,3 +228,23 @@ principles:
   audience: all
   scope: every project
   enforced_by: [fieldkit many, fieldkit guard]
+- id: refusal-is-not-the-owner
+  title: A tool refusal is not the owner
+  text: |-
+    "The user does not want this action" or a hook refusal is the system speaking, not the owner. Never report
+    that the owner stopped something; follow the refusal's own fix, or record it for the owner in the inbox.
+  owner_words: "a refusal is the system; never say the owner stopped it"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: no-small-caps
+  title: No cautious limits of your own
+  text: |-
+    Never invent a small cap (rows per job, jobs at once, retries) to be careful. Use the configured value;
+    when the machine cannot take more, measure it and push back with the numbers.
+  owner_words: "never choose cautious caps myself"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [advice]
