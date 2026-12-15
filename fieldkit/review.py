@@ -242,22 +242,55 @@ def where_we_are(root=None, running=None):
     return out
 
 
+def _press(e):
+    """-> (key, sentence): what to press for one review item (G15.30: the first two seconds)."""
+    if e.get("words"):
+        return "a: words", "It needs your words: type a, a colon, then your answer (for example 2 a: yes, go ahead)."
+    if e.get("command"):
+        return "a", "Press a to approve it; the command shown under HOW TO DO IT is then run for you."
+    return "a", "Press a to approve it, or f to forget it, or p / Enter to keep it waiting."
+
+
 def _item_lines(k, e, titles):
+    """One review item as the numbered message of G15.30 (FM 101-5-2 style): press first, then how, then every term.
+    Style marks (inboxmsg) are painted on a terminal and dropped everywhere else; the numbers still carry the order."""
+    from . import inboxmsg as m
     ref = e["ref"] + (f", plan row {e['plan']}" if e["plan"] else "")
-    out = ["", f"{k}. {e['title']}  [{ref}]"]
+    key, said = _press(e)
+    out = ["", m.HEAD + f"{k}. {e['title']}  [{ref}]",
+           m.PRESS + f"   1. WHAT TO PRESS:  {key}", m.PRESS + "      " + said,
+           m.HOW + "   2. HOW TO DO IT"]
+    if e["command"]:
+        out.append(m.HOW + f"      Command (review never runs it): {e['command']}")
+    else:
+        out.append(m.HOW + "      Nothing to type: read it, then answer with the key above.")
+    out.append(m.HEAD + "   3. WHAT IT IS")
     pl = str((e.get("raw") or {}).get("plain") or "").strip()
     if pl:
         out.append(f"   In one sentence: {pl}")
+    out.append(f"   What it is: {e['what'] or NO_WORDS}")
+    out.append(m.HEAD + "   4. WHERE IT LIVES AND WHO ASKED")
+    out.append(f"   Reference: {e['ref']}")
     if e["plan"]:
         out.append(f"   Plan row: {e['plan']} - {titles.get(e['plan'], '(row not found)')}")
-    out += [f"   What it is: {e['what'] or NO_WORDS}",
+    out += [m.HEAD + "   5. IF YOU DO IT, IF YOU SKIP IT",
             f"   If you approve: {e['if_approve'] or NO_WORDS}",
             f"   If you leave it: {e['if_leave'] or NO_WORDS}"]
     out += [f"   !! {ln}" for ln in e.get("vision", [])]
     if e["words"]:
         out.append("   This needs a choice: your words after ':' are the answer.")
-    if e["command"]:
-        out.append(f"   Command (review never runs it): {e['command']}")
+    return out
+
+
+def paint(lines, color=None):
+    """Lines with style marks -> text; colour only on a terminal (never in files, pipes or tests)."""
+    from . import inboxmsg as m
+    color = sys.stdout.isatty() if color is None else color
+    out = []
+    for ln in lines:
+        for sub in str(ln).split("\n"):
+            style, text = m.strip(sub)
+            out.append(f"{m.PAINT[style]}{text}\x1b[0m" if style and color else text)
     return out
 
 
@@ -424,7 +457,7 @@ def write_page(root=None):
         text = "\n".join(["# Waiting on the owner", "",
                           "Written by `fieldkit review`; rewritten on every inbox or ideas change. Answer at a terminal: "
                           "`fieldkit review` (or double-click launchers/review.cmd, review.sh, review.command).", ""]
-                         + render(entries(root), root)) + "\n"
+                         + paint(render(entries(root), root), False)) + "\n"
         p = page_path(root)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8", newline="\n")
@@ -624,7 +657,7 @@ def review(root=None, ask=input, say=print, now=None):
     full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
     why = "" if full or not es else inbox_index.why_not() or "this terminal cannot draw it"
     if not full:
-        say("\n".join(render(es, root)))
+        say("\n".join(paint(render(es, root))))
     seen, accepted = accepted_by_harness()
     if seen:                                    # shown to the owner at their terminal: reviewed after the fact
         from .lifecycle import autoaccept
@@ -635,7 +668,7 @@ def review(root=None, ask=input, say=print, now=None):
         except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
             why = f"it failed ({type(ex).__name__}: {ex})"
             es = entries(root)                        # what was answered before the failure is already recorded
-            say("\n".join(render(es, root)))
+            say("\n".join(paint(render(es, root))))
     if not es:
         return []
     say(f"Plain list, no full-screen view: {why}.")
@@ -741,7 +774,7 @@ def main(argv=None):
             print(f"opened {open_page()}")
         elif a.list:
             write_page()
-            print("\n".join(render(entries())))
+            print("\n".join(paint(render(entries()))))
         else:
             review()
         return 0
