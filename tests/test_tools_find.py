@@ -17,14 +17,14 @@ def test_the_parser_knows_find():
     assert a.action == "find" and a.words == ["prune", "branch"]
 
 
-
 def test_discovery_audit_has_ten_prompts_with_public_manual_pages(tmp_path):
     import re
 
     from fieldkit import aliases, man
 
     audit = (aliases.ROOT / "docs" / "DISCOVERY-AUDIT.md").read_text(encoding="utf-8")
-    prompts, answer_key = audit.split("## Answer key", 1)
+    prompts = audit.split("## Prompts", 1)[1].split("\n## ", 1)[0]
+    answer_key = audit.split("## Answer key", 1)[1].split("\n## ", 1)[0]
     prompt_numbers = re.findall(r"^(\d+)\. ", prompts, re.MULTILINE)
     answers = re.findall(r"^\| (\d+) \| `([a-z-]+)` \|", answer_key, re.MULTILINE)
     assert prompt_numbers == [str(i) for i in range(1, 11)]
