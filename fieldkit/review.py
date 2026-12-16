@@ -287,9 +287,10 @@ def _item_lines(k, e, titles, root=None):
         out.append("   Files named in the request: " + ", ".join(map(str, raw["files"])))
     if raw.get("why") and raw["why"] != e["what"]:
         out.append(f"   Why it was filed: {raw['why']}")
+    approve, leave = ("IF YOU APPROVE IT", "IF YOU LEAVE IT") if k is None else ("If you approve", "If you leave it")
     out += [m.HEAD + "   5. IF YOU DO IT, IF YOU SKIP IT",
-            f"   If you approve: {e['if_approve'] or NO_WORDS}",
-            f"   If you leave it: {e['if_leave'] or NO_WORDS}"]
+            f"   {approve}: {e['if_approve'] or NO_WORDS}",
+            f"   {leave}: {e['if_leave'] or NO_WORDS}"]
     out.append(m.HEAD + "   6. WORDS AND NAMED IDEAS")
     out += m.glossary(" ".join(str(v or "") for v in
                               (e["title"], e["what"], raw.get("why"), e["command"])), root)
