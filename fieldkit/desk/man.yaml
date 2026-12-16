@@ -422,6 +422,32 @@ pages:
     see:
     - fk speak
     - fk mute
+  zero.on:
+    folder: any
+    examples:
+    - args:
+      - zero.on
+      - --show
+      out: 'zero.on = turn on one coordinator session (Zero) that watches your other sessions (full command: fieldkit
+        zero on)'
+    errors:
+    - when: Sessions do not check in
+      next: fk zero status
+    see:
+    - fk zero.off
+  zero.off:
+    folder: any
+    examples:
+    - args:
+      - zero.off
+      - --show
+      out: 'zero.off = turn the coordinator (Zero) off: no check-in and no Zero hints; guards and fk inbox still
+        work (full command: fieldkit zero off)'
+    errors:
+    - when: You still see Zero hints
+      next: fk zero status
+    see:
+    - fk zero.on
   mute:
     folder: any
     examples:
@@ -1266,6 +1292,15 @@ pages:
       next: fk harness, then pick a name from that list
     see:
     - fk harness
+  sign-in:
+    folder: a visible terminal on the computer where the agent is installed
+    examples:
+    - args:
+      - sign-in
+      - --show
+      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu --sign-in)'
+    see:
+    - fieldkit models menu --help
   model-test:
     examples:
     - args:
@@ -1324,7 +1359,8 @@ pages:
     - args:
       - weaken
       - --show
-      out: 'weaken = did this branch quietly weaken its tests (asserts or tests removed, skips added)? (full command: fieldkit ship preflight --only weaken)'
+      out: 'weaken = did this branch quietly weaken its tests (asserts or tests removed, skips added)? (full command:
+        fieldkit ship preflight --only weaken)'
     errors:
     - when: the branch removed asserts or tests, or added skips, with no reason
       next: 'put the check back, or add a commit line `Weakens-tests: WHY`, then fk weaken again'

@@ -83,3 +83,11 @@
 - file: fieldkit/antigravity/reads.py
   swap: ["\"told\": rec[\"told\"] or tell}", "\"told\": False}"]
   why: "the same call passes the second time"
+
+# Orchestrator bookkeeping tools must be allowed (owner 2026-12-16, unattended /goal runs):
+#   fieldkit mutate --plan tests/antigravity_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_antigravity_hooks_and_choice.py
+- file: fieldkit/antigravity/hooks.py
+  swap:
+  - '    if name in AGENT_INTERNAL:'
+  - '    if False:'
+  why: an unattended run must not stop on Antigravity's own bookkeeping tools

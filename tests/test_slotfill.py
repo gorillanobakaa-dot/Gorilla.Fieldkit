@@ -955,4 +955,4 @@ def test_a_gap_row_of_fk_gaps_is_an_open_row(tmp_path):
     (tmp_path / "notes.md").write_text("---\nstate: OPEN\n---\nnot a row\n", encoding="utf-8")
     rows = slotfill.file_rows(tmp_path)
     assert [r["row"] for r in rows] == [g["id"]]
-    assert rows[0]["state"] in slotfill.STARTABLE
+    assert slotfill._open(rows[0]["state"])               # STARTABLE is gone (e4c94f1a): open = not a parking word
