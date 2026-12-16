@@ -9,6 +9,7 @@
     fieldkit software start NAME [--apply]              open the program (dry run shows the path)
     fieldkit software verify NAME[--gone]              really there (or really gone, --gone) after a change?
     fieldkit software leftovers NAME                    folders a removed program left behind (read only)
+    fieldkit software debloat light|moderate|super [--apply]   Windows preinstalled apps by tier (preview by default)
 
 Short names: `fk has NAME` (is it here?), `fk sw`. The answer of `find` is ONE fixed line a small model can read:
 `installed: yes|no | where: ... | version: ... | found by: ...`. The probes are data (probes.yaml): per system family
@@ -66,11 +67,42 @@ def remote(peer: str, name: str, arg: str | None):
     return r, ""
 
 
+DEBLOAT_TIERS = ("light", "moderate", "super")
+
+
+def debloat_argv(tier: str, apply: bool) -> list:
+    """The win11 app-debloat module call: preview (-WhatIf) by default, apply only with --apply."""
+    return [sys.executable, "-m", "fieldkit", "win11", "run", "app-debloat", "apply" if apply else "preview",
+            "--tier", tier]
+
+
+def debloat(tier, apply=False, on=None, platform=None, run=None) -> int:
+    """G15.10: the debloat presets inside the one software tool (the old name win11-app-debloat stays)."""
+    if on:
+        print("FAIL: debloat runs on the computer itself. NEXT: run it there")
+        return 2
+    if tier not in DEBLOAT_TIERS:
+        print("FAIL: give a tier: light, moderate or super. NEXT: fieldkit software debloat light")
+        return 2
+    if (platform or sys.platform) != "win32":
+        print("not-this-platform: debloat presets remove Windows 11 preinstalled apps; nothing to do here. "
+              "NEXT: fieldkit software list")
+        return 0
+    argv = debloat_argv(tier, apply)
+    print(("RUN: " if apply else "PREVIEW (add --apply): ") + " ".join(argv[1:]))
+    if run is None:
+        from .. import proc
+        run = proc.call
+    code = run(argv)
+    print(("PASS" if code == 0 else f"FAIL (exit {code})") + f": debloat {tier} " + ("applied" if apply else "previewed"))
+    return 0 if code == 0 else (3 if code == 3 else 1)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit software", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
     ap.add_argument("action", choices=["find", "where", "version", "list", "audit", "install", "upgrade", "uninstall",
-                                       "verify", "leftovers", "start"])
+                                       "verify", "leftovers", "start", "debloat"])
     ap.add_argument("name", nargs="?", help="the program (every action except list and audit)")
     ap.add_argument("--gone", action="store_true", help="verify: the program must be absent (after uninstall)")
     ap.add_argument("--on", metavar="PEER", help="another computer of the household (fieldkit peers link devices)")
@@ -100,6 +132,8 @@ def main(argv=None) -> int:
         v = actions.verify(a.action, p["name"])
         print(("PASS" if v["ok"] else "FAIL") + ": verified: " + v["line"])
         return 0 if v["ok"] else 3
+    if a.action == "debloat":
+        return debloat(a.name, a.apply, a.on)
     if a.action == "start":
         r = probe.find(a.name or "", want_version=False) if a.name and probe.NAME_OK.match(a.name) and not a.on else None
         if not r or not r["installed"] or not r.get("where"):
