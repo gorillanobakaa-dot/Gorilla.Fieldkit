@@ -517,7 +517,11 @@ class Ports(HookPorts):
         file_rows = slotfill.file_rows(files) if files.is_dir() else []
         if on_main is not None and files.is_dir():
             file_rows = self._main_row_files(file_rows)
-        return slotfill.merge_rows(slotfill.master_rows(text), file_rows)
+        # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
+        from ..core import settings
+        found = settings.state_root() / "state" / "gaps" / "rows"
+        extra = slotfill.file_rows(found) if found.is_dir() else []
+        return slotfill.merge_rows(slotfill.master_rows(text), extra + file_rows)
 
     _fetched_at = 0.0
 
