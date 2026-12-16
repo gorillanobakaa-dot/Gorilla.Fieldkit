@@ -635,7 +635,7 @@ command:office create|Makes a new Word, Excel or PowerPoint file.|Face un fișie
 command:office render|Draws the pages of an Office file as pictures, so you can look at them.|Face imagini din paginile unui fișier Office, ca să le poți privi.
 command:ownership|Takes control of a Windows file or folder that refuses you.|Preia controlul unui fișier sau folder din Windows care nu te lasă.
 command:ownership install-explorer|Adds the take-control choice to the Windows right-click menu.|Adaugă alegerea de preluare a controlului în meniul de clic dreapta.
-command:ownership install-helper-elevated|Setup step run with administrator rights by install-helper; not for hand use.|Pas de instalare rulat cu drepturi de administrator de install-helper; nu se rulează manual.
+command:ownership install-helper-elevated|Setup step run with administrator rights by install-helper, not for hand use.|Pas de instalare rulat cu drepturi de administrator de install-helper; nu se rulează manual.
 command:ownership run-queue|Runs the waiting, approved Take Ownership requests (the helper does this).|Rulează cererile aprobate de preluare a controlului care așteaptă (o face ajutorul).
 tool:power-control|Sleeps, hibernates or powers off a computer, wakes another one, and finds why it shut down.|Adoarme, hibernează sau oprește un calculator, trezește altul și află de ce s-a închis.
 command:privacy|Looks for passwords and personal details before you publish something.|Caută parole și date personale înainte să publici ceva.
