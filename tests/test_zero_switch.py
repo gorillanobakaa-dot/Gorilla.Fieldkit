@@ -55,13 +55,40 @@ def test_permanent_zero_transcript_on_disk_means_seat(tmp_path, monkeypatch):
     assert switch.has_seat() is True
 
 
-def test_offer_once_no_answer_is_off(sw):
+@pytest.fixture
+def person(monkeypatch):
+    """A person at a real terminal: the only place the offer may ask."""
+    monkeypatch.setattr(switch, "at_screen", lambda: True)
+
+
+def test_piped_stdin_never_feeds_the_offer(sw, monkeypatch):
+    """PR 1803 red main: `fk` read the e2e search sentence as the Y/N answer. A pipe is never asked."""
+    from fieldkit.capture import cleanslate
+    monkeypatch.setattr(cleanslate, "real_terminal", lambda: False)
+    assert switch.offer(ask=lambda p: pytest.fail("a pipe must never be read for the offer")) is False
+    assert not sw.exists() and switch.enabled() is False      # nothing recorded: a person is still asked later
+
+
+@pytest.mark.parametrize("env", [("FIELDKIT_AUTOPILOT", "1"), ("FIELDKIT_TASK_ID", "T-1"), ("FIELDKIT_JOB_DIR", "x"),
+                                 ("CI", "true")])
+def test_no_person_env_is_never_asked(sw, monkeypatch, env):
+    from fieldkit.capture import cleanslate
+    monkeypatch.setattr(cleanslate, "real_terminal", lambda: True)
+    for k in ("FIELDKIT_AUTOPILOT",) + switch.NO_PERSON_ENV:
+        monkeypatch.delenv(k, raising=False)
+    assert switch.at_screen() is True
+    monkeypatch.setenv(*env)
+    assert switch.offer(ask=lambda p: pytest.fail(f"{env[0]} has nobody to answer")) is False
+    assert not sw.exists()
+
+
+def test_offer_once_no_answer_is_off(sw, person):
     assert switch.offer(ask=lambda p: "") is True
     assert switch.enabled() is False
     assert switch.offer(ask=lambda p: pytest.fail("never asked twice")) is False
 
 
-def test_offer_yes_turns_on(sw):
+def test_offer_yes_turns_on(sw, person):
     switch.offer(ask=lambda p: "y")
     assert switch.enabled() is True
 

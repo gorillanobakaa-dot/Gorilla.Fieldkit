@@ -70,10 +70,28 @@ def set_enabled(on):
     return _write(enabled=bool(on), offered=True)
 
 
+NO_PERSON_ENV = ("FIELDKIT_TASK_ID", "FIELDKIT_JOB_DIR", "CI")   # a headless job or a CI runner: nobody to answer
+
+
+def at_screen():
+    """A person at a real terminal: stdin and stdout are a TTY, no agent, no autopilot, no headless job, no CI.
+    Owner rule: no prompt without a screen (2026-12-16; PR 1803 read the e2e search sentence as its answer)."""
+    try:
+        from ..capture.cleanslate import real_terminal
+        if not real_terminal():
+            return False
+    except Exception:  # noqa: BLE001
+        return False
+    return os.environ.get("FIELDKIT_AUTOPILOT") != "1" and not any(os.environ.get(k) for k in NO_PERSON_ENV)
+
+
 def offer(ask=input):
-    """At the guided first run only, once: ask the plain line. No answer (or anything but y) = OFF. -> True when asked."""
+    """At the guided first run only, once: ask the plain line. No answer (or anything but y) = OFF. -> True when asked.
+    With no person at a screen it asks nothing, reads nothing and records nothing: Zero stays off, the offer waits."""
     d = _read()
     if d.get("offered") or isinstance(d.get("enabled"), bool) or has_seat():
+        return False
+    if not at_screen():
         return False
     try:
         a = str(ask(OFFER + " ")).strip().lower()
