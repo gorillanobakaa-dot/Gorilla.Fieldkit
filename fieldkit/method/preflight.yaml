@@ -92,6 +92,7 @@ gates:
   what: no new loop starts a program per item
   cmd: [python, -m, fieldkit.loop_gate]
   when: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
+  timeout: 240          # timed out at 60 s on a loaded laptop three times (2026-12-16): a slow scan is not a finding
   fix: "batch the items into one call (fieldkit many), or add a reasoned entry to fieldkit/loop_allow.yaml"
   source: "tests.yml coverage job 'No new loop starts a program per item' (4 red runs, 2026-12-07..10)"
 
@@ -99,6 +100,7 @@ gates:
   what: the session hook starts no new program
   cmd: [python, -m, fieldkit, hog, churn, scan]
   when: ["fieldkit/autopilot/*.py", "fieldkit/hookd/*.py", "fieldkit/tokens/*.py", "hooks/**"]
+  timeout: 240          # 46 s alone, over 60 s on a loaded laptop (2026-12-16)
   fix: "move the new program start out of the hook path; the finding names it"
   source: "tests.yml coverage job 'The session hook starts no new program'"
 
