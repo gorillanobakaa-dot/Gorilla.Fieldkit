@@ -10,6 +10,8 @@ import json
 import os
 import re
 import subprocess
+
+from fieldkit import proc as fkproc
 import sys
 import time
 from pathlib import Path, PureWindowsPath
@@ -89,7 +91,7 @@ def pending(folder=None):
     return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def helper_installed(run=subprocess.run):
+def helper_installed(run=fkproc.run):
     if sys.platform != "win32":
         return False
     return run(["schtasks", "/query", "/tn", TASK], capture_output=True).returncode == 0
@@ -133,14 +135,14 @@ def helper_command(digest):
     return f'"{exe}" -I -m fieldkit ownership run-queue --pin {digest}'
 
 
-def create_task(digest, user, run=subprocess.run):
+def create_task(digest, user, run=fkproc.run):
     """Elevated install step: the task runs with highest rights as the same user, on demand and at logon."""
     cmd = ["schtasks", "/create", "/f", "/tn", TASK, "/sc", "onlogon", "/rl", "highest", "/ru", user,
            "/tr", helper_command(digest)]
     return run(cmd, capture_output=True, text=True).returncode
 
 
-def trigger(run=subprocess.run):
+def trigger(run=fkproc.run):
     return run(["schtasks", "/run", "/tn", TASK], capture_output=True).returncode == 0
 
 

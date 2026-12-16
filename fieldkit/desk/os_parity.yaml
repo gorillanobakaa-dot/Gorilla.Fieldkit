@@ -21,6 +21,7 @@ rows:
   recycle-bin-viewer: {status: NATIVE-ONLY, reason: "the Windows Recycle Bin ($Recycle.Bin, Shell namespace 10) and its Explorer menu exist only on Windows; Linux trash is a plain folder (~/.local/share/Trash) any file manager browses"}
   take-ownership: {status: NATIVE-ONLY, reason: "interactive Windows ownership recovery uses Explorer, UAC and Windows security descriptors"}
   take-drive-ownership: {status: NATIVE-ONLY, reason: "recursive Windows drive recovery uses Explorer, UAC and Windows security descriptors"}
+  take-ownership-helper: {status: NATIVE-ONLY, reason: "UAC and the Windows Task Scheduler exist only on Windows; Linux follow-up is polkit or a sudoers rule set up once"}
   laptop-sound: {status: EQUIVALENT, counterpart: fieldkit-audio}
   laptop-video: {status: NATIVE-ONLY, reason: "the missing NVIDIA Control Panel is a Microsoft Store (DCH) packaging problem; on Linux nvidia-settings ships in the distro driver package"}
   power-drift: {status: PORT, order: 3, mechanism: "journalctl -u systemd-logind and systemd-sleep for sleep events plus /sys/power; Lenovo ibmpmsvc has no Linux twin, the sleep-during-work proof does"}
