@@ -302,6 +302,17 @@ def test_master_rows_read_the_plan_table_itself():
     assert [r["row"] for r in slotfill.startable(slotfill.master_rows(MASTER))] == ["G1.2", "G1.3"]
 
 
+def test_every_open_state_word_is_startable_and_only_parking_words_are_not():
+    """Zero 2026-12-16: 20 of the oldest rows said PLANNED, PARTIAL, IN PROGRESS, BUILT or TEST; a list of startable
+    words skipped them for a week. Only a parking word keeps a row from a job."""
+    table = "| Step | What | Roadmap | Repo | State |\n|---|---|---|---|---|\n" + "".join(
+        f"| P{i} | row {i} | {i} | F | {st} |\n" for i, st in enumerate(
+            ["PLANNED", "PARTIAL: PR 3", "IN PROGRESS", "BUILT, CI not verified", "TEST 2", "TODO",
+             "OWNER", "HELD: x", "WAITING: x", "NOTED", "PARKED", "BLOCKED", "DONE", "DROPPED"], start=300))
+    assert [r["row"] for r in slotfill.startable(slotfill.master_rows(table))] == [
+        "P300", "P301", "P302", "P303", "P304", "P305"]
+
+
 def test_a_row_file_wins_over_the_table_row(tmp_path):
     d = tmp_path / "rows"
     d.mkdir()
