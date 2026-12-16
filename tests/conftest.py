@@ -692,3 +692,11 @@ def _goal_worker_pool_closed():
     if pool is not None:
         pool.shutdown(wait=False, cancel_futures=True)
         mod._POOL = None
+
+
+# 2026-12-16: the ship journal (G15.42) defaulted to the checkout's state/ship-journal.jsonl, so one ship test's
+# unfinished "pr-send" record made the next test skip `gh pr create` (main red, windows shard 9, test_ship_auto). Every
+# test gets its own journal; a test of the default path deletes this variable itself.
+@pytest.fixture(autouse=True)
+def _own_ship_journal(tmp_path_factory, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_SHIP_JOURNAL", str(tmp_path_factory.mktemp("shipjournal") / "ship-journal.jsonl"))
