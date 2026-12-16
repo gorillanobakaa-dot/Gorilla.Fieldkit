@@ -1379,6 +1379,7 @@ command:compileonce build|Prepares the program files in advance so they start fa
 command:compileonce check|Checks that the prepared program files are current.|Verifică dacă fișierele pregătite sunt la zi.
 command:cost daily|Shows what the AI cost yesterday or on a chosen day.|Arată cât a costat AI-ul ieri sau într-o zi aleasă.
 command:cost report|Shows the AI cost over a period, for both computers.|Arată costul AI pe o perioadă, pentru ambele calculatoare.
+command:cost session|Shows what one AI session cost.|Arată cât a costat o sesiune AI.
 command:cv ats|Says whether a job-board CV parser will read your file.|Spune dacă parserul unui site de joburi îți citește fișierul CV.
 command:cv export|Makes a plain-layout PDF of your CV that job boards can read.|Face un PDF simplu din CV, pe care îl citesc site-urile de joburi.
 command:cv check|Checks a CV against fixed rules.|Verifică un CV după reguli fixe.
