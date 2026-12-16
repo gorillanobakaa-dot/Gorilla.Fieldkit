@@ -333,7 +333,7 @@ def brief_text(row, plan_row_text=""):
                         state=row["state"])
 
 
-def flip_row(plan_text, row_id, pr, sha):
+def flip_row(plan_text, row_id, pr, sha, cell=""):
     """Master plan text with the Status cell (last cell) of the row set to DONE + PR + merge commit; -> (text, changed)."""
     lines = plan_text.split("\n")
     for i, ln in enumerate(lines):
@@ -345,7 +345,7 @@ def flip_row(plan_text, row_id, pr, sha):
             cut = inner.rfind("|")
             if cut <= 0:
                 return plan_text, False
-            lines[i] = f"{inner[:cut + 1]} DONE: PR {pr} (merge {str(sha)[:8]}), NOT verified until released |"
+            lines[i] = f"{inner[:cut + 1]} {cell or f'DONE: PR {pr} (merge {str(sha)[:8]}), NOT verified until released'} |"
             return "\n".join(lines), True
     return plan_text, False
 
@@ -511,7 +511,7 @@ def git_main_text(repo, path):
 def recheck_closed(mine, now):
     """G15.20: drop the keeper's `closed` mark on a row the plan still calls open. A row closed for "done with no PR"
     gets ONE verify job (the job flips it DONE with evidence, or reopens it); the rest simply start again."""
-    keep = {k: v for k, v in mine.items() if k not in ("closed", "why", "kind")}
+    keep = {k: v for k, v in mine.items() if k not in ("closed", "why", "kind", "closed_for", "evidence_checked")}
     keep["job"] = ""
     if mine.get("kind") == "nopr" and not mine.get("verify"):
         keep["verify"] = now
@@ -575,7 +575,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
-        if mine.get("closed") and ctx["now"] - mine["closed"] >= CLOSED_RECHECK_S:
+        if mine.get("closed") and ctx["now"] - mine["closed"] >= mine.get("closed_for", CLOSED_RECHECK_S):
             mine = rows[r["row"]] = recheck_closed(mine, ctx["now"])   # G15.20: the plan says open: the keeper's word loses
         if done_no_pr and not mine.get("closed") and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main (ledger)"}
@@ -628,6 +628,14 @@ def rule_slot_fill(p, cfg, st, ctx):
     key_of = lambda r: (*picked[r["row"]][:2], r.get("repo") or "")   # noqa: E731
     order = list(dict.fromkeys(key_of(r) for r in ready))
     groups = [g for k in order for g in group_rows([r for r in ready if key_of(r) == k], per_job)]
+    groups, no_e2e = e2e_split(groups, lambda r: brief_text(r, (with_(r) or "") if with_ else ""))
+    if no_e2e:                                       # G15.2: said once; the rows wait for an `E2E: JOB` line in their own text
+        for i in no_e2e:
+            rows[i] = {**(rows.get(i) or {}), "refused": ctx["now"]}
+        if not st.get("no_e2e_said") == sorted(no_e2e):
+            st["no_e2e_said"] = sorted(no_e2e)
+            out.append(keeper._act("slot_fill", "no_e2e", f"rows {', '.join(no_e2e)} port a feature to an OS but have no "
+                                   "`E2E: JOB` line in the plan row: skipped, the other rows start", False))
     for group in groups:
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
@@ -769,6 +777,45 @@ def names_row(text, row):
     return bool(re.search(rf"(?<![\w.]){re.escape(row)}(?![\w]|\.\w)", text or ""))
 
 
+EVIDENCE = re.compile(r"(/pull/\d+|\bPR\s*#?\d+|\bmerge(?:d)?\b[^.\n]{0,20}\b[0-9a-f]{7,40}\b|\b[0-9a-f]{7,40}\b"
+                      r"|[\w./-]+\.(?:py|yml|yaml|md|rs|json)\b[^.\n]{0,60}\btests?\b|\btests?/[\w./-]+)", re.I)
+NO_EVIDENCE_S = 24 * 3600    # G15.2: a row a job calls done with no evidence is skipped this long, Zero told once
+
+
+def done_evidence(note, row, mates):
+    """G15.2: -> the evidence text when the job note says `ROWS: row=done` AND names evidence (merge commit, PR link, or
+    file + test); else ''. Bare "done" proves nothing."""
+    if not row_done_in_note(note or "", row, mates):
+        return ""
+    m = EVIDENCE.search(re.sub(r"ROWS:[^\n]*", "", note or ""))
+    return m.group(0).strip() if m else ""
+
+
+def e2e_split(groups, text_of):
+    """G15.2: a batch brief the lint refuses for a missing `E2E: JOB` line is split so the rows that need no line start.
+    -> (groups to start, [row ids skipped: the row ports to an OS and its own text has no E2E line])."""
+    from . import brieflint
+    keep, skipped = [], []
+    for g in groups:
+        text = "\n".join(text_of(r) for r in g)
+        if len(g) < 2 and not (brieflint.ports_to_os(text) and not brieflint.e2e_named(text)):
+            keep.append(g)
+            continue
+        if not (brieflint.ports_to_os(text) and not brieflint.e2e_named(text)):
+            keep.append(g)
+            continue
+        ok = []
+        for r in g:
+            t = text_of(r)
+            if brieflint.ports_to_os(t) and not brieflint.e2e_named(t):
+                skipped.append(r["row"])
+            else:
+                ok.append(r)
+        if ok:
+            keep.append(ok)
+    return keep, skipped
+
+
 def keeper_act_skip(row, n):
     from . import keeper
     return keeper._act("plan_flip", f"row:{row}", f"row {row}: NOT flipped, PR {n} never names the row; row stays open", False)
@@ -834,12 +881,36 @@ def rule_plan_flip(p, cfg, st, ctx):
     out = []
     pend = _Pending(p)
     for row, rec in list((st.get("rows") or {}).items()):
-        if rec.get("closed") or not rec.get("job"):
+        if not rec.get("job") or (rec.get("closed") and rec.get("kind") != "nopr") or rec.get("evidence_checked"):
             continue
         t = ctx["led"].get(rec["job"]) or {}
         if t.get("status") not in ("done", "failed", "died", "blocked", "stopped"):
             continue
         n = pr_number(t.get("pr"))
+        if t.get("status") == "done" and not n:        # G15.2: "ROWS: X=done", no PR: done only with evidence named
+            mates = [r for r, x in (st.get("rows") or {}).items() if x.get("job") == rec["job"]] or [row]
+            ev = done_evidence(t.get("note") or "", row, mates)
+            rec["evidence_checked"] = ctx["now"]
+            if not ev:
+                if row_done_in_note(t.get("note") or "", row, mates):
+                    rec.update(closed=ctx["now"], kind="noevidence", closed_for=NO_EVIDENCE_S)
+                    out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: job {rec['job']} says done with NO evidence; "
+                                           "row stays open, skipped 24 h", False))
+                    wake = getattr(p, "wake_zero", None)
+                    if wake:
+                        wake(f"plan_flip: job {rec['job']} calls row {row} done but names no merge commit, PR or file+test.")
+                continue
+            master, status = p.plan_files()
+            if master and Path(master).is_file():
+                new, ch = flip_row(pend.read(master), row, "", "", f"DONE: verified already on main ({ev[:80]}) by job {rec['job']}")
+                if ch:
+                    pend.write(master, new, row)
+                    if status and Path(status).is_file():
+                        pend.write(status, refresh_counts(pend.read(status), (row,)), row)
+                    rec["closed"] = ctx["now"]
+                    rec["kind"] = "done"
+                    out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, already on main ({ev[:60]}), job {rec['job']}", True))
+            continue
         if t.get("status") != "done" or not n:
             continue
         m = p.pr_merged(n) or {}
