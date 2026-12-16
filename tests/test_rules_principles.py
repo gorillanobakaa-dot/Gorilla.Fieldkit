@@ -82,3 +82,29 @@ def test_fresh_home_install_then_check_is_clean_and_update_stays_clean(tmp_path,
         rules.install_all(home=tmp_path, backup_dir=tmp_path / "bk")
         bad = [x for x in rules.check(home=tmp_path) if not x["ok"] and not x.get("missing")]
         assert bad == []
+
+
+def test_install_copy_writes_the_principles_for_an_install(tmp_path):
+    from fieldkit import rules_principles as rp
+    assert rp.install_copy(tmp_path) == "written"
+    f = tmp_path / ".fieldkit" / "PRINCIPLES.md"
+    assert "## improve:" in f.read_text(encoding="utf-8")
+    assert rp.install_copy(tmp_path) == "same"
+    f.write_text("stale", encoding="utf-8")
+    assert rp.install_copy(tmp_path) == "written"
+
+
+def test_slice4_universal_principles_ship():
+    """G15.38 slice 4: two more universal lessons from the memory inventory reach every install."""
+    assert {"refusal-is-not-the-owner", "no-small-caps"} <= {p["id"] for p in rp.load(ROOT)}
+
+
+def test_personal_profile_value_in_shared_file_is_caught(tmp_path):
+    r = _copy(tmp_path)
+    home = tmp_path / "home"
+    (home / ".fieldkit").mkdir(parents=True)
+    (home / ".fieldkit" / "profile.yaml").write_text("language: Zzyzxlandish\n", encoding="utf-8")
+    assert rp.profile_leaks(r, home) == []
+    d = r / rp.DATA
+    d.write_text(d.read_text(encoding="utf-8") + "\n# Zzyzxlandish\n", encoding="utf-8")
+    assert any("Zzyzxlandish" in m for m in rp.profile_leaks(r, home))

@@ -6,3 +6,6 @@
 - file: fieldkit/sitrep/__init__.py
   swap: ["    return re.sub(r\"`[^`\\n]*`\", \" \", text)", "    return text"]
   why: "a code span keeps its own spelling"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["    problems += never_suggest_problems(text, r.get(\"never_suggest\") or {})", "    pass"]
+  why: "sitrep check runs the never-suggest gate (G15.3)"

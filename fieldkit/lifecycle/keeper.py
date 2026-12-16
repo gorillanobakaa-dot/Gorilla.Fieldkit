@@ -216,6 +216,15 @@ class Ports(HookPorts):
         r = fkproc.run(["git", "-C", wt, "status", "--porcelain"], capture_output=True, text=True, timeout=60)
         return "uncommitted work in the worktree" if r.returncode == 0 and r.stdout.strip() else ""
 
+    def checkpoint_status(self, t):
+        from ..autopilot import checkpoint
+        from ..core import settings
+        return checkpoint.load(settings.state_root() / "state" / "jobs" / t["id"] / "work").get("status", "")
+
+    def finding(self, text):
+        from ..github import findings
+        findings.add_roadblock(text[:120], text, 1.0, "idle")
+
     def handoff_of(self, t):
         from ..core import settings
         for h in (settings.state_root() / "state" / "jobs" / t["id"] / "work" / "HANDOFF.md",
@@ -300,6 +309,41 @@ class Ports(HookPorts):
                        "databaseId,status,createdAt,headSha") or []
         return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
                                 after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
+
+    def ghost_jobs(self, run_id, limit_min=360):
+        """-> [(job name, minutes)] of jobs GitHub still lists as in_progress past its own per-job limit (360 min).
+        PROOF, not age: GitHub ends every job at that limit, so a job still 'running' past it is a ghost
+        (2026-12-15: PR 1711's test (windows-latest) 'ran' 416 min and held the release gate all evening)."""
+        import datetime as _dt
+        g = self.gh()
+        d = g._json("api", f"repos/{g.slug}/actions/runs/{run_id}/jobs") or {}
+        out, now = [], time.time()
+        for j in d.get("jobs") or []:
+            if j.get("status") != "in_progress" or not j.get("started_at"):
+                continue
+            age = now - _dt.datetime.fromisoformat(j["started_at"].replace("Z", "+00:00")).timestamp()
+            if age > limit_min * 60:
+                out.append((j.get("name") or "?", int(age // 60)))
+        return out
+
+    def ghost_runs(self, pr, limit_min=360):
+        """-> [(run id, ghost jobs)] for this PR's CURRENT head, whatever the run's own status: a run GitHub calls
+        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted."""
+        g = self.gh()
+        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "10", "--json",
+                       "databaseId,headSha") or []
+        out = []
+        for r in runs:
+            if r.get("headSha") == pr["headRefOid"] and r.get("databaseId"):
+                jobs = self.ghost_jobs(r["databaseId"], limit_min)
+                if jobs:
+                    out.append((r["databaseId"], jobs))
+        return out
+
+    def rerun_run(self, run_id):
+        g = self.gh()
+        rc, _, err = g._gh("run", "rerun", str(run_id), "-R", g.slug)
+        return rc == 0, (err or "").strip()[:120]
 
     def rerun(self, ids):
         """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
@@ -429,6 +473,44 @@ class Ports(HookPorts):
         found = sorted((Path(self.repo) / "state" / "coordination").glob("MASTER-PLAN-STATUS-*.md"))
         return master, str(found[-1]) if found else ""
 
+    def ship_flips(self, files, rows):
+        """G15.19: write plan-file changes {repo-relative path: text} in a scratch worktree of origin/main and ship them as
+        ONE PR ("Plan: ROWS DONE by their merged PRs"); the main checkout is never written. -> (ok, plain line)."""
+
+        repo = str(self.repo)
+
+        def run(*a, cwd=repo):
+            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+        g = self.gh()
+        open_prs = g._json("pr", "list", "-R", g.slug, "--state", "open", "--search", "Plan: in:title", "--json", "title,headRefName") or []
+        blob = " ".join(str(x.get("title")) for x in open_prs if isinstance(x, dict))
+        rows = [r for r in rows if not re.search(rf"(?<![\w.]){re.escape(r)}(?![\w.])", blob)]
+        if not rows:
+            return True, "an open Plan PR already names these rows"
+        r = run(sys.executable, "-m", "fieldkit", "scratch", "new", "plan-flip", "--print-path")
+        base = (r.stdout or "").strip().splitlines()
+        if r.returncode or not base:
+            return False, "no scratch folder: " + (r.stderr or "")[-200:]
+        wt = str(Path(base[-1]) / "wt")
+        branch = "plan/flip-" + time.strftime("%Y%m%d-%H%M%S")
+        run("git", "fetch", "origin", "main")
+        r = run("git", "worktree", "add", "-b", branch, wt, "origin/main")
+        if r.returncode:
+            return False, "worktree: " + (r.stderr or "")[-200:]
+        for rel, text in files.items():
+            dest = Path(wt) / rel
+            if dest.is_file():
+                dest.write_text(text, encoding="utf-8")
+        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        run("git", "add", "-A", cwd=wt)
+        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
+            return True, "origin/main already has these flips"
+        c = run("git", "commit", "-m", title, cwd=wt)
+        if c.returncode:
+            return False, "commit: " + (c.stderr or c.stdout)[-200:]
+        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
+        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + (r.stdout + r.stderr)[-200:]
+
     def plan_rows(self):
         """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
         from . import slotfill
@@ -436,8 +518,49 @@ class Ports(HookPorts):
         text = ""
         with contextlib.suppress(OSError):
             text = Path(master).read_text(encoding="utf-8") if master else ""
+        self.fetch_main()
+        on_main = slotfill.git_main_text(self.repo, master) if master else None   # W8: GitHub is the truth, not this checkout
+        if on_main is not None:
+            text = on_main
         files = Path(self.repo) / slotfill.ROWS_REL
-        return slotfill.merge_rows(slotfill.master_rows(text), slotfill.file_rows(files) if files.is_dir() else [])
+        file_rows = slotfill.file_rows(files) if files.is_dir() else []
+        if on_main is not None and files.is_dir():
+            file_rows = self._main_row_files(file_rows)
+        # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
+        from ..core import settings
+        found = settings.state_root() / "state" / "gaps" / "rows"
+        extra = slotfill.file_rows(found) if found.is_dir() else []
+        return slotfill.merge_rows(slotfill.master_rows(text), extra + file_rows)
+
+    _fetched_at = 0.0
+
+    def fetch_main(self):
+        """W8: one `git fetch origin main` per keeper tick (at most one a minute); a failure leaves the last known origin/main."""
+        if time.time() - self._fetched_at < 60:
+            return
+        self._fetched_at = time.time()
+        with contextlib.suppress(Exception):
+            fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL, timeout=300)
+
+    def _main_row_files(self, local):
+        """Row files as they are on origin/main: a local file origin/main does not have is dropped, the rest read from main."""
+        from . import slotfill
+        out = []
+        for r in local:
+            t = slotfill.git_main_text(self.repo, Path(self.repo) / slotfill.ROWS_REL / f"{r['row']}.md")
+            if t is None:
+                continue
+            import tempfile
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / f"{r['row']}.md").write_text(t, encoding="utf-8")
+                out += slotfill.file_rows(d)
+        return out
+
+    def row_hits(self, row):
+        """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""
+        from . import slotfill
+        return slotfill.git_row_hits(self.repo, row)
 
     def plan_problem(self):
         from . import slotfill
@@ -463,7 +586,7 @@ class Ports(HookPorts):
         text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
                          + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
                             for c in (r.get("commits") or []) if isinstance(c, dict)])
-        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
+        return {"merged": r.get("state") == "MERGED", "state": r.get("state") or "", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
                 "text": text}
 
     def wake_zero(self, text):
@@ -649,6 +772,32 @@ def rule_batch_join(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
                             "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
                             "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+    ghost, looked = st.setdefault("ghost_runs", {}), st.setdefault("ghost_looked", {})
+    for h in [h for h in looked if h not in {x["headRefOid"] for x in waiting}]:
+        looked.pop(h)                                    # a head no longer waiting is forgotten: the state stays small
+    for pr in waiting if hasattr(p, "ghost_runs") else []:  # a job past GitHub's own limit: proof, re-run it
+        head = pr["headRefOid"]
+        if ctx["ci"](head)[0] in ("green", "red") or ctx["now"] - float(looked.get(head, 0)) < 1800:
+            continue                                     # finished heads cost nothing; a pending head is read twice an hour
+        looked[head] = ctx["now"]
+        for rid, jobs in p.ghost_runs(pr, float(cfg.get("job_limit_min", 360))):
+            if str(rid) in ghost:
+                continue
+            ghost[str(rid)] = {"at": ctx["now"], "pr": pr["number"], "job": jobs[0][0], "min": jobs[0][1]}
+    for rid, g in list(ghost.items()):                   # never cancelled (keeper rule): a re-run, which GitHub
+        if g.get("rerun") or g.get("said") or not hasattr(p, "rerun_run"):   # allows once the run has ended
+            continue
+        ok, err = p.rerun_run(rid)
+        if ok:
+            g["rerun"] = ctx["now"]
+            out.append(_act("batch_join", f"ghost:{rid}", f"PR {g['pr']}: run {rid} re-run: {g.get('job')} listed as running "
+                            f"{g.get('min')} min, past GitHub's own job limit (proof, not age)", True))
+        else:
+            g["said"] = ctx["now"]                       # the run itself still says running: Zero is told once, nothing cancelled
+            ctx["wake"].append({"key": f"ghost:{rid}", "state": "GHOST",
+                                "line": f"PR {g['pr']}: run {rid} job {g.get('job')} listed as running {g.get('min')} min, past "
+                                        f"GitHub's 360 min limit; re-run refused ({err[:80]})",
+                                "next": f"fk gh pr {g['pr']}"})
     for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
@@ -945,12 +1094,7 @@ def rule_red_fix(p, cfg, st, ctx):
                                             f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
                                     "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
                 continue
-        plan = _plan_of(ctx["led"], branch)
-        if not plan:
-            ctx["wake"].append({"key": f"red-noplan:{n}:{head}", "state": "RED",
-                                "line": f"PR {n} ({branch}) is red by its own fault and no job row names its plan item",
-                                "next": f"write a fix brief with a PLAN ITEM line for {branch}"})
-            continue
+        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
         kw, left, up = {}, strikes.LIMIT - 1, None
@@ -967,12 +1111,43 @@ def rule_red_fix(p, cfg, st, ctx):
         bp.write_text(fix_brief(pr, plan, strikes.failed_tests(log), log, left, up), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
         out.append(_start(p, "red_fix", key, bp, f"fix job for red PR {n} ({branch}, {head[:8]})", ctx, **kw))
+    return out + _conflict_repairs(p, cfg, st, ctx)
+
+
+def conflict_brief(pr, plan):
+    return (f"# Repair PR {pr['number']} ({pr['headRefName']}): it conflicts with main, generated by the keeper\n\n"
+            f"Do: `git fetch origin && git switch -C {pr['headRefName']} origin/{pr['headRefName']} && git merge origin/main`, "
+            "resolve the conflicts keeping both sides' intent (never weaken a test or a guard), commit, "
+            "`fieldkit ship push --auto`, then `fieldkit ship ci-wait " + str(pr['number']) + " --merge` in the background.\n"
+            f"PLAN ITEM: {plan}\n")
+
+
+def _conflict_repairs(p, cfg, st, ctx):
+    """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
+    slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
+    out = []
+    for pr in ctx["prs"]:
+        n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
+        if pr.get("isDraft") or not branch.startswith(BRANCHES) or p.parked(branch):
+            continue
+        if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
+            continue
+        key = f"conflict:{branch}:{head}"
+        if key in st["done"]:
+            continue
+        bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
+        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
+        st["done"][key] = ctx["stamp"]
+        a = _start(p, "red_fix", key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
+        out.append(a)
+        if a["ok"]:
+            after_start(p, ctx)
     return out
 
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("red_fix", "died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -1051,6 +1226,15 @@ def finished_with_rows(t):
     return t.get("status") == "blocked" and bool(FINAL_ROWS.search(t.get("note") or ""))
 
 
+def job_checkpoint_done(p, t):
+    """Keeper item 4: True when the job's work/CHECKPOINT.json says status done (a finished job the ledger called died)."""
+    read = getattr(p, "checkpoint_status", None)
+    try:
+        return (read(t) if read else "") == "done"
+    except Exception:  # noqa: BLE001 - unreadable: not proof of done
+        return False
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
@@ -1063,6 +1247,9 @@ def rule_died_restart(p, cfg, st, ctx):
             continue                                     # a wake job gets one try
         key = f"restart:{t['id']}"
         if key in st["done"]:
+            continue
+        if job_checkpoint_done(p, t):                    # item 4: CHECKPOINT.json says done: finished, never restarted
+            st["done"][key] = ctx["stamp"]
             continue
         if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
             st["done"][key] = ctx["stamp"]
@@ -1198,6 +1385,20 @@ def rule_silent_child(p, cfg, st, ctx):
     return []
 
 
+def rule_prompt_hung(p, cfg, st, ctx):
+    """A Fieldkit program waiting at --More-- with no console is proof nobody can press a key: stop it by PID, log the
+    proof, tell Zero once. Proof only, never age (an old process that is not proven hung is left alone)."""
+    from .. import hung
+    found = (getattr(p, "hung_scan", None) or hung.scan)()
+    if not found:
+        return []
+    done = (getattr(p, "hung_stop", None) or hung.stop)(found)
+    for h in done:
+        ctx["wake"].append({"key": f"hung:{h['pid']}", "state": "HUNG",
+                            "line": f"stopped pid {h['pid']}: {h['proof']}" + (" (old code)" if h.get("stale") else ""),
+                            "next": "none: the next tick starts it again with the current code"})
+    return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
+
 def rule_wake(p, cfg, st, ctx):
     """Whatever a rule could not decide, plus watch's findings no rule handled. Said at once; a headless job when old."""
     out, found = [], list(ctx["wake"])
@@ -1216,32 +1417,54 @@ def rule_wake(p, cfg, st, ctx):
             p.watch_act([{"state": f["state"] if f["state"] in ("UNHANDLED", "DIED", "STALLED") else "STALLED", "id": f["key"],
                           "line": f["line"], "next": f["next"]} for f in found], ctx["led"])
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
+        poke = getattr(p, "wake_zero", None)          # item 3: a hook file is read only when Zero takes a turn; the net note starts one
+        if poke:
+            with contextlib.suppress(Exception):
+                poke("WAKE (keeper): " + " | ".join(f["line"][:140] for f in new[:5]))
     after = float(cfg.get("headless_after_min", 45)) * 60
+    red_after = float(cfg.get("red_after_min", 5)) * 60  # item 3: a red PR waits one keeper tick for Zero, then the keeper acts
     day = int(cfg.get("max_per_day", 0))                  # no number means none: a model costs money
     spent = sum(1 for v in st["woken"].values() if ctx["now"] - (watch._t(v) or 0) < 86400)
     for f in found:
         age = ctx["now"] - st["wake"][f["key"]]
         if f["key"].startswith(("rotating:", "silent:", "stale:", "approved:")):
             continue                                      # Zero decides these: a visible successor, never a headless model (WHY_VISIBLE)
-        if age < after or f["key"] in st["woken"]:
+        red = f["key"].startswith("red-")                 # a red PR is plan work: sooner, and outside the daily cap
+        if age < (red_after if red else after) or f["key"] in st["woken"]:
             continue
         if own_job(st, ctx["led"].get(f["key"].split(":", 1)[-1])):
             st["woken"][f["key"]] = "own job"             # said above; a job about a job about a job is the loop
             continue
-        if spent >= day:                                  # a model costs money: the cap is per day, the rest stays said, not started
+        states = cfg.get("states")                        # owner 2026-12-15 (inbox 532): only alarms that block work start a job
+        if states is not None and f["state"] not in states:
+            continue                                      # said above; an information-only alarm waits for Zero
+        if _last_place_for_main(st, ctx, int(cfg.get("reserve_for_main_red", 0))):
+            out.append(_act("wake", f["key"], f"main is red: the last model job of the day is kept for its fix; {f['key']} stays for Zero", False))
+            continue                                      # not marked woken: it may start once main is green again
+        if spent >= day and not red:                      # a model costs money: the cap is per day, the rest stays said, not started
             out.append(_act("wake", f["key"], f"{day} headless wake jobs in 24 h: {f['key']} stays for Zero or the owner", False))
             st["woken"][f["key"]] = "capped"
             continue
-        spent += 1
+        spent += 0 if red else 1
         bp = _brief_dir() / f"wake-{re.sub(r'[^A-Za-z0-9._-]+', '_', f['key'])}.md"
         bp.write_text(f"# Decide what only a model can: {f['key']}, generated by the keeper\n\n"
                       f"Nobody acted for {int(age / 60)} minutes on this finding:\n\n{f['line']}\n\nSuggested next step: {f['next']}\n\n"
                       "Do the smallest thing that moves the work on (or park it with the reason), then `fieldkit task report` your result.\n"
                       f"PLAN ITEM: {cfg.get('plan', 'P9')}\n", encoding="utf-8")
         st["woken"][f["key"]] = ctx["stamp"]
-        out.append(_start(p, "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
+        out.append(_start(p, "red_fix" if red else "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
     return out
+
+
+def _last_place_for_main(st, ctx, reserve):
+    """True while main is red and starting one more unasked job would leave fewer than `reserve` of the shared daily
+    limit (model_jobs_per_day) for main's fix. Owner 2026-12-15, inbox 532: a red main comes before every alarm."""
+    if reserve <= 0 or (st.get("main") or {}).get("state") != "red":
+        return False
+    own, limit = ctx.get("own") or {}, int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY))
+    spent = sum(1 for r in own.values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
+    return spent + 1 > limit - reserve
 
 
 def rule_approved_stale(p, cfg, st, ctx):
@@ -1388,6 +1611,12 @@ def rule_kpi(p, cfg, st, ctx):
     return kpi.rule_kpi(p, cfg, st, ctx)
 
 
+def rule_milestone_aar(p, cfg, st, ctx):
+    """G15.47: a draft after-action review at each milestone; said once in Zero's hook file; no model (aarwake.py)."""
+    from . import aarwake
+    return aarwake.rule_milestone_aar(p, cfg, st, ctx)
+
+
 def rule_main_red(p, cfg, st, ctx):
     """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
     from ..method import mainred
@@ -1397,9 +1626,9 @@ def rule_main_red(p, cfg, st, ctx):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
-         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
+         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -1434,6 +1663,48 @@ def is_open(p, cfg, led, prs, st):
             from . import slotfill
             return bool(slotfill.startable(p.plan_rows()))        # open plan rows: the timer stays until the plan is done
     return False
+
+
+ALARM_AFTER_S = 600
+
+
+def alarm_file():
+    return state_dir() / "slots-alarm.json"
+
+
+def slots_alarm_text():
+    """-> the standing alarm line (slots empty while work exists), or '' (read by `fk gh findings`, Zero's hook, sitrep)."""
+    try:
+        return json.loads(alarm_file().read_text(encoding="utf-8")).get("line", "")
+    except (OSError, ValueError):
+        return ""
+
+
+def slots_alarm(p, cfg, st, ctx):
+    """Keeper item 6: slots empty for over 10 minutes while startable rows or red/conflicting PRs exist is a finding that
+    cannot be missed: a file `fk gh findings` exits 3 on, and a wake line first in Zero's hook file. The slot_fill and
+    red_fix rules of the same tick are what fix it; the alarm stays until a slot is busy or the work is gone."""
+    from . import slotfill
+    try:
+        free = p.free_slots(ctx["led"]) if getattr(p, "free_slots", None) else (1 if p.admit(ctx["led"], None)[0] else 0)
+        rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
+    except Exception:  # noqa: BLE001 - an unreadable plan is slot_fill's own alarm
+        return
+    reds = sum(1 for pr in ctx["prs"] if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES)
+               and (ctx["ci"](pr["headRefOid"])[0] == "red" or pr.get("mergeStateStatus") == "DIRTY"))
+    if not (free > 0 and (rows or reds)):
+        st.pop("slots_empty_since", None)
+        with contextlib.suppress(OSError):
+            alarm_file().unlink()
+        return
+    since = st.setdefault("slots_empty_since", ctx["now"])
+    if ctx["now"] - since <= float(cfg.get("slots_alarm_s", ALARM_AFTER_S)):
+        return
+    line = (f"SLOTS EMPTY {int((ctx['now'] - since) // 60)} min: {free} free slot(s), {rows} startable row(s), {reds} red or "
+            "conflicting PR(s); the keeper starts them this tick (fk queue)")
+    with contextlib.suppress(OSError):
+        alarm_file().write_text(json.dumps({"line": line, "since": since}), encoding="utf-8")
+    ctx["wake"].insert(0, {"key": "slots-empty", "state": "STALLED", "line": line, "next": "fk queue; fk keeper tick"})
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
@@ -1471,6 +1742,8 @@ def tick(p=None, cfg=None, now=None, dry=False):
         ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
                "retry": [], "actions": [], "watch": watched, "dry": dry, "own": st["own"],
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+        if not dry:
+            slots_alarm(p, cfg, st, ctx)
         if dry:
             found = [f["line"] for f in watched]
             if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):

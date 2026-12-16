@@ -373,3 +373,45 @@ def test_sdk_load_is_verified_against_what_was_asked_and_lms_ps(tmp_path):
     wrong = dict(asked, **{"llm.load.llama.cpuThreadPoolSize": asked["llm.load.llama.cpuThreadPoolSize"] + 1})
     ok, lines = t.apply("m/k", s, R, lms=lms, sdk=loads(tmp_path / "c", wrong))
     assert not ok and any(x.startswith("NOT APPLIED") and "cpuThreadPoolSize" in x for x in lines)
+
+
+def test_launch_tunes_a_local_model_and_skips_cloud(tmp_path, monkeypatch):
+    monkeypatch.delenv("FIELDKIT_NO_AUTOTUNE", raising=False)
+    f = tmp_path / "m" / "q.gguf"
+    f.parent.mkdir()
+    f.write_bytes(b"x")
+    calls = []
+    from fieldkit.lifecycle import gguf
+    monkeypatch.setattr(gguf, "LocalSource", lambda p: type("S", (), {"close": lambda self: None})())
+    monkeypatch.setattr(gguf, "parse", lambda s: {})
+    monkeypatch.setattr(gguf, "analyze", lambda h: info())
+    r = t.prepare_for_launch("q", dirs=[tmp_path], probe=lambda: host(),
+                             do_apply=lambda k, s: (calls.append(k) or (True, ["ok"])))
+    assert r["tuned"] and calls == ["m/q"]
+    assert not t.prepare_for_launch("claude-sonnet-5-5", dirs=[tmp_path])["tuned"]
+    assert not t.prepare_for_launch("")["tuned"]
+
+
+def test_agent_run_gorilla_opencode_tunes_before_start(tmp_path, monkeypatch):
+    from fieldkit.autopilot import run as ap_run
+    from fieldkit.lifecycle import models
+    from fieldkit.core import contain
+    seen = []
+    monkeypatch.setattr(models, "validate_agent_choice", lambda **kw: {
+        "ok": True, "agent": "gorilla-opencode", "model": "qwen-local", "thinking": "low"})
+    monkeypatch.setattr(ap_run, "agent_exe", lambda a: "gorilla-opencode")
+    monkeypatch.setattr(t, "prepare_for_launch", lambda m, *a, **k: seen.append(("tune", m)))
+    out = type("O", (), {"rc": 0, "timed_out": False, "out": "", "err": ""})()
+    monkeypatch.setattr(contain, "run", lambda *a, **k: (seen.append(("run",)) or out))
+    r = ap_run.agent_run("gorilla-opencode", "x", cwd=str(tmp_path), model="qwen-local", thinking="low")
+    assert r["ok"] and seen == [("tune", "qwen-local"), ("run",)]
+
+
+def test_llama_server_fallback_argv():
+    s = {"context": 8192, "threads": 6, "gpu": 0, "flash_attention": True, "kv_cache": "q8_0", "mtp": False}
+    a = t.build_llama_server("m.gguf", s)
+    assert a[:2] == ["-m", "m.gguf"] and "-fa" in a and a[a.index("-ngl") + 1] == "0"
+    assert a[a.index("--cache-type-k") + 1] == "q8_0"
+    s.update(gpu=1.0, kv_cache="f16", flash_attention=False)
+    b = t.build_llama_server("m.gguf", s)
+    assert b[b.index("-ngl") + 1] == "999" and "--cache-type-k" not in b and "-fa" not in b

@@ -3,7 +3,9 @@
 //! The machine facts and the per-volume measurements belong to gorilla-size (`machine.json`): they are read, never
 //! written. The audit keeps its own file beside its runs, tied to the digest of that profile and to the CPU count, and
 //! ignores it when either changed. Calibration measures the work the audit does in parallel (Git processes that only
-//! read). Heat and memory are not handled here: `fieldkit guard` and its governor do that.
+//! read). Memory has one limit of its own: at most one worker per GiB of RAM that gorilla-size recorded (a read-only Git
+//! process stays well under that), so a small machine never starts more processes than it can hold. Heat and live
+//! memory pressure are handled by `fieldkit guard` and its governor.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -52,6 +54,12 @@ fn machine_of(shared: &str) -> Option<String> {
     ))
 }
 
+/// Workers the RAM allows: one per whole GiB, at least one; None when the RAM is not known.
+fn memory_cap(shared: &str) -> Option<usize> {
+    let gib = parse(shared).ok()?.get("machine").get("ram_gib").num()?;
+    (gib > 0.0).then(|| (gib.floor() as usize).max(1))
+}
+
 fn current() -> (Option<String>, String) {
     let facts = fs::read_to_string(shared_path()).ok().and_then(|t| machine_of(&t));
     let print = fingerprint(facts.as_deref());
@@ -67,11 +75,16 @@ fn calibrated(text: &str, print: &str) -> Option<usize> {
     all.get("workers").num().map(|n| n as usize).filter(|n| *n >= 1)
 }
 
-fn effective(asked: usize, calibrated: Option<usize>, logical: usize) -> (usize, &'static str) {
-    let (base, from) = match calibrated {
+fn effective(asked: usize, calibrated: Option<usize>, logical: usize, memory: Option<usize>) -> (usize, &'static str) {
+    let (mut base, mut from) = match calibrated {
         Some(n) => (n.min(logical), "calibration"),
         None => (logical.min(8), "default, not measured"),
     };
+    if let Some(cap) = memory {
+        if cap < base {
+            (base, from) = (cap, "memory (1 per GiB of RAM)");
+        }
+    }
     if asked > 0 && asked < base {
         (asked, "--jobs")
     } else {
@@ -82,7 +95,8 @@ fn effective(asked: usize, calibrated: Option<usize>, logical: usize) -> (usize,
 /// How many pieces of work run at once, and where that number comes from.
 pub fn workers() -> (usize, &'static str) {
     let found = fs::read_to_string(own_path()).ok().and_then(|t| calibrated(&t, &current().1));
-    effective(ASKED.load(Ordering::Relaxed), found, logical())
+    let memory = fs::read_to_string(shared_path()).ok().and_then(|t| memory_cap(&t));
+    effective(ASKED.load(Ordering::Relaxed), found, logical(), memory)
 }
 
 pub fn show() -> String {
@@ -176,10 +190,22 @@ mod tests {
         let saved = "{\"fingerprint\":\"here\",\"workers\":4}";
         assert_eq!(calibrated(saved, "here"), Some(4));
         assert_eq!((calibrated(saved, "elsewhere"), calibrated("damaged", "here")), (None, None));
-        assert_eq!(effective(0, Some(4), 12), (4, "calibration"));
-        assert_eq!(effective(2, Some(4), 12), (2, "--jobs"));
-        assert_eq!(effective(64, None, 12), (8, "default, not measured"));
+        assert_eq!(effective(0, Some(4), 12, None), (4, "calibration"));
+        assert_eq!(effective(2, Some(4), 12, None), (2, "--jobs"));
+        assert_eq!(effective(64, None, 12, None), (8, "default, not measured"));
         assert_ne!(fingerprint(Some("a")), fingerprint(Some("b")));
+    }
+
+    #[test]
+    fn a_small_machine_gets_no_more_workers_than_its_ram_holds() {
+        let small = "{\"machine\":{\"logical\":4,\"ram_gib\":3.8}}";
+        assert_eq!(memory_cap(small), Some(3));
+        assert_eq!(memory_cap("{\"machine\":{\"ram_gib\":0.5}}"), Some(1));
+        assert_eq!(memory_cap("{\"machine\":{}}"), None);
+        assert_eq!(memory_cap("not json"), None);
+        assert_eq!(effective(0, Some(8), 12, Some(3)), (3, "memory (1 per GiB of RAM)"));
+        assert_eq!(effective(0, None, 12, Some(63)), (8, "default, not measured"));
+        assert_eq!(effective(2, Some(8), 12, Some(3)), (2, "--jobs"));
     }
 
     #[test]

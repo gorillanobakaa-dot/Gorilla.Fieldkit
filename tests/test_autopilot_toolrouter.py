@@ -433,6 +433,14 @@ def test_a_note_opens_the_runner_refusal_only_when_no_runner_runs():
     assert tr.local_tests_refusal("pytest tests") is not None
 
 
+@pytest.fixture(autouse=True)
+def _standing_is_sonnet(monkeypatch, tmp_path):
+    """The owner's live exception / profile on this machine must not change what these tests expect (G14.77)."""
+    from fieldkit.lifecycle import modelpolicy
+    monkeypatch.setenv("FIELDKIT_MODEL_EXCEPTIONS", str(tmp_path / "none.json"))
+    monkeypatch.setattr(modelpolicy, "worker_choice", lambda now=None: {"model": "claude-sonnet-5-5", "helper": "claude-haiku-5-5", "source": "t"})
+
+
 def _start(**ti):
     return {"tool_name": "mcp__ccd_session__start_session", "tool_input": dict({"initiation": "user_asked"}, **ti)}
 
@@ -564,3 +572,13 @@ def test_eol_and_keyboard_hints_teach_and_never_deny():
     assert "countdown" in tr.keyboard_hint(sh("python verify_address_bar.py"))
     assert "countdown" in tr.keyboard_hint({"tool_name": "PowerShell", "tool_input": {"command": "$w.SendKeys('a')"}})
     assert tr.keyboard_hint(sh("ls")) == ""
+
+
+def test_guard_accepts_the_model_its_degrade_line_names(monkeypatch, tmp_path):
+    """G14.77: the standing worker choice is never refused while the DEGRADE line names it."""
+    from fieldkit.lifecycle import modelpolicy
+    monkeypatch.setenv("FIELDKIT_MODEL_EXCEPTIONS", str(tmp_path / "none.json"))
+    monkeypatch.setattr(modelpolicy, "decide", lambda ti: {"grant": False})
+    monkeypatch.setattr(modelpolicy, "worker_choice", lambda now=None: {"model": "claude-opus-5-5", "helper": "claude-haiku-5-5", "source": "t"})
+    assert tr._model_guard(_start(title="x", prompt="y", model="claude-opus-5-5", effort="low")) is None
+    assert tr._model_guard(_start(title="x", prompt="y", model="fable", effort="low")) == tr.MODEL_WHY

@@ -42,6 +42,8 @@ rules:
     rows_per_job: 50       # owner 2026-12-14: one job takes up to 20 rows of one repo, one PR per row (was 3)
   plan_flip:              # W3: a row's job ended with a MERGED PR: DONE + PR + merge commit into the master plan, counts redone
     enabled: true
+  prompt_hung:            # a Fieldkit program waiting for a key with no console (marker in state/hung): stopped by PID on that proof, never on age
+    enabled: true
   silent_child:           # a worker with an open order from Zero that went quiet, or reported rotating: wake Zero
     enabled: true
     silent_after_min: 30  # no report, room activity or live ci-wait for this long
@@ -87,11 +89,18 @@ rules:
   main_red:               # G11.44: main's full run is red: one fix job naming the merges (method/mainred.py); no model
     enabled: true         # unless it is red
     again_h: 24           # still red this long after the job started: one more
+    max_jobs_per_streak: 3  # a fix job that ENDED (failed, died, blocked, stopped, done without a PR) with main still red: the next starts at once, up to this many
+    rerun_once: true      # a new red streak first re-runs its failed jobs once: a pass on the same commit is a flake
     plan: R7              # a row of docs/HARNESS-PLAN.md (G11.44 was not: no fix job ever started, 2026-12-12/13)
     model: sonnet
+  milestone_aar:          # G15.47: main green after red, a batch of merges, or a job done: ONE draft after-action review (fk aar), never two, no model
+    enabled: true         # said once in Zero's hook file; the writer fills the [WRITE] lines
+    batch_min: 3          # new merges into main since the last draft that count as a batch
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45
-    max_per_day: 0        # headless wake jobs per 24 h (each is a model run). 0 = never (owner 2026-12-08: no loops that eat credit)
+    max_per_day: 4        # headless wake jobs per 24 h, inside model_jobs_per_day (owner 2026-12-15, inbox 532; was 0 since 2026-12-08)
+    states: [RED, GHOST, HUNG, DIED, UNHANDLED, STALLED]   # only an alarm that blocks work starts a job; the rest waits for Zero
+    reserve_for_main_red: 1   # while main is red, an alarm never takes the last unasked job of the day: main's fix comes first
     plan: P9              # the plan id the situation brief carries (brieflint refuses a brief without one)
     model: sonnet

@@ -342,3 +342,19 @@ def test_g1535b_short_names_and_machine(monkeypatch):
         many = [{"kind": kind, "session": str(i), "title": "Alpha Bravo Charlie", "where": ""} for i in range(6)]
         for ents in (one, many):
             assert len(vh.compose(ents, cfg, ph)) <= sp.SPOKEN_LIMIT
+
+
+
+
+def test_fk_update_apply_also_swaps_the_bare_speech_hooks(monkeypatch):
+    """G15.12: `fk update --apply` replaces the old bare speech hooks, as `fk sync --apply` does."""
+    import argparse
+    from fieldkit import cli, update as U
+    from fieldkit.voice import hook as vh
+    calls = []
+    monkeypatch.setattr(vh, "after_update", lambda *a, **k: calls.append(1) or "")
+    empty = {"apt": {"status": U.OK, "items": []}, "github": [], "native": [], "behind_count": 0, "unknown_count": 0}
+    monkeypatch.setattr(U, "survey", lambda *a, **k: empty)
+    monkeypatch.setattr(U, "apply_plan", lambda *a, **k: {"doable": [], "needs_root": []})
+    cli.cmd_update(argparse.Namespace(only=None, apply=True, json=True))
+    assert calls == [1]

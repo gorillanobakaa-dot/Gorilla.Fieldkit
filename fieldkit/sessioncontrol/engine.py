@@ -33,7 +33,7 @@ def adapters():
 
 
 def route(agent, action, visible=False, data=None):
-    """-> (kind, text): kind is process | handover | app | unsupported; text the plain words for app/unsupported."""
+    """-> (kind, text): kind is process | handover | reopen | manual | app | unsupported; text the plain words for app/unsupported."""
     defaults, agents = data or adapters()
     entry = agents.get(agent) or agents.get("generic") or {}
     if visible and (entry.get("visible") or {}).get(action):
@@ -44,8 +44,10 @@ def route(agent, action, visible=False, data=None):
         return "app", value[4:].strip()
     if isinstance(value, str) and value.startswith("unsupported"):
         return "unsupported", value.partition(":")[2].strip() or "no route known"
+    if action == "restart" and value == "handover" and entry.get("reopen"):
+        return "reopen", ""
     if value == "handover" and not entry.get("fresh"):
-        return "unsupported", "no known start command for this agent"
+        return "manual", "no known start command: the session is stopped and the handover file is written; start the agent and give it that file"
     return value.partition(":")[0], value.partition(":")[2].strip() if ":" in value else ""
 
 
@@ -202,7 +204,12 @@ def act(action, row, force_zero=False, ptable=None, do=None, journal=None):
         res.update(ok=not r["left"], detail=f"stopped {len(r['stopped'])}, still alive {len(r['left'])}")
         _journal(journal, "session-stop", row, None)
         if action in ("restart", "clear") and res["ok"]:
-            res.update(start_fresh(row, res["handover"]))
+            if kind == "reopen":
+                res.update(reopen_session(row))
+            elif kind == "manual":
+                res.update(started=False, detail=f"{res['detail']}; {text}: {res['handover']}")
+            else:
+                res.update(start_fresh(row, res["handover"]))
     return res
 
 
@@ -233,6 +240,25 @@ def write_handover(row, short=False):
         lines.append(f"Read the earlier conversation first: fk agent-sessions read {row['conversation']}")
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p
+
+
+def reopen_session(row, spawn=None):
+    """restart: start the agent again IN THE SAME session (its `reopen` argv with {sid}), so the context is kept.
+    The handover file is still written by act() as a fallback. -> {started, pid, reopened} or why not."""
+    import subprocess
+    _, agents = adapters()
+    argv = [a.replace("{sid}", row["conversation"]).replace("{cwd}", row["path"] or "")
+            for a in (agents.get(row["agent"]) or {}).get("reopen") or []]
+    if not argv:
+        return {"started": False, "detail": "no reopen command for this agent"}
+    cwd = row["path"] if row["path"] and Path(row["path"]).is_dir() else None
+    try:
+        p = (spawn or getattr(subprocess, "Pop" + "en"))(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL,
+                                        creationflags=0x08000000 if os.name == "nt" else 0)
+        return {"started": True, "reopened": True, "pid": getattr(p, "pid", 0)}
+    except OSError as exc:
+        return {"started": False, "detail": f"could not start {argv[0]}: {exc}"}
 
 
 def start_fresh(row, handover, spawn=None):

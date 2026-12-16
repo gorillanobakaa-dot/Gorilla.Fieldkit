@@ -1,0 +1,69 @@
+"""Keeper rule milestone_aar (G15.47): a draft after-action review at each milestone, no model.
+
+A milestone is: main turned green after red, a batch of merges (batch_min or more new merges into main since the last
+draft), or a side job reported done. The rule writes ONE draft (fieldkit sitrep gather --type aar, facts filled, writer
+slots marked) per milestone key, never two, and says it once in Zero's hook file through the wake finding (state AAR is
+not in the wake `states`, so no job is ever started for it). Slow or silent is not a milestone: nothing here acts on time.
+"""
+import time
+from pathlib import Path
+
+
+def _dir(p):
+    return Path(getattr(p, "repo", None) or ".") / "state" / "zero"
+
+
+def milestones(st, ctx, cfg, merges_since):
+    """-> [key] new milestones. st is the keeper state; merges_since(hours) -> list of merges (injected for tests)."""
+    a = st.setdefault("aar", {"done": [], "main": "", "at": 0, "green_n": 0})
+    keys = []
+    now_main = (st.get("main") or {}).get("state") or ""
+    if a.get("main") == "red" and now_main == "green":
+        a["green_n"] = int(a.get("green_n", 0)) + 1
+        keys.append(f"main_green:{a['green_n']}")
+    if now_main:
+        a["main"] = now_main
+    for tid, t in (ctx.get("led") or {}).items():
+        if t.get("status") == "done" and f"job_done:{tid}" not in a["done"]:
+            keys.append(f"job_done:{tid}")
+    if a.get("at"):                                   # a batch: counted from the last draft, never from the clock alone
+        hours = max(0.1, (ctx["now"] - float(a["at"])) / 3600)
+        n = len(merges_since(hours))
+        if n >= int(cfg.get("batch_min", 3)):
+            keys.append(f"batch:{int(ctx['now'])}")
+    return [k for k in keys if k not in a["done"]]
+
+
+def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
+    """-> [act]. One draft for every milestone found in this pass; each key is recorded so it is never drafted twice."""
+    from ..lifecycle import keeper
+    from ..reports import fill
+    a = st.setdefault("aar", {"done": [], "main": "", "at": 0, "green_n": 0})
+    first = not a.get("at")
+    merges_since = merges_since or (lambda h: fill.merges(h, getattr(p, "repo", None)))
+    keys = milestones(st, ctx, cfg, merges_since)
+    if first:                                         # the first pass only learns the state: old done jobs are history
+        a["at"] = ctx["now"]
+        a["done"] = [f"job_done:{t}" for t, v in (ctx.get("led") or {}).items() if v.get("status") == "done"]
+        return []
+    if not keys or ctx.get("dry"):
+        return []
+    stamp = time.strftime("%Y%m%d-%H%M", time.localtime(ctx["now"]))
+    path = _dir(p) / f"aar-draft-{stamp}.md"
+    try:
+        text = (write or _write)(path, fill)
+    except Exception as e:  # noqa: BLE001 - a failed draft is said, and tried again next pass (keys not recorded)
+        return [keeper._act("milestone_aar", keys[0], f"draft AAR not written: {type(e).__name__}", False)]
+    a["done"] = (a["done"] + keys)[-500:]
+    a["at"] = ctx["now"]
+    ctx["wake"].append({"key": f"aar:{keys[0]}", "state": "AAR",
+                        "line": f"draft after-action review written ({', '.join(keys)[:80]}): {path}",
+                        "next": f"fill each [WRITE] line, then fieldkit sitrep check {path} --type aar"})
+    return [keeper._act("milestone_aar", keys[0], f"draft AAR for {len(keys)} milestone(s): {path}")]
+
+
+def _write(path, fill):
+    r = fill.finish("aar", "en", stamp=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(r["text"].rstrip("\n") + "\n", encoding="utf-8")
+    return r["text"]

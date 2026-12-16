@@ -11,6 +11,7 @@ unless `fieldkit/proc_allow.yaml` lists it with a reason. Audit the live machine
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import threading
@@ -119,8 +120,18 @@ def run(*a, **kw):
     return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
 
 
+def _screenless(kw: dict) -> dict:
+    """A detached or null-output child has no screen: the pager is off for it by environment, whatever it detects."""
+    nul = subprocess.DEVNULL
+    detached = (kw.get("creationflags", 0) or 0) & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) \
+        or kw.get("start_new_session") or (kw.get("stdout") == nul and kw.get("stdin") in (None, nul))
+    if not detached or (kw.get("creationflags", 0) or 0) & CREATE_NEW_CONSOLE:
+        return kw
+    return {**kw, "env": {**(kw.get("env") if kw.get("env") is not None else os.environ), "FIELDKIT_BUDGET": "off"}}
+
+
 def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
-    return subprocess.Popen(*a, **_prepare(_text(kw), a))
+    return subprocess.Popen(*a, **_prepare(_text(_screenless(kw)), a))
 
 
 def check_output(*a, **kw):

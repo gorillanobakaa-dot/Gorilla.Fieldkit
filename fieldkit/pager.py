@@ -69,7 +69,28 @@ def must_keep(lines) -> list:
     return out
 
 
+def is_terminal(stream) -> bool:
+    """A person's screen, not just isatty(). On Windows the null device (NUL, what a detached run's DEVNULL is)
+    answers isatty() True; 2026-12-15 the keeper's `ship batch run` waited 3 h at --More-- for a key nobody could
+    press, and the merge train stopped. A real console has a console mode; NUL has none."""
+    try:
+        if not stream.isatty():
+            return False
+        if sys.platform != "win32":
+            return True
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_ulong()
+        return bool(ctypes.windll.kernel32.GetConsoleMode(msvcrt.get_osfhandle(stream.fileno()), ctypes.byref(mode)))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def read_key() -> str:
+    """One key from a person. With no real console on stdin (pythonw, NUL, a pipe) nobody can press one: continue at
+    once, on every OS (2026-12-15: 31 keeper ticks waited for days)."""
+    if not is_terminal(sys.stdin):
+        return "q"
     try:
         if sys.platform == "win32":
             import msvcrt
@@ -87,6 +108,16 @@ def read_key() -> str:
         return "q"
 
 
+def _waiting(key) -> str:
+    """Read a key under a marker (hung.py): a program found waiting with no console is stopped by `fk hung --stop`."""
+    from . import hung
+    path = hung.mark(is_terminal(sys.stdin))
+    try:
+        return key()
+    finally:
+        hung.unmark(path)
+
+
 def browse(lines, ask=input, key=read_key, out=None):
     """Page `lines` at a person's terminal before a question. -> None: ask the question now (after the last page);
     "": q, nothing is answered; else the answer the person started typing on any page."""
@@ -101,7 +132,7 @@ def browse(lines, ask=input, key=read_key, out=None):
         out.write(foot)
         out.flush()
         while True:
-            k = key()
+            k = _waiting(key)
             if k in ("\r", "\n", " ", "b", "B", "q", "Q", "\x03", "a", "f", "p") or k.isdigit():
                 break
         out.write("\r" + " " * len(foot) + "\r")
@@ -132,6 +163,7 @@ class Budget:
         self.where, self.part, self.all, self.held = Pages(), "", [], []
         self.stopped = False
         self.starts_json = None
+        self.run = 0                     # lines since the last blank one, at a terminal (G15.34)
 
     def __getattr__(self, name):
         return getattr(self.stream, name)
@@ -149,11 +181,15 @@ class Budget:
     def _line(self, line):
         self.all.append(line)
         if self.tty:
-            from .readable import color_wanted, highlight
+            from .readable import BLOCK_LIMIT, color_wanted, highlight
             shown = highlight(line, color_wanted(True))
             if not self.stopped and self.where.add(line):
                 self._pause()
             if not self.stopped or KEEP.search(line):
+                self.run = self.run + 1 if line.strip() else 0
+                if self.run > BLOCK_LIMIT:      # a wall of text gets a breath every BLOCK_LIMIT lines
+                    self.stream.write("\n")
+                    self.run = 1
                 self.stream.write(shown + "\n")
         elif not self.held and not self.where.add(line):
             self.stream.write(line + "\n")
@@ -167,7 +203,7 @@ class Budget:
         while True:
             self.stream.write(MORE)
             self.stream.flush()
-            k = self.key().lower()
+            k = _waiting(self.key).lower()
             self.stream.write("\r" + " " * len(MORE) + "\r")
             if k == "q":
                 self.stopped = True
@@ -242,7 +278,7 @@ def budget(args):
         yield
         return
     try:
-        tty = bool(real.isatty() and sys.stdin and sys.stdin.isatty())
+        tty = bool(is_terminal(real) and sys.stdin and is_terminal(sys.stdin))
     except (OSError, ValueError):
         tty = False
     out = Budget(real, tty)

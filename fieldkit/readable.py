@@ -7,9 +7,10 @@ from __future__ import annotations
 import os
 import re
 
-NEXT = re.compile(r"^(\s*)(NEXT:)(.*)$")
+NEXT = re.compile(r"^(\s*)((?i:next):)(.*)$")      # NEXT:, Next: and next: all stand out (stage 4)
+HEADING = re.compile(r"^[A-Z][A-Z0-9 /'-]{2,40}:?$")
 BLOCK_LIMIT = 12                 # longest run of lines without a blank line before the eye gets lost
-GREEN, RESET = "\x1b[1;32m", "\x1b[0m"
+GREEN, CYAN, RESET = "\x1b[1;32m", "\x1b[1;36m", "\x1b[0m"
 
 
 def color_wanted(tty: bool, env=None) -> bool:
@@ -20,6 +21,8 @@ def color_wanted(tty: bool, env=None) -> bool:
 def highlight(line: str, color: bool) -> str:
     """-> the line, with `NEXT:` and its action in bold green when `color`; unchanged otherwise."""
     m = NEXT.match(line)
+    if color and not m and HEADING.match(line):
+        return f"{CYAN}{line}{RESET}"           # an ALL-CAPS heading line
     if not color or not m:
         return line
     return f"{m.group(1)}{GREEN}{m.group(2)}{m.group(3)}{RESET}"
@@ -27,7 +30,7 @@ def highlight(line: str, color: bool) -> str:
 
 def unhighlighted_next(text: str) -> list:
     """-> NEXT lines that carry no colour code (a test of coloured output)."""
-    return [x for x in text.split("\n") if "NEXT:" in x and GREEN not in x]
+    return [x for x in text.split("\n") if NEXT.match(x) and GREEN not in x]
 
 
 def long_blocks(text: str, limit: int = BLOCK_LIMIT) -> list:

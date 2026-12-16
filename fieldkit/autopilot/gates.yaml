@@ -47,6 +47,7 @@ gates:
   - {id: secrets-read, class: hardline, says: "opening a credential file"}
   - {id: owner-files, class: hardline, says: "writing the owner's model exceptions or signed policy"}
   - {id: proof-tamper, class: hardline, says: "hand-writing the archive proof or deleting the HOLD flag"}
+  - {id: worktree-force, class: hardline, says: "a hand-typed git worktree remove --force (fk rm is the safe path)"}
   - {id: screen-guard, class: hardline, says: "computer-use while the owner is at the keyboard"}
   - {id: hold, class: hardline, says: "push or merge while HOLD is set"}
   - {id: model-guard, class: hardline, says: "a premium model start (money)"}
@@ -58,7 +59,7 @@ gates:
 # Every bullet of rules/CORE.md HARD LINES names one of these words; each maps to hard-line gates above.
 core_hard_lines:
   - {words: "push", gates: [hardlines, hold, owner-approved]}
-  - {words: "local deletes", gates: [hardlines]}
+  - {words: "local deletes", gates: [hardlines, worktree-force]}
   - {words: "weaken a guard", gates: [owner-files, proof-tamper, hardlines]}
   - {words: "secrets", gates: [secrets-read, hardlines]}
   - {words: "telemetry", gates: [hardlines]}

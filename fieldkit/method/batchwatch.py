@@ -111,7 +111,8 @@ def start(repo, spawn=None, now=None):
         if spawn:
             pid = spawn(argv)
         else:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo)}
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo),
+                  "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}   # nobody reads it: never a page that waits for a key
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND
             else:
