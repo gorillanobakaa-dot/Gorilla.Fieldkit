@@ -1324,7 +1324,8 @@ pages:
     - args:
       - weaken
       - --show
-      out: 'weaken = did this branch quietly weaken its tests (asserts or tests removed, skips added)? (full command: fieldkit ship preflight --only weaken)'
+      out: 'weaken = did this branch quietly weaken its tests (asserts or tests removed, skips added)? (full command:
+        fieldkit ship preflight --only weaken)'
     errors:
     - when: the branch removed asserts or tests, or added skips, with no reason
       next: 'put the check back, or add a commit line `Weakens-tests: WHY`, then fk weaken again'
