@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
-import subprocess
+from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
 
@@ -47,7 +47,7 @@ def render(rows, lang=1):
     return "\n".join(lines + [w["pick"]])
 
 
-def main(argv=None, which=shutil.which, run=subprocess.call):
+def main(argv=None, which=shutil.which, run=fkproc.call):
     ap = argparse.ArgumentParser(prog="fieldkit signin")
     ap.add_argument("number", nargs="?", type=int, help="the agent's number from the list")
     ap.add_argument("--lang", type=int, default=1, help="language number (default 1, English)")
