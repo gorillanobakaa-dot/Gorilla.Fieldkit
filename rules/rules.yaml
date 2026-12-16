@@ -30,7 +30,8 @@ core:
     GOAL. One command builds a product unattended; models run only on failure, and fixes become scripts.
     VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD and
     non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
-    (5) every command has a short alias; long paths are for models only. WHY: PHILOSOPHY.md. Full text of any topic: `fieldkit rules show TOPIC`.
+    (5) every command has a short alias; long paths are for models only; (6) dual use: works for a person alone with no
+    model and no network (offline outbox, guided with no arguments, portable, resumable plain files) and for models, same commands. WHY: PHILOSOPHY.md. Full text of any topic: `fieldkit rules show TOPIC`.
 - id: LONG HORIZON
   subject: slow is not dead
   audience: all
@@ -46,6 +47,31 @@ core:
     never kill, cancel, retire, archive or take over a session, job, CI run, lock or process on time alone, only
     on proof (its process is gone, it failed); else report it once and leave it. A time limit only lets the WAITER
     give up. Never trust state a stopped loop left behind.
+- id: SABOTAGE
+  subject: sabotage, as the owner defines it
+  audience: all
+  enforced_by:
+  - fieldkit/method/weaken.py (fieldkit ship preflight gate weaken; fk weaken)
+  - fieldkit/method/mainfix.py (gate main-fix-lesson)
+  - fieldkit ship ci-wait (two strikes)
+  - fieldkit gh findings (the roadblock register; exit 3 when one is open over 24 hours)
+  owner: '2026-12-15 (explain sabotage to every session and LLM); roadblocks 2026-12-16 (a proper rule: "do you want to eliminate this roadblock?")'
+  public: |-
+    SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Write down each
+    roadblock; fix it if it is yours to fix, else ask ONE yes/no. docs/MANIFESTO.md.
+  proofs:
+  - demand: a branch that removes an assert from a test is refused unless a commit says why
+    test: tests/test_weaken.py::test_a_removed_assert_is_a_finding
+    mutate: [fieldkit/method/weaken.py, "    if not weak or reason(messages):", "    if True:"]
+  - demand: a report line that names a blocker (blocked, stuck, waiting on, slowed) under "What is left" or "Where we are now" carries a finding id or an inbox id
+    test: tests/test_roadblock_register.py::test_a_blocker_line_without_an_id_fails_and_names_the_command
+    mutate: [fieldkit/sitrep/__init__.py, "            if _BLOCK_WORDS.search(line) and not _BLOCK_ID.search(line):", "            if False:"]
+  - demand: a roadblock is asked of the owner once, at most 3 at a time, and a NO comes back only when its cost doubles
+    test: tests/test_roadblock_register.py::test_a_no_needs_its_reason_and_is_asked_again_only_when_the_cost_doubles
+    mutate: [fieldkit/github/findings.py, "        if open_now >= MAX_ASKED:", "        if False:"]
+  text: |-
+    SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Log each
+    roadblock (fk gh-findings); fix it if mandated, else ONE yes/no via inbox. docs/MANIFESTO.md.
 - id: WORK UNATTENDED
   subject: nothing waits on the owner
   audience: all
@@ -174,10 +200,9 @@ core:
   - fieldkit/autopilot/toolrouter.py (Sonnet workers; the owner exception is fieldkit/lifecycle/modelexception.py)
   - fieldkit/lifecycle/modelpolicy.py (I-56 signed standing policy, per-job ladder, budget, degrade to Sonnet)
   - fieldkit task start (refuses expensive workers)
-  owner: 2026-10-30; P39 multi-agent choice 2026-11-25; owner exception 2026-12-10; I-56 ladder 2026-12-10
-  owner_decision: the owner chooses which coding agent, provider and model to start (`fieldkit models menu`, owner 2026-11-25)
+  owner: 2026-10-30; P39 multi-agent choice 2026-11-25; owner exception 2026-12-10; I-56 ladder 2026-12-10; roles table, never ask (owner DA 2026-12-16, replaces ask-first of 2026-11-25)
   text: |-
-    MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); the spend guard gates premium.
+    MODELS. Use the roles table, never ask (`fieldkit models menu`); the spend guard gates premium.
     Workers on Sonnet, helpers on Haiku. Opus/Fable only by the owner's signed ladder (`fieldkit models policy`) or
     `fieldkit models allow`; a refusal degrades to Sonnet.
 - id: ZERO COMMANDS
@@ -188,8 +213,8 @@ core:
   - fieldkit zero rollcall
   owner: 2026-11-08 (owner's own words, confirmed)
   text: |-
-    ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
-    Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
+    ZERO COMMANDS. Zero (`fk zero on`) verifies each side job's diff and PR, finishes it.
+    Zero compacts, never rotates; `fieldkit zero anchor` records each job it gives.
 - id: ZERO FAILOVER
   subject: a dead Zero
   audience: all

@@ -16,7 +16,8 @@ def test_plan_lists_only_what_is_missing_and_skips_fieldkit(tmp_path):
     d = _setup(tmp_path)
     rows = {r["repo"]: r for r in rr.plan(d, d / "repos.txt")}
     assert set(rows) == {"A", "B", "C"}
-    gate = ["tools/one_list_check.py", ".github/workflows/one-list.yml"]      # P77: every project gets the one-list gate
+    gate = ["tools/one_list_check.py", ".github/workflows/one-list.yml",
+            "tools/philosophy_check.py", ".github/workflows/philosophy.yml"]      # P77, G11.38: the gates every project gets
     assert rows["A"]["add"] == ["PHILOSOPHY.md", "AGENTS.md", *gate, ".github/workflows/checks.yml"]
     assert rows["B"]["add"] == ["AGENTS.md", *gate]
     assert rows["C"]["state"] == "no-checkout"
@@ -71,3 +72,20 @@ def test_a_new_project_starts_with_the_gate(tmp_path):
     r = starter.new("demo", tmp_path, public=True, goal="Sort photos by date")
     assert r["one_list"] == ["tools/one_list_check.py", ".github/workflows/one-list.yml"]
     assert (tmp_path / "demo" / "tools" / "one_list_check.py").is_file()
+
+
+def test_philosophy_gate_is_red_on_a_foreign_product_or_a_missing_core_and_green_otherwise(tmp_path):
+    """G11.38: PHILOSOPHY.md must carry the shared core and name only its own project's product."""
+    from fieldkit import philosophy_check as pc
+    core = rr.shared_core()
+    ok = tmp_path / "Gorilla.Web"
+    ok.mkdir()
+    (ok / "PHILOSOPHY.md").write_text(core + "\n\n## Gorilla.Web section\n\nA small web reader.\n", encoding="utf-8")
+    assert pc.check(ok, "Gorilla.Web") == []
+    (ok / "PHILOSOPHY.md").write_text(core + "\n\nBuilt on the Firefox engine.\n", encoding="utf-8")
+    assert any("firefox" in f for f in pc.check(ok, "Gorilla.Web"))
+    assert pc.check(ok, "gorilla-firefox") == []
+    (ok / "PHILOSOPHY.md").write_text("# Philosophy\n\nBe nice.\n", encoding="utf-8")
+    assert any("shared core" in f for f in pc.check(ok, "Gorilla.Web"))
+    assert pc.main([str(ok), "--name", "Gorilla.Web"]) == 3
+    assert pc.check(tmp_path / "none", "x") == ["PHILOSOPHY.md is missing"]

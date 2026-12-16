@@ -213,7 +213,7 @@ def config():
 ROLES = ("boss", "worker", "")
 LINKS = ("cable", "lan")
 JOB_VERBS = ("job", "result", "resend", "ask", "mandate-receive", "start-app", "install-app", "purge-app",
-             "antigravity-send", "task-stop", "power", "sync-repo")
+             "antigravity-send", "task-stop", "power", "sync-repo", "session-act")
 KEPT = ("tag", "host", "model", "last_seen")   # what a device row learned by itself; `devices add` keeps it
 
 
@@ -1370,6 +1370,11 @@ def handle(req, verifier, popen=fkproc.Popen, inbox_add=None, agents_fn=agents, 
         res = link_sync.sync_verb(req)
         _log(f"sync-repo from {req.get('from_host')}: {'ok' if res.get('ok') else res.get('error')}")
         return res
+    if verb in ("session-list", "session-act"):           # G15.39: `fk sessions control --on PEER`; act is cable only
+        from ..sessioncontrol import remote
+        res = remote.answer(req)
+        _log(f"{verb} from {req.get('from_host')}: {'ok' if res.get('ok') else res.get('error')}")
+        return res
     if verb == "task-list":                               # G11.17: read-only, the jobs the cable started here
         from . import link_jobs
         return link_jobs.list_verb(req)
@@ -1824,6 +1829,9 @@ def main(argv=None):
     if argv and argv[0] == "watchdog":                    # the listener on a heartbeat (link_watchdog.py, 2026-10-23)
         from . import link_watchdog
         return link_watchdog.main(argv[1:])
+    if argv and argv[0] == "fleet":                  # G14.33 stage 3: hub-and-spoke (link_hub.py)
+        from . import link_hub
+        return link_hub.main(argv[1:])
     if argv and argv[0] in ("toolset", "startcheck", "restart", "verify-start"):   # the night's steps (link_ops.py)
         from . import link_ops
         return link_ops.main(argv[0], argv[1:])

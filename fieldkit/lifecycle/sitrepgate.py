@@ -14,6 +14,10 @@ The OWNER'S OWN ORDER counts too (owner, 2026-12-13: "archive all" was refused t
 never printed a report, and the owner archived by hand): when the person's last typed message in the archiving
 session's current turn orders an archive (arhiv*/archiv*, not a question, not negated), the archive passes and the
 order is logged in owner-orders.jsonl. The finish gate (unpushed work, a stale job state) still applies first.
+
+G8.7 (owner 2026-12-16): the archiving session's own checked report lets it archive ANOTHER session only when that
+session is finished: the finish gate runs on the target first (before, the report skipped it). Unpushed work is
+refused by the separate permanence hook (lifecycle/permanence.py archive_refusal).
 """
 import hashlib
 import json
@@ -186,9 +190,11 @@ def archive_refusal(call, records=None):
             recs = nested.load_records() if records is None else records
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
-                if sid and tp and not verdict(sid, tp):      # the archiving session showed its own checked sitrep
-                    return None
+                coordinator_ok = bool(sid and tp and not verdict(sid, tp))   # the archiver showed its own checked sitrep
                 sid, tp, other_id = other, permanence.transcript_for(other), target
+                if coordinator_ok:            # G8.7 (owner 2026-12-16): only for a FINISHED target, finish gate first
+                    from . import finishgate
+                    return finishgate.refusal(sid, "archive")
         from . import costguard
         if sid and costguard.safe_to_archive(sid):            # G11.40: retired, handover on disk, nothing unpushed
             return None

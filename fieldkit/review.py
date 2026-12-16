@@ -509,7 +509,8 @@ def runnable(cmd):
 #: a command that needs the owner's typing (passphrase, UAC, a login) or never ends: `a` prints it, never runs it
 NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|\bsudo\b|\bread-host\b|\bread -[a-z]*p\b"
                           r"|\bssh-keygen\b|\bauth login\b|\brelease-publish\s+send\b|\bpause\b"
-                          r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b")
+                          r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b"
+                          r"|^\s*(?:fk|fieldkit)\s+review\b")      # G15.31: the review never runs itself (EOFError, nested)
 
 
 def other_system(it):

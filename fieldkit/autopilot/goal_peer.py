@@ -17,6 +17,7 @@ other, so the second goal never got a turn (and the first logged nothing). step 
     alarm         no round for STALL_ROUNDS x ROUND_NOMINAL, or a goal idle over IDLE_LIMIT of the last hour: a defect
                   row in state/coordination/ZERO-OPEN-PROBLEMS.md (never the inbox) and a ROOM line.
 """
+import faulthandler
 import json
 import os
 import re
@@ -293,12 +294,39 @@ def check_alarms(goals, now=time.time, path=None, room=None):
     """Called from the supervisor's own heartbeat thread, so it runs when the main loop is silent. -> [text]."""
     t = now()
     out = []
+    stacks = None
     if _LAST["t"] is not None and t - _LAST["t"] > STALL_ROUNDS * ROUND_NOMINAL:
+        stacks = stacks_path(path, now)
         out.append(("silent", f"the goal supervisor's main loop has been silent for {int((t - _LAST['t']) / 60)} min "
-                              f"(last: {_LAST['note'] or '-'}); more than {STALL_ROUNDS} rounds"))
+                              f"(last: {_LAST['note'] or '-'}); more than {STALL_ROUNDS} rounds; "
+                              f"every thread's stack: {stacks}"))
     for gid in goals:
         share, seen = idle_share(gid, now)
         if seen >= IDLE_MIN_SEEN and share > IDLE_LIMIT:
             out.append((f"idle-{gid}", f"goal {gid} was idle {share:.0%} of the last {int(seen / 60)} min "
                                        f"(limit {IDLE_LIMIT:.0%}) with no job running here or on the peer"))
-    return [text for key, text in out if alarm(key, text, path=path, room=room, now=now)]
+    said = [(key, text) for key, text in out if alarm(key, text, path=path, room=room, now=now)]
+    if stacks and any(key == "silent" for key, _ in said):
+        dump_stacks(stacks)
+    return [text for _, text in said]
+
+
+def stacks_path(path=None, now=time.time):
+    """-> where a stall's thread stacks go: next to the progress stamp (state/goals), else next to the problems file."""
+    base = Path(_STAMP["path"]).parent if _STAMP["path"] else Path(path or problems_path()).parent
+    return base / "stall-stacks" / f"stall-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now()))}.txt"
+
+
+def dump_stacks(target):
+    """F2.8: the freeze's root cause was a guess because nobody saw the stacks of a real hang. The heartbeat thread
+    still runs while the main loop hangs, so it writes every thread's stack (faulthandler, no extra tool) once per
+    alarm; the next recurrence names the line it hangs on. -> True when written."""
+    try:
+        Path(target).parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write(f"pid {os.getpid()}; main loop last: {_LAST['note'] or '-'}\n")
+            fh.flush()
+            faulthandler.dump_traceback(file=fh, all_threads=True)
+        return True
+    except (OSError, ValueError):
+        return False

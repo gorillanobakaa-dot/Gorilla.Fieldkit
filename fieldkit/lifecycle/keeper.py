@@ -264,6 +264,10 @@ class Ports(HookPorts):
             return []
         return combo.clash(g.files(n), g.changed_between(base, main), depth)
 
+    def master_copy(self):                               # rule master_copy
+        from .. import masterplan
+        return masterplan.refresh_copy()
+
     def installed_sync(self):                            # rule installed_sync
         from ..core import installed
         tree = installed.locate()
@@ -296,6 +300,41 @@ class Ports(HookPorts):
                        "databaseId,status,createdAt,headSha") or []
         return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
                                 after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
+
+    def ghost_jobs(self, run_id, limit_min=360):
+        """-> [(job name, minutes)] of jobs GitHub still lists as in_progress past its own per-job limit (360 min).
+        PROOF, not age: GitHub ends every job at that limit, so a job still 'running' past it is a ghost
+        (2026-12-15: PR 1711's test (windows-latest) 'ran' 416 min and held the release gate all evening)."""
+        import datetime as _dt
+        g = self.gh()
+        d = g._json("api", f"repos/{g.slug}/actions/runs/{run_id}/jobs") or {}
+        out, now = [], time.time()
+        for j in d.get("jobs") or []:
+            if j.get("status") != "in_progress" or not j.get("started_at"):
+                continue
+            age = now - _dt.datetime.fromisoformat(j["started_at"].replace("Z", "+00:00")).timestamp()
+            if age > limit_min * 60:
+                out.append((j.get("name") or "?", int(age // 60)))
+        return out
+
+    def ghost_runs(self, pr, limit_min=360):
+        """-> [(run id, ghost jobs)] for this PR's CURRENT head, whatever the run's own status: a run GitHub calls
+        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted."""
+        g = self.gh()
+        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "10", "--json",
+                       "databaseId,headSha") or []
+        out = []
+        for r in runs:
+            if r.get("headSha") == pr["headRefOid"] and r.get("databaseId"):
+                jobs = self.ghost_jobs(r["databaseId"], limit_min)
+                if jobs:
+                    out.append((r["databaseId"], jobs))
+        return out
+
+    def rerun_run(self, run_id):
+        g = self.gh()
+        rc, _, err = g._gh("run", "rerun", str(run_id), "-R", g.slug)
+        return rc == 0, (err or "").strip()[:120]
 
     def rerun(self, ids):
         """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
@@ -425,6 +464,44 @@ class Ports(HookPorts):
         found = sorted((Path(self.repo) / "state" / "coordination").glob("MASTER-PLAN-STATUS-*.md"))
         return master, str(found[-1]) if found else ""
 
+    def ship_flips(self, files, rows):
+        """G15.19: write plan-file changes {repo-relative path: text} in a scratch worktree of origin/main and ship them as
+        ONE PR ("Plan: ROWS DONE by their merged PRs"); the main checkout is never written. -> (ok, plain line)."""
+
+        repo = str(self.repo)
+
+        def run(*a, cwd=repo):
+            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+        g = self.gh()
+        open_prs = g._json("pr", "list", "-R", g.slug, "--state", "open", "--search", "Plan: in:title", "--json", "title,headRefName") or []
+        blob = " ".join(str(x.get("title")) for x in open_prs if isinstance(x, dict))
+        rows = [r for r in rows if not re.search(rf"(?<![\w.]){re.escape(r)}(?![\w.])", blob)]
+        if not rows:
+            return True, "an open Plan PR already names these rows"
+        r = run(sys.executable, "-m", "fieldkit", "scratch", "new", "plan-flip", "--print-path")
+        base = (r.stdout or "").strip().splitlines()
+        if r.returncode or not base:
+            return False, "no scratch folder: " + (r.stderr or "")[-200:]
+        wt = str(Path(base[-1]) / "wt")
+        branch = "plan/flip-" + time.strftime("%Y%m%d-%H%M%S")
+        run("git", "fetch", "origin", "main")
+        r = run("git", "worktree", "add", "-b", branch, wt, "origin/main")
+        if r.returncode:
+            return False, "worktree: " + (r.stderr or "")[-200:]
+        for rel, text in files.items():
+            dest = Path(wt) / rel
+            if dest.is_file():
+                dest.write_text(text, encoding="utf-8")
+        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        run("git", "add", "-A", cwd=wt)
+        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
+            return True, "origin/main already has these flips"
+        c = run("git", "commit", "-m", title, cwd=wt)
+        if c.returncode:
+            return False, "commit: " + (c.stderr or c.stdout)[-200:]
+        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
+        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + (r.stdout + r.stderr)[-200:]
+
     def plan_rows(self):
         """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
         from . import slotfill
@@ -432,8 +509,49 @@ class Ports(HookPorts):
         text = ""
         with contextlib.suppress(OSError):
             text = Path(master).read_text(encoding="utf-8") if master else ""
+        self.fetch_main()
+        on_main = slotfill.git_main_text(self.repo, master) if master else None   # W8: GitHub is the truth, not this checkout
+        if on_main is not None:
+            text = on_main
         files = Path(self.repo) / slotfill.ROWS_REL
-        return slotfill.merge_rows(slotfill.master_rows(text), slotfill.file_rows(files) if files.is_dir() else [])
+        file_rows = slotfill.file_rows(files) if files.is_dir() else []
+        if on_main is not None and files.is_dir():
+            file_rows = self._main_row_files(file_rows)
+        # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
+        from ..core import settings
+        found = settings.state_root() / "state" / "gaps" / "rows"
+        extra = slotfill.file_rows(found) if found.is_dir() else []
+        return slotfill.merge_rows(slotfill.master_rows(text), extra + file_rows)
+
+    _fetched_at = 0.0
+
+    def fetch_main(self):
+        """W8: one `git fetch origin main` per keeper tick (at most one a minute); a failure leaves the last known origin/main."""
+        if time.time() - self._fetched_at < 60:
+            return
+        self._fetched_at = time.time()
+        with contextlib.suppress(Exception):
+            fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL, timeout=300)
+
+    def _main_row_files(self, local):
+        """Row files as they are on origin/main: a local file origin/main does not have is dropped, the rest read from main."""
+        from . import slotfill
+        out = []
+        for r in local:
+            t = slotfill.git_main_text(self.repo, Path(self.repo) / slotfill.ROWS_REL / f"{r['row']}.md")
+            if t is None:
+                continue
+            import tempfile
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / f"{r['row']}.md").write_text(t, encoding="utf-8")
+                out += slotfill.file_rows(d)
+        return out
+
+    def row_hits(self, row):
+        """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""
+        from . import slotfill
+        return slotfill.git_row_hits(self.repo, row)
 
     def plan_problem(self):
         from . import slotfill
@@ -459,7 +577,7 @@ class Ports(HookPorts):
         text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
                          + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
                             for c in (r.get("commits") or []) if isinstance(c, dict)])
-        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
+        return {"merged": r.get("state") == "MERGED", "state": r.get("state") or "", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
                 "text": text}
 
     def wake_zero(self, text):
@@ -645,6 +763,32 @@ def rule_batch_join(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
                             "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
                             "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+    ghost, looked = st.setdefault("ghost_runs", {}), st.setdefault("ghost_looked", {})
+    for h in [h for h in looked if h not in {x["headRefOid"] for x in waiting}]:
+        looked.pop(h)                                    # a head no longer waiting is forgotten: the state stays small
+    for pr in waiting if hasattr(p, "ghost_runs") else []:  # a job past GitHub's own limit: proof, re-run it
+        head = pr["headRefOid"]
+        if ctx["ci"](head)[0] in ("green", "red") or ctx["now"] - float(looked.get(head, 0)) < 1800:
+            continue                                     # finished heads cost nothing; a pending head is read twice an hour
+        looked[head] = ctx["now"]
+        for rid, jobs in p.ghost_runs(pr, float(cfg.get("job_limit_min", 360))):
+            if str(rid) in ghost:
+                continue
+            ghost[str(rid)] = {"at": ctx["now"], "pr": pr["number"], "job": jobs[0][0], "min": jobs[0][1]}
+    for rid, g in list(ghost.items()):                   # never cancelled (keeper rule): a re-run, which GitHub
+        if g.get("rerun") or g.get("said") or not hasattr(p, "rerun_run"):   # allows once the run has ended
+            continue
+        ok, err = p.rerun_run(rid)
+        if ok:
+            g["rerun"] = ctx["now"]
+            out.append(_act("batch_join", f"ghost:{rid}", f"PR {g['pr']}: run {rid} re-run: {g.get('job')} listed as running "
+                            f"{g.get('min')} min, past GitHub's own job limit (proof, not age)", True))
+        else:
+            g["said"] = ctx["now"]                       # the run itself still says running: Zero is told once, nothing cancelled
+            ctx["wake"].append({"key": f"ghost:{rid}", "state": "GHOST",
+                                "line": f"PR {g['pr']}: run {rid} job {g.get('job')} listed as running {g.get('min')} min, past "
+                                        f"GitHub's 360 min limit; re-run refused ({err[:80]})",
+                                "next": f"fk gh pr {g['pr']}"})
     for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
@@ -703,6 +847,17 @@ def rule_gaps(p, cfg, st, ctx):
     new = fn() if fn else []
     return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
                  "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
+
+
+def rule_master_copy(p, cfg, st, ctx):
+    """The owner's copy of the master plan (plan.master_copy) follows the rows with no person: written again when
+    the rows changed, said once per new text. It went 3 h stale on 2026-12-15 because only a hand `fk master render`
+    wrote it. No copy path set: nothing happens."""
+    fn = getattr(p, "master_copy", None)
+    row = fn() if fn else None
+    if not row or not row.get("written"):
+        return []
+    return [_act("master_copy", "master_copy:" + row.get("sha", "")[:12], f"owner's master plan copy rewritten: {row.get('path')}")]
 
 
 def rule_installed_sync(p, cfg, st, ctx):
@@ -1183,6 +1338,20 @@ def rule_silent_child(p, cfg, st, ctx):
     return []
 
 
+def rule_prompt_hung(p, cfg, st, ctx):
+    """A Fieldkit program waiting at --More-- with no console is proof nobody can press a key: stop it by PID, log the
+    proof, tell Zero once. Proof only, never age (an old process that is not proven hung is left alone)."""
+    from .. import hung
+    found = (getattr(p, "hung_scan", None) or hung.scan)()
+    if not found:
+        return []
+    done = (getattr(p, "hung_stop", None) or hung.stop)(found)
+    for h in done:
+        ctx["wake"].append({"key": f"hung:{h['pid']}", "state": "HUNG",
+                            "line": f"stopped pid {h['pid']}: {h['proof']}" + (" (old code)" if h.get("stale") else ""),
+                            "next": "none: the next tick starts it again with the current code"})
+    return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
+
 def rule_wake(p, cfg, st, ctx):
     """Whatever a rule could not decide, plus watch's findings no rule handled. Said at once; a headless job when old."""
     out, found = [], list(ctx["wake"])
@@ -1213,6 +1382,12 @@ def rule_wake(p, cfg, st, ctx):
         if own_job(st, ctx["led"].get(f["key"].split(":", 1)[-1])):
             st["woken"][f["key"]] = "own job"             # said above; a job about a job about a job is the loop
             continue
+        states = cfg.get("states")                        # owner 2026-12-15 (inbox 532): only alarms that block work start a job
+        if states is not None and f["state"] not in states:
+            continue                                      # said above; an information-only alarm waits for Zero
+        if _last_place_for_main(st, ctx, int(cfg.get("reserve_for_main_red", 0))):
+            out.append(_act("wake", f["key"], f"main is red: the last model job of the day is kept for its fix; {f['key']} stays for Zero", False))
+            continue                                      # not marked woken: it may start once main is green again
         if spent >= day:                                  # a model costs money: the cap is per day, the rest stays said, not started
             out.append(_act("wake", f["key"], f"{day} headless wake jobs in 24 h: {f['key']} stays for Zero or the owner", False))
             st["woken"][f["key"]] = "capped"
@@ -1227,6 +1402,16 @@ def rule_wake(p, cfg, st, ctx):
         out.append(_start(p, "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
     return out
+
+
+def _last_place_for_main(st, ctx, reserve):
+    """True while main is red and starting one more unasked job would leave fewer than `reserve` of the shared daily
+    limit (model_jobs_per_day) for main's fix. Owner 2026-12-15, inbox 532: a red main comes before every alarm."""
+    if reserve <= 0 or (st.get("main") or {}).get("state") != "red":
+        return False
+    own, limit = ctx.get("own") or {}, int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY))
+    spent = sum(1 for r in own.values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
+    return spent + 1 > limit - reserve
 
 
 def rule_approved_stale(p, cfg, st, ctx):
@@ -1373,6 +1558,12 @@ def rule_kpi(p, cfg, st, ctx):
     return kpi.rule_kpi(p, cfg, st, ctx)
 
 
+def rule_milestone_aar(p, cfg, st, ctx):
+    """G15.47: a draft after-action review at each milestone; said once in Zero's hook file; no model (aarwake.py)."""
+    from . import aarwake
+    return aarwake.rule_milestone_aar(p, cfg, st, ctx)
+
+
 def rule_main_red(p, cfg, st, ctx):
     """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
     from ..method import mainred
@@ -1380,11 +1571,11 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
-         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
+         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -1430,6 +1621,10 @@ def tick(p=None, cfg=None, now=None, dry=False):
         if not held:
             return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running"}
         st = load_state()
+        from . import slotfill as _sf
+        if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
+            save_state(st)
+            _sf.clear_retry_requests()
         led = p.ledger()
         try:
             prs = p.prs()

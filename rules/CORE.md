@@ -5,13 +5,17 @@
 GOAL. One command builds a product unattended; models run only on failure, and fixes become scripts.
 VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD and
 non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
-(5) every command has a short alias; long paths are for models only. WHY: PHILOSOPHY.md. Full text of any topic: `fieldkit rules show TOPIC`.
+(5) every command has a short alias; long paths are for models only; (6) dual use: works for a person alone with no
+model and no network (offline outbox, guided with no arguments, portable, resumable plain files) and for models, same commands. WHY: PHILOSOPHY.md. Full text of any topic: `fieldkit rules show TOPIC`.
 
 LONG HORIZON. Before any hook, loop, timer, check or automatic action, ask
 what it does to an unattended run of months with 1,000 PRs queued. Slow, queued, idle or silent is not dead:
 never kill, cancel, retire, archive or take over a session, job, CI run, lock or process on time alone, only
 on proof (its process is gone, it failed); else report it once and leave it. A time limit only lets the WAITER
 give up. Never trust state a stopped loop left behind.
+
+SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Log each
+roadblock (fk gh-findings); fix it if mandated, else ONE yes/no via inbox. docs/MANIFESTO.md.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:
@@ -46,12 +50,12 @@ UNREAD. Ack or answer every note sent to you (`fieldkit peers unread`); keep `fi
 REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
 job folder's state file fresh: `fieldkit sitrep state write DIR`.
 
-MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); the spend guard gates premium.
+MODELS. Use the roles table, never ask (`fieldkit models menu`); the spend guard gates premium.
 Workers on Sonnet, helpers on Haiku. Opus/Fable only by the owner's signed ladder (`fieldkit models policy`) or
 `fieldkit models allow`; a refusal degrades to Sonnet.
 
-ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
-Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
+ZERO COMMANDS. Zero (`fk zero on`) verifies each side job's diff and PR, finishes it.
+Zero compacts, never rotates; `fieldkit zero anchor` records each job it gives.
 
 ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
 

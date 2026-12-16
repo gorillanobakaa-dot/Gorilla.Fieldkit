@@ -254,17 +254,26 @@ def main(argv=None):
     if argv[:1] == ["report"]:                        # both machines over a window, the bill beside it (I1)
         from . import cost_report
         return cost_report.main(argv[1:])
+    if argv[:1] == ["session"]:                       # one session's dollars; `session-cost` stays an alias
+        return sc.main(argv[1:])
+    if argv[:1] == ["keepwarm"]:                      # the local cache keep-warm proxy, off by default (G13.4)
+        from . import keepwarm
+        return keepwarm.main(argv[1:])
     if argv[:1] == ["firstcall"]:                     # the first call's tokens, measured here, by part (O1)
         from . import first_call
         return first_call.main(argv[1:])
+    if argv[:1] == ["reads"]:                         # what sessions read, and the share that was a re-read (G13.4)
+        from . import read_guard
+        return read_guard.main(argv[1:])
     # the report's options are listed here too: one `fieldkit cost --help` shows both actions (its card's inputs are
     # checked against this help, 2026-10-28)
     p = argparse.ArgumentParser(prog="fieldkit cost", description="One daily cost line for the owner.",
                                 formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog="report: both machines per day over a window, the real bill beside it\n"
                                        "  fieldkit cost report --since DATE [--until DATE] [--peer FILE] [--bill USD] "
-                                       "[--mine] [--json]\n  (fieldkit cost report --help)")
-    p.add_argument("action", choices=["daily", "report", "firstcall"])
+                                       "[--mine] [--json]\n  (fieldkit cost report --help)\n"
+                                       "session: what one session costs (same as fieldkit session-cost)")
+    p.add_argument("action", choices=["daily", "report", "firstcall", "reads", "session"])
     p.add_argument("--date", help="the day, YYYY-MM-DD (default yesterday, local)")
     p.add_argument("--peer", action="append", default=[], help="the other machine's `cost daily --json` file")
     p.add_argument("--json", action="store_true", help="one JSON object, nothing else on stdout")
@@ -293,6 +302,14 @@ def main(argv=None):
         print(json.dumps(r))
     else:
         print(line(r))
+        try:                                          # the keep-warm proxy's own cost, when that part is installed
+            from . import keepwarm
+            kw = keepwarm.day_cost(day)
+            if kw["pings"]:
+                print("  keep-warm: %d keep-alive(s), $%.4f (the proxy's own cost, not in the total above)" % (
+                    kw["pings"], kw["usd"]))
+        except (ImportError, AttributeError):
+            pass
     return 0
 
 

@@ -206,6 +206,22 @@ def install_explorer():
     return "Registered Fieldkit Take Ownership for files, folders and drives."
 
 
+def _install_helper(paths, drives):
+    """One UAC prompt (a person is there): write the allow-list, pin its hash, create the elevated task."""
+    from . import ownership_helper as helper
+    if not helper.interactive():
+        print("Setting up the helper needs a person at the screen once; nothing was changed.", file=sys.stderr)
+        return 3
+    system = _native()[0]
+    exe = Path(sys.executable).absolute()
+    args = ["-I", "-m", "fieldkit", "ownership", "install-helper-elevated", *paths]
+    for d in drives:
+        args += ["--drive", d]
+    code = _native()[4](exe, args, show=False)
+    print("Helper installed." if code == 0 else f"Helper setup failed ({code}).")
+    return 0 if code == 0 else 3
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="fieldkit ownership")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -217,6 +233,14 @@ def main(argv=None):
     drive.add_argument("--recover-inaccessible", action="store_true",
                        help="let Windows replace permissions on directories it cannot list")
     drive.add_argument("--explorer", action="store_true", help=argparse.SUPPRESS)
+    helper = sub.add_parser("install-helper", help="one UAC prompt: approve a helper that takes ownership of listed folders unattended")
+    helper.add_argument("paths", nargs="*", help="folders the helper may take ownership of")
+    helper.add_argument("--drive", action="append", default=[], help="a drive root the helper may take recursively")
+    run_q = sub.add_parser("run-queue", help="helper side: run the queued, allow-listed requests")
+    run_q.add_argument("--pin", required=True)
+    elev = sub.add_parser("install-helper-elevated", help=argparse.SUPPRESS)
+    elev.add_argument("paths", nargs="*")
+    elev.add_argument("--drive", action="append", default=[])
     sub.add_parser("install-explorer", help="register the current user's Take Ownership Explorer action")
     args = parser.parse_args(argv)
     if sys.platform != "win32":
@@ -224,6 +248,25 @@ def main(argv=None):
         return 2
     code = 0
     try:
+        if args.action in ("take", "take-drive"):
+            from . import ownership_helper as helper
+            drive = args.action == "take-drive"
+            route, text = helper.request(args.path, drive=drive, recover=getattr(args, "recover_inaccessible", False))
+            if route != "prompt":
+                print(text)
+                return 0
+        if args.action == "install-helper":
+            return _install_helper(args.paths, args.drive)
+        if args.action == "install-helper-elevated":
+            from . import ownership_helper as helper
+            digest = helper.write_allow(args.paths, drives=args.drive)
+            user = fkproc.run([str(_native()[0] / "whoami.exe")], capture_output=True, text=True, check=True).stdout.strip()
+            return helper.create_task(digest, user)
+        if args.action == "run-queue":
+            from . import ownership_helper as helper
+            done, refused = helper.drain(take, pinned=args.pin)
+            print(f"{len(done)} done, {len(refused)} refused.")
+            return 3 if refused else 0
         if args.action == "take-drive":
             target = target_path(args.path, drive=True)
             if args.explorer and not _confirm_drive(target, args.recover_inaccessible):

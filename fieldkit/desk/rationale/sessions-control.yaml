@@ -1,0 +1,7 @@
+problem: Open AI sessions pile up on several computers, some hidden, some forgotten, and each agent has its own way (or none) to close, pause or clear one.
+without_it: You hunt through windows and task lists, close the wrong one, or leave work running for days; Zero and the agents have no safe way to do the same.
+analogy: A task manager for AI conversations, with one table for every computer and one set of buttons that work for every agent.
+it_term: cross-agent session lifecycle control (list, stop, suspend, resume, restart, clear) over a signed peer link
+protects_against: Killing the wrong process (only a process proven to hold the session id, and its children, is touched), acting on Zero's own seat, and acting on age or silence alone.
+how_it_works: "fk session.control shows one table of every session with a pink line you move with the arrow keys; mark rows with Space or A, press Enter, pick an action. Models use the same verbs with ids and --json. --on PEER or --on all reaches linked computers over the cable first and SSH second."
+limits: A visible desktop session is never killed from outside (the table prints the app's own route; clearing a visible Claude session is /clear in its box). A process started without its session id on its command line shows as idle and is not touched. Pause can make a running model call time out. Stop cannot be undone; pause and resume can.

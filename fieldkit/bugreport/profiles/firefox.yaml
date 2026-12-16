@@ -1,0 +1,24 @@
+name: firefox
+about: "Firefox on Bugzilla. Web guide only: the tool never makes an account and never types a password."
+tracker: {kind: web, url: "https://bugzilla.mozilla.org/enter_bug.cgi?product=Firefox"}
+how_to_file: |
+  1. Sign in at https://bugzilla.mozilla.org in your own browser (make an account there yourself if you have none).
+  2. Open https://bugzilla.mozilla.org/enter_bug.cgi?product=Firefox
+  3. Paste title.txt into Summary and body.md into Description.
+  4. Attach pictures with "Attach New File" under the description.
+  5. Save the bug number in FOLDER/number.txt so `fk bug.report status` can show it.
+images: true
+max_body_chars: 60000
+sections: [Steps to reproduce, Actual results, Expected results]
+dupes: {kind: web, url: "https://bugzilla.mozilla.org/buglist.cgi?quicksearch={words}"}
+template: |
+  TODO one sentence: what is wrong.
+
+  Steps to reproduce
+  1. TODO
+
+  Actual results
+  TODO
+
+  Expected results
+  TODO

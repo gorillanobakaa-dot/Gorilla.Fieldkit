@@ -61,7 +61,7 @@ import textwrap
 import yaml
 
 HERE = os.path.dirname(__file__)
-LANGS = ("en", "es", "pt", "it", "de", "ro")
+LANGS = ("en", "es", "pt", "it", "de", "ro", "fr")
 ORDER_ASK_FIRST = ["One line", "What I need from you", "Where we started", "What happened",
                    "What was achieved", "Where we are now", "What is left"]
 ORDER_CLASSIC = ["One line", "Where we started", "What happened", "What was achieved",
@@ -271,7 +271,34 @@ def us_spelling_problems(text, words=None):
     return out
 
 
-def check(text, items=None):
+def never_suggest_problems(text, words=None):
+    """-> [FAIL ...] one per thing the owner ruled out (memories no-onedrive-windows-dislike, own-browser-direct-search)."""
+    words = (rules().get("never_suggest") or {}) if words is None else words
+    prose = _plain_prose(text).lower()
+    return [f"FAIL '{w}' is ruled out by the owner: {why}" for w, why in words.items() if w.lower() in prose]
+
+
+# Narrow on purpose (Zero, 2026-12-16): a queue that waits is not dead, and "procese blocate" names a repair. Romanian:
+# "este blocat", "blocat de/pe/la", "incetinit", "asteapta dupa/pe". A false alarm would be a roadblock itself.
+_BLOCK_WORDS = re.compile(r"(?i)\b(?:blocked|stuck|slowed)\b|\bwaiting on\b(?!\s+(?:you|the owner|owner|zero)\b)|\b(?:e|este|sunt)\s+blocat\w*|\bblocat\w*\s+(?:de|pe|la)\b"
+                          r"|\b[iî]ncetinit\w*|\ba[sș]teapt[aă]\s+(?:dup[aă]|pe)\b(?!\s+(?:tine|dumneavoastr[aă]|owner|zero)\b)")
+_BLOCK_ID = re.compile(r"\b(?:F\d+|R-[0-9a-f]{6})\b|(?i:inbox)\s*\[?#?\d+\]?")
+ROADBLOCK_SECTIONS = ("What is left", "Where we are now")
+
+
+def roadblock_problems(sec):
+    """FAIL lines for a line under 'What is left' or 'Where we are now' that names a blocker (blocked, stuck, waiting on,
+    slowed) without a finding id or an inbox id (G15.46, rules SABOTAGE). Only those two sections are read."""
+    out = []
+    for name in ROADBLOCK_SECTIONS:
+        for line in sec.get(name, []):
+            if _BLOCK_WORDS.search(line) and not _BLOCK_ID.search(line):
+                out.append(f"FAIL roadblock without an id under '{name}': '{line.strip()[:70]}'. "
+                           f"Register it: fk gh-findings add TITLE --proof P --cost-per-day C --kind K, then cite its id")
+    return out
+
+
+def check(text, items=None, jobs=None):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
     hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
     r = rules()
@@ -314,8 +341,12 @@ def check(text, items=None):
         if re.search(r"(?<![/\\\w.~-])(fieldkit|python3?|bash|git|mach)\s+\S", a):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
+    problems += roadblock_problems(sec)
+    from . import hidden                              # G15.47: running jobs listed; an ask that only counts fails
+    problems += hidden.hidden_problems(sec, jobs) + hidden.ask_problems(asks)
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
     problems += us_spelling_problems(text, r.get("us_spelling") or {})
+    problems += never_suggest_problems(text, r.get("never_suggest") or {})
     for name, sec_items in sec.items():
         p, w = readability(name, sec_items, text, asks=(name == "What I need from you"))
         problems += p
