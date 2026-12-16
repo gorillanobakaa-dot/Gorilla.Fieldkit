@@ -249,3 +249,28 @@ def test_a_red_batch_is_halved_until_one_culprit_is_left():
     text = "\n".join(mainred.describe({"state": "red", "first_red": "b" * 40, "last_green": "a" * 40, "url": "u",
                                        "merges": ms[:2], "bisect": {"culprit": 2, "sha": "s2" * 4}}))
     assert "culprit: #2" in text and "only this one goes back" in text
+
+
+def test_a_dead_fix_job_is_replaced_at_once_while_main_stays_red():
+    """2026-12-15: the one fix job of a red streak died at 16:30 and the rule waited 24 h; main stayed red 10 h."""
+    red = {"state": "red", "first_red": "b" * 12, "last_green": "a" * 12}
+    key = "mainred:" + "a" * 12
+    running = {key: {"at": 1000.0, "job": "T-1", "n": 1}}
+    assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": "started"}}) == ""
+    for ended in ("failed", "died", "blocked", "stopped"):
+        assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": ended}}) == key, ended
+    assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": "done"}}) == key          # done without a PR
+    assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": "done", "pr": "u/1"}}) == ""  # its fix is in the train
+    third = {key: {"at": 1000.0, "job": "T-1", "n": 3}}
+    assert mainred.due(red, third, 1060.0, 24, {"T-1": {"status": "died"}}) == ""             # max_jobs_per_streak
+
+
+def test_a_new_red_streak_is_re_run_once_before_a_fix_job():
+    runs = [{"status": "completed", "conclusion": "failure", "headSha": "c" * 40, "attempt": 1,
+             "url": "https://github.com/o/n/actions/runs/77"},
+            {"status": "completed", "conclusion": "success", "headSha": "b" * 40}]
+    r = mainred.judge(runs)
+    assert mainred.rerun_due(r, {}) == "77"
+    assert mainred.rerun_due(r, {"rerun:77": 1.0}) == ""
+    runs[0]["attempt"] = 2
+    assert mainred.rerun_due(mainred.judge(runs), {}) == ""                                  # re-run already: red stands

@@ -445,3 +445,16 @@ def test_ship_counter_after_unpark_does_not_recount_forgiven_heads(tmp_path, mon
     assert r["kind"] == "forgiven" and not r["counted"]
     assert strikes.parked_for("fix/y") is None
     assert len(strikes.load()["strikes"].get("fix/y", {}).get("rounds", [])) == 0
+
+
+def test_one_ledger_per_operation_across_branches(store):
+    """G15.43: the same cause on the same PR counts together, whatever the branch is called."""
+    ids = ["tests/test_a.py::t1"]
+    key = strikes.operation_key(ids, 7)
+    assert key and key == strikes.operation_key(list(reversed(ids)), 7)
+    assert key != strikes.operation_key(["tests/test_a.py::t2"], 7)
+    assert strikes.operation_key([], 7) == ""
+    strikes.record_failure("fix/a", "h1", pr=7, op=key, inbox=Inbox())
+    strikes.record_failure("fix/b", "h2", pr=7, op=key, inbox=Inbox())
+    r = strikes.record_failure("fix/c", "h3", pr=7, op=key, inbox=Inbox())
+    assert r["rounds"] == 3 and r["parked"]

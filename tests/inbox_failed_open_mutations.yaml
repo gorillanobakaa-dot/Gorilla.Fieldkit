@@ -1,0 +1,7 @@
+# fieldkit inbox done: a failed command never closes the item (I-124).
+#   fieldkit mutate --plan tests/inbox_failed_open_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_decisions.py -k failed_command
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if exit_code:'
+  - '        if False:'
+  why: a failed command closed the item as done

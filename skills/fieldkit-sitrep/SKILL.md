@@ -7,6 +7,15 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 
 # The sitrep (fieldkit/sitrep)
 
+## Pre-filled drafts: run these first (G15.47)
+
+`fk aar` (also `fk debrief`), `fk brief`, `fk order`, `fk sitrep` (also `fk report`) = `fieldkit sitrep gather --type TYPE
+[--since 2h|1d] [--lang de|ro|es|it|pt|fr] [--out FILE]`. A script fills the facts (merges into main, jobs, items waiting for
+the owner) and checks the draft; you write only the lines marked `[WRITE]` (why, what was missed, what comes next), then run
+`fieldkit sitrep check FILE --type TYPE`. Asked in plain words ("what did you do", "ce ai făcut", "qué hiciste", "brief me",
+"unde suntem") the prompt hook names the command: run it, never write free text. The keeper drafts an AAR at each milestone
+(state/zero/aar-draft-*.md) and says it once in Zero's hook file; no model is started for it.
+
 A status report is a FILE you fill in. The tool checks it and renders it. No model writes the content, so it
 says the same thing every time and can be corrected once for everybody.
 

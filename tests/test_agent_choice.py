@@ -229,3 +229,49 @@ def test_an_unanswered_other_computer_is_an_error_not_a_local_guess(monkeypatch)
     assert choice.main(["--device", "vaio"]) == 1
     r = choice.resolve("task", device="vaio", interactive=False)
     assert r["ok"] is False and "did not send its menu" in r["why"]
+
+
+
+def test_agent_sign_in_uses_only_the_numbered_installed_agent():
+    from types import SimpleNamespace
+
+    agents = [
+        {"agent": "claude", "installed": True, "path": "/agent/claude"},
+        {"agent": "kiro", "installed": False, "path": ""},
+        {"agent": "codex", "installed": True, "path": "/agent/Codex CLI"},
+        {"agent": "gorilla-opencode", "installed": True, "path": "/agent/gorilla-opencode"},
+    ]
+    calls = []
+    prompts = []
+    output = []
+    answers = iter(("2", "2"))
+
+    def ask(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    def run(argv):
+        calls.append(argv)
+        return SimpleNamespace(returncode=0)
+
+    assert choice.sign_in(ask, output.append, lambda: agents, run) == 0
+    assert "Alege" in prompts[-1]
+    assert calls == [["/agent/Codex CLI", "login"]]
+    assert all("kiro" not in line.lower() for line in output)
+
+    answers = iter(("", "3"))
+    calls.clear()
+    assert choice.sign_in(ask, output.append, lambda: agents, run) == 0
+    assert calls == [["/agent/gorilla-opencode", "login", "--chatgpt"]]
+
+    for entries, expected in [(("", "1"), 3), (("0",), 0), (("", "99"), 2)]:
+        answers = iter(entries)
+        calls.clear()
+        assert choice.sign_in(ask, output.append, lambda: agents, run) == expected
+        assert calls == []
+
+
+def test_agent_sign_in_requires_a_terminal(monkeypatch):
+    monkeypatch.setattr(choice, "_tty", lambda: False)
+    monkeypatch.setattr(choice, "sign_in", lambda: pytest.fail("must not sign in without a terminal"))
+    assert choice.main(["--sign-in"]) == 2
