@@ -612,10 +612,35 @@ def sdk_load(identifier, model_key, fields, ttl_s=0, host=None):
         return None, f"the load did not finish (exit {r.returncode})"
 
 
+def find_llama_server():
+    """llama.cpp's llama-server, when LM Studio's `lms` is not installed (P22 fallback)."""
+    w = shutil.which("llama-server")
+    return w or None
+
+def build_llama_server(gguf, s, port=8080):
+    """-> argv for llama-server from the tuner's settings (llama.cpp's own long flags; the same numbers as `lms load`)."""
+    argv = ["-m", str(gguf), "-c", str(s["context"]), "-t", str(s["threads"]),
+            "-ngl", "0" if s["gpu"] == 0 else "999" if s["gpu"] >= 1 else str(max(1, round(s["gpu"] * 100))),
+            "--port", str(port)]
+    if s["flash_attention"]:
+        argv += ["-fa", "on"]
+    if s["kv_cache"] != "f16":
+        argv += ["--cache-type-k", s["kv_cache"], "--cache-type-v", s["kv_cache"]]
+    if s["mtp"]:
+        argv += ["--spec-type", "mtp"]
+    return argv
+
 def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None):
     """Load through `lms load`; verify with `lms ps`. -> (ok, lines)."""
     rules = rules or load_rules()
     lms = lms or find_lms()
+    if not lms and find_llama_server():
+        try:
+            gguf = resolve_model(model_key)[0]
+        except Exception:
+            gguf = model_key
+        return False, ["lms not found; llama-server is. NOT STARTED, run this yourself:",
+                       "llama-server " + " ".join(build_llama_server(gguf, s))]
     if not lms:
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
     name = lms_name(run([lms, "ls", "--json"]), model_key, home or lmstudio_home())
@@ -806,3 +831,29 @@ def main(argv):
                       "fieldkit models tune MODEL --apply  (loads it with these settings)" if "--apply" not in a else
                       "fix the lms line above, then run it again"))
     return 0 if ok else 1
+
+
+# ---- auto-tune at launch (G14.24): Gorilla.opencode starts on a local model -> the right load settings first -------------
+
+def prepare_for_launch(model, wanted_ctx=None, probe=None, do_apply=None, dirs=None):
+    """Before an agent starts on `model`: if it names ONE local GGUF under LM Studio's folder, analyse the host and load
+    it with the chosen settings. Never raises and never blocks the launch. -> {"tuned": bool, "why": str, "log": [..]}.
+    A cloud model (no local file matches) returns tuned False at once."""
+    if not model or os.environ.get("FIELDKIT_NO_AUTOTUNE"):
+        return {"tuned": False, "why": "no local model named", "log": []}
+    from . import gguf
+    try:
+        path, key = resolve_model(model, dirs)
+    except ValueError:
+        return {"tuned": False, "why": "not a single local model file", "log": []}
+    try:
+        s = gguf.LocalSource(path)
+        try:
+            info = gguf.analyze(gguf.parse(s))
+        finally:
+            s.close()
+        plan = decide((probe or probe_host)(), info, rules_here(), wanted_ctx, key)
+        ok, log = (do_apply or apply)(key, plan["settings"])
+    except Exception as e:                       # a tune failure must never stop the job: the model loads on its defaults
+        return {"tuned": False, "why": f"auto-tune skipped: {e}", "log": []}
+    return {"tuned": bool(ok), "why": "loaded with host-tuned settings" if ok else "load not verified", "log": log}

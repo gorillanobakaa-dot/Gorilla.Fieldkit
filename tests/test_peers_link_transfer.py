@@ -141,6 +141,8 @@ def receiver(faults=(), windows=False, case_insensitive=False, dirs=None):
     k, calls, threads = os.urandom(32), [0], []
 
     def connect():
+        for old in threads:                                   # the last receiver finishes saving its partial first (no race on a fast CI)
+            old.join(10)
         a, b = socket.socketpair()
 
         def srv():

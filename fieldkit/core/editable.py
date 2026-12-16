@@ -203,15 +203,70 @@ def read_stamp(path=None):
         return {}
 
 
-def wheel(src=None, run=fkproc.run, stamp=None):
+LAUNCHERS = ("fk.exe", "fieldkit.exe")
+
+
+def _park_launchers(scripts=None):
+    """Windows cannot overwrite a running .exe, but it can rename one. 2026-12-15: `fieldkit sync --apply` rebuilt the
+    wheel from inside fieldkit.exe, pip could not replace that running launcher, and the install FAILED twice in a row
+    (the second try right away met the same held file); a plain `python -c` install a minute later passed. Each launcher
+    is renamed to NAME.held first (a previous .held is replaced), so pip writes a fresh one. -> [(launcher, held)]"""
+    if scripts is None:
+        if sys.platform != "win32":
+            return []
+        scripts = Path(sys.executable).parent / "Scripts"
+    moved = []
+    for name in LAUNCHERS:
+        exe = Path(scripts) / name
+        held = exe.with_name(name + ".held")
+        try:
+            if exe.is_file():
+                os.replace(exe, held)
+                moved.append((exe, held))
+        except OSError:
+            pass                                       # pip says what it could not write
+    return moved
+
+
+def _unpark(moved):
+    """A failed install put back every launcher pip did not write again: fk must keep starting."""
+    for exe, held in moved:
+        try:
+            if not exe.exists() and held.exists():
+                os.replace(held, exe)
+        except OSError:
+            pass
+
+
+def _pip_reason(stderr):
+    """pip's real error, not its closing '[notice] A new release of pip' line (2026-12-15: that was all sync showed)."""
+    lines = [x.strip() for x in (stderr or "").splitlines() if x.strip() and not x.strip().startswith("[notice]")]
+    errs = [x for x in lines if x.startswith("ERROR")]
+    return ((errs or lines or [""])[-1])[:200]
+
+
+def wheel(src=None, run=fkproc.run, stamp=None, scripts=None):
     """Install Fieldkit as a wheel (not editable) from `src` (the main checkout, else this folder) and stamp the
     commit it was built from. -> exit code; one line, and the command when it fails."""
     # from a wheel, ROOT is site-packages: the stamp remembers the folder it was built from
     src = Path(src or main_checkout() or read_stamp(stamp).get("source") or ROOT)
-    r = run(nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "-q",
-                         str(src)), capture_output=True, text=True, timeout=900)
+    argv = nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "--disable-pip-version-check", "-q", str(src))
+    # only the real pip run touches the real launchers: a test's fake run writes none (2026-12-15: a sanity call of the
+    # old test renamed the live fk.exe away and fk was gone for 3 minutes)
+    moved = _park_launchers(scripts) if scripts is not None or run is fkproc.run else []
+    try:
+        r = run(argv, capture_output=True, text=True, timeout=900)
+        if r.returncode:
+            # 2026-12-15: a force-reinstall that failed half-way (a file held by another fk process) had already removed
+            # the old package: every session's fk said "No module named 'fieldkit'". The same install a second time
+            # succeeds once the file is free, so it is tried once more before anyone is told.
+            r = run(argv, capture_output=True, text=True, timeout=900)
+    finally:
+        _unpark(moved)                                 # any launcher pip did not write again is put back, pass or fail
     if r.returncode:
-        print(f"fk wheel: install FAILED. Copy this:\n  {wheel_command(src)}")
+        last = _pip_reason(r.stderr)
+        print(f"fk wheel: install FAILED ({last or 'pip gave no reason'}); fk may be unusable until it is installed. "
+              f"Copy this:\n  {wheel_command(src)}")
         return 1
     data = {"source": str(src), "commit": _commit(src, "HEAD", run), "python": sys.executable}
     try:

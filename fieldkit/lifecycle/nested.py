@@ -207,6 +207,17 @@ def nested(transcript, ok=None):
 
 # ------------------------------------------------------------------ the hook
 
+def _ordered_and_reported(call):
+    """G8.7: True when the caller's current turn holds the owner's archive order AND the caller showed a checked
+    report. Only the RUNNING check yields to it (ZERO and NESTED never do). Any error -> False (the refusal stands)."""
+    try:
+        from . import sitrepgate
+        tp, sid = call.get("transcript_path"), call.get("session_id")
+        return bool(tp and sid and sitrepgate.owner_order(tp) and sitrepgate.verdict(sid, tp) is None)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def pretool(call, ok=None, recs=None, zero_cli=None, now=None):
     """PreToolUse: -> the refusal text for an archive_session call that would archive Zero, a running session or a
     session with live nested children; else None. Never raises (fails open: the hard lines are the safety layer)."""
@@ -218,6 +229,8 @@ def pretool(call, ok=None, recs=None, zero_cli=None, now=None):
         recs = load_records() if recs is None else recs
         if recs:
             why = verdict(target, call.get("session_id"), recs, _zero_cli() if zero_cli is None else zero_cli, now)
+            if target != "self" and any(w.startswith("RUNNING") for w in why) and _ordered_and_reported(call):
+                why = [w for w in why if not w.startswith("RUNNING")]   # G8.7: ordered by the owner, report shown
         elif target == "self":
             left = nested(call.get("transcript_path") or "", ok)
             why = [f"NESTED: archiving this session would also archive the side session(s) it started: "

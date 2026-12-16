@@ -448,6 +448,11 @@ def agent_run(agent, prompt, cwd=None, timeout=None, env_extra=None, model=None,
     elif ag == "gorilla-opencode":
         env["OPENCODE_MODEL"] = chosen_model
         env["OPENCODE_THINKING"] = chosen_thinking
+        try:                                       # G14.24: a local model is loaded with this host's right settings first
+            from ..lifecycle import tune
+            tune.prepare_for_launch(chosen_model)
+        except Exception:
+            pass
         args = [exe, "run", "--model", chosen_model, "--thinking", chosen_thinking, "-"]
     else:
         return {"ok": False, "rc": 1, "why": f"unsupported agent {ag!r}"}

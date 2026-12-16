@@ -255,3 +255,19 @@ def test_the_goal_report_lists_the_idle_alarms(tmp_path):
     goal.report("g1")
     body = (goal.gdir("g1") / "REPORT.md").read_text(encoding="utf-8")
     assert "Idle alarms" in body and "IDLE ALARM g1" in body
+
+
+def test_a_silent_main_loop_writes_every_threads_stack_once(tmp_path, monkeypatch):
+    """F2.8: a recurring freeze leaves the stacks of the hang, so its root cause is read, not guessed."""
+    monkeypatch.setitem(goal_peer._STAMP, "path", tmp_path / "goals" / ".progress.json")
+    f, room = tmp_path / "ZERO-OPEN-PROBLEMS.md", []
+    now = 200000.0
+    goal_peer.beat("goal g1", lambda: now)
+    late = now + goal_peer.STALL_ROUNDS * goal_peer.ROUND_NOMINAL + 60
+    out = goal_peer.check_alarms([], lambda: late, f, lambda *a: room.append(a))
+    dumps = list((tmp_path / "goals" / "stall-stacks").glob("stall-*.txt"))
+    assert len(out) == 1 and len(dumps) == 1 and str(dumps[0]) in out[0]
+    text = dumps[0].read_text(encoding="utf-8")
+    assert "goal g1" in text and "test_a_silent_main_loop_writes_every_threads_stack_once" in text
+    goal_peer.check_alarms([], lambda: late + 5, f, lambda *a: room.append(a))   # same hour: no second dump
+    assert len(list((tmp_path / "goals" / "stall-stacks").glob("*.txt"))) == 1
