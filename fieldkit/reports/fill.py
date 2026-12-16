@@ -105,8 +105,10 @@ def facts(hours, f=None, cwd=None):
              for i in (ok("inbox") or [])]
     prs = [{"title": _clean(p.get("title"))} for p in (ok("prs") or [])]
     sess = [{"title": _clean(s.get("title"), 40), "age": s.get("age_min", 0)} for s in (ok("sessions") or [])]
+    from ..sitrep import hidden
+    running = [hidden.job_row(x) for x in t.get("running", [])]
     d = ok("defects")
-    return {"h": hours, "merges": [{**x, "title": _clean(x["title"])} for x in m], "jobs": jobs, "inbox": inbox,
+    return {"running": running, "h": hours, "merges": [{**x, "title": _clean(x["title"])} for x in m], "jobs": jobs, "inbox": inbox,
             "prs": prs, "sessions": sess, "defects": int(d.get("open", 0)) if isinstance(d, dict) else 0,
             "sha": m[0]["sha"] if m else (_git(["rev-parse", "--short", "HEAD"], cwd).strip() or "?"),
             "cwd": str(Path(cwd or os.getcwd()).resolve())}
@@ -164,7 +166,7 @@ def draft(t, lang="en", hours=24.0, f=None, cwd=None):
     ph = phrases(t, lang)
     V = facts(hours, f, cwd)
     V.update({"h": _hnum(hours), "nm": len(V["merges"]), "nj": len(V["jobs"]), "ni": len(V["inbox"]),
-              "n": 0, "no_merges": not V["merges"], "no_inbox": not V["inbox"], "no_jobs": not V["jobs"]})
+              "n": 0, "no_merges": not V["merges"], "no_inbox": not V["inbox"], "no_jobs": not V["jobs"], "no_running": not V["running"]})
     scalars = {"h": V["h"], "sha": V["sha"], "nm": V["nm"], "nj": V["nj"], "ni": V["ni"]}
     counts = {"n_merged": V["nm"], "n_jobs": V["nj"], "n_inbox": V["ni"], "defects": V["defects"]}
     marks = lambda key, s: WRITE + " " + s if key.startswith("w_") else s  # noqa: E731
@@ -226,7 +228,8 @@ def finish(t, lang="en", since=None, f=None, cwd=None, now=None, stamp=True):
     """-> {"type", "text", "check", "slots", "hours"}: the checked draft. Marks the time of this report."""
     hours = hours_since(t, since, now)
     text = draft(t, lang, hours, f, cwd)
-    r = check(text, t)
+    from ..sitrep import gather, hidden
+    r = check(text, t, jobs=gather.running_jobs(f) if f is not None else hidden.running_jobs())
     if stamp:
         mark(t, now)
     return {"type": t, "text": text, "check": r, "slots": writer_slots(text), "hours": hours}

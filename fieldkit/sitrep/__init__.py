@@ -278,7 +278,7 @@ def never_suggest_problems(text, words=None):
     return [f"FAIL '{w}' is ruled out by the owner: {why}" for w, why in words.items() if w.lower() in prose]
 
 
-def check(text, items=None):
+def check(text, items=None, jobs=None):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
     hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
     r = rules()
@@ -321,6 +321,8 @@ def check(text, items=None):
         if re.search(r"(?<![/\\\w.~-])(fieldkit|python3?|bash|git|mach)\s+\S", a):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
+    from . import hidden                              # G15.47: running jobs listed; an ask that only counts fails
+    problems += hidden.hidden_problems(sec, jobs) + hidden.ask_problems(asks)
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
     problems += us_spelling_problems(text, r.get("us_spelling") or {})
     problems += never_suggest_problems(text, r.get("never_suggest") or {})

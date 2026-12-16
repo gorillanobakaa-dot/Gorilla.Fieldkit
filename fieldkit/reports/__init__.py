@@ -156,7 +156,7 @@ def _rule(rule, items, section, spec):
     return out
 
 
-def check(text, t=None):
+def check(text, t=None, jobs=None):
     """-> {"ok", "type", "problems", "warnings"}. The parts of the type, then the reader rules on every item."""
     from .. import sitrep
     t = t or detect(text)
@@ -166,7 +166,7 @@ def check(text, t=None):
                              "(add a `<!-- report: TYPE -->` line or pass --type)"]}
     spec = types()[t]
     if spec.get("delegate") == "fieldkit.sitrep":
-        d = sitrep.check(text)
+        d = sitrep.check(text, jobs=jobs)
         d["type"] = t
         return d
     parsed = parse(text, t)
@@ -201,6 +201,9 @@ def check(text, t=None):
         sname = next(x["heading"] for x in spec["sections"] if x["key"] == r["section"])
         if r["section"] in sec:
             problems += _rule(r["rule"], sec[r["section"]], sname, spec)
+    if t == "aar":                                   # G15.47: every running headless job is listed
+        from ..sitrep import hidden
+        problems += hidden.hidden_problems({hidden.SECTION: sec["hidden"]} if "hidden" in sec else {}, jobs)
     return {"ok": not problems, "type": t, "problems": problems, "warnings": warnings}
 
 

@@ -3576,11 +3576,13 @@ def cmd_sitrep(a):
         raise SystemExit(f"REFUSED: cannot read {a.file}: {e.strerror}")
     rtype = a.rtype or reports.detect(text) or "sitrep"
     if a.action == "check" and rtype != "sitrep":
-        d = reports.check(text, rtype)
+        from .sitrep import hidden
+        d = reports.check(text, rtype, jobs=hidden.running_jobs())
         _emit(d, a.json, lambda x: print("\n".join(reports.lines(x))))
         return 0 if d["ok"] else 3
     if a.action == "check":
-        d = sitrep.check(text)
+        from .sitrep import hidden
+        d = sitrep.check(text, jobs=hidden.running_jobs())
         from .lifecycle import finishgate             # DONE protocol: the finish reasons fail the report
         why = finishgate.reasons(os.environ.get("CLAUDE_CODE_SESSION_ID") or getattr(a, "session", None))
         if why:
