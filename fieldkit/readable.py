@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 import re
 
-NEXT = re.compile(r"^(\s*)(NEXT:)(.*)$")
+NEXT = re.compile(r"^(\s*)((?i:next):)(.*)$")      # NEXT:, Next: and next: all stand out (stage 4)
 HEADING = re.compile(r"^[A-Z][A-Z0-9 /'-]{2,40}:?$")
 BLOCK_LIMIT = 12                 # longest run of lines without a blank line before the eye gets lost
 GREEN, CYAN, RESET = "\x1b[1;32m", "\x1b[1;36m", "\x1b[0m"
@@ -30,7 +30,7 @@ def highlight(line: str, color: bool) -> str:
 
 def unhighlighted_next(text: str) -> list:
     """-> NEXT lines that carry no colour code (a test of coloured output)."""
-    return [x for x in text.split("\n") if "NEXT:" in x and GREEN not in x]
+    return [x for x in text.split("\n") if NEXT.match(x) and GREEN not in x]
 
 
 def long_blocks(text: str, limit: int = BLOCK_LIMIT) -> list:

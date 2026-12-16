@@ -405,3 +405,13 @@ def test_agent_run_gorilla_opencode_tunes_before_start(tmp_path, monkeypatch):
     monkeypatch.setattr(contain, "run", lambda *a, **k: (seen.append(("run",)) or out))
     r = ap_run.agent_run("gorilla-opencode", "x", cwd=str(tmp_path), model="qwen-local", thinking="low")
     assert r["ok"] and seen == [("tune", "qwen-local"), ("run",)]
+
+
+def test_llama_server_fallback_argv():
+    s = {"context": 8192, "threads": 6, "gpu": 0, "flash_attention": True, "kv_cache": "q8_0", "mtp": False}
+    a = t.build_llama_server("m.gguf", s)
+    assert a[:2] == ["-m", "m.gguf"] and "-fa" in a and a[a.index("-ngl") + 1] == "0"
+    assert a[a.index("--cache-type-k") + 1] == "q8_0"
+    s.update(gpu=1.0, kv_cache="f16", flash_attention=False)
+    b = t.build_llama_server("m.gguf", s)
+    assert b[b.index("-ngl") + 1] == "999" and "--cache-type-k" not in b and "-fa" not in b

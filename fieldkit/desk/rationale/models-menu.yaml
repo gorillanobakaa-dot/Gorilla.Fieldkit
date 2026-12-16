@@ -5,4 +5,5 @@ it_term: live provider, model and quota discovery menu
 protects_against: Failed starts and a hidden default choice made without the person.
 how_it_works: It checks which agents are installed, which providers are logged in with quota left, and which local model
   servers answer. Unavailable choices are shown with the reason and when they return.
-limits: It shows what can be started, not which choice is best for your task.
+  With --sign-in, the menu lists installed agents and hands the selected agent its normal sign-in.
+limits: The sign-in menu currently supports Codex CLI and Gorilla OpenCode. OpenAI decides plan eligibility, and Fieldkit receives no credentials.

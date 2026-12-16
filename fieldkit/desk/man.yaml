@@ -16,7 +16,7 @@ pages:
     errors:
     - when: goal-cost - no session
       next: fk sessions-where
-    see:
+    see: null
   pipeline-plan:
     examples:
     - args:
@@ -29,6 +29,18 @@ pages:
       next: fieldkit pipeline list
     see:
     - fieldkit pipeline plan
+  hung:
+    examples:
+    - args:
+      - hung
+      - --show
+      out: 'hung = list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them (full command:
+        fieldkit hung)'
+    errors:
+    - when: it lists a program that is still working
+      next: fk hung (run it again; only a program waiting for a key with no screen is listed)
+    see:
+    - fieldkit hung --stop
   sensors:
     examples:
     - args:
@@ -410,6 +422,32 @@ pages:
     see:
     - fk speak
     - fk mute
+  zero.on:
+    folder: any
+    examples:
+    - args:
+      - zero.on
+      - --show
+      out: 'zero.on = turn on one coordinator session (Zero) that watches your other sessions (full command: fieldkit
+        zero on)'
+    errors:
+    - when: Sessions do not check in
+      next: fk zero status
+    see:
+    - fk zero.off
+  zero.off:
+    folder: any
+    examples:
+    - args:
+      - zero.off
+      - --show
+      out: 'zero.off = turn the coordinator (Zero) off: no check-in and no Zero hints; guards and fk inbox still
+        work (full command: fieldkit zero off)'
+    errors:
+    - when: You still see Zero hints
+      next: fk zero status
+    see:
+    - fk zero.on
   mute:
     folder: any
     examples:
@@ -669,8 +707,8 @@ pages:
     - args:
       - busy
       - --show
-      out: 'busy = what is using the processor and the disk right now, and whose it is (full command: fieldkit
-        who busy)'
+      out: 'busy = what is using the processor and the disk right now, and whose it is (full command: fieldkit who
+        busy)'
     errors:
     - when: CPU is high but no listed program explains it
       next: fk busy --seconds 10 (short-lived programs started and ended inside the sample)
@@ -882,8 +920,8 @@ pages:
     - args:
       - session.control
       - --show
-      out: 'session.control = control your AI sessions: pick, stop, pause, resume, restart, clear context; here and on
-        linked computers (full command: fieldkit agent-sessions control)'
+      out: 'session.control = control your AI sessions: pick, stop, pause, resume, restart, clear context; here
+        and on linked computers (full command: fieldkit agent-sessions control)'
     errors:
     - when: 'sessions control: give at least one id'
       next: fk session.control list
@@ -1254,6 +1292,15 @@ pages:
       next: fk harness, then pick a name from that list
     see:
     - fk harness
+  sign-in:
+    folder: a visible terminal on the computer where the agent is installed
+    examples:
+    - args:
+      - sign-in
+      - --show
+      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu --sign-in)'
+    see:
+    - fieldkit models menu --help
   model-test:
     examples:
     - args:
@@ -1306,6 +1353,20 @@ pages:
       next: do what its FIX line says, commit, then fk preflight again
     see:
     - fk push
+  weaken:
+    folder: the worktree of the branch you want to send
+    examples:
+    - args:
+      - weaken
+      - --show
+      out: 'weaken = did this branch quietly weaken its tests (asserts or tests removed, skips added)? (full command:
+        fieldkit ship preflight --only weaken)'
+    errors:
+    - when: the branch removed asserts or tests, or added skips, with no reason
+      next: 'put the check back, or add a commit line `Weakens-tests: WHY`, then fk weaken again'
+    see:
+    - fk preflight
+    - docs/MANIFESTO.md
   gh-doctor:
     folder: any clone of the repository
     examples:
@@ -1746,7 +1807,42 @@ pages:
     - args:
       - sitrep
       - --show
-      out: 'sitrep = the status report (full command: fieldkit sitrep)'
+      out: 'sitrep = the status report, filled in from facts and checked (fk sitrep --lang ro; fk sitrep check FILE
+        checks one) (full command: fieldkit sitrep)'
+  aar:
+    examples:
+    - args:
+      - aar
+      - --show
+      out: 'aar = after-action review: what was planned, what happened, filled in from facts; you write only why,
+        missed, next (fk aar --since 2h --lang ro) (full command: fieldkit sitrep gather --type aar)'
+  debrief:
+    examples:
+    - args:
+      - debrief
+      - --show
+      out: 'debrief = the same as fk aar: what did you do, in a short checked report (full command: fieldkit sitrep
+        gather --type aar)'
+  brief:
+    examples:
+    - args:
+      - brief
+      - --show
+      out: 'brief = coordination brief: situation, decisions waiting for you, tasks by station, filled in from facts
+        (full command: fieldkit sitrep gather --type brief)'
+  order:
+    examples:
+    - args:
+      - order
+      - --show
+      out: 'order = job order for a side session: situation filled in, limits and reporting fixed, you write mission
+        and tasks (full command: fieldkit sitrep gather --type order)'
+  report:
+    examples:
+    - args:
+      - report
+      - --show
+      out: 'report = the same as fk sitrep: a short checked status report (full command: fieldkit sitrep)'
   machine:
     examples:
     - args:

@@ -27,6 +27,8 @@ aliases:
   unmute: {run: "voice unmute {word}", does: "let that session speak again"}
   undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
   anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
+  zero.on:      {run: "zero on", does: "turn on one coordinator session (Zero) that watches your other sessions"}
+  zero.off:     {run: "zero off", does: "turn the coordinator (Zero) off: no check-in and no Zero hints; guards and fk inbox still work"}
   # job slots never sit empty (W3)
   queue:        {run: "queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
   retry:        {run: "queue retry", does: "give plan rows their tries back: fk retry ROW --why WORDS"}
@@ -73,6 +75,7 @@ aliases:
   inbox-why:    {run: "mandate inbox check {n}", does: "why the mandate would or would not approve inbox item N"}
   inbox-auto-off: {run: "mandate inbox revoke", does: "owner: stop the mandate approving inbox items by itself"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
+  hung:         {run: "hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
   peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}
@@ -99,6 +102,7 @@ aliases:
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
   harness:      {run: "find --harness", does: "the tools by the job they do (windows, firefox, github, ...); a name lists its tools"}
   windows:      {run: "find --harness windows", does: "everything about Windows in one list: services and settings, the Microsoft docs index, take ownership, the trash menu, the Recycle Bin viewer"}
+  sign-in:      {run: "models menu --sign-in", does: "sign in to an installed coding agent with a free account"}
   model-test:   {run: "models bench", does: "measure a local model's settings on this computer"}
   model-preset: {run: "models preset", does: "LM Studio presets: list, blank, check, make"}
   model-policy: {run: "models policy show", does: "is the signed model ladder in force, and how much budget is left"}
@@ -121,6 +125,7 @@ aliases:
   gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
   gh-supersede: {run: "gh supersede", does: "cancel a queued main run that a newer main run already contains (proof, logged)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
+  hung:         {run: "hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-runners:   {run: "gh runners", does: "check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines"}
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}
@@ -131,6 +136,7 @@ aliases:
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
+  weaken:       {run: "ship preflight --only weaken", does: "did this branch quietly weaken its tests (asserts or tests removed, skips added)?"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
   gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
@@ -149,7 +155,12 @@ aliases:
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   inbox-explain: {run: "inbox explain {n}", does: "Zero: write an open inbox item's plain-words block (project, effects, advice)"}
-  sitrep:       {run: "sitrep", does: "the status report"}
+  sitrep:       {run: "sitrep", does: "the status report, filled in from facts and checked (fk sitrep --lang ro; fk sitrep check FILE checks one)"}
+  aar:          {run: "sitrep gather --type aar", does: "after-action review: what was planned, what happened, filled in from facts; you write only why, missed, next (fk aar --since 2h --lang ro)"}
+  debrief:      {run: "sitrep gather --type aar", does: "the same as fk aar: what did you do, in a short checked report"}
+  brief:        {run: "sitrep gather --type brief", does: "coordination brief: situation, decisions waiting for you, tasks by station, filled in from facts"}
+  order:        {run: "sitrep gather --type order", does: "job order for a side session: situation filled in, limits and reporting fixed, you write mission and tasks"}
+  report:       {run: "sitrep", does: "the same as fk sitrep: a short checked status report"}
   status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   master:       {run: "plan master", does: "the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list)"}

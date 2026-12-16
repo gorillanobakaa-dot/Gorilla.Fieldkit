@@ -1,0 +1,17 @@
+# Coordination brief, pre-filled (G15.47).
+type: brief
+sections:
+  - {key: purpose,      lines: [{say: purpose}]}
+  - {key: situation,    lines: [{say: main}, {say: n_merged}, {say: defects}, {say: n_inbox}]}
+  - {key: decisions,    lines: [{say: dec, each: inbox, max: 3}, {say: inbox_none, when: no_inbox}]}
+  - {key: tasks,        lines: [{say: task_line, each: jobs, max: 5}, {say: task_none, when: no_jobs}]}
+  - {key: coordination, lines: [{say: sess, each: sessions, max: 3}, {say: w_next}]}
+  - {key: next,         lines: [{say: next_brief}]}
+phrases:
+  en: {station_here: "This computer", purpose: "This brief covers the last {h} hours: {nm} merges, {nj} jobs, {ni} items wait for you.", dec: "Decide: {title}.", task_line: "{station}: {text}", task_none: "This computer: no job ran.", next_brief: "Run the brief again when a job ends."}
+  de: {station_here: "Dieser Rechner", purpose: "Dieses Briefing deckt die letzten {h} Stunden ab: {nm} Übernahmen, {nj} Aufträge, {ni} Punkte warten auf dich.", dec: "Entscheide: {title}.", task_line: "{station}: {text}", task_none: "Dieser Rechner: kein Auftrag lief.", next_brief: "Starte das Briefing erneut, wenn ein Auftrag endet."}
+  ro: {station_here: "Acest calculator", purpose: "Acest briefing acoperă ultimele {h} ore: {nm} unificări, {nj} lucrări, {ni} lucruri te așteaptă.", dec: "De decis: {title}.", task_line: "{station}: {text}", task_none: "Acest calculator: nicio lucrare nu a rulat.", next_brief: "Rulează briefingul din nou când se termină o lucrare."}
+  es: {station_here: "Este equipo", purpose: "Este informe cubre las últimas {h} horas: {nm} uniones, {nj} trabajos, {ni} cosas te esperan.", dec: "Decide: {title}.", task_line: "{station}: {text}", task_none: "Este equipo: no corrió ningún trabajo.", next_brief: "Ejecuta el informe otra vez cuando termine un trabajo."}
+  it: {station_here: "Questo computer", purpose: "Questo briefing copre le ultime {h} ore: {nm} unioni, {nj} lavori, {ni} cose ti aspettano.", dec: "Decidi: {title}.", task_line: "{station}: {text}", task_none: "Questo computer: nessun lavoro è partito.", next_brief: "Esegui di nuovo il briefing quando finisce un lavoro."}
+  pt: {station_here: "Este computador", purpose: "Este briefing cobre as últimas {h} horas: {nm} uniões, {nj} trabalhos, {ni} coisas esperam por ti.", dec: "Decide: {title}.", task_line: "{station}: {text}", task_none: "Este computador: nenhum trabalho correu.", next_brief: "Corre o briefing outra vez quando um trabalho terminar."}
+  fr: {station_here: "Cet ordinateur", purpose: "Ce point couvre les {h} dernières heures : {nm} fusions, {nj} travaux, {ni} choses t'attendent.", dec: "Décide : {title}.", task_line: "{station} : {text}", task_none: "Cet ordinateur : aucun travail n'a tourné.", next_brief: "Relance le point quand un travail se termine."}
