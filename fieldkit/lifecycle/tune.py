@@ -612,10 +612,35 @@ def sdk_load(identifier, model_key, fields, ttl_s=0, host=None):
         return None, f"the load did not finish (exit {r.returncode})"
 
 
+def find_llama_server():
+    """llama.cpp's llama-server, when LM Studio's `lms` is not installed (P22 fallback)."""
+    w = shutil.which("llama-server")
+    return w or None
+
+def build_llama_server(gguf, s, port=8080):
+    """-> argv for llama-server from the tuner's settings (llama.cpp's own long flags; the same numbers as `lms load`)."""
+    argv = ["-m", str(gguf), "-c", str(s["context"]), "-t", str(s["threads"]),
+            "-ngl", "0" if s["gpu"] == 0 else "999" if s["gpu"] >= 1 else str(max(1, round(s["gpu"] * 100))),
+            "--port", str(port)]
+    if s["flash_attention"]:
+        argv += ["-fa", "on"]
+    if s["kv_cache"] != "f16":
+        argv += ["--cache-type-k", s["kv_cache"], "--cache-type-v", s["kv_cache"]]
+    if s["mtp"]:
+        argv += ["--spec-type", "mtp"]
+    return argv
+
 def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None):
     """Load through `lms load`; verify with `lms ps`. -> (ok, lines)."""
     rules = rules or load_rules()
     lms = lms or find_lms()
+    if not lms and find_llama_server():
+        try:
+            gguf = resolve_model(model_key)[0]
+        except Exception:
+            gguf = model_key
+        return False, ["lms not found; llama-server is. NOT STARTED, run this yourself:",
+                       "llama-server " + " ".join(build_llama_server(gguf, s))]
     if not lms:
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
     name = lms_name(run([lms, "ls", "--json"]), model_key, home or lmstudio_home())
