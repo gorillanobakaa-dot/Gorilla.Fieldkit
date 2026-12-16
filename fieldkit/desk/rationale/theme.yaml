@@ -1,0 +1,7 @@
+problem: Terminal screens had dark green text on a bright green band and light grey on grey-white, so people with dyslexia or ADHD could not find the one thing to press.
+without_it: The owner squints at the inbox, misses the key to press and decisions wait.
+analogy: A road sign with white letters on a yellow board versus black letters on yellow - same sign, only one can be read at speed.
+it_term: WCAG contrast audit of ANSI colour pairs plus a per-user theme
+protects_against: Unreadable colour pairs, colour-only focus and screens that ignore NO_COLOR.
+how_it_works: One theme file holds nine checked palettes (default Warm Archival). Every screen takes its colours from it; fk theme picks one; an audit fails any screen whose text pair is under 4.5 to 1.
+limits: Colours are drawn in 24-bit RGB; a terminal without it shows the nearest colour. The audit sees colour pairs written in code, not pairs a terminal theme invents.
