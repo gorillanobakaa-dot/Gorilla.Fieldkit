@@ -552,3 +552,11 @@ signatures:
   source: "run 49667746027 (batch 2026-12-15 22:48, the first batch that really ran the full suite)"
   cause: "tests of .github/ci_tests.py called selection() inside the batch PR's own Actions run, where GITHUB_HEAD_REF is night/batch-* and the event says full; batch_full() answered True to every test."
   fix: "an autouse fixture in tests/test_ci_tests.py removes the GitHub event variables; a test that needs them sets them"
+
+- id: ci-ship-journal-shared-between-tests
+  pattern: "gh pr create: no PR url in: \\[\\]"
+  whole_log: true
+  gate: tests/test_ship_auto.py
+  source: "run 49689706713 (main red after the ship journal, G15.42): windows shard 9, test_gh_failure_is_exit_1_text_and_the_push_stands[pr create]"
+  cause: "ship journals every GitHub write in the checkout's state/ship-journal.jsonl; tests shared that one file, so an unfinished pr-send record from one test made the next skip gh pr create (order-dependent, one shard)."
+  fix: "tests/conftest.py gives every test its own FIELDKIT_SHIP_JOURNAL; a new state file a tool writes gets an env override and a conftest fixture in the same PR"
