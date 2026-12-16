@@ -254,6 +254,9 @@ def main(argv=None):
     if argv[:1] == ["report"]:                        # both machines over a window, the bill beside it (I1)
         from . import cost_report
         return cost_report.main(argv[1:])
+    if argv[:1] == ["keepwarm"]:                      # the local cache keep-warm proxy, off by default (G13.4)
+        from . import keepwarm
+        return keepwarm.main(argv[1:])
     if argv[:1] == ["firstcall"]:                     # the first call's tokens, measured here, by part (O1)
         from . import first_call
         return first_call.main(argv[1:])
