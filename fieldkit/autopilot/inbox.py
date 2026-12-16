@@ -42,7 +42,7 @@ TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
 ZERO_REASON = r"(?i)no github login|not logged in to github|mandate (?:refused|refusal)|refused by the mandate"
 FACTS = ("covers", "repo", "branch", "model", "snapshot", "platform", "made_on")   # what inboxauto proves a class from (inbox add --covers ...)
-OWNER_KINDS = ("hardline",)          # owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
+OWNER_KINDS = ("hardline", "roadblock")   # roadblock: one yes/no (G15.46); owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 
 def ledger_file():
@@ -466,7 +466,7 @@ JARGON = ((r"\bmandate\b", "mandate = your signed permission file for what agent
 #: words that mean a hand or an eye must be at the machine itself
 AT_LAPTOP = (r"(?i)\bUAC\b|\belevat|\bas admin|\breboot|\brestart the (?:laptop|computer|pc)\b|\bunplug|\bplug (?:it|the|in)\b"
              r"|\bat the (?:laptop|keyboard|machine)\b|\bBIOS\b|\bphysical|\bfingerprint\b|\bsecurity key\b")
-KINDS = {"hardline": "only you may do this"}
+KINDS = {"hardline": "only you may do this", "roadblock": "a yes/no on something that slows the work"}
 
 
 def _width():
