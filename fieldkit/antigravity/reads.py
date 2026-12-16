@@ -17,10 +17,12 @@ import re
 from pathlib import Path
 
 TOOLS = {"read_file", "view_file"}
-LIMIT = 8_000                 # characters one read may bring into the context (about 2,000 tokens)
-PAGED = 16_000                # characters of one file in one session before the session is told, once
-FEW_LINES = 20                # a read this short always passes: very long lines cannot be split by a line range
-MAX_FILE = 5_000_000          # a larger file is not opened by the hook
+from ..tokens.read_guard import LIMITS as _LIMITS   # the one rule file: fieldkit/tokens/read_guard.yaml
+
+LIMIT = _LIMITS["limit"]      # characters one read may bring into the context (about 2,000 tokens)
+PAGED = _LIMITS["paged"]      # characters of one file in one session before the session is told, once
+FEW_LINES = _LIMITS["few_lines"]   # a read this short always passes: very long lines cannot be split by a line range
+MAX_FILE = _LIMITS["max_file"]     # a larger file is not opened by the hook
 OUTLINE_ROWS, OUTLINE_WIDTH = 60, 110
 LEARNED_CHARS, EARLIER_CHARS, EARLIER_ROWS, FILES = 4_000, 1_200, 3, 15
 
