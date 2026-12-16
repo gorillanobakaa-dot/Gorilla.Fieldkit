@@ -215,3 +215,21 @@ when the machine cannot take more, measure it and push back with the numbers.
 > Owner, 2026-12-14: "never choose cautious caps myself"
 
 For all; scope: every project; enforced by: advice.
+
+## ask-session-first: Ask the session before objecting
+
+When another session does something unexpected, message that session first and keep working.
+Never assume the owner ordered it, and never stop or take over the other session on a guess.
+
+> Owner, 2026-11-02: "when another session does something unexpected, ask that session first"
+
+For all; scope: every project; enforced by: fieldkit peers link send.
+
+## hotfix-no-wait: An owner-ordered fix never waits 24 hours
+
+A release the owner ordered, or a fix for a broken release, skips the 24 hour window with
+`fieldkit ship release TAG --hotfix WHY`. It is logged and limited per repo and system per day.
+
+> Owner, 2026-11-20: "owner-ordered releases do not wait 24 h"
+
+For all; scope: every project; enforced by: fieldkit ship release --hotfix.
