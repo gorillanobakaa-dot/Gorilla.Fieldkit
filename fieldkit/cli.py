@@ -1472,8 +1472,16 @@ def cmd_inbox(a):
     if a.action == "done":
         from . import review
         with review._journal("inbox-done", int(a.rest[0])):
-            r = inbox.done(int(a.rest[0]), " ".join(a.rest[1:]))
+            rest = list(a.rest[1:])
+            code = 0
+            if "--exit" in rest:
+                i = rest.index("--exit")
+                code = int(rest[i + 1]) if i + 1 < len(rest) else 1
+                del rest[i:i + 2]
+            r = inbox.done(int(a.rest[0]), " ".join(rest), exit_code=code)
         print(json.dumps(r, indent=1))
+        if code:
+            print(f"NOT closed: the command failed (exit {code}). {r['next_step']}")
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
@@ -1876,6 +1884,16 @@ def cmd_exam(a):
 
 
 def cmd_kernel(a):
+    """P26: a kernel migration step (migrate-apply/check/verify) records what it does, like an emerge run or a
+    Firefox migration: capture on at its start, off and distilled at its finish (a hand-set capture is left alone)."""
+    if str(getattr(a, "action", "")).startswith("migrate-"):
+        from .capture import loop
+        with loop.job("kernel", a.action):
+            return _cmd_kernel(a)
+    return _cmd_kernel(a)
+
+
+def _cmd_kernel(a):
     from .build import kernel
     if a.action == "migrate-apply":
         from .build import kmigrate
@@ -2211,6 +2229,8 @@ def build_parser():
                    help="one machine-wide gate for heavy jobs (suite, mutate, builds, go test): N at once, the rest "
                         "queue and never ask (fieldkit admit status)")
 
+    sub.add_parser("hung", add_help=False,
+                   help="list Fieldkit programs stuck waiting for a key nobody can press (no console); --stop ends them")
     sub.add_parser("many", add_help=False,
                    help="run many commands at once in one console, without overloading the computer: a list of "
                         "commands, or one command and many files (fieldkit many --help)")
@@ -2253,6 +2273,9 @@ def build_parser():
     lm.add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("hookd", add_help=False,
                    help="the resident hook server: switch Claude Code's hooks to it, or back (fieldkit hookd on|off|status)")
+    sub.add_parser("screen", add_help=False,
+                   help="screen guard: is the owner at the keyboard? computer-use is refused unless away "
+                        "(fieldkit screen away WHY | back | status)").add_argument("args", nargs=argparse.REMAINDER)
     hg = sub.add_parser("hog", add_help=False,
                         help="the resource watchdog: RAM, idle local models, leaks, orphans, pinned CPU, heat, disk; "
                              "check, act, watch every 5 min (fieldkit hog)")
@@ -3019,7 +3042,7 @@ def build_parser():
     st = sub.add_parser("sitrep", parents=[common],
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
-    st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather", "types",
+    st.add_argument("action", nargs="?", default="gather", choices=["template", "check", "render", "example", "doctor", "gather", "types",
                                        "state", "rhythm", "roundup", "open"])
     st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
                                             "import|list")
@@ -3037,6 +3060,8 @@ def build_parser():
                     help="ask-first puts 'What I need from you' second; classic is the military order, asks last")
     st.add_argument("--md", action="store_true", help="render as markdown instead of plain text")
     st.add_argument("--render", action="store_true", help="gather: the facts as a checked report, no model")
+    st.add_argument("--since", default=None, help="gather --type: how far back, 2h, 1d, 30m or a date; default "
+                                                  "since the last report of that type")
     st.add_argument("--words", action="store_true", help="gather: one Haiku call writes the prose (never above haiku)")
     st.add_argument("--hours", type=int, default=24, help="gather: tasks that ended within this many hours")
     st.set_defaults(fn=cmd_sitrep)
@@ -3303,6 +3328,13 @@ def cmd_update(a):
 
     if not a.apply:
         plan = U.apply_plan(r)
+    try:                                        # G15.12: an update replaces the old bare speech hooks
+        from .voice import hook as vh
+        said = vh.after_update()
+    except Exception as e:  # noqa: BLE001 - the update itself succeeded
+        said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
+    if said and not getattr(a, "json", False):
+        print(said)
         _emit(dict(r, plan=plan), a.json, lambda x: print("\n".join(U.lines(x))))
         if not a.json and plan["needs_root"]:
             print("\nNEEDS ROOT, so it is printed and not run:")
@@ -3472,6 +3504,30 @@ def _sitrep_state(a):
     return 0 if d.get("ok") else 3
 
 
+def _sitrep_draft(a):
+    """fieldkit sitrep gather --type TYPE [--since 2h] [--lang ro] [--out FILE]: the facts filled in, writer slots marked."""
+    from .reports import fill
+    try:
+        r = fill.finish(a.rtype or "sitrep", a.lang, a.since)
+    except ValueError as e:
+        raise SystemExit(f"REFUSED: {e}")
+    text, chk, left = r["text"], r["check"], r["slots"]
+    if getattr(a, "out", None):
+        with open(a.out, "w", encoding="utf-8") as fh:
+            fh.write(text.rstrip("\n") + "\n")
+    if a.json:
+        print(json.dumps({"type": r["type"], "text": text, "check": chk, "writer_slots": left}, indent=1,
+                         ensure_ascii=False))
+    else:
+        print(text)
+        print("\n".join(f"  {p}" for p in chk.get("problems", [])[:5]))
+        print(f"  writer slots left: {len(left)}" if left else "  no writer slots: all facts filled")
+        nxt = (f"replace each [WRITE] line, then python -m fieldkit sitrep check {a.out or 'FILE'} --type {r['type']}"
+               if left else "none, the report passed its check")
+        print("NEXT: " + (nxt if chk.get("ok") else "fix the FAIL lines above, then run the check again"))
+    return 0 if chk.get("ok") else 3
+
+
 def cmd_sitrep(a):
     from . import sitrep
     if a.action == "doctor":
@@ -3484,6 +3540,8 @@ def cmd_sitrep(a):
             [f"  languages: {', '.join(x['languages'])}"] + [f"  {p}" for p in x["problems"]] +
             ["  OK: sitrep can run here" if x["ok"] else "  NEXT: fix the lines above"])))
         return 0 if d["ok"] else 3
+    if a.action == "gather" and (a.rtype or not (a.render or a.words or a.json)):
+        return _sitrep_draft(a)                       # fk aar|brief|order|sitrep: the pre-filled, checked draft
     if a.action == "gather":
         from .sitrep import gather
         return gather.main(a)
@@ -3544,11 +3602,13 @@ def cmd_sitrep(a):
         raise SystemExit(f"REFUSED: cannot read {a.file}: {e.strerror}")
     rtype = a.rtype or reports.detect(text) or "sitrep"
     if a.action == "check" and rtype != "sitrep":
-        d = reports.check(text, rtype)
+        from .sitrep import hidden
+        d = reports.check(text, rtype, jobs=hidden.running_jobs())
         _emit(d, a.json, lambda x: print("\n".join(reports.lines(x))))
         return 0 if d["ok"] else 3
     if a.action == "check":
-        d = sitrep.check(text)
+        from .sitrep import hidden
+        d = sitrep.check(text, jobs=hidden.running_jobs())
         from .lifecycle import finishgate             # DONE protocol: the finish reasons fail the report
         why = finishgate.reasons(os.environ.get("CLAUDE_CODE_SESSION_ID") or getattr(a, "session", None))
         if why:
@@ -4075,6 +4135,9 @@ def _main(argv=None):
     if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
         from .zero import anchor
         return anchor.main(args[2:])
+    if args[:1] == ["zero"] and args[1:2] in (["on"], ["off"]) and set(args[2:]) <= {"-h", "--help"}:   # the Zero switch (G13.11 part 10)
+        from .zero import switch
+        return switch.main(args[1])
     if args[:1] == ["zero"] and args[1:2] in (["chain"], ["escalate"]):   # the chain of command (G11.20)
         from .zero import chain
         return chain.main(args[1:], prog="fieldkit zero")
@@ -4093,6 +4156,9 @@ def _main(argv=None):
     if args[:1] == ["admit"]:                         # the machine-wide gate for heavy jobs (fieldkit/admission.py)
         from . import admission
         return admission.main(args[1:])
+    if args[:1] == ["hung"]:                          # programs waiting at --More-- with no console (fieldkit/hung.py)
+        from . import hung
+        return hung.main(args[1:])
     if args[:1] == ["many"]:                          # many commands, one console, no overload (fieldkit/many.py)
         from . import many
         return many.main(args[1:])
@@ -4123,6 +4189,9 @@ def _main(argv=None):
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
+    if args[:1] == ["screen"]:                        # the screen guard flag (fieldkit/lifecycle/screenguard.py)
+        from .lifecycle import screenguard
+        return screenguard.main(args[1:])
     if args[:1] == ["hog"]:                           # the resource watchdog has its own parser (fieldkit/hog)
         from . import hog
         return hog.main(args[1:])

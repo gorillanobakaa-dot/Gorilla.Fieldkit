@@ -217,6 +217,14 @@ def test_verify_wants_found_after_install_and_gone_after_uninstall(tmp_path):
     assert not actions.verify("install", "nosuchprogram-xyz", e)["ok"]
     assert actions.verify("uninstall", "nosuchprogram-xyz", e)["ok"]
 
+def test_macos_install_reaches_pkgsrc_and_nix_when_nothing_older_is_there(tmp_path):
+    from fieldkit.software import actions
+    for mgr in ("pkgin", "nix-env"):
+        e = env("macos", tmp_path)
+        e.which = lambda n, m=mgr: "/x/" + n if n == m else None
+        p = actions.plan("install", "git", e)
+        assert p["ok"] and p["manager"] == mgr and p["argv"][0] == mgr and p["undo"] == "uninstall"
+
 def test_start_dry_run_and_missing(monkeypatch, capsys):
     monkeypatch.setattr(cli.probe, "find", lambda n, **k: {"installed": n == "git", "where": "/x/git"})
     started = []

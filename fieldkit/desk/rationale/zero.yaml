@@ -8,5 +8,6 @@ protects_against: Duplicated work, conflicting changes, sessions nobody is track
 how_it_works: One session is named Zero and every other session checks in with it; Zero keeps the list of stations and
   their jobs and checks each finished job. The seat moves only when Zero is proven dead. Modes anchor, chain and hooks
   (old names zero-anchor, zero-chain, zero-hooks stay) keep its orders, route a question up and check agent hooks.
-limits: It coordinates sessions that check in; a session that never checks in is invisible to it. A Zero whose
+limits: Zero is offered once at the first guided run and is OFF for a new install (`fk zero on` / `fk zero off`; off
+  silences only the check-in and Zero hints, guards and `fk inbox add` still work). It coordinates sessions that check in; a session that never checks in is invisible to it. A Zero whose
   process cannot be read is treated as alive, so the owner may have to move the seat by hand.

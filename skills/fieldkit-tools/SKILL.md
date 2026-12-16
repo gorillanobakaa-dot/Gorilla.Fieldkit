@@ -90,6 +90,9 @@ Read the code of such a tool instead of running it.
 
 `fieldkit trashmenu build|install-admin|register|status` builds, trusts (elevated, via the elevate tool) and registers the signed sparse package that puts "Empty with Gorilla Trash..." in the first menu. Windows only.
 
+## A program stuck at --More-- with no screen
+`fieldkit hung` (`fk hung`) lists Fieldkit programs waiting for a key nobody can press; `fk hung --stop` ends them by PID. The keeper does it each tick.
+
 ## Find by what you want to do
 
 `fieldkit find WORDS` searches tools, commands, recipes and skills at once, in plain words, with misspellings corrected;
@@ -138,6 +141,10 @@ mandate does not cover (deletes, moved tags, the decision register) or when no m
 
 `fieldkit hookd status|on|off` points Claude Code's tool-call and prompt hooks at one warm process (under 100 ms
 instead of 120-300). Same hook functions and verdicts; any server fault runs the old cold path. Undo: `fieldkit hookd off`.
+
+## Screen guard (screen)
+
+`fieldkit screen away WHY|back|status`: computer-use is refused while the owner is at the keyboard; away sets the flag (owner or Zero only), back clears it.
 
 ## Machine facts
 

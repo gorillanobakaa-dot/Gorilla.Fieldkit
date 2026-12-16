@@ -313,8 +313,11 @@ def test_a_wake_job_from_before_the_list_was_kept_is_known_by_its_title(env, tmp
 
 
 def test_shipped_settings_and_missing_numbers_start_no_wake_job(env, tmp_path):
+    """Owner 2026-12-15 (inbox 532): up to 4 wake jobs a day, still inside the shared limit of 4 unasked jobs."""
     shipped = keeper.load()
-    assert shipped["rules"]["wake"]["max_per_day"] == 0 and 0 < shipped["model_jobs_per_day"] <= 4
+    w = shipped["rules"]["wake"]
+    assert 0 < w["max_per_day"] <= shipped["model_jobs_per_day"] <= 4
+    assert "RED" in w["states"] and "STALE" not in w["states"] and w["reserve_for_main_red"] >= 1
     env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
     env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-b", "line": "UNHANDLED T-b", "next": "x"}]
     cfg = json.loads(json.dumps(CFG))
@@ -746,3 +749,61 @@ def test_a_blocked_job_that_ends_with_a_rows_line_is_finished_not_restarted(env,
     assert env.started == []
     assert keeper.finished_with_rows({"status": "blocked", "note": "x\nROWS: G1.1=open"})
     assert not keeper.finished_with_rows({"status": "blocked", "note": "stuck on a test"})
+
+
+def test_prompt_hung_stops_a_proven_hung_program_and_leaves_the_rest(env):
+    """Only a scan's proof is stopped (never age); nothing found means no action."""
+    cfg = {**CFG, "rules": {**CFG["rules"], "prompt_hung": {"enabled": True}}}
+    env.hung_scan = lambda: []
+    r = keeper.tick(env, cfg, NOW)
+    assert not any(a.get("rule") == "prompt_hung" for a in r["actions"])
+    stopped = []
+    env.hung_scan = lambda: [{"pid": 4242, "proof": "waits at --More-- with no console"}]
+    env.hung_stop = lambda found: stopped.append(found) or [{**h, "stopped": True} for h in found]
+    r = keeper.tick(env, cfg, NOW + 300)
+    assert stopped and stopped[0][0]["pid"] == 4242
+    assert any("4242" in a["what"] for a in r["actions"])
+
+
+def test_a_ghost_job_past_githubs_limit_is_re_run_once_and_never_cancelled(benv):
+    """2026-12-15: PR 1711's test (windows-latest) was listed as running 474 min in a run GitHub called completed; it
+    held the release gate all evening. Past GitHub's own 360 min job limit is proof: the run is re-run, never cancelled."""
+    benv.pr_list = [pr(1711, "g1"), pr(845, "b1")]
+    benv.ci = {"g1": ("pending", ""), "b1": ("pending", "")}
+    asked, reran = [], []
+    benv.ghost_runs = lambda p_, limit_min=360: (asked.append(p_["number"]) or
+                                                 ([(77, [("test (windows-latest)", 474)])] if p_["number"] == 1711 else []))
+    benv.rerun_run = lambda rid: (reran.append(rid) or (True, ""))
+    r1 = keeper.tick(benv, BCFG, NOW)
+    r2 = keeper.tick(benv, BCFG, NOW + 300)
+    assert [str(x) for x in reran] == ["77"], "re-run exactly once"
+    assert any("past GitHub's own job limit" in a["what"] for a in r1["actions"])
+    assert asked.count(1711) == 1, "a pending head is read at most twice an hour"
+    benv.ci = {"g1": ("green", ""), "b1": ("pending", "")}
+    keeper.tick(benv, BCFG, NOW + 4000)
+    assert asked.count(1711) == 1, "a finished head is never read for ghosts"
+
+
+def test_an_information_alarm_starts_no_job_and_a_blocking_one_does(env, tmp_path):
+    """Owner 2026-12-15 (inbox 532): only an alarm that blocks work wakes a headless job."""
+    cfg = json.loads(json.dumps(CFG))
+    cfg["rules"]["wake"].update(max_per_day=4, states=["UNHANDLED"])
+    env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
+    env.watch_findings = lambda led: [{"state": "STALLED", "id": "T-s", "line": "STALLED T-s", "next": "x"}]
+    _hours(env, cfg, 2)
+    assert env.started == [] and env.acted, "an alarm outside the list is said, not started"
+    env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-b", "line": "UNHANDLED T-b", "next": "x"}]
+    _hours(env, cfg, 2)
+    assert len(env.started) == 1
+
+
+def test_while_main_is_red_an_alarm_never_takes_the_last_job_of_the_day():
+    """Owner 2026-12-15 (inbox 532): the fix of a red main comes before every alarm."""
+    ctx = {"now": NOW, "model_jobs_per_day": 4,
+           "own": {f"T-{i}": {"rule": "wake", "at": NOW - 60} for i in range(2)}}
+    red, green = {"main": {"state": "red"}}, {"main": {"state": "green"}}
+    assert not keeper._last_place_for_main(red, ctx, 1), "2 of 4 used: a third still leaves one"
+    ctx["own"]["T-2"] = {"rule": "died_restart", "at": NOW - 60}
+    assert keeper._last_place_for_main(red, ctx, 1), "3 of 4 used: the last one is main's"
+    assert not keeper._last_place_for_main(green, ctx, 1), "a green main keeps nothing back"
+    assert not keeper._last_place_for_main(red, ctx, 0), "no reserve set: nothing kept back"

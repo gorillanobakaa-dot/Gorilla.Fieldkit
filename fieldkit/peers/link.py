@@ -1829,6 +1829,9 @@ def main(argv=None):
     if argv and argv[0] == "watchdog":                    # the listener on a heartbeat (link_watchdog.py, 2026-10-23)
         from . import link_watchdog
         return link_watchdog.main(argv[1:])
+    if argv and argv[0] == "fleet":                  # G14.33 stage 3: hub-and-spoke (link_hub.py)
+        from . import link_hub
+        return link_hub.main(argv[1:])
     if argv and argv[0] in ("toolset", "startcheck", "restart", "verify-start"):   # the night's steps (link_ops.py)
         from . import link_ops
         return link_ops.main(argv[0], argv[1:])

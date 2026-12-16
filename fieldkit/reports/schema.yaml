@@ -92,6 +92,7 @@ types:
       - {key: sustain, heading: Sustain, kind: bullets, min: 1, also: [Keep doing]}
       - {key: improve, heading: Improve, kind: bullets, min: 1, also: [Change]}
       - {key: actions, heading: Actions, kind: numbered, min: 1, also: [Follow-up]}
+      - {key: hidden, heading: Hidden sessions, kind: bullets, min: 0}
     rules:
       - {rule: action_owner, section: actions, why: "each action names who does it, then a colon"}
 

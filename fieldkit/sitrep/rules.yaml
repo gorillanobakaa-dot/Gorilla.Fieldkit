@@ -148,3 +148,9 @@ us_spelling:
 never_suggest:
   onedrive: the owner never wants OneDrive or cloud sync mentioned, detected, installed or used
   searxng: the own browser searches directly; SearXNG is never suggested
+  antigravity carbon: Antigravity never uses the Carbon model (Fable price); the owner settled gemini-4-hydrogen-low (memory antigravity-rotate-400k-no-carbon)
+  fk review: the owner never types or is shown a bare 'fk review' command (memory inbox-items-auditor-readable)
+  windowsappruntime: WindowsAppRuntime stays out of the Windows Firefox builds by owner decision (memory windowsappruntime-decision)
+  webview: the own browser is Rust with no WebView; a WebView is never suggested (memory own-browser-direct-search)
+  bake into opencode: W10 is the owner's final goal; never proposed before the owner declares the harness finished (memory w10-final-goal-not-now)
+  --on peer: since 2026-11-02 all work runs on the ThinkPad L15; no job is sent to the VAIO (memory work-on-l15-only)
