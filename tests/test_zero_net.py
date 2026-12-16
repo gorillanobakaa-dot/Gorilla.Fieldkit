@@ -1001,6 +1001,7 @@ def test_a_station_whose_ear_is_not_running_is_a_finding_of_the_comms_check(monk
     carries each station's ear to the net; the comms check lists it and a deaf station that is up is a WARN."""
     ear = {"v": {"state": "deaf", "unheard": 4}}
     monkeypatch.setattr(net, "_ear_of", lambda st: ear["v"])
+    monkeypatch.setattr(net, "ear_at_checkin", lambda me, **k: {"state": "started"})  # no real listener process
     opened()
     net.hook_line(hook_call("aaaaaaaa-1"), "UserPromptSubmit", now=T0 + 1)
     net.hook_line(hook_call("bbbbbbbb-1"), "UserPromptSubmit", now=T0 + 1)
