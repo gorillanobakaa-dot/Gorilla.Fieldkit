@@ -1027,6 +1027,7 @@ def test_roll_call_lists_every_deaf_station_in_one_line():
 def test_a_deaf_ear_is_started_again_by_the_live_sessions_hook(monkeypatch):
     """G14.27: the 12 h ear ended; the next hook call of a live session starts it again, at most every EAR_RESTART_S."""
     started = []
+    opened()
     monkeypatch.setattr(net, "_ear_of", lambda st: {"state": "deaf", "unheard": 0})
     monkeypatch.setattr(net, "ear_at_checkin", lambda me, **k: started.append(me) or {"state": "started"})
     net.hook_line(hook_call("aaaaaaaa-1"), "UserPromptSubmit", now=T0 + 100)
