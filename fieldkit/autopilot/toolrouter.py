@@ -922,6 +922,23 @@ def _proof_tamper(call):
     return None
 
 
+#: G14.62 (job W3, 2026-12-11): a hand-typed `git worktree remove --force` destroys a dirty or unpushed worktree, and
+#: hardlines DELETE did not match it. `fieldkit size recycle` (fk rm) checks the worktree is safe on GitHub first.
+WORKTREE_FORCE = re.compile(r"\bgit\b[^\n;&|]*\bworktree\s+remove\b[^\n;&|]*\s(--force\b|-f+\b)", re.I)
+
+
+def _worktree_force(call):
+    """A shell command that force-removes a git worktree is refused; the safe path is named."""
+    tool = str(call.get("tool_name") or "").lower()
+    if tool not in ("bash", "powershell", "run_shell_command"):
+        return None
+    if WORKTREE_FORCE.search(str((call.get("tool_input") or {}).get("command") or "")):
+        return ("LOCAL DELETES (rules/CORE.md HARD LINES): git worktree remove --force can destroy uncommitted or "
+                "unpushed work. Use fieldkit size recycle PATH (fk rm): it removes a worktree only when it is safe "
+                "on GitHub.")
+    return None
+
+
 #: rules/CORE.md SIDE JOBS: "no own_initiative card". A card waits for the owner's click; on an event turn the app
 #: refuses start_session and a model fell back to a card, so the job sat idle until the owner found it (2026-11-15:
 #: an Opencode successor; owner: "If I was not here to press, what would have happened? MAKE SURE THIS NEVER HAPPENS
@@ -1030,6 +1047,16 @@ def _model_guard(call):
         from ..lifecycle import modelpolicy
         if modelpolicy.decide(ti)["grant"]:
             return None
+        # G14.77: the guard accepts what its own DEGRADE line names: the standing worker choice (models allow, or the
+        # owner's active profile). Otherwise a refusal told the agent to pass the very model it had just refused.
+        try:
+            w = modelpolicy.worker_choice()["model"]
+            # A Sonnet/Haiku standing choice can never equal the premium name refused above: compare names (which
+            # reads YAML) only when the standing choice is itself premium, so the default refusal stays YAML-free.
+            if not MODEL_OK.search(str(w)) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model")):
+                return None
+        except Exception:  # noqa: BLE001 - unreadable: the refusal stands
+            pass
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
     if _REVIEW.search(text) or (_REPAIR.search(text) and _PARKED.search(text)):
         return None
@@ -1162,7 +1189,7 @@ def _chain(call):
 
 #: the gates in the order they are asked; each id is its row in fieldkit/autopilot/gates.yaml (workflow or hardline)
 GATES = (("worker-ask", _worker_ask), ("screen-guard", _screen), ("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
-         ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
+         ("proof-tamper", _proof_tamper), ("worktree-force", _worktree_force), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
          ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
          ("rotate-stop", _rotate_stop), ("breaker", _breaker))

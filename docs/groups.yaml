@@ -161,6 +161,7 @@ groups:
       - compileonce.py
       - completion.py
       - front.py
+      - hung.py
       - once.py
       - ideas.py
       - inbox_index.py
@@ -185,6 +186,7 @@ groups:
       - testcost.py
       - parity.py
       - parity_goal.py
+      - philosophy_check.py
       - plan.py
       - plan_progress.py
       - planrows.py

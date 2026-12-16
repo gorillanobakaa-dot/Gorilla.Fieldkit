@@ -1,0 +1,39 @@
+# G15.4: every owner correction has a gate. A correction is a user request that tells an agent it did
+# something wrong or must never do it again. Each kind names the gate (hook, check, signature or rule)
+# that now stops the mistake. A correction that matches no kind is UNGATED: it still needs a gate.
+# Data first: add a kind here, then the gate it names. Patterns are case-insensitive regular expressions.
+marker: '\b(don''t|do not|never|stop|again|i told you|i said|wrong|why did you|not what i|instead)\b'
+kinds:
+  - name: ask-question
+    pattern: '\b(ask(ing)? me|question|approv|permission|confirm)'
+    gate: rules CORE.md WORK UNATTENDED (stop-on-question hook)
+  - name: push-direct
+    pattern: '\b(push|merge|main|force)\b'
+    gate: ship push only (mandate-gate hook)
+  - name: delete
+    pattern: '\b(delet|remov|rm -|wipe)'
+    gate: size recycle (delete guard hook)
+  - name: kill-on-time
+    pattern: '\b(kill|cancel|archiv|take ?over|timeout)'
+    gate: rules CORE.md LONG HORIZON (proof before stop)
+  - name: poll-sleep
+    pattern: '\b(poll|sleep|wait)'
+    gate: rules CORE.md WAITING (sleep-block hook)
+  - name: secrets-privacy
+    pattern: '\b(secret|token|password|privacy|personal|email)'
+    gate: privacy scan (pre-push hook)
+  - name: language
+    pattern: '\b(romanian|romana|english|jargon|plain)'
+    gate: sitrep check (plain-language rules)
+  - name: model-choice
+    pattern: '\b(opus|sonnet|haiku|fable|model|expensive|cost|money)'
+    gate: models policy (spend guard)
+  - name: local-tests
+    pattern: '\b(tests? local|run(ning)? (the )?tests)'
+    gate: rules CORE.md TESTS ONCE (testcost hook)
+  - name: many-windows
+    pattern: '\b(window|console|popup|per file)'
+    gate: many (one console rule)
+  - name: pin-version
+    pattern: '\b(pin|pinned|pinning)\b'
+    gate: emerge (no pins check)

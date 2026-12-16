@@ -90,6 +90,9 @@ Read the code of such a tool instead of running it.
 
 `fieldkit trashmenu build|install-admin|register|status` builds, trusts (elevated, via the elevate tool) and registers the signed sparse package that puts "Empty with Gorilla Trash..." in the first menu. Windows only.
 
+## A program stuck at --More-- with no screen
+`fieldkit hung` (`fk hung`) lists Fieldkit programs waiting for a key nobody can press; `fk hung --stop` ends them by PID. The keeper does it each tick.
+
 ## Find by what you want to do
 
 `fieldkit find WORDS` searches tools, commands, recipes and skills at once, in plain words, with misspellings corrected;
@@ -144,6 +147,10 @@ mandate does not cover (deletes, moved tags, the decision register) or when no m
 
 `fieldkit hookd status|on|off` points Claude Code's tool-call and prompt hooks at one warm process (under 100 ms
 instead of 120-300). Same hook functions and verdicts; any server fault runs the old cold path. Undo: `fieldkit hookd off`.
+
+## Screen guard (screen)
+
+`fieldkit screen away WHY|back|status`: computer-use is refused while the owner is at the keyboard; away sets the flag (owner or Zero only), back clears it.
 
 ## Machine facts
 
@@ -208,6 +215,8 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 
 `fieldkit override GATE --why "one sentence"` (card override, `fk override`, `fk overrides`): a workflow gate that is wrong here (a bug, an owner-approved step) is passed once instead of stopping or looping; the use is logged and opens one repair of that gate. Hard lines are never passed (`fieldkit override gates`).
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
+
+`fieldkit goal-cost` (`fk goal.cost`): the warning shown before /goal or another repeat-until-done mode (every agent; never blocks), with the measured dollars from fieldkit/tokens/goal_cost.yaml; `fk goal.cost SESSION` prices a session's turns by what started them.
 
 `fieldkit costguard` (card costguard, `fk wake-cost SESSION`, `fk retire-session SESSION`, `fk cap`): never wake a quiet session; a costly wake is refused and a fresh small job takes it; optional spend caps, off by default. Design: docs/COSTGUARD.md.
 

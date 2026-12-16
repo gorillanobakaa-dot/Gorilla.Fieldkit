@@ -175,6 +175,19 @@ def test_archiving_another_session_counts_the_archivers_own_report(tmp_path):
     assert gate.archive_refusal(call(tp, target="local_other"), records={"local_other": {"cliSessionId": "other-1"}}) is None
 
 
+def test_the_archivers_own_report_does_not_archive_an_unfinished_session(tmp_path, monkeypatch):
+    # G8.7 (owner 2026-12-16): the coordinator's checked report counts only for a FINISHED target
+    from fieldkit.lifecycle import finishgate
+    t0 = 1_800_000_000
+    tp = transcript(tmp_path, entry("user", "go", t0), say(REPORT, t0 + 5))
+    checked(t0 + 3)
+    seen = []
+    monkeypatch.setattr(finishgate, "reasons", lambda sid: seen.append(sid) or ["its job state file is stale"])
+    why = gate.archive_refusal(call(tp, target="local_other"), records={"local_other": {"cliSessionId": "other-1"}})
+    assert why and "job state file is stale" in why
+    assert seen == ["other-1"]                       # the gate asked about the target, not the archiver
+
+
 def test_the_owners_archive_order_in_this_turn_passes_and_is_logged(tmp_path, monkeypatch):
     # owner 2026-12-13: "Da, arhivează toate" was refused three times because the targets never printed a report
     theirs = transcript(tmp_path, entry("user", "go", T0), say("done", T0 + 3), sid=OTHER)   # no report there

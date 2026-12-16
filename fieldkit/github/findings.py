@@ -18,7 +18,9 @@ import yaml
 from fieldkit.core.settings import ROOT, state_root
 
 DATA = Path(__file__).with_name("findings.yaml")
-STATUSES = ("open", "rule", "tool", "verified")
+STATUSES = ("open", "rule", "tool", "verified", "kept")
+KINDS = ("github", "limit", "timer", "rule", "setting", "tool", "repeat", "idle")
+MAX_ASKED = 3                      # at most this many owner questions open at once (G15.46)
 OVERDUE_H = 24
 
 
@@ -37,6 +39,135 @@ def load(path=DATA):
                              "unknown status" if r.get("status") not in STATUSES else "id used twice"))
         seen.add(r["id"])
     return rows
+
+
+def register_file():
+    return Path(state_root(ROOT)) / "state" / "github" / "roadblocks.json"
+
+
+def _read(reg=None):
+    f = Path(reg or register_file())
+    if not f.is_file():
+        return {"rows": [], "marks": {}}
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise ValueError(f"{f}: not valid JSON ({e})") from e
+    return {"rows": d.get("rows", []), "marks": d.get("marks", {})}
+
+
+def _save(d, reg=None):
+    f = Path(reg or register_file())
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
+
+
+def load_all(path=DATA, reg=None):
+    """-> the shipped findings plus the roadblocks added at run time (state/roadblocks.json, never published),
+    each with its owner-question marks (asked, answered, kept) laid over it."""
+    d = _read(reg)
+    rows = [dict(r) for r in load(path) + d["rows"]]
+    for r in rows:
+        r.update(d["marks"].get(r["id"], {}))
+    return rows
+
+
+def roadblock_id(kind, title):
+    import hashlib
+    return "R-" + hashlib.sha1(f"{kind}|{' '.join(title.lower().split())}".encode("utf-8")).hexdigest()[:6]
+
+
+def question(r):
+    """The owner question, one line (at most 5 lines allowed)."""
+    return (f"Eliminate this roadblock? {r['what']}. It costs {r.get('cost_per_day', '?')} a day. "
+            f"YES = {r.get('yes') or 'the fix named in the register (fk gh-findings)'}. "
+            f"NO = keep it, because {r.get('no_because') or 'it is worth its cost'}.")
+
+
+def _wants_ask(r):
+    if not r.get("owner_decision") or r["status"] in ("rule", "tool", "verified") or r.get("asked") or r.get("answered") == "yes":
+        return False
+    if r["status"] == "kept":                  # a NO is asked again only when the cost has doubled
+        return float(r.get("cost_per_day") or 0) >= 2 * float(r.get("no_cost") or 0) > 0
+    return True
+
+
+def ask_owner(rows, add_item=None):
+    """File inbox items (kind roadblock) for the costliest unasked owner decisions, up to MAX_ASKED open at once.
+    -> the ids asked now. Mutates `rows`. The same id is never asked twice while its question is open."""
+    if add_item is None:
+        from fieldkit.autopilot import inbox
+        add_item = inbox.add
+    open_now = sum(1 for r in rows if r.get("asked") and r["status"] == "open")
+    out = []
+    for r in sorted((r for r in rows if _wants_ask(r)), key=lambda r: -float(r.get("cost_per_day") or 0)):
+        if open_now >= MAX_ASKED:
+            break
+        res = add_item(f"Eliminate roadblock {r['id']}?", question(r), kind="roadblock", what=question(r))
+        if res.get("routed") == "refused":
+            r["ask_refused"] = res.get("why", "")
+            continue
+        r.update(asked=res.get("n") or "ledger", status="open", answered=None)
+        r.pop("ask_refused", None)
+        open_now += 1
+        out.append(r["id"])
+    return out
+
+
+def _marks(rows):
+    keys = ("status", "asked", "answered", "no_because", "no_cost", "cost_per_day")
+    return {r["id"]: {k: r[k] for k in keys if k in r} for r in rows if r.get("asked") or r.get("answered")}
+
+
+def add_roadblock(title, proof, cost_per_day, kind, owner_decision=False, yes="", no_because="", path=DATA, reg=None,
+                  now=None, add_item=None):
+    """Register a roadblock. -> (row, created). The same kind and title is the same roadblock: its cost is updated."""
+    if kind not in KINDS:
+        raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+    rid = roadblock_id(kind, title)
+    d = _read(reg)
+    rows = load_all(path, reg)
+    row = next((r for r in rows if r["id"] == rid), None)
+    created = row is None
+    if created:
+        row = {"id": rid, "date": time.strftime("%Y-%m-%d", time.gmtime(now or time.time())), "status": "open",
+               "what": title, "evidence": proof, "cause": f"roadblock of kind {kind}", "kind": kind,
+               "cost_per_day": float(cost_per_day), "owner_decision": bool(owner_decision),
+               "yes": yes, "no_because": no_because}
+        d["rows"].append({k: v for k, v in row.items()})
+        rows.append(row)
+    else:
+        row["cost_per_day"] = float(cost_per_day)
+        if owner_decision and not row.get("owner_decision"):
+            row["owner_decision"] = True
+            for r in d["rows"]:
+                if r["id"] == rid:
+                    r["owner_decision"] = True
+    if owner_decision or row.get("owner_decision"):
+        ask_owner(rows, add_item)
+    d["marks"].update(_marks(rows))
+    for r in d["rows"]:
+        r["cost_per_day"] = next(x for x in rows if x["id"] == r["id"])["cost_per_day"]
+    _save(d, reg)
+    return row, created
+
+
+def answer(rid, yes, reason="", path=DATA, reg=None):
+    """The owner's answer. NO keeps the roadblock with the reason and the cost it had; YES leaves it open to fix."""
+    d = _read(reg)
+    rows = load_all(path, reg)
+    r = next((x for x in rows if x["id"] == rid), None)
+    if not r:
+        raise ValueError(f"no roadblock {rid}")
+    if yes:
+        r.update(asked=None, answered="yes")
+    else:
+        if not reason:
+            raise ValueError("a NO needs its reason: --because WORDS")
+        r.update(status="kept", asked=None, answered="no", no_because=reason, no_cost=float(r.get("cost_per_day") or 0))
+    d["marks"][rid] = {k: r[k] for k in ("status", "asked", "answered", "no_because", "no_cost", "cost_per_day") if k in r}
+    _save(d, reg)
+    return r
 
 
 def overdue(rows, now):
@@ -147,6 +278,40 @@ def check_dir(path):
         out += [{"id": i, "text": t} for i, t in check_text(f.name, f.read_text(encoding="utf-8", errors="replace"))]
     return out
 
+def verb_main(argv, now=None, path=DATA, reg=None, add_item=None):
+    """fk gh-findings add TITLE --proof P --cost-per-day C --kind K [--owner-decision]; yes ID; no ID --because WORDS."""
+    import argparse
+    ap = argparse.ArgumentParser(prog="fieldkit gh findings", description="register a roadblock, or answer its question")
+    ap.add_argument("verb", choices=("add", "yes", "no"))
+    ap.add_argument("what", help="add: the title; yes/no: the roadblock id")
+    ap.add_argument("--proof", default="")
+    ap.add_argument("--cost-per-day", default="0", help="what it costs a day, in one number (minutes, dollars or PRs)")
+    ap.add_argument("--kind", default="github", choices=KINDS)
+    ap.add_argument("--owner-decision", action="store_true", help="ask the owner one yes/no (at most 3 open at once)")
+    ap.add_argument("--yes-change", default="", help="the exact change a YES makes")
+    ap.add_argument("--because", default="", help="no: the owner's reason for keeping it")
+    a = ap.parse_args(argv)
+    try:
+        if a.verb == "add":
+            if not a.proof:
+                print("a roadblock needs its proof: --proof WHAT-YOU-SAW", file=sys.stderr)
+                return 2
+            r, new = add_roadblock(a.what, a.proof, float(a.cost_per_day), a.kind, a.owner_decision, a.yes_change,
+                                   a.because, path=path, reg=reg, now=now, add_item=add_item)
+            print(f"{r['id']} {'added' if new else 'already known (cost updated)'}: {r['what']}"
+                  + (f"; asked the owner (inbox {r['asked']})" if r.get("asked") else
+                     "; waits: 3 questions are open, ranked by cost" if r.get("owner_decision") else ""))
+            print("NEXT: fk gh-findings")
+        else:
+            r = answer(a.what, a.verb == "yes", a.because, path=path, reg=reg)
+            print(f"{r['id']}: {'YES, fix it' if a.verb == 'yes' else 'NO kept, asked again only if its cost doubles'}")
+            print("NEXT: " + (f"fix {r['id']}" if a.verb == "yes" else "fk gh-findings"))
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def main(argv=None, now=None, path=DATA):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit gh findings", description="findings not yet verified; exit 3 when one "
@@ -156,7 +321,10 @@ def main(argv=None, now=None, path=DATA):
     ap.add_argument("--check", nargs="?", const=".", metavar="PATH", help="scan the workflows of a checkout (default .) against the rules; exit 3 = a rule is hit")
     ap.add_argument("--ship-jobs", action="store_true", help="what the ship jobs measured: how many, merged, median time to merge, stuck")
     ap.add_argument("--review", metavar="FILE", help="write the plain review copy to FILE")
-    a = ap.parse_args(argv if argv is not None else sys.argv[1:])
+    argv = list(argv if argv is not None else sys.argv[1:])
+    if argv and argv[0] in ("add", "yes", "no"):
+        return verb_main(argv, now=now, path=path)
+    a = ap.parse_args(argv)
     if a.check is not None:
         hits = check_dir(a.check)
         print(json.dumps(hits, indent=1) if a.json else
@@ -169,7 +337,7 @@ def main(argv=None, now=None, path=DATA):
               f"{d['median_merge_s']} s, stuck: {', '.join(d['stuck']) or 'none'}")
         print("NEXT: " + (f"fieldkit ship status {d['stuck'][0]}" if d["stuck"] else "nothing to resume"))
         return 0
-    rows = load(path)
+    rows = load_all(path) if path == DATA else load(path)
     late = overdue(rows, now or time.time())
     if a.review:
         Path(a.review).write_text(review(rows), encoding="utf-8", newline="\n")
@@ -181,4 +349,13 @@ def main(argv=None, now=None, path=DATA):
         for r in shown:
             print(f"  {r['id']:4} {r['status']:8} {r['what']}" + (f"  ({r['by']})" if r.get("by") else ""))
         print("NEXT: " + ("turn the oldest open one into a rule or tool" if late else "fk gh speed"))
-    return 3 if late else 0
+    alarm = ""
+    if path == DATA:
+        try:
+            from fieldkit.lifecycle import keeper
+            alarm = keeper.slots_alarm_text()
+        except Exception:  # noqa: BLE001 - the alarm file is optional
+            alarm = ""
+    if alarm and not a.json:
+        print(f"ALARM: {alarm}")
+    return 3 if (late or alarm) else 0
