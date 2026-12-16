@@ -34,6 +34,7 @@ USAGE
     python "working scripts/fix_theme_dead_selectors.py"
     python "working scripts/fix_theme_dead_selectors.py" --suggest
 """
+from fieldkit import proc as fkproc
 import argparse
 import os
 import re
@@ -52,7 +53,7 @@ DEFAULT_SHEETS = [
 
 def rg(pattern, src, *paths):
     try:
-        r = subprocess.run(["rg", "-l", "--no-messages", pattern] + list(paths),
+        r = fkproc.run(["rg", "-l", "--no-messages", pattern] + list(paths),
                            cwd=str(src), capture_output=True, text=True,
                            timeout=180)
         return [l for l in (r.stdout or "").splitlines() if l.strip()]

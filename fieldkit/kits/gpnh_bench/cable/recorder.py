@@ -10,6 +10,7 @@ It touches no ports the hub wants (67, 53, 80, 8080), so it can run alongside.
 
 Start it, run the transfer, stop it with Ctrl-C or by closing the window.
 """
+from fieldkit import proc as fkproc
 import re
 import subprocess
 import sys
@@ -23,7 +24,7 @@ CABLE_PEER = "169.254.87.1"   # what the hub offers the far end
 
 def sh(*cmd):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=12).stdout
+        return fkproc.run(cmd, capture_output=True, text=True, timeout=12).stdout
     except Exception as e:
         return f"<{e}>"
 

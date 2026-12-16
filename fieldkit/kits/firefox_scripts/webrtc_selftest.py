@@ -34,6 +34,7 @@ USAGE
     python "working scripts/webrtc_selftest.py"
     python "working scripts/webrtc_selftest.py" --keep     keep the test profile
 """
+from fieldkit import proc as fkproc
 import argparse
 import datetime
 import http.server
@@ -240,17 +241,17 @@ def stop_tree(proc, profile):
     firefox.exe whose command line names our throwaway profile is stopped too.
     The user's own browser never has that profile on its command line.
     """
-    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+    fkproc.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
                    capture_output=True, text=True)
     ps = ("Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\" | "
           "Where-Object { $_.CommandLine -like '*%s*' } | "
           "Select-Object -ExpandProperty ProcessId" % profile.name)
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+        r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                            capture_output=True, text=True, timeout=60)
         for pid in (r.stdout or "").split():
             if pid.strip().isdigit():
-                subprocess.run(["taskkill", "/PID", pid.strip(), "/T", "/F"],
+                fkproc.run(["taskkill", "/PID", pid.strip(), "/T", "/F"],
                                capture_output=True, text=True)
     except Exception:
         pass
@@ -297,7 +298,7 @@ def main():
     env["MOZ_LOG"] = LOG_MODULES
     env["MOZ_LOG_FILE"] = str(logdir / "selftest.log")
     t0 = time.time()
-    proc = subprocess.Popen(
+    proc = fkproc.Popen(
         [str(install / "firefox.exe"), "--headless", "--wait-for-browser",
          "-no-remote", "-profile", str(profile), url],
         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

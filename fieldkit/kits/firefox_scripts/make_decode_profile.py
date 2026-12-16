@@ -48,6 +48,7 @@ USAGE
     python "working scripts/make_decode_profile.py" --detect --apply
     python "working scripts/make_decode_profile.py" --list
 """
+from fieldkit import proc as fkproc
 import argparse
 import os
 import re
@@ -265,7 +266,7 @@ def detect():
           "$c=(Get-CimInstance Win32_Processor|Select-Object -First 1).Name;"
           "Write-Output \"$g|$c\"")
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+        r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                            capture_output=True, text=True, timeout=90)
         gpus, _, cpu = (r.stdout or "").strip().partition("|")
     except Exception:
@@ -324,7 +325,7 @@ def find_install():
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
               + repr(str(lnk)).replace('"', "'") + ");Write-Output $s.TargetPath")
         try:
-            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+            r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                                capture_output=True, text=True, timeout=60)
             t = (r.stdout or "").strip()
             if t and Path(t).is_file():
@@ -361,7 +362,7 @@ def verify(install):
     try:
         (prof / "user.js").write_text('user_pref("media.av1.enabled", false);\n',
                                       encoding="utf-8")
-        subprocess.run([str(ff), "-profile", str(prof), "-headless",
+        fkproc.run([str(ff), "-profile", str(prof), "-headless",
                         "-screenshot", str(prof / "x.png"), "about:blank"],
                        capture_output=True, timeout=180)
         pj = prof / "prefs.js"

@@ -25,6 +25,7 @@ USAGE
     python "working scripts/call_forensics.py"
     python "working scripts/call_forensics.py" --site web.whatsapp.com --firewall
 """
+from fieldkit import proc as fkproc
 import argparse
 import datetime
 import os
@@ -63,7 +64,7 @@ CALL_PREFS = {
 
 def ps(cmd, timeout=120):
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", cmd],
+        r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd],
                            capture_output=True, text=True, timeout=timeout)
         return (r.stdout or "").strip()
     except Exception as exc:

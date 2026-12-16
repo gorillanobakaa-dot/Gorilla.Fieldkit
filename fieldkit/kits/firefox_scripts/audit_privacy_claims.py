@@ -29,6 +29,7 @@ USAGE
     python "working scripts/audit_privacy_claims.py" --install "C:/path"
     python "working scripts/audit_privacy_claims.py" --json
 """
+from fieldkit import proc as fkproc
 import argparse
 import json
 import os
@@ -144,7 +145,7 @@ def find_install():
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
               + repr(str(lnk)).replace('"', "'") + ");Write-Output $s.TargetPath")
         try:
-            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+            r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                                capture_output=True, text=True, timeout=60)
             t = (r.stdout or "").strip()
             if t and Path(t).is_file():

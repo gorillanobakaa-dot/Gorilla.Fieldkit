@@ -26,6 +26,7 @@ USAGE
     python "working scripts/verify_published_release.py" --tag v155.0.1-win64.4
     python "working scripts/verify_published_release.py" --download       # fetch from GitHub too
 """
+from fieldkit import proc as fkproc
 import argparse
 import hashlib
 import json
@@ -54,7 +55,7 @@ def sha256(p):
 
 
 def gh_json(path):
-    r = subprocess.run(["gh", "api", path], capture_output=True, timeout=120)
+    r = fkproc.run(["gh", "api", path], capture_output=True, timeout=120)
     if r.returncode != 0:
         raise SystemExit("gh api %s failed: %s" % (path, r.stderr.decode("utf-8", "replace")))
     return json.loads(r.stdout.decode("utf-8"))
@@ -91,7 +92,7 @@ def main():
     try:
         subject = local if local.is_file() else None
         if args.download:
-            r = subprocess.run(["gh", "release", "download", rel["tag_name"], "--repo", REPO,
+            r = fkproc.run(["gh", "release", "download", rel["tag_name"], "--repo", REPO,
                                 "--dir", str(work), "--pattern", asset["name"]],
                                capture_output=True, timeout=1800)
             got = work / asset["name"]
@@ -108,7 +109,7 @@ def main():
 
         out = work / "unpacked"
         out.mkdir()
-        subprocess.run(["tar", "-xf", str(subject)] + ["core/" + c for c in COMPARE],
+        fkproc.run(["tar", "-xf", str(subject)] + ["core/" + c for c in COMPARE],
                        cwd=str(out), capture_output=True)
         install = vab.find_install()
         print("")

@@ -41,6 +41,7 @@ USAGE
     python "working scripts/compare_browsers_media.py"
     python "working scripts/compare_browsers_media.py" --no-camera
 """
+from fieldkit import proc as fkproc
 import argparse
 import datetime
 import http.server
@@ -274,17 +275,17 @@ def serve(page):
 
 def stop_run(proc, image, marker):
     """Stop the launched process tree, then anything still naming our profile."""
-    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+    fkproc.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
                    capture_output=True, text=True)
     ps = ("Get-CimInstance Win32_Process -Filter \"Name='%s'\" | "
           "Where-Object { $_.CommandLine -like '*%s*' } | "
           "Select-Object -ExpandProperty ProcessId" % (image, marker))
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+        r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                            capture_output=True, text=True, timeout=60)
         for pid in (r.stdout or "").split():
             if pid.strip().isdigit():
-                subprocess.run(["taskkill", "/PID", pid.strip(), "/T", "/F"],
+                fkproc.run(["taskkill", "/PID", pid.strip(), "/T", "/F"],
                                capture_output=True, text=True)
     except Exception:
         pass
@@ -327,7 +328,7 @@ def run_one(name, exe, profile, use_camera, timeout, extra_prefs=None):
                "--disable-sync", url]
         image = "msedge.exe"
     t0 = time.time()
-    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = fkproc.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print("  %-8s started (pid %d), waiting up to %ds..." % (name, proc.pid, timeout))
     got = st["event"].wait(timeout)
     stop_run(proc, image, profile.name)

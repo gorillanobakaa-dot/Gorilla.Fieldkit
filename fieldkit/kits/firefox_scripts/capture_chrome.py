@@ -43,6 +43,7 @@ USAGE
 
 Written 2026-09-09, debugging the FF154-era theme against FF155.
 """
+from fieldkit import proc as fkproc
 import argparse
 import os
 import random
@@ -114,7 +115,7 @@ def maximize_and_click(click_spec):
         ps += "$cx = %d\n$cy = %d\n" % (x, y) + _CLICK
     ps += '\nWrite-Output "OK"\n'
 
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+    r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                        capture_output=True, text=True)
     return (r.stdout or r.stderr or "").strip().splitlines()[-1:] or ["?"]
 
@@ -130,7 +131,7 @@ $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
 $bmp.Save('%s', [System.Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose(); $bmp.Dispose()
 """ % str(out).replace("\\", "\\\\")
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+    r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                        capture_output=True, text=True)
     return r.returncode == 0
 
@@ -175,12 +176,12 @@ def main():
 
     # Kill any running instance first, or the new one just opens a tab in it
     # and the profile/CSS under test is never loaded.
-    subprocess.run(["powershell", "-NoProfile", "-Command",
+    fkproc.run(["powershell", "-NoProfile", "-Command",
                     "Get-Process firefox -ErrorAction SilentlyContinue | "
                     "Stop-Process -Force"], capture_output=True)
     time.sleep(1.5)
 
-    subprocess.Popen([str(exe), "-profile", str(prof), "-new-window", args.url],
+    fkproc.Popen([str(exe), "-profile", str(prof), "-new-window", args.url],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print("launched, settling %.1fs ..." % args.settle)
     time.sleep(args.settle)
@@ -193,7 +194,7 @@ def main():
     print("screenshot : %s (%s)" % (out, "ok" if ok and out.exists() else "FAILED"))
 
     if not args.keep_open:
-        subprocess.run(["powershell", "-NoProfile", "-Command",
+        fkproc.run(["powershell", "-NoProfile", "-Command",
                         "Get-Process firefox -ErrorAction SilentlyContinue | "
                         "Stop-Process -Force"], capture_output=True)
         time.sleep(1.0)

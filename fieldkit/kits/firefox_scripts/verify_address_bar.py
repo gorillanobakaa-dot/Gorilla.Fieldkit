@@ -39,6 +39,7 @@ USAGE
     python "working scripts/verify_address_bar.py" --install "C:/path/to/dir"
     python "working scripts/verify_address_bar.py" --quiet
 """
+from fieldkit import proc as fkproc
 import argparse
 import hashlib
 import json
@@ -131,7 +132,7 @@ def find_install():
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
               + repr(str(lnk)).replace('"', "'") + ");Write-Output $s.TargetPath")
         try:
-            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+            r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                                capture_output=True, text=True, timeout=60)
             t = (r.stdout or "").strip()
             if t and Path(t).is_file():
@@ -153,7 +154,7 @@ def run(install, scratch, say):
         return None
     say("driving a real window - this takes about a minute, do not touch the")
     say("keyboard or move the mouse while it runs.")
-    r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+    r = fkproc.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
                         "-File", str(ps1), str(scratch), str(exe)],
                        capture_output=True, text=True, timeout=600)
     out = (r.stdout or "") + (r.stderr or "")

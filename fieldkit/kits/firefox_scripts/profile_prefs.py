@@ -26,6 +26,7 @@ USAGE
     python "working scripts/profile_prefs.py" --set dom.workers.maxPerDomain=512
     python "working scripts/profile_prefs.py" --unset dom.workers.maxPerDomain
 """
+from fieldkit import proc as fkproc
 import argparse
 import datetime
 import os
@@ -137,7 +138,7 @@ def overrides(install, profile, prefixes=WATCH):
 
 
 def running_firefox():
-    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe", "/NH"],
+    r = fkproc.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe", "/NH"],
                        capture_output=True, text=True)
     return "firefox.exe" in (r.stdout or "").lower()
 
@@ -147,13 +148,13 @@ def stop_firefox(say=print):
     if not running_firefox():
         return
     say("stopping Firefox...")
-    subprocess.run(["taskkill", "/IM", "firefox.exe"], capture_output=True)
+    fkproc.run(["taskkill", "/IM", "firefox.exe"], capture_output=True)
     for _ in range(30):
         if not running_firefox():
             return
         time.sleep(0.5)
     for image in ("firefox.exe", "plugin-container.exe", "private_browsing.exe"):
-        subprocess.run(["taskkill", "/IM", image, "/F"], capture_output=True)
+        fkproc.run(["taskkill", "/IM", image, "/F"], capture_output=True)
     time.sleep(1)
 
 

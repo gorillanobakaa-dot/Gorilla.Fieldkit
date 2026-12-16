@@ -75,14 +75,14 @@ def find_ap_interface():
     practice but that is a default, not a promise, and this machine's wifi is
     named Gorilla.WIFI rather than wlan0.
     """
-    out = subprocess.run(["ip", "-4", "-o", "addr", "show"],
+    out = fkproc.run(["ip", "-4", "-o", "addr", "show"],
                          capture_output=True, text=True).stdout
     for line in out.splitlines():
         parts = line.split()
         if len(parts) >= 4 and parts[3].startswith("10.42."):
             return parts[1]
     # Fall back to whichever wifi device NetworkManager knows about.
-    out = subprocess.run(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"],
+    out = fkproc.run(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"],
                          capture_output=True, text=True).stdout
     for line in out.splitlines():
         if line.endswith(":wifi"):
@@ -106,7 +106,7 @@ def stations(iface):
     drops enough for anybody to notice.
     """
     try:
-        out = subprocess.run([IW, "dev", iface, "station", "dump"],
+        out = fkproc.run([IW, "dev", iface, "station", "dump"],
                              capture_output=True, text=True, timeout=3).stdout
     except (OSError, subprocess.SubprocessError):
         return []
@@ -206,7 +206,7 @@ def start_capture(iface, outdir):
            "-b", "files:6",         # 300 MB ceiling, then it recycles
            "-w", str(tmp)]
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        proc = fkproc.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     except OSError as exc:
         print("  [!] could not start dumpcap: {}".format(exc))
         return None, None

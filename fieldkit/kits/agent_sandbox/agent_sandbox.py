@@ -9,6 +9,8 @@ There is deliberately no writable host share and no network option.
 
 from __future__ import annotations
 
+from fieldkit import proc as fkproc
+
 import argparse
 import hashlib
 import json
@@ -269,7 +271,7 @@ def prepare(args: argparse.Namespace) -> int:
             sandbox_exe = shutil.which("WindowsSandbox.exe")
             if not sandbox_exe:
                 raise HarnessError("WindowsSandbox.exe disappeared before launch")
-            subprocess.Popen([sandbox_exe, str(config_path)], close_fds=True)
+            fkproc.Popen([sandbox_exe, str(config_path)], close_fds=True)
             print("Windows Sandbox launched. The harness did not start an agent inside it.")
         return 0
     finally:

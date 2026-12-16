@@ -37,6 +37,7 @@ USAGE
     python "working scripts/publish_gate.py" --notes relnotes.md
     python "working scripts/publish_gate.py" --notes relnotes.md --artifact deploy/Gorilla...exe
 """
+from fieldkit import proc as fkproc
 import argparse
 import hashlib
 import json
@@ -53,7 +54,7 @@ PY = sys.executable or "python"
 
 def run(cmd, cwd):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True,
+        r = fkproc.run(cmd, capture_output=True, text=True,
                            cwd=str(cwd), timeout=900)
         return r.returncode, (r.stdout or "") + (r.stderr or "")
     except Exception as exc:

@@ -39,6 +39,7 @@ USAGE
     python "working scripts/capture_call_log.py"
     python "working scripts/capture_call_log.py" --analyze state/call_logs/<stamp>
 """
+from fieldkit import proc as fkproc
 import argparse
 import csv
 import datetime
@@ -91,7 +92,7 @@ BANNER = """
 
 def running_firefox():
     try:
-        r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe",
+        r = fkproc.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe",
                             "/FO", "CSV", "/NH"],
                            capture_output=True, text=True, timeout=60)
     except Exception:
@@ -168,7 +169,7 @@ def main():
     env["MOZ_LOG_FILE"] = str(logdir / "call.log")
 
     t0 = time.time()
-    proc = subprocess.Popen([str(install / "firefox.exe"), "--wait-for-browser"],
+    proc = fkproc.Popen([str(install / "firefox.exe"), "--wait-for-browser"],
                             env=env)
     print("")
     print("Browser started. Make your call now.")

@@ -32,6 +32,7 @@ USAGE
     python "working scripts/verify_builtin_extension.py" --source-only
     python "working scripts/verify_builtin_extension.py" --quiet
 """
+from fieldkit import proc as fkproc
 import argparse
 import io
 import json
@@ -76,7 +77,7 @@ def find_install():
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
               + repr(str(lnk)).replace('"', "'") + ");Write-Output $s.TargetPath")
         try:
-            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+            r = fkproc.run(["powershell", "-NoProfile", "-Command", ps],
                                capture_output=True, text=True, timeout=60)
             t = (r.stdout or "").strip()
             if t and Path(t).is_file():
@@ -174,7 +175,7 @@ def check_runtime(install, exts, say, seconds):
     prof = Path(tempfile.mkdtemp(prefix="verifyext_"))
     bad = []
     try:
-        p = subprocess.Popen([str(exe), "-profile", str(prof), "-no-remote",
+        p = fkproc.Popen([str(exe), "-profile", str(prof), "-no-remote",
                               "about:addons"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(seconds)
@@ -183,7 +184,7 @@ def check_runtime(install, exts, say, seconds):
         except Exception:
             pass
         time.sleep(2)
-        subprocess.run(["powershell", "-NoProfile", "-Command",
+        fkproc.run(["powershell", "-NoProfile", "-Command",
                         "Get-Process firefox -ErrorAction SilentlyContinue |"
                         " Stop-Process -Force"],
                        capture_output=True)

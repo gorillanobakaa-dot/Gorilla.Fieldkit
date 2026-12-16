@@ -37,6 +37,7 @@ USAGE
     python "working scripts/supersede_releases.py" --apply
     python "working scripts/supersede_releases.py" --apply --only v154.0a1-1
 """
+from fieldkit import proc as fkproc
 import argparse
 import json
 import os
@@ -144,7 +145,7 @@ TITLES = {
 
 
 def gh_release(tag):
-    r = subprocess.run(["gh", "release", "view", tag, "--repo", REPO, "--json", "body,name"],
+    r = fkproc.run(["gh", "release", "view", tag, "--repo", REPO, "--json", "body,name"],
                        capture_output=True, timeout=120)
     if r.returncode != 0:
         raise SystemExit("gh release view %s failed: %s"
@@ -197,7 +198,7 @@ def main():
         cmd = ["gh", "release", "edit", tag, "--repo", REPO, "--notes-file", path]
         if tag in TITLES:
             cmd += ["--title", TITLES[tag]]
-        r = subprocess.run(cmd, capture_output=True, timeout=180)
+        r = fkproc.run(cmd, capture_output=True, timeout=180)
         os.unlink(path)
         if r.returncode != 0:
             print("   EDIT FAILED: %s" % r.stderr.decode("utf-8", "replace"))

@@ -2,6 +2,7 @@
 # Version: 1.1.0 · updated 26-09-24-10-40
 """
 transfer-watch-windows.py - measure a real transfer over the Windows hotspot
+from fieldkit import proc as fkproc
 from Windows' own counters, never from anything the hub says about itself.
 
 The Windows counterpart of transfer-watch.py (which reads Linux's /sys and
@@ -69,7 +70,7 @@ def card_nic():
 def station_link():
     """The laptop's own wifi link to another network, if any."""
     try:
-        out = subprocess.run(["netsh", "wlan", "show", "interfaces"], capture_output=True,
+        out = fkproc.run(["netsh", "wlan", "show", "interfaces"], capture_output=True,
                              text=True, timeout=5).stdout
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -83,7 +84,7 @@ def station_link():
 
 def driver_facts():
     try:
-        out = subprocess.run(["netsh", "wlan", "show", "drivers"], capture_output=True,
+        out = fkproc.run(["netsh", "wlan", "show", "drivers"], capture_output=True,
                              text=True, timeout=5).stdout
     except (OSError, subprocess.SubprocessError):
         return {}

@@ -38,6 +38,7 @@ USAGE
     python "working scripts/verify_no_phone_home.py" --seconds 90
     python "working scripts/verify_no_phone_home.py" --visible
 """
+from fieldkit import proc as fkproc
 import argparse
 import os
 import re
@@ -71,7 +72,7 @@ BENIGN = [
 
 
 def ps(cmd, timeout=120):
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", cmd],
+    r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd],
                        capture_output=True, text=True, timeout=timeout)
     return (r.stdout or "").strip()
 

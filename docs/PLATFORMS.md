@@ -119,7 +119,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/desk/saferemove.py` | windows | linux | NATIVE-ONLY | CREATE | only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts… | M |  | fieldkit/desk/saferemove.py:186 |
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py:57 |
 | `module:fieldkit/hog/flash.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows gives a program without a console a new window on the screen; on Linux a chi… | M |  | fieldkit/hog/flash.py:32 |
-| `module:fieldkit/kits/agent_sandbox/agent_sandbox.py` | windows | linux | NATIVE-ONLY | CREATE | it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows | M |  | fieldkit/kits/agent_sandbox/agent_sandbox.py:203 |
+| `module:fieldkit/kits/agent_sandbox/agent_sandbox.py` | windows | linux | NATIVE-ONLY | CREATE | it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows | M |  | fieldkit/kits/agent_sandbox/agent_sandbox.py:205 |
 | `module:fieldkit/kits/hdmi_harness/win/system.py` | windows | linux | NATIVE-ONLY | CREATE | PCIe power management and device restarts are Windows power plan and driver settings | M |  | fieldkit/kits/hdmi_harness/win/system.py:147 |
 | `module:fieldkit/kits/hdmi_harness/win/wifi.py` | windows | linux | NATIVE-ONLY | CREATE | it reads the Windows netsh wlan reports of the display adapter; the harness drives Window… | M |  | fieldkit/kits/hdmi_harness/win/wifi.py:20 |
 | `module:fieldkit/kits/nettriage.py` | windows | linux | NATIVE-ONLY | CREATE | it reads Windows network adapters through PowerShell; Linux triage is fieldkit network | M |  | fieldkit/kits/nettriage.py:170 |
@@ -162,7 +162,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `firmware check` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | reads /sys, the kernel log and /lib/modules: a Linux kernel |
 | `gtk-theme check` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | GTK user stylesheets and libraries exist only on a Linux desktop |
 | `hdmi` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the HDMI Harness drives this Windows PC's display stack |
-| `kit agent-sandbox` | windows | REFUSED (exit 2) | NO ROW (test fails) | it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows |
+| `kit agent-sandbox` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows |
 | `kit black-gorilla-theme` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | writes GTK stylesheets: there is no GTK desktop to style on Windows |
 | `kit elevate` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed |
 | `kit hdmi-harness` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | drives Windows display and Wi-Fi settings; the Linux readers are not written yet |

@@ -29,6 +29,7 @@ USAGE
     python "working scripts/watch_thermals.py" --limit 78 --on-breach pause
     python "working scripts/watch_thermals.py" --once
 """
+from fieldkit import proc as fkproc
 import argparse
 import datetime
 import os
@@ -50,7 +51,7 @@ PS_LOAD = (
 
 def ps(cmd, timeout=30):
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", cmd],
+        r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd],
                            capture_output=True, text=True, timeout=timeout)
         return (r.stdout or "").strip()
     except Exception:
