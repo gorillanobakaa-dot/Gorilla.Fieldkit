@@ -269,6 +269,11 @@ def check(root=None, recipes=None, github=True, commands=True):
     docs = load_all(root)
     if not docs:
         return ["no project.yaml found"]
+    base = Path(root or PROJECTS)
+    for sub in sorted(x for x in base.iterdir() if x.is_dir() and not x.name.startswith((".", "_"))):
+        if not (sub / "project.yaml").is_file():
+            problems.append(f"{sub.name}: a project folder with no project.yaml and no cookbook: every project has "
+                            f"both (`fieldkit cookbook new {sub.name}`)")
     for d in docs:
         f = d["_file"].parent.name
         if "_error" in d:
