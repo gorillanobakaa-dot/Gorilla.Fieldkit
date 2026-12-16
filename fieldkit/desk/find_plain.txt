@@ -2,7 +2,6 @@
 # One line: ID|English.|Romanian.   No ; and no | inside a sentence. goals.yaml and find_languages/ro.yaml win.
 alias:rules|Shows the main rules every AI helper follows.|Arată regulile de bază ale ajutoarelor AI.
 alias:shot|Reads the numbers from a picture of the screen.|Citește numerele dintr-o poză a ecranului.
-alias:sign-in|Opens the free account sign-in menu for installed coding agents.|Deschide meniul de conectare cu un cont gratuit pentru agenții de programare instalați.
 build-recipe:agy-tools|Makes the small Antigravity helper programs.|Construiește micile programe ajutătoare pentru Antigravity.
 build-recipe:apple-superdrive-enabler|Checks the project that makes an Apple DVD drive work.|Verifică proiectul care face să meargă unitatea DVD Apple.
 build-recipe:black-gorilla-theme|Makes the dark Black Gorilla look for a Linux desktop.|Construiește aspectul întunecat Black Gorilla pentru Linux.
@@ -392,6 +391,7 @@ tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI du
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
 tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
+tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
 tool:msdocs|Downloads Microsoft help pages for offline use.|Descarcă pagini de ajutor Microsoft pentru folosire fără net.
 tool:mutate|Breaks something on purpose to prove a test notices.|Strică intenționat ca să dovedească că testul observă.
