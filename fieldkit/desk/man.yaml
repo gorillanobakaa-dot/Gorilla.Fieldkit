@@ -864,8 +864,22 @@ pages:
     - args:
       - sessions-list
       - --show
-      out: 'sessions-list = every coding agent''s sessions on this computer, newest first (full command: fieldkit
-        agent-sessions list)'
+      out: 'sessions-list = every open session of every agent, here and on linked computers: id, agent, model, device,
+        last activity (the list view of fk send) (full command: fieldkit send --list)'
+  send:
+    examples:
+    - args:
+      - send
+      - --show
+      out: 'send = send a message to any session of any agent or any linked computer: fk send antigravity "text"; fk
+        send --list shows who is open; contact antigravity, tell antigravity to, get in touch with, message; trimite
+        lui, scrie-i lui, contactează; envía a, contacta a, dile a (full command: fieldkit send)'
+    errors:
+    - when: 'ERROR: no session, agent or computer called'
+      next: fk send --list
+    see:
+    - fk sessions-list
+    - fk peers
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
