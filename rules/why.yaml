@@ -9,7 +9,7 @@ LONG HORIZON:
   when: before any hook, loop, timer, check or automatic action
   why: a run lasts months with 1,000 PRs queued, and killing slow work because it is slow loses real work
 SABOTAGE:
-  when: before calling anything done, and whenever work stalls, repeats or costs more than it should
+  when: before calling anything done, and whenever anything slows, blocks, repeats or costs more than it should
   why: harm counts whatever the intent; a merged fix that never runs, or a green run that tested nothing, cost days
 WORK UNATTENDED:
   when: whenever you are about to ask a question or wait for a person

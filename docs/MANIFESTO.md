@@ -85,6 +85,27 @@ Each case is real, and each has a fix with a test. Learn the shape, not just the
    `fieldkit ship push --auto`. A memory note or a local patch is not a fix.
 4. Tell Zero in one line. Do not stop independent work while you wait.
 
+## 5b. Roadblocks: eliminate them, do not live with them (owner, 2026-12-16)
+
+The owner's order: "If you see any problem, any fault in logic, anything that prevents us from achieving our goal,
+help me eliminate it. A proper rule, not a suggestion." A roadblock is anything that slows or blocks the goal: a
+limit, a timer, a retry wait, a guard, a rule, an owner setting, a missing tool, a failure seen twice, or an idle slot.
+
+1. **Register it in the same turn**, in the one register (`fk gh-findings`): what it is, the proof, the cost per
+   day, and who fixes it.
+2. **Fix it yourself, unasked**, when `fieldkit mandate status` and the hard-lines list allow it. A guard, a hook, a
+   test or a rules file is never "fix unasked" (rule 6 above).
+3. **Otherwise ask the owner ONE yes/no question**, through the inbox and Zero, while the work goes on:
+
+   > Eliminate this roadblock? *What it is, in plain words.* It costs *X* a day.
+   > YES = *the exact change*. NO = keep it, because *its reason*.
+
+   - At most 3 roadblock questions are open at once. A 4th waits in the register, ranked by cost per day.
+   - The same roadblock is never asked twice (one finding id).
+   - A NO is recorded with the owner's reason. It is asked again only if its cost doubles.
+4. **The register is watched.** A roadblock open for more than 24 hours wakes Zero. A report that says "blocked",
+   "stuck", "waiting on" or "slowed" without a finding id or inbox id fails its check (plan row G15.46).
+
 ## 6. The anti-sabotage harness (what already guards the GitHub path)
 
 | Sabotage form | The guard | Command |

@@ -54,15 +54,21 @@ core:
   - fieldkit/method/weaken.py (fieldkit ship preflight gate weaken; fk weaken)
   - fieldkit/method/mainfix.py (gate main-fix-lesson)
   - fieldkit ship ci-wait (two strikes)
-  owner: '2026-12-15 (owner order: explain to every session and LLM what sabotage is in our context; docs/MANIFESTO.md)'
-  public: same
+  - fieldkit gh findings (the roadblock register; exit 3 when one is open over 24 hours)
+  owner: '2026-12-15 (explain sabotage to every session and LLM); roadblocks 2026-12-16 (a proper rule: "do you want to eliminate this roadblock?")'
+  public: |-
+    SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Write down each
+    roadblock; fix it if it is yours to fix, else ask ONE yes/no. docs/MANIFESTO.md.
+  gaps:
+  - demand: every roadblock, not only GitHub ones, goes into one register, and a report naming a blocker without its id fails
+    why: plan row G15.46 (headless job, brief state/briefs/roadblock-register.md)
   proofs:
   - demand: a branch that removes an assert from a test is refused unless a commit says why
     test: tests/test_weaken.py::test_a_removed_assert_is_a_finding
     mutate: [fieldkit/method/weaken.py, "    if not weak or reason(messages):", "    if True:"]
   text: |-
-    SABOTAGE. Harm whatever the intent: lost time, money or merges, broken unattended work, needless questions, a
-    green that proves nothing. Verify what RUNS; never weaken a check. docs/MANIFESTO.md.
+    SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Log each
+    roadblock (fk gh-findings); fix it if mandated, else ONE yes/no via inbox. docs/MANIFESTO.md.
 - id: WORK UNATTENDED
   subject: nothing waits on the owner
   audience: all
