@@ -4090,7 +4090,7 @@ def _main(argv=None):
     if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
         from .zero import anchor
         return anchor.main(args[2:])
-    if args[:1] == ["zero"] and args[1:2] in (["on"], ["off"]) and len(args) == 2:   # the Zero switch (G13.11 part 10)
+    if args[:1] == ["zero"] and args[1:2] in (["on"], ["off"]) and set(args[2:]) <= {"-h", "--help"}:   # the Zero switch (G13.11 part 10)
         from .zero import switch
         return switch.main(args[1])
     if args[:1] == ["zero"] and args[1:2] in (["chain"], ["escalate"]):   # the chain of command (G11.20)

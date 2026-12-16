@@ -71,3 +71,10 @@ def test_tip_once_only_when_off(sw):
     assert switch.tip() == ""
     switch.main("on")
     assert switch.tip() == ""
+
+
+def test_help_flag_exits_zero(sw, monkeypatch, capsys):
+    monkeypatch.setattr(switch.sys, "argv", ["fieldkit", "zero", "on", "--help"])
+    assert switch.main("on") == 0
+    assert "usage" in capsys.readouterr().out
+    assert not sw.exists()                  # --help changes nothing

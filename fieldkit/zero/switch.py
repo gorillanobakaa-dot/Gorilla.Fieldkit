@@ -8,6 +8,7 @@ hard lines and `fieldkit inbox add` do not depend on it. Never raises."""
 
 import json
 import os
+import sys
 from pathlib import Path
 
 OFFER = ("Run one coordinator session (Zero) that watches your other sessions? Y/N - "
@@ -93,6 +94,9 @@ def tip():
 
 def main(verb):
     on = verb == "on"
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(f"usage: fieldkit zero {verb}   ({'turn the coordinator session (Zero) on' if on else 'turn Zero off: no check-in, no Zero hints'})")
+        return 0
     set_enabled(on)
     print("Zero is ON: your sessions check in with one coordinator." if on else
           "Zero is OFF: no coordinator check-in, no Zero hints. Guards and `fk inbox add` still work.")
