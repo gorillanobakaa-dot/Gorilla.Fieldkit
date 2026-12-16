@@ -27,7 +27,13 @@ import sys
 from pathlib import Path
 
 QUEUE_REL = "state/coordination/QUEUE.yaml"
-STARTABLE = ("TODO", "PARTLY", "STARTED", "OPEN")
+# Every open row is startable unless its state word parks it (Zero 2026-12-16: a list of startable words left 20 of the
+# oldest rows - PLANNED, PARTIAL, IN PROGRESS, BUILT, TEST - unstarted for a week, because no job could ever pick them).
+PARKED = ("OWNER", "HELD", "WAITING", "NOTED", "PARKED", "BLOCKED", "DONE", "DROPPED")
+
+
+def _open(state):
+    return bool(state) and state not in PARKED
 ROW_ID = re.compile(r"^[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*$")
 ROWS_REL = "docs/plan/rows"
 MAX_TRIES = 4               # owner 2026-12-14: try 1 on the triaged model, every later try on opus at once
@@ -141,14 +147,14 @@ UNDEFINED = re.compile(r"definition not recoverable|row missing from the file", 
 
 
 def startable(rows):
-    """OWNER, HELD, WAITING, NOTED, DONE: never. A row with no definition (2026-12-14: P12-P30 say "row missing from the
+    """OWNER, HELD, WAITING, NOTED, PARKED, BLOCKED, DONE, DROPPED: never; every other state word is open work. A row with no definition (2026-12-14: P12-P30 say "row missing from the
     file; definition not recoverable") is never started either: a job has nothing to build and closes 1 row of 15."""
-    return [r for r in rows if r["state"] in STARTABLE and not UNDEFINED.search(r.get("what") or "")]
+    return [r for r in rows if _open(r["state"]) and not UNDEFINED.search(r.get("what") or "")]
 
 
 def undefined(rows):
     """-> the open rows with no definition: said to Zero (rule slot_fill), never started, never counted as work."""
-    return [r for r in rows if r["state"] in STARTABLE and UNDEFINED.search(r.get("what") or "")]
+    return [r for r in rows if _open(r["state"]) and UNDEFINED.search(r.get("what") or "")]
 
 
 def plan_line(plan_text, row):

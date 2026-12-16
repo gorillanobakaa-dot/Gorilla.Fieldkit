@@ -59,13 +59,16 @@ core:
   public: |-
     SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Write down each
     roadblock; fix it if it is yours to fix, else ask ONE yes/no. docs/MANIFESTO.md.
-  gaps:
-  - demand: every roadblock, not only GitHub ones, goes into one register, and a report naming a blocker without its id fails
-    why: plan row G15.46 (headless job, brief state/briefs/roadblock-register.md)
   proofs:
   - demand: a branch that removes an assert from a test is refused unless a commit says why
     test: tests/test_weaken.py::test_a_removed_assert_is_a_finding
     mutate: [fieldkit/method/weaken.py, "    if not weak or reason(messages):", "    if True:"]
+  - demand: a report line that names a blocker (blocked, stuck, waiting on, slowed) under "What is left" or "Where we are now" carries a finding id or an inbox id
+    test: tests/test_roadblock_register.py::test_a_blocker_line_without_an_id_fails_and_names_the_command
+    mutate: [fieldkit/sitrep/__init__.py, "            if _BLOCK_WORDS.search(line) and not _BLOCK_ID.search(line):", "            if False:"]
+  - demand: a roadblock is asked of the owner once, at most 3 at a time, and a NO comes back only when its cost doubles
+    test: tests/test_roadblock_register.py::test_a_no_needs_its_reason_and_is_asked_again_only_when_the_cost_doubles
+    mutate: [fieldkit/github/findings.py, "        if open_now >= MAX_ASKED:", "        if False:"]
   text: |-
     SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Log each
     roadblock (fk gh-findings); fix it if mandated, else ONE yes/no via inbox. docs/MANIFESTO.md.
