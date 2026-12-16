@@ -9,8 +9,12 @@ between the last green run and the first red one.
 
 Main runs are batched: one runs, only the newest waits, so a result covers every merge since the last one.
 
-Long horizon: one job per red streak; if main is still red `again_h` hours later, one more. A cancelled run (a newer
-merge replaced it in the queue) is not a result. Nothing is reverted, closed or blocked: merging goes on.
+Long horizon: one job per red streak while that job runs. When the job ENDED (failed, died, blocked, stopped, or done
+with no PR) and main is still red, that is proof nobody is fixing it: the next fix job starts at once, up to
+max_jobs_per_streak (2026-12-15: main stayed red 10 h because the one job of the streak died at 16:30 and the old
+rule waited `again_h` = 24 h). A new streak is first re-run once (failed jobs only): a red that passes on the same
+commit is a flake, not a job. A cancelled run (a newer merge replaced it in the queue) is not a result. Nothing is
+reverted, closed or blocked: merging goes on.
 """
 import argparse
 import json
@@ -26,11 +30,14 @@ def judge(runs):
     url}. Only success and failure are results."""
     pending = any(r.get("status") != "completed" for r in runs)
     done = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") in ("success", *RED)]
-    out = {"state": "unknown", "pending": pending, "first_red": "", "last_green": "", "url": ""}
+    out = {"state": "unknown", "pending": pending, "first_red": "", "last_green": "", "url": "",
+           "newest_red": "", "newest_url": "", "newest_attempt": 1}
     if not done:
         return out
     if done[0]["conclusion"] == "success":
         return dict(out, state="green", last_green=done[0]["headSha"])
+    out.update(newest_red=done[0]["headSha"], newest_url=done[0].get("url", ""),
+               newest_attempt=int(done[0].get("attempt") or 1))
     for r in done:
         if r["conclusion"] == "success":
             out["last_green"] = r["headSha"]
@@ -64,7 +71,7 @@ def bisect(merges, verdicts):
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
-                    "status,conclusion,headSha,url,event") or []
+                    "status,conclusion,headSha,url,event,attempt") or []
     out = judge([r for r in runs if r.get("event") != "pull_request"])
     out["merges"] = []
     if out["state"] == "red" and out["last_green"]:
@@ -107,12 +114,39 @@ def brief(r, plan):
             f"PLAN ITEM: {plan}\n")
 
 
-def due(r, seen, now, again_h):
-    """Pure: is a (new) fix job due for this red? `seen`: {key: when started}. -> the key, or ''."""
+ENDED = ("failed", "died", "blocked", "stopped")
+
+
+def job_ended(rec, led):
+    """Pure: did the fix job recorded in `rec` end without a fix on its way? A done job with a PR is in the train."""
+    if not isinstance(rec, dict) or not rec.get("job") or led is None:
+        return False
+    t = led.get(rec["job"]) or {}
+    return t.get("status") in ENDED or (t.get("status") == "done" and not t.get("pr"))
+
+
+def due(r, seen, now, again_h, led=None, max_jobs=3):
+    """Pure: is a (new) fix job due for this red? `seen`: {key: when started, or {at, job, n}}; `led`: the task ledger.
+    -> the key, or ''. Due: a new streak; the streak's job ended (proof) and fewer than max_jobs ran; again_h passed."""
     if r["state"] != "red":
         return ""
     key = f"mainred:{r['last_green'][:12] or r['first_red'][:12]}"
-    return "" if key in seen and now - seen[key] < again_h * 3600 else key
+    rec = seen.get(key)
+    if rec is None:
+        return key
+    at = rec.get("at", 0) if isinstance(rec, dict) else float(rec)
+    n = rec.get("n", 1) if isinstance(rec, dict) else 1
+    if job_ended(rec, led) and n < max_jobs:
+        return key
+    return key if now - at >= again_h * 3600 else ""
+
+
+def rerun_due(r, seen):
+    """Pure: the newest red run of a NEW streak, first attempt, not re-run yet -> its run id, else ''."""
+    if r["state"] != "red" or r.get("newest_attempt", 1) > 1 or r.get("first_red") != r.get("newest_red"):
+        return ""
+    m = re.search(r"/actions/runs/(\d+)", r.get("newest_url") or "")
+    return m.group(1) if m and f"rerun:{m.group(1)}" not in seen else ""
 
 
 def rule_main_red(p, cfg, st, ctx):
@@ -123,16 +157,26 @@ def rule_main_red(p, cfg, st, ctx):
     r = p.main_state()
     st["main"] = {"state": r["state"], "pending": r["pending"]}      # keeper.is_open: the timer stays on while main is open
     seen = st.setdefault("mainred", {})
-    key = due(r, seen, ctx["now"], float(cfg.get("again_h", 24)))
+    rid = rerun_due(r, seen) if cfg.get("rerun_once", True) else ""
+    if rid and hasattr(p, "rerun_failed"):
+        seen[f"rerun:{rid}"] = ctx["now"]
+        ok, _ids, why = p.rerun_failed(r["newest_red"])
+        return [keeper._act("main_red", f"rerun:{rid}", f"main red at {r['newest_red'][:8]}: failed jobs re-run once "
+                            f"(a pass on the same commit is a flake, not a fix job): {why}", bool(ok))]
+    key = due(r, seen, ctx["now"], float(cfg.get("again_h", 24)), ctx.get("led"), int(cfg.get("max_jobs_per_streak", 3)))
     if not key:
         return []
+    old = seen.get(key)
+    n = (old.get("n", 1) + 1) if isinstance(old, dict) else (2 if old else 1)
     bp = keeper._brief_dir() / f"{key.replace(':', '-')}.md"
     bp.write_text(brief(r, cfg.get("plan", "R7")), encoding="utf-8")
-    seen[key] = ctx["now"]
     kw = {"model": cfg["model"]} if cfg.get("model") else {}
-    act = keeper._start(p, "main_red", key, bp, f"fix job for red main: {describe(r)[1]}", ctx, again=True, **kw)
-    if not act["ok"]:
-        seen.pop(key, None)                                # no job (refused, no free slot): the next pass tries again
+    act = keeper._start(p, "main_red", key, bp, f"fix job {n} for red main: {describe(r)[1]}", ctx, again=True, **kw)
+    m = re.search(r"task (T-[\w-]+)", act.get("what", ""))
+    if act["ok"]:
+        seen[key] = {"at": ctx["now"], "job": m.group(1) if m else "", "n": n}
+    elif old is not None:
+        seen[key] = old                                    # refused or no slot: the record stays, the next pass tries again
     return [act]
 
 

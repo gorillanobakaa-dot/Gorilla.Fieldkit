@@ -56,3 +56,12 @@ def test_terminal_breaks_a_wall_of_text(monkeypatch):
     out.write("".join(f"line {i}\n" for i in range(30)))
     assert readable.long_blocks(raw.getvalue()) == []
     assert [x for x in raw.getvalue().split("\n") if x] == [f"line {i}" for i in range(30)]
+
+
+def test_next_in_any_case_is_highlighted():
+    """Stage 4: commands that print `Next:` or `next:` (setup_exam, leftovers) get the same highlight."""
+    for word in ("Next: run it", "next: fk leftovers clean", "  NEXT: fk ship"):
+        assert "\x1b[" in readable.highlight(word, True), word
+        assert readable.highlight(word, False) == word
+    assert readable.highlight("The next step is long", True) == "The next step is long"
+    assert readable.unhighlighted_next("Next: x\n") == ["Next: x"]
