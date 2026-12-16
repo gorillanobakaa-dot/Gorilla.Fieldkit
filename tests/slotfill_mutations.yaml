@@ -1,6 +1,8 @@
 # W3: each mutation must make tests/test_slotfill.py fail
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["STARTABLE = (\"TODO\", \"PARTLY\", \"STARTED\")", "STARTABLE = (\"TODO\", \"PARTLY\", \"STARTED\", \"OWNER\", \"HELD\")"]
+  swap: ["PARKED = (\"OWNER\", \"HELD\", \"WAITING\", \"NOTED\", \"PARKED\", \"BLOCKED\", \"DONE\", \"DROPPED\")", "PARKED = (\"HELD\", \"WAITING\", \"NOTED\", \"PARKED\", \"BLOCKED\", \"DONE\", \"DROPPED\")"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return bool(state) and state not in PARKED", "    return state in (\"TODO\", \"PARTLY\", \"STARTED\", \"OPEN\")"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    ok, why = p.admit(ctx[\"led\"], None)\n    if not ok:\n        st.pop(\"slots_idle\", None)", "    ok, why = True, \"\"\n    if not ok:\n        st.pop(\"slots_idle\", None)"]
 - file: fieldkit/lifecycle/slotfill.py
@@ -31,3 +33,12 @@
   swap: ["        if (rows.get(r[\"row\"]) or {}).get(\"hits\"):\n            picked", "        if False:\n            picked"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if on_main is not None:\n            text = on_main", "        if False:\n            text = on_main"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    m = EVIDENCE.search(re.sub(r\"ROWS:[^\\n]*\", \"\", note or \"\"))\n    return m.group(0).strip() if m else \"\"", "    return \"done\""]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            if brieflint.ports_to_os(t) and not brieflint.e2e_named(t):\n                skipped.append(r[\"row\"])", "            if False:\n                skipped.append(r[\"row\"])"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if not ev:", "            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if False:"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["re.sub(r\"ROWS:|(?<![\\w.])[\\w.]+=\\w+\", \"\", note or \"\")", "re.sub(r\"ROWS:[^\\n]*\", \"\", note or \"\")"]
+  why: "evidence written on the ROWS line must still count (G15.2)"

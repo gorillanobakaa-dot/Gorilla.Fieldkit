@@ -1,0 +1,4 @@
+# The sitrep is filled by fieldkit/sitrep/gather.py from its own sentences (gather_phrases.yaml); it has no writer slots.
+type: sitrep
+filled_by: fieldkit.sitrep.gather
+sections: []

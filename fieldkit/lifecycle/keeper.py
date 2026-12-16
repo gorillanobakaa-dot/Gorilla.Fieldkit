@@ -517,7 +517,11 @@ class Ports(HookPorts):
         file_rows = slotfill.file_rows(files) if files.is_dir() else []
         if on_main is not None and files.is_dir():
             file_rows = self._main_row_files(file_rows)
-        return slotfill.merge_rows(slotfill.master_rows(text), file_rows)
+        # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
+        from ..core import settings
+        found = settings.state_root() / "state" / "gaps" / "rows"
+        extra = slotfill.file_rows(found) if found.is_dir() else []
+        return slotfill.merge_rows(slotfill.master_rows(text), extra + file_rows)
 
     _fetched_at = 0.0
 
@@ -1554,6 +1558,12 @@ def rule_kpi(p, cfg, st, ctx):
     return kpi.rule_kpi(p, cfg, st, ctx)
 
 
+def rule_milestone_aar(p, cfg, st, ctx):
+    """G15.47: a draft after-action review at each milestone; said once in Zero's hook file; no model (aarwake.py)."""
+    from . import aarwake
+    return aarwake.rule_milestone_aar(p, cfg, st, ctx)
+
+
 def rule_main_red(p, cfg, st, ctx):
     """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
     from ..method import mainred
@@ -1565,7 +1575,7 @@ RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installe
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
