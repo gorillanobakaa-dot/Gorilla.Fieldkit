@@ -1015,6 +1015,25 @@ def test_a_station_whose_ear_is_not_running_is_a_finding_of_the_comms_check(monk
     assert {x["station"]: x["ear"] for x in r["rows"]}[TWO] == "running"
 
 
+def test_roll_call_lists_every_deaf_station_in_one_line():
+    """G14.27: the roll call names all deaf stations together."""
+    rows = [{"station": "claude:a@X", "ear": "NOT RUNNING (2 unheard)", "state": "UP", "status": "ANSWERED"},
+            {"station": "claude:b@X", "ear": "NOT RUNNING (0 unheard)", "state": "SILENT", "status": "LATE"},
+            {"station": "claude:c@X", "ear": "running", "state": "UP", "status": "ANSWERED"}]
+    lines = net.roll_lines({"rollcall": {"id": "R1", "at": "t", "deadline": 0}, "rows": rows, "unanswered": []})
+    assert any(l.strip() == "DEAF STATIONS (2): claude:a@X, claude:b@X" for l in lines)
+
+
+def test_a_deaf_ear_is_started_again_by_the_live_sessions_hook(monkeypatch):
+    """G14.27: the 12 h ear ended; the next hook call of a live session starts it again, at most every EAR_RESTART_S."""
+    started = []
+    monkeypatch.setattr(net, "_ear_of", lambda st: {"state": "deaf", "unheard": 0})
+    monkeypatch.setattr(net, "ear_at_checkin", lambda me, **k: started.append(me) or {"state": "started"})
+    net.hook_line(hook_call("aaaaaaaa-1"), "UserPromptSubmit", now=T0 + 100)
+    net.hook_line(hook_call("aaaaaaaa-1"), "UserPromptSubmit", now=T0 + 110)
+    assert len(started) == 1
+
+
 def test_a_far_message_for_an_opencode_session_here_is_pushed_to_it_on_ingest(monkeypatch):
     """I-27: an OpenCode session hears a cable note within seconds (the link server ingests on arrival), through
     fieldkit peers, with the line that answers it over the cable; a note for a Claude station is not pushed there."""
