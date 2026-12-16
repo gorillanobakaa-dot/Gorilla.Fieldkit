@@ -237,6 +237,9 @@ repro:
 room:
   draft: true
   title: The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and st
+screen:
+  draft: true
+  title: 'screen guard: is the owner at the keyboard? computer-use is refused unless away (fieldkit screen away WHY | back | status)'
 searchfox:
   draft: true
   title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'
