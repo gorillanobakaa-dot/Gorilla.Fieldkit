@@ -787,7 +787,8 @@ def done_evidence(note, row, mates):
     file + test); else ''. Bare "done" proves nothing."""
     if not row_done_in_note(note or "", row, mates):
         return ""
-    m = EVIDENCE.search(re.sub(r"ROWS:[^\n]*", "", note or ""))
+    # drop only the `ROWS:` word and its `row=state` pairs: evidence written on the same line still counts
+    m = EVIDENCE.search(re.sub(r"ROWS:|(?<![\w.])[\w.]+=\w+", "", note or ""))
     return m.group(0).strip() if m else ""
 
 
