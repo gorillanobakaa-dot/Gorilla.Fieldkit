@@ -215,3 +215,57 @@ when the machine cannot take more, measure it and push back with the numbers.
 > Owner, 2026-12-14: "never choose cautious caps myself"
 
 For all; scope: every project; enforced by: advice.
+
+## ask-session-first: Ask the session before objecting
+
+When another session does something unexpected, message that session first and keep working.
+Never assume the owner ordered it, and never stop or take over the other session on a guess.
+
+> Owner, 2026-11-02: "when another session does something unexpected, ask that session first"
+
+For all; scope: every project; enforced by: fieldkit peers link send.
+
+## hotfix-no-wait: An owner-ordered fix never waits 24 hours
+
+A release the owner ordered, or a fix for a broken release, skips the 24 hour window with
+`fieldkit ship release TAG --hotfix WHY`. It is logged and limited per repo and system per day.
+
+> Owner, 2026-11-20: "owner-ordered releases do not wait 24 h"
+
+For all; scope: every project; enforced by: fieldkit ship release --hotfix.
+
+## no-parking: Never park work on "not in the mandate"
+
+Try the auto push first (`fieldkit ship push --auto`). Only a real refusal goes to the inbox as one yes/no.
+Waiting on a guess about permission stops an unattended run for nothing.
+
+> Owner, 2026-11-20: "never wait on 'not in the mandate'"
+
+For all; scope: every project; enforced by: fieldkit ship push --auto.
+
+## test-commands-first: Test a command before you show it
+
+Check every command you give a person against the real command tree first, and fix a name mismatch between
+commands in the code. Nobody should have to retype or debug what you handed them.
+
+> Owner, 2026-11-15: "the owner should not have to type; test the commands before showing them"
+
+For all; scope: every project; enforced by: fieldkit tools check.
+
+## whole-history: An audit covers the whole history, not today
+
+A fix audit reads six months of transcripts, notes, lessons and jobs across every repository,
+not only the last session. A gap found is a plan row, fixed without being asked.
+
+> Owner, 2026-12-14: "fix audits cover the whole history, not just today"
+
+For all; scope: every project; enforced by: advice.
+
+## milestone-aar: Write the after-action report at each milestone
+
+At every milestone write a checked report of what each session did, without being asked
+(`fieldkit sitrep check FILE`, type aar). Lessons then reach the next run by file, not by memory.
+
+> Owner, 2026-12-16: "at each milestone write an AAR of every session's work, unprompted"
+
+For all; scope: every project; enforced by: fieldkit sitrep check.

@@ -17,10 +17,12 @@ import re
 from pathlib import Path
 
 TOOLS = {"read_file", "view_file"}
-LIMIT = 8_000                 # characters one read may bring into the context (about 2,000 tokens)
-PAGED = 16_000                # characters of one file in one session before the session is told, once
-FEW_LINES = 20                # a read this short always passes: very long lines cannot be split by a line range
-MAX_FILE = 5_000_000          # a larger file is not opened by the hook
+from ..tokens.read_guard import LIMITS as _LIMITS   # the one rule file: fieldkit/tokens/read_guard.yaml
+
+LIMIT = _LIMITS["limit"]      # characters one read may bring into the context (about 2,000 tokens)
+PAGED = _LIMITS["paged"]      # characters of one file in one session before the session is told, once
+FEW_LINES = _LIMITS["few_lines"]   # a read this short always passes: very long lines cannot be split by a line range
+MAX_FILE = _LIMITS["max_file"]     # a larger file is not opened by the hook
 OUTLINE_ROWS, OUTLINE_WIDTH = 60, 110
 LEARNED_CHARS, EARLIER_CHARS, EARLIER_ROWS, FILES = 4_000, 1_200, 3, 15
 
@@ -128,6 +130,18 @@ def refusal(payload):
             f"{fits} lines fit), or find the place with `fieldkit size find \"{file.parent}\" --name \"{file.name}\" --grep WORDS`. Do not read the "
             f"whole file in pieces. The file has {len(lines)} lines"
             + (". Outline:\n" + "\n".join(rows) if rows else " and no headings or definitions to list."))
+
+
+def claude_refusal(payload):
+    """PreToolUse of Claude Code (G13.4): the same guard for its `Read` tool (file_path, offset, limit). -> text or None."""
+    if str((payload or {}).get("tool_name") or "").lower() != "read":
+        return None
+    args = (payload or {}).get("tool_input") or {}
+    first, size = _num(args.get("offset")), _num(args.get("limit"))
+    call = {"name": "read_file", "args": {"path": args.get("file_path") or "", "startline": first,
+                                           "endline": (first or 1) + size - 1 if size else None}}
+    why = refusal({"toolCall": call, "conversationId": payload.get("session_id")})
+    return why.replace("StartLine and EndLine", "offset and limit") if why else None
 
 
 def files_read(transcript):

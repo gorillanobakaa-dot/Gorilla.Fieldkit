@@ -130,6 +130,20 @@ def _owner_allows(agent, model):
         return False
 
 
+def _table_allows(agent, model):
+    """G13.11 roadblock 1: a worker or helper model the roles table (profiles.yaml) names for `agent`, within its ceiling,
+    is the table's own answer, so the model of the seat the owner chose never refuses it. A seat on Opus still starts
+    Sonnet workers. Opus and Fable beyond the table stay with the spend guard (models.check_model) and `models allow`."""
+    try:
+        from . import profiles
+        r = profiles.roles_of(agent)
+        d = profiles.load()
+        return (agent in d["agents"] and not profiles.above_ceiling(model, d)
+                and any(modelnames.same(model, r[k]) for k in ("executor", "helper")))
+    except Exception:  # noqa: BLE001 - the refusal stands
+        return False
+
+
 def command_refusal(command, sid="unknown"):
     """-> refusal message when `command` launches `peers link ask` or `task start` without the owner's confirmed agent
     choice for `sid` (or with mismatched `--agent`/`--model`/`--thinking`), else None."""
@@ -176,7 +190,8 @@ def command_refusal(command, sid="unknown"):
             asked_agent != rec["agent"].lower()
             or not modelnames.same(asked_model, rec["model"])   # G10.5: any spelling of the same model
             or asked_think != rec["thinking"].lower()
-        ) and not _owner_allows(asked_agent, asked_model):
+        ) and not _owner_allows(asked_agent, asked_model) \
+                and not (asked_agent == rec["agent"].lower() and _table_allows(asked_agent, asked_model)):
             return (
                 f"SESSION AGENT MISMATCH: the owner chose agent={rec['agent']!r}, model={rec['model']!r}, "
                 f"thinking={rec['thinking']!r} for this session, but the command asked for "

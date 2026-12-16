@@ -54,6 +54,7 @@ commands:
     why: "the cross-platform routing table and per-interface link probe is `fieldkit network routes`"
   ownership take: {route: none, why: "Windows Explorer registration and interactive ownership recovery use Windows ACLs and UAC on this machine"}
   ownership take-drive: {route: none, why: "recursive Windows drive ownership uses Windows ACLs and interactive UAC on this machine"}
+  ownership install-helper: {route: none, why: "UAC and the Windows Task Scheduler exist only on Windows; Linux follow-up is polkit or a sudoers rule set up once"}
   update:
     route: dispatch
     dispatch: {windows: [sync]}

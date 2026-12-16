@@ -64,14 +64,17 @@ def batch_full(event_path=None, head_ref=None):
     2026-12-15: main was red 32 times in 7 days because only selected tests ran before the merge). No receipt reuse."""
     head_ref = os.environ.get("GITHUB_HEAD_REF", "") if head_ref is None else head_ref
     event_path = os.environ.get("GITHUB_EVENT_PATH", "") if event_path is None else event_path
-    if not head_ref.startswith("night/batch-") or not event_path:
+    if not head_ref.startswith("night/batch-"):
         return False
+    # FAIL CLOSED (2026-12-15 22:30): a batch opened by an older keeper had no "full" in its marker, selected
+    # "tests": [] and merged into main with ZERO tests run. A batch branch runs the whole suite unless its marker
+    # says "full": false in so many words; an unreadable event or body is the whole suite too.
     try:
         body = (json.load(open(event_path, encoding="utf-8")).get("pull_request") or {}).get("body") or ""
         m = BATCH_MARK.search(body)
-        return bool(m and json.loads(m.group(1)).get("full") is True)
-    except (OSError, ValueError):
-        return False
+        return not (m and json.loads(m.group(1)).get("full") is False)
+    except (OSError, ValueError, TypeError):
+        return True
 
 
 SELECTIONS = {}      # C4.4: both selections of the last testcost plan (import_selection, coverage_selection, gate)
@@ -200,15 +203,21 @@ def flaky_skips(tests, head_ref=None, path=None):
     """-> pytest `--deselect` arguments for the listed flaky tests, in a batch run only; each is said out loud."""
     from fieldkit.method import flaky
 
-    args = []
+    args, late = [], []
+    summary_file = os.getenv("GITHUB_STEP_SUMMARY")
     for node, rec in sorted(flaky.quarantined(tests, head_ref, path).items()):
-        line = f"quarantined {node}: flaky x{rec.get('count')}, last {rec.get('last')}, {rec.get('run')}"
-        print(f"::warning::{line}", flush=True)
-        summary_file = os.getenv("GITHUB_STEP_SUMMARY")
+        expired = flaky.status(rec)["expired"]
+        line = ("EXPIRED quarantine (fix or drop it): " if expired else "quarantined ") + flaky.describe(node, rec)
+        print(f"::{'error' if expired else 'warning'}::{line}", flush=True)
         if summary_file:
             with open(summary_file, "a", encoding="utf-8") as handle:
                 handle.write(line + chr(10))
-        args += ["--deselect", node]
+        if expired:
+            late.append(node)          # an expired quarantine is not skipped any more and turns the run red
+        else:
+            args += ["--deselect", node]
+    if late:
+        raise SystemExit(3)
     return args
 
 

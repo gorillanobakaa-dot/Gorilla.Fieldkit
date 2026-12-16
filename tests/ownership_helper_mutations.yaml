@@ -1,0 +1,19 @@
+# Take Ownership helper: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/ownership_helper_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ownership_helper.py
+- file: fieldkit/desk/ownership_helper.py
+  swap:
+  - '    if pinned is not None and sha(f) != pinned:'
+  - '    if False:'
+  why: a swapped allow-list must be refused
+- file: fieldkit/desk/ownership_helper.py
+  swap:
+  - '        elif p == root or root in p.parents:'
+  - '        elif True:'
+  why: the helper must only act under listed folders
+- file: fieldkit/desk/ownership_helper.py
+  swap:
+  - '    if can_prompt:
+        return "prompt", ""'
+  - '    if True:
+        return "prompt", ""'
+  why: with nobody there the prompt must never be shown

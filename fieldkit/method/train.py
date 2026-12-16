@@ -50,7 +50,7 @@ from pathlib import Path
 from ..core import ghhidden
 from . import emit
 from . import mergeproof as mp
-from . import strikes
+from . import planonly, strikes
 
 LABEL = "fieldkit-ready"
 MARK = re.compile(r"<!-- fieldkit-(ready|not-ready) (\{.*?\}) -->")
@@ -750,6 +750,14 @@ def _mains_failure(gh, head, log, base):
         return ""
 
 
+def _plan_only_red(gh, n, head):
+    """W8: True when every changed path is plan bookkeeping and only test/shard/e2e checks are red (never `coverage`)."""
+    try:
+        return planonly.is_plan_only(gh.files(n)) and planonly.red_is_skippable(gh.failed_checks(head))
+    except Exception:  # noqa: BLE001 - a fake or partial GH: fail closed, the normal rules apply
+        return False
+
+
 def _base_and_job(gh, head, base):
     """-> (the merge base of `head` with `base`, the failed check names joined) for strikes.whose_red; "" when unread."""
     try:
@@ -907,6 +915,9 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
     r.update(state=state, why=why)
     if reruns:
         r["reruns"] = reruns
+    if state == "red" and _plan_only_red(gh, n, head):   # W8: text cannot break a test; main's red does not block it
+        state = "green"
+        r.update(state=state, why="plan-only PR: test shards and a red main do not block plan text")
     if state == "red":
         log = log if log is not None else gh.failed_log(head)
         base = pr.get("baseRefName") or "main"

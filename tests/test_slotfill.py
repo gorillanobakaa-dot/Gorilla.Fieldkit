@@ -302,6 +302,17 @@ def test_master_rows_read_the_plan_table_itself():
     assert [r["row"] for r in slotfill.startable(slotfill.master_rows(MASTER))] == ["G1.2", "G1.3"]
 
 
+def test_every_open_state_word_is_startable_and_only_parking_words_are_not():
+    """Zero 2026-12-16: 20 of the oldest rows said PLANNED, PARTIAL, IN PROGRESS, BUILT or TEST; a list of startable
+    words skipped them for a week. Only a parking word keeps a row from a job."""
+    table = "| Step | What | Roadmap | Repo | State |\n|---|---|---|---|---|\n" + "".join(
+        f"| P{i} | row {i} | {i} | F | {st} |\n" for i, st in enumerate(
+            ["PLANNED", "PARTIAL: PR 3", "IN PROGRESS", "BUILT, CI not verified", "TEST 2", "TODO",
+             "OWNER", "HELD: x", "WAITING: x", "NOTED", "PARKED", "BLOCKED", "DONE", "DROPPED"], start=300))
+    assert [r["row"] for r in slotfill.startable(slotfill.master_rows(table))] == [
+        "P300", "P301", "P302", "P303", "P304", "P305"]
+
+
 def test_a_row_file_wins_over_the_table_row(tmp_path):
     d = tmp_path / "rows"
     d.mkdir()
@@ -636,6 +647,24 @@ def test_a_row_past_every_try_is_tried_again_a_day_later_never_dropped(env):
     assert "row-F4.md" in [b.name for b, _ in env.started]
 
 
+def test_an_idle_slot_takes_a_row_whose_tries_are_used_instead_of_waiting_a_day(env):
+    """2026-12-15: slots idle 17:55-22:00, 56 open rows, 33 "all tries used" waiting a whole day each. With a free slot
+    and nothing else startable, the oldest such row gets a fresh look (tries given back, the brief says read the reports)."""
+    import re as _re
+    ids = sorted(set(_re.findall(r"^\| ([A-Z]\w*(?:\.\w+)?) \|", env.status.read_text(encoding="utf-8"), _re.M)))
+    keeper.save_state({"rows": {i: {"tries": slotfill.MAX_TRIES, "at": NOW - (100 if i == "F4" else 50)} for i in ids}})
+    env.free = 1
+    keeper.tick(env, CFG, NOW + 600)
+    names = [b.name for b, _ in env.started]
+    assert names and "F4" in names[0], names
+    assert "fresh look" in Path(env.started[0][0]).read_text(encoding="utf-8")
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {**CFG["rules"].get("slot_fill", {}), "idle_takes_used_rows": False}}}
+    env.started.clear()
+    keeper.save_state({"rows": {i: {"tries": slotfill.MAX_TRIES, "at": NOW} for i in ids}})
+    keeper.tick(env, cfg, NOW + 600)
+    assert env.started == []                                          # switched off: the day's wait stands
+
+
 def test_triage_never_chooses_fable():
     for tries in range(8):
         m, _, _ = slotfill.triage({"row": "X"}, "security " * 50 + "x" * 40000, tries, True)
@@ -918,3 +947,42 @@ def test_w8_a_row_with_no_hits_goes_to_a_worker(env):
     keeper.tick(env, CFG, NOW)
     assert env.started[0][1]["model"] != "haiku"
     assert "Verify first (W8)" not in (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
+def test_a_gap_row_of_fk_gaps_is_an_open_row(tmp_path):
+    """G15.2: `fieldkit gaps` names its rows G11.45-<kind>-<key>-<hash>; the keeper must read them, or a gap never runs."""
+    from fieldkit import gaps
+    g = gaps._gap("skill", "fieldkit-x", "a skill only here", "ship it")
+    (tmp_path / f"{g['id']}.md").write_text(gaps.row_text(g), encoding="utf-8")
+    (tmp_path / "notes.md").write_text("---\nstate: OPEN\n---\nnot a row\n", encoding="utf-8")
+    rows = slotfill.file_rows(tmp_path)
+    assert [r["row"] for r in rows] == [g["id"]]
+    assert slotfill._open(rows[0]["state"])               # STARTABLE is gone (e4c94f1a): open = not a parking word
+
+
+def _note_job(env, tmp_path, note):
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": {**ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path), "note": note}}
+    keeper.tick(env, CFG, NOW + 300)
+
+
+def test_g15_2_done_with_evidence_and_no_pr_flips_the_row(env, tmp_path):
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    plan = env.master.read_text(encoding="utf-8")
+    assert "DONE: verified already on main (" in plan and "by job T-new1" in plan
+
+
+def test_g15_2_done_without_evidence_stays_open_and_wakes_zero_once(env, tmp_path):
+    _note_job(env, tmp_path, "ROWS: F4=done")
+    assert env.master.read_text(encoding="utf-8") == PLAN
+    assert sum("no merge commit" in w for w in env.woken) == 1
+    keeper.tick(env, CFG, NOW + 600)
+    assert sum("no merge commit" in w for w in env.woken) == 1
+    assert [b.name for b, _ in env.started].count("row-F4.md") == 1, "skipped for 24 h, not restarted"
+
+
+def test_g15_2_a_batch_the_lint_refuses_for_a_missing_e2e_line_is_split():
+    rows = [{"row": "A1", "what": "port the thing to Linux parity"}, {"row": "A2", "what": "plain fix"}]
+    keep, skipped = slotfill.e2e_split([rows], lambda r: r["what"])
+    assert skipped == ["A1"] and keep == [[rows[1]]]
+    rows[0]["what"] += "\nE2E: e2e-x"
+    keep, skipped = slotfill.e2e_split([rows], lambda r: r["what"])
+    assert skipped == [] and keep == [rows]

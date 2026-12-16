@@ -1,0 +1,16 @@
+# G15.46: fieldkit mutate --plan tests/roadblock_register_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_roadblock_register.py
+- file: fieldkit/autopilot/inbox.py
+  swap: ['OWNER_KINDS = ("hardline", "roadblock")', 'OWNER_KINDS = ("hardline",)']
+  why: a roadblock question goes to the agent ledger and the owner never sees it
+- file: fieldkit/github/findings.py
+  swap: ['        if open_now >= MAX_ASKED:', '        if False:']
+  why: more than 3 owner questions open at once
+- file: fieldkit/github/findings.py
+  swap: ['>= 2 * float(r.get("no_cost") or 0) > 0', '> 0']
+  why: a NO is asked again before its cost doubles
+- file: fieldkit/github/findings.py
+  swap: ['or r.get("asked") or r.get("answered") == "yes":', 'or False:']
+  why: the same roadblock is asked twice
+- file: fieldkit/sitrep/__init__.py
+  swap: ['            if _BLOCK_WORDS.search(line) and not _BLOCK_ID.search(line):', '            if False:']
+  why: a blocker line without an id passes
