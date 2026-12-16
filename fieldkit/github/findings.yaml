@@ -77,7 +77,7 @@ findings:
    what: "The resumable ship job (ship plan/status) left no measurement, so a job stuck before its merge was never seen.",
    evidence: "state/ship-jobs held records only; no stage change was logged to state/github/measure",
    cause: "the job record was built (I-39) without a measure step"}
-- {id: F26, date: 2026-12-16, status: open, kind: rule, owner_decision: true, cost_per_day: 1,
+- {id: F26, date: 2026-12-16, status: tool, by: "G13.11: session_choice._table_allows, a table worker/helper is never a MISMATCH (the spend guard on Opus and Fable is unchanged)", kind: rule, cost_per_day: 1,
    what: "A worker started from a session whose owner chose Opus is refused a Sonnet worker, while the core rules say workers run on Sonnet.",
    evidence: "task start refusal 'the owner chose claude-opus-5-5 high for this session', seen 2026-12-16 about 00:15",
    cause: "two rules disagree and nothing says which wins",
