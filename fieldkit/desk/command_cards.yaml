@@ -180,6 +180,12 @@ models:
 net:
   draft: true
   title: which interface carries your traffic, what kind of line it is, and what antenna the cellular bands need (fieldkit/net)
+ownership install-helper:
+  draft: true
+  title: one UAC prompt, once: approve a helper that takes ownership of listed folders unattended
+ownership run-queue:
+  draft: true
+  title: helper side - run the queued, allow-listed Take Ownership requests
 ownership install-explorer:
   draft: true
   title: register the current user's Take Ownership Explorer action
