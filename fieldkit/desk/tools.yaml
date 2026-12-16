@@ -9394,6 +9394,22 @@ tools:
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
 
+- id: screen
+  title: Screen guard - computer-use takes the owner's screen, so it is refused unless the owner-away flag is set (away WHY sets it, back clears it, status shows it)
+  harness: fieldkit
+  entry: [python, -m, fieldkit.lifecycle.screenguard]
+  path: ${FIELDKIT}/fieldkit/lifecycle/screenguard.py
+  inputs:
+    - {name: action, flag: null, type: choice, choices: [away, back, status], required: true, help: "away WHY (owner or Zero only), back, or status"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad usage"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-screenguard-linux, windows: e2e-screenguard-windows}
+  notes: 'undo with: back'
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_screenguard.py"]
+
 - id: economy
   title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
   harness: fieldkit
