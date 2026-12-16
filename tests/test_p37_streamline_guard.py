@@ -7,6 +7,11 @@ command tree). Each test fails when the mechanism is removed or weakened.
 import re
 from pathlib import Path
 
+from fieldkit.lifecycle.worktrees import make as REAL_MAKE      # conftest stubs worktrees.make and core.warm_background
+from fieldkit.pycache import core as _pycore                     # per test: take the real ones before that runs
+
+REAL_WARM = _pycore.warm_background
+
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "hooks" / "pre-commit"
 GUARD = re.compile(r'^if \[ -z "\$FIELDKIT_LOCAL_TESTS" \] && \[ -z "\$FIELDKIT_FULL_SUITE" \]; then\s*$')
@@ -69,3 +74,42 @@ def test_unknown_command_never_reaches_the_owner():
     assert inbox.command_unknown("sudo python -m fieldkit leakgate start")    # the 2026-11-12 sudoers incident
     assert cmdtree.verb_refusal("python -m fieldkit leakgate start")
     assert inbox.command_unknown("fieldkit cmd check x") == ""
+
+
+# Stage 2: prepare first and compile once. A job worktree is warmed (bytecode) before the job runs, the warm drops
+# PYTHONDONTWRITEBYTECODE, and the .pth that keeps .pyc writing on stays in the hot-path data.
+
+def test_new_job_worktree_is_warmed(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import worktrees
+    from fieldkit.pycache import core
+    warmed = []
+    monkeypatch.setattr(core, "warm_background", lambda p: warmed.append(Path(p)) or True)
+    repo = tmp_path / "repo"
+
+    def run(cmd, **kw):
+        if "--git-common-dir" in cmd:
+            return 0, str(repo / ".git")
+        if "worktree" in cmd and "add" in cmd:
+            Path(cmd[-2]).mkdir(parents=True)
+        return 0, ""
+
+    monkeypatch.setattr(worktrees, "_git", lambda r, *a, **kw: run(list(a)))
+    path, _ = REAL_MAKE(repo, "p37", root=tmp_path / "scratch", fetch=False)
+    assert path is not None and warmed == [path]
+
+
+def test_warm_drops_dont_write_bytecode(tmp_path, monkeypatch):
+    from fieldkit.pycache import core
+    (tmp_path / "fieldkit").mkdir()
+    (tmp_path / "fieldkit" / "__init__.py").write_text("", encoding="utf-8")
+    seen = {}
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+    monkeypatch.setattr(core.proc, "Popen", lambda cmd, env=None, **kw: seen.update(cmd=cmd, env=env))
+    assert REAL_WARM(tmp_path) is True
+    assert "compileall" in seen["cmd"] and "PYTHONDONTWRITEBYTECODE" not in seen["env"]
+
+
+def test_bytecode_pth_keeps_writing_on():
+    import yaml
+    pth = yaml.safe_load((ROOT / "fieldkit" / "pycache" / "hotpath.yaml").read_text(encoding="utf-8"))["pth"]
+    assert pth["marker"] in pth["line"] and "dont_write_bytecode = False" in pth["line"]
