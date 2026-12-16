@@ -560,3 +560,11 @@ signatures:
   source: "run 49689706713 (main red after the ship journal, G15.42): windows shard 9, test_gh_failure_is_exit_1_text_and_the_push_stands[pr create]"
   cause: "ship journals every GitHub write in the checkout's state/ship-journal.jsonl; tests shared that one file, so an unfinished pr-send record from one test made the next skip gh pr create (order-dependent, one shard)."
   fix: "tests/conftest.py gives every test its own FIELDKIT_SHIP_JOURNAL; a new state file a tool writes gets an env override and a conftest fixture in the same PR"
+
+- id: ci-cmdtree-prose-reads-as-command
+  pattern: "unknown verb `[a-z]+` after `fieldkit `"
+  whole_log: true
+  gate: tests/test_cmdtree.py
+  source: "main red 2026-12-16 07:45 after PR 1775 (G15.5 wrong-checkout warning): fieldkit/front.py:207 `python -m fieldkit ... from {d}`"
+  cause: "a message or doc line put an ordinary word right after `fieldkit ` (or `fieldkit ... `), so the command-name check read it as an unknown verb."
+  fix: "reword so a real verb or nothing follows `fieldkit`: put the plain words before it (`cd {d}, then python -m fieldkit ...`)"
