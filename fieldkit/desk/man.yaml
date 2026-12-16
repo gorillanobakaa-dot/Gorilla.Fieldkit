@@ -422,6 +422,32 @@ pages:
     see:
     - fk speak
     - fk mute
+  zero.on:
+    folder: any
+    examples:
+    - args:
+      - zero.on
+      - --show
+      out: 'zero.on = turn on one coordinator session (Zero) that watches your other sessions (full command: fieldkit
+        zero on)'
+    errors:
+    - when: Sessions do not check in
+      next: fk zero status
+    see:
+    - fk zero.off
+  zero.off:
+    folder: any
+    examples:
+    - args:
+      - zero.off
+      - --show
+      out: 'zero.off = turn the coordinator (Zero) off: no check-in and no Zero hints; guards and fk inbox still
+        work (full command: fieldkit zero off)'
+    errors:
+    - when: You still see Zero hints
+      next: fk zero status
+    see:
+    - fk zero.on
   mute:
     folder: any
     examples:
