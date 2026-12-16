@@ -1467,8 +1467,16 @@ def cmd_inbox(a):
     if a.action == "done":
         from . import review
         with review._journal("inbox-done", int(a.rest[0])):
-            r = inbox.done(int(a.rest[0]), " ".join(a.rest[1:]))
+            rest = list(a.rest[1:])
+            code = 0
+            if "--exit" in rest:
+                i = rest.index("--exit")
+                code = int(rest[i + 1]) if i + 1 < len(rest) else 1
+                del rest[i:i + 2]
+            r = inbox.done(int(a.rest[0]), " ".join(rest), exit_code=code)
         print(json.dumps(r, indent=1))
+        if code:
+            print(f"NOT closed: the command failed (exit {code}). {r['next_step']}")
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
