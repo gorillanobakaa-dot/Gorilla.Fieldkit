@@ -871,9 +871,9 @@ pages:
     - args:
       - send
       - --show
-      out: 'send = send a message to any session of any agent or any linked computer: fk send antigravity "text"; fk
-        send --list shows who is open; contact antigravity, tell antigravity to, get in touch with, message; trimite
-        lui, scrie-i lui, contactează; envía a, contacta a, dile a (full command: fieldkit send)'
+      out: 'send = send a message to any session of any agent or any linked computer: fk send antigravity "text", fk
+        send --list shows who is open (also: contact antigravity, tell antigravity to, get in touch with, trimite lui,
+        scrie-i lui, contactează, envía a, contacta a, dile a) (full command: fieldkit send)'
     errors:
     - when: 'ERROR: no session, agent or computer called'
       next: fk send --list
