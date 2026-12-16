@@ -4,9 +4,12 @@ without_it: A push goes out, 40 jobs start, and the mistake shows up an hour lat
 analogy: A pre-flight checklist read on the ground, so a missing pin is found before take-off, not in the air.
 it_term: pre-push static gates (fast local checks mirroring CI's static stages)
 protects_against: Known CI mistakes coming back, and red runs that eat the shared GitHub runner and API budget.
-how_it_works: The gates are listed as data in fieldkit/method/preflight.yaml. Only the gates whose files changed run,
-  four at a time, each with its own time limit. `fieldkit ship push` runs them first and refuses the push with the
-  gate's exact fix, and a red main stops every branch except its fix.
-limits: It is not the test suite; tests still run once, in CI. A mistake with no gate yet is still caught only by CI.
+how_it_works: The gates are data in fieldkit/method/preflight.yaml, and only those whose files changed run, four at a
+  time, each with its own time limit. `fieldkit ship push` runs them first and refuses the push with the gate's exact
+  fix, and a red main stops every branch except its fix. The weaken gate (`fk weaken`) refuses a branch that removes
+  asserts or tests or adds skips, unless a commit carries a Weakens-tests line with the reason.
+limits: It is not the test suite, and a mistake with no gate yet is still caught only by CI. The weaken gate is a speed
+  bump, not a lock, and it does not see a weaker assert that keeps its line. On the last 300 main merges that touched
+  tests it stopped 1, a deleted test file (PR 1625).
 owner_words:
 - Build a learning loop so the same CI mistake never happens twice (owner 2026-12-10, relayed by Zero)
