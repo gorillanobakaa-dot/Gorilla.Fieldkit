@@ -250,7 +250,8 @@ def test_the_firefox_recipe_runs_preflight_before_it_compiles():
 def test_worktree_mode_sees_uncommitted_patches_and_commits_nothing(tmp_path):
     base = {GENAI: "export const GenAI = {};\n", TABS: GETTER + "lazy.GenAI.go();\n"}
     repo = tree(tmp_path, base, {})
-    _write(repo, {GENAI: None})                      # the patch set deletes the module, uncommitted
+    # the patch set deletes the module and edits the script that uses it (check_lazy reads changed scripts only), uncommitted
+    _write(repo, {GENAI: None, TABS: GETTER + "lazy.GenAI.go();\nlazy.GenAI.more();\n"})
     head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout
     assert _static(repo)["LAZY"] == []               # HEAD still pristine
     s = preflight.static(repo, preflight.WORKTREE)
