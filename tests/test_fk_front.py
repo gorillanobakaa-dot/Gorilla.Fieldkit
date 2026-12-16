@@ -180,3 +180,14 @@ def test_man_reads_its_files_once_but_notices_a_change(tmp_path):
     assert man.load(f) == {"a": 1} and man.load(f) is man.load(f)
     f.write_text("a: 2222\n", encoding="utf-8")
     assert man.load(f) == {"a": 2222}
+
+
+def test_fk_warns_when_run_from_another_checkout(tmp_path):
+    """G5: the installed code runs inside a worktree; the warning says so. The checkout itself gets none."""
+    other = tmp_path / "wt"
+    (other / "fieldkit").mkdir(parents=True)
+    (other / "fieldkit" / "front.py").write_text("")
+    (other / ".git").write_text("gitdir: x")
+    assert "not the checkout" in front.foreign_checkout(cwd=other, root=front.ROOT)
+    assert front.foreign_checkout(cwd=other, root=other) is None
+    assert front.foreign_checkout(cwd=tmp_path, root=front.ROOT) is None
