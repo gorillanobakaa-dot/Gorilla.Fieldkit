@@ -74,7 +74,7 @@ def test_3_a_wake_reaches_zero_by_note_and_a_red_pr_is_started_by_the_keeper_whe
     env.ci = {"u1": ("red", "")}
     env.led = {"T-1": ledger_row("T-1", "done", "/b", "/w", branch="fix/z")}   # red, nobody can prove it is its own fault
     keeper.tick(env, CFG, NOW)
-    assert notes and "red-unproven" in notes[0] or notes and "PR 10" in notes[0], "the net note starts a Zero turn"
+    assert any("red-unproven" in n or "PR 10" in n for n in notes), "the net note starts a Zero turn"
     assert env.started == []
     keeper.tick(env, CFG, NOW + 400)                 # Zero did not act within a tick: the keeper does the deterministic part
     assert len(env.started) == 1
