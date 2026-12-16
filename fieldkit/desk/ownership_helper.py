@@ -137,12 +137,16 @@ def helper_command(digest):
 
 def create_task(digest, user, run=fkproc.run):
     """Elevated install step: the task runs with highest rights as the same user, on demand and at logon."""
+    if sys.platform != "win32":                 # Windows ownership only: no scheduled task elsewhere (not installed)
+        return 1
     cmd = ["schtasks", "/create", "/f", "/tn", TASK, "/sc", "onlogon", "/rl", "highest", "/ru", user,
            "/tr", helper_command(digest)]
     return run(cmd, capture_output=True, text=True).returncode
 
 
 def trigger(run=fkproc.run):
+    if sys.platform != "win32":                 # no helper task off Windows: the request stays queued
+        return False
     return run(["schtasks", "/run", "/tn", TASK], capture_output=True).returncode == 0
 
 

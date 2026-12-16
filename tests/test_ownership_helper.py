@@ -69,7 +69,8 @@ def test_drain_runs_only_allowed_and_keeps_failures(tmp_path):
     assert [i["path"] for i in h.pending(tmp_path)] == ["D:\\work\\bad"]
 
 
-def test_task_runs_highest_with_pinned_hash():
+def test_task_runs_highest_with_pinned_hash(monkeypatch):
+    monkeypatch.setattr(h.sys, "platform", "win32")
     seen = []
 
     class R:
@@ -88,3 +89,11 @@ def test_cli_queues_instead_of_prompting_when_nobody_is_there(monkeypatch, capsy
     monkeypatch.setattr(ownership, "take", lambda *a, **k: pytest.fail("must not prompt"))
     assert ownership.main(["take", "D:/work/a"]) == 0
     assert "queued" in capsys.readouterr().out
+
+
+def test_no_scheduled_task_off_windows(monkeypatch):
+    monkeypatch.setattr(h.sys, "platform", "linux")
+    ran = []
+    assert h.create_task("abc", "me", run=lambda *a, **k: ran.append(a)) == 1
+    assert h.trigger(run=lambda *a, **k: ran.append(a)) is False
+    assert ran == []
