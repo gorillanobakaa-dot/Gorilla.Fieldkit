@@ -12,13 +12,14 @@ _DATA = os.path.join(os.path.dirname(__file__), "corrections.yaml")
 def load(path=_DATA):
     with open(path, encoding="utf-8") as f:
         d = yaml.safe_load(f)
-    return re.compile(d["marker"], re.I), [(k["name"], re.compile(k["pattern"], re.I), k["gate"]) for k in d["kinds"]]
+    skip = [re.compile(x, re.I) for x in d.get("not_corrections", [])]
+    return re.compile(d["marker"], re.I), skip, [(k["name"], re.compile(k["pattern"], re.I), k["gate"]) for k in d["kinds"]]
 
 
 def classify(text, table=None):
     """(is_correction, kind or None, gate or None) for one request line."""
-    marker, kinds = table or load()
-    if not text or not marker.search(text):
+    marker, skip, kinds = table or load()
+    if not text or not marker.search(text) or any(x.search(text) for x in skip):
         return False, None, None
     for name, pat, gate in kinds:
         if pat.search(text):

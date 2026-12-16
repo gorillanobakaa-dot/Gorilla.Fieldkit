@@ -19,7 +19,7 @@ def test_ungated_correction_reported():
 
 
 def test_every_kind_has_a_gate():
-    _, kinds = c.load()
+    _, _, kinds = c.load()
     assert kinds and all(gate.strip() for _, _, gate in kinds)
 
 
@@ -27,3 +27,10 @@ def test_from_state_reads_only_user_requests():
     state = {"items": {"a": {"problem": "never delete my folder"}, "b": {"problem": "Tool loaded."}}}
     r = c.from_state(state)
     assert r["corrections"] == 1 and r["by_kind"][0]["kind"] == "delete"
+
+def test_audit_brief_is_not_a_correction():
+    assert c.classify("READ-ONLY audit. Do NOT modify any file")[0] is False
+
+def test_new_kinds_gate_retry_and_reuse():
+    assert c.classify("it stopped again...")[1] == "retry-stall"
+    assert c.classify("never recreate tools, reuse the harness")[1] == "reuse-tools"

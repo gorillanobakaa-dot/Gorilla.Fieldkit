@@ -3,6 +3,10 @@
 # that now stops the mistake. A correction that matches no kind is UNGATED: it still needs a gate.
 # Data first: add a kind here, then the gate it names. Patterns are case-insensitive regular expressions.
 marker: '\b(don''t|do not|never|stop|again|i told you|i said|wrong|why did you|not what i|instead)\b'
+# Lines that only look like corrections: a read-only audit brief or an apology is an instruction or noise.
+not_corrections:
+  - '^\s*"?(read-only|do not modify)'
+  - '^\s*(wrong button|stop the relay|side job)'
 kinds:
   - name: ask-question
     pattern: '\b(ask(ing)? me|question|approv|permission|confirm)'
@@ -37,3 +41,18 @@ kinds:
   - name: pin-version
     pattern: '\b(pin|pinned|pinning)\b'
     gate: emerge (no pins check)
+  - name: retry-stall
+    pattern: '\b(stopped again|try again|check again|failed .*twice|ridiculous)'
+    gate: ship ci-wait two strikes and the keeper loop (park, continue)
+  - name: skipped-or-missing
+    pattern: '\b(skip|forgot|forget|never used|(do not|don''t) see|not installed|actually been updated)'
+    gate: integration check (all six built-in conditions) and the release must-include gate
+  - name: reuse-tools
+    pattern: '\b(reuse|recreat|harness|part of the harness|tools you are)'
+    gate: tools find before building (check-fieldkit-before-building, tool three conditions)
+  - name: run-tests
+    pattern: '\b(run your tests|full test|sanity check)'
+    gate: testcost staged and CI tests once
+  - name: device-facts
+    pattern: '\b(laptop|battery|plug|macbook|vaio|specs|python 2|hotspot|phone)'
+    gate: local/devices/DEVICES.md and peers link (device facts read, never guessed)
