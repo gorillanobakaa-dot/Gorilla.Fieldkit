@@ -10,6 +10,8 @@ works alone, with no model and no network (VISION test 6). No model is started h
 import os
 import re
 import subprocess
+
+from .. import proc as fkproc
 import time
 from pathlib import Path
 
@@ -57,7 +59,7 @@ def missing(t):
 # ---- facts: the facts of the window, no model, no network required -----------------------------------------------
 def _git(args, cwd=None):
     try:
-        r = subprocess.run(["git"] + args, cwd=cwd, capture_output=True, text=True, timeout=20)
+        r = fkproc.run(["git"] + args, cwd=cwd, capture_output=True, text=True, timeout=20)
         return r.stdout if r.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         return ""
