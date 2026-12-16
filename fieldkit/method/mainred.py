@@ -23,6 +23,32 @@ import re
 WORKFLOW = "tests.yml"
 RED = ("failure", "timed_out", "startup_failure")
 MERGE = re.compile(r"Merge pull request #(\d+)")
+BATCH = re.compile(r"\bMerge (?:pull request|PR|PRs)\b[^\n]*")
+PLAN_ONLY = ("state/", "docs/", "plan/")
+
+
+def prs_of(message):
+    """Pure (G15.46 item 5): EVERY pull request a merge commit names. A batch merge ("Merge PR #1820 (...) into the batch"
+    with the others in its body) hid all but the first, and the tool blamed the wrong one (2026-12-16: #1752, plan files
+    only; the cause was #1747). -> [int] in the order named, no repeats."""
+    out = []
+    for line in (message or "").splitlines():
+        if BATCH.match(line.strip()) or line.lstrip().startswith(("-", "*")) or "#" in line:
+            for n in re.findall(r"#(\d+)", line):
+                if int(n) not in out:
+                    out.append(int(n))
+    return out
+
+
+def plan_only(files):
+    """Pure: True when a merge changed only plan and document files (never the code that can turn main red)."""
+    fs = [str(f).replace("\\", "/") for f in files or []]
+    return bool(fs) and all(f.startswith(PLAN_ONLY) or f.endswith(".md") for f in fs)
+
+
+def rank(merges):
+    """Pure: the merges to blame, code changes first (newest first), plan-only merges last."""
+    return sorted(merges, key=lambda m: (bool(m.get("plan_only")), -merges.index(m)))
 
 
 def judge(runs):
@@ -77,10 +103,14 @@ def read(gh):
     if out["state"] == "red" and out["last_green"]:
         cmp_ = gh._json("api", f"repos/{gh.slug}/compare/{out['last_green']}...{out['first_red']}") or {}
         for c in cmp_.get("commits") or []:
-            title = (c.get("commit") or {}).get("message", "").split("\n")[0]
-            m = MERGE.search(title)
-            if m:
-                out["merges"].append({"pr": int(m.group(1)), "sha": c.get("sha", "")[:8], "full": c.get("sha", "")})
+            msg = (c.get("commit") or {}).get("message", "")
+            if not MERGE.search(msg.split("\n")[0]) and not BATCH.match(msg.split("\n")[0]):
+                continue
+            files = [f.get("filename", "") for f in ((gh._json("api", f"repos/{gh.slug}/commits/{c.get('sha', '')}") or {})
+                                                     .get("files") or [])]
+            for n in prs_of(msg):
+                out["merges"].append({"pr": n, "sha": c.get("sha", "")[:8], "full": c.get("sha", ""),
+                                      "plan_only": plan_only(files)})
         seen = {r["headSha"]: ("green" if r["conclusion"] == "success" else "red") for r in runs
                 if r.get("event") != "pull_request" and r.get("status") == "completed"
                 and r.get("conclusion") in ("success", *RED)}
@@ -99,7 +129,8 @@ def _bisect_line(b):
 def describe(r):
     if r["state"] != "red":
         return [f"main: {r['state'].upper()}" + (" (a run is in progress)" if r["pending"] else "")]
-    who = ", ".join(f"#{m['pr']} ({m['sha']})" for m in r.get("merges") or []) or "no pull request merge in the range"
+    who = ", ".join(f"#{m['pr']} ({m['sha']})" + (" plan files only" if m.get("plan_only") else "")
+                    for m in rank(r.get("merges") or [])) or "no pull request merge in the range"
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}), r["url"]]

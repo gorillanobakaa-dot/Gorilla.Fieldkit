@@ -75,11 +75,36 @@ def _run_cmd(gate, repo, run):
     return ok, said[-1200:], round(time.monotonic() - t0, 1)
 
 
+def _import_gate(mod, repo):
+    """The gate module. G15.46 item 4: the gate list comes from the branch, so a branch that ADDS a gate module must run
+    it from its own checkout when the installed fieldkit does not have it yet (PR 1745: "No module named
+    fieldkit.method.weaken"). Only a module that is missing is read from the branch; an installed one is never shadowed."""
+    try:
+        return importlib.import_module(mod)
+    except ModuleNotFoundError as e:
+        if e.name != mod:
+            raise
+        import importlib.util
+        import sys
+        f = Path(repo) / (mod.replace(".", "/") + ".py")
+        if not f.is_file():
+            raise
+        spec = importlib.util.spec_from_file_location(mod, f)
+        m = importlib.util.module_from_spec(spec)
+        sys.modules[mod] = m
+        try:
+            spec.loader.exec_module(m)
+        except BaseException:
+            sys.modules.pop(mod, None)
+            raise
+        return m
+
+
 def _run_fn(gate, repo):
     t0 = time.monotonic()
     try:
         mod, _, name = gate["fn"].partition(":")
-        finding = getattr(importlib.import_module(mod), name)(Path(repo))
+        finding = getattr(_import_gate(mod, repo), name)(Path(repo))
         ok, said = not finding, finding or ""
     except Exception as e:  # noqa: BLE001
         ok, said = False, f"{type(e).__name__}: {e}"

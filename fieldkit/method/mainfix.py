@@ -16,7 +16,10 @@ from pathlib import Path
 from .. import proc as fkproc
 
 SIGNATURES = "fieldkit/build/signatures/"
-MARK = re.compile(r"\bmain\s+(?:was\s+|is\s+|went\s+)?(?:red|green|broke|broken)\b|\bred\s+main\b|\bmain-red\b", re.I)
+_RED = r"(?:\bmain\s+(?:was\s+|is\s+|went\s+)?(?:red|green|broke|broken)\b|\bred\s+main\b|\bmain-red\b)"
+# A report ABOUT a red main ("Red main lasted 11.5 h", "main was red for 3 h", "main-red minutes") is not a fix of one.
+_ABOUT = r"(?!\s*(?:minutes?|hours?|lasted|last\b|stayed|duration|took|cost|for\s+\d|\d+(?:\.\d+)?\s*(?:h|min|m)\b|time\b|count|kpi|metric))"
+MARK = re.compile(_RED + _ABOUT, re.I)
 
 
 def _git(root, *args, run=fkproc.run):

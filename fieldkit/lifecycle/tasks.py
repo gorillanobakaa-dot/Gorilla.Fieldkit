@@ -669,7 +669,7 @@ def ingest(items=None):
     return out
 
 
-def settle(tasks, alive=None, merged=None):
+def settle(tasks, alive=None, merged=None, checkpoint=None):
     """A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report."""
@@ -712,11 +712,41 @@ def settle(tasks, alive=None, merged=None):
                              "note": note, "source": "merged-pr", "reported": t["reported"]})
                     out.append(t["id"])
                     continue
+                cp = (checkpoint or checkpoint_done)(t)
+                if cp:                                   # G15.46 item 10: its own CHECKPOINT.json says done: not "died"
+                    t.update(status="done", note=cp["note"], pr=cp["pr"] or t.get("pr", ""), source="checkpoint",
+                             reported=time.strftime("%Y-%m-%d %H:%M:%S"))
+                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": t["pr"],
+                             "note": cp["note"], "source": "checkpoint", "reported": t["reported"]})
+                    out.append(t["id"])
+                    continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+def checkpoint_done(t, root=None):
+    """G15.46 item 10 (job T-20261216-113824-3559e5: checkpoint done, PR 1820 pushed, no report file, ledger "died").
+    -> {note, pr} when the job's own work/CHECKPOINT.json says status done and its last attempt ended `success`,
+    else None. Offline, no model; any doubt (no file, other status) is None, so a real death still reads died."""
+    try:
+        if root is None:
+            from ..core import settings
+            root = settings.state_root() / "state" / "jobs"
+        for rel in (Path(t["id"]) / "work" / "CHECKPOINT.json", Path(t["id"]) / "CHECKPOINT.json"):
+            f = Path(root) / rel
+            if f.is_file():
+                cp = json.loads(f.read_text(encoding="utf-8"))
+                last = (cp.get("attempts") or [{}])[-1]
+                if cp.get("status") == "done" and last.get("end") == "success":
+                    text = str(cp.get("result") or last.get("detail") or "")
+                    prs = re.findall(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+", text)
+                    return {"note": " ".join(text.split())[:300] or "checkpoint: done", "pr": prs[-1] if prs else ""}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 def pr_is_merged(url):

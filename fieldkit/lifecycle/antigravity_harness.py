@@ -218,7 +218,20 @@ def _check_archive_guard(ids, env=None, http_post=None):
             why = nested.agent_verdict("antigravity", cid, caller, r.get("run_state", ""), r.get("update_time", ""),
                                        r.get("title", ""))
             if why:
-                raise ValueError(tail("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why)))
+                text = "ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why)
+                if not _override_passes("archive-nested", text, caller):    # G15.46: the override the line advertises
+                    raise ValueError(tail(text))
+
+
+def _override_passes(gate, text, caller):
+    """True when a `fieldkit override` pass for `gate` (or the archive-gate group) lets this refused archive through.
+    Logged and one use, like the tool router's gates. Any error: the refusal stands."""
+    try:
+        from ..autopilot import override
+        return bool(override.allows(gate, text, {"tool_name": "archive_conversations", "session_id": caller}))
+    except Exception:  # noqa: BLE001
+        return False
+
 
 def archive_conversations(
     ids: list[str],
