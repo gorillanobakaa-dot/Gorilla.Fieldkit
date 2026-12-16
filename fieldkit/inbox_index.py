@@ -231,9 +231,8 @@ class ReviewView(InboxView):
             from . import inboxmsg
             from .autopilot import inbox
             return inbox.detail(e["raw"], here=True) if e["raw"].get("options") else inboxmsg.message(e["raw"], here=True)
-        return [f"{e['ref']}  {e['title']}", "NEW IDEA (not in the plan until you accept it)", "",
-                "WHAT IT IS", str(e["what"]), "", "IF YOU APPROVE IT", str(e["if_approve"]), "",
-                "IF YOU LEAVE IT", str(e["if_leave"]), "", "press a to approve, p to keep it waiting, f to forget it"]
+        from . import review
+        return review._item_lines(None, e, {})
 
     def confirm(self, entries, running):
         rows = sum(e["type"] == "idea" and e["if_approve"].startswith("It becomes a new row") for e in entries)
