@@ -3300,6 +3300,13 @@ def cmd_update(a):
 
     if not a.apply:
         plan = U.apply_plan(r)
+    try:                                        # G15.12: an update replaces the old bare speech hooks
+        from .voice import hook as vh
+        said = vh.after_update()
+    except Exception as e:  # noqa: BLE001 - the update itself succeeded
+        said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
+    if said and not getattr(a, "json", False):
+        print(said)
         _emit(dict(r, plan=plan), a.json, lambda x: print("\n".join(U.lines(x))))
         if not a.json and plan["needs_root"]:
             print("\nNEEDS ROOT, so it is printed and not run:")
