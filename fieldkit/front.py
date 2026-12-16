@@ -246,6 +246,11 @@ def first(listing):
     spoken = finder.findlist.languages().get(code) or {}
     say.update(spoken.get("menu") or {})
     say["ask"] = (spoken.get("say") or {}).get("ask") or say["ask"]
+    try:                                         # G13.11 part 10: Zero is offered once, here, never imposed
+        from .zero import switch
+        switch.offer()
+    except Exception:  # noqa: BLE001
+        pass
     try:
         number = (spoken.get("say") or {}).get("pick") or "Type {n} for: {row}"          # the same verb as the search screens
         lines = "\n".join(number.replace("{n}", n).replace("{row}", row) for n, row in (("1", say["can"]), ("2", say["names"])))
