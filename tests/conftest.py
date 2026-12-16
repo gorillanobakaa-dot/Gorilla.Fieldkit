@@ -179,6 +179,14 @@ def _refused_size():
 
 
 @pytest.fixture(autouse=True)
+def _zero_switch_on(monkeypatch, tmp_path_factory):
+    """G13.11 part 10: a new install has Zero OFF; the suite tests the net, so the switch is ON unless a test sets its own."""
+    f = tmp_path_factory.mktemp("zeroswitch") / "switch.json"
+    f.write_text('{"enabled": true, "offered": true}', encoding="utf-8")
+    monkeypatch.setenv("FIELDKIT_ZERO_SWITCH", str(f))
+
+
+@pytest.fixture(autouse=True)
 def _no_real_cable():
     """A test (or a child it started) that tried to connect to a real cable peer fails, even if the code swallowed
     the ConnectionRefusedError (the Zero hook does: a far check-in never stalls a hook). The suite's own log: a test

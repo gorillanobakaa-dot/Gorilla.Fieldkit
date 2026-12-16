@@ -393,18 +393,90 @@ def check(data=None):
     return bad
 
 
+SIGN_IN_ARGS = {
+    "codex": ("login",),
+    "gorilla-opencode": ("login", "--chatgpt"),
+}
+
+SIGN_IN_TEXT = {
+    "1": {
+        "agent": "Choose an installed agent by number (0 exits): ",
+        "none": "No coding agent was found.",
+        "unsupported": "A free-account sign-in flow is unavailable in Fieldkit for this agent.",
+        "provider": "Choose your free ChatGPT account in the browser. OpenAI confirms plan access.",
+        "invalid": "Choose one of the numbers shown.",
+        "failed": "Could not launch the selected agent's sign-in.",
+    },
+    "2": {
+        "agent": "Alege numărul unui agent instalat (0 închide meniul): ",
+        "none": "Nu am găsit niciun agent de programare.",
+        "unsupported": "Fieldkit nu oferă încă autentificare cu un cont gratuit pentru acest agent.",
+        "provider": "Alege în browser contul tău ChatGPT gratuit. OpenAI confirmă accesul oferit de plan.",
+        "invalid": "Alege unul dintre numerele afișate.",
+        "failed": "Autentificarea agentului ales nu a putut fi pornită.",
+    },
+}
+
+
+def sign_in(ask=input, out=print, finder=None, run=fkproc.run):
+    """Interactive provider sign-in using only the explicitly selected local executable."""
+    from ..peers import agentfind
+
+    finder = finder or agentfind.find_all
+    try:
+        lang = ask("Language / Limbă [1 English, 2 Română, 0 Exit / Ieșire] (1): ").strip() or "1"
+        if lang == "0":
+            return 0
+        if lang not in SIGN_IN_TEXT:
+            out(SIGN_IN_TEXT["1"]["invalid"])
+            return 2
+        text = SIGN_IN_TEXT[lang]
+        agents = [row for row in finder() if row["installed"] and row["path"]]
+        if not agents:
+            out(text["none"])
+            return 1
+        titles = {key: row["title"] for key, row in load()["agents"].items()}
+        choices = {}
+        for number, row in enumerate(agents, start=1):
+            key = row["agent"]
+            label = titles.get(key, key)
+            detail = "" if key in SIGN_IN_ARGS else f" ({text['unsupported']})"
+            out(f"{number}. {label}{detail}")
+            choices[str(number)] = row
+        selection = ask(text["agent"]).strip()
+    except (EOFError, KeyboardInterrupt):
+        return 0
+    if selection == "0":
+        return 0
+    if selection not in choices:
+        out(text["invalid"])
+        return 2
+    row = choices[selection]
+    args = SIGN_IN_ARGS.get(row["agent"])
+    if args is None:
+        out(text["unsupported"])
+        return 3
+    out(text["provider"])
+    try:
+        return run([row["path"], *args]).returncode
+    except OSError:
+        out(text["failed"])
+        return 1
+
+
 def main(argv):
-    """fieldkit models menu [--json] [--refresh] [--check] [--device NAME] | models remember JOB A P M R"""
+    """fieldkit models menu [--json] [--refresh] [--check] [--device NAME] [--sign-in] | models remember JOB A P M R"""
     argv = list(argv)
     if "--help" in argv or "-h" in argv:
         if argv[:1] == ["remember"]:
             print("usage: fieldkit models remember JOB_TYPE AGENT PROVIDER MODEL REASONING\n"
                   "  record the owner's choice for headless jobs of JOB_TYPE (checked against choice.yaml and the spend guard)")
         else:
-            print("usage: fieldkit models menu [--json] [--refresh] [--check] [--device NAME]\n"
+            print("usage: fieldkit models menu [--json] [--refresh] [--check] [--device NAME] [--sign-in]\n"
                   "  --device NAME  measure the menu on the other computer over the cable\n"
                   "  --refresh      measure again instead of the cached live lists\n"
                   "  --check        check choice.yaml (stale names, unknown providers); exit 3 on findings\n"
+                  "  --sign-in      open the local account sign-in menu in this terminal\n"
                   "  --json         JSON")
         return 0
     if argv[:1] == ["remember"]:
@@ -419,6 +491,11 @@ def main(argv):
         print(f"REMEMBERED {argv[1]}: {rec['agent']} / {rec['provider']} / {rec['model']} / {rec['reasoning']}")
         print("NEXT: headless jobs of this type start with it; a person is still shown the menu")
         return 0
+    if "--sign-in" in argv:
+        if argv != ["--sign-in"] or not _tty():
+            print("Run fieldkit models menu --sign-in by itself in a visible terminal.")
+            return 2
+        return sign_in()
     if "--check" in argv:
         bad = check()
         for b in bad:

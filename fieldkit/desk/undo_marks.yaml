@@ -50,6 +50,7 @@ cannot_undo:
   release-cycle: "a release or push leaves your computer and others may have it"
   ship-batch-run: "many pull requests are merged into main on GitHub; take it back with a new commit, never a force push"
   take-ownership: "it changes who owns a Windows file or folder under administrator rights; only a person can hand it back by hand"
+  take-ownership-helper: "it installs an administrator scheduled task and an allow-list; remove it with schtasks /delete /tn FieldkitTakeOwnership /f, and the allow-list file under ProgramData\\Fieldkit"
   take-drive-ownership: "it changes who owns a whole drive under administrator rights; only a person can hand it back by hand"
   ship: "a push or a release leaves your computer and others may have it"
   gh-rerun: "a re-run starts jobs on GitHub; they cannot be called back, only their result read (fk gh runs)"

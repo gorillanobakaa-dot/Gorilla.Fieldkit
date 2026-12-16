@@ -128,3 +128,20 @@ def test_migrate_init_puts_the_capture_token_in_the_plan(env, monkeypatch):
     monkeypatch.setattr(task, "journal", lambda *a, **k: None)
     p = mplan.init(M(), at="S0")
     assert p["capture"]["owner"] and saved[0]["capture"]["who"] == "firefox:migrate:T-1" and switch.is_on()
+
+
+def test_kernel_migrate_step_switches_capture(env, monkeypatch):
+    """P26: `fieldkit kernel migrate-*` runs inside a kernel capture job."""
+    import types
+    from fieldkit import cli
+    from fieldkit.build import kmigrate
+    seen, ended = [], []
+    monkeypatch.setattr(loop, "end", lambda tok, **k: ended.append(tok))
+    def fake_check(project, old, new):
+        seen.append(switch.is_on() and switch.read()["owner"].startswith("kernel:"))
+        return {"ok": True}
+    monkeypatch.setattr(kmigrate, "check", fake_check)
+    monkeypatch.setattr(kmigrate, "check_lines", lambda r: ["ok"])
+    a = types.SimpleNamespace(action="migrate-check", project="p", old="o", new="n", out=None, json=True)
+    assert cli.cmd_kernel(a) == 0
+    assert seen == [True] and len(ended) == 1

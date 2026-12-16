@@ -259,6 +259,7 @@ tool:code-review-doctor|Shows which code checkers are missing and how to add the
 tool:compileonce|Prepares Fieldkit's code so it starts faster.|Pregătește codul Fieldkit ca să pornească mai repede.
 tool:core-doctor|Shows what this computer still needs.|Arată ce îi mai trebuie acestui calculator.
 tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
+command:cost reads|Shows how much of what AI sessions read was read twice.|Arată cât din ce au citit sesiunile AI a fost citit de două ori.
 tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
 tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repară o eroare de litere care oprește Python pe Windows.
 tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
@@ -391,6 +392,7 @@ tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI du
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
 tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
+tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
 tool:msdocs|Downloads Microsoft help pages for offline use.|Descarcă pagini de ajutor Microsoft pentru folosire fără net.
 tool:mutate|Breaks something on purpose to prove a test notices.|Strică intenționat ca să dovedească că testul observă.
@@ -635,6 +637,8 @@ command:office create|Makes a new Word, Excel or PowerPoint file.|Face un fișie
 command:office render|Draws the pages of an Office file as pictures, so you can look at them.|Face imagini din paginile unui fișier Office, ca să le poți privi.
 command:ownership|Takes control of a Windows file or folder that refuses you.|Preia controlul unui fișier sau folder din Windows care nu te lasă.
 command:ownership install-explorer|Adds the take-control choice to the Windows right-click menu.|Adaugă alegerea de preluare a controlului în meniul de clic dreapta.
+command:ownership install-helper-elevated|Setup step run with administrator rights by install-helper, not for hand use.|Pas de instalare rulat cu drepturi de administrator de install-helper, nu se rulează manual.
+command:ownership run-queue|Runs the waiting, approved Take Ownership requests (the helper does this).|Rulează cererile aprobate de preluare a controlului care așteaptă (o face ajutorul).
 tool:power-control|Sleeps, hibernates or powers off a computer, wakes another one, and finds why it shut down.|Adoarme, hibernează sau oprește un calculator, trezește altul și află de ce s-a închis.
 command:privacy|Looks for passwords and personal details before you publish something.|Caută parole și date personale înainte să publici ceva.
 command:privacy install-hook|Makes every project check for personal details by itself before sending.|Face ca un proiect să caute singur date personale înainte de trimitere.
@@ -1376,6 +1380,7 @@ command:compileonce build|Prepares the program files in advance so they start fa
 command:compileonce check|Checks that the prepared program files are current.|Verifică dacă fișierele pregătite sunt la zi.
 command:cost daily|Shows what the AI cost yesterday or on a chosen day.|Arată cât a costat AI-ul ieri sau într-o zi aleasă.
 command:cost report|Shows the AI cost over a period, for both computers.|Arată costul AI pe o perioadă, pentru ambele calculatoare.
+command:cost session|Shows what one AI session cost.|Arată cât a costat o sesiune AI.
 command:cv ats|Says whether a job-board CV parser will read your file.|Spune dacă parserul unui site de joburi îți citește fișierul CV.
 command:cv export|Makes a plain-layout PDF of your CV that job boards can read.|Face un PDF simplu din CV, pe care îl citesc site-urile de joburi.
 command:cv check|Checks a CV against fixed rules.|Verifică un CV după reguli fixe.

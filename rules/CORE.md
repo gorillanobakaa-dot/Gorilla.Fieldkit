@@ -47,12 +47,12 @@ UNREAD. Ack or answer every note (`fieldkit peers unread`); keep `fieldkit peers
 REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
 job folder's state file fresh: `fieldkit sitrep state write DIR`.
 
-MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); the spend guard gates premium.
-Workers Sonnet, helpers Haiku. Opus/Fable only by the owner's ladder (`fieldkit models policy`) or
-`fieldkit models allow`; a refusal falls to Sonnet.
+MODELS. Use the roles table, never ask (`fieldkit models menu`); the spend guard gates premium.
+Workers on Sonnet, helpers on Haiku. Opus/Fable only by the owner's signed ladder (`fieldkit models policy`) or
+`fieldkit models allow`; a refusal degrades to Sonnet.
 
-ZERO COMMANDS. Zero verifies each side job's diff and PR, and finishes it.
-Zero never rotates: it compacts, records each job given (`fieldkit zero anchor`).
+ZERO COMMANDS. Zero (`fk zero on`) verifies each side job's diff and PR, finishes it.
+Zero compacts, never rotates; `fieldkit zero anchor` records each job it gives.
 
 ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
 

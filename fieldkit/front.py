@@ -204,7 +204,7 @@ def foreign_checkout(cwd=None, root=None):
                 if d == mine:
                     return None
                 return (f"fieldkit: WARNING this runs the code in {mine}, not the checkout you are in ({d}); "
-                        f"your edits there are not used. Run: python -m fieldkit ... from {d}")
+                        f"your edits there are not used. To use them: cd {d}, then python -m fieldkit ...")
     except Exception:  # noqa: BLE001  a warning never stops a command
         return None
     return None
@@ -246,6 +246,11 @@ def first(listing):
     spoken = finder.findlist.languages().get(code) or {}
     say.update(spoken.get("menu") or {})
     say["ask"] = (spoken.get("say") or {}).get("ask") or say["ask"]
+    try:                                         # G13.11 part 10: Zero is offered once, here, never imposed
+        from .zero import switch
+        switch.offer()
+    except Exception:  # noqa: BLE001
+        pass
     try:
         number = (spoken.get("say") or {}).get("pick") or "Type {n} for: {row}"          # the same verb as the search screens
         lines = "\n".join(number.replace("{n}", n).replace("{row}", row) for n, row in (("1", say["can"]), ("2", say["names"])))

@@ -560,3 +560,27 @@ signatures:
   source: "run 49689706713 (main red after the ship journal, G15.42): windows shard 9, test_gh_failure_is_exit_1_text_and_the_push_stands[pr create]"
   cause: "ship journals every GitHub write in the checkout's state/ship-journal.jsonl; tests shared that one file, so an unfinished pr-send record from one test made the next skip gh pr create (order-dependent, one shard)."
   fix: "tests/conftest.py gives every test its own FIELDKIT_SHIP_JOURNAL; a new state file a tool writes gets an env override and a conftest fixture in the same PR"
+
+- id: ci-cmdtree-prose-reads-as-command
+  pattern: "unknown verb `[a-z]+` after `fieldkit `"
+  whole_log: true
+  gate: tests/test_cmdtree.py
+  source: "main red 2026-12-16 07:45 after PR 1775 (G15.5 wrong-checkout warning): fieldkit/front.py:207 `python -m fieldkit ... from {d}`"
+  cause: "a message or doc line put an ordinary word right after `fieldkit ` (or `fieldkit ... `), so the command-name check read it as an unknown verb."
+  fix: "reword so a real verb or nothing follows `fieldkit`: put the plain words before it (`cd {d}, then python -m fieldkit ...`)"
+
+- id: ci-test-uses-removed-name
+  pattern: "has no attribute 'STARTABLE'"
+  whole_log: true
+  gate: tests/test_slotfill.py
+  source: "main red 2026-12-16 after e4c94f1a (slot filler: every open state startable) met PR 1770 (gap rows test)"
+  cause: "two PRs merged apart: one removed slotfill.STARTABLE, the other added a test that still used it; each was green on its own base."
+  fix: "the test asks the same question the code asks (slotfill._open); a renamed or removed module name gets a grep of tests/ in the same PR"
+
+- id: ci-first-run-prompt-reads-piped-input
+  pattern: "Run one coordinator session (Zero) that watches your other sessions"
+  whole_log: true
+  gate: .github/e2e/fieldkit_find.py
+  source: "main red 2026-12-16 after PR 1803 (Zero offered once at the first `fk` screen)"
+  cause: "a new one-time Y/N question read the next typed line, so the e2e search sentence became its answer and the menu got nothing; it asked with no person at the screen."
+  fix: "a first-run question asks only when switch.at_screen() (real terminal, no agent, no autopilot, no job, no CI); else it asks and records nothing"
