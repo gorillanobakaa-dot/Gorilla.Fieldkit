@@ -2250,6 +2250,9 @@ def build_parser():
     lm.add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("hookd", add_help=False,
                    help="the resident hook server: switch Claude Code's hooks to it, or back (fieldkit hookd on|off|status)")
+    sub.add_parser("screen", add_help=False,
+                   help="screen guard: is the owner at the keyboard? computer-use is refused unless away "
+                        "(fieldkit screen away WHY | back | status)").add_argument("args", nargs=argparse.REMAINDER)
     hg = sub.add_parser("hog", add_help=False,
                         help="the resource watchdog: RAM, idle local models, leaks, orphans, pinned CPU, heat, disk; "
                              "check, act, watch every 5 min (fieldkit hog)")
@@ -4123,6 +4126,9 @@ def _main(argv=None):
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
+    if args[:1] == ["screen"]:                        # the screen guard flag (fieldkit/lifecycle/screenguard.py)
+        from .lifecycle import screenguard
+        return screenguard.main(args[1:])
     if args[:1] == ["hog"]:                           # the resource watchdog has its own parser (fieldkit/hog)
         from . import hog
         return hog.main(args[1:])
