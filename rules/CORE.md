@@ -54,8 +54,8 @@ MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu
 Workers on Sonnet, helpers on Haiku. Opus/Fable only by the owner's signed ladder (`fieldkit models policy`) or
 `fieldkit models allow`; a refusal degrades to Sonnet.
 
-ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
-Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
+ZERO COMMANDS. Zero (`fk zero on`) verifies each side job's diff and PR, finishes it.
+Zero compacts, never rotates; `fieldkit zero anchor` records each job it gives.
 
 ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
 

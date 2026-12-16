@@ -211,6 +211,13 @@ def cmd_task(argv):
             from .. import refusals
             refusals.record("task", f"not started: {e}")
             return 2
+        try:                                           # G13.11 part 10: once per machine, when Zero is off
+            from ..zero import switch
+            tip = switch.tip()
+            if tip:
+                print(tip)
+        except Exception:  # noqa: BLE001
+            pass
         if rec["status"] == "not-started" and str(rec.get("answer", "")).startswith("no worktree"):
             _wait(a, rec["answer"])
             return 3

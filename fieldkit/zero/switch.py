@@ -1,0 +1,100 @@
+"""The Zero switch: a coordinator session (Zero) is offered to a new user, never imposed (G13.11 part 10).
+
+One switch stored as data in ~/.fieldkit/zero/switch.json (FIELDKIT_ZERO_SWITCH overrides the path):
+{"enabled": bool, "offered": bool, "tipped": bool}. An explicit `fk zero on|off` always wins. With no file: ON on a
+machine that already has a Zero (an open net, or a transcript listed in rules/permanent_zero.json is on disk), else OFF,
+so a new install starts without a seat it never asked for. Off silences only the check-in and the Zero hints; guards,
+hard lines and `fieldkit inbox add` do not depend on it. Never raises."""
+
+import json
+import os
+from pathlib import Path
+
+OFFER = ("Run one coordinator session (Zero) that watches your other sessions? Y/N - "
+         "change later with `fk zero on|off`.")
+TIP = "Tip: `fk zero on` gives you one coordinator."
+
+
+def path():
+    return Path(os.environ.get("FIELDKIT_ZERO_SWITCH") or (Path.home() / ".fieldkit" / "zero" / "switch.json"))
+
+
+def _read():
+    try:
+        d = json.loads(path().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write(**kv):
+    d = {**_read(), **kv}
+    p = path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
+        tmp.replace(p)
+    except OSError:
+        pass
+    return d
+
+
+def has_seat():
+    """True when this machine already runs a Zero: the owner's own setup keeps working after the upgrade."""
+    try:
+        from ..core.rulesroot import rules_root
+        f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (rules_root() / "rules" / "permanent_zero.json")
+        stems = json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or []
+        proj = Path.home() / ".claude" / "projects"
+        if stems and proj.is_dir() and any((d / f"{s}.jsonl").exists() for d in proj.iterdir() if d.is_dir() for s in stems):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from . import net
+        return bool(net.is_open(net.load_net()))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def enabled():
+    d = _read()
+    if isinstance(d.get("enabled"), bool):
+        return d["enabled"]
+    return has_seat()
+
+
+def set_enabled(on):
+    return _write(enabled=bool(on), offered=True)
+
+
+def offer(ask=input):
+    """At the guided first run only, once: ask the plain line. No answer (or anything but y) = OFF. -> True when asked."""
+    d = _read()
+    if d.get("offered") or isinstance(d.get("enabled"), bool) or has_seat():
+        return False
+    try:
+        a = str(ask(OFFER + " ")).strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        a = ""
+    _write(enabled=a in ("y", "yes"), offered=True)
+    return True
+
+
+def tip():
+    """Once per machine, when Zero is off and a second session or side job starts: the one-line tip, else ''."""
+    d = _read()
+    if enabled() or d.get("tipped"):
+        return ""
+    _write(tipped=True)
+    return TIP
+
+
+def main(verb):
+    on = verb == "on"
+    set_enabled(on)
+    print("Zero is ON: your sessions check in with one coordinator." if on else
+          "Zero is OFF: no coordinator check-in, no Zero hints. Guards and `fk inbox add` still work.")
+    print("NEXT: " + ("fk zero status" if on else "fk zero on   (to turn it back on)"))
+    return 0

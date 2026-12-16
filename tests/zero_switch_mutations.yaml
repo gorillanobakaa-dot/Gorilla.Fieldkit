@@ -1,0 +1,17 @@
+# G13.11 part 10: the Zero switch broken once each; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/zero_switch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_switch.py
+- file: fieldkit/zero/net.py
+  swap: ["        if not switch.enabled():                      # G13.11 part 10: Zero is off, the hook says nothing about it\n            return \"\"", "        if False:\n            return \"\""]
+  why: "Zero off must silence the Claude check-in"
+- file: fieldkit/zero/hooks.py
+  swap: ["receive_line(call, event) if zero_on else \"\"", "receive_line(call, event)"]
+  why: "Zero off must silence the other agents' hooks"
+- file: fieldkit/zero/switch.py
+  swap: ["    return has_seat()\n", "    return True\n"]
+  why: "a new install without a seat must start OFF"
+- file: fieldkit/zero/switch.py
+  swap: ["    if enabled() or d.get(\"tipped\"):", "    if enabled():"]
+  why: "the tip is shown once per machine"
+- file: fieldkit/zero/switch.py
+  swap: ["    _write(enabled=a in (\"y\", \"yes\"), offered=True)", "    _write(enabled=True, offered=True)"]
+  why: "no answer must mean OFF"
