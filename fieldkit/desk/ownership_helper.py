@@ -54,7 +54,7 @@ def allowed(path, entries, *, drive=False):
     p = PureWindowsPath(str(path))
     for entry in entries:
         root = PureWindowsPath(entry["path"])
-        if bool(entry.get("drive")) != drive and drive:
+        if bool(entry.get("drive")) != drive:      # a drive entry is the drive only, never every folder on it
             continue
         if drive:
             if p == root:
