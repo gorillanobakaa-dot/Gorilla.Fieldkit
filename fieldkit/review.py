@@ -684,7 +684,7 @@ def review(root=None, ask=input, say=print, now=None):
         autoaccept.mark_seen([r["id"] for r in seen])
     if full:
         try:
-            return inbox_index.run(root, say, view=inbox_index.ReviewView(), intro=accepted)
+            return inbox_index.run(root, say, view=inbox_index.ReviewView(root), intro=accepted)
         except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
             why = f"it failed ({type(ex).__name__}: {ex})"
             es = entries(root)                        # what was answered before the failure is already recorded

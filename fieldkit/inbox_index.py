@@ -216,6 +216,9 @@ class ReviewView(InboxView):
     view_keys = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "p keep", "f forget", "q/Esc back")
     empty = "REVIEW: empty - nothing waits for the owner"
 
+    def __init__(self, root=None):
+        self.root = root
+
     def entries(self, root):
         from . import review
         return sorted(review.entries(root), key=_added, reverse=True)
@@ -227,12 +230,21 @@ class ReviewView(InboxView):
         return f"{e['ref']:>5}  [idea] {clean(e['title'])}"
 
     def detail(self, e):
+        from . import inboxmsg, review
         if e["type"] == "inbox":
-            from . import inboxmsg
             from .autopilot import inbox
-            return inbox.detail(e["raw"], here=True) if e["raw"].get("options") else inboxmsg.message(e["raw"], here=True)
-        from . import review
-        return review._item_lines(None, e, {})
+            item = e["raw"]
+            options = item.get("options")
+            if options:
+                keys = inbox.choice_keys(item, here=True)
+                lines = inbox.decision(item, here=True, show_keys=False)
+                text = " ".join([item["title"], item["why"], str(item.get("command") or ""),
+                                 *(f"{option['label']} {option['result']}" for option in options)])
+                return [inboxmsg.PRESS + "1. WHAT TO PRESS: " + keys, "", *lines, "",
+                        inboxmsg.HEAD + "WORDS AND NAMED IDEAS", *inboxmsg.glossary(text, self.root),
+                        f"   Source record: fk inbox show {item['n']}"]
+            return inboxmsg.message(item, here=True, root=self.root)
+        return review._item_lines(None, e, {}, self.root)
 
     def confirm(self, entries, running):
         rows = sum(e["type"] == "idea" and e["if_approve"].startswith("It becomes a new row") for e in entries)
