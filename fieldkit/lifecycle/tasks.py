@@ -744,9 +744,9 @@ def _worktree_dirty(path):
     import os
     if not path or not os.path.isdir(str(path)):
         return False
-    import subprocess
+    from .. import proc
     try:
-        r = subprocess.run(["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True, timeout=30)
+        r = proc.run(["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True, timeout=30)
     except Exception:  # noqa: BLE001 - cannot tell: keep the work
         return True
     return r.returncode != 0 or bool(r.stdout.strip())
