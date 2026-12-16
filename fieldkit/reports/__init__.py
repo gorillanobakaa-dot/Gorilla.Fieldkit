@@ -44,12 +44,36 @@ def types():
     return schema().get("types", {})
 
 
+LANGS = ("en", "de", "ro", "es", "it", "pt", "fr")
+WRITE = "[WRITE]"                                    # a writer slot a script cannot fill (G15.47)
+_HEADINGS = None
+
+
+def translations():
+    """-> {type: {english heading: {lang: text}}} from headings.yaml (de ro es it pt fr; English is the key)."""
+    global _HEADINGS
+    if _HEADINGS is None:
+        with open(os.path.join(HERE, "headings.yaml"), encoding="utf-8") as fh:
+            raw = yaml.safe_load(fh) or {}
+        order = raw.get("order") or []
+        _HEADINGS = {t: {en: dict(zip(order, row or [])) for en, row in rows.items()}
+                     for t, rows in (raw.get("types") or {}).items()}
+    return _HEADINGS
+
+
+def heading(t, en, lang="en"):
+    """The heading of type t in a language; a missing translation stays English."""
+    return translations().get(t, {}).get(en, {}).get(lang) or en
+
+
 def _lookup(t):
-    """heading text (lower) -> section key, for one type."""
+    """heading text (lower) -> section key, for one type, in every language."""
     look = {}
     for s in types()[t]["sections"]:
         for h in [s["heading"]] + list(s.get("also") or []):
             look[h.strip().lower()] = s["key"]
+        for text in translations().get(t, {}).get(s["heading"], {}).values():
+            look.setdefault(text.strip().lower(), s["key"])
     return look
 
 
@@ -111,12 +135,12 @@ def _rule(rule, items, section, spec):
         out += [f"FAIL '{section}' action {i}: name who does it first, then a colon ('Zero: ...')"
                 for i, x in enumerate(items, 1) if not re.match(r"^\**[^:]{1,60}\**:\s*\S", x)]
     elif rule == "mission_has_what_and_why":
-        if items and not re.search(r"\b(so that|in order to|to)\b", items[0], re.I):
+        if items and not re.search(r"\b(so that|in order to|to|ca să|damit|para que|per|para|pour|afin)\b", items[0], re.I):
             out.append("FAIL 'Mission' does not say why: add 'so that ...' after what is to be done")
     elif rule == "names_report":
         joined = " ".join(items).lower()
-        if not re.search(r"\b(report|sitrep|tell|message)\w*\b", joined) or not re.search(
-                r"\b(zero|owner|\w+ session|station|every|when|after|before|at|daily|hour|minute)\b", joined):
+        if not re.search(r"\b(report|sitrep|tell|message|rapport|raportează|berichte|informa|informe|riferisci|rends compte)\w*\b", joined) or not re.search(
+                r"\b(zero|owner|\w+ session|station|every|when|after|before|at|daily|hour|minute|când|wenn|cuando|quando|quand|quando)\b", joined):
             out.append("FAIL 'Reporting' does not say who gets the report and when")
     elif rule in ("item_status", "item_abs_path", "done_has_evidence"):
         from . import jobstate
@@ -132,7 +156,7 @@ def _rule(rule, items, section, spec):
     return out
 
 
-def check(text, t=None):
+def check(text, t=None, jobs=None):
     """-> {"ok", "type", "problems", "warnings"}. The parts of the type, then the reader rules on every item."""
     from .. import sitrep
     t = t or detect(text)
@@ -142,7 +166,7 @@ def check(text, t=None):
                              "(add a `<!-- report: TYPE -->` line or pass --type)"]}
     spec = types()[t]
     if spec.get("delegate") == "fieldkit.sitrep":
-        d = sitrep.check(text)
+        d = sitrep.check(text, jobs=jobs)
         d["type"] = t
         return d
     parsed = parse(text, t)
@@ -159,6 +183,8 @@ def check(text, t=None):
                             if not items else f"FAIL '{name}' has {len(items)} item(s); at least {s['min']}")
         if s.get("max") is not None and len(items) > s["max"]:
             problems.append(f"FAIL '{name}' has {len(items)} items; at most {s['max']}")
+        if any(WRITE in x for x in items):
+            warnings.append(f"WARN '{name}' still has a writer slot ({WRITE}): write it in your own words")
         if any("FILL:" in x for x in items):
             problems.append(f"FAIL '{name}' still holds the template hint (FILL:); write the real content")
         if s.get("kind") == "line" and items:
@@ -175,6 +201,9 @@ def check(text, t=None):
         sname = next(x["heading"] for x in spec["sections"] if x["key"] == r["section"])
         if r["section"] in sec:
             problems += _rule(r["rule"], sec[r["section"]], sname, spec)
+    if t == "aar":                                   # G15.47: every running headless job is listed
+        from ..sitrep import hidden
+        problems += hidden.hidden_problems({hidden.SECTION: sec["hidden"]} if "hidden" in sec else {}, jobs)
     return {"ok": not problems, "type": t, "problems": problems, "warnings": warnings}
 
 

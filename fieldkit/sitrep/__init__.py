@@ -61,7 +61,7 @@ import textwrap
 import yaml
 
 HERE = os.path.dirname(__file__)
-LANGS = ("en", "es", "pt", "it", "de", "ro")
+LANGS = ("en", "es", "pt", "it", "de", "ro", "fr")
 ORDER_ASK_FIRST = ["One line", "What I need from you", "Where we started", "What happened",
                    "What was achieved", "Where we are now", "What is left"]
 ORDER_CLASSIC = ["One line", "Where we started", "What happened", "What was achieved",
@@ -298,7 +298,7 @@ def roadblock_problems(sec):
     return out
 
 
-def check(text, items=None):
+def check(text, items=None, jobs=None):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
     hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
     r = rules()
@@ -342,6 +342,8 @@ def check(text, items=None):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
     problems += roadblock_problems(sec)
+    from . import hidden                              # G15.47: running jobs listed; an ask that only counts fails
+    problems += hidden.hidden_problems(sec, jobs) + hidden.ask_problems(asks)
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
     problems += us_spelling_problems(text, r.get("us_spelling") or {})
     problems += never_suggest_problems(text, r.get("never_suggest") or {})

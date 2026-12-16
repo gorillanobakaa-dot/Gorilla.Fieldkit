@@ -1,0 +1,18 @@
+# After-action review, pre-filled (G15.47). Facts by script; why, missed and next stay for the writer (w_ lines).
+type: aar
+sections:
+  - {key: planned,  lines: [{say: win}, {say: "job_{status}", each: jobs, max: 3}]}
+  - {key: happened, lines: [{say: merged, each: merges, max: 5}, {say: merged_none, when: no_merges}]}
+  - {key: why,      lines: [{say: w_why}]}
+  - {key: sustain,  lines: [{say: w_keep}]}
+  - {key: improve,  lines: [{say: w_missed}]}
+  - {key: actions,  lines: [{say: act_inbox, each: inbox, max: 3}, {say: w_next_action}]}
+  - {key: hidden,  lines: [{say: hid, each: running, max: 20}, {say: hid_none, when: no_running}]}
+phrases:
+  en: {act_inbox: "Owner: decide {title}."}
+  de: {act_inbox: "Besitzer: entscheide {title}."}
+  ro: {act_inbox: "Proprietar: decide {title}."}
+  es: {act_inbox: "Dueño: decide {title}."}
+  it: {act_inbox: "Titolare: decidi {title}."}
+  pt: {act_inbox: "Dono: decide {title}."}
+  fr: {act_inbox: "Propriétaire : décide {title}."}
