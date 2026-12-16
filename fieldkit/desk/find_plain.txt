@@ -2,6 +2,7 @@
 # One line: ID|English.|Romanian.   No ; and no | inside a sentence. goals.yaml and find_languages/ro.yaml win.
 alias:rules|Shows the main rules every AI helper follows.|Arată regulile de bază ale ajutoarelor AI.
 alias:shot|Reads the numbers from a picture of the screen.|Citește numerele dintr-o poză a ecranului.
+alias:sign-in|Opens the free account sign-in menu for installed coding agents.|Deschide meniul de conectare cu un cont gratuit pentru agenții de programare instalați.
 build-recipe:agy-tools|Makes the small Antigravity helper programs.|Construiește micile programe ajutătoare pentru Antigravity.
 build-recipe:apple-superdrive-enabler|Checks the project that makes an Apple DVD drive work.|Verifică proiectul care face să meargă unitatea DVD Apple.
 build-recipe:black-gorilla-theme|Makes the dark Black Gorilla look for a Linux desktop.|Construiește aspectul întunecat Black Gorilla pentru Linux.
