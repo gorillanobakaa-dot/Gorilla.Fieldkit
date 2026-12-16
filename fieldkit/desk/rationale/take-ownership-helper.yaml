@@ -1,0 +1,7 @@
+problem: Taking ownership of a file needs a yes on a Windows prompt. With nobody at the computer for months, the job would hang or fail.
+without_it: The work stops at a prompt no one can answer, or loops waiting.
+analogy: A key to one cupboard, left with the caretaker once. The caretaker opens only the cupboards on your written list, and never the rest of the house.
+it_term: allow-listed elevated scheduled task with a hash-pinned list and a queue fallback
+protects_against: Stalls without a person, and abuse of the helper, because it acts only on the approved list and refuses a changed list.
+how_it_works: A person says yes once. Later requests go through the helper with no prompt. With no helper and no person, the request is queued, reported once, and the job goes on.
+limits: Windows only. The list is fixed at setup, so a new folder needs a person once more. Linux (polkit or sudoers) is a later step.

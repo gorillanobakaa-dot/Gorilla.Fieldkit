@@ -227,7 +227,7 @@ def test_a_refused_premium_start_in_the_hook_process_loads_no_yaml(tmp_path):
             "print(json.dumps({'yaml': 'yaml' in sys.modules}))")
     env = dict(os.environ, FIELDKIT_MODEL_POLICY_DIR=str(tmp_path / "p"), FIELDKIT_LIFECYCLE_DIR=str(tmp_path / "l"),
                FIELDKIT_PARKED_FILE=str(tmp_path / "parked.json"),
-               FIELDKIT_MODEL_EXCEPTIONS=str(tmp_path / "none.json"))  # no live `models allow` on the runner
+               FIELDKIT_MODEL_EXCEPTIONS=str(tmp_path / "exceptions.json"))
     r = subprocess.run([sys.executable, "-c", code, c], capture_output=True, text=True, env=env, timeout=120)
     assert json.loads(r.stdout.strip().splitlines()[-1]) == {"yaml": False}, r.stderr
 

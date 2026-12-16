@@ -98,10 +98,34 @@ def _merge(into, other):
     into["open"] = other["open"] and not other["v"]
 
 
+@contextlib.contextmanager
+def _fast_parser(cli):
+    """Build the big top-level parser once, not once per verb (102 builds, ~35 s: gates timed out, 2026-12-16), and
+    stop argparse asking the console its width 73,000 times (COLUMNS set: no system call)."""
+    real, built = cli.build_parser, []
+    old_cols = os.environ.get("COLUMNS")
+
+    def once():
+        if not built:
+            built.append(real())
+        return built[0]
+
+    cli.build_parser = once
+    os.environ.setdefault("COLUMNS", "200")
+    try:
+        yield once
+    finally:
+        cli.build_parser = real
+        if old_cols is None:
+            os.environ.pop("COLUMNS", None)
+
 def generate():
     """-> the tree: every top-level verb of cli.build_parser(), deepened by the parser its own main builds."""
     from .. import cli
-    top = cli.build_parser()
+    with _fast_parser(cli) as build:
+        return _generate(cli, build())
+
+def _generate(cli, top):
     sub = next(a for a in top._actions if a.dest == "cmd")
     root = {"v": {}, "f": {"--json": 0, "--version": 0, "-h": 0, "--help": 0}, "c": [], "open": False}
     for name, sp in sorted(sub.choices.items()):

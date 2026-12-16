@@ -1673,6 +1673,9 @@ def _net_line(call, event, now=None):
     shown its unseen net traffic (acked), told once who Zero is. Zero is told which stations went quiet, once per
     change. Nothing when no net is open (net discipline: silence). Never raises."""
     try:
+        from . import switch
+        if not switch.enabled():                      # G13.11 part 10: Zero is off, the hook says nothing about it
+            return ""
         now = time.time() if now is None else now
         sid = call.get("session_id")
         if not sid:

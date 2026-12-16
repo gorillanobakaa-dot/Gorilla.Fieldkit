@@ -301,6 +301,41 @@ class Ports(HookPorts):
         return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
                                 after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
 
+    def ghost_jobs(self, run_id, limit_min=360):
+        """-> [(job name, minutes)] of jobs GitHub still lists as in_progress past its own per-job limit (360 min).
+        PROOF, not age: GitHub ends every job at that limit, so a job still 'running' past it is a ghost
+        (2026-12-15: PR 1711's test (windows-latest) 'ran' 416 min and held the release gate all evening)."""
+        import datetime as _dt
+        g = self.gh()
+        d = g._json("api", f"repos/{g.slug}/actions/runs/{run_id}/jobs") or {}
+        out, now = [], time.time()
+        for j in d.get("jobs") or []:
+            if j.get("status") != "in_progress" or not j.get("started_at"):
+                continue
+            age = now - _dt.datetime.fromisoformat(j["started_at"].replace("Z", "+00:00")).timestamp()
+            if age > limit_min * 60:
+                out.append((j.get("name") or "?", int(age // 60)))
+        return out
+
+    def ghost_runs(self, pr, limit_min=360):
+        """-> [(run id, ghost jobs)] for this PR's CURRENT head, whatever the run's own status: a run GitHub calls
+        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted."""
+        g = self.gh()
+        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "10", "--json",
+                       "databaseId,headSha") or []
+        out = []
+        for r in runs:
+            if r.get("headSha") == pr["headRefOid"] and r.get("databaseId"):
+                jobs = self.ghost_jobs(r["databaseId"], limit_min)
+                if jobs:
+                    out.append((r["databaseId"], jobs))
+        return out
+
+    def rerun_run(self, run_id):
+        g = self.gh()
+        rc, _, err = g._gh("run", "rerun", str(run_id), "-R", g.slug)
+        return rc == 0, (err or "").strip()[:120]
+
     def rerun(self, ids):
         """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
         hundreds of others. A job that truly hangs is ended by its own `timeout-minutes` in the workflow, which
@@ -482,7 +517,11 @@ class Ports(HookPorts):
         file_rows = slotfill.file_rows(files) if files.is_dir() else []
         if on_main is not None and files.is_dir():
             file_rows = self._main_row_files(file_rows)
-        return slotfill.merge_rows(slotfill.master_rows(text), file_rows)
+        # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
+        from ..core import settings
+        found = settings.state_root() / "state" / "gaps" / "rows"
+        extra = slotfill.file_rows(found) if found.is_dir() else []
+        return slotfill.merge_rows(slotfill.master_rows(text), extra + file_rows)
 
     _fetched_at = 0.0
 
@@ -724,6 +763,32 @@ def rule_batch_join(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
                             "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
                             "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+    ghost, looked = st.setdefault("ghost_runs", {}), st.setdefault("ghost_looked", {})
+    for h in [h for h in looked if h not in {x["headRefOid"] for x in waiting}]:
+        looked.pop(h)                                    # a head no longer waiting is forgotten: the state stays small
+    for pr in waiting if hasattr(p, "ghost_runs") else []:  # a job past GitHub's own limit: proof, re-run it
+        head = pr["headRefOid"]
+        if ctx["ci"](head)[0] in ("green", "red") or ctx["now"] - float(looked.get(head, 0)) < 1800:
+            continue                                     # finished heads cost nothing; a pending head is read twice an hour
+        looked[head] = ctx["now"]
+        for rid, jobs in p.ghost_runs(pr, float(cfg.get("job_limit_min", 360))):
+            if str(rid) in ghost:
+                continue
+            ghost[str(rid)] = {"at": ctx["now"], "pr": pr["number"], "job": jobs[0][0], "min": jobs[0][1]}
+    for rid, g in list(ghost.items()):                   # never cancelled (keeper rule): a re-run, which GitHub
+        if g.get("rerun") or g.get("said") or not hasattr(p, "rerun_run"):   # allows once the run has ended
+            continue
+        ok, err = p.rerun_run(rid)
+        if ok:
+            g["rerun"] = ctx["now"]
+            out.append(_act("batch_join", f"ghost:{rid}", f"PR {g['pr']}: run {rid} re-run: {g.get('job')} listed as running "
+                            f"{g.get('min')} min, past GitHub's own job limit (proof, not age)", True))
+        else:
+            g["said"] = ctx["now"]                       # the run itself still says running: Zero is told once, nothing cancelled
+            ctx["wake"].append({"key": f"ghost:{rid}", "state": "GHOST",
+                                "line": f"PR {g['pr']}: run {rid} job {g.get('job')} listed as running {g.get('min')} min, past "
+                                        f"GitHub's 360 min limit; re-run refused ({err[:80]})",
+                                "next": f"fk gh pr {g['pr']}"})
     for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
@@ -1317,6 +1382,12 @@ def rule_wake(p, cfg, st, ctx):
         if own_job(st, ctx["led"].get(f["key"].split(":", 1)[-1])):
             st["woken"][f["key"]] = "own job"             # said above; a job about a job about a job is the loop
             continue
+        states = cfg.get("states")                        # owner 2026-12-15 (inbox 532): only alarms that block work start a job
+        if states is not None and f["state"] not in states:
+            continue                                      # said above; an information-only alarm waits for Zero
+        if _last_place_for_main(st, ctx, int(cfg.get("reserve_for_main_red", 0))):
+            out.append(_act("wake", f["key"], f"main is red: the last model job of the day is kept for its fix; {f['key']} stays for Zero", False))
+            continue                                      # not marked woken: it may start once main is green again
         if spent >= day:                                  # a model costs money: the cap is per day, the rest stays said, not started
             out.append(_act("wake", f["key"], f"{day} headless wake jobs in 24 h: {f['key']} stays for Zero or the owner", False))
             st["woken"][f["key"]] = "capped"
@@ -1331,6 +1402,16 @@ def rule_wake(p, cfg, st, ctx):
         out.append(_start(p, "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
     return out
+
+
+def _last_place_for_main(st, ctx, reserve):
+    """True while main is red and starting one more unasked job would leave fewer than `reserve` of the shared daily
+    limit (model_jobs_per_day) for main's fix. Owner 2026-12-15, inbox 532: a red main comes before every alarm."""
+    if reserve <= 0 or (st.get("main") or {}).get("state") != "red":
+        return False
+    own, limit = ctx.get("own") or {}, int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY))
+    spent = sum(1 for r in own.values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
+    return spent + 1 > limit - reserve
 
 
 def rule_approved_stale(p, cfg, st, ctx):
@@ -1477,6 +1558,12 @@ def rule_kpi(p, cfg, st, ctx):
     return kpi.rule_kpi(p, cfg, st, ctx)
 
 
+def rule_milestone_aar(p, cfg, st, ctx):
+    """G15.47: a draft after-action review at each milestone; said once in Zero's hook file; no model (aarwake.py)."""
+    from . import aarwake
+    return aarwake.rule_milestone_aar(p, cfg, st, ctx)
+
+
 def rule_main_red(p, cfg, st, ctx):
     """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
     from ..method import mainred
@@ -1488,7 +1575,7 @@ RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installe
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

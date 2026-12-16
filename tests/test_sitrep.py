@@ -218,3 +218,10 @@ def test_a_report_suggesting_windowsappruntime_or_a_webview_fails():
     bad = sitrep.check(_report(**{"Where we are now": ["- Next I add WindowsAppRuntime and a WebView to the browser."]}))
     assert not bad["ok"]
     assert any("'windowsappruntime'" in p for p in bad["problems"]) and any("'webview'" in p for p in bad["problems"])
+
+
+def test_a_report_proposing_w10_or_a_peer_job_fails():
+    """G15.3 memories w10-final-goal-not-now, work-on-l15-only."""
+    bad = sitrep.check(_report(**{"Where we are now": ["- Next we bake into OpenCode, then start it with --on peer."]}))
+    assert not bad["ok"]
+    assert any("'bake into opencode'" in p for p in bad["problems"]) and any("'--on peer'" in p for p in bad["problems"])

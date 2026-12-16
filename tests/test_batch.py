@@ -531,3 +531,11 @@ def test_a_generator_exit_listed_in_ok_exit_is_not_a_failure(tmp_path):
     del pol["generated"][0]["ok_exit"]
     with pytest.raises(RuntimeError):
         batch._regenerate(tmp_path, pol, ["out.md"])
+
+
+def test_a_batch_asks_for_the_whole_suite_by_default_and_can_be_switched_off():
+    assert batch.full_suite() is True
+    assert batch.full_suite({"select": {"full_suite": False}}) is False
+    m = [{"pr": 1, "branch": "feat/a", "head": "a" * 40}]
+    assert '"full": true' in batch.body_of(m, [], ["tests/a.py"], full=True)
+    assert '"full"' not in batch.body_of(m, [], ["tests/a.py"])

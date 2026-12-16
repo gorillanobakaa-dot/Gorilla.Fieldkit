@@ -34,7 +34,14 @@ jobs:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
       - run: python -m pip install -e .
+      - name: Plan-only diff (W8; fieldkit/method/planonly.py) - only plan text changed, so only the plan gates below run
+        id: planonly
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then python -m fieldkit.method.planonly "$PR_BASE" | sed 's/^/plan_only=/' >> "$GITHUB_OUTPUT"; else echo plan_only=false >> "$GITHUB_OUTPUT"; fi
       - name: Generated files are built, never committed (G4)
+        if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit ci generated check && python -m fieldkit ci generated build
       - name: A plan row is one file, not a line in a shared table (G4)
         if: github.event_name == 'pull_request'
@@ -44,12 +51,16 @@ jobs:
       - name: One master plan, no second list (P77)
         run: python -m fieldkit plan master check
       - name: Every tracked file has covering tests
+        if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit testcost unmapped --all
       - name: No new loop starts a program per item
+        if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit.loop_gate
       - name: No program opens a window on the screen
+        if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit hog consoles --scan-repo .
       - name: The session hook starts no new program
+        if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit hog churn scan
 
   selection:
