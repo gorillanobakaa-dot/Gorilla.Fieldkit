@@ -46,9 +46,9 @@ fieldkit emerge run firefox-windows --mode install
 
 ## 5. Linux
 
-The Linux pipeline (`fieldkit/build/firefox_linux.py`) applies the patches without committing them. A preflight at
-HEAD sees the pristine tree, so wiring it into the Linux pipeline needs a working-tree mode (a follow-up). The CLI runs
-on Linux against a committed tree.
+The Linux pipeline (`fieldkit/build/firefox_linux.py`) applies the patches without committing them. Run the preflight
+with `rev=WORKTREE`: the working tree is read through a temporary git index (nothing staged or committed) against the
+root commit. Wiring the call into the Linux pipeline as a stage is the one remaining follow-up.
 
 ## 6. After the run
 
