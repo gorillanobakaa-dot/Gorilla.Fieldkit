@@ -749,6 +749,32 @@ def checkpoint_done(t, root=None):
     return None
 
 
+def _checkpoint_done(t):
+    """True when the job's work/CHECKPOINT.json (next to its worktree record) has status done."""
+    try:
+        from ..autopilot import checkpoint
+        from ..core import settings
+        if checkpoint.load(settings.state_root() / "state" / "jobs" / t["id"] / "work").get("status") != "done":
+            return False
+    except Exception:  # noqa: BLE001 - unreadable is not proof
+        return False
+    return not _worktree_dirty(t.get("worktree"))   # done with uncommitted work is NOT done: died_restart resumes it
+
+
+def _worktree_dirty(path):
+    """True when the job's worktree holds uncommitted work (job 679d1e, 2026-12-16: CHECKPOINT said done while the
+    whole fix sat staged and uncommitted). Unknown is treated as dirty, so work is never dropped as finished."""
+    import os
+    if not path or not os.path.isdir(str(path)):
+        return False
+    from .. import proc
+    try:
+        r = proc.run(["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True, timeout=30)
+    except Exception:  # noqa: BLE001 - cannot tell: keep the work
+        return True
+    return r.returncode != 0 or bool(r.stdout.strip())
+
+
 def pr_is_merged(url):
     """True only when GitHub says the PR is MERGED; any doubt (no gh, no network, timeout) is False (fail closed)."""
     try:
