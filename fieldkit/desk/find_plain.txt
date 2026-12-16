@@ -1746,3 +1746,4 @@ command:bugreport add|Merges more text into the one post, with a backup.|Adaugă
 command:bugreport fold|Merges your own comments into the post and removes them.|Mută comentariile tale în postare și le șterge.
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
+command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
