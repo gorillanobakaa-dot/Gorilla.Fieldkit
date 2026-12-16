@@ -259,6 +259,7 @@ tool:code-review-doctor|Shows which code checkers are missing and how to add the
 tool:compileonce|Prepares Fieldkit's code so it starts faster.|Pregătește codul Fieldkit ca să pornească mai repede.
 tool:core-doctor|Shows what this computer still needs.|Arată ce îi mai trebuie acestui calculator.
 tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
+command:cost reads|Shows how much of what AI sessions read was read twice.|Arată cât din ce au citit sesiunile AI a fost citit de două ori.
 tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
 tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repară o eroare de litere care oprește Python pe Windows.
 tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
