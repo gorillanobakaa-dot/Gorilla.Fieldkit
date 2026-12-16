@@ -947,3 +947,12 @@ def test_w8_a_row_with_no_hits_goes_to_a_worker(env):
     keeper.tick(env, CFG, NOW)
     assert env.started[0][1]["model"] != "haiku"
     assert "Verify first (W8)" not in (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
+def test_a_gap_row_of_fk_gaps_is_an_open_row(tmp_path):
+    """G15.2: `fieldkit gaps` names its rows G11.45-<kind>-<key>-<hash>; the keeper must read them, or a gap never runs."""
+    from fieldkit import gaps
+    g = gaps._gap("skill", "fieldkit-x", "a skill only here", "ship it")
+    (tmp_path / f"{g['id']}.md").write_text(gaps.row_text(g), encoding="utf-8")
+    (tmp_path / "notes.md").write_text("---\nstate: OPEN\n---\nnot a row\n", encoding="utf-8")
+    rows = slotfill.file_rows(tmp_path)
+    assert [r["row"] for r in rows] == [g["id"]]
+    assert rows[0]["state"] in slotfill.STARTABLE
