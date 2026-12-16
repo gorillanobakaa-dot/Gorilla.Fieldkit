@@ -1782,6 +1782,13 @@ pages:
       - prune
       - --show
       out: 'prune = remove merged branches on GitHub (full command: fieldkit ship prune)'
+  tiny.data:
+    examples:
+    - args:
+      - tiny.data
+      - --show
+      out: 'tiny.data = training pairs for a small local model, from your finished jobs, private data held back: fk tiny.data
+        (full command: fieldkit tinymodel dataset)'
   review:
     examples:
     - args:
