@@ -636,6 +636,24 @@ def test_a_row_past_every_try_is_tried_again_a_day_later_never_dropped(env):
     assert "row-F4.md" in [b.name for b, _ in env.started]
 
 
+def test_an_idle_slot_takes_a_row_whose_tries_are_used_instead_of_waiting_a_day(env):
+    """2026-12-15: slots idle 17:55-22:00, 56 open rows, 33 "all tries used" waiting a whole day each. With a free slot
+    and nothing else startable, the oldest such row gets a fresh look (tries given back, the brief says read the reports)."""
+    import re as _re
+    ids = sorted(set(_re.findall(r"^\| ([A-Z]\w*(?:\.\w+)?) \|", env.status.read_text(encoding="utf-8"), _re.M)))
+    keeper.save_state({"rows": {i: {"tries": slotfill.MAX_TRIES, "at": NOW - (100 if i == "F4" else 50)} for i in ids}})
+    env.free = 1
+    keeper.tick(env, CFG, NOW + 600)
+    names = [b.name for b, _ in env.started]
+    assert names and "F4" in names[0], names
+    assert "fresh look" in Path(env.started[0][0]).read_text(encoding="utf-8")
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {**CFG["rules"].get("slot_fill", {}), "idle_takes_used_rows": False}}}
+    env.started.clear()
+    keeper.save_state({"rows": {i: {"tries": slotfill.MAX_TRIES, "at": NOW} for i in ids}})
+    keeper.tick(env, cfg, NOW + 600)
+    assert env.started == []                                          # switched off: the day's wait stands
+
+
 def test_triage_never_chooses_fable():
     for tries in range(8):
         m, _, _ = slotfill.triage({"row": "X"}, "security " * 50 + "x" * 40000, tries, True)
