@@ -122,8 +122,10 @@ class State:
         """-> the keep-alive to send now, or None; or "stop" when idle too long."""
         now = now or time.time()
         with self.lock:
-            if self.last is None or now - self.seen > IDLE_STOP_S:
-                return "stop" if now - self.seen > IDLE_STOP_S else None
+            if self.last is None:                   # nothing seen yet: the serve loop owns the start-up idle stop
+                return None
+            if now - self.seen > IDLE_STOP_S:
+                return "stop"
             if self.pings >= MAX_PINGS or now - self.seen < WARM_AFTER_S * (self.pings + 1):
                 return None
             self.pings += 1
