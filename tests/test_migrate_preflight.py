@@ -39,7 +39,7 @@ def tree(tmp_path, base, patched):
     _git(repo, "commit", "-qm", "pristine")
     _write(repo, patched)
     _git(repo, "add", "-A")
-    _git(repo, "commit", "-qm", "patched")
+    _git(repo, "commit", "-qm", "patched", "--allow-empty")   # the worktree test passes no patches: an empty commit
     return repo
 
 
