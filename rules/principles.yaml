@@ -268,3 +268,43 @@ principles:
   audience: all
   scope: every project
   enforced_by: [fieldkit ship release --hotfix]
+- id: no-parking
+  title: Never park work on "not in the mandate"
+  text: |-
+    Try the auto push first (`fieldkit ship push --auto`). Only a real refusal goes to the inbox as one yes/no.
+    Waiting on a guess about permission stops an unattended run for nothing.
+  owner_words: "never wait on 'not in the mandate'"
+  date: 2026-11-20
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit ship push --auto]
+- id: test-commands-first
+  title: Test a command before you show it
+  text: |-
+    Check every command you give a person against the real command tree first, and fix a name mismatch between
+    commands in the code. Nobody should have to retype or debug what you handed them.
+  owner_words: "the owner should not have to type; test the commands before showing them"
+  date: 2026-11-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit tools check]
+- id: whole-history
+  title: An audit covers the whole history, not today
+  text: |-
+    A fix audit reads six months of transcripts, notes, lessons and jobs across every repository,
+    not only the last session. A gap found is a plan row, fixed without being asked.
+  owner_words: "fix audits cover the whole history, not just today"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: milestone-aar
+  title: Write the after-action report at each milestone
+  text: |-
+    At every milestone write a checked report of what each session did, without being asked
+    (`fieldkit sitrep check FILE`, type aar). Lessons then reach the next run by file, not by memory.
+  owner_words: "at each milestone write an AAR of every session's work, unprompted"
+  date: 2026-12-16
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit sitrep check]

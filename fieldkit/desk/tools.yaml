@@ -7242,13 +7242,14 @@ tools:
     - {name: review, flag: --review, type: str, required: false, help: "write the plain review copy to this file"}
     - {name: check, flag: --check, type: str, required: false, help: "scan the workflows of this checkout (default .) against the roadblock rules; exit 3 = a rule is hit"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+    - {name: verb, flag: null, type: str, required: false, help: "add TITLE --proof P --cost-per-day C --kind github|limit|timer|rule|setting|tool|repeat|idle [--owner-decision] registers any roadblock; yes ID or no ID --because WORDS answers the owner's question"}
   effects: [reads-files, writes-files]
   safety: safe
   output: own
   exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours, or a workflow hits a roadblock rule"}
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py", "${FIELDKIT}/tests/test_ghfind.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py", "${FIELDKIT}/tests/test_ghfind.py", "${FIELDKIT}/tests/test_roadblock_register.py"]
   notes: "Owner 2026-12-13 (G12.10). Data: fieldkit/github/findings.yaml; samples: state/github/measure/. Rationale: fieldkit/desk/rationale/gh-findings.yaml."
 
 - id: gh-runs
@@ -9408,6 +9409,22 @@ tools:
   e2e: {linux: e2e-hookd-linux, windows: e2e-hookd-windows}
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
+
+- id: screen
+  title: Screen guard - computer-use takes the owner's screen, so it is refused unless the owner-away flag is set (away WHY sets it, back clears it, status shows it)
+  harness: fieldkit
+  entry: [python, -m, fieldkit.lifecycle.screenguard]
+  path: ${FIELDKIT}/fieldkit/lifecycle/screenguard.py
+  inputs:
+    - {name: action, flag: null, type: choice, choices: [away, back, status], required: true, help: "away WHY (owner or Zero only), back, or status"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad usage"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-screenguard-linux, windows: e2e-screenguard-windows}
+  notes: 'undo with: back'
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_screenguard.py"]
 
 - id: economy
   title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
