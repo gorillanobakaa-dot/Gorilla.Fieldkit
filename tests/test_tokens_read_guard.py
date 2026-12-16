@@ -33,7 +33,7 @@ def test_walking_one_file_in_pieces_is_refused_once(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
     f = _big(tmp_path)
     got = [read_guard.check("claude", "Read", {"file_path": str(f), "offset": 1 + i * 100, "limit": 100}, "s")
-           for i in range(4)]
+           for i in range(8)]                      # 8 x 100 lines = the whole file, about 17,800 chars > PAGED 16,000
     assert sum(1 for g in got if g) == 1 and "IN PIECES" in next(g for g in got if g)
 
 
