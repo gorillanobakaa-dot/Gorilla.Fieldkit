@@ -120,6 +120,7 @@ own_undo:
   thermal-profile: "journaled: fk undo puts the earlier cooling profile back"
   voice-install: "journaled: fk undo puts the speech wiring files back (the downloaded voice stays on disk and can be recycled with fk size recycle)"
   markdir-ignore: "its own undo: markdir_ignore.py --remove takes the folder out of the ignore list again"
+  signin: "nothing changes on disk: it lists and, with --run, starts the agent's own sign-in; the agent's own logout undoes it"
   screen: "its own undo: the back action clears the owner-away flag again"
   hookd: "its own undo: fieldkit hookd off switches the resident hook server off again"
   ship-doctor: "each change takes a snapshot first: fieldkit github undo latest puts the earlier repository settings back"

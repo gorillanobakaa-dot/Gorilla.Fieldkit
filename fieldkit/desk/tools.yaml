@@ -9411,6 +9411,24 @@ tools:
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
 
+- id: signin
+  title: Sign-in screen for any coding agent - lists the installed agents by number in the user's language and opens the one chosen (free account)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, signin]
+  path: ${FIELDKIT}/fieldkit/signin/__init__.py
+  inputs:
+    - {name: number, flag: null, type: int, required: false, help: "the agent's number from the list (none: show the list)"}
+    - {name: lang, flag: --lang, type: int, required: false, help: "language number (default 1, English)"}
+    - {name: run, flag: --run, type: flag, required: false, help: "start the agent's own sign-in command"}
+  effects: [reads-files, runs-programs]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad usage or agent not installed"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-signin-linux, windows: e2e-signin-windows}
+  notes: 'no secret is read or stored; the agents and the words are data in fieldkit/signin/*.yaml; undo with the agent own logout'
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_signin.py"]
+
 - id: screen
   title: Screen guard - computer-use takes the owner's screen, so it is refused unless the owner-away flag is set (away WHY sets it, back clears it, status shows it)
   harness: fieldkit

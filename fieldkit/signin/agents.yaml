@@ -1,0 +1,12 @@
+# G14.67: the coding agents the sign-in screen lists. A new agent is a new entry here, never a branch in Python.
+#   title   what the person sees
+#   detect  programs whose presence on PATH says "installed"
+#   login   the agent's own command that opens its sign-in (free account, no key typed into Fieldkit)
+agents:
+  claude:   {title: Claude Code,         detect: [claude],    login: [claude, auth, login]}
+  codex:    {title: OpenAI Codex CLI,    detect: [codex],     login: [codex, login]}
+  gemini:   {title: Gemini CLI,          detect: [gemini],    login: [gemini]}
+  opencode: {title: Gorilla OpenCode,    detect: [opencode],  login: [opencode, auth, login]}
+  agy:      {title: Antigravity,         detect: [agy, antigravity], login: [agy, auth, login]}
+  kiro:     {title: Kiro,                detect: [kiro-cli, kiro], login: [kiro-cli, login]}
+  bob:      {title: IBM Bob,             detect: [bob],       login: [bob, login]}
