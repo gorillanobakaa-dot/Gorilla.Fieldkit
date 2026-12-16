@@ -7,6 +7,11 @@ command tree). Each test fails when the mechanism is removed or weakened.
 import re
 from pathlib import Path
 
+from fieldkit.lifecycle.worktrees import make as REAL_MAKE      # conftest stubs worktrees.make and core.warm_background
+from fieldkit.pycache import core as _pycore                     # per test: take the real ones before that runs
+
+REAL_WARM = _pycore.warm_background
+
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "hooks" / "pre-commit"
 GUARD = re.compile(r'^if \[ -z "\$FIELDKIT_LOCAL_TESTS" \] && \[ -z "\$FIELDKIT_FULL_SUITE" \]; then\s*$')
@@ -89,7 +94,7 @@ def test_new_job_worktree_is_warmed(tmp_path, monkeypatch):
         return 0, ""
 
     monkeypatch.setattr(worktrees, "_git", lambda r, *a, **kw: run(list(a)))
-    path, _ = worktrees.make(repo, "p37", root=tmp_path / "scratch", fetch=False)
+    path, _ = REAL_MAKE(repo, "p37", root=tmp_path / "scratch", fetch=False)
     assert path is not None and warmed == [path]
 
 
@@ -100,7 +105,7 @@ def test_warm_drops_dont_write_bytecode(tmp_path, monkeypatch):
     seen = {}
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
     monkeypatch.setattr(core.proc, "Popen", lambda cmd, env=None, **kw: seen.update(cmd=cmd, env=env))
-    assert core.warm_background(tmp_path) is True
+    assert REAL_WARM(tmp_path) is True
     assert "compileall" in seen["cmd"] and "PYTHONDONTWRITEBYTECODE" not in seen["env"]
 
 
