@@ -970,18 +970,28 @@ def merge(repo=".", base="main", mandate=_mandate, run=fkproc.run, verdict_call=
         if base_ref and git(repo, "merge-base", "--is-ancestor", base_ref, commit).returncode != 0:
             return dict(rep, ok=False, state="not-fast-forward", error=f"origin/{base} has commits this branch lacks",
                         next=f"merge origin/{base} into {branch}, push, and have it reviewed again")
-        r = git(repo, "push", "origin", f"{commit}:refs/heads/{base}", env=ship_env())
+        def send():
+            return git(repo, "push", "origin", f"{commit}:refs/heads/{base}", env=ship_env())
     elif how == "pull-request":
         missing, err = unrequired(run, repo, base)
         if missing is None or missing:
             return dict(rep, ok=False, state="no-required-checks",
                         error=f"{base} does not require {', '.join(missing or REQUIRED_CONTEXTS)}" + (f" ({err})" if err else ""),
                         next="the owner makes both OS checks required (`fieldkit github plan`); nothing was merged")
-        r = run(["gh", "pr", "merge", branch, "--merge", "--match-head-commit", commit],
-                cwd=str(repo), capture_output=True, text=True, env=ship_env())
+        def send():
+            return run(["gh", "pr", "merge", branch, "--merge", "--match-head-commit", commit],
+                       cwd=str(repo), capture_output=True, text=True, env=ship_env())
     else:
         return dict(rep, ok=False, state="unknown-how", error=f"merge_to_main.how is {how!r}",
                     next="the mandate says fast-forward or pull-request")
+    from . import shipjournal as sj                    # G15.42: record before send; after a crash read GitHub first
+
+    def _landed():
+        git(repo, "fetch", "--quiet", "origin", base)
+        return git(repo, "merge-base", "--is-ancestor", commit, f"origin/{base}").returncode == 0
+    got, r = sj.guarded(sj.journal_path(repo), "merge-send", f"{base}@{commit}", _landed, send)
+    if got == "adopted":
+        r = subprocess.CompletedProcess([], 0, "", "")
     if r.returncode != 0:
         return dict(rep, ok=False, state="refused", error=(r.stderr or r.stdout).strip()[-300:],
                     next="nothing was forced; read the error")
