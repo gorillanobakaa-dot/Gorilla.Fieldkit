@@ -8,3 +8,4 @@ how_it_works: A timer runs one pass that updates lagging pull requests, restarts
   action is written down, and a model is woken only when a decision is needed, or once when nothing has merged for 45
   minutes while pull requests wait (a smoke alarm for the merge queue).
 limits: It follows fixed rules and cannot solve a problem that needs judgment.
+  It also keeps every job slot busy by itself. It fills all free slots in one pass, repairs red or conflicting pull requests like plan rows, wakes Zero by a note that starts a turn, and raises an alarm that cannot be missed when slots sit empty over 10 minutes while work waits.
