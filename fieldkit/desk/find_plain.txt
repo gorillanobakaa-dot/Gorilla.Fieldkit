@@ -1753,4 +1753,4 @@ command:bugreport fold|Merges your own comments into the post and removes them.|
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
 command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
-command:send|send a message to a session or another computer; contact antigravity; tell antigravity to; get in touch with; message a session; list every open session|trimite un mesaj unei sesiuni sau altui calculator; trimite lui antigravity; scrie-i lui; contactează; spune-i lui; lista sesiunilor deschise; envía a; contacta a; dile a
+command:send|Sends a message to any open session of any agent or to a linked computer, and lists who is open.|Trimite un mesaj oricărei sesiuni deschise a oricărui agent sau unui calculator legat și arată cine e deschis.
