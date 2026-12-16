@@ -61,7 +61,7 @@ import textwrap
 import yaml
 
 HERE = os.path.dirname(__file__)
-LANGS = ("en", "es", "pt", "it", "de", "ro")
+LANGS = ("en", "es", "pt", "it", "de", "ro", "fr")
 ORDER_ASK_FIRST = ["One line", "What I need from you", "Where we started", "What happened",
                    "What was achieved", "Where we are now", "What is left"]
 ORDER_CLASSIC = ["One line", "Where we started", "What happened", "What was achieved",

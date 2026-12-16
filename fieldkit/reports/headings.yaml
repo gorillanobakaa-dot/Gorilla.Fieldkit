@@ -1,0 +1,36 @@
+# Headings of brief, order, state and aar in the seven languages (sitrep: fieldkit/sitrep/headings.yaml). English is the
+# key and the default: a heading missing here stays English, so add it here, never in the code (G15.47).
+# order of each row: de, ro, es, it, pt, fr
+order: [de, ro, es, it, pt, fr]
+types:
+  brief:
+    "Coordination brief": ["Koordinationsbriefing", "Briefing de coordonare", "Informe de coordinación", "Briefing di coordinamento", "Briefing de coordenação", "Point de coordination"]
+    Purpose: ["Zweck", "Scop", "Propósito", "Scopo", "Objetivo", "But"]
+    Situation: ["Lage", "Situația", "Situación", "Situazione", "Situação", "Situation"]
+    "Decisions needed": ["Nötige Entscheidungen", "Decizii necesare", "Decisiones necesarias", "Decisioni necessarie", "Decisões necessárias", "Décisions nécessaires"]
+    "Tasks by station": ["Aufgaben je Station", "Sarcini pe stație", "Tareas por estación", "Compiti per postazione", "Tarefas por estação", "Tâches par poste"]
+    Coordination: ["Abstimmung", "Coordonare", "Coordinación", "Coordinamento", "Coordenação", "Coordination"]
+    "Next brief": ["Nächstes Briefing", "Următorul briefing", "Próximo informe", "Prossimo briefing", "Próximo briefing", "Prochain point"]
+  order:
+    "Job order": ["Arbeitsauftrag", "Ordin de lucru", "Orden de trabajo", "Ordine di lavoro", "Ordem de trabalho", "Ordre de travail"]
+    Situation: ["Lage", "Situația", "Situación", "Situazione", "Situação", "Situation"]
+    Mission: ["Auftrag", "Misiune", "Misión", "Missione", "Missão", "Mission"]
+    Intent: ["Absicht", "Intenție", "Intención", "Intento", "Intenção", "Intention"]
+    Tasks: ["Aufgaben", "Sarcini", "Tareas", "Compiti", "Tarefas", "Tâches"]
+    Limits: ["Grenzen", "Limite", "Límites", "Limiti", "Limites", "Limites"]
+    "Done when": ["Fertig, wenn", "Gata când", "Hecho cuando", "Fatto quando", "Pronto quando", "Terminé quand"]
+    Support: ["Hilfsmittel", "Sprijin", "Apoyo", "Supporto", "Apoio", "Appui"]
+    Reporting: ["Berichten", "Raportare", "Informes", "Rapporti", "Relatórios", "Compte rendu"]
+  state:
+    "State of the job": ["Stand der Arbeit", "Starea lucrării", "Estado del trabajo", "Stato del lavoro", "Estado do trabalho", "État du travail"]
+    SITREP: ["Lagebericht", "Raport de situație", "Informe de situación", "Rapporto di situazione", "Relatório de situação", "Point de situation"]
+    Items: ["Punkte", "Elemente", "Elementos", "Voci", "Itens", "Éléments"]
+    "Next step": ["Nächster Schritt", "Pasul următor", "Siguiente paso", "Passo successivo", "Próximo passo", "Étape suivante"]
+  aar:
+    "After-action review": ["Rückblick nach dem Einsatz", "Analiză după acțiune", "Revisión posterior a la acción", "Revisione dopo l'azione", "Revisão pós-ação", "Retour d'expérience"]
+    "What was planned": ["Was geplant war", "Ce era planificat", "Qué estaba planeado", "Cosa era previsto", "O que estava planeado", "Ce qui était prévu"]
+    "What happened": ["Was passiert ist", "Ce s-a întâmplat", "Qué pasó", "Cosa è successo", "O que aconteceu", "Ce qui s'est passé"]
+    "Why it happened": ["Warum es passiert ist", "De ce s-a întâmplat", "Por qué pasó", "Perché è successo", "Por que aconteceu", "Pourquoi c'est arrivé"]
+    Sustain: ["Beibehalten", "De păstrat", "Mantener", "Da mantenere", "Manter", "À garder"]
+    Improve: ["Verbessern", "De îmbunătățit", "Mejorar", "Da migliorare", "Melhorar", "À améliorer"]
+    Actions: ["Maßnahmen", "Acțiuni", "Acciones", "Azioni", "Ações", "Actions"]

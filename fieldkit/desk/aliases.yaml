@@ -151,7 +151,12 @@ aliases:
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   inbox-explain: {run: "inbox explain {n}", does: "Zero: write an open inbox item's plain-words block (project, effects, advice)"}
-  sitrep:       {run: "sitrep", does: "the status report"}
+  sitrep:       {run: "sitrep", does: "the status report, filled in from facts and checked (fk sitrep --lang ro; fk sitrep check FILE checks one)"}
+  aar:          {run: "sitrep gather --type aar", does: "after-action review: what was planned, what happened, filled in from facts; you write only why, missed, next (fk aar --since 2h --lang ro)"}
+  debrief:      {run: "sitrep gather --type aar", does: "the same as fk aar: what did you do, in a short checked report"}
+  brief:        {run: "sitrep gather --type brief", does: "coordination brief: situation, decisions waiting for you, tasks by station, filled in from facts"}
+  order:        {run: "sitrep gather --type order", does: "job order for a side session: situation filled in, limits and reporting fixed, you write mission and tasks"}
+  report:       {run: "sitrep", does: "the same as fk sitrep: a short checked status report"}
   status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   master:       {run: "plan master", does: "the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list)"}
