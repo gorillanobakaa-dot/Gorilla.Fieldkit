@@ -132,6 +132,18 @@ def refusal(payload):
             + (". Outline:\n" + "\n".join(rows) if rows else " and no headings or definitions to list."))
 
 
+def claude_refusal(payload):
+    """PreToolUse of Claude Code (G13.4): the same guard for its `Read` tool (file_path, offset, limit). -> text or None."""
+    if str((payload or {}).get("tool_name") or "").lower() != "read":
+        return None
+    args = (payload or {}).get("tool_input") or {}
+    first, size = _num(args.get("offset")), _num(args.get("limit"))
+    call = {"name": "read_file", "args": {"path": args.get("file_path") or "", "startline": first,
+                                           "endline": (first or 1) + size - 1 if size else None}}
+    why = refusal({"toolCall": call, "conversationId": payload.get("session_id")})
+    return why.replace("StartLine and EndLine", "offset and limit") if why else None
+
+
 def files_read(transcript):
     """-> {path: [(first, last)]} of every read in an Antigravity transcript; (None, None) is a read without a range."""
     out = {}

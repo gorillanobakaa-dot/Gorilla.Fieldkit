@@ -1879,6 +1879,16 @@ def cmd_exam(a):
 
 
 def cmd_kernel(a):
+    """P26: a kernel migration step (migrate-apply/check/verify) records what it does, like an emerge run or a
+    Firefox migration: capture on at its start, off and distilled at its finish (a hand-set capture is left alone)."""
+    if str(getattr(a, "action", "")).startswith("migrate-"):
+        from .capture import loop
+        with loop.job("kernel", a.action):
+            return _cmd_kernel(a)
+    return _cmd_kernel(a)
+
+
+def _cmd_kernel(a):
     from .build import kernel
     if a.action == "migrate-apply":
         from .build import kmigrate
