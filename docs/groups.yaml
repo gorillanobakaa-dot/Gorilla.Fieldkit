@@ -186,6 +186,7 @@ groups:
       - testcost.py
       - parity.py
       - parity_goal.py
+      - philosophy_check.py
       - plan.py
       - plan_progress.py
       - planrows.py
