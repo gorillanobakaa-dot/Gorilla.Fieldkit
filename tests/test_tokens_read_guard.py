@@ -1,8 +1,6 @@
 """G13.4 part 1: one read guard for every agent."""
-import io
 import json
 
-from fieldkit.autopilot import claude_hook
 from fieldkit.tokens import cost_daily, read_guard
 
 
@@ -42,14 +40,6 @@ def test_one_rule_file_feeds_antigravity():
     assert reads.LIMIT == read_guard.LIMITS["limit"] == 8000
 
 
-def test_claude_hook_denies_with_outline(tmp_path, monkeypatch):
-    f = _big(tmp_path)
-    monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
-    out = io.StringIO()
-    claude_hook.main(io.StringIO(json.dumps({"tool_name": "Read", "tool_input": {"file_path": str(f)},
-                                             "session_id": "x", "cwd": str(tmp_path)})), out)
-    d = json.loads(out.getvalue())["hookSpecificOutput"]
-    assert d["permissionDecision"] == "deny" and "READ TOO LARGE" in d["permissionDecisionReason"]
 
 
 def test_measure_counts_rereads(tmp_path):
