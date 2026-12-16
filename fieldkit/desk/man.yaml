@@ -1065,6 +1065,20 @@ pages:
       next: fieldkit peers link doctor
     see:
     - fk stop-job
+  peer-power:
+    examples:
+    - args:
+      - peer-power
+      - poweroff
+      - vaio
+      - --show
+      out: 'peer-power = sleep, hibernate or power off the other computer over the cable (shows the command; --apply
+        --owner-order does it) (full command: fieldkit peers link power poweroff --device vaio)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-jobs
   agent-adapters:
     examples:
     - args:
