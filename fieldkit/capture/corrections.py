@@ -15,10 +15,19 @@ def load(path=_DATA):
     return re.compile(d["marker"], re.I), [(k["name"], re.compile(k["pattern"], re.I), k["gate"]) for k in d["kinds"]]
 
 
+def _ignore(path=_DATA):
+    with open(path, encoding="utf-8") as f:
+        pat = yaml.safe_load(f).get("ignore")
+    return re.compile(pat, re.I) if pat else None
+
+
+_IGN = _ignore()
+
+
 def classify(text, table=None):
     """(is_correction, kind or None, gate or None) for one request line."""
     marker, kinds = table or load()
-    if not text or not marker.search(text):
+    if not text or not marker.search(text) or (_IGN and _IGN.search(text)):
         return False, None, None
     for name, pat, gate in kinds:
         if pat.search(text):
