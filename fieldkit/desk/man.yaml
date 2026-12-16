@@ -1266,6 +1266,15 @@ pages:
       next: fk harness, then pick a name from that list
     see:
     - fk harness
+  sign-in:
+    folder: a visible terminal on the computer where the agent is installed
+    examples:
+    - args:
+      - sign-in
+      - --show
+      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu --sign-in)'
+    see:
+    - fieldkit models menu --help
   model-test:
     examples:
     - args:

@@ -391,6 +391,7 @@ tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI du
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
 tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
+tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
 tool:msdocs|Downloads Microsoft help pages for offline use.|Descarcă pagini de ajutor Microsoft pentru folosire fără net.
 tool:mutate|Breaks something on purpose to prove a test notices.|Strică intenționat ca să dovedească că testul observă.
