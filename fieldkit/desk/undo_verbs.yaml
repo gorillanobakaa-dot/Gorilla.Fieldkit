@@ -22,3 +22,6 @@ verbs:
   push:          {reversible: false, owner_only: false, words: "you pushed {what}"}
   publish:       {reversible: false, owner_only: false, words: "you published {what}"}
   send:          {reversible: false, owner_only: false, words: "you sent {what}"}
+  session-pause:  {reversible: true,  owner_only: false, words: "you paused session {what}"}
+  session-resume: {reversible: true,  owner_only: false, words: "you resumed session {what}"}
+  session-stop:   {reversible: false, owner_only: false, words: "you stopped session {what}"}

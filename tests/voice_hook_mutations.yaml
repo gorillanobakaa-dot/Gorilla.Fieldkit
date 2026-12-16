@@ -48,3 +48,12 @@
 - file: fieldkit/voice/speakable.py
   swap: ['    fixed = unjoin(dehyphenate(text))', '    fixed = dehyphenate(text)']
   why: a dot or underscore that joins two words would be read out in every spoken line (finding 4)
+- file: fieldkit/voice/hook.py
+  swap: ['    return " ".join(words[:min(3, (len(words) + 1) // 2)])', '    return " ".join(words)']
+  why: a long session name would be read in full
+- file: fieldkit/voice/hook.py
+  swap: ['    if not mine or mine == tag:', '    if not mine:']
+  why: this machine would be named as if it were another
+- file: fieldkit/voice/hook.py
+  swap: ['        words.pop()', '        break']
+  why: a long line would not shrink to the spoken limit

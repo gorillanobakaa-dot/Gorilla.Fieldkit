@@ -42,7 +42,7 @@ TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
 ZERO_REASON = r"(?i)no github login|not logged in to github|mandate (?:refused|refusal)|refused by the mandate"
 FACTS = ("covers", "repo", "branch", "model", "snapshot", "platform", "made_on")   # what inboxauto proves a class from (inbox add --covers ...)
-OWNER_KINDS = ("hardline",)          # owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
+OWNER_KINDS = ("hardline", "roadblock")   # roadblock: one yes/no (G15.46); owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 
 def ledger_file():
@@ -180,6 +180,34 @@ def option_answer(it, words):
 def recommended(it):
     return next((o for o in it.get("options") or () if o.get("recommended")), None)
 
+
+def command_problem(command, root=None):
+    """G15.31 -> why an item's COMMAND cannot work (not in the command tree, a plan row that does not exist, the
+    review itself), else "". Checked before filing so the owner is never shown a command that fails."""
+    cmd = str(command or "").strip()
+    if not cmd:
+        return ""
+    m = re.match(r"^(?:fieldkit|fk)\s+(.*)$", cmd)
+    if not m:
+        return ""
+    rest = m.group(1).split()
+    if rest[:1] == ["review"]:
+        return "the command is the review itself: the review never runs the review (it needs a person at the keyboard)"
+    try:
+        from .. import planrows
+        from ..gdocs import checks
+        bad = checks.check_command("fieldkit " + m.group(1))
+        if bad:
+            return f"the command does not exist in the command tree: {bad}"
+        if rest[:2] == ["plan", "row"] and len(rest) > 2 and planrows.ID.match(rest[2]):
+            ids = set(planrows.load(root))
+            for rel in planrows.PLANS:
+                ids |= set(planrows.table_rows(planrows.plan_text(rel, root)))
+            if rest[2] not in ids:
+                return f"the plan has no row {rest[2]}"
+    except Exception:          # a broken checker never blocks filing
+        return ""
+    return ""
 
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
         options=(), recommend="", plain=False, explain=None, **facts):
@@ -412,9 +440,17 @@ def keep_approved(n, answer=""):
     return None
 
 
-def done(n, note="", approved=None, answer=""):
+def done(n, note="", approved=None, answer="", exit_code=0):
+    """Close item n. A command that failed (exit_code not 0) never closes it: it stays open, says what failed
+    and what to do next (owner idea I-124)."""
     for p in INBOX.glob(f"{int(n):04d}-*.json"):
         it = json.loads(p.read_text(encoding="utf-8"))
+        if exit_code:
+            it.update(state="open", failed=f"its command failed (exit {exit_code}) at {time.strftime('%Y-%m-%d %H:%M:%S')}",
+                      next_step=f"fix the cause, run the command again, then `fk inbox done {int(n)}`")
+            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+            _refresh()
+            return it
         it.update(state="done", done=time.strftime("%Y-%m-%d %H:%M:%S"), note=note)
         if approved is not None:
             it.update(approved=bool(approved), answer=answer)
@@ -438,7 +474,7 @@ JARGON = ((r"\bmandate\b", "mandate = your signed permission file for what agent
 #: words that mean a hand or an eye must be at the machine itself
 AT_LAPTOP = (r"(?i)\bUAC\b|\belevat|\bas admin|\breboot|\brestart the (?:laptop|computer|pc)\b|\bunplug|\bplug (?:it|the|in)\b"
              r"|\bat the (?:laptop|keyboard|machine)\b|\bBIOS\b|\bphysical|\bfingerprint\b|\bsecurity key\b")
-KINDS = {"hardline": "only you may do this"}
+KINDS = {"hardline": "only you may do this", "roadblock": "a yes/no on something that slows the work"}
 
 
 def _width():

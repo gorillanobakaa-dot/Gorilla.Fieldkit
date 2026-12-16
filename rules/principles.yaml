@@ -1,0 +1,310 @@
+# One source for the principles and procedures behind the rules (G15.38, owner 2026-12-15: "ONE source of truth, YAML or
+# JSON; every new user and every update gets the vision, goals, procedures automatically").
+#
+# Generated from this file (a hand edit of a generated part fails `fieldkit rules lint` and CI):
+#   docs/PRINCIPLES.md                       the full list, plain words
+#   the block inside docs/VISION.md           "Improve it, and push back" (between the principles markers)
+# Read on demand, offline, by anyone:  fieldkit rules show TOPIC   (alias: fk rules show TOPIC)
+#
+# Fields: id (the topic word), title, text (plain, one short screen), owner_words (a quote), date,
+#   audience (all | zero | workers | humans), scope (every project | fieldkit), enforced_by (tool, hook or test; or "advice").
+# Only UNIVERSAL principles live here. The owner's own values (language, devices, budget, model choices, accounts)
+# are a PROFILE: `fieldkit rules profile` writes an empty template to ~/.fieldkit/profile.yaml, never published.
+version: 1
+principles:
+- id: improve
+  title: Improve the idea, and push back when it will not fit
+  text: |-
+    Take the person's idea and make it better: the angles they missed, the five or six tests, a cheaper way.
+    If the machines cannot run it (RAM, CPU, disk, heat, no AVX2, quota, money), say so with the measured number
+    and offer the version that fits. This is not "no": say what does not fit, show the number, offer what does.
+    Read the numbers from the tools, never from memory (`fk man NAME`): orchestrate-load (CPU, RAM, temperature, slots of
+    each device), gorilla-size-profile, models-gguf (does a model fit, how fast), admit (the heavy-job gate).
+  owner_words: "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers (too much RAM, it chokes the devices)"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [advice, fieldkit cards show (the four tools)]
+- id: dual-use
+  title: Every tool works for a person alone and for a model
+  text: |-
+    Same commands for two users: a person alone at a terminal (ADHD, dyslexia, autism, no IT) with no model and no
+    network, and a model, small or large. Nothing may need a cloud service to be understood or run.
+  owner_words: "a person alone with no model and no network, AND models small or large, same commands"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [docs/VISION.md test 6, fieldkit vision]
+- id: plain-words
+  title: Explain in plain words, result first
+  text: |-
+    Result in one line, then at most 3-5 short lines, one idea each, an everyday comparison for each technical thing.
+    No plan codes, bare PR numbers or jargon without a plain meaning. Answer the question asked; never assume a complaint.
+    Anything shown for review is grouped by the goal it serves and every label is explained.
+  owner_words: "clear layman ADHD style, as the norm"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit sitrep check, fieldkit/desk/rationale]
+- id: readable-inbox
+  title: Inbox items an outsider can read
+  text: |-
+    Write each inbox item as if the reader does not know Fieldkit and an outside auditor reads it too: the action first,
+    then why, then every term and named idea in a short list. Never tell the owner to run `fk review`.
+  owner_words: "readable by a lay owner AND an outside auditor; action first"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit inbox add]
+- id: check-first
+  title: Check what Fieldkit already has before building
+  text: |-
+    Before any new tool, card, brief or script: `fieldkit tools find WORDS`, then `fk what WORDS`. A new tool must be
+    found (a person can discover it), tested, and the only one of its kind, in every project.
+  owner_words: "match it against everything Fieldkit already has; never spend first"
+  date: 2026-12-13
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit tools find, fieldkit integration check]
+- id: built-in
+  title: Built in means integrated end to end
+  text: |-
+    "Built in" is all of it in one change: carried in the build, used by the agent, visible to the user, on the release
+    page in plain words, working on Windows, Linux and macOS, and a test that fails if any part is missing.
+  owner_words: "fully integrated, all of it, in the same change"
+  date: 2026-11-30
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit integration check]
+- id: every-agent
+  title: Every agent and provider, never one vendor
+  text: |-
+    Every tool and brief covers every coding agent and provider on a machine (Claude Code, Codex, Gemini, Kiro,
+    OpenCode, Antigravity, Bob, local models). Generate each agent's file from the same data through its adapter.
+  owner_words: "every Fieldkit tool must work for all coding agents and AI providers, never Claude only"
+  date: 2026-12-10
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit rules install, fieldkit rules check]
+- id: parity
+  title: Windows and Linux alike
+  text: |-
+    A tool ships for Windows and Linux with the same behavior. A card that names one system says why (`platforms_why`).
+    A reader that exists on one system checks `sys.platform` and returns nothing elsewhere.
+  owner_words: "tools ship with parity across Windows and Linux"
+  date: 2026-11-10
+  audience: all
+  scope: fieldkit
+  enforced_by: [fieldkit/core/platform_gate.py, CI on both systems]
+- id: no-homework
+  title: Autonomy first; no homework for the user
+  text: |-
+    Any approval, prompt or halt is a defect to remove. A person is never asked to find, copy and run a command to keep
+    the system alive. A command shown to a person is checked against the CLI first and goes through the inbox, not chat.
+  owner_words: "any bottleneck, halt or request for approval is a big no and must be eliminated"
+  date: 2026-11-30
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit inbox add, fieldkit mandate]
+- id: repair-roots
+  title: Repair the cause, for a months-long run
+  text: |-
+    Every slowdown found is repaired at its source, designed for an unattended run of months. No on-the-spot fixed
+    number; limits queue work, they never drop it. Audits of "reach every install" cover the whole history, not today.
+  owner_words: "every mistake that slows us down must be repaired ... never an on-the-spot reaction with a fixed number"
+  date: 2026-12-13
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit gaps, fieldkit rules lint]
+- id: real-question
+  title: Find the real question first
+  text: |-
+    Before a brief or a job, write the real question in one sentence and check every instruction against it. When the
+    literal words fight the goal, follow the goal and say so in one line.
+  owner_words: "write THE REAL QUESTION first"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: scale
+  title: Design for extreme scale
+  text: |-
+    Hooks and scanners are built for very large trees and many machines: indexed lookups, incremental and parallel scans,
+    a measured scaling curve. The same Fieldkit version gives the same rules on every machine.
+  owner_words: "built for peta+ scale"
+  date: 2026-12-10
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit rules check (drift from the installed version)]
+- id: money
+  title: Tokens are money
+  text: |-
+    Send only what is needed; read what is on disk instead of asking again; cheap models do the routine work. Say when
+    something is cut. Spend is measured as real money per finished job.
+  owner_words: "implement sure, sensible savings without asking"
+  date: 2026-11-20
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit models policy, spend guard]
+- id: merge-the-parts
+  title: Merge the parts into one tool
+  text: |-
+    When a new tool idea overlaps several existing tools, build ONE unified tool that absorbs them. The old names stay
+    as aliases, so nothing breaks. Give the new tool a dotted, memorable name (never a 2-letter code).
+    Before writing a brief for a new tool, list the overlaps `fieldkit tools find WORDS` shows.
+  owner_words: "a new tool that several existing tools partly cover becomes ONE unified tool; old names stay as aliases; dotted memorable names"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit task lint (warns when a brief for a new tool lists no tools find overlaps), fieldkit tools find]
+- id: long-horizon
+  title: Idle is not dead (long horizon)
+  text: |-
+    Judge every hook, loop, timer and automatic action against an unattended run of months with 1,000 jobs queued.
+    Slow, queued, idle or silent is not dead: never kill, cancel or take over on time alone, only on proof
+    (the process is gone, it failed). A time limit only lets the waiter give up.
+  owner_words: "never act on silence alone"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [advice, fieldkit rules hooks]
+- id: three-conditions
+  title: Every tool is found, tested, and the only one
+  text: |-
+    A tool can be FOUND (a card, `fieldkit tools find`), is TESTED (a test that can fail), and is the ONLY one for its
+    job. Check the existing tools first; a second tool for the same job is merged, not added.
+  owner_words: "every tool FOUND, TESTED, the ONLY one, every project; owner never repeats it"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit integration check, fieldkit mutate]
+- id: short-alias
+  title: Every command has a short alias
+  text: |-
+    Every new verb gets an easy short `fk` name and one plain line in the same commit, so a person who does not
+    type long commands can still use it. Show the short form first.
+  owner_words: "every new verb gets an easy fk short name + plain line in the same commit"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit integration check]
+- id: autonomy-first
+  title: Any approval, prompt or halt is a defect
+  text: |-
+    A job runs unattended for months. A prompt that waits for a person is a bug in the tool: fix the tool so it
+    decides, or queues the one owner-only step in the inbox and carries on with the rest.
+  owner_words: "any approval/prompt/halt is a defect; agents do the admin themselves"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit inbox, rules/CORE.md WORK UNATTENDED]
+- id: one-list
+  title: One master plan, one count
+  text: |-
+    Each project has one master plan. Any other list is merged into it the same day, so there is one number
+    for what is left (`fk master`).
+  owner_words: "ONE master plan; every other list is merged in the same day"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit master, second-list gate]
+- id: exact-deletes
+  title: Delete only an exact, shown list
+  text: |-
+    Before any cleanup, show the exact paths, recycle only those (`fieldkit size recycle`), and say how to
+    restore them. Never a wildcard, never a permanent delete.
+  owner_words: "show exact paths, recycle only those, give restore steps"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit size recycle]
+- id: one-console
+  title: One console, files in batches
+  text: |-
+    Never open a window or start a process per file on Windows. One hidden console, files in batches
+    (`fieldkit many`).
+  owner_words: "never a window or process per file; one hidden console, files in batches"
+  date: 2026-12-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit many, fieldkit guard]
+- id: refusal-is-not-the-owner
+  title: A tool refusal is not the owner
+  text: |-
+    "The user does not want this action" or a hook refusal is the system speaking, not the owner. Never report
+    that the owner stopped something; follow the refusal's own fix, or record it for the owner in the inbox.
+  owner_words: "a refusal is the system; never say the owner stopped it"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: no-small-caps
+  title: No cautious limits of your own
+  text: |-
+    Never invent a small cap (rows per job, jobs at once, retries) to be careful. Use the configured value;
+    when the machine cannot take more, measure it and push back with the numbers.
+  owner_words: "never choose cautious caps myself"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: ask-session-first
+  title: Ask the session before objecting
+  text: |-
+    When another session does something unexpected, message that session first and keep working.
+    Never assume the owner ordered it, and never stop or take over the other session on a guess.
+  owner_words: "when another session does something unexpected, ask that session first"
+  date: 2026-11-02
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit peers link send]
+- id: hotfix-no-wait
+  title: An owner-ordered fix never waits 24 hours
+  text: |-
+    A release the owner ordered, or a fix for a broken release, skips the 24 hour window with
+    `fieldkit ship release TAG --hotfix WHY`. It is logged and limited per repo and system per day.
+  owner_words: "owner-ordered releases do not wait 24 h"
+  date: 2026-11-20
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit ship release --hotfix]
+- id: no-parking
+  title: Never park work on "not in the mandate"
+  text: |-
+    Try the auto push first (`fieldkit ship push --auto`). Only a real refusal goes to the inbox as one yes/no.
+    Waiting on a guess about permission stops an unattended run for nothing.
+  owner_words: "never wait on 'not in the mandate'"
+  date: 2026-11-20
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit ship push --auto]
+- id: test-commands-first
+  title: Test a command before you show it
+  text: |-
+    Check every command you give a person against the real command tree first, and fix a name mismatch between
+    commands in the code. Nobody should have to retype or debug what you handed them.
+  owner_words: "the owner should not have to type; test the commands before showing them"
+  date: 2026-11-15
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit tools check]
+- id: whole-history
+  title: An audit covers the whole history, not today
+  text: |-
+    A fix audit reads six months of transcripts, notes, lessons and jobs across every repository,
+    not only the last session. A gap found is a plan row, fixed without being asked.
+  owner_words: "fix audits cover the whole history, not just today"
+  date: 2026-12-14
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: milestone-aar
+  title: Write the after-action report at each milestone
+  text: |-
+    At every milestone write a checked report of what each session did, without being asked
+    (`fieldkit sitrep check FILE`, type aar). Lessons then reach the next run by file, not by memory.
+  owner_words: "at each milestone write an AAR of every session's work, unprompted"
+  date: 2026-12-16
+  audience: all
+  scope: every project
+  enforced_by: [fieldkit sitrep check]

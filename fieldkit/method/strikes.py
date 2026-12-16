@@ -61,11 +61,12 @@ def load(p=None):
     a file that cannot be read as JSON is an error (it would be rewritten empty on the next record)."""
     p = Path(p or path())
     if not p.exists():
-        return {"strikes": {}, "parked": {}, "log": [], "cleared": {}}
+        return {"strikes": {}, "parked": {}, "log": [], "cleared": {}, "ops": {}}
     try:
         d = json.loads(p.read_text(encoding="utf-8"))
         return {"strikes": dict(d.get("strikes") or {}), "parked": dict(d.get("parked") or {}),
-                "log": list(d.get("log") or []), "cleared": dict(d.get("cleared") or {})}
+                "log": list(d.get("log") or []), "cleared": dict(d.get("cleared") or {}),
+                "ops": dict(d.get("ops") or {})}
     except (OSError, ValueError, AttributeError) as e:
         raise StoreError(f"{p} cannot be read ({e}); fix or move it, nothing was changed") from e
 
@@ -106,7 +107,17 @@ def attempt_model():
     return os.environ.get("FIELDKIT_ATTEMPT_MODEL") or os.environ.get("ANTHROPIC_MODEL") or ""
 
 
-def record_failure(branch, head, why="", pr=None, inbox=None, p=None, model=None):
+def operation_key(ids, target=""):
+    """G15.43: one logical operation = the same cause (the failed test ids) on the same target. Not the branch name,
+    the session, the model or the command, so a rename or a rerun never resets the count. '' when there is no cause."""
+    import hashlib
+    ids = sorted(set(ids or ()))
+    if not ids:
+        return ""
+    return hashlib.sha1(("\n".join(ids) + "|" + str(target or "")).encode("utf-8")).hexdigest()[:16]
+
+
+def record_failure(branch, head, why="", pr=None, inbox=None, p=None, model=None, op=""):
     """One red CI verdict of `head`. -> {"rounds": N, "parked": bool, "new": bool (parked by this call)}.
     `inbox`: callable(title, why, command) -> item; default fieldkit's owner inbox."""
     d = load(p)
@@ -122,6 +133,16 @@ def record_failure(branch, head, why="", pr=None, inbox=None, p=None, model=None
                 refusals.record("ci", f"CI red: {str(why)[:100]} ({branch})")
         except Exception:  # noqa: BLE001
             pass
+    if op:                                                # G15.43: one ledger per operation, across branches
+        o = d["ops"].setdefault(op, {"heads": [], "branches": []})
+        if head not in o["heads"]:
+            o["heads"].append(head)
+        if branch not in o["branches"]:
+            o["branches"].append(branch)
+        for h in o["heads"]:                              # rounds other branches counted count here too
+            if all(x["head"] != h for x in rec["rounds"]):
+                rec["rounds"].append({"head": h, "at": _now(), "why": f"same operation {op} (other branch or rerun)",
+                                      "model": ""})
     n = len(rec["rounds"])
     new = False
     step = ladder_step(rec["rounds"])
@@ -415,7 +436,8 @@ def count_red(branch, head, log, base_sha, why="", pr=None, job="", runner=None,
             _inbox_unproven(branch, head, pr, ev, up, inbox)
         return {"kind": kind, "evidence": ev, "counted": False, "escalate_to": up,
                 "parked": parked_for(branch, p) is not None}
-    s = record_failure(branch, head, f"own failure: {ev}; {why}", pr=pr, inbox=inbox, p=p)
+    s = record_failure(branch, head, f"own failure: {ev}; {why}", pr=pr, inbox=inbox, p=p,
+                       op=operation_key(ids, pr or ""))
     _attempt(branch, job, kind == "own", p)
     return dict(s, kind=kind, evidence=ev, counted=True)
 

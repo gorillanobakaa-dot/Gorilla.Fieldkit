@@ -14,3 +14,5 @@ macos:
   - {manager: brew, install: [brew, install, "{name}"], upgrade: [brew, upgrade, "{name}"], uninstall: [brew, uninstall, "{name}"]}
   - {manager: port, install: [sudo, port, install, "{name}"], upgrade: [sudo, port, upgrade, "{name}"], uninstall: [sudo, port, uninstall, "{name}"]}
   - {manager: fink, install: [sudo, fink, install, "{name}"], upgrade: [sudo, fink, update, "{name}"], uninstall: [sudo, fink, remove, "{name}"]}
+  - {manager: pkgin, install: [pkgin, -y, install, "{name}"], upgrade: [pkgin, -y, upgrade, "{name}"], uninstall: [pkgin, -y, remove, "{name}"]}
+  - {manager: nix-env, install: [nix-env, -iA, "nixpkgs.{name}"], upgrade: [nix-env, -uA, "nixpkgs.{name}"], uninstall: [nix-env, -e, "{name}"]}

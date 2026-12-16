@@ -183,6 +183,15 @@ net:
 ownership install-explorer:
   draft: true
   title: register the current user's Take Ownership Explorer action
+ownership install-helper:
+  draft: true
+  title: 'one UAC prompt, once: approve a helper that takes ownership of listed folders unattended'
+ownership install-helper-elevated:
+  draft: true
+  title: 'install-helper-elevated: Windows Take Ownership and Explorer registration'
+ownership run-queue:
+  draft: true
+  title: helper side - run the queued, allow-listed Take Ownership requests
 peers:
   draft: true
   title: 'messages between AI sessions on this computer, in Gorilla OpenCode''s protocol: list, send, wait (fieldkit peers --help)'
@@ -237,6 +246,9 @@ repro:
 room:
   draft: true
   title: The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and st
+screen:
+  draft: true
+  title: 'screen guard: is the owner at the keyboard? computer-use is refused unless away (fieldkit screen away WHY | back | status)'
 searchfox:
   draft: true
   title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'

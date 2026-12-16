@@ -1,0 +1,5 @@
+# Old cards that share an entry command with another card (G15.17 ONLY ONE). Merge them, then delete the line.
+rules-song
+rules
+shot
+shot-look

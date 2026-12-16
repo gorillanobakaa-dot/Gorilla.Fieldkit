@@ -1,6 +1,5 @@
 # One everyday sentence for what the search can show, in English and Romanian.
 # One line: ID|English.|Romanian.   No ; and no | inside a sentence. goals.yaml and find_languages/ro.yaml win.
-alias:antigravity|Works with the Antigravity coding program.|Lucrează cu programul de cod Antigravity.
 alias:rules|Shows the main rules every AI helper follows.|Arată regulile de bază ale ajutoarelor AI.
 alias:shot|Reads the numbers from a picture of the screen.|Citește numerele dintr-o poză a ecranului.
 build-recipe:agy-tools|Makes the small Antigravity helper programs.|Construiește micile programe ajutătoare pentru Antigravity.
@@ -126,10 +125,9 @@ tool:accept|Tests Gorilla OpenCode with everyday jobs.|Testează Gorilla OpenCod
 tool:admit|Lets only a few heavy jobs run at once.|Lasă doar câteva lucrări grele în același timp.
 tool:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
 tool:agents|Lets one AI helper ask another.|Lasă un ajutor AI să întrebe altul.
-tool:antigravity-bridge|Talks to Antigravity coding sessions.|Vorbește cu sesiunile de cod Antigravity.
 tool:antigravity-check|Checks an Antigravity settings file.|Verifică un fișier de setări Antigravity.
 tool:antigravity-doors|Lists the outside connections your AI programs have.|Listează legăturile externe ale programelor AI.
-tool:antigravity-harness|Lists, saves or removes Antigravity sessions.|Listează, arhivează sau șterge sesiuni Antigravity.
+tool:antigravity-harness|Lists, saves, removes or talks to Antigravity sessions.|Listează, arhivează, șterge sau vorbește cu sesiuni Antigravity.
 tool:antigravity-migrate-workflows|Moves old Antigravity instructions to the new place, with undo.|Mută instrucțiunile vechi Antigravity la locul nou, cu anulare.
 tool:antigravity.start-session|Opens a new Antigravity session you can see.|Deschide o sesiune Antigravity vizibilă.
 tool:app|Finds and starts a program by its name.|Găsește și pornește un program după nume.
@@ -261,6 +259,7 @@ tool:code-review-doctor|Shows which code checkers are missing and how to add the
 tool:compileonce|Prepares Fieldkit's code so it starts faster.|Pregătește codul Fieldkit ca să pornească mai repede.
 tool:core-doctor|Shows what this computer still needs.|Arată ce îi mai trebuie acestui calculator.
 tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
+command:cost reads|Shows how much of what AI sessions read was read twice.|Arată cât din ce au citit sesiunile AI a fost citit de două ori.
 tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
 tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repară o eroare de litere care oprește Python pe Windows.
 tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
@@ -393,6 +392,7 @@ tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI du
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
 tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
+tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
 tool:msdocs|Downloads Microsoft help pages for offline use.|Descarcă pagini de ajutor Microsoft pentru folosire fără net.
 tool:mutate|Breaks something on purpose to prove a test notices.|Strică intenționat ca să dovedească că testul observă.
@@ -637,6 +637,8 @@ command:office create|Makes a new Word, Excel or PowerPoint file.|Face un fișie
 command:office render|Draws the pages of an Office file as pictures, so you can look at them.|Face imagini din paginile unui fișier Office, ca să le poți privi.
 command:ownership|Takes control of a Windows file or folder that refuses you.|Preia controlul unui fișier sau folder din Windows care nu te lasă.
 command:ownership install-explorer|Adds the take-control choice to the Windows right-click menu.|Adaugă alegerea de preluare a controlului în meniul de clic dreapta.
+command:ownership install-helper-elevated|Setup step run with administrator rights by install-helper, not for hand use.|Pas de instalare rulat cu drepturi de administrator de install-helper, nu se rulează manual.
+command:ownership run-queue|Runs the waiting, approved Take Ownership requests (the helper does this).|Rulează cererile aprobate de preluare a controlului care așteaptă (o face ajutorul).
 tool:power-control|Sleeps, hibernates or powers off a computer, wakes another one, and finds why it shut down.|Adoarme, hibernează sau oprește un calculator, trezește altul și află de ce s-a închis.
 command:privacy|Looks for passwords and personal details before you publish something.|Caută parole și date personale înainte să publici ceva.
 command:privacy install-hook|Makes every project check for personal details by itself before sending.|Face ca un proiect să caute singur date personale înainte de trimitere.
@@ -1378,6 +1380,7 @@ command:compileonce build|Prepares the program files in advance so they start fa
 command:compileonce check|Checks that the prepared program files are current.|Verifică dacă fișierele pregătite sunt la zi.
 command:cost daily|Shows what the AI cost yesterday or on a chosen day.|Arată cât a costat AI-ul ieri sau într-o zi aleasă.
 command:cost report|Shows the AI cost over a period, for both computers.|Arată costul AI pe o perioadă, pentru ambele calculatoare.
+command:cost session|Shows what one AI session cost.|Arată cât a costat o sesiune AI.
 command:cv ats|Says whether a job-board CV parser will read your file.|Spune dacă parserul unui site de joburi îți citește fișierul CV.
 command:cv export|Makes a plain-layout PDF of your CV that job boards can read.|Face un PDF simplu din CV, pe care îl citesc site-urile de joburi.
 command:cv check|Checks a CV against fixed rules.|Verifică un CV după reguli fixe.
@@ -1723,6 +1726,7 @@ command:software install|Shows the command that installs a program with the pack
 command:software uninstall|Shows the command that removes a program. --apply runs it. The undo line says how to put it back.|Arată comanda care șterge un program. Adaugă --apply ca s-o pornești. Linia undo spune cum îl pui la loc.
 command:software upgrade|Shows the command that brings a program to its newest version. Add --apply to run it.|Arată comanda care aduce un program la ultima versiune. Adaugă --apply ca s-o pornești.
 command:software leftovers|Lists the folders a removed program left behind. It only reads, nothing is deleted.|Arată folderele rămase după un program șters. Doar citește, nu șterge nimic.
+command:software start|Shows the path of an installed program. Add --apply to open it.|Arată calea unui program instalat. Adaugă --apply ca să-l deschizi.
 command:software verify|Checks that an installed program is found and really starts.|Verifică dacă un program instalat este găsit și chiar pornește.
 command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.
 command:watchdog install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
@@ -1742,3 +1746,13 @@ command:winadmin menu|Shows the numbered menu and runs the number you type.|Arat
 command:winadmin list|Prints the numbered menu without asking anything.|Tipărește meniul numerotat fără să întrebe nimic.
 command:winadmin run|Runs one menu entry by its key or number.|Rulează o intrare din meniu după nume sau număr.
 command:winadmin show|Shows what one menu entry runs and whether it changes the PC.|Arată ce rulează o intrare și dacă schimbă calculatorul.
+command:bugreport new|Starts a bug report or feature request draft from a template.|Începe o schiță de raport de eroare sau cerere de funcție dintr-un șablon.
+command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
+command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.
+command:bugreport file|Posts the report after your own yes.|Postează raportul după acordul tău.
+command:bugreport pictures|Guides adding pictures and links them to the post.|Te ghidează să adaugi poze și le leagă de postare.
+command:bugreport add|Merges more text into the one post, with a backup.|Adaugă text în aceeași postare, cu copie de siguranță.
+command:bugreport fold|Merges your own comments into the post and removes them.|Mută comentariile tale în postare și le șterge.
+command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
+command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
+command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.

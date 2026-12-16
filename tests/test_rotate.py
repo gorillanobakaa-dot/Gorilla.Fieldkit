@@ -144,6 +144,17 @@ def test_hook_rotate_at_every_prompt_and_once_mid_turn(tmp_path):
     assert len(log) == 1                                           # logged when the level changed, not every time
 
 
+def test_hook_rotates_on_dollars_alone_with_a_small_context(tmp_path):
+    """E9: the automatic start at the dollar limit. 4 calls of 1M output on Opus 5.5 = 4 x $20 = $80 >= $75, context 1k."""
+    rows = [line("user", message={"content": "Build the rotation tool."})]
+    rows += [line(mid=f"d{i}", read=1_000, out=1_000_000) for i in range(4)]
+    p = write(tmp_path / "projects" / "proj" / "sess-dollars.jsonl", rows)
+    got = rotate.hook_line(call(p, "UserPromptSubmit"), "UserPromptSubmit")
+    assert got.startswith("SESSION ROTATION") and "session dollars" in got and "ROTATE" in got
+    assert "context per call" not in got                           # the dollars alone made the verdict
+    assert "$80.00" in got
+
+
 def test_hook_warn_once_and_quiet_when_ok(tmp_path):
     p = monster(tmp_path, read=130_000)
     assert rotate.hook_line(call(p, "UserPromptSubmit"), "UserPromptSubmit").startswith("session rotation: WARN")

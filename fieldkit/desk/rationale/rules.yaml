@@ -3,6 +3,6 @@ without_it: A rule that forces a stop halts every unattended run.
 analogy: An editor who prunes the standing orders and spots the ones that jam the works.
 it_term: rules-as-data linting and distribution
 protects_against: Contradictory, bloated or blocking instructions.
-how_it_works: It keeps the core rules in one data file and checks them for stoppers, duplicates and size. It then builds
+how_it_works: It keeps the core rules and the principles behind them (take an idea, improve it, push back when the machines cannot run it) in data files, so every install and update gets the same text, and a hand-edited copy fails the check. It keeps the core rules in one data file and checks them for stoppers, duplicates and size. It then builds
   the copy each agent reads.
-limits: It checks the form of rules, not whether they are wise.
+limits: It checks the form of rules, not whether they are wise. The principles behind them (rules/principles.yaml, read with `fk rules show TOPIC`) hold only what applies to everybody; the owner's own language, devices and budget stay in a private profile that is never published.

@@ -1,0 +1,105 @@
+# G15.39: how `fk sessions control` (fk sc) does each action for each coding agent. Data first: a new agent or a changed
+# flag is one entry here, never a branch in Python. Probed 2026-12-15 on the L15 (claude --help, agy --help); an entry
+# marked "probe: no" is documented only, never seen on this computer.
+#
+#   proc        regular expressions on the program NAME of a process that may belong to this agent
+#   proof       what ties a process to ONE session: "sid" = its command line holds the session id. A process without
+#               that proof is never stopped or paused (the lineage check; tests/test_sessioncontrol.py mutates it).
+#   reopen      argv to start the agent again in the same session ({sid}); fresh: argv for a new one ({prompt} {cwd})
+#   stop / pause / resume / restart / clear
+#               process       the proven process tree (stop: polite then forced; pause: suspend; resume: continue)
+#               (restart, agent with `reopen`: stop the tree, start `reopen` in the SAME session; context kept)
+#               handover      write a short handover, stop the tree, start `fresh` with the handover as the prompt;
+#                             an agent with no `fresh` gets the same stop and handover file, and the reply names
+#                             the file to give the agent by hand (route kind "manual")
+#               app: TEXT     a visible desktop session: the app's own lawful route, printed, never faked
+#               unsupported: WHY
+defaults:
+  proof: sid
+  stop: process
+  pause: process
+  resume: process
+  restart: handover
+  clear: handover
+agents:
+  claude:
+    title: Claude Code (CLI headless; desktop app visible)
+    probe: yes
+    proc: ["^claude(\\.exe)?$", "^node(\\.exe)?$"]
+    reopen: ["claude", "--resume", "{sid}"]
+    fresh: ["claude", "-p", "{prompt}"]
+    visible:
+      stop: "app: in the Claude desktop app an agent calls stop_session, or you press Stop in the sidebar; fk sessions hidden prints the lawful route"
+      clear: "app: type /clear in the box of that session (an agent in the app has the clear_session tool); the claude CLI has no outside-in clear: it is not faked"
+      pause: "unsupported: the desktop app keeps its sessions inside one app process; suspending it would freeze every session"
+      restart: "app: stop_session, then start_session with a handover (skill fieldkit-net)"
+  codex:
+    title: OpenAI Codex CLI
+    probe: no
+    proc: ["^codex(\\.exe)?$"]
+    reopen: ["codex", "resume", "{sid}"]
+    fresh: ["codex", "exec", "{prompt}"]
+  gemini:
+    title: Gemini CLI
+    probe: no
+    proc: ["^gemini(\\.exe)?$"]
+    reopen: ["gemini", "--resume", "{sid}"]
+    fresh: ["gemini", "-p", "{prompt}"]
+  opencode:
+    title: OpenCode
+    probe: no
+    proc: ["^opencode(\\.exe)?$"]
+    reopen: ["opencode", "--session", "{sid}"]
+    fresh: ["opencode", "run", "{prompt}"]
+  gorilla-opencode:
+    title: Gorilla OpenCode
+    probe: no
+    proc: ["^gorilla-opencode(\\.exe)?$", "^gorilla(\\.exe)?$"]
+    reopen: ["gorilla-opencode", "--session", "{sid}"]
+    fresh: ["gorilla-opencode", "run", "{prompt}"]
+  agy:
+    title: Antigravity CLI (agy)
+    probe: yes
+    proc: ["^agy(\\.exe)?$"]
+    reopen: ["agy", "--conversation", "{sid}"]
+    fresh: ["agy", "-p", "{prompt}"]
+  antigravity:
+    title: Antigravity IDE
+    probe: no
+    proc: []
+    stop: "unsupported: a session in the IDE lives inside the owner's IDE window with other work; close it in the IDE"
+    pause: "unsupported: the IDE is one process for every conversation"
+    resume: "unsupported: the IDE is one process for every conversation"
+    restart: "unsupported: use the IDE's new conversation button, or start the work with agy"
+    clear: "unsupported: use the IDE's new conversation button"
+  kiro:
+    title: Kiro CLI
+    probe: no
+    proc: ["^kiro(-cli)?(\\.exe)?$"]
+    reopen: ["kiro-cli", "chat", "--resume"]
+    fresh: ["kiro-cli", "chat", "{prompt}"]
+    proof: cwd
+  bob:
+    title: IBM Bob
+    probe: no
+    proc: ["^bob(-shell)?(\\.exe)?$"]
+    stop: process
+    pause: process
+    resume: process
+    restart: handover
+    clear: handover
+  chatgpt:
+    title: ChatGPT (exported conversations only)
+    probe: no
+    proc: []
+    stop: "unsupported: an exported conversation is a file, not a running session"
+    pause: "unsupported: an exported conversation is a file, not a running session"
+    resume: "unsupported: an exported conversation is a file, not a running session"
+    restart: "unsupported: an exported conversation is a file"
+    clear: "unsupported: an exported conversation is a file"
+  generic:
+    title: Any agent on the generic contract
+    proc: []
+    stop: "process: the job record's PID tree (task stop)"
+    restart: handover
+    clear: handover
