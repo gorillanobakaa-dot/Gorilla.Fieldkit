@@ -204,7 +204,7 @@ def foreign_checkout(cwd=None, root=None):
                 if d == mine:
                     return None
                 return (f"fieldkit: WARNING this runs the code in {mine}, not the checkout you are in ({d}); "
-                        f"your edits there are not used. Run: python -m fieldkit ... from {d}")
+                        f"your edits there are not used. To use them: cd {d}, then python -m fieldkit ...")
     except Exception:  # noqa: BLE001  a warning never stops a command
         return None
     return None
