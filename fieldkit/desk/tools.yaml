@@ -1384,6 +1384,7 @@ tools:
     - {name: device, flag: --device, type: str, required: false, help: "the other computer's name: the menu is measured there (peers link probe 'choice')"}
     - {name: refresh, flag: --refresh, type: flag, required: false, help: "measure again instead of the cached live lists"}
     - {name: check, flag: --check, type: flag, required: false, help: "check choice.yaml: stale model names, agents without providers, providers without models (exit 3 on findings)"}
+    - {name: sign-in, flag: --sign-in, type: flag, required: false, help: "open the local account sign-in menu in this terminal"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, processes, network]
   safety: safe
@@ -1391,7 +1392,7 @@ tools:
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-models-choice-linux, windows: e2e-models-choice-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_choice.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
-  notes: "Data: fieldkit/lifecycle/choice.yaml (one source; no agent, provider or model typed in code; stale: names fail check). Measured live: agentfind on this computer, peers link probe 'choice' on the other; model lists from the agent where it can be asked with no side effect (codex models cache, `agy models`), from LM Studio / Ollama on 127.0.0.1 only, else the data file. Kiro's model list is NOT asked (`kiro-cli chat --list-models` opens a browser login). Quota: models.unavailable_agents, fed by choice.note_failure from the model guard's error patterns and by a died task's log (tasks.settle), each block ending at its reset or cooldown. The spend guard (models.check_model) and the mandate's models_allowed apply to every pick. A local LLM is shown as the private option (nothing leaves the computer). Network: 127.0.0.1 only, plus the cable for --device."
+  notes: "Data: fieldkit/lifecycle/choice.yaml (one source; no agent, provider or model typed in code; stale: names fail check). Measured live: agentfind on this computer, peers link probe 'choice' on the other; model lists from the agent where it can be asked with no side effect (codex models cache, `agy models`), from LM Studio / Ollama on 127.0.0.1 only, else the data file. Kiro's model list is NOT asked (`kiro-cli chat --list-models` opens a browser login). Quota: models.unavailable_agents, fed by choice.note_failure from the model guard's error patterns and by a died task's log (tasks.settle), each block ending at its reset or cooldown. The spend guard (models.check_model) and the mandate's models_allowed apply to every pick. A local LLM is shown as the private option (nothing leaves the computer). The default menu uses 127.0.0.1 and the cable for --device. With --sign-in, choosing Codex CLI or Gorilla OpenCode launches its own ChatGPT login and OpenAI receives the account sign-in. Fieldkit does not receive or collect credentials."
 
 - id: models-profile
   title: "P78: model profiles with prices (fk profile) - economy (default: Opus orchestrator, Sonnet executors, Haiku helpers that write), crunch (Opus everywhere, the owner's pick at a terminal is the approval) and budget, for Claude, Antigravity and Codex, each with its price and tier (cheap / medium / expensive / ruin); jobs start on the active mode's executor; a model above Opus 5.5 prints ONE approval command and the work degrades meanwhile; check flags stale prices and read-only helper agents"
@@ -6457,6 +6458,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ownership.py"]
   skill: skills/fieldkit-methods/SKILL.md
 
+- id: take-ownership-helper
+  title: Set up once (one UAC prompt) a helper that takes ownership of listed folders with nobody at the computer
+  harness: windows
+  entry: [python, -m, fieldkit, ownership, install-helper]
+  path: ${FIELDKIT}/fieldkit/desk/ownership_helper.py
+  inputs:
+    - {name: paths, flag: null, type: str, required: false, help: "folders the helper may take ownership of"}
+  effects: [writes-files]
+  safety: irreversible
+  output: own
+  exits: {0: "helper installed", 3: "no person at the screen, or setup failed"}
+  platforms: [windows]
+  platforms_why: "UAC, the Windows Task Scheduler and takeown are required. Linux follow-up: polkit or a sudoers rule set up once."
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ownership_helper.py"]
+  skill: skills/fieldkit-methods/SKILL.md
+
 - id: clean-slate-audit
   title: "fk audit slate: One read-only clean-slate audit of the configured scratch folders"
   harness: fieldkit
@@ -7226,13 +7243,14 @@ tools:
     - {name: review, flag: --review, type: str, required: false, help: "write the plain review copy to this file"}
     - {name: check, flag: --check, type: str, required: false, help: "scan the workflows of this checkout (default .) against the roadblock rules; exit 3 = a rule is hit"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+    - {name: verb, flag: null, type: str, required: false, help: "add TITLE --proof P --cost-per-day C --kind github|limit|timer|rule|setting|tool|repeat|idle [--owner-decision] registers any roadblock; yes ID or no ID --because WORDS answers the owner's question"}
   effects: [reads-files, writes-files]
   safety: safe
   output: own
   exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours, or a workflow hits a roadblock rule"}
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py", "${FIELDKIT}/tests/test_ghfind.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py", "${FIELDKIT}/tests/test_ghfind.py", "${FIELDKIT}/tests/test_roadblock_register.py"]
   notes: "Owner 2026-12-13 (G12.10). Data: fieldkit/github/findings.yaml; samples: state/github/measure/. Rationale: fieldkit/desk/rationale/gh-findings.yaml."
 
 - id: gh-runs
@@ -7794,6 +7812,23 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-12-07: a background run opened about 410 terminal windows, one process per file from a parent with no console. One hidden console for the whole run, inherited by every command; each command in its own container (fieldkit/core/contain.py), stopped by PID only. Other heavy jobs, heat and the memory floor come from admission.py and hog/thresholds.json. Every command passes the hard lines and the tool router before anything starts. For Fieldkit's own loops: fieldkit.many.run(calls). macOS: no end-to-end run yet."
 
+- id: hung
+  title: "List Fieldkit programs stuck waiting for a key nobody can press (no console), and stop them by process id on that proof - never on age"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, hung]
+  path: ${FIELDKIT}/fieldkit/hung.py
+  inputs:
+    - {name: stop, flag: --stop, type: flag, required: false, help: "stop every proven-hung program by PID and log the proof"}
+  effects: [processes]
+  safety: irreversible
+  output: own
+  exits: {3: "a hung program was found and not stopped"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pager.py"]
+  e2e: {linux: e2e-hung-linux, windows: e2e-hung-windows}
+  headline: "HUNG pid ... or: no Fieldkit program is waiting for a key nobody can press."
+  notes: "Born 2026-12-15: 31 keeper ticks waited at --More-- for days with no console. The pager writes a marker (state/hung) before it waits; the keeper rule prompt_hung runs this each tick."
+
 - id: trim
   title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
   harness: fieldkit
@@ -7843,7 +7878,7 @@ tools:
   entry: [python, -m, fieldkit, cost]
   path: ${FIELDKIT}/fieldkit/tokens/cost_daily.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [daily, report, firstcall], help: "daily: one line for one day; report: both machines per day over a window, the bill beside it; firstcall: a real headless first call, its tokens by part (its own card, cost-firstcall)"}
+    - {name: action, flag: null, type: str, required: true, choices: [daily, report, firstcall, reads], help: "daily: one line for one day; report: both machines per day over a window, the bill beside it; firstcall: a real headless first call, its tokens by part (its own card, cost-firstcall)"}
     - {name: date, flag: --date, type: str, required: false, help: "daily: the day, YYYY-MM-DD (default yesterday, local midnight to midnight)"}
     - {name: since, flag: --since, type: str, required: false, help: "report (required): first day, YYYY-MM-DD local midnight, or an ISO time"}
     - {name: until, flag: --until, type: str, required: false, help: "report: end, exclusive (default now)"}
@@ -7856,9 +7891,9 @@ tools:
   output: own
   exits: {2: "a --peer file not found, or a bad --date/--since/--until/--bill"}
   platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tokens_since_daily.py", "${FIELDKIT}/tests/test_tokens_cost_report.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tokens_since_daily.py", "${FIELDKIT}/tests/test_tokens_cost_report.py", "${FIELDKIT}/tests/test_tokens_read_guard.py"]
   skill: skills/fieldkit-token-audit/SKILL.md
-  notes: "I4 of docs/HARNESS-PLAN.md, 2026-10-28 (the owner lost track of the spend over 4 days). Read-only, no model, no network: the other machine runs `fieldkit cost daily --json > cost-daily-<TAG>-<DATE>.json` and `fieldkit peers link put` of it; the line reads the newest file for the same day from another machine (link received/ or the scratch link-* jobs) and says so when none came. `cost report` (I1, 2026-10-28): both machines per local day and per source (Antigravity's Gemini and Claude priced from the dated tables in prices.json), the other machine's days from its `cost report --mine --json` or `cost daily --json` put over the cable, each missing day named, and with --bill the gap between the real bill and the API-equivalent. Mutations: tests/tokens_mutations.yaml."
+  notes: "G13.4 part 1 (2026-12-16): `cost reads` counts what Claude Code sessions read and the share that was a re-read; `cost reads --check AGENT` is the read guard for any agent (rules: fieldkit/tokens/read_guard.yaml). I4 of docs/HARNESS-PLAN.md, 2026-10-28 (the owner lost track of the spend over 4 days). Read-only, no model, no network: the other machine runs `fieldkit cost daily --json > cost-daily-<TAG>-<DATE>.json` and `fieldkit peers link put` of it; the line reads the newest file for the same day from another machine (link received/ or the scratch link-* jobs) and says so when none came. `cost report` (I1, 2026-10-28): both machines per local day and per source (Antigravity's Gemini and Claude priced from the dated tables in prices.json), the other machine's days from its `cost report --mine --json` or `cost daily --json` put over the cable, each missing day named, and with --bill the gap between the real bill and the API-equivalent. Mutations: tests/tokens_mutations.yaml."
 
 - id: cost-firstcall
   title: "What a Claude Code session's first call carries on this machine, in tokens, measured by a real headless call (input + cache creation + cache read), the tools, skills and MCP servers it loaded, and with --parts the split by switching MCP, skills and tools off one at a time; the rules files by their size"
@@ -7878,6 +7913,29 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_skill_sets_first_call.py"]
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "O1 of docs/HARNESS-PLAN.md, 2026-10-28. `claude -p ... --output-format stream-json --verbose --max-turns 1 --no-session-persistence`; parts by --strict-mcp-config, --disable-slash-commands, --tools \"\". The parts overlap (skills off also drops the Skill tool's text), so the rest can be negative. Run by hand to measure a change, never in a loop. Mutations: tests/o1_mutations.yaml."
+
+- id: goal-cost
+  title: "What /goal (repeat until done) costs: the plain warning shown the moment a user turns it on (Claude Code, Codex, Gemini CLI, Antigravity, Gorilla OpenCode; never blocks), every number read from fieldkit/tokens/goal_cost.yaml; with a SESSION it prices that session's turns by what started them (you, the /goal Stop hook, background notifications) from its log with the one price table, and --write refreshes the measured numbers"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, goal-cost]
+  path: ${FIELDKIT}/fieldkit/tokens/goal_cost.py
+  inputs:
+    - {name: session, flag: null, type: str, required: false, help: "a session id (or its first characters) or a transcript file to price (default: show the warning)"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "claude codex gemini antigravity opencode (default claude)"}
+    - {name: hook, flag: --hook, type: flag, required: false, help: "the hook: the agent's hook call on stdin, the warning on stdout when the prompt is the repeat command"}
+    - {name: write, flag: --write, type: flag, required: false, help: "refresh `measured` in goal_cost.yaml from SESSION"}
+    - {name: model, flag: --model, type: str, required: false, help: "price the scenarios for this model (default: the measured reference)"}
+    - {name: lang, flag: --lang, type: str, required: false, help: "en or ro (default: this computer's language)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "one JSON object, nothing else on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible             # writes state/tokens/goal-cost.jsonl and, with --write, the measured block of goal_cost.yaml
+  output: own
+  exits: {0: "shown, hook ran, or measured", 1: "no such session", 2: "bad usage or unknown agent"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-goal-cost-linux, windows: e2e-goal-cost-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_goal_cost.py"]
+  skill: skills/fieldkit-tools/SKILL.md
+  notes: "G15.38, owner order 2026-12-15. Hook: fieldkit/autopilot/room.py (Claude Code) and fieldkit/zero/hooks.py (the other agents). PROVEN from transcripts: after /goal the UserPromptSubmit hook runs with the prompt 'A session-scoped Stop hook is now active with condition: ...'. Fallback where a hook cannot see the command: the first restart (Stop hook feedback). Prices only from fieldkit/tokens/prices.json via lifecycle/scorecard_cost.py."
 
 - id: skill-sets
   title: "Skills load on demand: Claude Code lists them by name only (skills used in the last window_minutes keep their description), other agents get one stub skill; find and load read a skill when needed; --check flags a startup list that grew back"
@@ -9182,35 +9240,31 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
 
 - id: antigravity-harness
-  title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions"
+  title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions, and talk to Antigravity coding sessions (sessions, send, stream, listen, station, bind-check) with replies fenced as untrusted data, binding only loopback or the cable"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
   path: ${FIELDKIT}/fieldkit/lifecycle/antigravity_harness.py
   inputs:
-    - {name: command, flag: "", type: str, required: true, choices: [list, archive, delete, pin, audit, skills, export, dispatch, sweep, watchdog], help: "list | archive | delete (--confirm --backup) | pin | audit (--economy) | skills (list|park|unpark) | export | dispatch | sweep (--archive-done|--revive ID) | watchdog"}
+    - {name: command, flag: "", type: str, required: true, choices: [list, archive, delete, pin, audit, skills, export, dispatch, sweep, watchdog, sessions, send, stream, listen, station, bind-check], help: "list | archive | delete (--confirm --backup) | pin | audit (--economy) | skills (list|park|unpark) | export | dispatch | sweep (--archive-done|--revive ID) | watchdog | sessions | send | stream | listen | station | bind-check"}
     - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable JSON output"}
   effects: [reads-files, writes-files, processes, network]
   safety: reversible
   headline: "ANTIGRAVITY HARNESS: sidebar list/archive/delete(--backup)/pin, dispatch, sweep, watchdog, Economy bloat audit, skill parking, or session export."
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-antigravity-linux, windows: e2e-antigravity-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_harness.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_harness.py", "${FIELDKIT}/tests/test_antigravity_bridge.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
+  old_names: [antigravity-bridge]
 
 - id: antigravity-bridge
-  title: "Antigravity Harness: talk to Antigravity coding sessions via `fieldkit antigravity` (sessions, send, stream, listen, station, bind-check); replies are fenced as untrusted data, and the bridge only ever binds loopback or the cable (Windows and Linux)"
+  title: "Old name of antigravity-harness (merged 2026-12-15, plan row P52: one command, one card)"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
   path: ${FIELDKIT}/fieldkit/antigravity/bridge.py
-  inputs:
-    - {name: command, flag: "", type: str, required: false, help: "sessions | send | stream | station | bind-check"}
-  effects: [reads-files, network]
-  safety: safe
-  headline: "ANTIGRAVITY HARNESS: sessions list (source, id), or a fenced reply; NEXT names the follow-up."
+  retired: true
+  merged_into: antigravity-harness
   platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-antigravity-linux, windows: e2e-antigravity-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_bridge.py"]
-  skill: skills/fieldkit-lifecycle/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_only_one_merged.py"]
   notes: "Owner order 2026-11-15 (Deterministic.tools interoperability). Port of bridge.rs; the Rust orchestrator (own :47078 listener, own key) is NOT ported: the cable relay is Fieldkit's link listener on 47077 with its pairing key. Doc docs/ANTIGRAVITY-BRIDGE.md."
 
 - id: escalate
@@ -9357,6 +9411,22 @@ tools:
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
 
+- id: screen
+  title: Screen guard - computer-use takes the owner's screen, so it is refused unless the owner-away flag is set (away WHY sets it, back clears it, status shows it)
+  harness: fieldkit
+  entry: [python, -m, fieldkit.lifecycle.screenguard]
+  path: ${FIELDKIT}/fieldkit/lifecycle/screenguard.py
+  inputs:
+    - {name: action, flag: null, type: choice, choices: [away, back, status], required: true, help: "away WHY (owner or Zero only), back, or status"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad usage"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-screenguard-linux, windows: e2e-screenguard-windows}
+  notes: 'undo with: back'
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_screenguard.py"]
+
 - id: economy
   title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
   harness: fieldkit
@@ -9454,6 +9524,28 @@ tools:
   e2e: {linux: e2e-agent-sessions-linux, windows: e2e-agent-sessions-windows}
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Owner 2026-12-09 (G9.14): replaces looking in one agent's folder by hand; session-review find/export and handoff keep working and reach the same agents. Every store is copied (with its -wal and -shm) before it is read, so a running app is never locked or changed. A store that is absent on this system lists nothing. Transcripts are personal: exports are redacted of secrets and the files stay with the owner; fixtures in the repo are synthetic."
+
+- id: sessions-control
+  title: "Control your AI sessions from one table: list, stop, pause, resume, restart and clear the context of the sessions of every coding agent, on this computer and on linked computers (cable first, SSH second); a full-screen picker with the pink line for a person (fk session.control), plain verbs and --json for models; only a process proven to hold the session id is touched"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, agent-sessions, control]
+  path: ${FIELDKIT}/fieldkit/sessioncontrol/cli.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: false, choices: [list, stop, pause, resume, restart, clear], help: "no verb opens the picker on a keyboard screen; list prints the table"}
+    - {name: ids, flag: null, type: str, required: false, help: "conversation or session ids (6+ characters of a unique start are enough)"}
+    - {name: peer, flag: --on, type: str, required: false, help: "a linked computer by name, or all"}
+    - {name: all, flag: --all, type: flag, required: false, help: "also ended and old sessions"}
+    - {name: days, flag: --days, type: str, required: false, help: "sessions active in the last N days (default 7)"}
+    - {name: force_zero, flag: --force-zero, type: flag, required: false, help: "the owner only: act on Zero's own seat"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable output"}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sessioncontrol.py"]
+  e2e: {linux: e2e-sessions-control-linux, windows: e2e-sessions-control-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Owner order 2026-12-15 (G15.39). Adapters are data: fieldkit/sessioncontrol/adapters.yaml. The listener verbs session-list (read-only) and session-act (cable only) are in fieldkit/peers/link.py. A self-contained copy for any computer is made by python -m fieldkit.sessioncontrol.toolbox_export."
 
 - id: ff-ftl-repair
   title: Fluent (.ftl) locale files damaged by a brand rename repaired - doubled brand words collapsed, brand words taken out of PLATFORM() variant keys, messages the vanilla tree has grafted back, and a parse gate (0 Junk)

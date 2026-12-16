@@ -169,3 +169,21 @@ def test_antigravity_archive_fails_closed_when_the_list_cannot_be_read(monkeypat
     assert not any(u.endswith("/UpdateConversation") for u in calls)
     broken = False
     assert h.archive_conversations(["done-1"], env=env, http_post=post)["ok"]     # no rotation read on the way
+
+
+def test_owner_ordered_archive_with_shown_report_skips_only_running(monkeypatch):
+    """G8.7: owner order plus the coordinator's checked report lifts RUNNING; ZERO still refuses."""
+    from fieldkit.lifecycle import sitrepgate
+    call = {"tool_name": "mcp__ccd_session_mgmt__archive_session", "tool_input": {"session_id": CHILD},
+            "session_id": "02951f75-0000", "transcript_path": "t.jsonl"}
+    r = world()
+    r[CHILD]["lastActivityAt"] = (NOW - 60) * 1000
+    assert "RUNNING" in nested.pretool(call, recs=r, zero_cli="ffffffff", now=NOW)
+    monkeypatch.setattr(sitrepgate, "owner_order", lambda tp: "arhiveaza")
+    monkeypatch.setattr(sitrepgate, "verdict", lambda sid, tp: "no checked sitrep")
+    assert "RUNNING" in nested.pretool(call, recs=r, zero_cli="ffffffff", now=NOW)
+    monkeypatch.setattr(sitrepgate, "verdict", lambda sid, tp: None)
+    assert nested.pretool(call, recs=r, zero_cli="ffffffff", now=NOW) is None
+    assert "ZERO" in nested.pretool(call, recs=r, zero_cli="a522dfa2", now=NOW)
+    monkeypatch.setattr(sitrepgate, "owner_order", lambda tp: "")
+    assert "RUNNING" in nested.pretool(call, recs=r, zero_cli="ffffffff", now=NOW)

@@ -74,3 +74,24 @@ def test_login_or_mandate_reason_goes_to_zero(reason):
     assert len(inbox.done_for_you()) == 1
     inbox.add("Other", "why", kind="hardline", explain=FIELDS)
     assert "DONE FOR YOU: 1" in "\n".join(inbox.lines(inbox.items()))
+
+
+def test_command_problem_g15_31():
+    assert "review itself" in inbox.command_problem("fk review")
+    assert "command tree" in inbox.command_problem("fieldkit nosuchverb now")
+    assert "no row" in inbox.command_problem("fieldkit plan row G99.999")
+    assert inbox.command_problem("") == ""
+    assert inbox.command_problem("cd x; ls") == ""
+
+
+def test_add_refuses_a_review_command(capsys):
+    a = _args(rest=["Title", "Why", "fk review"], fields=FIELDS)
+    assert cli.cmd_inbox(a) == 2
+    assert "not filed" in capsys.readouterr().out
+    assert inbox.items(None) == []
+
+
+def test_review_never_runs_review():
+    from fieldkit import review
+    assert review.NEEDS_PERSON.search("fk review")
+    assert review.NEEDS_PERSON.search("fieldkit review --all")

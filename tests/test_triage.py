@@ -112,6 +112,8 @@ AGENT_SHELL_SAMPLES = {
     'git-identity-unknown': 'Author identity unknown\n\n*** Please tell me who you are.',
     'agent-subagent-limit': 'Concurrent subagent limit reached. You can run 20 subagents at once.',
     'agent-classifier-stop': 'Interrupted: the response that made this tool call was stopped by a safety classifier while the call was running',
+    'router-unknown-fieldkit-command': 'TOOL ROUTER: no such fieldkit command (unknown-fieldkit-command).',
+    'router-hard-line': 'HARD LINE 5: re-arming a credential inside a run is not allowed',
     'win-launcher-pythonw-silent': r'#!C:\Python312\pythonw.exe',
 }
 

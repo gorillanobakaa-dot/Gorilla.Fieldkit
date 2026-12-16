@@ -200,6 +200,7 @@ class _StartLock:
 
     def __enter__(self):
         from ..zero import anchor
+        from . import routing                            # 2026-12-16: a held lock raised NameError, not "queued"
         try:
             self._lock.__enter__()
         except anchor.LockBusy as e:
