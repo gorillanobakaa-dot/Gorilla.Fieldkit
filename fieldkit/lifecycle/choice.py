@@ -337,11 +337,13 @@ def pick(job_type, rows=None, interactive=None, ask=input, out=print, inbox=None
                     "how": "picked"}
         return {"ok": False, "why": "no option picked", "menu": render(rows)}
     if rec:
-        ok = any(o["agent"] == rec["agent"] and o["provider"] == rec["provider"] for o in opts)
+        ok = any(o["agent"] == rec["agent"] and o["provider"] == rec["provider"]
+                 and o["model"] == rec["model"] and rec["reasoning"] in o["reasoning"] for o in opts)
         if ok:
             return {"ok": True, **{k: rec[k] for k in ("agent", "provider", "model", "reasoning")},
                     "how": f"the owner's recorded choice for {job_type}"}
-        why = (f"the owner's recorded choice for {job_type} ({rec['agent']} / {rec['provider']}) does not work now")
+        why = (f"the owner's recorded choice for {job_type} "
+               f"({rec['agent']} / {rec['provider']} / {rec['model']} / {rec['reasoning']}) does not work now")
     else:
         why = f"no person present and no recorded choice for job type {job_type or '(none)'}"
     if inbox:
