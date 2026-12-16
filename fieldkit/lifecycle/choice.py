@@ -195,6 +195,8 @@ def menu(data=None, finder=None, http=_http_json, run=fkproc.run, home=None, now
                 own = live if len(remote) == 1 else [m for m in live if _belongs(m, p, provs)]
                 prow["models"] = own or list(pd.get("models") or [])
                 prow["source"] = src if own else "data file"
+            stale = set(d.get("stale") or [])
+            prow["models"] = [m for m in prow["models"] if m not in stale]      # 0 stale names in the menu (P39)
             prow["model_rows"] = [_model_row(m, bad_models, effort.get(m) or row["reasoning"]) for m in prow["models"]]
             row["providers"].append(prow)
         out.append(row)

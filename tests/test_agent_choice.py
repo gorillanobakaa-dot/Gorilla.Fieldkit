@@ -275,3 +275,12 @@ def test_agent_sign_in_requires_a_terminal(monkeypatch):
     monkeypatch.setattr(choice, "_tty", lambda: False)
     monkeypatch.setattr(choice, "sign_in", lambda: pytest.fail("must not sign in without a terminal"))
     assert choice.main(["--sign-in"]) == 2
+
+
+def test_a_stale_name_a_provider_list_carries_never_reaches_the_menu():
+    """P39: 0 stale model names in the menu, even when a list still carries one."""
+    d = json.loads(json.dumps(choice.load()))
+    stale = d["stale"][0]
+    d["providers"]["anthropic"]["models"].append(stale)
+    rows = choice.menu(data=d, finder=_found("claude"), http=lambda *a, **k: None)
+    assert all(stale not in p["models"] for r in rows for p in r["providers"])
