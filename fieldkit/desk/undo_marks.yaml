@@ -67,6 +67,7 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  fan-installer: "the packaging folder holds its own uninstall scripts (pre_uninstall, post_uninstall) that put the fan driver back"
   sessions-control: "pause is undone by resume (journalled with fk undo); stop, restart and clear end a conversation and are not put back, the handover file is kept"
   voice-hook: "a change of the agent's hook settings is recorded for `fk undo`; `fk quiet` turns the alerts off and `fk speak` on again"
   brain: "rebuild keeps the old brain.db as brain.db.bak-STAMP next to it, and write adds one new XML concept file; recycle that file and rebuild"
@@ -170,6 +171,7 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  windows-diagnostics: "it only reads Windows settings and checks citations; it changes nothing worth putting back"
   hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"
   agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
   mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
@@ -294,6 +296,9 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  agent-sandbox: "it writes only inside the locked-down folder it was given; recycle that folder"
+  firefox-scripts: "each script writes only new log, report or copy files; recycle the new file"
+  gpnh-bench: "the bench scripts write only new result files; recycle them"
   gaps: "--write only appends new plan rows for the gaps it found and changes nothing that existed; recycle or delete those rows to undo (fk size recycle)"
   portable: "--apply only puts in the items a stranger's home folder is missing and never overwrites one that exists; recycling what it added puts things back (fk size recycle)"
   vision-check: "it only appends hit lines to state/ideas/vision-hits.jsonl and writes a new report; it never edits an idea; recycle those files to undo (fk size recycle)"

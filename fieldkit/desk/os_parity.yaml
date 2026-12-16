@@ -11,6 +11,7 @@ rows:
   win11-explorer-dump: {status: NATIVE-ONLY, reason: "Windows Explorer exists only on Windows; Linux file managers need no such setting"}
   # publish batch 1 (G11.36)
   nettriage: {status: EQUIVALENT, counterpart: fieldkit network}
+  agent-sandbox: {status: NATIVE-ONLY, reason: "it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows"}
   elevate: {status: NATIVE-ONLY, reason: "drives the Windows UAC prompt; on Linux pkexec and sudo already ask the person once"}
   hdmi-harness: {status: NATIVE-ONLY, reason: "it drives Windows display configuration, driver restarts and netsh; Linux has none of these interfaces"}
   black-gorilla-theme: {status: NATIVE-ONLY, reason: "writes GTK stylesheets; Windows has no GTK desktop to style"}
@@ -98,6 +99,9 @@ items:
     status: NATIVE-ONLY
   module:fieldkit/kits/hdmi_harness/win/wifi.py:
     reason: it reads the Windows netsh wlan reports of the display adapter; the harness drives Windows only
+    status: NATIVE-ONLY
+  module:fieldkit/kits/agent_sandbox/agent_sandbox.py:
+    reason: it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows
     status: NATIVE-ONLY
   module:fieldkit/kits/nettriage.py:
     reason: it reads Windows network adapters through PowerShell; Linux triage is fieldkit network

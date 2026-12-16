@@ -313,3 +313,8 @@ aliases:
   win11-onedrive-check: {run: "win11 run onedrive check", does: "win11-onedrive --check: what is on now, read-only (old name kept)"}
   win11-explorer-separate-check: {run: "win11 run explorer-separate check", does: "win11-explorer-separate --check: what is on now, read-only (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
+  sandbox: {run: "kit agent-sandbox", does: "run an untrusted agent inside a locked-down folder"}
+  ff-scripts: {run: "kit firefox-scripts", does: "working scripts for Firefox patch sets, call logs and privacy audits"}
+  win-checks: {run: "kit windows-diagnostics", does: "read-only Windows 11 checks and citation verification"}
+  fan-install: {run: "kit fan-installer", does: "build and install helpers for the ThinkPad fan controller"}
+  hub-bench: {run: "kit gpnh-bench", does: "network hub and hotspot bench tests"}
