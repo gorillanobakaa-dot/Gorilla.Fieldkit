@@ -74,7 +74,11 @@ def _same(a, b):
     import difflib
     if a == b:
         return True
-    return len(a) >= 6 and len(b) >= 6 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.86
+    ratio = difflib.SequenceMatcher(None, a, b).ratio()
+    if len(a) >= 6 and len(b) >= 6:
+        return ratio >= 0.86
+    # a short word with one letter dropped or doubled ("fato" for "fatto"): same first letter, one letter apart
+    return len(a) >= 4 and len(b) >= 4 and abs(len(a) - len(b)) <= 1 and a[0] == b[0] and ratio >= 0.88
 
 
 def report_type(request, path=None):
