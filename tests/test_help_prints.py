@@ -42,7 +42,7 @@ def test_every_verb_help_prints():
 
 
 def test_a_broken_help_text_is_caught():
-    """The check can fail: a lone % in a help string crashes argparse's formatter."""
+    """The check can fail: an unknown %(name)s in a help string crashes argparse's formatter."""
     p = argparse.ArgumentParser(prog="broken")
-    p.add_argument("--x", help="100% sure")
+    p.add_argument("--x", help="%(nope)s sure")
     assert [b[0] for b in help_problems([("broken", p)])] == ["broken"]
