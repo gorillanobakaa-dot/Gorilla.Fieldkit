@@ -25,6 +25,7 @@ LOG_LINES = {
     "ci-e2e-script-shadows-stdlib": "AssertionError: rename these, they shadow the standard library: ['e2e/queue.py']",
     "ci-e2e-verdict-words": "AssertionError: BUSY: every Windows runner is in use, 30 jobs wait",
     "ci-counsel-lint-name": "AssertionError: a new rung-picking function outside lifecycle/counsel.py: ['fieldkit/zero/pace.py: rungs']",
+    "ci-hook-room-yaml": "AssertionError: the room step loaded the YAML parser",
     "ci-bench-ram": "AssertionError: ('a small model can be tried on this computer', {'trial': 1}, 3.1)",
     "ci-flaky-who-agent-race": "FAILED tests/test_who.py::test_a_live_fake_server_child_names_the_session_that_called_it",
     "ci-flaky-reused-pid": "FAILED tests/test_checkout_hold.py::test_a_live_hold_names_the_run_a_dead_one_is_stale_and_release_clears_it",
@@ -93,6 +94,7 @@ def test_the_verdict_check_can_fail():
 def test_the_bench_e2e_asserts_the_measured_reason_not_the_size_of_the_runner():
     text = (E2E / "models_bench.py").read_text(encoding="utf-8")
     assert 'plan["available_gib"]' in text and "start_gib" in text, "compare the free RAM with what trial 1 needs"
+    assert "darwin" not in text, "no runner system is exempt from the measured reason"
     assert not re.search(r'^assert 1 in \[t\["trial"\] for t in small\["eligible"\]\]', text, re.M)
 
 

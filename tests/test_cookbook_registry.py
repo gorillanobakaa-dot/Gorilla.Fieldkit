@@ -126,3 +126,10 @@ def test_a_tool_in_two_homes_or_unknown_is_refused():
     assert any("two homes" in p for p in registry.home_problems(bad))
     next(d for d in bad if d["id"] == "firefox")["tools"] = ["no-such-tool"]
     assert any("no-such-tool" in p for p in registry.home_problems(bad))
+
+
+def test_a_new_project_folder_without_project_yaml_fails(tmp_path):
+    root = bad_registry(tmp_path, lambda t: t)
+    (root / "brand-new").mkdir()
+    probs = registry.check(root=root, recipes=RECIPES, github=False)
+    assert any("brand-new" in p and "no project.yaml" in p for p in probs), probs

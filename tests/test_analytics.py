@@ -1,6 +1,7 @@
 """Gorilla.Analytics (I-57): the rules, the paced client, the watermark and the hand-off. No network: GitHub is faked."""
 import io
 import json
+import os
 import urllib.error
 from pathlib import Path
 
@@ -233,6 +234,35 @@ def test_watermark_moves_only_when_the_queue_is_empty_and_no_run_is_skipped(tmp_
     assert json.loads((tmp_path / "watermarks.json").read_text())["o/r"]["run_id"] == 30
 
 
+def test_partial_graphql_batch_recovers_only_missing_runs_over_rest(tmp_path):
+    class PartialGH(FakeGH):
+        job_requests = []
+
+        def graphql(self, query, variables=None):
+            status, body = super().graphql(query, variables)
+            ok, missing, no_suite, empty = body["data"]["nodes"]
+            empty["checkSuite"]["checkRuns"]["nodes"] = []
+            body["data"]["nodes"] = [ok, None, {"databaseId": no_suite["databaseId"]}, empty]
+            return status, body | {"errors": [{"message": "partial result"}]}
+
+        def get(self, path, params=None):
+            if path.endswith("/jobs"):
+                run_id = int(path.split("/")[-2])
+                self.job_requests.append(run_id)
+                return 200, {"jobs": [{"id": 9000 + run_id, "name": "REST test", "conclusion": "failure"}]}, {}
+            if path.endswith("/annotations"):
+                return 200, [{"message": "FAILED tests/t.py::test_rest"}], {}
+            return super().get(path, params)
+
+    gh = PartialGH([1, 2, 3, 4])
+    result = collect.collect_repo(gh, "o/r", tmp_path)
+    raw = tmp_path / "raw" / "o__r.jsonl"
+    jobs = [json.loads(line) for line in raw.read_text(encoding="utf-8").splitlines()]
+    assert gh.job_requests == [2, 3]
+    assert [(job["run_id"], job["job_id"]) for job in jobs] == [(1, 9001), (2, 9002), (3, 9003), (4, "")]
+    assert result["watermark"] == 4
+
+
 def test_excerpt_keeps_error_lines_and_the_tail():
     lines = [f"noise {i}" for i in range(1000)]
     lines[10] = "FAILED tests/t.py::test_x - boom"
@@ -284,3 +314,27 @@ def test_the_cli_is_wired_and_status_needs_no_network(tmp_path, monkeypatch, cap
     assert cli.main(["status", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["next"].startswith("fieldkit analytics run")
+
+
+def test_a_cache_file_held_by_another_process_never_fails_the_github_call(tmp_path, monkeypatch):
+    """2026-12-15: two sessions shared ratelimit.tmp; os.replace raised WinError 5 and every `fk gh` call failed.
+    Each writer has its own temp file; a target still held is skipped, never raised."""
+    from fieldkit.analytics import ghclient
+    target = tmp_path / "ratelimit.json"
+    calls = []
+
+    def held(src, dst):
+        calls.append(src)
+        raise PermissionError(5, "Access is denied")
+    monkeypatch.setattr(ghclient.os, "replace", held)
+    monkeypatch.setattr(ghclient.time, "sleep", lambda s: None)
+    assert ghclient._put(target, "{}") is False
+    assert len(calls) > 1 and all(str(os.getpid()) in Path(c).name for c in calls)
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_two_writers_use_two_temp_files(tmp_path):
+    from fieldkit.analytics import ghclient
+    target = tmp_path / "entry.json"
+    assert ghclient._put(target, '{"a": 1}') is True
+    assert target.read_text(encoding="utf-8") == '{"a": 1}'
