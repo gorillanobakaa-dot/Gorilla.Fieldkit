@@ -53,6 +53,9 @@ def main(argv=None):
         set_away(" ".join(a[1:]))
     elif a[:1] == ["back"]:
         set_back()
+    elif a[:1] in (["--help"], ["-h"], ["help"]):
+        print("usage: screenguard away WHY | back | status")
+        return 0
     elif a[:1] != ["status"]:
         print("usage: screenguard away WHY | back | status")
         return 2

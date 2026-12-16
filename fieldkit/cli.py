@@ -1467,8 +1467,16 @@ def cmd_inbox(a):
     if a.action == "done":
         from . import review
         with review._journal("inbox-done", int(a.rest[0])):
-            r = inbox.done(int(a.rest[0]), " ".join(a.rest[1:]))
+            rest = list(a.rest[1:])
+            code = 0
+            if "--exit" in rest:
+                i = rest.index("--exit")
+                code = int(rest[i + 1]) if i + 1 < len(rest) else 1
+                del rest[i:i + 2]
+            r = inbox.done(int(a.rest[0]), " ".join(rest), exit_code=code)
         print(json.dumps(r, indent=1))
+        if code:
+            print(f"NOT closed: the command failed (exit {code}). {r['next_step']}")
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
@@ -2250,6 +2258,9 @@ def build_parser():
     lm.add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("hookd", add_help=False,
                    help="the resident hook server: switch Claude Code's hooks to it, or back (fieldkit hookd on|off|status)")
+    sub.add_parser("screen", add_help=False,
+                   help="screen guard: is the owner at the keyboard? computer-use is refused unless away "
+                        "(fieldkit screen away WHY | back | status)").add_argument("args", nargs=argparse.REMAINDER)
     hg = sub.add_parser("hog", add_help=False,
                         help="the resource watchdog: RAM, idle local models, leaks, orphans, pinned CPU, heat, disk; "
                              "check, act, watch every 5 min (fieldkit hog)")
@@ -4130,6 +4141,9 @@ def _main(argv=None):
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
+    if args[:1] == ["screen"]:                        # the screen guard flag (fieldkit/lifecycle/screenguard.py)
+        from .lifecycle import screenguard
+        return screenguard.main(args[1:])
     if args[:1] == ["hog"]:                           # the resource watchdog has its own parser (fieldkit/hog)
         from . import hog
         return hog.main(args[1:])
