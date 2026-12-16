@@ -172,6 +172,29 @@ def quarantined(selected, head_ref=None, path=None):
     return {n: r for n, r in load_list(path).items() if files is None or n.split("::", 1)[0] in files}
 
 
+TTL_DAYS = 14           # a quarantine lasts this long from its first day, then it is red until fixed or dropped
+REPAIR_ROW = "G15.44"   # the plan row that owns repairing a quarantined test (override per record with `row:`)
+
+
+def status(rec, today=None):
+    """-> {"age": days since first, "expires": YYYY-MM-DD, "expired": bool, "row": repair row} for one list record."""
+    import datetime as dt
+    day = dt.date.fromisoformat(today) if isinstance(today, str) else (today or dt.datetime.now(dt.timezone.utc).date())
+    try:
+        first = dt.date.fromisoformat(str(rec.get("first") or day)[:10])
+        exp = dt.date.fromisoformat(str(rec["expires"])[:10]) if rec.get("expires") else first + dt.timedelta(days=TTL_DAYS)
+    except ValueError:
+        first = exp = day - dt.timedelta(days=1)          # an unreadable date fails closed: expired
+    return {"age": (day - first).days, "expires": exp.isoformat(), "expired": day > exp,
+            "row": str(rec.get("row") or REPAIR_ROW)}
+
+
+def describe(node, rec, today=None):
+    st = status(rec, today)
+    return (f"{node}: flaky x{rec.get('count')}, age {st['age']} d, expires {st['expires']}"
+            f"{' EXPIRED' if st['expired'] else ''}, repair row {st['row']}, last {rec.get('last')}, {rec.get('run')}")
+
+
 def _main_list(repo):
     r = fkproc.run(["git", "-C", str(repo), "show", f"refs/remotes/origin/main:{LIST}"], capture_output=True,
                    text=True, encoding="utf-8", errors="replace", timeout=60)
@@ -199,6 +222,7 @@ def record(slug, nodes, run, now=None, main=None):
     for n in nodes:
         old = max((have.get(n) or {}, main.get(n) or {}), key=lambda r: int(r.get("count", 0)))
         have[n] = {"first": old.get("first", day), "last": day, "run": run, "count": int(old.get("count", 0)) + 1}
+        have[n].update({k: old[k] for k in ("expires", "row") if old.get(k)})
     dispatch._write(_pending_path(slug), have)
     return {n: have[n] for n in nodes}
 
@@ -312,14 +336,16 @@ def main(argv=None, prog="fieldkit flaky"):
     ap.add_argument("targets", nargs="*")
     ap.add_argument("-n", type=int, default=None)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--check", action="store_true", help="list: exit 3 while a quarantine is expired")
     a = ap.parse_args(argv)
     if a.action == "list":
         tests = load_list()
+        late = sum(status(r)["expired"] for r in tests.values())
         print(json.dumps(tests, indent=1) if a.json else "\n".join(
-            [f"  {n}  x{r.get('count')}  last {r.get('last')}  {r.get('run')}" for n, r in sorted(tests.items())] +
-            [f"FLAKY LIST: {len(tests)} test(s) skipped in batch CI" +
+            [f"  {describe(n, r)}" for n, r in sorted(tests.items())] +
+            [f"FLAKY LIST: {len(tests)} test(s) skipped in batch CI, {late} expired" +
              (" - fix the cause, then fieldkit flaky drop NODE" if tests else "")]))
-        return 0
+        return 3 if late and a.check else 0
     if a.action == "drop":
         tests = load_list()
         unknown = [n for n in a.targets if n not in tests]
