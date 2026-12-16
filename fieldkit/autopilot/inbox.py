@@ -440,9 +440,17 @@ def keep_approved(n, answer=""):
     return None
 
 
-def done(n, note="", approved=None, answer=""):
+def done(n, note="", approved=None, answer="", exit_code=0):
+    """Close item n. A command that failed (exit_code not 0) never closes it: it stays open, says what failed
+    and what to do next (owner idea I-124)."""
     for p in INBOX.glob(f"{int(n):04d}-*.json"):
         it = json.loads(p.read_text(encoding="utf-8"))
+        if exit_code:
+            it.update(state="open", failed=f"its command failed (exit {exit_code}) at {time.strftime('%Y-%m-%d %H:%M:%S')}",
+                      next_step=f"fix the cause, run the command again, then `fk inbox done {int(n)}`")
+            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+            _refresh()
+            return it
         it.update(state="done", done=time.strftime("%Y-%m-%d %H:%M:%S"), note=note)
         if approved is not None:
             it.update(approved=bool(approved), answer=answer)
