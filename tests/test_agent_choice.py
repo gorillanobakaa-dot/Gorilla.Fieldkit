@@ -153,6 +153,28 @@ def test_a_recorded_choice_that_does_not_work_now_is_not_used():
     assert r["ok"] is False and "does not work now" in r["why"] and asked
 
 
+def test_headless_choices_are_kept_per_job_type_and_must_match_the_menu():
+    choice.remember("code", "codex", "openai", "gpt-5.5", "high")
+    choice.remember("report", "codex", "openai", "gpt-5.5", "low")
+    choice.remember("design", "codex", "openai", "gpt-5.6-terra", "high")
+    rows = _rows()
+    asked = []
+
+    def inbox(*args):
+        asked.append(args)
+
+    assert choice.pick("code", rows=rows, interactive=False, inbox=inbox)["reasoning"] == "high"
+    assert choice.pick("report", rows=rows, interactive=False, inbox=inbox)["reasoning"] == "low"
+    assert not asked
+    for kind in ("design", "gather"):
+        result = choice.pick(kind, rows=rows, interactive=False, inbox=inbox)
+        assert not result["ok"] and "no hidden fallback" in result["why"]
+        assert f"fieldkit models remember {kind} " in asked[-1][2]
+    rows[0]["providers"][0]["model_rows"][0]["reasoning"] = ["low"]
+    assert not choice.pick("code", rows=rows, interactive=False, inbox=inbox)["ok"]
+    assert "does not work now" in asked[-1][1] and "high" in asked[-1][1]
+
+
 def test_a_person_picks_by_number_and_reasoning():
     rows = [{"agent": "agy", "installed": True, "usable": True, "providers": [
         {"provider": "google", "usable": True, "private": False, "model_rows": [
