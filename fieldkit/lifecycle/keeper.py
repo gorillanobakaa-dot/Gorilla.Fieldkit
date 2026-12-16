@@ -1340,18 +1340,40 @@ def rule_plan_flip(p, cfg, st, ctx):
 
 def rule_queue_start(p, cfg, st, ctx):
     from . import slotfill
+    why = ctx.setdefault("why", [])
     for it in slotfill.norm_queue(p.queue(cfg.get("file", "state/coordination/QUEUE.yaml"))):
         key = f"queue:{it['brief']}"
-        if key in st["queue"] or key in st["done"]:
+        name = Path(str(it["brief"])).name
+        ran = [t for t in ctx["led"].values() if Path(str(t.get("brief") or "")).name == name]
+        if key in st["done"]:
+            why.append(f"queued {it['brief']}: skipped, already done")
             continue
-        ok, why = p.admit(ctx["led"], it.get("on", it.get(True)))
+        if key in st["queue"]:
+            if ran:                                       # a job of this brief is in the ledger: died_restart owns it
+                why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
+                continue
+            if str(st["queue"][key]).startswith("refused "):
+                why.append(f"queued {it['brief']}: skipped, {st['queue'][key]}; fix the brief, then `fk queue retry`")
+                continue
+            st["queue"].pop(key)                          # remembered but no job ever existed (a cut-off or refused start): try again
+        ids = slotfill._row_ids_of_brief(it["brief"])
+        busy = [r for r in ids if slotfill._live(ctx["led"], r) or slotfill.ledger_jobs(ctx["led"], r) and any(
+            t.get("status") == "started" for t in slotfill.ledger_jobs(ctx["led"], r))]
+        if busy:
+            why.append(f"queued {it['brief']}: skipped, row {', '.join(busy)} already runs")
+            continue
+        ok, why_no = p.admit(ctx["led"], it.get("on", it.get(True)))
         if not ok:
             ctx["retry"].append(key)
-            return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why[:100]})", False)]
+            return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why_no[:100]})", False)]
         bp = Path(it["brief"])
         bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
         a = _start(p, "queue_start", key, bp, f"started queued brief {it['brief']}", ctx, on=it.get("on", it.get(True)), title=it.get("title"),
                    **({"plan": it["plan"]} if it.get("plan") else {}))
+        if a.get("capped"):
+            why.append(f"queued {it['brief']}: waits, daily limit of unasked jobs used; tried again next tick")
+            ctx["retry"].append(key)
+            return [a]
         if a["ok"] or "not started" in a["what"]:
             st["queue"][key] = ctx["stamp"]              # a refusal is said once, never retried blind
         return [a]                                        # one per tick: the router sees the new job next time
@@ -1785,7 +1807,7 @@ def tick(p=None, cfg=None, now=None, dry=False):
         journal(p, ctx["actions"], now)
         if gh_err:
             ctx["actions"].append(_act("gh", "unreadable", gh_err, False))
-        return {"actions": ctx["actions"], "open": open_, "timer": timer, "held": True}
+        return {"actions": ctx["actions"], "open": open_, "timer": timer, "held": True, "why": ctx.get("why", [])}
 
 
 def journal(p, actions, now=None):
@@ -1913,7 +1935,8 @@ def main(argv=None):
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
     elif r["actions"] or not a.scheduled:
-        print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]) or
+        print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]
+                        + [f"keeper why: {x}" for x in r.get("why") or []]) or
               ("keeper: " + ("open work, nothing to move on" if r["open"] else "nothing open")))
         print("NEXT: fieldkit keeper status")
     return 3 if any(not x["ok"] for x in r["actions"]) else 0
