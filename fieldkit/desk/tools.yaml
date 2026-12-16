@@ -6457,6 +6457,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ownership.py"]
   skill: skills/fieldkit-methods/SKILL.md
 
+- id: take-ownership-helper
+  title: Set up once (one UAC prompt) a helper that takes ownership of listed folders with nobody at the computer
+  harness: windows
+  entry: [python, -m, fieldkit, ownership, install-helper]
+  path: ${FIELDKIT}/fieldkit/desk/ownership_helper.py
+  inputs:
+    - {name: paths, flag: null, type: str, required: false, help: "folders the helper may take ownership of"}
+  effects: [writes-files]
+  safety: irreversible
+  output: own
+  exits: {0: "helper installed", 3: "no person at the screen, or setup failed"}
+  platforms: [windows]
+  platforms_why: "UAC, the Windows Task Scheduler and takeown are required. Linux follow-up: polkit or a sudoers rule set up once."
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ownership_helper.py"]
+  skill: skills/fieldkit-methods/SKILL.md
+
 - id: clean-slate-audit
   title: "fk audit slate: One read-only clean-slate audit of the configured scratch folders"
   harness: fieldkit
