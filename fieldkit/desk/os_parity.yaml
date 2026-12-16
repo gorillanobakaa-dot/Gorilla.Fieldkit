@@ -127,6 +127,9 @@ items:
   module:fieldkit/core/nowindow.py:
     reason: pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux a program typed in a terminal always has its streams
     status: NATIVE-ONLY
+  module:fieldkit/core/editable.py:
+    reason: only Windows refuses to overwrite a running .exe (a sharing violation); Linux replaces a running launcher script with no lock, so there is nothing to move aside
+    status: NATIVE-ONLY
   module:fieldkit/core/longpath.py:
     reason: the Windows 260-character path limit and its registry switch have no Linux twin; Linux PATH_MAX is 4096 with no setting to turn on
     status: NATIVE-ONLY
