@@ -280,8 +280,8 @@ def never_suggest_problems(text, words=None):
 
 # Narrow on purpose (Zero, 2026-12-16): a queue that waits is not dead, and "procese blocate" names a repair. Romanian:
 # "este blocat", "blocat de/pe/la", "incetinit", "asteapta dupa/pe". A false alarm would be a roadblock itself.
-_BLOCK_WORDS = re.compile(r"(?i)\b(?:blocked|stuck|waiting on|slowed)\b|\b(?:e|este|sunt)\s+blocat\w*|\bblocat\w*\s+(?:de|pe|la)\b"
-                          r"|\b[iî]ncetinit\w*|\ba[sș]teapt[aă]\s+(?:dup[aă]|pe)\b")
+_BLOCK_WORDS = re.compile(r"(?i)\b(?:blocked|stuck|slowed)\b|\bwaiting on\b(?!\s+(?:you|the owner|owner|zero)\b)|\b(?:e|este|sunt)\s+blocat\w*|\bblocat\w*\s+(?:de|pe|la)\b"
+                          r"|\b[iî]ncetinit\w*|\ba[sș]teapt[aă]\s+(?:dup[aă]|pe)\b(?!\s+(?:tine|dumneavoastr[aă]|owner|zero)\b)")
 _BLOCK_ID = re.compile(r"\b(?:F\d+|R-[0-9a-f]{6})\b|(?i:inbox)\s*\[?#?\d+\]?")
 ROADBLOCK_SECTIONS = ("What is left", "Where we are now")
 
