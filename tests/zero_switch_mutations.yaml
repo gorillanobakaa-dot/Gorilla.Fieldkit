@@ -15,3 +15,9 @@
 - file: fieldkit/zero/switch.py
   swap: ["    _write(enabled=a in (\"y\", \"yes\"), offered=True)", "    _write(enabled=True, offered=True)"]
   why: "no answer must mean OFF"
+- file: fieldkit/zero/switch.py
+  swap: ["    if not at_screen():\n        return False\n", ""]
+  why: "a pipe, a job or CI must never be asked (PR 1803 red main)"
+- file: fieldkit/zero/switch.py
+  swap: ["NO_PERSON_ENV = (\"FIELDKIT_TASK_ID\", \"FIELDKIT_JOB_DIR\", \"CI\")", "NO_PERSON_ENV = ()"]
+  why: "a headless job or a CI runner has nobody to answer"

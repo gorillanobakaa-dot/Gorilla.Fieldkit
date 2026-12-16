@@ -576,3 +576,11 @@ signatures:
   source: "main red 2026-12-16 after e4c94f1a (slot filler: every open state startable) met PR 1770 (gap rows test)"
   cause: "two PRs merged apart: one removed slotfill.STARTABLE, the other added a test that still used it; each was green on its own base."
   fix: "the test asks the same question the code asks (slotfill._open); a renamed or removed module name gets a grep of tests/ in the same PR"
+
+- id: ci-first-run-prompt-reads-piped-input
+  pattern: "Run one coordinator session (Zero) that watches your other sessions"
+  whole_log: true
+  gate: .github/e2e/fieldkit_find.py
+  source: "main red 2026-12-16 after PR 1803 (Zero offered once at the first `fk` screen)"
+  cause: "a new one-time Y/N question read the next typed line, so the e2e search sentence became its answer and the menu got nothing; it asked with no person at the screen."
+  fix: "a first-run question asks only when switch.at_screen() (real terminal, no agent, no autopilot, no job, no CI); else it asks and records nothing"
