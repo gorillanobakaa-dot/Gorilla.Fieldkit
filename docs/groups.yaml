@@ -173,6 +173,7 @@ groups:
       - man.py
       - many.py
       - masterplan.py
+      - memory_trace.py
       - metrics.py
       - no_console.py
       - one_list_check.py

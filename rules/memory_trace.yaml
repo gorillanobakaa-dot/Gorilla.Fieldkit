@@ -1,0 +1,41 @@
+# Trace of the owner's memory notes into the source (G15.3, owner 2026-12-14: every memory file is enforced in the
+# source, not only on this machine). Key = memory file slug. Each entry names where it is enforced: a file and a
+# needle that must still be in it. `principle` = an id in rules/principles.yaml (its own enforced_by line); `gap`
+# = not yet enforced by a deterministic check, and why. tests/test_memory_trace.py holds every entry.
+# A memory note that has no entry here is a gap in the plan: add it in the same PR that creates the note.
+cheapest-antigravity-model: {file: fieldkit/economy/policy.yaml, needle: hydrogen-low}
+antigravity-rotate-400k-no-carbon: {file: fieldkit/sitrep/rules.yaml, needle: antigravity carbon}
+own-browser-direct-search: {file: fieldkit/sitrep/rules.yaml, needle: searxng}
+windowsappruntime-decision: {file: fieldkit/sitrep/rules.yaml, needle: WindowsAppRuntime}
+w10-final-goal-not-now: {file: fieldkit/lifecycle/nextorder.yaml, needle: W10}
+ask-add-to-git: {file: fieldkit/ideas.py, needle: add it to git}
+cpu-thermal-limits: {file: fieldkit/desk/rationale/thermal-monitor.yaml, needle: thermal}
+never-archive-parent-of-zero: {file: fieldkit/lifecycle/nested.py, needle: archive}
+full-release-cycle: {file: fieldkit/method/releasecycle.py, needle: release}
+session-0-permanent-zero: {file: rules/permanent_zero.json, needle: zero}
+emergency-repair-all-projects: {file: fieldkit/emerge/repair.py, needle: repair}
+hotfix-release-no-wait: {principle: hotfix-no-wait}
+dual-use-human-and-model: {principle: dual-use}
+explain-adhd-layman: {principle: plain-words}
+inbox-items-auditor-readable: {principle: readable-inbox}
+check-fieldkit-before-building: {principle: check-first}
+built-in-means-integrated: {principle: built-in}
+never-claude-centric: {principle: every-agent}
+windows-linux-parity: {principle: parity}
+bridge-the-owner-intent: {principle: real-question}
+design-for-extreme-scale: {principle: scale}
+merge-the-parts: {principle: merge-the-parts}
+long-horizon-idle-not-dead: {principle: long-horizon}
+tool-three-conditions: {principle: three-conditions}
+fk-alias-every-command: {principle: short-alias}
+autonomy-first-principle: {principle: autonomy-first}
+one-list-only: {principle: one-list}
+cleanup-exact-list-only: {principle: exact-deletes}
+one-console-batch-processes: {principle: one-console}
+tool-refusal-is-not-the-owner: {principle: refusal-is-not-the-owner}
+no-self-imposed-small-limits: {principle: no-small-caps}
+ask-the-session-before-objecting: {principle: ask-session-first}
+no-parking-on-mandate: {principle: no-parking}
+test-owner-commands-before-showing: {principle: test-commands-first}
+whole-history-not-today: {principle: whole-history}
+milestone-aar-unprompted: {principle: milestone-aar}
