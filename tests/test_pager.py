@@ -1,0 +1,70 @@
+"""The pager never waits for a key that nobody can press (2026-12-15: the merge train stopped for 3 h)."""
+import os
+
+from fieldkit import pager
+from fieldkit.method import batchwatch
+
+
+def test_the_null_device_is_not_a_person_s_screen():
+    """Windows says NUL isatty(); a detached `ship batch run` waited at --More-- and no PR merged by the train."""
+    with open(os.devnull, "w") as nul:
+        assert pager.is_terminal(nul) is False
+
+
+def test_a_detached_batch_run_never_pages(monkeypatch, tmp_path):
+    seen = {}
+
+    class P:
+        pid = 1
+
+    monkeypatch.setattr(batchwatch.fkproc, "Popen", lambda argv, **kw: seen.update(kw) or P())
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    assert batchwatch.start(str(tmp_path))["ok"]
+    assert seen["env"]["FIELDKIT_BUDGET"] == "off"
+
+
+def test_read_key_returns_at_once_without_a_console(monkeypatch):
+    monkeypatch.setattr(pager, "is_terminal", lambda s: False)
+    assert pager.read_key() == "q"
+
+
+def test_a_detached_child_gets_the_pager_off(monkeypatch):
+    import subprocess
+    from fieldkit import proc
+    seen = {}
+    monkeypatch.setattr(proc.subprocess, "Popen", lambda *a, **kw: seen.update(kw))
+    proc.Popen(["x"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    assert seen["env"]["FIELDKIT_BUDGET"] == "off"
+
+
+def test_a_detached_command_with_long_output_exits():
+    """stdout=DEVNULL, output over a page, paging forced on: it must not wait for a key."""
+    import subprocess
+    import sys
+    code = "from fieldkit import pager\n" \
+           "with pager.budget([]):\n    [print('line', i) for i in range(200)]\n"
+    r = subprocess.run([sys.executable, "-c", code], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, env={**os.environ, "FIELDKIT_BUDGET": "on"}, timeout=60)
+    assert r.returncode == 0
+
+
+def test_a_marker_without_console_is_proof_and_stops(tmp_path, monkeypatch):
+    from fieldkit import hung
+    monkeypatch.setenv("FIELDKIT_HUNG_DIR", str(tmp_path))
+    monkeypatch.setattr(hung, "_start_of", lambda pid: 100.0)
+    p = hung.mark(False)
+    found = hung.scan(is_alive=lambda r: True, installed_at=1e12)
+    assert [h["pid"] for h in found] == [os.getpid()] and found[0]["stale"]
+    killed = []
+    done = hung.stop(found, kill=lambda pid: killed.append(pid) or 0)
+    assert killed == [os.getpid()] and done[0]["stopped"] and not p.exists()
+
+
+def test_a_waiting_person_or_dead_process_is_never_stopped(tmp_path, monkeypatch):
+    from fieldkit import hung
+    monkeypatch.setenv("FIELDKIT_HUNG_DIR", str(tmp_path))
+    monkeypatch.setattr(hung, "_start_of", lambda pid: 100.0)
+    hung.mark(True)
+    assert hung.scan(is_alive=lambda r: True) == []          # a console: a person can press a key
+    hung.mark(False)
+    assert hung.scan(is_alive=lambda r: False) == []         # gone: only the marker is removed

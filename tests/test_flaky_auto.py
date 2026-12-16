@@ -139,6 +139,26 @@ def test_only_batch_ci_skips_a_listed_test_and_says_quarantined(home, capsys, mo
         flaky.load_list(path)
 
 
+def test_quarantine_shows_age_expiry_row_and_expired_is_red(home, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    path = home / "flaky.yaml"
+    ci = ci_tests()
+    path.write_text(flaky.dump_list({NODE: {"count": 2, "first": "2026-12-10", "last": "2026-12-12", "run": "r"}}), encoding="utf-8")
+    st = flaky.status(flaky.load_list(path)[NODE], "2026-12-15")
+    assert st == {"age": 5, "expires": "2026-12-24", "expired": False, "row": flaky.REPAIR_ROW}
+    import datetime
+    fresh = datetime.date.today().isoformat()
+    path.write_text(flaky.dump_list({NODE: {"count": 2, "first": fresh, "last": fresh, "run": "r"}}), encoding="utf-8")
+    ci.flaky_skips(["tests/test_x.py"], "night/dispatch-1", path)
+    out = capsys.readouterr().out
+    assert "age 0 d" in out and "expires " in out and "repair row " + flaky.REPAIR_ROW in out
+    path.write_text(flaky.dump_list({NODE: {"count": 2, "first": "2020-01-01", "last": "2020-01-02", "run": "r"}}), encoding="utf-8")
+    with pytest.raises(SystemExit) as e:
+        ci.flaky_skips(["tests/test_x.py"], "night/dispatch-1", path)
+    assert e.value.code == 3 and "EXPIRED" in capsys.readouterr().out
+    assert ci.flaky_skips(["tests/test_x.py"], "feat/mine", path) == []     # a pull request's own CI is untouched
+
+
 class Ports:
     def __init__(self):
         self.started, self.filed = [], []

@@ -2,7 +2,8 @@
 
 Fieldkit is a toolbox that lets AI agents and people build, check, fix and publish software, mostly unattended. This is
 its one general document: who it is for, what it stands for, where it is going and how it gets there. The measured gap
-and the work items that close it are in [HARNESS-PLAN.md](HARNESS-PLAN.md).
+and the work items that close it are in [HARNESS-PLAN.md](HARNESS-PLAN.md). The one-page version for every session,
+with what sabotage means here, is [MANIFESTO.md](MANIFESTO.md).
 
 Parts 1 and 2 are the **shared core**: every Gorilla project copies them word for word and adds its own section.
 
@@ -101,7 +102,7 @@ six before it is made. A change that fails one is not done.
    and every Gorilla project, not only Fieldkit. Each one is built for people with ADHD, dyslexia, autism or decision
    paralysis and, at the same time, for large and small models: one design that serves both.
 
-### Why the five tests matter: a real example (owner, 2026-12-10)
+### Why the tests matter: a real example (owner, 2026-12-10)
 
 A worker session (on Opus, a large model) finished its job and closed by asking the owner, in chat, to run this in
 PowerShell:
@@ -180,7 +181,7 @@ All principles: [PRINCIPLES.md](PRINCIPLES.md).
 | Does it waste tokens? | Send less. Read from disk. Wake nobody for a status. |
 | Is its explanation written, for a person and for a developer? | The work is not done yet. |
 
-Then check it against the five tests above and the rules in [rules/CORE.md](../rules/CORE.md).
+Then check it against the six tests above and the rules in [rules/CORE.md](../rules/CORE.md).
 
 ### The Portage standard
 

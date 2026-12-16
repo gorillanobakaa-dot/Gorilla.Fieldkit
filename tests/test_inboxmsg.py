@@ -37,3 +37,14 @@ def test_the_index_paints_the_marks_and_keeps_them_through_wrapping():
     rows = ix.wrapped([long, "plain"])
     assert len(rows) > 2 and all(r.startswith(inboxmsg.HOW) for r in rows[:-1])
     assert inboxmsg.PAINT["press"] in inbox_index.inboxmsg.PAINT.values()
+
+
+def test_review_item_is_numbered_message_with_press_first():
+    from fieldkit import review
+    e = {"ref": "inbox 7", "plan": "", "title": "T", "what": "w", "if_approve": "x", "if_leave": "y",
+         "words": "", "command": "fk x", "raw": {}}
+    lines = review._item_lines(1, e, {})
+    plain = review.paint(lines, False)
+    assert "1. WHAT TO PRESS" in plain[2] and "2. HOW TO DO IT" in plain[4]
+    assert all(c not in "".join(plain) for c in "\x01\x02\x03\x04")
+    assert "\x1b[" in "".join(review.paint(lines, True))

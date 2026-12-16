@@ -39,7 +39,7 @@ def tree(tmp_path, base, patched):
     _git(repo, "commit", "-qm", "pristine")
     _write(repo, patched)
     _git(repo, "add", "-A")
-    _git(repo, "commit", "-qm", "patched")
+    _git(repo, "commit", "-qm", "patched", "--allow-empty")   # the worktree test passes no patches: an empty commit
     return repo
 
 
@@ -243,3 +243,19 @@ def test_the_firefox_recipe_runs_preflight_before_it_compiles():
     assert "migrate-preflight" in st
     assert "source" in st["migrate-preflight"]["needs"]
     assert "migrate-preflight" in st["bootstrap"]["needs"]
+
+
+# --- WORKTREE: patches applied but not committed (the Linux pipeline) ------------------------------------------------
+
+def test_worktree_mode_sees_uncommitted_patches_and_commits_nothing(tmp_path):
+    base = {GENAI: "export const GenAI = {};\n", TABS: GETTER + "lazy.GenAI.go();\n"}
+    repo = tree(tmp_path, base, {})
+    # the patch set deletes the module and edits the script that uses it (check_lazy reads changed scripts only), uncommitted
+    _write(repo, {GENAI: None, TABS: GETTER + "lazy.GenAI.go();\nlazy.GenAI.more();\n"})
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    assert _static(repo)["LAZY"] == []               # HEAD still pristine
+    s = preflight.static(repo, preflight.WORKTREE)
+    assert len(s["LAZY"]) == 1 and "lazy.GenAI is used" in s["LAZY"][0]
+    assert subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout == head
+    assert subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-only"], capture_output=True,
+                          text=True).stdout.strip() == ""

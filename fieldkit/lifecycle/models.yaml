@@ -117,3 +117,5 @@ agent_availability:
       devices: [L15-WIN, VAIO-LNX, AIR-MAC]
       probe: [claude, -p, "Reply with the single word OK.", --max-turns, "1"]
       probe_timeout: 90
+      # G14.34: a reply the account gave a live session here, after the hold was written, lifts it (no probe spent).
+      live_transcripts: [".claude/projects/*/*.jsonl"]

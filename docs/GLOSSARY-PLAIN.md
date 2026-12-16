@@ -4,6 +4,8 @@ Fieldkit's reasoning often starts from field operations: a chain of command, a p
 machine that gets "burned". Those words make sense to the person who designed the harness, but not always to a
 reader. This page translates each one twice: into plain words, and into the IT term a developer would search for.
 
+Also in: [Deutsch](GLOSSARY-PLAIN.de.md), [Română](GLOSSARY-PLAIN.ro.md), [Español](GLOSSARY-PLAIN.es.md), [Italiano](GLOSSARY-PLAIN.it.md), [Português](GLOSSARY-PLAIN.pt.md), [Français](GLOSSARY-PLAIN.fr.md).
+
 Each tool's own explanation is one command away: `fieldkit explain TOOL` (for example `fieldkit explain ship`).
 The explanation lives in the tool's rationale file, `fieldkit/desk/rationale/<tool>.yaml`.
 

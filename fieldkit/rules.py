@@ -364,6 +364,9 @@ def install_all(home=None, root=None, backup_dir=None, profile=None):
         out.append({"path": str(p), "bytes": len(after),
                     "done": "created (the agent is installed here)" if created else
                     "already current" if after == before else f"updated (backup {b})" if new != before else "updated"})
+    from . import rules_principles                         # G15.38: the principles reach every install and update
+    out.append({"path": str(h / ".fieldkit" / "PRINCIPLES.md"),
+                "done": "principles: " + rules_principles.install_copy(h, root)})
     if installed("claude-code", home):                     # G11.32: every profile gets the guards, not the text alone
         from .autopilot import room
         code, lines = room.apply(_settings(home), keep_dir=bdir / "claude-settings")
