@@ -294,7 +294,8 @@ def ask_title(title):
 def ask_line(s, i):
     """One owner item by itself, in ONE sentence: what it is, why, what yes does, what no does (owner order 2026-12-16).
     An item with no recorded reason keeps the short form."""
-    why = re.sub(r"\s+", " ", str(i.get("why") or "")).strip().replace(". ", ", ").rstrip(" .!?;:")[:110]
+    why = re.sub(r"\s+", " ", str(i.get("why") or "")).strip().replace(". ", ", ").rstrip(" .!?;:")
+    why = " ".join(why.split()[:5])
     if not why:
         return s("ask_do" if i.get("do") else "ask", title=ask_title(i["title"]), n=i["n"])
     why = why[0].lower() + why[1:]

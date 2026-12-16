@@ -52,7 +52,7 @@ def _count_regex():
         for ph in (d.get("phrases") or {}).values():
             s = (ph or {}).get("n_inbox")
             if s:
-                pats.append(re.escape(s.replace("{n}", "\0")).replace("\0", r"\d+").rstrip("."))
+                pats.append(re.escape(s.replace("{n}", "NNN").rstrip(".")).replace("NNN", r"\d+"))
     except (OSError, ValueError, AttributeError):
         pass
     return re.compile(r"(?i)^\W*(?:" + "|".join(pats) + r")\W*$")
