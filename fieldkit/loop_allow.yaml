@@ -41,3 +41,5 @@
 "fieldkit/visual/runtime.py::stop_leftovers": "one taskkill per process this run started, by PID, each waited for"
 "fieldkit/kits/env_bootstrap.py::main": "winget installs one package at a time: two installers at once fail, and one failure must not stop the others"
 "fieldkit/kits/gohang.py::main": "one go test per package, alone and with its own deadline: that isolation is what finds the package that hangs"
+"fieldkit/kits/firefox_scripts/webrtc_selftest.py::stop_tree": "stops the few Firefox processes of one test profile, one taskkill each, each waited for"
+"fieldkit/kits/gpnh_bench/transfer-watch.py::collect_capture": "moves each capture file with sudo, one file after the other, each waited for; a handful"

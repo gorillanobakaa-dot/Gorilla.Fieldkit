@@ -44,6 +44,8 @@ import sys
 import time
 from pathlib import Path
 
+from fieldkit import proc as fkproc
+
 HERE = Path(__file__).resolve().parent
 IW = shutil.which("iw") or "/usr/sbin/iw"
 
@@ -380,8 +382,8 @@ def collect_capture(tmp, outdir, stamp):
     moved = []
     for f in found:
         target = dest / os.path.basename(f)
-        subprocess.run(["sudo", "-n", "mv", f, str(target)], check=False)
-        subprocess.run(["sudo", "-n", "chown", "{}:{}".format(os.getuid(), os.getgid()),
+        fkproc.run(["sudo", "-n", "mv", f, str(target)], check=False)
+        fkproc.run(["sudo", "-n", "chown", "{}:{}".format(os.getuid(), os.getgid()),
                         str(target)], check=False)
         moved.append(target)
     return moved
@@ -395,7 +397,7 @@ def tcp_stats(pcaps):
     total = retrans = 0
     for p in pcaps:
         try:
-            out = subprocess.run(
+            out = fkproc.run(
                 ["tshark", "-r", str(p), "-q", "-z", "io,stat,0,tcp,tcp.analysis.retransmission"],
                 capture_output=True, text=True, timeout=600).stdout
         except (OSError, subprocess.SubprocessError):
