@@ -200,10 +200,9 @@ core:
   - fieldkit/autopilot/toolrouter.py (Sonnet workers; the owner exception is fieldkit/lifecycle/modelexception.py)
   - fieldkit/lifecycle/modelpolicy.py (I-56 signed standing policy, per-job ladder, budget, degrade to Sonnet)
   - fieldkit task start (refuses expensive workers)
-  owner: 2026-10-30; P39 multi-agent choice 2026-11-25; owner exception 2026-12-10; I-56 ladder 2026-12-10
-  owner_decision: the owner chooses which coding agent, provider and model to start (`fieldkit models menu`, owner 2026-11-25)
+  owner: 2026-10-30; P39 multi-agent choice 2026-11-25; owner exception 2026-12-10; I-56 ladder 2026-12-10; roles table, never ask (owner DA 2026-12-16, replaces ask-first of 2026-11-25)
   text: |-
-    MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); the spend guard gates premium.
+    MODELS. Use the roles table, never ask (`fieldkit models menu`); the spend guard gates premium.
     Workers on Sonnet, helpers on Haiku. Opus/Fable only by the owner's signed ladder (`fieldkit models policy`) or
     `fieldkit models allow`; a refusal degrades to Sonnet.
 - id: ZERO COMMANDS
