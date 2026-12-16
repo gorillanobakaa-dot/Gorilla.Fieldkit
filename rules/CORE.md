@@ -50,7 +50,7 @@ UNREAD. Ack or answer every note sent to you (`fieldkit peers unread`); keep `fi
 REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
 job folder's state file fresh: `fieldkit sitrep state write DIR`.
 
-MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); the spend guard gates premium.
+MODELS. Use the roles table, never ask (`fieldkit models menu`); the spend guard gates premium.
 Workers on Sonnet, helpers on Haiku. Opus/Fable only by the owner's signed ladder (`fieldkit models policy`) or
 `fieldkit models allow`; a refusal degrades to Sonnet.
 
