@@ -15,3 +15,23 @@ def test_find_ranks_id_and_title_hits_first_and_finds_words_in_any_field():
 def test_the_parser_knows_find():
     a = cli.build_parser().parse_args(["tools", "find", "prune", "branch"])
     assert a.action == "find" and a.words == ["prune", "branch"]
+
+
+
+def test_discovery_audit_has_ten_prompts_with_public_manual_pages(tmp_path):
+    import re
+
+    from fieldkit import aliases, man
+
+    audit = (aliases.ROOT / "docs" / "DISCOVERY-AUDIT.md").read_text(encoding="utf-8")
+    prompts, answer_key = audit.split("## Answer key", 1)
+    prompt_numbers = re.findall(r"^(\d+)\. ", prompts, re.MULTILINE)
+    answers = re.findall(r"^\| (\d+) \| `([a-z-]+)` \|", answer_key, re.MULTILINE)
+    assert prompt_numbers == [str(i) for i in range(1, 11)]
+    assert [number for number, _ in answers] == prompt_numbers
+
+    public_aliases, _ = aliases.load_all(local=tmp_path / "absent.yaml")
+    for _, name in answers:
+        assert name in public_aliases
+        page = man.page(name, aliases=public_aliases)
+        assert f"fk {name} -" in page and "SYNOPSIS" in page
