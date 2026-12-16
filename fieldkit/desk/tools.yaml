@@ -10439,3 +10439,32 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_bugreport.py
+
+- id: send
+  title: 'One command to send a message to any open AI session or linked computer: fk send TARGET text, fk send --list shows who is open'
+  harness: fieldkit
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - send
+  path: ${FIELDKIT}/fieldkit/send/cli.py
+  inputs: []
+  effects:
+  - reads-files
+  - network
+  safety: read-only
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: quick
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_send.py
+  e2e:
+    linux: e2e-send-linux
+    windows: e2e-send-windows

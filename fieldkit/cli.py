@@ -4266,6 +4266,9 @@ def _main(argv=None):
     if args[:1] == ["handoff"]:
         from . import handoff
         return handoff.main(args[1:])
+    if args[:1] == ["send"]:                          # one send for every agent and link (fieldkit/send, G15.48)
+        from .send import cli as send_cli
+        return send_cli.main(args[1:])
     if args[:1] == ["antigravity"]:                   # Antigravity Harness: sidebar, audit, export, agy-tools, bridge
         from . import antigravity
         return antigravity.main(args[1:])
