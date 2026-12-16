@@ -200,15 +200,21 @@ def flaky_skips(tests, head_ref=None, path=None):
     """-> pytest `--deselect` arguments for the listed flaky tests, in a batch run only; each is said out loud."""
     from fieldkit.method import flaky
 
-    args = []
+    args, late = [], []
+    summary_file = os.getenv("GITHUB_STEP_SUMMARY")
     for node, rec in sorted(flaky.quarantined(tests, head_ref, path).items()):
-        line = f"quarantined {node}: flaky x{rec.get('count')}, last {rec.get('last')}, {rec.get('run')}"
-        print(f"::warning::{line}", flush=True)
-        summary_file = os.getenv("GITHUB_STEP_SUMMARY")
+        expired = flaky.status(rec)["expired"]
+        line = ("EXPIRED quarantine (fix or drop it): " if expired else "quarantined ") + flaky.describe(node, rec)
+        print(f"::{'error' if expired else 'warning'}::{line}", flush=True)
         if summary_file:
             with open(summary_file, "a", encoding="utf-8") as handle:
                 handle.write(line + chr(10))
-        args += ["--deselect", node]
+        if expired:
+            late.append(node)          # an expired quarantine is not skipped any more and turns the run red
+        else:
+            args += ["--deselect", node]
+    if late:
+        raise SystemExit(3)
     return args
 
 
