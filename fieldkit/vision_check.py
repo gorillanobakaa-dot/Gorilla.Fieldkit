@@ -67,7 +67,9 @@ def goal_tests(root=None):
         return {}
     text = gf.read_text(encoding="utf-8", errors="replace")
     tests = {}
-    sec = re.search(r"^#+[^\n]*five tests[^\n]*\n(.*?)(?=\n#{1,3} )", text, re.I | re.S | re.M)
+    # the heading names the count in words or digits (five, six, 7 ...); "Why the five tests matter" has no list
+    sec = re.search(r"^#+[^\n]*\b(?:five|six|seven|eight|nine|ten|\d+) tests\b(?![^\n]*\bmatter)[^\n]*\n(.*?)(?=\n#{1,3} )",
+                    text, re.I | re.S | re.M)
     if sec:                                           # docs/VISION.md: "1. **Bold lead.** rest ..." (wrapped lines)
         for m in re.finditer(r"^(\d)\.\s+(.*?)(?=^\d\.\s|\Z)", sec.group(1), re.M | re.S):
             tests[int(m.group(1))] = _first_sentence(m.group(2))

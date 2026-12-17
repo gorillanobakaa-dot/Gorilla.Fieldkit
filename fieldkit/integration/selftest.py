@@ -90,6 +90,8 @@ def satisfy(st, cfg, ctype, rule, name):
         for o in osn:
             st.add(".github/workflows/e2e.yml", f"jobs:\n  e2e-{name}-{o}:\n    runs-on: {runs[o]}" if not st.files.get(
                 ".github/workflows/e2e.yml") else f"  e2e-{name}-{o}:\n    runs-on: {runs[o]}")
+    elif t == "card_only":
+        pass                                     # satisfied by having no twin; the omission adds one (build)
     else:
         raise ValueError(f"self-test cannot satisfy rule type {t!r}")
 
@@ -121,6 +123,9 @@ def build(root, kind, omit=None):
                         satisfy(st, cfg, "tool", r2, name)
             else:
                 satisfy(st, cfg, ctype, rule, name)
+    if omit == ("tool", "6-only"):               # a second card for the same job
+        first = st.cards[PRIMARY[kind]["tool"]]
+        st.cards["twin"] = {"id": "twin", "entry": first.get("entry"), "effects": ["writes-files"]}
     st.write(root)
     return cfg
 

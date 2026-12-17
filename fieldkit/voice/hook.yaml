@@ -2,7 +2,7 @@
 # Change your own settings in ~/.fieldkit/voice.yaml (any key below `settings:`), or with: fk voice on|off|mute NAME
 settings:
   enabled: true
-  name: "Yo Gorilla"        # said first: "Yo Gorilla. Zero has finished. Have a look."
+  name: "Yo Gorilla"        # said first: "Yo Gorilla. Zero has finished. ."
   language: en              # en or ro
   mute: []                  # words from session titles (or session ids) that stay silent
   batch_seconds: 6          # sessions finishing within this window are said in one line
@@ -12,19 +12,27 @@ settings:
   volume: 100               # Windows only
   rate: 0                   # Windows only, -10 .. 10
 
+# The tag at the start of a session title, in words. Said only when the session runs on ANOTHER machine.
+machines:
+  L15-WIN: "L15 Windows"
+  L15-LNX: "L15 Linux"
+  VAIO-LNX: "VAIO Linux"
+  AIR-MAC: "Mac"
+  MAC: "Mac"
+
 phrases:
   en:
-    done: "{title} has finished. Have a look"
-    needs: "{title} needs you. Have a look"
-    many_done: "{n} sessions have finished: {titles}. Have a look"
-    many_needs: "{n} sessions need you: {titles}. Have a look"
+    done: "{title} has finished"
+    needs: "{title} needs you"
+    many_done: "{n} have finished: {titles}"
+    many_needs: "{n} need you: {titles}"
     more: "and {n} more"
     test: "voice alerts are on"
   ro:
-    done: "{title} a terminat. Uită-te"
-    needs: "{title} are nevoie de tine. Uită-te"
-    many_done: "{n} sesiuni au terminat: {titles}. Uită-te"
-    many_needs: "{n} sesiuni au nevoie de tine: {titles}. Uită-te"
+    done: "{title} a terminat"
+    needs: "{title} are nevoie de tine"
+    many_done: "{n} au terminat: {titles}"
+    many_needs: "{n} au nevoie de tine: {titles}"
     more: "și încă {n}"
     test: "alertele vocale sunt pornite"
 

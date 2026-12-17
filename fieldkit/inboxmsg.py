@@ -1,0 +1,87 @@
+"""G15.30: one fixed, numbered, coloured message for every inbox item (modelled on FM 101-5-2, US Army Report and
+Message Formats: the action first, then who/what/when/why, every term answered).
+
+    message(item, here=True) -> [line]   a line may start with a style mark (PRESS, HOW, HEAD, KEYS) that the
+                                         terminal view paints; without colour the mark is dropped and the numbers
+                                         and capital headings still carry the order.
+
+1 WHAT TO PRESS (first two seconds)  2 HOW TO DO IT  3 WHAT IT IS  4 WHO ASKED AND WHEN  5 WHY  6 WHERE IT LIVES
+7 WORDS AND NAMED IDEAS  8 IF YOU DO IT / SKIP IT  then the key bar. Plain data in, plain lines out: no model needed.
+"""
+import re
+
+PRESS, HOW, HEAD, KEYS = "\x01", "\x02", "\x03", "\x04"
+MARKS = {PRESS: "press", HOW: "how", HEAD: "head", KEYS: "keys"}
+#: terminal paint per style: green block = press this, cyan = how, yellow = headings, white block = key bar
+PAINT = {"press": "\x1b[1;30;42m", "how": "\x1b[36m", "head": "\x1b[1;33m", "keys": "\x1b[1;30;47m"}
+IDEA = re.compile(r"\bI-\d+\b")
+
+
+def strip(line):
+    """-> (style, text) of one message line."""
+    return (MARKS[line[0]], line[1:]) if line[:1] in MARKS else ("", line)
+
+
+def advice(it, here=True):
+    """-> (key, plain sentence): what Zero advises the owner to press, from the item's own facts."""
+    from . import review
+    if it.get("approved") and it.get("state") == "open":
+        if it.get("failed_rc") is not None:
+            return "d", f"Its command failed (exit {it['failed_rc']}). Fix the cause, run it again, then press d."
+        return "d", "You approved it. Do it, then press d to close it."
+    if it.get("options"):
+        return "Enter", "Press Enter for the recommended answer, or the number of another."
+    why = review.left_to_owner(it)
+    if why:
+        return "d", f"Only you can do it ({why}). Do it, then press d."
+    if str(it.get("command") or "").strip():
+        return "a", "Press a: it approves and runs the command shown below."
+    return "d", "Nothing to run. Read it, do it by hand if needed, then press d."
+
+
+def _idea_lines(text, root=None):
+    from . import ideas
+    known = {e["id"]: e for e in ideas._load(root).get("ideas", [])}
+    out = []
+    for iid in dict.fromkeys(IDEA.findall(text)):
+        e = known.get(iid) or known.get(iid.replace("-", "-0", 1) if len(iid) == 4 else iid)
+        out.append(f"  {iid}: {e['title']} - {' '.join(e['what'].split())}" if e else f"  {iid}: no matching idea on file")
+    if out:
+        out.append("   Idea records: state/ideas/ideas.json")
+    return out
+
+
+def glossary(text, root=None):
+    from .autopilot import inbox
+    words = [f"   {meaning}" for pattern, meaning in inbox.JARGON if re.search(pattern, text)]
+    named_ideas = _idea_lines(text, root) if IDEA.search(text) else []
+    return (words + named_ideas or ["   No special words."]) + ["   More terms: docs/GLOSSARY-PLAIN.md"]
+
+
+def message(it, here=True, root=None):
+    from .autopilot import inbox
+    key, said = advice(it, here)
+    n = it["n"]
+    out = [PRESS + f"1. WHAT TO PRESS:  {key}", PRESS + "   " + said, "",
+           HOW + "2. HOW TO DO IT"]
+    for k, step in enumerate(inbox.steps(it, here), 1):
+        out += [HOW + f"   {k}) {step}"]
+    out += ["", HEAD + "3. WHAT IT IS", f"   Item {n}{' [at the laptop]' if inbox.at_laptop(it) else ''}: {it['title']}", "",
+            HEAD + "4. WHO ASKED AND WHEN",
+            f"   Filed by an agent for you on {it.get('added', 'an unknown date')}; kind: {inbox.KINDS.get(it.get('kind'), it.get('kind'))}.",
+            "", HEAD + "5. WHY IT NEEDS YOU"]
+    out += ["   " + p for p in inbox._paragraphs(it["why"], 60)]
+    out += ["", HEAD + "6. WHERE IT LIVES",
+            f"   Plan: {it.get('plan') or 'none named'}",
+            "   Files: " + (", ".join(map(str, it.get("files") or [])) or "none named"),
+            f"   The item itself: state/owner/inbox/{n:04d}-*.json (`fk inbox show {n}`)"]
+    text = f"{it['title']} {it['why']} {it.get('command') or ''}"
+    out += ["", HEAD + "7. WORDS AND NAMED IDEAS"]
+    out += glossary(text, root)
+    out += ["", HEAD + "8. IF YOU DO IT, IF YOU SKIP IT",
+            "   Do it: " + (str(it.get("if_approve") or "") or "it is closed as approved."),
+            "   Skip it: " + (str(it.get("if_leave") or "") or "it stays on the list; nothing changes.")]
+    cmd = str(it.get("command") or "").strip()
+    if cmd:
+        out += ["", HEAD + "THE COMMAND (copy it whole)", cmd]
+    return out + ["", KEYS + ("KEYS:  a approve   f forget   d done   q back" if here else f"KEYS:  fk inbox done {n}")]

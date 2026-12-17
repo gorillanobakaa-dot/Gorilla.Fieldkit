@@ -811,7 +811,7 @@ def _auto_update(start=None):
 
 
 def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=None, ingest=True, cable=None,
-            relieve=None):
+            relieve=None, start_ear=False):
     now = time.time() if now is None else now
     if ingest:
         ingest_cable()
@@ -844,11 +844,11 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
     if machine_of(me) != (net.get("zero") or {}).get("machine"):  # Zero is on the other computer: tell it there
         remote = (cable or ch.Cable()).push(e, net)
     return {"net": net, "me": me, "established": True, "entry": e, "pending": [x for _, x in items],
-            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off),
+            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off, start=True if start_ear and os.environ.get("FIELDKIT_EAR_START") != "off" else None),
             "effort_warning": _effort_warning(env)}
 
 
-def ear_at_checkin(me, off=False, state=None, line=None):
+def ear_at_checkin(me, off=False, state=None, line=None, start=None):
     """G14.27 (I-27, owner 2026-11-10: "Fieldkit was supposed to talk in real time with another session"): every
     check-in, from any agent, answers whether this station's ear (`relay listen --as STATION`) runs, and when it does
     not, gives the exact line to start it as a background command. Zero sees the same station as deaf (deaf()).
@@ -860,7 +860,14 @@ def ear_at_checkin(me, off=False, state=None, line=None):
         st = (state or link_relay.ear_state)(me)["state"]
         if st == "running":
             return None
-        return {"state": st, "start": (line or link_relay.ear_line)(me)}
+        r = {"state": st, "start": (line or link_relay.ear_line)(me)}
+        try:                                  # stage 2: the check-in starts the ear itself, in the background
+            got = (link_relay.start_ear if start is True else start)(me) if start else None
+        except Exception:  # noqa: BLE001
+            got = None
+        if got:
+            r.update(state="started", pid=got["pid"], log=got["log"])
+        return r
     except Exception:  # noqa: BLE001
         return None
 
@@ -1273,6 +1280,8 @@ def ear_label(rec, state):
     return f"NOT RUNNING ({int(ear.get('unheard') or 0)} unheard)"
 
 
+EAR_RESTART_S = 300   # a live session's hook starts a deaf ear again at most this often (G14.27)
+
 def deaf(rows):
     """Stations that are up and whose ear is not running: a finding of the comms check, not noise (I-27)."""
     return sorted(r["station"] for r in rows if str(r.get("ear") or "").startswith("NOT RUNNING")
@@ -1666,6 +1675,9 @@ def _net_line(call, event, now=None):
     shown its unseen net traffic (acked), told once who Zero is. Zero is told which stations went quiet, once per
     change. Nothing when no net is open (net discipline: silence). Never raises."""
     try:
+        from . import switch
+        if not switch.enabled():                      # G13.11 part 10: Zero is off, the hook says nothing about it
+            return ""
         now = time.time() if now is None else now
         sid = call.get("session_id")
         if not sid:
@@ -1704,6 +1716,14 @@ def _net_line(call, event, now=None):
             elif rec.get("seen_off") is None:
                 rec["seen_off"] = end
             ear_now = (rec.get("ear") or {}).get("state")
+            if ear_now == "deaf" and now - float(rec.get("ear_start_at") or 0) >= EAR_RESTART_S:
+                rec["ear_start_at"] = now             # G14.27: the 12 h ear ended (or died): this live session starts it again
+                try:
+                    if ear_at_checkin(me, start=True):
+                        rec["ear"] = _ear_of(me) or rec.get("ear")
+                        ear_now = (rec.get("ear") or {}).get("state")
+                except Exception:  # noqa: BLE001 - a hook never fails on the ear
+                    pass
             tell_far = far and (new or now - float(rec.get("cable_at") or 0) >= float(cfg(net, "interval_min")) * 60
                                 or (ear_now and ear_now != rec.get("ear_told")))   # I-27: Zero hears a deaf ear soon
             if tell_far:
@@ -1847,6 +1867,9 @@ def status_lines(r, now=None):
         if x.get("sitrep"):
             line += f"  {x['sitrep']['state']}: {x['sitrep']['job']}"
         out.append(line)
+    dd = deaf(r["rows"])
+    if dd:                                            # G14.27: the roll call names every deaf station, not one by one
+        out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}: notes reach them only at their next call")
     if net.get("handover_pending"):
         out.append(f"  HANDOVER PENDING from {net['handover_pending']['from']}: its relief runs fieldkit zero handover --take")
     return out
@@ -1880,6 +1903,9 @@ def roll_lines(r):
         elif x["status"] in ("LATE", "PENDING", "MISSING") and x.get("kind") == "claude":
             out.append(f"      last heard {_when(x.get('last'))}; an idle Desktop session runs no hook: nudge it"
                        + (f" (send_message to {x['host_session']})" if x.get("host_session") else ""))
+    dd = deaf(r["rows"])
+    if dd:                                            # G14.27: Zero sees every deaf station in one line
+        out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}")
     out += unanswered_lines(r.get("unanswered") or [])
     return out
 
@@ -2055,7 +2081,7 @@ def main(argv=None, prog="fieldkit zero"):
             sit = {k: getattr(a, k) for k, _ in SITREP}
             sit.update({k: getattr(a, "sr_" + k) for k, _ in SITREP4})
             sit = sit if any(sit.values()) else None
-            r = checkin(me, sit, a.ref, a.off, relieve=a.relieve)
+            r = checkin(me, sit, a.ref, a.off, relieve=a.relieve, start_ear=True)
             if not r["established"]:
                 _emit(a, r, status_lines(status()))
                 return NONET
@@ -2075,7 +2101,10 @@ def main(argv=None, prog="fieldkit zero"):
                 lines += ["  LINK note: " + x.strip() for x in link_inbox.checkin_lines(me)]
             except Exception:  # noqa: BLE001
                 pass
-            if r.get("ear"):                          # G14.27: a deaf station is told at check-in, every agent
+            if (r.get("ear") or {}).get("state") == "started":   # G14.27 stage 2: started for you
+                lines.append(f"  EAR STARTED in the background (PID {r['ear']['pid']}): notes for you are written to "
+                             f"{r['ear']['log']}; watch that file (Monitor: tail -f) to be woken")
+            elif r.get("ear"):                        # G14.27: a deaf station is told at check-in, every agent
                 lines.append(f"  EAR NOT RUNNING ({r['ear']['state']}): start it now as a BACKGROUND command, it ends "
                              f"when a note for you arrives and wakes you: {r['ear']['start']}")
             if r["acked"]:

@@ -161,9 +161,11 @@ groups:
       - compileonce.py
       - completion.py
       - front.py
+      - hung.py
       - once.py
       - ideas.py
       - inbox_index.py
+      - inboxmsg.py
       - refusals.py
       - review.py
       - lmstudio.py
@@ -184,13 +186,16 @@ groups:
       - testcost.py
       - parity.py
       - parity_goal.py
+      - philosophy_check.py
       - plan.py
       - plan_progress.py
       - planrows.py
       - proc.py
+      - readable.py
       - review_verdict.py
       - rules.py
       - rules_lint.py
+      - rules_principles.py
       - rules_repos.py
       - rules_song.py
       - second_opinion.py
@@ -282,6 +287,10 @@ groups:
     title: "The HDMI Harness for an agent: read-only checks, and connect the TV with the GPU-driver repair, elevated and waited for"
     sources: ["hdmi/*.py"]
 
+  - name: bugreport
+    title: "Report a bug or ask for a feature upstream, one step per verb: draft, check, file, pictures, merge into one post, verify"
+    sources: ["bugreport/*.py"]
+
   - name: win11
     title: "The Windows 11 tweaks framework, driven safely: modules, fit to this PC, the maker's buttons, elevated runs"
     sources: ["win11/*.py"]
@@ -295,8 +304,8 @@ groups:
     sources: ["kerneltweak/*.py"]
 
   - name: agentsessions
-    title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export"
-    sources: ["agentsessions/*.py"]
+    title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export; and one control panel over them (stop, pause, resume, restart, clear), here and on linked computers"
+    sources: ["agentsessions/*.py", "sessioncontrol/*.py"]
 
   - name: winkb
     title: "Microsoft's own Windows documentation searched offline: the index, the pack, the word search with the address to cite"

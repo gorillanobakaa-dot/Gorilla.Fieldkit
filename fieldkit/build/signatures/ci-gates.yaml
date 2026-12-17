@@ -17,6 +17,14 @@ signatures:
   cause: A test fails that did not change the failing code. An EARLIER test in the same worker left a timer, a child process, an environment variable, the folder or a signal handler behind, and it killed or changed this test's child.
   fix: "Find the test before it: the leak guard (tests/conftest.py) names the leaking test and what it left (`LEAK:` line). Fix the leak at the source (cancel the timer, monkeypatch the env, kill only what you started). Never rerun."
 
+- id: ci-hook-process-loads-yaml
+  pattern: "test_a_refused_premium_start_in_the_hook_process_loads_no_yaml"
+  whole_log: true
+  gate: tests/test_modelpolicy.py
+  source: "main run 49586694009, 2026-12-15 (Linux shard 15, Windows shard 5)"
+  cause: A test of the hook process saw the YAML parser loaded because a live `models allow` exception on the machine (FIELDKIT_MODEL_EXCEPTIONS not isolated) made modelexception.standing() read modelnames.yaml.
+  fix: "Point FIELDKIT_MODEL_EXCEPTIONS at an empty tmp file in the subprocess env; never weaken the no-yaml assertion. Any new import in the hook path must be lazy."
+
 - id: ci-registry-drift
   pattern: "test_a_new_command_needs_a_sentence|find_plain\\.txt names \\S+ twice|write a line in find_plain\\.txt|test_every_command_is_reachable_from_fk_what|test_every_command_has_a_short_name|test_every_short_name_has_a_page|test_every_method_is_on_the_command_line|test_the_docs_rules_skills_cards_and_generated_lines_name_real_commands"
   whole_log: true
@@ -142,7 +150,15 @@ signatures:
   gate: tests/test_main_red_causes.py
   source: "main red 2026-12-13 (macOS runner), .github/e2e/models_bench.py; fix PR 1286"
   cause: An end-to-end script asserted that a small model fits this computer, but the 7 GB macOS runner can have less free RAM than trial 1 needs.
-  fix: "assert the measured reason (the plan's available_gib against the trial's start_gib), never that the runner is big enough; a test reads the script for the comparison"
+  fix: "assert the measured reason (the plan's available_gib against the trial's start_gib), never that the runner is big enough on any system (Linux and Windows runners under load had 3.1 GiB too); a test reads the script for the comparison"
+
+- id: ci-hook-room-yaml
+  pattern: "the room step loaded the YAML parser"
+  whole_log: true
+  gate: tests/test_zero_command.py
+  source: "main red 2026-12-15 13:33, fieldkit/tokens/goal_cost.py imported yaml at module level"
+  cause: A module the room step of every hook imports (goal_cost, through room._goalcost) did `import yaml` at the top, 40 ms on every tool call.
+  fix: "import yaml inside the function that reads the file, never at module level in a hook-path module"
 
 - id: ci-flaky-reused-pid
   pattern: "test_a_live_hold_names_the_run|test_a_dead_pid_handed_to_a_new_process"
@@ -481,3 +497,98 @@ signatures:
   source: "run 49468606036 (main red 36894c7e): windows shard 14; the merge touched only rotate code"
   cause: "Windows PowerShell 5.1 cold start on a loaded runner took longer than the 60 s timeout of the parse test; nothing in the merge touched install.ps1."
   fix: "tests/test_install_ps1.py waits up to 600 s for PowerShell; never judge a PowerShell test by a short timeout on a shared runner"
+
+- id: ci-doc-names-planned-verb
+  pattern: "unknown verb `tinymodel`"
+  whole_log: true
+  gate: tests/test_cmdtree.py
+  source: "run 49511965872 (main red a21e808b): docs/TINY-LOCAL-MODEL.md from PR 97aa84c5 (G15.25 stage 1)"
+  cause: "a plan document wrote planned commands (fieldkit tinymodel dataset/eval/train) as if they existed; the docs command check refuses a verb the tree does not have"
+  fix: "a planned command in a doc says on the same line that it does not exist yet (the check skips such lines); build the verb before writing it plain"
+- id: ci-vision-goal-tests-heading-renamed
+  pattern: "test_the_real_goal_has_five_tests"
+  whole_log: true
+  gate: tests/test_vision_check.py
+  source: "run 49485972615 (main red 6d875e31): every shard with tests/test_vision_check.py, after PR 1627 renamed the VISION heading"
+  cause: "PR 1627 renamed '### The five tests' to '### The six tests every decision passes'; goal_tests matched only the words 'five tests', so it found the later 'Why the five tests matter' heading, which has no numbered list."
+  fix: "goal_tests accepts any count word or digit before 'tests' and skips a 'why ... matter' heading; the real-goal test now checks six tests"
+
+- id: ci-timers-inventory-missing-row
+  pattern: "but is not in fieldkit/lifecycle/timers\\.yaml"
+  whole_log: true
+  gate: tests/test_long_horizon.py
+  source: "run 49505202560 (main red 3d211eae): PR 1658 added fieldkit/sessioncontrol/procs.py:stop, which stops processes and reads a clock"
+  cause: "A new function that stops processes and reads a clock was merged without a row in the timers inventory; the PR ran only its own tests, not the long-horizon gate."
+  fix: "added the procs.py:stop row (basis report: acts only on PIDs of an explicit stop request); a new stopper adds its timers.yaml row in the same PR"
+
+- id: ci-link-transfer-retry-races-partial-save
+  pattern: "AssertionError: \\{'ok': True, 'saved': .*received.*tree"
+  whole_log: true
+  gate: tests/test_peers_link_transfer.py
+  source: "run 49535917257 (main red ed179399): windows shard 4; the merge touched no link code"
+  cause: "test_put_retries_by_itself_after_a_drop opened the retry connection before the first receiver thread had saved its partial, so nothing was resumed (resumed_bytes 0)."
+  fix: "the test receiver joins earlier receiver threads before each new connection; a test that retries in process waits for the other end to finish saving"
+
+- id: ci-card-input-not-in-hand-rolled-help
+  pattern: "input stop: --stop is not in the command's help"
+  whole_log: true
+  gate: tests/test_methods.py
+  source: "run 49605930730 (main red after PR 1716): windows shard 10, test_every_reviewed_card_agrees_with_its_command"
+  cause: "fk hung read --stop from sys.argv by hand, so --help printed nothing that names it; the card check reads inputs from the command's help."
+  fix: "fk hung parses with argparse and its --help lists --stop; a new command parses its flags with argparse so --help names every input"
+
+- id: ci-batch-merged-with-zero-tests
+  pattern: "shard \\(\\w+-latest, \\$\\{\\{ matrix\\.shard \\}\\}\\)\\s+skipping"
+  whole_log: true
+  gate: tests/test_ci_tests.py
+  source: "PR 1738 (batch 2026-12-15 22:23): selection gave tests [] and n_windows 0; both shards skipped, test (os) green in 3 s"
+  cause: "The batch was opened by a keeper running stale local code (checkout held at the last green main for 11 h), so its marker had no full flag; ci_tests.batch_full read a missing flag as false and the batch ran nothing."
+  fix: "batch_full fails closed: a night/batch-* PR runs the whole suite unless its marker says full false; an unreadable event is the whole suite"
+
+- id: ci-hook-model-guard-compares-names-via-yaml
+  pattern: "test_a_refused_premium_start_in_the_hook_process_loads_no_yaml"
+  whole_log: true
+  gate: tests/test_modelpolicy.py
+  source: "run 49605930730 (main red since PR 1731, G14.77 stage 2): windows shard 3"
+  cause: "The model guard compared the standing worker choice with the refused model through modelnames.canonical, which loads YAML on every refused start in the pre-tool hook; the PR ran only its selected tests."
+  fix: "compare names only when the standing choice is itself premium (a Sonnet/Haiku choice can never equal a refused premium name); the test isolates FIELDKIT_MODEL_EXCEPTIONS"
+
+- id: ci-selection-tests-read-the-batch-run-env
+  pattern: "test_full_when_asked_or_no_before|test_docs_only_runs_nothing|test_only_the_covering_tests"
+  whole_log: true
+  gate: tests/test_ci_tests.py
+  source: "run 49667746027 (batch 2026-12-15 22:48, the first batch that really ran the full suite)"
+  cause: "tests of .github/ci_tests.py called selection() inside the batch PR's own Actions run, where GITHUB_HEAD_REF is night/batch-* and the event says full; batch_full() answered True to every test."
+  fix: "an autouse fixture in tests/test_ci_tests.py removes the GitHub event variables; a test that needs them sets them"
+
+- id: ci-ship-journal-shared-between-tests
+  pattern: "gh pr create: no PR url in: \\[\\]"
+  whole_log: true
+  gate: tests/test_ship_auto.py
+  source: "run 49689706713 (main red after the ship journal, G15.42): windows shard 9, test_gh_failure_is_exit_1_text_and_the_push_stands[pr create]"
+  cause: "ship journals every GitHub write in the checkout's state/ship-journal.jsonl; tests shared that one file, so an unfinished pr-send record from one test made the next skip gh pr create (order-dependent, one shard)."
+  fix: "tests/conftest.py gives every test its own FIELDKIT_SHIP_JOURNAL; a new state file a tool writes gets an env override and a conftest fixture in the same PR"
+
+- id: ci-cmdtree-prose-reads-as-command
+  pattern: "unknown verb `[a-z]+` after `fieldkit `"
+  whole_log: true
+  gate: tests/test_cmdtree.py
+  source: "main red 2026-12-16 07:45 after PR 1775 (G15.5 wrong-checkout warning): fieldkit/front.py:207 `python -m fieldkit ... from {d}`"
+  cause: "a message or doc line put an ordinary word right after `fieldkit ` (or `fieldkit ... `), so the command-name check read it as an unknown verb."
+  fix: "reword so a real verb or nothing follows `fieldkit`: put the plain words before it (`cd {d}, then python -m fieldkit ...`)"
+
+- id: ci-test-uses-removed-name
+  pattern: "has no attribute 'STARTABLE'"
+  whole_log: true
+  gate: tests/test_slotfill.py
+  source: "main red 2026-12-16 after e4c94f1a (slot filler: every open state startable) met PR 1770 (gap rows test)"
+  cause: "two PRs merged apart: one removed slotfill.STARTABLE, the other added a test that still used it; each was green on its own base."
+  fix: "the test asks the same question the code asks (slotfill._open); a renamed or removed module name gets a grep of tests/ in the same PR"
+
+- id: ci-first-run-prompt-reads-piped-input
+  pattern: "Run one coordinator session (Zero) that watches your other sessions"
+  whole_log: true
+  gate: .github/e2e/fieldkit_find.py
+  source: "main red 2026-12-16 after PR 1803 (Zero offered once at the first `fk` screen)"
+  cause: "a new one-time Y/N question read the next typed line, so the e2e search sentence became its answer and the menu got nothing; it asked with no person at the screen."
+  fix: "a first-run question asks only when switch.at_screen() (real terminal, no agent, no autopilot, no job, no CI); else it asks and records nothing"

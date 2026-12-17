@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.4.0"
+GUARD_VERSION = "2.4.1"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
@@ -556,6 +556,15 @@ READ_ONLY = {
     "checkpoint", "ephemeral_message", "error_message", "findings",
 }
 EXTERNAL = {"search_web", "read_url_content"}
+# Antigravity's own bookkeeping and orchestration tools (Orchestrator, Turbo, /goal). They change no file on
+# disk and reach no website, so an unattended run must not stop on them (owner 2026-12-16: a long-horizon /goal
+# run hit a popup on each one, because an unknown tool falls through to "ask"). Their arguments still pass the
+# protected-path check first, and the context gate still applies; new unknown tools still ask.
+AGENT_INTERNAL = {
+    "update_steps", "update_focus", "enter_plan_mode", "exit_plan_mode",
+    "manage_task", "manage_subagents", "define_subagent", "send_message", "schedule",
+    "list_plugin_accounts", "search_marketplace",
+}
 EDIT_TOOLS = {
     "edit_file",
     "code_action", "file_change", "write_blob", "write_to_file",
@@ -771,6 +780,8 @@ def decide(payload, state_path=None, ctx_state_path=None):
         return ctx_gate
     if name in EDIT_TOOLS:
         return "allow", "edit outside protected paths"
+    if name in AGENT_INTERNAL:
+        return "allow", "Antigravity bookkeeping tool, no file or web access"
     return "ask", "unknown tool: Antigravity's own settings decide"
 
 
