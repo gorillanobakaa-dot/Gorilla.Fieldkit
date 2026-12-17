@@ -830,6 +830,10 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
         rec = renew(st, me, net, now, off=off, sitrep=clean, sitrep_ref=ref if clean else None,
                     sitrep_at=now if clean else None, tag=tag_of(me), **_env_info(env))
         items = pending_for(me, rec, net, now)
+        if off:
+            rec.pop("ear_since", None)
+        elif start_ear and os.environ.get("FIELDKIT_EAR_START") != "off":
+            rec.setdefault("ear_since", log_size())
         save_stations(st)
     order = (rec.get("order") or {}).get("id") if not (rec.get("order") or {}).get("closed") else None
     e = append("checkin", me, to=zero_of(net), ref=ref,
@@ -861,8 +865,9 @@ def ear_at_checkin(me, off=False, state=None, line=None, start=None):
         if st == "running":
             return None
         r = {"state": st, "start": (line or link_relay.ear_line)(me)}
-        try:                                  # stage 2: the check-in starts the ear itself, in the background
-            got = (link_relay.start_ear if start is True else start)(me) if start else None
+        try:
+            from ..peers import ear_hub
+            got = (ear_hub.ensure if start is True else start)(me) if start else None
         except Exception:  # noqa: BLE001
             got = None
         if got:
@@ -1717,9 +1722,13 @@ def _net_line(call, event, now=None):
                 rec["seen_off"] = end
             ear_now = (rec.get("ear") or {}).get("state")
             if ear_now == "deaf" and now - float(rec.get("ear_start_at") or 0) >= EAR_RESTART_S:
-                rec["ear_start_at"] = now             # G14.27: the 12 h ear ended (or died): this live session starts it again
+                rec["ear_start_at"] = now
                 try:
-                    if ear_at_checkin(me, start=True):
+                    from ..peers import ear_hub
+                    if os.environ.get("FIELDKIT_EAR_START") != "off":
+                        rec.setdefault("ear_since", end)
+                    # Hooks register interest. Only an explicit check-in can bootstrap a service.
+                    if ear_at_checkin(me, start=ear_hub.owner):
                         rec["ear"] = _ear_of(me) or rec.get("ear")
                         ear_now = (rec.get("ear") or {}).get("state")
                 except Exception:  # noqa: BLE001 - a hook never fails on the ear
