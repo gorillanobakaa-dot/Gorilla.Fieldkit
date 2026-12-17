@@ -125,6 +125,22 @@ def scan_hooks(home, bd):
     return out
 
 
+OPENCODE_DIRS = (".gorilla-opencode/plugins", ".config/opencode/plugins", ".kiro/hooks", ".codex/hooks")
+
+def scan_opencode(home, bd):
+    """Gorilla OpenCode plugins and Codex/Kiro native hooks: the repository ships none, so each one found is a gap."""
+    out = []
+    for rel in OPENCODE_DIRS:
+        d = home / rel
+        if not d.is_dir():
+            continue
+        for f in sorted(p for p in d.iterdir() if p.is_file()):
+            if _ok("plugin", f.name, bd):
+                continue
+            out.append(_gap("plugin", f"{rel.strip('.').split('/')[0]}-{f.name}", f"~/{rel}/{f.name} is on this computer, not in the repository",
+                            "ship it from the repository through the installer, or name it in gaps.yaml by_design with a reason"))
+    return out
+
 def repo_skill_names():
     names = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()} if (ROOT / "skills").is_dir() else set()
     tp = ROOT / "third_party" / "anthropic-skills" / "skills"
@@ -225,7 +241,7 @@ def scan(home=None, bd=None, home_only=False):
     home, bd = Path(home or Path.home()), bd if bd is not None else by_design()
     seen, out = set(), []
     machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd)
-    for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + machine):
+    for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + scan_opencode(home, bd) + machine):
         if g["id"] not in seen:                       # the same fault twice is one row
             seen.add(g["id"])
             out.append(g)
