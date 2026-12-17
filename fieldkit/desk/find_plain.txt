@@ -527,8 +527,8 @@ tool:skill-package|Packs an instruction folder into one file.|Împachetează un 
 tool:skill-sets|Chooses which instruction packs are listed.|Alege ce pachete de instrucțiuni se afișează.
 tool:skills|Lists and checks instruction packs.|Listează și verifică pachetele de instrucțiuni.
 tool:snapshot-diff|Shows what changed between two saved states.|Arată ce s-a schimbat între două stări salvate.
-tool:speaker-loudness-fix|Makes quiet laptop speakers louder, with undo.|Face difuzoarele laptopului mai tari, cu anulare.
-tool:speaker-loudness-status|Says if the louder sound fix is on.|Spune dacă amplificarea sunetului e pornită.
+command:audio loudness-fix|Makes quiet laptop speakers louder, with undo.|Face difuzoarele laptopului mai tari, cu anulare.
+command:audio loudness-status|Says if the louder sound fix is on.|Spune dacă amplificarea sunetului e pornită.
 tool:stranger|Tries your project the way a stranger would.|Încearcă proiectul ca un om străin.
 tool:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
 tool:survey|Gives the facts about a code project.|Dă informațiile despre un proiect de cod.
@@ -1650,8 +1650,6 @@ command:searchfox-map|Draws a map of part of the Firefox code.|Face harta unei p
 command:searchfox-svg-keeplist|Lists the Firefox pictures that must stay.|Arată imaginile Firefox care trebuie păstrate.
 command:searchfox-symbol|Finds where a name is defined in Firefox.|Găsește unde este definit un nume în Firefox.
 command:sensors-gorilla|Reads the temperatures of the computer.|Citește temperaturile computerului.
-command:speaker-loudness-fix|Makes the speakers louder.|Face difuzoarele mai tari.
-command:speaker-loudness-status|Says why the speakers sound quiet.|Spune de ce se aud încet difuzoarele.
 command:thermal-profile-daemon|Keeps the computer from getting too hot.|Ține computerul să nu se încingă.
 command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă riscantă la unealta sigură.
 command:videokit|Works with your videos.|Lucrează cu filmele tale.

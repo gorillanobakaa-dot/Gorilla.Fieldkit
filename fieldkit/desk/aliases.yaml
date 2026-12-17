@@ -330,4 +330,7 @@ aliases:
   dual-track-cleanup: {run: "dual-track cleanup", does: "Move the working files out of a docs folder once its Markdown is committed (old name kept)"}
   # merge doctor: core-doctor becomes an alias of doctor
   core-doctor: {run: "doctor", does: "What this computer still needs before Fieldkit works (old name kept)"}
+  # merge speaker: speaker-loudness-* become aliases of audio loudness-*
+  speaker-loudness-fix: {run: "audio loudness-fix", does: "Loudness compressor for quiet laptop speakers with undo (old name kept)"}
+  speaker-loudness-status: {run: "audio loudness-status", does: "Is the speaker loudness compressor installed and active (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}

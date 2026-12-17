@@ -1115,8 +1115,12 @@ tools:
 - id: fieldkit-audio
   platforms_why: "Uses the Linux sound system; on Windows `fieldkit laptop sound` does this job"
   title: Linux sound chain - every stage the sound passes through, what is done twice, and the fix (read-only)
+  aliases: [speaker-loudness-fix, speaker-loudness-status]
   harness: fieldkit
   entry: [python, -m, fieldkit, audio]
+  modes:
+    loudness-fix: [python, -m, fieldkit, audio, loudness-fix]
+    loudness-status: [python, -m, fieldkit, audio, loudness-status]
   path: ${FIELDKIT}/fieldkit/audio
   platforms: [linux]
   changes: false
@@ -3269,42 +3273,6 @@ tools:
   answer_lines: 40
   platforms: [windows, linux]
   test: [python, "${FIELDKIT}/toolbox/code-review-toolkit/tests/test_parsers.py"]
-
-- id: speaker-loudness-fix
-  title: "Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had. A missing SC4 plugin stops it with the sudo command to run (never waits on a password)"
-  harness: thermal
-  entry: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --yes]
-  path: ${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py
-  repo: gorillanobakaa-dot/speaker-loudness-fix
-  inputs: []
-  effects: [writes-files, deletes-files, services, processes, admin, network]
-  safety: reversible
-  output: own
-  platforms_why: "sets up a PipeWire/PulseAudio compressor, which Windows does not have"
-  modes:
-    preview: ["+", --status]
-    undo: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --uninstall, --yes]
-    verify:
-      - {output_contains: '^\[PASS\] compressor sink exists'}
-      - {output_contains: '^\[PASS\] compressor sink is the default output'}
-      - {output_contains: '^\[DONE\] loudness compressor active'}
-      - {output_lacks: '^\[(FAIL|ERROR)\]'}
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_speaker_loudness.py"]
-
-- id: speaker-loudness-status
-  title: "Is the speaker loudness compressor installed and active? (read-only)"
-  harness: thermal
-  entry: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --status]
-  path: ${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py
-  repo: gorillanobakaa-dot/speaker-loudness-fix
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms_why: "reads a PipeWire/PulseAudio compressor, which Windows does not have"
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_speaker_loudness.py"]
 
 # HDMI Harness, through fieldkit hdmi (fieldkit/hdmi/run.py says why it needs a launcher)
 - id: hdmi

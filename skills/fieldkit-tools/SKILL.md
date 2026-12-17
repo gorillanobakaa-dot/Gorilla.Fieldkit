@@ -225,7 +225,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit release-cycle` `fieldkit rental-inventory-photos` `fieldkit repro` `fieldkit searchfox`
 `fieldkit searchfox-blast-radius` `fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers`
 `fieldkit searchfox-map` `fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla`
-`fieldkit snapshot` `fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach`
+`fieldkit snapshot` `fieldkit teach`
 `fieldkit terminal` `fieldkit thermal-profile-daemon` `fieldkit timers` `fieldkit toolrouter` `fieldkit undo`
 `fieldkit update` `fieldkit version-sync` `fieldkit videokit` `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
 

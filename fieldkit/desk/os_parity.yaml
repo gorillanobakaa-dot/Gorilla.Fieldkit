@@ -55,8 +55,6 @@ rows:
   fieldkit-firmware-check: {status: NATIVE-ONLY, reason: "reads the Linux kernel log and /lib/modules for missing firmware blobs; Windows drivers carry firmware inside the driver package"}
   fieldkit-leftovers: {status: NATIVE-ONLY, reason: "XDG autostart, desktop menu entries, systemd user units and dpkg exist only on a Linux desktop (Windows twin: profilefix)"}
   fieldkit-gtk-theme-check: {status: NATIVE-ONLY, reason: "GTK and libadwaita user stylesheets exist only on a Linux desktop"}
-  speaker-loudness-fix: {status: PORT, order: 6, mechanism: "Windows Loudness Equalization enhancement (APO registry flag) in place of a PipeWire filter, with the same undo"}
-  speaker-loudness-status: {status: PORT, order: 6, mechanism: "read the Windows Loudness Equalization flag of the render endpoint"}
   voice-doctor: {status: PORT, order: 5, mechanism: "list SAPI/OneCore voices and the Piper runtime"}
   voice-install: {status: PORT, order: 5, mechanism: "fetch Piper for Windows into the user profile"}
   voice-say: {status: PORT, order: 5, mechanism: "Piper or System.Speech through PowerShell"}
