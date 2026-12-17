@@ -350,4 +350,6 @@ aliases:
   modelcatalog: {run: "models modelcatalog", does: "Verify a client's model ids, headers and catalogue against the backend reply (old name kept)"}
   agent-models: {run: "models agent-models", does: "Keep Claude Code subagents on their pinned models (old name kept)"}
   lmstudio-log: {run: "models lmstudio-log", does: "Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)"}
+  # merge software: programs -> software
+  programs: {run: "software programs", does: "Find installed programs and write local tool cards (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}

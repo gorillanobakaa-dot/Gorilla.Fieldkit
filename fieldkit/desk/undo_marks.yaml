@@ -304,7 +304,6 @@ writes_new_only:
   office: "reading, creating and checking write new files; a scrub is its own card with its own undo"
   refusals: "it appends to the append-only refusals ledger, an audit trail that only grows"
   software: "it only reads; audit adds one new dated list file under state/software and changes nothing that existed (recycle the file to take it back)"
-  programs: "it writes new local cards for the programs it finds; nothing existing is changed"
   rules-song: "lint reads; sync --apply refreshes a private store that is rebuilt from the untracked files each time"
   machine: "the machine tag is made once from the hardware and stored in the household registry; the other verbs read"
   autoaccept: "`seen` appends one row to the append-only ledger of harness decisions; the ledger is an audit trail and only grows"

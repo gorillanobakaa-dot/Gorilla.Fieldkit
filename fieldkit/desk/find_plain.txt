@@ -1762,3 +1762,5 @@ command:release publish|Publishes only after privacy checks and your yes.|Public
 command:release version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 command:release page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
 command:lmstudio-log|Shows what LM Studio did and where a local model loses time.|Arată ce a făcut LM Studio și unde pierde timp un model local.
+command:programs|Lists and cards installed programs on this computer.|Arată și înregistrează programele instalate pe acest calculator.
+command:software programs|Lists and cards installed programs on this computer.|Arată și înregistrează programele instalate pe acest calculator.
