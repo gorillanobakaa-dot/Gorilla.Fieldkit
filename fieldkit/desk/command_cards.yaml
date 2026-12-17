@@ -264,6 +264,9 @@ procs:
 profile:
   draft: true
   title: 'Windows: repair a renamed user profile (registry still pointing at the old folder, installers writing into it) and purge a program completely (fieldkit profile '
+programs:
+  draft: true
+  title: installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness (find | cards [--apply])
 publish:
   draft: true
   title: 'push after the privacy checks and a typed yes (releases: ship gh-release)'

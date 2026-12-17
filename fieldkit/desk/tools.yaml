@@ -6431,11 +6431,14 @@ tools:
 
 - id: software
   title: "Find out what programs are installed on this computer (or another one): is it here, where, which version, which probe found it - from PATH, user folders, dpkg/rpm/pacman, winget, Homebrew/MacPorts/Fink/pkgutil and the Applications folders, on Windows, Linux and macOS back to 10.6; list everything; audit what changed since last time. Not `installed`, which checks Fieldkit's own copy"
+  aliases: [programs]
   harness: fieldkit
   entry: [python, -m, fieldkit, software]
   path: ${FIELDKIT}/fieldkit/software/cli.py
+  modes:
+    programs: "Find installed programs and write local tool cards"
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [find, where, version, list, audit], help: "find: one fixed line (installed, where, version, found by). list: everything installed. audit: the list saved with a date and what changed"}
+    - {name: action, flag: null, type: str, required: true, choices: [find, where, version, list, audit, programs], help: "find: one fixed line (installed, where, version, found by). list: everything installed. audit: the list saved with a date and what changed"}
     - {name: name, flag: null, type: str, required: false, help: "find, where, version: the program"}
     - {name: "on", flag: --on, type: str, required: false, help: "another computer of the household (fieldkit peers link devices)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
@@ -6447,23 +6450,6 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_software.py"]
   e2e: {linux: e2e-software-linux, windows: e2e-software-windows}
   skill: skills/fieldkit-tools/SKILL.md
-
-- id: programs
-  title: Installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness; cards go to this computer's local/tools.yaml only
-  harness: fieldkit
-  entry: [python, -m, fieldkit, programs]
-  path: ${FIELDKIT}/fieldkit/desk/programs.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [find, cards, list, audit], help: "find lists them (find NAME: is NAME installed?), cards writes local/tools.yaml (with --apply), list and audit: see software"}
-    - {name: apply, flag: --apply, type: flag, required: false, help: "cards: write the file; without it only count"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_programs.py"]
-  e2e: {linux: e2e-programs-linux, windows: e2e-programs-windows}
-  skill: skills/fieldkit-tools/SKILL.md
-  notes: "find reads PATH and known folders and starts nothing. cards rewrites only its marked block in local/tools.yaml (git-ignored). A program not named in programs.yaml is carded as irreversible: unknown means irreversible."
 
 - id: recycle-bin-viewer
   title: Windows Recycle Bin viewer - list, preview, open, copy out and restore chosen items; right-click "View with Fieldkit"; never deletes

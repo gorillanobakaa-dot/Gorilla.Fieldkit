@@ -3466,3 +3466,9 @@ pages:
       - lmstudio-log
       - --show
       out: 'lmstudio-log = Analyze LM Studio server logs per request and report Vulkan device lost (old name kept) (full command: fieldkit models lmstudio-log)'
+  programs:
+    examples:
+    - args:
+      - programs
+      - --show
+      out: 'programs = Find installed programs and write local tool cards (old name kept) (full command: fieldkit software programs)'
