@@ -1390,7 +1390,6 @@ command:cv import|Takes your details from an existing CV into your profile.|Prei
 command:cv init|Creates your empty CV profile.|Creează profilul tău de CV, gol.
 command:cv render|Writes the CV document from your profile.|Scrie documentul CV din profilul tău.
 command:diag|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
-command:doctor|Says what this computer still needs and how to install it.|Spune ce îi mai trebuie calculatorului și cum se instalează.
 command:economy apply|Applies the money saving settings of the AI tools.|Aplică setările de economie ale uneltelor AI.
 command:economy check|Checks that the money saving settings are in place.|Verifică dacă setările de economie sunt puse.
 command:economy restore|Puts the settings back as they were.|Pune setările cum erau.

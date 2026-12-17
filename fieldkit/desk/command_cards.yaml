@@ -27,9 +27,6 @@ code-review:
 code-review-doctor:
   draft: true
   title: Which code analysers are installed for a project's languages, what is missing and how to install it
-core-doctor:
-  draft: true
-  title: 'What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Ap'
 debian-kernel-project:
   draft: true
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
