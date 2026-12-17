@@ -335,6 +335,15 @@ def main(argv=None, prog="fieldkit sessions"):
     if argv[:1] == ["tag"]:                       # session titles carry their machine's tag (peers/machine.py)
         from ..peers import machine
         return machine.sessions_main(argv[1:])
+    if argv[:1] == ["agent-sessions"]:            # merge sessions: agent-sessions -> sessions
+        from ..agentsessions import cli as agentsessions_cli
+        return agentsessions_cli.main(argv[1:])
+    if argv[:1] == ["sessions-nested"]:           # merge sessions: sessions-nested -> sessions
+        from . import nested
+        return nested.main(argv[1:])
+    if argv[:1] == ["session-review"]:            # merge sessions: session-review -> sessions
+        from .. import session_review
+        return session_review.main(argv[1:])
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
@@ -351,6 +360,9 @@ def main(argv=None, prog="fieldkit sessions"):
     r.add_argument("--install", nargs="*", metavar="PATH")
     r.add_argument("--all", action="store_true", help="install into every agent's global file that exists")
     sub.add_parser("doctor", help="check rule files, session store and ledger")
+    sub.add_parser("agent-sessions", add_help=False, help="list, find, read and export coding agent sessions")
+    sub.add_parser("sessions-nested", add_help=False, help="check and protect nested side sessions from archive")
+    sub.add_parser("session-review", add_help=False, help="find and export saved agent conversations to Markdown")
     a = ap.parse_args(argv)
     cmd = a.cmd or "sweep"
     if cmd == "sweep":

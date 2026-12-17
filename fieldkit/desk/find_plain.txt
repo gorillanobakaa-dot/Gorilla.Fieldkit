@@ -508,7 +508,7 @@ tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifi
 tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
 tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
 tool:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
-tool:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
+command:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
 tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
 tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
 tool:sessions-tag|Checks each session title says which computer.|Verifică dacă titlul spune pe ce calculator e sesiunea.
@@ -603,7 +603,7 @@ command:agent-sessions export-all|Saves every past conversation as text files wi
 command:agent-sessions find|Finds past conversations of any AI coding program by title or words.|Găsește conversații vechi ale oricărui program AI de cod după titlu sau cuvinte.
 command:agent-sessions list|Lists past conversations of every AI coding program, newest first.|Arată conversațiile vechi ale tuturor programelor AI de cod, cele noi întâi.
 command:agent-sessions read|Shows one past conversation of any AI coding program.|Arată o conversație veche a oricărui program AI de cod.
-tool:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
+command:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:win-kb|Searches Microsoft's own Windows documentation offline.|Caută offline în documentația Microsoft pentru Windows.
 command:win-kb build|Makes the downloadable pack of the Microsoft documentation index.|Face pachetul descărcabil cu indexul documentației Microsoft.
 command:win-kb fix apply|Applies one documented Windows fix and checks it.|Aplică o reparație Windows documentată și o verifică.
@@ -1766,3 +1766,6 @@ command:release page|Writes the whole page of a release.|Scrie toată pagina une
 command:lmstudio-log|Shows what LM Studio did and where a local model loses time.|Arată ce a făcut LM Studio și unde pierde timp un model local.
 command:programs|Lists and cards installed programs on this computer.|Arată și înregistrează programele instalate pe acest calculator.
 command:software programs|Lists and cards installed programs on this computer.|Arată și înregistrează programele instalate pe acest calculator.
+command:sessions agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
+command:sessions sessions-nested|Protects side sessions from being archived by mistake.|Ferește sesiunile secundare de arhivare din greșeală.
+command:sessions session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.

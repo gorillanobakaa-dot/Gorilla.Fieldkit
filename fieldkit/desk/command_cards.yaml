@@ -27,6 +27,30 @@ agent-models savings:
 agent-models template:
   draft: true
   title: print the pinned template
+agent-sessions agents:
+  draft: true
+  title: the agents and where their stores are on this computer
+agent-sessions current:
+  draft: true
+  title: the id of the session running this command
+agent-sessions export:
+  draft: true
+  title: write one session to a new Markdown file
+agent-sessions export-all:
+  draft: true
+  title: one Markdown file per session and a manifest
+agent-sessions find:
+  draft: true
+  title: sessions by id, title or project
+agent-sessions list:
+  draft: true
+  title: every session, newest first
+agent-sessions read:
+  draft: true
+  title: print one session
+agent-sessions table:
+  draft: true
+  title: 'open sessions as one table: id, last active, agent, title'
 board:
   draft: true
   title: 'every finished session has its Board row in PLAN.md: check (with / all today), add from the transcript, no model (fieldkit/lifecycle/board.py)'
@@ -336,6 +360,18 @@ searchfox-symbol:
 sensors-gorilla:
   draft: true
   title: Terminal dashboard of every readable hardware sensor (Linux)
+session-review export:
+  draft: true
+  title: write one exact ID to a new Markdown file
+session-review find:
+  draft: true
+  title: list sessions by ID or title
+session-review guide:
+  draft: true
+  title: guided provider, filters, period, depth and destination
+session-review select:
+  draft: true
+  title: preview filters; --into NEW_DIR exports the selection
 sessions-nested:
   draft: true
   title: 'archive never takes a live side session with it: the children still nested under a session (check), a child that detached itself (ok)'
