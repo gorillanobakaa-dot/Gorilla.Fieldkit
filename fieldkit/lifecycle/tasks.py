@@ -246,6 +246,9 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
         raise BriefRefused(jobcard.refusal(p, found))
     if plan:
         text += f"\nPLAN ITEM: {plan}"
+    from . import smallbrief
+    if smallbrief.is_small(model):                     # G15.26: a small model gets the spelled-out rules block
+        text = smallbrief.with_rules(text)
     tid = task_id(text, now)
     from ..peers import machine
     title = machine.prefix(plain, tag_for(on))

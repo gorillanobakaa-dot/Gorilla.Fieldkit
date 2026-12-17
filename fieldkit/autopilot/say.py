@@ -535,6 +535,11 @@ def guard_line(why, call=None):
         first = re.split(r"(?<=[\w)])\.\s", body)[0].strip().rstrip(".")
         target = re.search(r"REFUSED (.+?): ", why)
         ti = call.get("tool_input") or {}
+        if tag == "HARD LINE 1":     # G15.26: a refused push says the push itself is allowed and how to write it
+            from fieldkit.lifecycle import pushhint
+            fix = pushhint.hint(str(ti.get("command") or ""))
+            if fix:
+                return f"{tag}: {fix.rsplit(':', 1)[0]}. Copy this:{chr(10)}  {pushhint.PUSH_FIX}"
         path = _last_path(str(ti.get("command") or ""))
         if "{path}" in command and not path:
             path = "PATH"

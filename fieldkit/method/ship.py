@@ -461,6 +461,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if not m:
             return fail("gh pr create", f"no PR url in: {out[:200]}")
         pr = {"number": int(m.group(1)), "url": m.group(0)}
+        from ..lifecycle import pushhint
+        rep["new_pr_hint"] = pushhint.new_pr_hint(branch)
     rep.update(pr=pr["number"], pr_url=pr["url"])
     ok, out, err = _gh(run, repo, "run", "list", "--branch", branch, "--json", "conclusion,headSha,databaseId,name", "--limit", "100")
     if not ok:
