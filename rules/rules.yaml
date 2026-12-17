@@ -30,8 +30,9 @@ core:
     GOAL. One command builds a product unattended; models run only on failure, and fixes become scripts.
     VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD and
     non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
-    (5) every command has a short alias; long paths are for models only; (6) dual use: works for a person alone with no
-    model and no network (offline outbox, guided with no arguments, portable, resumable plain files) and for models, same commands. WHY: PHILOSOPHY.md. Full text of any topic: `fieldkit rules show TOPIC`.
+    (5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model, no
+    network, and models, same commands; (7) OLD HARDWARE: a 2010 laptop, Celeron/i3, 2 cores, 2-4 GB, 5400 rpm,
+    dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. Full text: `fieldkit rules show TOPIC`.
 - id: LONG HORIZON
   subject: slow is not dead
   audience: all
