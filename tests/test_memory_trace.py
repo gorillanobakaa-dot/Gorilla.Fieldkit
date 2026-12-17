@@ -19,7 +19,7 @@ def problems(trace, root=ROOT):
 
 
 def test_every_memory_is_traced_into_source():
-    assert len(TRACE) >= 79
+    assert len(TRACE) >= 81
     assert problems(TRACE) == []
 
 
