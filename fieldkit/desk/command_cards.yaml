@@ -735,6 +735,9 @@ wlan watch-signal:
 wlan watchdog:
   draft: true
   title: offline auto-reconnect and voice alarm daemon (status, pause, resume, run, test, install, windows-task)
+wlan webrtc:
+  draft: true
+  title: 'webrtc: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
 wlan why:
   draft: true
   title: 'why: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
