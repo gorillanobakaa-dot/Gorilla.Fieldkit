@@ -231,3 +231,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit snapshot` `fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach`
 `fieldkit terminal` `fieldkit thermal-profile-daemon` `fieldkit timers` `fieldkit toolrouter` `fieldkit undo`
 `fieldkit update` `fieldkit version-sync` `fieldkit videokit` `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
+
+## Free-account sign-in for any coding agent
+
+`fieldkit signin` (`fk signin`) lists the coding agents installed here; `fk signin AGENT --lang 2` prints the two steps to move it to a free account (languages by number, 1 English default).

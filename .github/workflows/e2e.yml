@@ -1048,6 +1048,32 @@ jobs:
       - run: cargo build --release --offline --locked
         working-directory: rust/gorilla-analytics
       - run: python .github/e2e/analytics.py
+  e2e-signin-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-signin-linux')
+    # fieldkit signin (I-69): the agent list and the language switch, offline.
+    name: e2e-signin-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/signin.py
+  e2e-signin-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-signin-windows')
+    # fieldkit signin (I-69): the agent list and the language switch, offline.
+    name: e2e-signin-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/signin.py
   e2e-agy-tools-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-agy-tools-linux')
     # fieldkit antigravity (the Rust agy-tools): cargo test, the release build from source, the real entry points.

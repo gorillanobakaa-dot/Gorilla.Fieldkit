@@ -1,0 +1,9 @@
+problem: Free plans of coding agents are hard to find, every agent signs in differently, and the screens are in English only.
+without_it: A person with no IT background cannot tell which agent is installed or how to move it to a free account, and pays or gives up.
+analogy: A hotel front desk with a sign in your language that lists which rooms exist and gives each a key card for the free floor.
+it_term: Multi-agent account switcher with a localized, data-driven agent registry
+protects_against: Paying for a plan by mistake, and being locked out by instructions in a language you do not read.
+how_it_works: It looks for each known coding agent on your computer, lists them, and prints the two steps (sign out, sign in with a free account) in the language you pick by number. The agent list is a data file.
+limits: Stage 1 only prints the steps; it never signs in for you, never reads a password and never uses the network. A visible window and more languages come later.
+owner_words:
+- a visible window lists the coding agents installed and switches them to a free account, English by default, other languages by number
