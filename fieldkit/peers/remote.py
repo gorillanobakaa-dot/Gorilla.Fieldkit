@@ -24,6 +24,8 @@ import json
 import re
 import shlex
 import subprocess
+
+from .. import proc as fkproc
 import sys
 import time
 
@@ -77,7 +79,7 @@ else:
 
 def local_runner(argv, stdin=None, timeout=90):
     try:
-        r = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=timeout)
+        r = fkproc.run(argv, input=stdin, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr)
     except FileNotFoundError:
         return 127, f"{argv[0]}: not installed"
