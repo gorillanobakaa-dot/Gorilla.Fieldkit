@@ -9,6 +9,9 @@ adopt:
 agent:
   draft: true
   title: 'the agent door: find a tool for a goal, describe it, run it, undo a run'
+board:
+  draft: true
+  title: 'every finished session has its Board row in PLAN.md: check (with / all today), add from the transcript, no model (fieldkit/lifecycle/board.py)'
 build-harness:
   draft: true
   title: 'Firefox & kernel build harness: vault, checked steps, checkpoints'
@@ -78,6 +81,9 @@ firmware doctor:
 fk-aliases:
   draft: true
   title: 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees '
+gaps:
+  draft: true
+  title: 'what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)'
 gather:
   draft: true
   title: collect the tool inventory from the sweep folders
@@ -192,6 +198,9 @@ models:
 net:
   draft: true
   title: which interface carries your traffic, what kind of line it is, and what antenna the cellular bands need (fieldkit/net)
+next-order:
+  draft: true
+  title: 'a worker''s next order at the end of its turn: its held PR, Zero''s unread order, an orphaned order, the oldest free plan row with a lease (fieldkit next-order [l'
 ownership install-explorer:
   draft: true
   title: register the current user's Take Ownership Explorer action
@@ -234,6 +243,9 @@ profile:
 pycache:
   draft: true
   title: 'Python compiled once on the hot path: audit stale/missing .pyc, warm the cache, the bytecode .pth, profile, compare a worktree'
+queue:
+  draft: true
+  title: 'what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md (fieldkit/lifecycle/slotfill.py)'
 readiness:
   draft: true
   title: how many tools are gathered, carded, tested and verified

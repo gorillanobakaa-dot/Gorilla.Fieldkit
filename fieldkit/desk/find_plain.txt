@@ -242,7 +242,7 @@ tool:bh-window|Runs a job in its own window that keeps going.|Rulează o lucrare
 tool:bh-withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
 tool:black-gorilla-theme|Makes the Linux desktop black and easy to read.|Face ecranul Linux negru și ușor de citit.
 tool:blast-radius|Replaces a file only if little would be lost.|Înlocuiește un fișier doar dacă se pierde puțin.
-tool:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
+command:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
 tool:brace-parity-check|Finds missing brackets before a long build.|Găsește paranteze lipsă înaintea unei construiri lungi.
 tool:canary|Proves that a check can really fail.|Dovedește că o verificare poate chiar pica.
 tool:capture|Saves the scripts and commands an AI makes.|Salvează scripturile și comenzile făcute de un AI.
@@ -1748,3 +1748,9 @@ command:hog liveness|Checks whether running jobs are stalled, orphaned or health
 command:hog hung|Lists Fieldkit programs stuck waiting for a key and can stop them.|Arată programele Fieldkit blocate la o tastă și le poate opri.
 command:hog who|Says who started a running program, when and why.|Spune cine a pornit un program, când și de ce.
 command:hung|Lists Fieldkit programs stuck waiting for a key and can stop them.|Arată programele Fieldkit blocate la o tastă și le poate opri.
+command:plan board|Checks and adds Board rows for finished sessions in PLAN.md.|Verifică și adaugă rânduri în tabelul de bord din PLAN.md.
+command:plan next-order|Gives the next job order so no worker sits idle.|Dă următoarea comandă de lucru ca niciun lucrător să nu stea degeaba.
+command:plan queue|Lists or adds briefs waiting in the job queue.|Arată sau adaugă lucrări care așteaptă în coadă.
+command:plan pool|Manages Zero's session pool: keep, recycle or archive.|Administrează rezerva de sesiuni a lui Zero: păstrează, reciclează sau arhivează.
+command:plan gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
+command:plan idle|Reports times when work was open and nothing acted.|Raportează momentele când exista muncă deschisă și nu a acționat nimic.

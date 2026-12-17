@@ -30,7 +30,7 @@ aliases:
   zero.on:      {run: "zero on", does: "turn on one coordinator session (Zero) that watches your other sessions"}
   zero.off:     {run: "zero off", does: "turn the coordinator (Zero) off: no check-in and no Zero hints; guards and fk inbox still work"}
   # job slots never sit empty (W3)
-  queue:        {run: "queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
+  queue:        {run: "plan queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
   retry:        {run: "queue retry", does: "give plan rows their tries back: fk retry ROW --why WORDS"}
   # the GitHub fast path (G11.44)
   mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
@@ -114,7 +114,7 @@ aliases:
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
   kpi:          {run: "kpi", does: "are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts"}
-  gaps:         {run: "gaps", does: "what this computer has that a fresh install would not: scan, rows (a plan row per gap), install"}
+  gaps:         {run: "plan gaps", does: "what this computer has that a fresh install would not: scan, rows (a plan row per gap), install"}
   unreleased:   {run: "ship gaps", does: "which of my projects have fixes not yet in a release: every repo, its last release and the commits since"}
   portable:     {run: "portable", does: "does a new computer get every hook, skill, rules file and guard: check, apply, prove"}
   gh-findings:  {run: "gh findings", does: "GitHub roadblocks we measured, cost per day, fix; --check . scans a repo's workflows"}
@@ -265,7 +265,7 @@ aliases:
   machine:      {run: "doctor --probe", does: "what this computer is, easy install"}
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
   needs:        {run: "doctor", does: "what every tool still needs here"}
-  next:         {run: "next", does: "the one next thing to do"}
+  next:         {run: "plan next", does: "the one next thing to do"}
   home:         {run: "cookbook home {name}", does: "the one project a tool, recipe, skill or document belongs to, and all it owns"}
   step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
   step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
@@ -336,4 +336,9 @@ aliases:
   # merge hog: procs, liveness, hung, who -> hog
   procs: {run: "hog procs", does: "Every process tree Fieldkit started (old name kept)"}
   liveness: {run: "hog liveness", does: "Process liveness: stalled, orphan or ok (old name kept)"}
+  # merge plan: board, next, next-order, queue, pool, gaps, idle -> plan
+  board: {run: "plan board", does: "Every finished session has its Board row in PLAN.md (old name kept)"}
+  next-order: {run: "plan next-order", does: "Next job order so no worker sits idle with work left (old name kept)"}
+  pool: {run: "plan pool", does: "Plan Zero's session pool: keep, recycle or archive (old name kept)"}
+  idle: {run: "plan idle", does: "Idle report: gaps where work was open and nothing acted (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
