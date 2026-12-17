@@ -127,7 +127,7 @@ def test_real_card_office_scrub_preview_apply_verify_undo(tmp_path):
     done = agent.run("office-scrub", {"file": str(doc)}, cards=[c])
     assert done["status"] == "DONE and verified", done["answer"]
     assert scrub.inspect(doc, []) == []
-    agent.undo(done["run_id"])
+    agent.undo(done["run_id"], cards=[c])
     assert ("properties", "creator", "Jane Public") in scrub.inspect(doc, [])
 
 

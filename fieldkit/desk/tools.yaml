@@ -3583,6 +3583,8 @@ tools:
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [writes-files, processes, hardware, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/voice
+  inputs:
+    - {name: text, flag: null, type: str, required: false, help: "the sentence to speak (for voice say)"}
   modes:
     hook: "Stop and Notification hook for agent voice alerts"
     doctor: "Check speech configuration on Linux"
@@ -7524,6 +7526,7 @@ tools:
     privacy: "Scan pictures for personal text and optionally redact copies"
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [doctor, fetch, accept, squash, compare, ocr, privacy], help: "subcommand"}
+    - {name: paths, flag: null, type: str, required: false, help: "image file or folder (for ocr, squash, privacy)"}
   effects: [reads-files, writes-files]
   safety: reversible
   output: own

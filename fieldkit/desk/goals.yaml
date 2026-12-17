@@ -626,9 +626,21 @@ start:
   office:
     ask:
       file: file
+    entry:
+    - -m
+    - fieldkit
+    - office
+    - check
+    looks: true
   image:
     ask:
       paths: file
+    entry:
+    - -m
+    - fieldkit
+    - image
+    - ocr
+    looks: true
   wifi-doctor:
     windows: wifi
   laptop:
@@ -687,3 +699,9 @@ start:
   voice:
     ask:
       text: words
+    entry:
+    - -m
+    - fieldkit
+    - voice
+    - say
+    looks: true
