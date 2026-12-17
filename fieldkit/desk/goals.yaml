@@ -175,7 +175,7 @@ start:
   web-search: {ask: {query: words}}
   web-fetch: {ask: {url: address}}
   web-browsers: {}
-  models: {}
+  models: {looks: true}
   models-menu: {looks: true}
   triage: {ask: {log: file}}
   privacy-scan: {ask: {paths: where}}

@@ -956,8 +956,9 @@ def main(argv=None):
               "              models tune --record MODEL --first-word S --tps N | --report | --host\n"
               "models bench plan|run [--model KEY]: try load settings in LM Studio, measure them, keep the winner for models tune\n"
               "models preset list|show|keys|blank|check|make|load: LM Studio presets, with every setting it has\n"
-              "models bandwidth [--measure]: this machine's memory bandwidth")
-        return 2
+              "models bandwidth [--measure]: this machine's memory bandwidth\n"
+              "models modelcatalog | agent-models | lmstudio-log: merged model tools (old names stay aliases)")
+        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
     if "--roles" in argv:
         rs = role_share()
         if "--json" in argv:
