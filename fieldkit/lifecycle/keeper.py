@@ -1374,8 +1374,10 @@ def rule_queue_start(p, cfg, st, ctx):
             why.append(f"queued {it['brief']}: waits, daily limit of unasked jobs used; tried again next tick")
             ctx["retry"].append(key)
             return [a]
-        if a["ok"] or "not started" in a["what"]:
-            st["queue"][key] = ctx["stamp"]              # a refusal is said once, never retried blind
+        if a["ok"]:
+            st["queue"][key] = ctx["stamp"]
+        elif "not started" in a["what"]:                 # a refusal is remembered with its reason, said every tick, never retried blind
+            st["queue"][key] = "refused " + a["what"].split("not started", 1)[1].strip(" ()")[:120]
         return [a]                                        # one per tick: the router sees the new job next time
     return []
 
