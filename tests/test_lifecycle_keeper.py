@@ -46,7 +46,9 @@ class Fake:
         if not self.slot:
             raise routing.ModeRefused("multi mode runs 2 job(s) at once")
         self.started.append((Path(brief), kw))
-        return {"id": f"T-new{len(self.started)}", "status": "started"}
+        tid = f"T-new{len(self.started)}"
+        self.led[tid] = ledger_row(tid, "started", brief, "w")     # the real start writes the ledger row
+        return {"id": tid, "status": "started"}
 
 
 @pytest.fixture
