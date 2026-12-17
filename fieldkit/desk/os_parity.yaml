@@ -1,10 +1,4 @@
 rows:
-  win11-explorer-separate:
-    status: NATIVE-ONLY
-    reason: Windows Explorer exists only on Windows; Linux file managers need no such setting
-  win11-explorer-dump:
-    status: NATIVE-ONLY
-    reason: Windows Explorer exists only on Windows; Linux file managers need no such setting
   nettriage:
     status: EQUIVALENT
     counterpart: fieldkit network
@@ -50,42 +44,6 @@ rows:
   wintweak:
     status: NATIVE-ONLY
     reason: changes Windows registry values, services and apps; list, show and preview read the same data on Linux, apply answers not-this-platform
-  win11-fit:
-    status: NATIVE-ONLY
-    reason: judges Windows 11 service-profile entries (SIM, WSL, shares, printers); no Windows services exist on Linux
-  win11-oem:
-    status: NATIVE-ONLY
-    reason: reads the Windows 11 OEM pre-load state; Linux has no OEM image layer
-  win11-visual-effects:
-    status: NATIVE-ONLY
-    reason: sets Windows registry UI-effect keys (DWM animations); Linux desktops keep these in a theme, not in OS policy
-  win11-update-distribution:
-    status: NATIVE-ONLY
-    reason: Windows Update delivery optimization; apt and dnf have no peer-distribution feature to turn off
-  win11-copilot:
-    status: NATIVE-ONLY
-    reason: turns off the Windows Copilot component, which does not exist on Linux
-  win11-recommendations:
-    status: NATIVE-ONLY
-    reason: Start-menu and Settings ad recommendations of Windows 11 only
-  win11-xbox-services:
-    status: NATIVE-ONLY
-    reason: the Xbox Windows services only
-  win11-services:
-    status: NATIVE-ONLY
-    reason: Windows service profiles (light, moderate, super); the Linux counterpart is `fieldkit leftovers` (dead and unwanted user units)
-  win11-update-deferral:
-    status: NATIVE-ONLY
-    reason: Windows Update deferral policy; Linux updates are pulled by the owner (apt) with no forced channel
-  win11-app-debloat:
-    status: NATIVE-ONLY
-    reason: removes Microsoft Store (AppX) apps pre-loaded by Windows
-  win11-onedrive:
-    status: NATIVE-ONLY
-    reason: OneDrive integration is a Windows shell component
-  win11-text-input-guard:
-    status: NATIVE-ONLY
-    reason: Windows text-input service (CTF/TSF) telemetry guard
   profilefix:
     status: NATIVE-ONLY
     reason: repairs registry and Windows uninstall entries left by a renamed profile; Linux has neither (usermod -d -m moves a home)
