@@ -252,7 +252,7 @@ tool:capture-clean|Shows temporary AI files that can be cleaned.|Arată fișiere
 tool:capture-slate|Shows where AI helpers leave scripts, and clears them.|Arată unde lasă ajutoarele AI scripturi și le curăță.
 tool:catchup|Prepares what another computer needs to catch up.|Pregătește ce îi trebuie altui calculator ca să ajungă la zi.
 tool:ci|Records how long each test takes.|Notează cât durează fiecare test.
-tool:ciaudit|Measures where the automatic checks lose time.|Măsoară unde pierd timp verificările automate.
+command:ciaudit|Measures where the automatic checks lose time.|Măsoară unde pierd timp verificările automate.
 tool:citation-fixer|Turns local file paths into real web addresses.|Transformă căi locale în adrese web reale.
 tool:clean-slate-audit|Looks at throwaway folders without changing anything.|Se uită în dosarele temporare fără să schimbe nimic.
 tool:cmd|Checks a command before you are given it.|Verifică o comandă înainte să ți-o dea.
@@ -310,7 +310,7 @@ tool:fieldkit-leftovers|Finds leftovers of removed programs on Linux.|Găsește 
 tool:fieldkit-mac|Connects to an old Mac on your network.|Se conectează la un Mac vechi din rețea.
 tool:fieldkit-macair|Builds the browser for an old MacBook Air.|Construiește navigatorul pentru un MacBook Air vechi.
 tool:fk-aliases|Gives short names to long commands.|Dă nume scurte comenzilor lungi.
-tool:flaky|Explains a test that fails only sometimes.|Explică un test care pică doar uneori.
+command:flaky|Explains a test that fails only sometimes.|Explică un test care pică doar uneori.
 tool:friction|Finds what makes work wait for a person.|Găsește ce face munca să aștepte un om.
 tool:github|Sets up GitHub for a beginner, step by step.|Configurează GitHub pentru începători, pas cu pas.
 tool:goal|Splits a big goal into small jobs and does them.|Împarte un scop mare în lucrări mici și le face.
@@ -532,7 +532,7 @@ tool:snapshot-diff|Shows what changed between two saved states.|Arată ce s-a sc
 command:audio loudness-fix|Makes quiet laptop speakers louder, with undo.|Face difuzoarele laptopului mai tari, cu anulare.
 command:audio loudness-status|Says if the louder sound fix is on.|Spune dacă amplificarea sunetului e pornită.
 tool:stranger|Tries your project the way a stranger would.|Încearcă proiectul ca un om străin.
-tool:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
+command:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
 tool:survey|Gives the facts about a code project.|Dă informațiile despre un proiect de cod.
 tool:sweep-encoding|Finds text files with garbled characters.|Găsește fișiere text cu caractere stricate.
 tool:take-drive-ownership|Takes ownership of a whole Windows drive.|Preia proprietatea unui disc întreg pe Windows.
@@ -1758,6 +1758,13 @@ command:plan idle|Reports times when work was open and nothing acted.|Raporteaz�
 command:gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
 command:next-order|Gives the next job order so no worker sits idle.|Dă următoarea comandă de lucru ca niciun lucrător să nu stea degeaba.
 command:queue|Lists or adds briefs waiting in the job queue.|Arată sau adaugă lucrări care așteaptă în coadă.
+command:ci steps|Runs the CI workflow steps for this operating system.|Rulează pașii de verificare CI pentru acest sistem de operare.
+command:ci audit|Audits what CI really ran across recent runs.|Verifică ce teste a rulat CI cu adevărat în ultimele rulări.
+command:ci strikes|Tracks branch CI strikes and parked branches.|Urmărește eșecurile CI ale ramurilor și ramurile parcate.
+command:ci triage|Reads a failed build or CI log and says what went wrong.|Citește jurnalul unui build eșuat și spune ce a mers prost.
+command:ci triage-learn|Records a fix as a new triage signature.|Salvează o reparație ca semnătură nouă de diagnostic.
+command:ci flaky|Lists tests that fail sometimes and pass on retry.|Arată testele care pică uneori și trec la reîncercare.
+command:triage|Reads a failed build or CI log and says what went wrong.|Citește jurnalul unui build eșuat și spune ce a mers prost.
 command:release release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
 command:release release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
 command:release publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.

@@ -66,6 +66,9 @@ catchup:
 ci-steps:
   draft: true
   title: 'the CI workflow''s job for this OS, run in this tree: the step runner `fieldkit ship ci-local` sends over the cable when GitHub''s runner is down (--os --base --r'
+ciaudit:
+  draft: true
+  title: 'what CI really ran: whole suite vs targeted per PR run, minutes, the files that sent it to the whole suite (fieldkit ciaudit)'
 code-review:
   draft: true
   title: 'Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)'
@@ -123,6 +126,9 @@ firmware doctor:
 fk-aliases:
   draft: true
   title: 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees '
+flaky:
+  draft: true
+  title: 'a test that fails sometimes: failure rate over fresh runs, the swallowed thread error, shared OS names (repeat TEST | log | scan)'
 gaps:
   draft: true
   title: 'what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)'
@@ -393,6 +399,9 @@ sessions-nested:
 snapshot:
   draft: true
   title: take a snapshot of this machine's state and compare two snapshots
+strikes:
+  draft: true
+  title: 'TWO STRIKES: only a PR''s OWN red counts; 3 on one model climbs to the next stronger model, parked past the strongest allowed (list | park ID | unpark ID | check'
 sweep:
   draft: true
   title: find tools under the sweep folders that have no card yet
@@ -411,6 +420,9 @@ tools:
 trashmenu:
   draft: true
   title: 'Windows 11 first right-click menu: Empty with Gorilla Trash'
+triage:
+  draft: true
+  title: recognize the failure in a log file
 triage-learn:
   draft: true
   title: record a review fix as a triage signature (I8)
