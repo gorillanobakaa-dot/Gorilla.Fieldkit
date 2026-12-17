@@ -277,7 +277,7 @@ def main(argv=None):
         print("fieldkit theme: readable colours for every screen.\n"
               "  fk theme          open the picker (Up/Down, Enter saves, Esc keeps)\n"
               "  fk theme list     show the themes\n  fk theme audit    check every colour pair (4.5:1)\n"
-              "  fk theme ID       save that theme")
+              "  fk theme ID       save that theme\n  --json            print list and audit as JSON")
         return 0
     if not a:
         got = pick()
