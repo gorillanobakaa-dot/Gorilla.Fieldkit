@@ -265,14 +265,15 @@ tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repa
 tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
 tool:docs|Writes and checks the project documents.|Scrie și verifică documentele proiectului.
 tool:drift|Checks that a made file still matches its maker.|Verifică dacă un fișier generat mai corespunde.
-tool:dual-track-cleanup|Moves working files out of a finished guide folder.|Mută fișierele de lucru din dosarul unui ghid gata.
-tool:dual-track-code-render|Turns filled forms into finished guides and checks them.|Face ghiduri din formulare completate și le verifică.
-tool:dual-track-generator|Prepares a plain guide and a programmer guide.|Pregătește un ghid simplu și unul pentru programatori.
-tool:dual-track-precheck|Finds forgotten mistakes in code, offline.|Găsește greșeli uitate în cod, fără internet.
-tool:dual-track-release-prep|Prepares release notes from a list of changes.|Pregătește notele de versiune din lista de schimbări.
-tool:dual-track-release-render|Turns filled forms into release notes.|Face note de versiune din formulare completate.
-tool:dual-track-session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
-tool:dual-track-session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
+tool:dual-track|Prepares, renders, checks and cleans up plain and programmer guides.|Pregătește, scrie, verifică și curăță ghiduri simple și pentru programatori.
+command:dual-track cleanup|Moves working files out of a finished guide folder.|Mută fișierele de lucru din dosarul unui ghid gata.
+command:dual-track code-render|Turns filled forms into finished guides and checks them.|Face ghiduri din formulare completate și le verifică.
+command:dual-track code-prep|Prepares a plain guide and a programmer guide.|Pregătește un ghid simplu și unul pentru programatori.
+command:dual-track precheck|Finds forgotten mistakes in code, offline.|Găsește greșeli uitate în cod, fără internet.
+command:dual-track release-prep|Prepares release notes from a list of changes.|Pregătește notele de versiune din lista de schimbări.
+command:dual-track release-render|Turns filled forms into release notes.|Face note de versiune din formulare completate.
+command:dual-track session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
+command:dual-track session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
 tool:duplicate-report|Finds files that are exact copies.|Găsește fișiere care sunt copii identice.
 tool:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
 tool:elevate|Runs an admin script after one Yes.|Rulează un script de administrator după un singur Da.
@@ -1619,14 +1620,7 @@ command:code-review|Reviews program code for mistakes.|Verifică un cod ca să g
 command:code-review-doctor|Checks that the code review tool can run here.|Verifică dacă unealta de revizuit cod poate porni aici.
 command:core-doctor|Checks that the main parts of Fieldkit work.|Verifică dacă părțile principale din Fieldkit merg.
 command:debian-kernel-project|Holds the changes used to build the Linux core.|Ține modificările folosite la construirea nucleului Linux.
-command:dual-track-cleanup|Tidies the files left after writing a guide.|Curăță fișierele rămase după scrierea unui ghid.
-command:dual-track-code-render|Turns a code explanation into a finished guide.|Face dintr-o explicație de cod un ghid gata.
-command:dual-track-generator|Writes one guide for people and one for experts.|Scrie un ghid pentru oameni și unul pentru experți.
-command:dual-track-precheck|Checks a project before its guides are written.|Verifică un proiect înainte de scrierea ghidurilor.
-command:dual-track-release-prep|Collects the facts for a release page.|Adună datele pentru pagina unei versiuni.
-command:dual-track-release-render|Writes the release page from the collected facts.|Scrie pagina versiunii din datele adunate.
-command:dual-track-session-prep|Collects what happened in a work session.|Adună ce s-a întâmplat într-o sesiune de lucru.
-command:dual-track-session-render|Writes the report of a work session.|Scrie raportul unei sesiuni de lucru.
+command:dual-track|Prepares, renders, checks and cleans up plain and programmer guides.|Pregătește, scrie, verifică și curăță ghiduri simple și pentru programatori.
 command:fk-aliases|Lists the short names of the commands.|Arată numele scurte ale comenzilor.
 command:gpudecode|Lets the graphics chip play video.|Lasă placa grafică să redea filmele.
 command:hdmi diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.

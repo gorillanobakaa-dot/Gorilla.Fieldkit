@@ -2002,14 +2002,6 @@ CARD_COMMANDS = {
     "code-review-doctor": "Which code analysers are installed for a project's languages, what is missing and how to install it",
     "core-doctor": "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs",
     "debian-kernel-project": 'Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)',
-    "dual-track-cleanup": 'Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)',
-    "dual-track-code-render": 'Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)',
-    "dual-track-generator": 'Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network',
-    "dual-track-precheck": 'Rule check of source files or a patch for left-behind defects: no model, no network',
-    "dual-track-release-prep": 'Prepare release notes from a changelog or diff file: no model, no network',
-    "dual-track-release-render": 'Turn the filled release-note specs into Markdown and check them',
-    "dual-track-session-prep": 'Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network',
-    "dual-track-session-render": 'Turn the filled session specs into Markdown and check them',
     "fk-aliases": 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs',
     "gpudecode": "Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)",
     "hdmi-tv-wake": 'Turn the TV on with a Wake-on-LAN packet',
@@ -3176,6 +3168,13 @@ def build_parser():
     bh.add_argument("--tools", action="store_true", help="drive: let the model edit with tools instead of answering in text")
     bh.add_argument("--line-ops", action="store_true", help="drive: use line operations (DELETE/CHANGE/INSERT) instead of REMOVE/KEEP questions")
     bh.set_defaults(fn=cmd_build_harness)
+    dt = sub.add_parser("dual-track", help="Prepare, render, check and clean up plain-language and developer documents")
+    dt_sub = dt.add_subparsers(dest="dt_action", metavar="subcommand")
+    for dt_name, (_, dt_help) in _DUAL_TRACK_SUBCOMMANDS.items():
+        p_dt = dt_sub.add_parser(dt_name, help=dt_help)
+        p_dt.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to dual_track.py")
+        p_dt.set_defaults(fn=cmd_dual_track)
+    dt.set_defaults(fn=cmd_dual_track)
     for name, what in CARD_COMMANDS.items():
         if name not in sub.choices:
             sub.add_parser(name, add_help=False, help=what.replace("%", "%%")).add_argument("args", nargs=argparse.REMAINDER)
@@ -3189,6 +3188,45 @@ def cmd_build_harness(a):
     except task.Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
+
+
+_DUAL_TRACK_SUBCOMMANDS = {
+    "code-prep": (["code", "prep"], "Prepare plain-language and developer documents for a source file or folder"),
+    "code-render": (["code", "render"], "Turn the filled document specs into Markdown and check them"),
+    "precheck": (["precheck"], "Rule check of source files or a patch for left-behind defects"),
+    "session-prep": (["session", "prep"], "Prepare documents about the work done in a git folder"),
+    "session-render": (["session", "render"], "Turn the filled session specs into Markdown and check them"),
+    "release-prep": (["release", "prep"], "Prepare release notes from a changelog or diff file"),
+    "release-render": (["release", "render"], "Turn the filled release-note specs into Markdown and check them"),
+    "cleanup": (["cleanup"], "Move the working files out of a docs folder once its Markdown is committed"),
+}
+_DUAL_TRACK_ALIASES = {
+    "dual-track-generator": "code-prep",
+    "dual-track-code-render": "code-render",
+    "dual-track-precheck": "precheck",
+    "dual-track-session-prep": "session-prep",
+    "dual-track-session-render": "session-render",
+    "dual-track-release-prep": "release-prep",
+    "dual-track-release-render": "release-render",
+    "dual-track-cleanup": "cleanup",
+}
+
+
+def cmd_dual_track(a):
+    from pathlib import Path
+    from .core import settings
+    action = getattr(a, "dt_action", None)
+    if not action or action not in _DUAL_TRACK_SUBCOMMANDS:
+        print("usage: fieldkit dual-track {" + ",".join(_DUAL_TRACK_SUBCOMMANDS) + "} ...", file=sys.stderr)
+        return 2
+    tool = Path(settings.expand("${FIELDKIT}")) / "toolbox" / "dual-track-doc-generator" / "dual_track.py"
+    if not tool.is_file():
+        print(f"NOT GATHERED: {tool} (run: fieldkit gather --only dual-track-doc-generator)", file=sys.stderr)
+        return 3
+    sub_args, _ = _DUAL_TRACK_SUBCOMMANDS[action]
+    extra = list(getattr(a, "args", None) or [])
+    r = fkproc.run([sys.executable, str(tool), *sub_args, *extra])
+    return r.returncode
 
 
 def cmd_wifi(a):
@@ -4413,6 +4451,8 @@ def _main(argv=None):
         return capture_cli.main(args[1:])
     if args[:1] == ["photokit"]:                      # old name of rental-inventory-photos
         args = ["rental-inventory-photos", *args[1:]]
+    if args and args[0] in _DUAL_TRACK_ALIASES:       # old dual-track-* names -> dual-track <subcmd>
+        return main(["dual-track", _DUAL_TRACK_ALIASES[args[0]], *args[1:]])
     if args and args[0] in CARD_COMMANDS:             # a tool card run by its own name
         return main(["agent", "run", *args])
     if args[:1] == ["integration"]:                   # built in = carried + known + visible + page + systems + tested

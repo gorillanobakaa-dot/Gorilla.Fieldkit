@@ -3254,3 +3254,51 @@ pages:
       next: fk project draft, then confirm it
     see:
     - fk new
+  dual-track-generator:
+    examples:
+    - args:
+      - dual-track-generator
+      - --show
+      out: 'dual-track-generator = Prepare plain-language and developer documents for a source file or folder (old name kept) (full command: fieldkit dual-track code-prep)'
+  dual-track-code-render:
+    examples:
+    - args:
+      - dual-track-code-render
+      - --show
+      out: 'dual-track-code-render = Turn the filled document specs into Markdown and check them (old name kept) (full command: fieldkit dual-track code-render)'
+  dual-track-precheck:
+    examples:
+    - args:
+      - dual-track-precheck
+      - --show
+      out: 'dual-track-precheck = Rule check of source files or a patch for left-behind defects (old name kept) (full command: fieldkit dual-track precheck)'
+  dual-track-session-prep:
+    examples:
+    - args:
+      - dual-track-session-prep
+      - --show
+      out: 'dual-track-session-prep = Prepare documents about the work done in a git folder (old name kept) (full command: fieldkit dual-track session-prep)'
+  dual-track-session-render:
+    examples:
+    - args:
+      - dual-track-session-render
+      - --show
+      out: 'dual-track-session-render = Turn the filled session specs into Markdown and check them (old name kept) (full command: fieldkit dual-track session-render)'
+  dual-track-release-prep:
+    examples:
+    - args:
+      - dual-track-release-prep
+      - --show
+      out: 'dual-track-release-prep = Prepare release notes from a changelog or diff file (old name kept) (full command: fieldkit dual-track release-prep)'
+  dual-track-release-render:
+    examples:
+    - args:
+      - dual-track-release-render
+      - --show
+      out: 'dual-track-release-render = Turn the filled release-note specs into Markdown and check them (old name kept) (full command: fieldkit dual-track release-render)'
+  dual-track-cleanup:
+    examples:
+    - args:
+      - dual-track-cleanup
+      - --show
+      out: 'dual-track-cleanup = Move the working files out of a docs folder once its Markdown is committed (old name kept) (full command: fieldkit dual-track cleanup)'

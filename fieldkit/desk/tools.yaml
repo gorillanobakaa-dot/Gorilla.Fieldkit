@@ -3387,8 +3387,9 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_model_eval.py"]
 
-- id: dual-track-generator
-  title: "Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network"
+- id: dual-track
+  title: "Prepare, render, check and clean up plain-language and developer documents (no model, no network)"
+  aliases: [dual-track-generator, dual-track-code-render, dual-track-precheck, dual-track-session-prep, dual-track-session-render, dual-track-release-prep, dual-track-release-render, dual-track-cleanup]
   harness: academic
   entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", code, prep]
   path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
@@ -3407,162 +3408,18 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [windows, linux]
+  modes:
+    code-prep: [python, -m, fieldkit, dual-track, code-prep]
+    code-render: [python, -m, fieldkit, dual-track, code-render]
+    precheck: [python, -m, fieldkit, dual-track, precheck]
+    session-prep: [python, -m, fieldkit, dual-track, session-prep]
+    session-render: [python, -m, fieldkit, dual-track, session-render]
+    release-prep: [python, -m, fieldkit, dual-track, release-prep]
+    release-render: [python, -m, fieldkit, dual-track, release-render]
+    cleanup: [python, -m, fieldkit, dual-track, cleanup]
+  e2e: {windows: e2e-docs-windows, linux: e2e-docs-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py", -k, dual-track-doc-generator]
 
-- id: dual-track-code-render
-  title: "Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", code, render]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: source_file, flag: null, type: str, required: true, help: "the same source file or folder given to prep"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "the folder prep wrote to"}
-    - {name: format, flag: --format, type: str, required: false, help: "the same choice given to prep", choices: [both, all, layman, developer, audit]}
-    - {name: min_score, flag: --min-score, type: int, required: false, help: "quality pass mark, 0-100 (default 85)"}
-    - {name: no_validate, flag: --no-validate, type: flag, required: false, help: "skip the checks (do not publish what this makes)"}
-    - {name: output, flag: --output, type: str, required: false, help: "also write all documents into this one file"}
-    - {name: output_layman, flag: --output-layman, type: str, required: false, help: "also write the plain-language document here"}
-    - {name: output_dev, flag: --output-dev, type: str, required: false, help: "also write the developer document here"}
-    - {name: output_audit, flag: --output-audit, type: str, required: false, help: "also write the audit document here"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: third-party
-  exits: {2: findings}
-  answer_lines: 40
-  scope: [output_dir, output, output_layman, output_dev, output_audit]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-precheck
-  title: "Rule check of source files or a patch for left-behind defects: no model, no network"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", precheck]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: target, flag: null, type: str, required: true, help: "a file or folder to scan"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "where PRECHECK.md and PRECHECK.json go"}
-    - {name: no_rules, flag: --no-rules, type: flag, required: false, help: "do not run the project's .dual-track-rules.py (it is Python): for a tree you did not write"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py", -k, dual-track-doc-generator]
-
-- id: dual-track-session-prep
-  title: "Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", session, prep]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: target, flag: null, type: str, required: true, help: "the folder where the work happened"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "where the spec files go"}
-    - {name: format, flag: --format, type: str, required: false, help: "which documents", choices: [both, layman, developer]}
-    - {name: narrative, flag: --narrative, type: str, required: false, help: "a text file of notes on why things were done"}
-    - {name: payload, flag: --payload, type: flag, required: false, help: "also write paste-ready prompt files for a chat window"}
-    - {name: since, flag: --since, type: str, required: false, help: "the commit, tag or ref the session starts at (default HEAD~10)"}
-  effects: [reads-files, writes-files, processes]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-session-render
-  title: "Turn the filled session specs into Markdown and check them"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", session, render]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: target, flag: null, type: str, required: true, help: "the same folder given to session prep (used for the file names)"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "the folder session prep wrote to"}
-    - {name: format, flag: --format, type: str, required: false, help: "the same choice given to prep", choices: [both, layman, developer]}
-    - {name: min_score, flag: --min-score, type: int, required: false, help: "quality pass mark, 0-100 (default 85)"}
-    - {name: no_validate, flag: --no-validate, type: flag, required: false, help: "skip the checks (do not publish what this makes)"}
-    - {name: output, flag: --output, type: str, required: false, help: "also write both documents into this one file"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: third-party
-  exits: {2: findings}
-  answer_lines: 40
-  scope: [output_dir, output]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-release-prep
-  title: "Prepare release notes from a changelog or diff file: no model, no network"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", release, prep]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: input, flag: --input, type: str, required: true, help: "the changelog or diff file"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "where the spec files go"}
-    - {name: project, flag: --project, type: str, required: false, help: "project name"}
-    - {name: version, flag: --version, type: str, required: false, help: "the version being released"}
-    - {name: previous, flag: --previous, type: str, required: false, help: "the version before it"}
-    - {name: target, flag: --target, type: str, required: false, help: "who or what the release is for"}
-    - {name: date, flag: --date, type: str, required: false, help: "release date (default today)"}
-    - {name: no_auto_context, flag: --no-auto-context, type: flag, required: false, help: "leave out git details and nearby status documents"}
-  effects: [reads-files, writes-files, processes]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-release-render
-  title: "Turn the filled release-note specs into Markdown and check them"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", release, render]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "the folder release prep wrote to"}
-    - {name: layman_json, flag: --layman-json, type: str, required: false, help: "the filled plain-language file, if not in output_dir"}
-    - {name: dev_json, flag: --dev-json, type: str, required: false, help: "the filled developer file, if not in output_dir"}
-    - {name: meta, flag: --meta, type: str, required: false, help: "release details file (default: the one prep wrote)"}
-    - {name: project, flag: --project, type: str, required: false, help: "project name, when there is no details file"}
-    - {name: version, flag: --version, type: str, required: false, help: "version, when there is no details file"}
-    - {name: previous, flag: --previous, type: str, required: false, help: "previous version, when there is no details file"}
-    - {name: target, flag: --target, type: str, required: false, help: "audience, when there is no details file"}
-    - {name: date, flag: --date, type: str, required: false, help: "release date, when there is no details file"}
-    - {name: min_score, flag: --min-score, type: int, required: false, help: "quality pass mark, 0-100 (default 85)"}
-    - {name: no_validate, flag: --no-validate, type: flag, required: false, help: "skip the checks (do not publish what this makes)"}
-    - {name: output, flag: --output, type: str, required: false, help: "write both documents into this file (otherwise they are printed)"}
-    - {name: output_layman, flag: --output-layman, type: str, required: false, help: "write the plain-language notes here"}
-    - {name: output_dev, flag: --output-dev, type: str, required: false, help: "write the developer notes here"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: third-party
-  exits: {2: findings}
-  answer_lines: 40
-  scope: [output, output_layman, output_dev]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-cleanup
-  title: "Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", cleanup]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: output_dir, flag: null, type: str, required: true, help: "the folder the documents were rendered into"}
-    - {name: trash, flag: --trash, type: str, required: false, help: "where the moved files go (default ~/Agents.Work.Trash, else a folder inside output_dir)"}
-  effects: [reads-files, writes-files, deletes-files, processes]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [linux]
-  platforms_why: "not yet run end to end on Windows; it moves working files after a git push check"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-# -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
 - id: wintweak
   title: "Every Windows tweak as one tool: preview, apply, undo, verify a tweak or an old tweak-script id (values are data)"
   harness: windows
