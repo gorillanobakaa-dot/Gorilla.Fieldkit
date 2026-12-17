@@ -1743,7 +1743,6 @@ command:connect|Connects to a saved Wi-Fi network and checks the internet.|Conec
 command:diagnose|Checks why the Wi-Fi or network is not working, offline.|Verifică de ce nu merge Wi-Fi-ul sau rețeaua, fără internet.
 command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
 command:show|Shows an overview of the Wi-Fi and network state.|Arată starea generală a Wi-Fi-ului și a rețelei.
-command:watchdog|Watches the internet connection and alerts when it drops.|Supraveghează conexiunea la internet și anunță când cade.
 command:wifi|Checks why the Wi-Fi is slow on Linux.|Verifică de ce merge încet Wi-Fi-ul pe Linux.
 command:wlan webrtc|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
 command:hog procs|Shows every process tree Fieldkit started.|Arată fiecare arbore de procese pornit de Fieldkit.
