@@ -30,7 +30,7 @@ aliases:
   zero.on:      {run: "zero on", does: "turn on one coordinator session (Zero) that watches your other sessions"}
   zero.off:     {run: "zero off", does: "turn the coordinator (Zero) off: no check-in and no Zero hints; guards and fk inbox still work"}
   # job slots never sit empty (W3)
-  queue:        {run: "queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
+  queue:        {run: "plan queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
   retry:        {run: "queue retry", does: "give plan rows their tries back: fk retry ROW --why WORDS"}
   # the GitHub fast path (G11.44)
   mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
@@ -75,7 +75,7 @@ aliases:
   inbox-why:    {run: "mandate inbox check {n}", does: "why the mandate would or would not approve inbox item N"}
   inbox-auto-off: {run: "mandate inbox revoke", does: "owner: stop the mandate approving inbox items by itself"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
-  hung:         {run: "hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
+  hung:         {run: "hog hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
   peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}
@@ -93,7 +93,7 @@ aliases:
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
   find:         {run: "size find", does: "find files, or lines in a file"}
-  who:          {run: "who", does: "who started this program, when and why (a name or a pid)"}
+  who:          {run: "hog who", does: "who started this program, when and why (a name or a pid)"}
   crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}
   locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
   busy:         {run: "who busy", does: "what is using the processor and the disk right now, and whose it is"}
@@ -114,7 +114,7 @@ aliases:
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
   kpi:          {run: "kpi", does: "are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts"}
-  gaps:         {run: "gaps", does: "what this computer has that a fresh install would not: scan, rows (a plan row per gap), install"}
+  gaps:         {run: "plan gaps", does: "what this computer has that a fresh install would not: scan, rows (a plan row per gap), install"}
   unreleased:   {run: "ship gaps", does: "which of my projects have fixes not yet in a release: every repo, its last release and the commits since"}
   portable:     {run: "portable", does: "does a new computer get every hook, skill, rules file and guard: check, apply, prove"}
   gh-findings:  {run: "gh findings", does: "GitHub roadblocks we measured, cost per day, fix; --check . scans a repo's workflows"}
@@ -125,7 +125,7 @@ aliases:
   gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
   gh-supersede: {run: "gh supersede", does: "cancel a queued main run that a newer main run already contains (proof, logged)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
-  hung:         {run: "hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
+  hung:         {run: "hog hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-runners:   {run: "gh runners", does: "check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines"}
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}
@@ -153,6 +153,12 @@ aliases:
   profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
   vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
+  theme:        {run: "theme", does: "pick readable screen colours (Up/Down, Enter saves, Esc keeps); fk theme list | audit | ID"}
+  tema:         {run: "theme", does: "alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)"}
+  teme:         {run: "theme", does: "alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)"}
+  culori:       {run: "theme", does: "alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)"}
+  colores:      {run: "theme", does: "elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)"}
+  tema-es:      {run: "theme", does: "elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   inbox-explain: {run: "inbox explain {n}", does: "Zero: write an open inbox item's plain-words block (project, effects, advice)"}
   sitrep:       {run: "sitrep", does: "the status report, filled in from facts and checked (fk sitrep --lang ro; fk sitrep check FILE checks one)"}
@@ -259,7 +265,7 @@ aliases:
   machine:      {run: "doctor --probe", does: "what this computer is, easy install"}
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
   needs:        {run: "doctor", does: "what every tool still needs here"}
-  next:         {run: "next", does: "the one next thing to do"}
+  next:         {run: "plan next", does: "the one next thing to do"}
   home:         {run: "cookbook home {name}", does: "the one project a tool, recipe, skill or document belongs to, and all it owns"}
   step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
   step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
@@ -321,4 +327,26 @@ aliases:
   searchfox-map: {run: "searchfox map", does: "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old name kept)"}
   searchfox-file: {run: "searchfox file", does: "The Searchfox web address of a Firefox source file (old name kept)"}
   searchfox-svg-keeplist: {run: "searchfox svg-keeplist", does: "Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept)"}
+  # merge dualtrack: the 8 dual-track-* cards are now subcommands of dual-track; old names stay
+  dual-track-generator: {run: "dual-track code-prep", does: "Prepare plain-language and developer documents for a source file or folder (old name kept)"}
+  dual-track-code-render: {run: "dual-track code-render", does: "Turn the filled document specs into Markdown and check them (old name kept)"}
+  dual-track-precheck: {run: "dual-track precheck", does: "Rule check of source files or a patch for left-behind defects (old name kept)"}
+  dual-track-session-prep: {run: "dual-track session-prep", does: "Prepare documents about the work done in a git folder (old name kept)"}
+  dual-track-session-render: {run: "dual-track session-render", does: "Turn the filled session specs into Markdown and check them (old name kept)"}
+  dual-track-release-prep: {run: "dual-track release-prep", does: "Prepare release notes from a changelog or diff file (old name kept)"}
+  dual-track-release-render: {run: "dual-track release-render", does: "Turn the filled release-note specs into Markdown and check them (old name kept)"}
+  dual-track-cleanup: {run: "dual-track cleanup", does: "Move the working files out of a docs folder once its Markdown is committed (old name kept)"}
+  # merge doctor: core-doctor becomes an alias of doctor
+  core-doctor: {run: "doctor", does: "What this computer still needs before Fieldkit works (old name kept)"}
+  # merge speaker: speaker-loudness-* become aliases of audio loudness-*
+  speaker-loudness-fix: {run: "audio loudness-fix", does: "Loudness compressor for quiet laptop speakers with undo (old name kept)"}
+  speaker-loudness-status: {run: "audio loudness-status", does: "Is the speaker loudness compressor installed and active (old name kept)"}
+  # merge hog: procs, liveness, hung, who -> hog
+  procs: {run: "hog procs", does: "Every process tree Fieldkit started (old name kept)"}
+  liveness: {run: "hog liveness", does: "Process liveness: stalled, orphan or ok (old name kept)"}
+  # merge plan: board, next, next-order, queue, pool, gaps, idle -> plan
+  board: {run: "plan board", does: "Every finished session has its Board row in PLAN.md (old name kept)"}
+  next-order: {run: "plan next-order", does: "Next job order so no worker sits idle with work left (old name kept)"}
+  pool: {run: "plan pool", does: "Plan Zero's session pool: keep, recycle or archive (old name kept)"}
+  idle: {run: "plan idle", does: "Idle report: gaps where work was open and nothing acted (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}

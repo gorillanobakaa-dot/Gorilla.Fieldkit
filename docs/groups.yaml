@@ -416,3 +416,6 @@ groups:
   - name: kits
     title: Small stand-alone tools run by `fieldkit kit NAME` - file checks, instruction cost, network, wifi and TV triage (G11.36)
     sources: ["kits/*.py", "kits/*/*.py", "kits/*/*/*.py"]
+  - name: ui
+    title: Readable terminal colours - nine checked themes, the picker (fk theme) and the contrast audit
+    sources: [ui/*.py]

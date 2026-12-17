@@ -271,6 +271,18 @@ def _with_session_tags(r, check=None):
 
 
 def cmd_audio(a):
+    action = getattr(a, "audio_action", None)
+    if action in ("loudness-fix", "loudness-status"):
+        from pathlib import Path
+        from .core import settings
+        tool = Path(settings.expand("${FIELDKIT}")) / "toolbox" / "speaker-loudness-fix" / "speaker_loudness_setup.py"
+        if not tool.is_file():
+            print(f"NOT GATHERED: {tool} (run: fieldkit gather --only speaker-loudness-fix)", file=sys.stderr)
+            return 3
+        flag = "--yes" if action == "loudness-fix" else "--status"
+        extra = list(getattr(a, "args", None) or [])
+        r = fkproc.run([sys.executable, str(tool), flag, *extra])
+        return r.returncode
     from .audio import chain
     r = chain.run()
     _emit(r, a.json, lambda d: print("\n".join(chain.lines(d))))
@@ -2000,16 +2012,7 @@ CARD_COMMANDS = {
     "catchup": 'Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)',
     "code-review": 'Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)',
     "code-review-doctor": "Which code analysers are installed for a project's languages, what is missing and how to install it",
-    "core-doctor": "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs",
     "debian-kernel-project": 'Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)',
-    "dual-track-cleanup": 'Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)',
-    "dual-track-code-render": 'Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)',
-    "dual-track-generator": 'Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network',
-    "dual-track-precheck": 'Rule check of source files or a patch for left-behind defects: no model, no network',
-    "dual-track-release-prep": 'Prepare release notes from a changelog or diff file: no model, no network',
-    "dual-track-release-render": 'Turn the filled release-note specs into Markdown and check them',
-    "dual-track-session-prep": 'Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network',
-    "dual-track-session-render": 'Turn the filled session specs into Markdown and check them',
     "fk-aliases": 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs',
     "gpudecode": "Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)",
     "hdmi-tv-wake": 'Turn the TV on with a Wake-on-LAN packet',
@@ -2025,8 +2028,6 @@ CARD_COMMANDS = {
     "platform-check": "Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason",
     "room": 'The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory',
     "sensors-gorilla": 'Terminal dashboard of every readable hardware sensor (Linux)',
-    "speaker-loudness-fix": 'Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had. A missing SC4 plugin stops it with the sudo command to run (never waits on a password)',
-    "speaker-loudness-status": 'Is the speaker loudness compressor installed and active? (read-only)',
     "thermal-profile-daemon": "Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)",
     "toolrouter": "Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity",
     "videokit": 'Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)',
@@ -2467,6 +2468,10 @@ def build_parser():
                          help="ONE review of everything waiting on the owner (parked ideas and inbox items), answered "
                               "once at a terminal; --open opens state/REVIEW.md")
     rvp.add_argument("args", nargs=argparse.REMAINDER)
+    thp = sub.add_parser("theme", add_help=False,
+                         help="readable colours for every screen: no argument opens the picker (Up/Down, Enter saves, "
+                              "Esc keeps); list | audit | ID (G15.49)")
+    thp.add_argument("args", nargs=argparse.REMAINDER)
     mt = sub.add_parser("metrics", add_help=False,
                         help="long-horizon proof from the harness's own records: days running, Zero epochs, session "
                              "changes, sub-jobs, devices, money, tokens, tool calls executed/refused/repeated, PRs, CI, "
@@ -2534,9 +2539,16 @@ def build_parser():
     wb.add_argument("args", nargs=argparse.REMAINDER)
     wb.set_defaults(fn=lambda a: __import__("fieldkit.web.cli", fromlist=["main"]).main(a.args))
 
-    sub.add_parser("audio", parents=[common],
-                   help="Linux: every stage the sound passes through, what is done twice, and the fix (changes nothing)"
-                   ).set_defaults(fn=cmd_audio)
+    au = sub.add_parser("audio", parents=[common],
+                        help="Linux: every stage the sound passes through, what is done twice, and the fix (changes nothing)")
+    au_sub = au.add_subparsers(dest="audio_action", metavar="subcommand")
+    p_lf = au_sub.add_parser("loudness-fix", help="Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio)")
+    p_lf.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to speaker_loudness_setup.py")
+    p_lf.set_defaults(fn=cmd_audio)
+    p_ls = au_sub.add_parser("loudness-status", help="Is the speaker loudness compressor installed and active? (read-only)")
+    p_ls.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to speaker_loudness_setup.py")
+    p_ls.set_defaults(fn=cmd_audio)
+    au.set_defaults(fn=cmd_audio)
 
     t = sub.add_parser("tools", parents=[common], help="find and list the registered tools")
     t.add_argument("action", choices=["list", "check", "find", "external"])
@@ -3175,6 +3187,13 @@ def build_parser():
         p_sf.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to searchfox_tools.py")
         p_sf.set_defaults(fn=cmd_searchfox)
     sf.set_defaults(fn=cmd_searchfox)
+    dt = sub.add_parser("dual-track", help="Prepare, render, check and clean up plain-language and developer documents")
+    dt_sub = dt.add_subparsers(dest="dt_action", metavar="subcommand")
+    for dt_name, (_, dt_help) in _DUAL_TRACK_SUBCOMMANDS.items():
+        p_dt = dt_sub.add_parser(dt_name, help=dt_help)
+        p_dt.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to dual_track.py")
+        p_dt.set_defaults(fn=cmd_dual_track)
+    dt.set_defaults(fn=cmd_dual_track)
     for name, what in CARD_COMMANDS.items():
         if name not in sub.choices:
             sub.add_parser(name, add_help=False, help=what.replace("%", "%%")).add_argument("args", nargs=argparse.REMAINDER)
@@ -3216,6 +3235,45 @@ def cmd_searchfox(a):
         return 3
     extra = list(getattr(a, "args", None) or [])
     r = fkproc.run([sys.executable, str(tool), action, *extra])
+    return r.returncode
+
+
+_DUAL_TRACK_SUBCOMMANDS = {
+    "code-prep": (["code", "prep"], "Prepare plain-language and developer documents for a source file or folder"),
+    "code-render": (["code", "render"], "Turn the filled document specs into Markdown and check them"),
+    "precheck": (["precheck"], "Rule check of source files or a patch for left-behind defects"),
+    "session-prep": (["session", "prep"], "Prepare documents about the work done in a git folder"),
+    "session-render": (["session", "render"], "Turn the filled session specs into Markdown and check them"),
+    "release-prep": (["release", "prep"], "Prepare release notes from a changelog or diff file"),
+    "release-render": (["release", "render"], "Turn the filled release-note specs into Markdown and check them"),
+    "cleanup": (["cleanup"], "Move the working files out of a docs folder once its Markdown is committed"),
+}
+_DUAL_TRACK_ALIASES = {
+    "dual-track-generator": "code-prep",
+    "dual-track-code-render": "code-render",
+    "dual-track-precheck": "precheck",
+    "dual-track-session-prep": "session-prep",
+    "dual-track-session-render": "session-render",
+    "dual-track-release-prep": "release-prep",
+    "dual-track-release-render": "release-render",
+    "dual-track-cleanup": "cleanup",
+}
+
+
+def cmd_dual_track(a):
+    from pathlib import Path
+    from .core import settings
+    action = getattr(a, "dt_action", None)
+    if not action or action not in _DUAL_TRACK_SUBCOMMANDS:
+        print("usage: fieldkit dual-track {" + ",".join(_DUAL_TRACK_SUBCOMMANDS) + "} ...", file=sys.stderr)
+        return 2
+    tool = Path(settings.expand("${FIELDKIT}")) / "toolbox" / "dual-track-doc-generator" / "dual_track.py"
+    if not tool.is_file():
+        print(f"NOT GATHERED: {tool} (run: fieldkit gather --only dual-track-doc-generator)", file=sys.stderr)
+        return 3
+    sub_args, _ = _DUAL_TRACK_SUBCOMMANDS[action]
+    extra = list(getattr(a, "args", None) or [])
+    r = fkproc.run([sys.executable, str(tool), *sub_args, *extra])
     return r.returncode
 
 
@@ -4403,6 +4461,9 @@ def _main(argv=None):
     if args[:1] == ["plan"]:                          # where the harness plan stands: phase, open items, merged ones
         from . import plan
         return plan.main(args[1:])
+    if args[:1] == ["theme"]:                         # G15.49: one readable colour theme for every screen
+        from .ui import theme
+        return theme.main(args[1:])
     if args[:1] == ["review"]:                        # the one review: parked ideas and inbox items, answered once
         from . import review
         return review.main(args[1:])
@@ -4442,9 +4503,17 @@ def _main(argv=None):
     if args[:1] == ["photokit"]:                      # old name of rental-inventory-photos
         args = ["rental-inventory-photos", *args[1:]]
     if args and args[0] in _SEARCHFOX_ALIASES:        # old searchfox-* names -> searchfox <subcmd>
-        args = ["searchfox", _SEARCHFOX_ALIASES[args[0]], *args[1:]]
+        return main(["searchfox", _SEARCHFOX_ALIASES[args[0]], *args[1:]])
     if args[:1] == ["searchfox"] and len(args) > 1 and args[1] not in _SEARCHFOX_SUBCOMMANDS and args[1] not in ("-h", "--help"):
-        args = ["searchfox", "search", *args[1:]]
+        return main(["searchfox", "search", *args[1:]])
+    if args[:1] == ["core-doctor"]:                   # old name of doctor
+        return main(["doctor", *args[1:]])
+    if args[:1] == ["speaker-loudness-fix"]:          # old name -> audio loudness-fix
+        return main(["audio", "loudness-fix", *args[1:]])
+    if args[:1] == ["speaker-loudness-status"]:       # old name -> audio loudness-status
+        return main(["audio", "loudness-status", *args[1:]])
+    if args and args[0] in _DUAL_TRACK_ALIASES:       # old dual-track-* names -> dual-track <subcmd>
+        return main(["dual-track", _DUAL_TRACK_ALIASES[args[0]], *args[1:]])
     if args and args[0] in CARD_COMMANDS:             # a tool card run by its own name
         return main(["agent", "run", *args])
     if args[:1] == ["integration"]:                   # built in = carried + known + visible + page + systems + tested

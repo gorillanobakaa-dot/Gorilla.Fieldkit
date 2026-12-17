@@ -1115,8 +1115,12 @@ tools:
 - id: fieldkit-audio
   platforms_why: "Uses the Linux sound system; on Windows `fieldkit laptop sound` does this job"
   title: Linux sound chain - every stage the sound passes through, what is done twice, and the fix (read-only)
+  aliases: [speaker-loudness-fix, speaker-loudness-status]
   harness: fieldkit
   entry: [python, -m, fieldkit, audio]
+  modes:
+    loudness-fix: [python, -m, fieldkit, audio, loudness-fix]
+    loudness-status: [python, -m, fieldkit, audio, loudness-status]
   path: ${FIELDKIT}/fieldkit/audio
   platforms: [linux]
   changes: false
@@ -1655,10 +1659,11 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_cookbook_registry.py"]
   notes: "P41a, owner 2026-11-16 (docs/COOKBOOK-VISION.md). Data: projects/<id>/project.yaml (firefox, gorilla-opencode, debian-kernel, fieldkit); projects/README.md says the fields. The SessionStart hook (`cookbook hook`, Python only so it is the same on Linux and Windows) runs `cookbook load --cwd` and injects the brief; in a Firefox folder it adds the migration brief. Unknown cwd: prints no project, exit 0. Words: project registry, cookbook load, brief, session start, cwd."
 
-- id: core-doctor
+- id: doctor
   title: "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs"
+  aliases: [core-doctor]
   harness: fieldkit
-  entry: [python, -m, fieldkit.core.doctor]
+  entry: [python, -m, fieldkit, doctor]
   path: ${FIELDKIT}/fieldkit/core/doctor.py
   inputs:
     - {name: pipeline, flag: --for, type: str, required: false, help: "also the programs this pipeline needs (e.g. debian-kernel)"}
@@ -1671,6 +1676,7 @@ tools:
   exits: {3: "something is missing (each line says what and how)"}
   platforms: [windows, linux]
   platforms_why: 'standard library only, so it runs before Fieldkit is installed; --probe was proven on macOS 10.13 (the 2011 MacBook Air, 2026-10-23), a system the platform list does not name yet'
+  e2e: {linux: e2e-installer-test-linux, windows: e2e-installer-test-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_doctor.py"]
   notes: "2026-10-23: the first Mac. /usr/bin/git exists on a Mac with no git (it only asks for Apple's developer tools): counted as missing. /usr/bin/python there is Python 2 (its '(2, 7)' broke the version read). python.org's Python 3.13 sits in /usr/local/bin, off an ssh PATH: named by its full path. Lean set measured: the core commands run with PyYAML and psutil alone."
 
@@ -3173,42 +3179,6 @@ tools:
   platforms: [windows, linux]
   test: [python, "${FIELDKIT}/toolbox/code-review-toolkit/tests/test_parsers.py"]
 
-- id: speaker-loudness-fix
-  title: "Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had. A missing SC4 plugin stops it with the sudo command to run (never waits on a password)"
-  harness: thermal
-  entry: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --yes]
-  path: ${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py
-  repo: gorillanobakaa-dot/speaker-loudness-fix
-  inputs: []
-  effects: [writes-files, deletes-files, services, processes, admin, network]
-  safety: reversible
-  output: own
-  platforms_why: "sets up a PipeWire/PulseAudio compressor, which Windows does not have"
-  modes:
-    preview: ["+", --status]
-    undo: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --uninstall, --yes]
-    verify:
-      - {output_contains: '^\[PASS\] compressor sink exists'}
-      - {output_contains: '^\[PASS\] compressor sink is the default output'}
-      - {output_contains: '^\[DONE\] loudness compressor active'}
-      - {output_lacks: '^\[(FAIL|ERROR)\]'}
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_speaker_loudness.py"]
-
-- id: speaker-loudness-status
-  title: "Is the speaker loudness compressor installed and active? (read-only)"
-  harness: thermal
-  entry: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --status]
-  path: ${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py
-  repo: gorillanobakaa-dot/speaker-loudness-fix
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms_why: "reads a PipeWire/PulseAudio compressor, which Windows does not have"
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_speaker_loudness.py"]
-
 # HDMI Harness, through fieldkit hdmi (fieldkit/hdmi/run.py says why it needs a launcher)
 - id: hdmi
   platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
@@ -3292,8 +3262,9 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_model_eval.py"]
 
-- id: dual-track-generator
-  title: "Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network"
+- id: dual-track
+  title: "Prepare, render, check and clean up plain-language and developer documents (no model, no network)"
+  aliases: [dual-track-generator, dual-track-code-render, dual-track-precheck, dual-track-session-prep, dual-track-session-render, dual-track-release-prep, dual-track-release-render, dual-track-cleanup]
   harness: academic
   entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", code, prep]
   path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
@@ -3312,162 +3283,18 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [windows, linux]
+  modes:
+    code-prep: [python, -m, fieldkit, dual-track, code-prep]
+    code-render: [python, -m, fieldkit, dual-track, code-render]
+    precheck: [python, -m, fieldkit, dual-track, precheck]
+    session-prep: [python, -m, fieldkit, dual-track, session-prep]
+    session-render: [python, -m, fieldkit, dual-track, session-render]
+    release-prep: [python, -m, fieldkit, dual-track, release-prep]
+    release-render: [python, -m, fieldkit, dual-track, release-render]
+    cleanup: [python, -m, fieldkit, dual-track, cleanup]
+  e2e: {windows: e2e-docs-windows, linux: e2e-docs-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py", -k, dual-track-doc-generator]
 
-- id: dual-track-code-render
-  title: "Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", code, render]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: source_file, flag: null, type: str, required: true, help: "the same source file or folder given to prep"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "the folder prep wrote to"}
-    - {name: format, flag: --format, type: str, required: false, help: "the same choice given to prep", choices: [both, all, layman, developer, audit]}
-    - {name: min_score, flag: --min-score, type: int, required: false, help: "quality pass mark, 0-100 (default 85)"}
-    - {name: no_validate, flag: --no-validate, type: flag, required: false, help: "skip the checks (do not publish what this makes)"}
-    - {name: output, flag: --output, type: str, required: false, help: "also write all documents into this one file"}
-    - {name: output_layman, flag: --output-layman, type: str, required: false, help: "also write the plain-language document here"}
-    - {name: output_dev, flag: --output-dev, type: str, required: false, help: "also write the developer document here"}
-    - {name: output_audit, flag: --output-audit, type: str, required: false, help: "also write the audit document here"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: third-party
-  exits: {2: findings}
-  answer_lines: 40
-  scope: [output_dir, output, output_layman, output_dev, output_audit]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-precheck
-  title: "Rule check of source files or a patch for left-behind defects: no model, no network"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", precheck]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: target, flag: null, type: str, required: true, help: "a file or folder to scan"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "where PRECHECK.md and PRECHECK.json go"}
-    - {name: no_rules, flag: --no-rules, type: flag, required: false, help: "do not run the project's .dual-track-rules.py (it is Python): for a tree you did not write"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py", -k, dual-track-doc-generator]
-
-- id: dual-track-session-prep
-  title: "Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", session, prep]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: target, flag: null, type: str, required: true, help: "the folder where the work happened"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "where the spec files go"}
-    - {name: format, flag: --format, type: str, required: false, help: "which documents", choices: [both, layman, developer]}
-    - {name: narrative, flag: --narrative, type: str, required: false, help: "a text file of notes on why things were done"}
-    - {name: payload, flag: --payload, type: flag, required: false, help: "also write paste-ready prompt files for a chat window"}
-    - {name: since, flag: --since, type: str, required: false, help: "the commit, tag or ref the session starts at (default HEAD~10)"}
-  effects: [reads-files, writes-files, processes]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-session-render
-  title: "Turn the filled session specs into Markdown and check them"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", session, render]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: target, flag: null, type: str, required: true, help: "the same folder given to session prep (used for the file names)"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "the folder session prep wrote to"}
-    - {name: format, flag: --format, type: str, required: false, help: "the same choice given to prep", choices: [both, layman, developer]}
-    - {name: min_score, flag: --min-score, type: int, required: false, help: "quality pass mark, 0-100 (default 85)"}
-    - {name: no_validate, flag: --no-validate, type: flag, required: false, help: "skip the checks (do not publish what this makes)"}
-    - {name: output, flag: --output, type: str, required: false, help: "also write both documents into this one file"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: third-party
-  exits: {2: findings}
-  answer_lines: 40
-  scope: [output_dir, output]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-release-prep
-  title: "Prepare release notes from a changelog or diff file: no model, no network"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", release, prep]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: input, flag: --input, type: str, required: true, help: "the changelog or diff file"}
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "where the spec files go"}
-    - {name: project, flag: --project, type: str, required: false, help: "project name"}
-    - {name: version, flag: --version, type: str, required: false, help: "the version being released"}
-    - {name: previous, flag: --previous, type: str, required: false, help: "the version before it"}
-    - {name: target, flag: --target, type: str, required: false, help: "who or what the release is for"}
-    - {name: date, flag: --date, type: str, required: false, help: "release date (default today)"}
-    - {name: no_auto_context, flag: --no-auto-context, type: flag, required: false, help: "leave out git details and nearby status documents"}
-  effects: [reads-files, writes-files, processes]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-release-render
-  title: "Turn the filled release-note specs into Markdown and check them"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", release, render]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: output_dir, flag: --output-dir, type: str, required: true, help: "the folder release prep wrote to"}
-    - {name: layman_json, flag: --layman-json, type: str, required: false, help: "the filled plain-language file, if not in output_dir"}
-    - {name: dev_json, flag: --dev-json, type: str, required: false, help: "the filled developer file, if not in output_dir"}
-    - {name: meta, flag: --meta, type: str, required: false, help: "release details file (default: the one prep wrote)"}
-    - {name: project, flag: --project, type: str, required: false, help: "project name, when there is no details file"}
-    - {name: version, flag: --version, type: str, required: false, help: "version, when there is no details file"}
-    - {name: previous, flag: --previous, type: str, required: false, help: "previous version, when there is no details file"}
-    - {name: target, flag: --target, type: str, required: false, help: "audience, when there is no details file"}
-    - {name: date, flag: --date, type: str, required: false, help: "release date, when there is no details file"}
-    - {name: min_score, flag: --min-score, type: int, required: false, help: "quality pass mark, 0-100 (default 85)"}
-    - {name: no_validate, flag: --no-validate, type: flag, required: false, help: "skip the checks (do not publish what this makes)"}
-    - {name: output, flag: --output, type: str, required: false, help: "write both documents into this file (otherwise they are printed)"}
-    - {name: output_layman, flag: --output-layman, type: str, required: false, help: "write the plain-language notes here"}
-    - {name: output_dev, flag: --output-dev, type: str, required: false, help: "write the developer notes here"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: third-party
-  exits: {2: findings}
-  answer_lines: 40
-  scope: [output, output_layman, output_dev]
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-- id: dual-track-cleanup
-  title: "Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)"
-  harness: academic
-  entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", cleanup]
-  path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
-  repo: gorillanobakaa-dot/dual-track-doc-generator
-  inputs:
-    - {name: output_dir, flag: null, type: str, required: true, help: "the folder the documents were rendered into"}
-    - {name: trash, flag: --trash, type: str, required: false, help: "where the moved files go (default ~/Agents.Work.Trash, else a folder inside output_dir)"}
-  effects: [reads-files, writes-files, deletes-files, processes]
-  safety: reversible
-  output: own
-  scope: [output_dir]
-  platforms: [linux]
-  platforms_why: "not yet run end to end on Windows; it moves working files after a git push check"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
-
-# -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
 - id: wintweak
   title: "Every Windows tweak as one tool: preview, apply, undo, verify a tweak or an old tweak-script id (values are data)"
   harness: windows
@@ -6769,28 +6596,13 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_observe.py"]
   notes: "Owner 2026-10-31 (idea I-07, plan row P10): a Qwen model could not delete a file because something held it. Linux: /proc, inotify via ctypes, strace, journalctl. Windows: Restart Manager (kits/wintrace fuser), GetExtendedTcpTable, Toolhelp, ReadDirectoryChangesW, Get-WinEvent, trace through kits/wintrace opensnoop. macOS: lsof, vmmap, fs_usage, log show; watch polls once a second (no FSEvents binding shipped). Per-process network use is not claimed on Linux (needs root and eBPF). conns/dns: psutil, shared by the three readers; dns is socket sampling (Windows adds the resolver cache, system-wide), not a packet trace. Read-only; a process is acted on by PID, never by name. No Sysinternals."
 
-- id: who
-  title: "One command per question about this computer, the answer first in one line - who started this program, when and why (parent chain up to the agent session, the model server's API call that loaded a model, autostart entries, then history: Fieldkit's start journal, Sysmon, Security 4688); why a program crashed (crash records, local dumps, ProcDump armed for the next one); who locks a file (Restart Manager, Sysinternals Handle); where the memory went (RAM, biggest programs, local models loaded); who talks on the network; an event-driven start recorder; which admin programs are here and whether their license is accepted"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, who]
-  path: ${FIELDKIT}/fieldkit/who/__init__.py
-  modes:
-    undo: [python, -m, fieldkit, who, setup, --undo]
-  inputs:
-    - {name: question, flag: null, type: str, required: true, help: "NAME or PID (who started it), or one of: started, crashed, locks, memory, talks, record, tools, setup"}
-    - {name: arg, flag: null, type: str, required: false, help: "started: NAME|PID; crashed: NAME [--arm: wait for its next crash with ProcDump, license accepted by a person]; locks: PATH; talks: PID; setup: [--write|--run] [--undo] grows the Security log to 1 GB"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, processes]
-  safety: safe
-  output: own
-  exits: {1: "error", 2: "bad usage", 3: "nothing found, or a step needs the owner (a license, root for the Linux recorder)"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_who.py"]
-  e2e: {linux: e2e-who-linux, windows: e2e-who-windows}
-  skill: skills/fieldkit-hog/SKILL.md
-  notes: "I-63 and I-61 (owner 2026-12-11): a 35.9 GB llama-server filled RAM and Zero needed ten hand-written probes to find that fieldkit exam asked LM Studio to load it; Explorer crashed twice with no record (WerSvc is off on purpose). Data: fieldkit/who/who.yaml (agents by their session variables, model servers with log path and request pattern, recorder watch list, crash sources, admin tools with their license key). Sysinternals is used only when present and its EULA is accepted by the person in the registry; Fieldkit never accepts a license and never turns WerSvc back on. Security 4688 is searched by full program path (XPath in the event log service, 0.2 s); on a busy harness the Security log wraps within the hour, so the recorder (WMI process-start events on Windows, the kernel process-event connector on Linux, root) keeps the starts that matter for months in a few MB. Reuses observe (open-file), power audit (4688 on/off), lms (loaded models). Same verb on Linux: /proc, journald, auditd, coredumpctl, the kernel log."
-
 - id: hog
+  aliases: [procs, liveness, hung, who]
+  modes:
+    procs: [python, -m, fieldkit, hog, procs]
+    liveness: [python, -m, fieldkit, hog, liveness]
+    hung: [python, -m, fieldkit, hog, hung]
+    who: [python, -m, fieldkit, hog, who]
   title: "The resource watchdog - RAM and commit charge, idle local models (LM Studio, Ollama) unloaded, leaks, orphaned test runners/listeners/browsers of ended sessions stopped, parents hoarding children (dozens of consoles/shells) reported, pinned CPU, heat, disk; check, act, every 5 minutes on its own, and the one preflight before builds and tests"
   harness: thermal
   entry: [python, -m, fieldkit, hog]
@@ -6851,24 +6663,6 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-11-22 with fieldkit/proc.py: every subprocess call under fieldkit/ goes through fkproc (since 2026-12-07 on Windows: one hidden console, shared by everything below it; a detached program that starts another one opens a window). --flash (2026-12-08) reads the known causes from fieldkit/hog/window_causes.yaml. tests/test_no_console_spawn.py is the static gate (AST, allowlist fieldkit/proc_allow.yaml with a reason per entry); this command is the live audit. Owner test: python or fieldkit.exe running the package."
 
-- id: procs
-  title: "Every process tree Fieldkit started - zombies, orphans, CPU share, age, one verdict each (OK, ZOMBIES, ORPHAN, HOG); reap stops only Fieldkit's own orphans by PID + creation time"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, procs]
-  path: ${FIELDKIT}/fieldkit/core/procs.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [check, reap], help: "check (read only) or reap (also stop Fieldkit's own orphans, collect this process's zombies)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, writes-files, processes]
-  safety: reversible
-  headline: "{summary}"
-  output: own
-  exits: {1: "error", 2: "bad arguments", 3: "findings: a tree has zombies, orphans or is a HOG"}
-  platforms: [linux, windows]
-  platforms_why: "Linux: zombies and the child subreaper (contain.reap_orphans). Windows: no zombies; orphaned trees and the job object give the same verdicts. macOS has no subreaper (prctl) and no test runner here: not claimed."
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_procs.py"]
-  skill: skills/fieldkit-hog/SKILL.md
-  notes: "Born 2026-11-12 (P37): five runbook runners burned 70-83 % of a core for hours behind 2,000-8,000 zombies each. Trees come from the liveness beacons (state/liveness/runs) and the hog registry (state/hog/pids.jsonl; a detached service records itself with procs.record: the thermal governor, the link listener and relay). A zombie can only be collected by its own parent: the subreaper supervisor reaps in its own tick; a foreign supervisor's pile is named with its PID, never faked. Wired into `fieldkit hog check|watch` and `fieldkit task watch --act` (the keeper). CI: 0 zombies after a 2000-child run (ubuntu), 0 orphans after a contained run (both). Mutations: tests/procs_mutations.yaml."
 - id: appcapture
   title: "Capture a desktop app's REAL requests through a local proxy (HTTPS_PROXY + CA bundle, restart by PID), list endpoints, show bodies with tokens redacted - observe the real client before writing any client code"
   harness: fieldkit
@@ -6909,25 +6703,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_modelcatalog.py"]
   skill: skills/fieldkit-tools/SKILL.md
   notes: "Born 2026-11-13 with appcapture. Signatures for the failures it names: fieldkit/build/signatures/model-backend.yaml. Mutations: tests/modelcatalog_mutations.yaml."
-
-- id: liveness
-  title: "Process liveness - every harness long run (goal supervisor, runbook, emerge, pipeline, link job) OK, STALLED or ORPHAN; --act stops the harness's own orphans and overdue steps by PID + creation time; the named failure modes and their checks"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, liveness]
-  path: ${FIELDKIT}/fieldkit/core/liveness.py
-  inputs:
-    - {name: action, flag: null, type: str, required: false, choices: [check, status, modes, doctor], help: "check (one pass; add --act to stop the harness's own orphans and overdue steps), status, modes (the failure modes FM-1..FM-8), doctor"}
-    - {name: act, flag: --act, type: flag, required: false, help: "check: stop registered members that are ORPHAN or in a step past its deadline"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, writes-files, processes]
-  safety: reversible
-  headline: "{summary}"
-  output: own
-  exits: {1: "error", 2: "bad arguments", 3: "findings: a run STALLED or a process ORPHAN"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_liveness.py"]
-  skill: skills/fieldkit-autopilot/SKILL.md
-  notes: "Born 2026-10-26 (goal windows-capabilities): an orphaned go.exe held the verifier's pipes for 80 min, the supervisor sat silent, the hog could not act. Containment (fieldkit/core/contain.py): Windows Job Object (KILL_ON_JOB_CLOSE, child started suspended then assigned), Linux process group + child subreaper, macOS process group; output to files, never pipes; a wall deadline on every step (TIMEOUT, not FAIL). Beacons in state/liveness/runs/ (git-ignored). Runs on hog's 5-minute schedule (`fieldkit hog watch`), at goal supervisor start, and in the one preflight. Stops only beacon members whose PID AND creation time match; never by name, never the owner process. Every stop: state/liveness/actions.jsonl + one inbox line. Also `python -m fieldkit.core.contain [--deadline S] -- CMD`. Mutations: tests/liveness_mutations.yaml."
 
 - id: preflight
   title: "The ONE run guard before and during heavy work (builds, test suites, mutate, pipelines, autopilot jobs, the leak gate) - reclaim idle models and orphans, refuse under the free-RAM floor, sample RAM and CPU temperature, one end line"
@@ -7364,6 +7139,15 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py", "${FIELDKIT}/tests/test_rules_principles.py"]
 
 - id: plan
+  aliases: [board, next, next-order, queue, pool, gaps, idle]
+  modes:
+    next: [python, -m, fieldkit, plan, next]
+    board: [python, -m, fieldkit, plan, board]
+    next-order: [python, -m, fieldkit, plan, next-order]
+    queue: [python, -m, fieldkit, plan, queue]
+    pool: [python, -m, fieldkit, plan, pool]
+    gaps: [python, -m, fieldkit, plan, gaps]
+    idle: [python, -m, fieldkit, plan, idle]
   title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing. `plan master` (fk master) is the ONE master plan - one left number, the owner's copy generated from it, and the gate that finds a second list
   harness: fieldkit
   entry: [python, -m, fieldkit, plan]
@@ -7717,23 +7501,6 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-12-07: a background run opened about 410 terminal windows, one process per file from a parent with no console. One hidden console for the whole run, inherited by every command; each command in its own container (fieldkit/core/contain.py), stopped by PID only. Other heavy jobs, heat and the memory floor come from admission.py and hog/thresholds.json. Every command passes the hard lines and the tool router before anything starts. For Fieldkit's own loops: fieldkit.many.run(calls). macOS: no end-to-end run yet."
 
-- id: hung
-  title: "List Fieldkit programs stuck waiting for a key nobody can press (no console), and stop them by process id on that proof - never on age"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, hung]
-  path: ${FIELDKIT}/fieldkit/hung.py
-  inputs:
-    - {name: stop, flag: --stop, type: flag, required: false, help: "stop every proven-hung program by PID and log the proof"}
-  effects: [processes]
-  safety: irreversible
-  output: own
-  exits: {3: "a hung program was found and not stopped"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pager.py"]
-  e2e: {linux: e2e-hung-linux, windows: e2e-hung-windows}
-  headline: "HUNG pid ... or: no Fieldkit program is waiting for a key nobody can press."
-  notes: "Born 2026-12-15: 31 keeper ticks waited at --More-- for days with no console. The pager writes a marker (state/hung) before it waits; the keeper rule prompt_hung runs this each tick."
-
 - id: trim
   title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
   harness: fieldkit
@@ -8026,26 +7793,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_routing.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Owner 2026-11-02: one hour of 7 parallel jobs and a 300k-context Opus session burned the 5-hour quota; 'Solo' and 'Multiplayer', the owner picks the model, the harness routes down on its own (risk score, cascade, fallback), Fable only parked for approval. Data: fieldkit/lifecycle/routing.yaml (words, thresholds, caps). State: state/lifecycle/mode.json (the accept, valid one day; without it solo + sonnet), routing.jsonl (every decision). Deterministic, no network, no model: LiteLLM, Portkey, RouteLLM and Langfuse were not adopted because each is a vendor door; the same router, cascade and fallback are a score and a table here. `task start --model M --pin` keeps M exactly. The cost guard (models.py) still checks the owner's ceiling first. Mutations: tests/routing_mutations.yaml."
-
-- id: board
-  title: "Board rows - every finished session has its row in state/coordination/PLAN.md (plan R3): check counts sessions with a row / all for a day and lists each one without, add writes the row from the session's own transcript (title, id, branch, PRs, cost), no model"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, board]
-  path: ${FIELDKIT}/fieldkit/lifecycle/board.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [check, add], help: "check: with / all for the day; add: the rows the Board lacks"}
-    - {name: sessions, flag: null, type: str, required: false, help: "add: session ids (or their first characters) or transcript paths"}
-    - {name: missing, flag: --missing, type: flag, required: false, help: "add: every finished session of the day without a row"}
-    - {name: date, flag: --date, type: str, required: false, help: "the day, YYYY-MM-DD (default today)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {1: "no PLAN.md here (never made)", 2: "bad usage or a session not found", 3: "check: a finished session has no row"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_board.py"]
-  skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Plan R3, 2026-10-28: 58 of 75 sessions ($703) left no Board row with their id. A row counts when a PLAN.md table line names the session id's first 8 characters, or the job or task id in its first message (fieldkit task report rows). Claude Code transcripts on this computer; the other computer through fieldkit friction (kind board, over the cable) and fieldkit sessions sweep there. The Zero handover writes the old Zero's row (zero/net.py _board_row_of). Append-only to PLAN.md; appends a row only when none names the session."
 
 - id: roundup
   title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a sixth session in 15 minutes (I-51)"
@@ -9817,26 +9564,6 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Plan G11.40 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
 
-- id: next-order
-  title: "No worker sits idle with work left: at the end of every worker turn the Stop hook gives the next order from disk - its own PR held by the dispatcher, Zero's unread order, an orphaned order of an archived session, the oldest free plan row (taken with a lease, never twice) - or lets it stop and lists it free to archive; dispatcher holds, reds and merges reach the PR's owner once (a warm session told, else a Sonnet fix job) and Zero gets a heartbeat on a 45-minute merge stall and on finished jobs"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, next-order]
-  path: ${FIELDKIT}/fieldkit/lifecycle/nextorder.py
-  inputs:
-    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker | pool (default show)"}
-    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker, pool: a SESSION id"}
-    - {name: session, flag: --session, type: str, required: false, help: "the session (Claude Code sets CLAUDE_CODE_SESSION_ID)"}
-    - {name: take, flag: --take, type: bool, required: false, help: "show: take the lease and count the order (an agent loop with no Stop hook)"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {2: "bad usage", 3: "an order: do it (show), or no such lease (release)"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_nextorder.py"]
-  e2e: {linux: e2e-next-order-linux, windows: e2e-next-order-windows}
-  skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Plan G11.42 (owner 2026-12-11 06:25): 14 sessions ended their turn with a queued PR and never heard again once the single dispatcher replaced their ci-wait. Data: fieldkit/lifecycle/nextorder.yaml (sources, plans, skip_status, lease_min, rows_in_hand, max_per_hour, usd_line, worker marks, adapters per agent; prwake and heartbeat limits). Claude Code runs it from `fieldkit rotate --stop-hook`, Antigravity from its guard's Stop hook, other agents call `fk next --take` from their loop (exit 3 = an order). Keeper rules pr_events and zero_heartbeat (fieldkit/lifecycle/prwake.py) read the dispatcher's journal and state; the drain logic is untouched. The fan-out guard counts registered event wakes apart (roundup._event_wake). State: ~/.fieldkit/nextorder/."
-
 - id: dispatch
   title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
   harness: fieldkit
@@ -10226,24 +9953,6 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.19, from SECOND.BRAIN Estate.Memory (ingest_lessons.py). The atoms are the owner's and stay local. Search is SQLite FTS5 in memory (aliases, symptoms and when_to_recall weigh most); no model, no download. Meaning search over the same atoms is the owner's Chroma collection, which needs chromadb and is never installed by Fieldkit. None of the atoms names a log line, so none became a triage signature (the rule: only a failure with a recognisable line does)."
 
-- id: queue
-  title: "What the keeper starts next: list the briefs in line, add one or take one out; a free job slot is filled from this line with no model, else from the oldest open row of the master plan"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, queue]
-  path: ${FIELDKIT}/fieldkit/lifecycle/slotfill.py
-  inputs:
-    - {name: action, flag: null, type: str, required: false, choices: [list, add, remove], help: "list (default) | add BRIEF.md | remove BRIEF.md"}
-    - {name: brief, flag: null, type: str, required: false, help: "add and remove: the brief file"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {2: "add or remove without a brief path"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-queue-linux, windows: e2e-queue-windows}
-  skill: skills/fieldkit-lifecycle/SKILL.md
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
-  notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
-
 - id: harvest-discover
   title: "Find every coding agent's stores on this computer (Claude, Codex, Gemini, Antigravity, agy, Copilot, OpenCode, Kiro ...): transcripts, databases, scratch folders; unknown ones are listed, secret files are never opened"
   harness: fieldkit
@@ -10280,26 +9989,6 @@ tools:
   skill: skills/fieldkit-tools/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_portable.py"]
   notes: "G11.32, owner 2026-12-14. Items: fieldkit/portable/manifest.yaml. Rationale: fieldkit/desk/rationale/portable.yaml."
-
-- id: gaps
-  title: "What this computer has that a fresh install would not: hooks, skills, rules files, scheduled tasks, git hooks, local keys; each gap becomes a plan row (fk gaps)"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, gaps]
-  path: ${FIELDKIT}/fieldkit/gaps/__init__.py
-  inputs:
-    - {name: home, flag: --home, type: path, required: false, help: "the home folder to look at (default: yours); an empty folder is the CI check"}
-    - {name: home_only, flag: --home-only, type: flag, required: false, help: "skip the machine items (tasks, git hooks, local keys): the CI check"}
-    - {name: write, flag: --write, type: flag, required: false, help: "rows: write the plan rows (without it, only list them)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [writes-files]
-  safety: safe
-  output: own
-  exits: {0: "no gap", 1: "it failed", 2: "bad usage", 3: "gaps found"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
-  skill: skills/fieldkit-tools/SKILL.md
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gaps.py"]
-  notes: "G11.45, owner 2026-12-14. By-design list with reasons: fieldkit/gaps/gaps.yaml. Rationale: fieldkit/desk/rationale/gaps.yaml."
 
 - id: project
   title: "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in"
@@ -10344,6 +10033,24 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_bugreport.py
+
+- id: theme
+  title: "Readable screen colours: nine checked themes (default Warm Archival), fk theme picks one (Up/Down, Enter saves, Esc keeps), list shows them, audit fails any colour pair under 4.5 to 1"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, theme]
+  path: ${FIELDKIT}/fieldkit/ui/theme.py
+  inputs:
+    - {name: command, type: choice, choices: [list, audit], required: false, help: "no argument opens the picker; a theme id saves it"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "fine", 2: "bad usage", 3: "a colour pair is under 4.5 to 1"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
+  skill: skills/fieldkit-tui/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ui_theme.py"]
+  notes: "G15.49, owner 2026-12-16. Palettes from the owner's TUI Cookbook; guide docs/ui/COOKBOOK.md. Rationale: fieldkit/desk/rationale/theme.yaml."
 
 - id: send
   title: 'One command to send a message to any open AI session or linked computer: fk send TARGET text, fk send --list shows who is open'

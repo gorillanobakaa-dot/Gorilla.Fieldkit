@@ -24,7 +24,9 @@ from .core.settings import state_root
 ROOT = Path(__file__).resolve().parents[1]
 RULES = Path(__file__).with_name("ideas") / "vision_rules.yaml"
 LOG_NAME = "vision-hits.jsonl"
-RED, OFF = "\033[1;31m", "\033[0m"
+from .ui import theme as _theme
+
+RED, OFF = _theme.sgr("error"), "\033[0m"
 PREFIX = "WORKS AGAINST YOUR GOAL"
 
 

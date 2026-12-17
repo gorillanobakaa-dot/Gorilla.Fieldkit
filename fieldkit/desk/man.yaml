@@ -35,7 +35,7 @@ pages:
       - hung
       - --show
       out: 'hung = list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them (full command:
-        fieldkit hung)'
+        fieldkit hog hung)'
     errors:
     - when: it lists a program that is still working
       next: fk hung (run it again; only a program waiting for a key with no screen is listed)
@@ -481,7 +481,7 @@ pages:
       - queue
       - --show
       out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled
-        with no model) (full command: fieldkit queue)'
+        with no model) (full command: fieldkit plan queue)'
     errors:
     - when: 'fk queue add: needs a brief path.'
       next: fk queue add BRIEF.md
@@ -663,7 +663,7 @@ pages:
     - args:
       - next
       - --show
-      out: 'next = the one next thing to do (full command: fieldkit next)'
+      out: 'next = the one next thing to do (full command: fieldkit plan next)'
     errors:
     - when: 'no session: pass --session ID'
       next: fieldkit next-order --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)
@@ -762,7 +762,7 @@ pages:
     - args:
       - who
       - --show
-      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit who)'
+      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit hog who)'
     errors:
     - when: 'NAME: not running now'
       next: the history below it; fieldkit who record so the next start is on record
@@ -866,18 +866,85 @@ pages:
       - --show
       out: 'sessions-list = every open session of every agent, here and on linked computers: id, agent, model, device,
         last activity (the list view of fk send) (full command: fieldkit send --list)'
+  theme:
+    examples:
+    - args:
+      - theme
+      - --show
+      out: 'theme = pick readable screen colours (Up/Down, Enter saves, Esc keeps); fk theme list | audit | ID (full
+        command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  tema:
+    examples:
+    - args:
+      - tema
+      - --show
+      out: 'tema = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  teme:
+    examples:
+    - args:
+      - teme
+      - --show
+      out: 'teme = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  culori:
+    examples:
+    - args:
+      - culori
+      - --show
+      out: 'culori = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  colores:
+    examples:
+    - args:
+      - colores
+      - --show
+      out: 'colores = elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+        (full command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  tema-es:
+    examples:
+    - args:
+      - tema-es
+      - --show
+      out: 'tema-es = elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+        (full command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
   send:
     examples:
     - args:
       - send
       - --show
-      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
-    errors:
-    - when: 'ERROR: no session, agent or computer called'
-      next: fk send --list
-    see:
-    - fk sessions-list
-    - fk peers
+      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact,
+        tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1310,7 +1377,8 @@ pages:
     - args:
       - sign-in
       - --show
-      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu --sign-in)'
+      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu
+        --sign-in)'
     see:
     - fieldkit models menu --help
   model-test:
@@ -1577,7 +1645,7 @@ pages:
       - gaps
       - --show
       out: 'gaps = what this computer has that a fresh install would not: scan, rows (a plan row per gap), install
-        (full command: fieldkit gaps)'
+        (full command: fieldkit plan gaps)'
     errors:
     - when: a gap is listed
       next: fk gaps rows
@@ -3296,3 +3364,105 @@ pages:
       - searchfox-svg-keeplist
       - --show
       out: 'searchfox-svg-keeplist = Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept) (full command: fieldkit searchfox svg-keeplist)'
+  dual-track-generator:
+    examples:
+    - args:
+      - dual-track-generator
+      - --show
+      out: 'dual-track-generator = Prepare plain-language and developer documents for a source file or folder (old name kept) (full command: fieldkit dual-track code-prep)'
+  dual-track-code-render:
+    examples:
+    - args:
+      - dual-track-code-render
+      - --show
+      out: 'dual-track-code-render = Turn the filled document specs into Markdown and check them (old name kept) (full command: fieldkit dual-track code-render)'
+  dual-track-precheck:
+    examples:
+    - args:
+      - dual-track-precheck
+      - --show
+      out: 'dual-track-precheck = Rule check of source files or a patch for left-behind defects (old name kept) (full command: fieldkit dual-track precheck)'
+  dual-track-session-prep:
+    examples:
+    - args:
+      - dual-track-session-prep
+      - --show
+      out: 'dual-track-session-prep = Prepare documents about the work done in a git folder (old name kept) (full command: fieldkit dual-track session-prep)'
+  dual-track-session-render:
+    examples:
+    - args:
+      - dual-track-session-render
+      - --show
+      out: 'dual-track-session-render = Turn the filled session specs into Markdown and check them (old name kept) (full command: fieldkit dual-track session-render)'
+  dual-track-release-prep:
+    examples:
+    - args:
+      - dual-track-release-prep
+      - --show
+      out: 'dual-track-release-prep = Prepare release notes from a changelog or diff file (old name kept) (full command: fieldkit dual-track release-prep)'
+  dual-track-release-render:
+    examples:
+    - args:
+      - dual-track-release-render
+      - --show
+      out: 'dual-track-release-render = Turn the filled release-note specs into Markdown and check them (old name kept) (full command: fieldkit dual-track release-render)'
+  dual-track-cleanup:
+    examples:
+    - args:
+      - dual-track-cleanup
+      - --show
+      out: 'dual-track-cleanup = Move the working files out of a docs folder once its Markdown is committed (old name kept) (full command: fieldkit dual-track cleanup)'
+  core-doctor:
+    examples:
+    - args:
+      - core-doctor
+      - --show
+      out: 'core-doctor = What this computer still needs before Fieldkit works (old name kept) (full command: fieldkit doctor)'
+  speaker-loudness-fix:
+    examples:
+    - args:
+      - speaker-loudness-fix
+      - --show
+      out: 'speaker-loudness-fix = Loudness compressor for quiet laptop speakers with undo (old name kept) (full command: fieldkit audio loudness-fix)'
+  speaker-loudness-status:
+    examples:
+    - args:
+      - speaker-loudness-status
+      - --show
+      out: 'speaker-loudness-status = Is the speaker loudness compressor installed and active (old name kept) (full command: fieldkit audio loudness-status)'
+  procs:
+    examples:
+    - args:
+      - procs
+      - --show
+      out: 'procs = Every process tree Fieldkit started (old name kept) (full command: fieldkit hog procs)'
+  liveness:
+    examples:
+    - args:
+      - liveness
+      - --show
+      out: 'liveness = Process liveness: stalled, orphan or ok (old name kept) (full command: fieldkit hog liveness)'
+  board:
+    examples:
+    - args:
+      - board
+      - --show
+      out: 'board = Every finished session has its Board row in PLAN.md (old name kept) (full command: fieldkit plan board)'
+  next-order:
+    examples:
+    - args:
+      - next-order
+      - --show
+      out: 'next-order = Next job order so no worker sits idle with work left (old name kept) (full command: fieldkit plan next-order)'
+  pool:
+    examples:
+    - args:
+      - pool
+      - --show
+      out: 'pool = Plan Zero''s session pool: keep, recycle or archive (old name kept) (full command: fieldkit plan pool)'
+  idle:
+    examples:
+    - args:
+      - idle
+      - --show
+      out: 'idle = Idle report: gaps where work was open and nothing acted (old name kept) (full command: fieldkit plan idle)'

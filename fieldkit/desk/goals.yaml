@@ -14,7 +14,6 @@ goals:
   gorilla-size-find: [find a file on my computer, find a file, find my file, search text in files, caut un fisier, I lost a file, I cannot find my file, where is my document, where did I put my file, find lost search photo picture document file saved]
   gorilla-size-recycle: [delete a file, move files to the trash, delete safely, put in the recycle bin, sterg un fisier]
   office-deliver: [make a word file safe to send, check a document before sending it, trimit un document word]
-  who: [who started this program, who started it and why, which session started this, who loaded this model, what started this process, cine a pornit programul, cine a pornit, cine a pornit asta, cine a incarcat modelul, de unde a pornit]
   command:who crashed: [why did it crash, why crashed, why did the program crash, explorer crashed, de ce a cazut, de ce a cazut programul, de ce s-a inchis programul, crash dump]
   command:who locks: [who locks this file, who locks file, file is in use, cannot delete the file, cine blocheaza fisierul, fisierul e folosit, nu pot sterge fisierul, file locksmith]
   command:who busy: [what is using the processor, who uses the cpu, high cpu, fan is loud, cine foloseste procesorul, procesorul e la 90]
@@ -88,7 +87,7 @@ goals:
   office: [is my document damaged, check an office file opens, document stricat, broken damaged corrupt spreadsheet word excel file]
   rental-inventory-photos: [rental inventory, tenant photos, letting agent inventory report, estate agency, check-in report, deposit, sort my photos, organise pictures, aranjez pozele, photos pictures holiday album sort organise compare]
   thermal-profile: [quieter cooling, change the cooling mode, racire mai silentioasa, quiet quieter cooling noise mode]
-  speaker-loudness-fix: [make the speakers louder, laptop volume too weak, difuzoare mai tari, louder loudness volume speakers boost]
+  fieldkit-audio: [make the speakers louder, laptop volume too weak, difuzoare mai tari, louder loudness volume speakers boost]
   capture-clean: [clean AI app profiles and history, clear claude kiro codex antigravity cache, clean slate AI scratch and sessions, curat profilul si istoricul aplicatiilor AI, sterg cache si sesiuni vechi claude codex kiro antigravity, clean profile history cache sessions claude kiro codex antigravity copilot gemini qwen opencode bob]
 
 # What it does, in one or two short sentences without technical words. A person reads this before anything else.

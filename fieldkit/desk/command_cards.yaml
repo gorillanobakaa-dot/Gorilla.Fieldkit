@@ -9,6 +9,9 @@ adopt:
 agent:
   draft: true
   title: 'the agent door: find a tool for a goal, describe it, run it, undo a run'
+board:
+  draft: true
+  title: 'every finished session has its Board row in PLAN.md: check (with / all today), add from the transcript, no model (fieldkit/lifecycle/board.py)'
 build-harness:
   draft: true
   title: 'Firefox & kernel build harness: vault, checked steps, checkpoints'
@@ -27,9 +30,6 @@ code-review:
 code-review-doctor:
   draft: true
   title: Which code analysers are installed for a project's languages, what is missing and how to install it
-core-doctor:
-  draft: true
-  title: 'What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Ap'
 debian-kernel-project:
   draft: true
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
@@ -42,28 +42,28 @@ docs:
 doctor:
   draft: true
   title: what this machine still needs, and the line that installs it
-dual-track-cleanup:
+dual-track cleanup:
   draft: true
-  title: Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)
-dual-track-code-render:
+  title: Move the working files out of a docs folder once its Markdown is committed
+dual-track code-prep:
   draft: true
-  title: Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)
-dual-track-generator:
+  title: Prepare plain-language and developer documents for a source file or folder
+dual-track code-render:
   draft: true
-  title: 'Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network'
-dual-track-precheck:
+  title: Turn the filled document specs into Markdown and check them
+dual-track precheck:
   draft: true
-  title: 'Rule check of source files or a patch for left-behind defects: no model, no network'
-dual-track-release-prep:
+  title: Rule check of source files or a patch for left-behind defects
+dual-track release-prep:
   draft: true
-  title: 'Prepare release notes from a changelog or diff file: no model, no network'
-dual-track-release-render:
+  title: Prepare release notes from a changelog or diff file
+dual-track release-render:
   draft: true
   title: Turn the filled release-note specs into Markdown and check them
-dual-track-session-prep:
+dual-track session-prep:
   draft: true
-  title: 'Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network'
-dual-track-session-render:
+  title: Prepare documents about the work done in a git folder
+dual-track session-render:
   draft: true
   title: Turn the filled session specs into Markdown and check them
 enqueue:
@@ -81,6 +81,9 @@ firmware doctor:
 fk-aliases:
   draft: true
   title: 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees '
+gaps:
+  draft: true
+  title: 'what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)'
 gather:
   draft: true
   title: collect the tool inventory from the sweep folders
@@ -105,6 +108,9 @@ hookd:
 host:
   draft: true
   title: 'what this computer is: system, processor, memory, and what runs here'
+hung:
+  draft: true
+  title: list Fieldkit programs stuck waiting for a key nobody can press (no console); --stop ends them
 idle:
   draft: true
   title: 'idle report --since 24h: the gaps where work was open and nothing acted (fieldkit/lifecycle/idle.py)'
@@ -162,6 +168,18 @@ lex status:
 linkcheck:
   draft: true
   title: 'A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bou'
+liveness check:
+  draft: true
+  title: report every long run as OK, stalled or orphaned
+liveness doctor:
+  draft: true
+  title: what containment and schedule this system has
+liveness modes:
+  draft: true
+  title: list the failure modes and the check for each
+liveness status:
+  draft: true
+  title: show the runs with their steps and deadlines
 longpath:
   draft: true
   title: Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct de
@@ -180,6 +198,9 @@ models:
 net:
   draft: true
   title: which interface carries your traffic, what kind of line it is, and what antenna the cellular bands need (fieldkit/net)
+next-order:
+  draft: true
+  title: 'a worker''s next order at the end of its turn: its held PR, Zero''s unread order, an orphaned order, the oldest free plan row with a lease (fieldkit next-order [l'
 ownership install-explorer:
   draft: true
   title: register the current user's Take Ownership Explorer action
@@ -213,12 +234,18 @@ power:
 privacy:
   draft: true
   title: scan for personal data and secrets before a commit, push or release
+procs:
+  draft: true
+  title: 'every process tree Fieldkit started: zombies, orphans, CPU share, age; check, reap (only Fieldkit''s own, by PID + creation time; fieldkit procs)'
 profile:
   draft: true
   title: 'Windows: repair a renamed user profile (registry still pointing at the old folder, installers writing into it) and purge a program completely (fieldkit profile '
 pycache:
   draft: true
   title: 'Python compiled once on the hot path: audit stale/missing .pyc, warm the cache, the bytecode .pth, profile, compare a worktree'
+queue:
+  draft: true
+  title: 'what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md (fieldkit/lifecycle/slotfill.py)'
 readiness:
   draft: true
   title: how many tools are gathered, carded, tested and verified
@@ -282,12 +309,6 @@ sessions-nested:
 snapshot:
   draft: true
   title: take a snapshot of this machine's state and compare two snapshots
-speaker-loudness-fix:
-  draft: true
-  title: Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had
-speaker-loudness-status:
-  draft: true
-  title: Is the speaker loudness compressor installed and active? (read-only)
 sweep:
   draft: true
   title: find tools under the sweep folders that have no card yet
@@ -315,6 +336,33 @@ videokit:
 where:
   draft: true
   title: 'print the Fieldkit folder: cd (fieldkit where)'
+who busy:
+  draft: true
+  title: what is using the processor and the disk now, and whose it is
+who crashed:
+  draft: true
+  title: 'why a program crashed: crash records and local dumps'
+who locks:
+  draft: true
+  title: who has this file or folder open
+who memory:
+  draft: true
+  title: where the memory went
+who record:
+  draft: true
+  title: record program starts, event-driven (months, a few MB)
+who setup:
+  draft: true
+  title: 'keep more start history: grow the Security log to 1 GB (preview by default)'
+who started:
+  draft: true
+  title: who started this program, when and why
+who talks:
+  draft: true
+  title: who talks on the network
+who tools:
+  draft: true
+  title: which admin programs are here, and their license state
 win-kb build:
   draft: true
   title: make the release pack
