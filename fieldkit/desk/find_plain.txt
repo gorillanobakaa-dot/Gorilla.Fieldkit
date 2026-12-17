@@ -1747,3 +1747,4 @@ command:cost goal|Shows what /goal costs and warns before turning it on.|Arată 
 command:cost guard|Stops idle AI sessions and guards the spend limit.|Oprește sesiunile AI inactive și păzește limita de cheltuieli.
 command:cost audit|Shows where the tokens of AI sessions went.|Arată unde s-au dus jetoanele sesiunilor AI.
 command:cost economy|Checks or applies low-cost settings for AI agents.|Verifică sau aplică setările economice pentru agenții AI.
+command:goal-cost|Shows what /goal costs and warns before turning it on.|Arată cât costă /goal și avertizează înainte să îl pornești.
