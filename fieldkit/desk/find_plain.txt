@@ -1760,3 +1760,4 @@ command:release release-cycle|Takes one release through every stage.|Duce o vers
 command:release release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
 command:release publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
 command:release version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
+command:release page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
