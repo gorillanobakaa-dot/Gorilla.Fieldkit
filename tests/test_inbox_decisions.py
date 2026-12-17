@@ -131,3 +131,12 @@ def test_plain_problems_finds_the_words_and_passes_everyday_ones():
     assert inbox.plain_problems("The main goal is one command.") == []
     assert inbox.plain_problems("Let it go on to main") and inbox.plain_problems("a mandate")
     assert inbox.plain_problems("Work goes on. You see a yellow message.") == []
+
+
+def test_failed_command_keeps_item_open(env):  # noqa: F811
+    """I-124: done with a failing exit code never closes the item; it says what failed and what to do next."""
+    it = inbox.add("Run the thing", "why", kind="hardline")
+    r = inbox.done(it["n"], "ran it", exit_code=2)
+    assert r["state"] == "open" and "exit 2" in r["failed"] and "fk inbox done" in r["next_step"]
+    assert [i["n"] for i in inbox.items("open")] == [it["n"]]
+    assert inbox.done(it["n"], "ran it")["state"] == "done"

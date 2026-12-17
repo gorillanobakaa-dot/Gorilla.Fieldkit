@@ -1,0 +1,7 @@
+problem: A repeat-until-done mode such as /goal starts the AI again every time it stops. Each restart re-reads the whole conversation, so the cost grows with every turn, and many people do not know it.
+without_it: A person turns it on to be safe, goes to bed, and finds a bill of tens or hundreds of dollars. One real user paid about 60 dollars in 5 days for restarts alone.
+analogy: A taxi with the meter running while it waits outside your house. If you do not say stop, it keeps driving you in circles and the meter keeps counting.
+it_term: cost warning hook for repeat-until-done modes
+protects_against: Paying a large, silent bill for restarts that could never finish the task.
+how_it_works: When you type /goal, a hook reads your prompt before the AI acts. It shows one short warning with real numbers from one data file, names the command that turns it off, and never blocks you. Each agent has a small entry saying how its own command looks.
+limits: It warns, it does not stop you, so the decision and the bill stay yours. The numbers are measured on one setup and scaled by price, so your own bill can differ. An agent whose hook cannot see the command warns one turn later.

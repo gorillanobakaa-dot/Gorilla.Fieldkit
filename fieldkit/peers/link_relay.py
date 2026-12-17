@@ -330,6 +330,42 @@ def ear_line(station):
     return f"{fieldkit_command()} peers link relay listen --as {station} --since {off} --follow"
 
 
+EAR_LIFE_S = 12 * 3600   # a background ear started at check-in ends on its own after this; every check-in of a live
+                         # session starts it again, so a session that died leaves no ear running for months
+
+
+def ear_log(station):
+    return link.home() / "ears" / f"{_safe(station)}.log"
+
+
+def start_ear(station, spawn=None, seconds=EAR_LIFE_S):
+    """G14.27 stage 2: start this station's ear as a hidden, detached background process whose lines go to
+    ear_log(station). -> {"pid", "log"} or None. The ear itself refuses a second copy (one per station)."""
+    import subprocess
+    from ..zero import net
+    off = ear_read(station).get("off")
+    if off is None:
+        off = net.log_size()
+    log = ear_log(station)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [sys.executable, "-P", "-m", "fieldkit", "peers", "link", "relay", "listen", "--as", station,
+           "--since", str(off), "--follow", "--seconds", f"{seconds:g}"]
+    fh = open(log, "a", encoding="utf-8")
+    try:
+        kwargs = {"cwd": str(ROOT), "stdin": subprocess.DEVNULL, "stdout": fh, "stderr": subprocess.STDOUT}
+        kwargs["creationflags" if os.name == "nt" else "start_new_session"] = 0x00000208 if os.name == "nt" else True
+        from fieldkit import proc as fkproc
+        p = (spawn or fkproc.Popen)(cmd, **kwargs)
+    finally:
+        fh.close()
+    pid = getattr(p, "pid", None)
+    if not pid:
+        return None
+    from ..core import procs
+    procs.record(pid, "ear", f"the ear of {station}, started at check-in (G14.27)")
+    return {"pid": pid, "log": str(log)}
+
+
 def _hold_relay(alive):
     """Take the plain relay's duty when no relay runs. -> True when this process holds it."""
     if other_listener(alive):

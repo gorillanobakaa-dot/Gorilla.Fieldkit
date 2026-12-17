@@ -193,13 +193,56 @@ def desktop_record(cli, host, dirs=None):
     return None
 
 
+_PR = re.compile(r"(?i)\b(?:pull request|PR)\s*#?\s*(\d{1,5})\b|#(\d{1,5})\b")
+_ID = re.compile(r"(?i)\b(?:[A-Z]-\d[\w-]{8,}|local_[\w-]+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+                 r"|(?=[a-z]*\d)(?=\d*[a-f])[0-9a-f]{7,}|\w*\d{6,}\w*)\b")
+
+def scrub(text):
+    """Words fit to be heard: a pull request number is read as such; any id, hash or long number is dropped."""
+    t = _PR.sub(lambda m: "pull request " + (m.group(1) or m.group(2)), text or "")
+    keep = re.compile(r"pull request \d+")
+    parts, last = [], 0
+    for m in keep.finditer(t):
+        parts.append(_ID.sub("", t[last:m.start()]) + m.group(0))
+        last = m.end()
+    parts.append(_ID.sub("", t[last:]))
+    return re.sub(r"\s{2,}", " ", "".join(parts)).strip(" ,;:-")
+
+from .speakable import name_for_speech as speakable   # ONE rule for every spoken name, every agent (finding 4)
+
+GENERIC = {"session", "sessions", "conversation", "chat", "job", "task", "the"}
+
+def half_name(text, data_=None):
+    """Spoken name: generic words dropped, then about half the words (rounded up, 3 at most); Zero is just Zero."""
+    words = [w for w in text.split() if w.lower() not in GENERIC]
+    if words and words[0].lower() == "zero":
+        return "Zero"
+    return " ".join(words[:min(3, (len(words) + 1) // 2)])
+
+def machine_words(title, d=None):
+    """-> 'L15 Linux' when the title's leading tag names ANOTHER machine than this one, else ''."""
+    m = re.match(r"\s*\[([^\]]+)\]", title or "")
+    if not m:
+        return ""
+    tag = m.group(1).strip().upper()
+    try:
+        from ..peers import machine
+        mine = (machine.current() or "").strip("[]").upper()
+    except Exception:  # noqa: BLE001
+        mine = ""
+    if not mine or mine == tag:
+        return ""
+    return str(((d or data()).get("machines") or {}).get(tag, ""))
+
 def short_title(title, limit):
+    title = scrub(title)
     t = re.sub(r"^(\s*\[[^\]]*\])+\s*", "", title or "").strip()
     head = re.split(r":\s|\s[-–—(]\s?", t)[0].strip()
-    t = head if len(head) >= 6 else t
+    t = speakable(head if len(head) >= 6 else t)
+    t = t if t.lower().startswith("a background job") else half_name(t)   # the folder fallback stays whole
     if len(t) <= limit:
         return t
-    return t[:limit + 1].rsplit(" ", 1)[0].rstrip(",;.")
+    return t[:limit + 1].rsplit(" ", 1)[0]
 
 
 def ancestors():
@@ -275,7 +318,8 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None, chain=No
         return None, f"the turn did not finish ({payload.get('finish_reason') or 'unknown'})"
     entry = entry or env.get(ad.get("entrypoint_env") or "", "")
 
-    title, session = str(payload.get("session_title") or ""), cli
+    title, session = str(_first(payload, ad.get("title_payload") or ["session_title"]) or
+                         env.get("FIELDKIT_TASK_TITLE") or ""), cli
     if ad.get("visible") == "payload":
         if payload.get("visible") is not True:
             return None, "not a visible session"
@@ -293,24 +337,43 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None, chain=No
             return None, f"headless ({entry or 'unknown entrypoint'})"
     if event == "stop" and who != "human":
         return None, f"the turn was not started by a person ({who or 'unknown'})"
-    title = title or Path(str(payload.get("cwd") or "")).name or "a session"
+    folder = scrub(Path(str(payload.get("cwd") or "")).name)
+    title = scrub(title) or ("a background job " + folder).strip()
     if any(str(m).lower() in title.lower() or str(m) == session for m in cfg["mute"] or []):
         return None, f"muted: {title}"
     return {"kind": "needs" if event == "notification" else "done", "session": session,
+            "where": machine_words(title, d),
             "title": short_title(title, int(cfg["title_chars"]))}, ""
 
 
 # -- one line for everything that happened together --------------------------------------------------------------
+def scrub_line(line):
+    """The last guard: nothing that is an id or a long number reaches the speaker."""
+    return scrub(line) if _ID.search(_PR.sub("", line)) else line
+
+def fit(phrase, name, machine, cfg, _n=0):
+    """One session's phrase, machine first when remote; words leave the name first until the line fits."""
+    from .speakable import SPOKEN_LIMIT
+    words = name.split()
+    while True:
+        label = ", ".join(x for x in (machine, " ".join(words)) if x)
+        line = phrase.format(title=label)
+        if len(f"{cfg['name']}. {line}.") <= SPOKEN_LIMIT or not words:
+            return line
+        words.pop()
+
 def compose(entries, cfg, phrases):
     said, parts = set(), []
     needs = {e["session"]: e["title"] for e in entries if e["kind"] == "needs"}
     done = {e["session"]: e["title"] for e in entries if e["kind"] == "done" and e["session"] not in needs}
+    where = {e["session"]: e.get("where") or "" for e in entries}
     for kind, group in (("needs", needs), ("done", done)):
         titles = [t for t in group.values() if (kind, t) not in said and not said.add((kind, t))]
         if not titles:
             continue
         if len(titles) == 1:
-            parts.append(phrases[kind].format(title=titles[0]))
+            sess = next(k for k, v in group.items() if v == titles[0])
+            parts.append(fit(phrases[kind], titles[0], where.get(sess, ""), cfg, len(parts)))
             continue
         cap = int(cfg["max_titles"])
         shown = ", ".join(titles[:cap])
@@ -318,7 +381,8 @@ def compose(entries, cfg, phrases):
             shown += ", " + phrases["more"].format(n=len(titles) - cap)
         parts.append(phrases["many_" + kind].format(n=len(titles), titles=shown))
     line = ". ".join(parts)
-    return f"{cfg['name']}: {line}" if line and cfg["name"] else line
+    line = scrub_line(line)
+    return f"{cfg['name']}. {line}." if line and cfg["name"] else (line + "." if line else line)
 
 
 def speaker(d, platform=None, which=shutil.which):

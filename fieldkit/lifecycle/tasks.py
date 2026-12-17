@@ -200,6 +200,7 @@ class _StartLock:
 
     def __enter__(self):
         from ..zero import anchor
+        from . import routing                            # 2026-12-16: a held lock raised NameError, not "queued"
         try:
             self._lock.__enter__()
         except anchor.LockBusy as e:
@@ -711,11 +712,44 @@ def settle(tasks, alive=None, merged=None):
                              "note": note, "source": "merged-pr", "reported": t["reported"]})
                     out.append(t["id"])
                     continue
+                if _checkpoint_done(t):                  # keeper item 4: CHECKPOINT.json status done = done, never "died"
+                    note = "CHECKPOINT.json says done; the process ended before its report"
+                    t.update(status="done", note=note, source="checkpoint", reported=time.strftime("%Y-%m-%d %H:%M:%S"))
+                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": t.get("pr", ""),
+                             "note": note, "source": "checkpoint", "reported": t["reported"]})
+                    out.append(t["id"])
+                    continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+def _checkpoint_done(t):
+    """True when the job's work/CHECKPOINT.json (next to its worktree record) has status done."""
+    try:
+        from ..autopilot import checkpoint
+        from ..core import settings
+        if checkpoint.load(settings.state_root() / "state" / "jobs" / t["id"] / "work").get("status") != "done":
+            return False
+    except Exception:  # noqa: BLE001 - unreadable is not proof
+        return False
+    return not _worktree_dirty(t.get("worktree"))   # done with uncommitted work is NOT done: died_restart resumes it
+
+
+def _worktree_dirty(path):
+    """True when the job's worktree holds uncommitted work (job 679d1e, 2026-12-16: CHECKPOINT said done while the
+    whole fix sat staged and uncommitted). Unknown is treated as dirty, so work is never dropped as finished."""
+    import os
+    if not path or not os.path.isdir(str(path)):
+        return False
+    from .. import proc
+    try:
+        r = proc.run(["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True, timeout=30)
+    except Exception:  # noqa: BLE001 - cannot tell: keep the work
+        return True
+    return r.returncode != 0 or bool(r.stdout.strip())
 
 
 def pr_is_merged(url):

@@ -127,3 +127,19 @@ def test_probe_and_doctor(tmp_path, capsys):
     rc = longpath.main(["--probe", str(tmp_path)])
     out = capsys.readouterr().out
     assert "probe" in out and "VERDICT" in out and rc in (0, 1)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="reserved device names exist on Windows only")
+def test_reserved_names_and_long_paths_in_a_bin_are_deleted(tmp_path):
+    """G14.76 (I-78): a bin tree with a file named nul and paths over 259 characters was left behind (os error 5/145)."""
+    deep = longpath.extended(tmp_path / "bin")
+    for _ in range(10):
+        deep = os.path.join(deep, "q" * 30)
+    os.makedirs(deep)
+    for n in ("nul", "con", "aux", "prn"):
+        with open(deep + "\\" + n, "wb") as f:
+            f.write(b"x")
+    r = longpath.remove_tree(str(tmp_path / "bin"))
+    assert r["error_count"] == 0, r["errors"]
+    assert r["files"] == 4
+    assert os.listdir(longpath.extended(tmp_path / "bin")) == []

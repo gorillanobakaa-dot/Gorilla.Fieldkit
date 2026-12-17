@@ -312,7 +312,10 @@ CD_PUSH = re.compile(r"^\s*" + FIELDKIT + r"\s+ship\s+push\b(?![^\n]*--tag)", re
 #: statements and the mandate's door stayed shut. Only stderr joined to stdout and ONE trailing `| tail N` / `| head N`
 #: (they print, write nothing) are read away; `| tee log`, `| sh` and anything else still keep the door shut.
 VIEW_TAIL = re.compile(r"(?:\s+2>&1)?(?:\s*\|\s*(?:tail|head)(?:\s+-n)?(?:\s+-?\d+)?)?\s*$")
-INBOX_NOTE = re.compile(r"^\s*(?:python[\d.]*(?:\.exe)?\s+-m\s+)?fieldkit(?:\.exe)?\s+inbox\s+add\s", re.I)
+#: A note records words; its quoted text may name a ship command without running it. 2026-12-15: a worker's
+#: `fieldkit task report ... --note "...fieldkit ship release..."` was refused, so the keeper never got the result.
+INBOX_NOTE = re.compile(r"^\s*(?:python[\d.]*(?:\.exe)?\s+-m\s+)?fieldkit(?:\.exe)?\s+"
+                        r"(?:inbox\s+add|task\s+report|ideas\s+add|peers\s+link\s+send)\s", re.I)
 #: Row 13 (owner, 2026-11-30): asking a ship command for its help publishes nothing. Exactly ONE statement,
 #: full match, no chaining, redirection, substitution or newline; anything else stays HARD LINE 1.
 SHIP_HELP = re.compile(r"\s*" + FIELDKIT + r"\s+ship\s+(?:push|merge|release|prune|gh-release)\s+(?:--help|-h)\s*", re.I)

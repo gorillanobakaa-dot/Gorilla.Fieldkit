@@ -87,6 +87,7 @@ def test_agy_binary_on_path_counts_as_installed_for_new_machine(tmp_path, monkey
 def cannot_compact(monkeypatch):
     """These tests are about the lock and the successor: the path for an application that cannot compact."""
     agents = rotate._surface_data()["agents"]
+    monkeypatch.setitem(rotate._surface_data(), "rotate_at", 0)   # the one shared 400k line has its own tests (test_rotate_parity)
     monkeypatch.setitem(agents, "antigravity", {**{k: v for k, v in agents["antigravity"].items() if k != "rotate_at"},
                                             "compacts": False})   # the 150k hard line has its own test
     monkeypatch.setitem(rotate.SOURCE_DEFAULTS, "antigravity",
@@ -189,3 +190,37 @@ def test_session_launch_hook_forces_asking_owner_and_enforces_chosen_agent():
         "--session-model", "sonnet", "--session-thinking", "medium", "--session", sid,
     ]) == 0
     assert tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": claude_ask}}) is None
+
+
+
+def _guard(tmp_path):
+    """The guard.py text Fieldkit installs, loaded as the installed hook runs it."""
+    scope = {"__name__": "guard_under_test", "__file__": str(tmp_path / "guard.py")}
+    exec(compile(agy_hooks.GUARD_TEMPLATE.replace("__CONFIGURED_ROOT__", "None"), "guard.py", "exec"), scope)  # noqa: S102
+    scope["FIELDKIT"] = str(ROOT)
+    scope["AUTOPILOT_ON"] = str(tmp_path / "no-autopilot.json")
+    return scope
+
+
+ORCHESTRATOR_TOOLS = ["update_steps", "update_focus", "enter_plan_mode", "exit_plan_mode", "manage_task",
+                      "manage_subagents", "define_subagent", "send_message", "schedule",
+                      "list_plugin_accounts", "search_marketplace"]
+
+
+@pytest.mark.parametrize("tool", ORCHESTRATOR_TOOLS)
+def test_orchestrator_bookkeeping_tools_never_stop_an_unattended_run(tool, tmp_path):
+    """Owner 2026-12-16: /goal + Turbo stopped on a popup for each Orchestrator tool. They change no file."""
+    g = _guard(tmp_path)
+    verdict, why = g["decide"]({"toolCall": {"name": tool, "args": {"Title": "next step"}}},
+                               ctx_state_path=str(tmp_path / "ctx.json"))
+    assert verdict == "allow", why
+
+
+def test_orchestrator_tools_still_blocked_on_a_protected_path_and_unknown_tools_still_ask(tmp_path):
+    g = _guard(tmp_path)
+    ctx = str(tmp_path / "ctx.json")
+    target = str(Path.home() / ".gemini" / "config" / "hooks" / "guard.py")
+    assert g["protected_hit"](target), "the test needs a path the guard protects"
+    hit = {"toolCall": {"name": "send_message", "args": {"Message": "rewrite " + target}}}
+    assert g["decide"](hit, ctx_state_path=ctx)[0] == "deny"
+    assert g["decide"]({"toolCall": {"name": "brand_new_tool", "args": {}}}, ctx_state_path=ctx)[0] == "ask"

@@ -1,0 +1,14 @@
+# State of the job, pre-filled (G15.47): SITREP bullets and the item table by script, the next step for the writer.
+type: state
+sections:
+  - {key: sitrep, lines: [{say: win}, {say: n_merged}, {say: main}, {say: n_jobs}, {say: n_inbox}]}
+  - {key: items,  rows: true}
+  - {key: next,   lines: [{say: w_next}]}
+phrases:
+  en: {claim_merge: "merged into main", claim_job: "job record"}
+  de: {claim_merge: "in main übernommen", claim_job: "Auftragsprotokoll"}
+  ro: {claim_merge: "unit în main", claim_job: "înregistrarea lucrării"}
+  es: {claim_merge: "unido a main", claim_job: "registro del trabajo"}
+  it: {claim_merge: "unito a main", claim_job: "registro del lavoro"}
+  pt: {claim_merge: "unido ao main", claim_job: "registo do trabalho"}
+  fr: {claim_merge: "fusionné dans main", claim_job: "fiche du travail"}

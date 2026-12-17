@@ -322,6 +322,8 @@ def check_rule(repo, cfg, rule, name, card=None):
         return check_e2e(repo, cfg, card)
     if t == "card_rationale":
         return rationale_gap(repo, card, what)
+    if t == "card_only":
+        return only_one_gap(repo, card, what)
     if t == "card_undo":
         return undo_gap(repo, card, what)
     if t == "card_platforms":
@@ -351,6 +353,17 @@ def rationale_gap(repo, card, what):
         empty = [k for k in RATIONALE_FIELDS if not str(r.get(k) or "").strip()]
         return None if not empty else f"{what}: empty {', '.join(empty)}"
     return None if cid in _backlog_ids(repo, "fieldkit/desk/rationale_baseline.txt") else what
+
+
+def only_one_gap(repo, card, what):
+    """ONLY ONE: no other card has the same entry command (two tools for one job: merge them), or it is in the old backlog."""
+    entry = tuple(str(x) for x in (card.get("entry") or []))
+    cid = str(card.get("id"))
+    if not entry or card.get("retired") or cid in _backlog_ids(repo, "fieldkit/desk/only_one_baseline.txt"):
+        return None
+    same = [i for i, c in load_cards(repo, "fieldkit/desk/tools.yaml").items()
+            if i != cid and not c.get("retired") and tuple(str(x) for x in (c.get("entry") or [])) == entry]
+    return f"{what}: same entry as {', '.join(same)}" if same else None
 
 
 def undo_gap(repo, card, what):

@@ -1,0 +1,22 @@
+name: github-generic
+about: Any GitHub project. Pass the repository with --repo OWNER/REPO.
+tracker: {kind: github, repo: ""}
+how_to_file: gh
+images: true
+max_body_chars: 60000
+sections: [Problem, Steps to reproduce, Expected, Actual]
+dupes: {kind: github}
+template: |
+  > **In one line:** TODO one sentence: what is wrong.
+
+  ## 1. Problem
+  TODO
+
+  ## 2. Steps to reproduce
+  1. TODO
+
+  ## 3. Expected
+  TODO
+
+  ## 4. Actual
+  TODO

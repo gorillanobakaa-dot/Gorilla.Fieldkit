@@ -113,6 +113,32 @@ def dehyphenate(text):
     return _AS_PUNCTUATION.sub(", ", text)
 
 
+# FINDING 4 (owner, 2026-12-15, by listening): "Zero.Control.Session" was said "Zero DOT Control DOT Session". A mark
+# that JOINS two words (a dot, underscore, slash, plus, hash...) is read out by some voices and makes the line longer
+# and harder to follow. A person says the words with a space. This holds for every session name in every sidebar
+# (Claude desktop, Antigravity, Codex, Kiro, Bob, OpenCode) and for every spoken line Fieldkit makes. A dot between
+# two digits ("2.4") stays: it is said "point" and it is a number.
+_JOINERS = re.compile(r"(?<=[^\W_])[._/\\|+#~^=*:]+(?=[^\W_])")
+_NAME_MARKS = re.compile("[" + re.escape("._/\\|#*~^=+<>{}()[]\"`?!:;," + DASHES) + r"]+|'(?!\w)|(?<!\w)'")
+
+
+def _keep_number(m):
+    s, a, b = m.string, m.start(), m.end()
+    return m.group(0) if m.group(0) in (".", ":") and s[a - 1].isdigit() and s[b].isdigit() else " "
+
+
+def unjoin(text):
+    """Marks that join words become spaces ("Zero.Control.Session" -> "Zero Control Session"); "2.4" and "10:30"
+    stay, because a number is said as a number."""
+    return _JOINERS.sub(_keep_number, text) if text else text
+
+
+def name_for_speech(name):
+    """A NAME (a session title, a project, a file) as a person says it: every mark becomes a space, so nothing is
+    read out as "dot", "underscore", "slash" or "question mark"; an apostrophe inside a word (don't) stays."""
+    return re.sub(r"\s+", " ", _NAME_MARKS.sub(" ", name or "")).strip()
+
+
 def homophones_in(text):
     """-> [(word, what it sounds like)] for anything ambiguous by ear."""
     words = [w.strip(".,:;!?\"'()").lower() for w in text.split()]
@@ -126,7 +152,7 @@ def speakable(text, limit=SPOKEN_LIMIT):
     never changes meaning. Homophones and length are REPORTED, not fixed,
     because both need a human to choose different words.
     """
-    fixed = dehyphenate(text)
+    fixed = unjoin(dehyphenate(text))
     problems = []
 
     for word, sounds_like in homophones_in(fixed):

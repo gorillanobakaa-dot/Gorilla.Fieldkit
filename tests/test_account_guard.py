@@ -135,3 +135,25 @@ def test_the_shipped_yaml_puts_claude_in_one_account_for_all_three_laptops():
     name, members = models.account_of("claude")
     acc = models.load()["agent_availability"]["accounts"][name]
     assert "claude" in members and set(acc["devices"]) >= {"L15-WIN", "VAIO-LNX", "AIR-MAC"} and acc["probe"]
+
+
+def test_a_live_session_reply_after_the_hold_lifts_it_but_an_api_error_does_not(tmp_path, monkeypatch):
+    """G14.34: a stale rate_limit hold blocked a VAIO job while the same account answered a live session here."""
+    import os
+    d = _cfg(probe=False)
+    d["agent_availability"]["accounts"]["anthropic"]["live_transcripts"] = ["proj/*/*.jsonl"]
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    now = time.time()
+    models.mark_agent_unavailable("claude", "rate_limit", until=now + 3600, now=now - 60, data=d)
+    assert models.is_agent_available("claude", now=now, data=d) is False
+    t = tmp_path / "proj" / "x" / "s.jsonl"
+    t.parent.mkdir(parents=True)
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 5))
+    t.write_text(json.dumps({"type": "assistant", "isApiErrorMessage": True, "timestamp": stamp}) + "\n", encoding="utf-8")
+    assert models.is_agent_available("claude", now=now, data=d) is False, "an API error is not a reply"
+    t.write_text(json.dumps({"type": "assistant", "timestamp": stamp, "message": {"content": "hi"}}) + "\n",
+                 encoding="utf-8")
+    os.utime(t, (now, now))
+    assert models.is_agent_available("claude", now=now, data=d) is True
+    assert models.unavailable_agents(now, d) == {}
