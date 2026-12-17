@@ -1752,3 +1752,21 @@ command:laptop cpu|Checks whether firmware is holding the processor slow.|Verifi
 command:laptop sound|Checks and fixes quiet laptop speakers on Windows.|Verifică și repară sunetul încet al laptopului pe Windows.
 command:laptop video|Checks whether the NVIDIA control app is missing on Windows.|Verifică dacă lipsește aplicația de control NVIDIA pe Windows.
 command:laptop volume|Reads or sets the speaker volume.|Citește sau reglează volumul difuzoarelor.
+command:office convert|Converts documents, PDFs and archives into Markdown offline.|Transformă documente, PDF-uri și arhive în Markdown fără internet.
+command:office deliver|Checks, scrubs names and scans a document so it is safe to send.|Verifică, curăță numele și scanează un document înainte să îl trimiți.
+command:office read|Reads a Word, Excel, PowerPoint or PDF file as plain text.|Citește un fișier Word, Excel, PowerPoint sau PDF ca text simplu.
+command:office scrub|Removes people's names from hidden properties of an Office file.|Șterge numele persoanelor din proprietățile ascunse ale unui fișier Office.
+command:power audit|Checks Windows process-creation auditing and who started a program.|Verifică jurnalul de pornire a programelor pe Windows.
+command:power drift|Checks whether the Lenovo power service put the laptop to sleep.|Verifică dacă serviciul de alimentare Lenovo a adormit laptopul.
+command:power incidents|Lists unexpected shutdowns and sleeps with their causes.|Arată opririle și adormirile neașteptate și cauzele lor.
+command:power investigate|Investigates an unexplained shutdown or restart with ranked suspects.|Investighează o oprire sau repornire neexplicată și arată cauzele probabile.
+command:ship doctor|Checks GitHub repository settings and branch protection.|Verifică setările repozitoriului GitHub și protecția ramurilor.
+command:ship gaps|Shows which repositories have commits not yet in a release.|Arată ce proiecte au modificări nepublicate într-o versiune.
+command:ship gh-release|Publishes a verified GitHub release under the mandate.|Publică o versiune verificată pe GitHub conform mandatului.
+command:ship tags|Lists and checks git tags across repositories.|Arată și verifică etichetele git din proiecte.
+command:ship watch|Watches CI status for main and open pull requests.|Urmărește starea CI pentru ramura principală și cererile deschise.
+command:voice clean|Removes unused voice models on Linux.|Șterge modelele vocale nefolosite pe Linux.
+command:voice doctor|Checks speech tools and voices on Linux.|Verifică uneltele și vocile disponibile pe Linux.
+command:voice hook|Speaks agent stop and notification alerts.|Rostește alertele de oprire și notificare ale agenților.
+command:voice install|Installs the neural voice on Linux.|Instalează vocea neurală pe Linux.
+command:voice say|Speaks one sentence using the configured voice.|Rostește o propoziție cu vocea configurată.
