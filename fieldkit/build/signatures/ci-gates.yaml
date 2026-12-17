@@ -592,3 +592,11 @@ signatures:
   source: "main red 2026-12-16 after PR 1803 (Zero offered once at the first `fk` screen)"
   cause: "a new one-time Y/N question read the next typed line, so the e2e search sentence became its answer and the menu got nothing; it asked with no person at the screen."
   fix: "a first-run question asks only when switch.at_screen() (real terminal, no agent, no autopilot, no job, no CI); else it asks and records nothing"
+
+- id: ci-find-third-fuzzy-keyword-steals
+  pattern: "dice que no hay espacio"
+  whole_log: true
+  gate: fieldkit/desk/find_golden.yaml
+  source: "main red 2026-12-17 after PR 1861 (fk send): run 49997155760"
+  cause: "the new send goal listed the Spanish keyword 'dile a'; fuzzy matching read 'dice que no hay espacio' as it, so the disk-space search found send and the third sentence set missed 4 (limit 3)."
+  fix: "a short common-word keyword in a goal is checked against the other languages' sentences (fk find) before merge; 'dile a' was removed."
