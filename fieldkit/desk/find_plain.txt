@@ -469,7 +469,7 @@ tool:profilefix|Repairs a renamed Windows user folder or removes a program.|Repa
 tool:prompt-audit|Measures how heavy and confused instructions are.|Măsoară cât de lungi și confuze sunt instrucțiunile.
 tool:prompt-tokens|Counts how many tokens a text uses.|Numără câți tokeni folosește un text.
 tool:ps-compat-check|Fixes PowerShell scripts that fail on older Windows.|Repară scripturi PowerShell care pică pe Windows mai vechi.
-tool:publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
+command:publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
 tool:pwsh-parent-chains|Shows who opened all those console windows.|Arată cine a deschis toate ferestrele de consolă.
 tool:pwsh-syntax-check|Finds mistakes in PowerShell scripts.|Găsește greșeli în scripturi PowerShell.
 tool:pycache-audit|Checks Python code is prepared in advance.|Verifică dacă codul Python e pregătit dinainte.
@@ -481,8 +481,8 @@ tool:refcheck|Finds files that are named but missing.|Găsește fișiere pomenit
 tool:refusals|Shows errors that keep coming back.|Arată erorile care tot revin.
 tool:regress|Compares test failures before and after a change.|Compară testele picate înainte și după o modificare.
 tool:release-check|Proves a published release is what was tested.|Dovedește că versiunea publicată e cea testată.
-tool:release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
-tool:release-page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
+command:release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
+tool:release|Checks, builds, composes and publishes a release.|Verifică, construiește, compune și publică o versiune.
 tool:release-publish|Publishes a release after proving everything.|Publică o versiune după ce dovedește totul.
 tool:release-table|Makes the file table of a release page.|Face tabelul cu fișiere al paginii versiunii.
 tool:repro-compare|Compares two builds byte by byte.|Compară două construiri octet cu octet.
@@ -559,7 +559,7 @@ tool:many|Runs many commands at once in one window, without overloading the comp
 tool:trim|Shortens long command output for an AI.|Scurtează textul lung al comenzilor pentru AI.
 tool:validate-json|Checks that settings files are not broken.|Verifică dacă fișierele de setări nu sunt stricate.
 tool:validate-pwsh|Checks PowerShell scripts for typing mistakes.|Caută greșeli de scriere în scripturi PowerShell.
-tool:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
+command:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 tool:voice|Turns the spoken alerts on or off, and on Linux gives a pleasant voice.|Pornește sau oprește alertele vocale, iar pe Linux dă o voce plăcută.
 tool:voice-hook|Speaks only when there is something new for you, and says where.|Vorbește doar când ai ceva nou de văzut și spune unde.
 tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
@@ -1757,3 +1757,7 @@ command:plan idle|Reports times when work was open and nothing acted.|Raporteaz�
 command:gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
 command:next-order|Gives the next job order so no worker sits idle.|Dă următoarea comandă de lucru ca niciun lucrător să nu stea degeaba.
 command:queue|Lists or adds briefs waiting in the job queue.|Arată sau adaugă lucrări care așteaptă în coadă.
+command:release release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
+command:release release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
+command:release publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
+command:release version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.

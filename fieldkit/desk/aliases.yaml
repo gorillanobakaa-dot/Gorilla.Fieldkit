@@ -341,4 +341,9 @@ aliases:
   next-order: {run: "plan next-order", does: "Next job order so no worker sits idle with work left (old name kept)"}
   pool: {run: "plan pool", does: "Plan Zero's session pool: keep, recycle or archive (old name kept)"}
   idle: {run: "plan idle", does: "Idle report: gaps where work was open and nothing acted (old name kept)"}
+  # merge release: release-cycle, release-page, publish, version-sync -> release
+  release-cycle: {run: "release release-cycle", does: "One release, the whole cycle, each stage proven by its artefact (old name kept)"}
+  release-page: {run: "release release-page", does: "Compose or check a GitHub release page from notes and SHA256SUMS (old name kept)"}
+  publish: {run: "release publish", does: "Push and release only after privacy checks and owner approval (old name kept)"}
+  version-sync: {run: "release version-sync", does: "Verify every place a project states its version agrees (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}

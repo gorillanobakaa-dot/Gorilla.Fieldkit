@@ -240,6 +240,9 @@ procs:
 profile:
   draft: true
   title: 'Windows: repair a renamed user profile (registry still pointing at the old folder, installers writing into it) and purge a program completely (fieldkit profile '
+publish:
+  draft: true
+  title: 'push after the privacy checks and a typed yes (releases: ship gh-release)'
 pycache:
   draft: true
   title: 'Python compiled once on the hot path: audit stale/missing .pyc, warm the cache, the bytecode .pth, profile, compare a worktree'
@@ -258,6 +261,9 @@ reconnect:
 release:
   draft: true
   title: check, prove and verify a release and its download page
+release-cycle:
+  draft: true
+  title: 'one release, the whole cycle, each stage proven by its artefact: audit, build, checksums, screenshots, notes, on-base, publish, verify-page, leftovers (PROJECT '
 release-page:
   draft: true
   title: 'build or check a release page: both tracks in full on the page, plain language first'
@@ -330,6 +336,9 @@ trashmenu:
 triage-learn:
   draft: true
   title: record a review fix as a triage signature (I8)
+version-sync:
+  draft: true
+  title: every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])
 videokit:
   draft: true
   title: 'Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter)'

@@ -2675,7 +2675,7 @@ def build_parser():
     ag.set_defaults(fn=cmd_agent)
 
     rl = sub.add_parser("release", parents=[common], help="build and publish release material")
-    rl.add_argument("action", choices=["check", "prove", "table", "verify", "page"],
+    rl.add_argument("action", choices=["check", "prove", "table", "verify", "page", "release-cycle", "release-page", "publish", "version-sync"],
                     help="table: the page's File|Bytes|SHA-256 table measured from SHA256SUMS; verify: download a "
                          "published tag, check it, run linux-install.yml (fieldkit/build/relfiles.py); page: the "
                          "whole release page from the notes + the measured table (fieldkit/build/relpage.py)")
@@ -4168,6 +4168,8 @@ def _main(argv=None):
     if args[:1] == ["academic"]:                      # so is the academic module
         from .academic import cli as academic_cli
         return academic_cli.main(args[1:])
+    if args[:1] == ["release"] and args[1:2] in (["release-cycle"], ["release-page"], ["publish"], ["version-sync"]):
+        return main(args[1:])
     if args[:1] == ["bugreport"]:                     # fk bug.report: every verb is one step on a draft folder
         from .bugreport import cli as bugreport_cli
         return bugreport_cli.main(args[1:])
