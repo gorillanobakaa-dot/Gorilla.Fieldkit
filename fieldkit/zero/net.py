@@ -1660,7 +1660,9 @@ def _wake_idle_zero(me, net, zrec, now):
         return []
     waiting = [e for _, e in entries(min(int(seen), log_size())) if e.get("to") == zero and e.get("kind") == "msg"
                and not str(e.get("from")).startswith("net-wake@") and now - float(e.get("ts") or now) >= ZERO_WAKE_AGE_S]
-    waiting = [e for e in waiting if e["id"] not in _acked({e["id"] for e in waiting}, zero)]
+    if waiting:
+        done = _acked({e["id"] for e in waiting}, zero)
+        waiting = [e for e in waiting if e["id"] not in done]
     if not waiting or not _once("zero_wake", f"{zero}|{seen}"):
         return []
     text = (f"WAKE: {len(waiting)} message(s) for you unread over {ZERO_WAKE_AGE_S // 60} min. Read them: "
