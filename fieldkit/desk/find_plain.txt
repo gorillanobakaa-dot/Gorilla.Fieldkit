@@ -555,19 +555,6 @@ tool:wifi-channels|Finds the least crowded Wi-Fi channel.|Găsește cel mai libe
 tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi din jur.
 tool:wifi-upgrade|Says if the Wi-Fi card can be replaced.|Spune dacă placa Wi-Fi se poate înlocui.
 tool:wifiradios|Shows which wifi adapters you really have.|Arată ce plăci wifi ai cu adevărat.
-tool:win11-app-debloat|Removes apps that came with Windows.|Șterge aplicațiile venite cu Windows.
-tool:win11-copilot|Turns Copilot off.|Oprește Copilot.
-tool:win11-fit|Shows which service changes are wrong for this computer.|Arată ce schimbări de servicii nu se potrivesc aici.
-tool:win11-modules|Checks the Windows improvement parts are complete.|Verifică dacă modulele pentru Windows sunt complete.
-tool:win11-oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
-tool:win11-onedrive|Blocks OneDrive.|Blochează OneDrive.
-tool:win11-recommendations|Turns off Start menu ads and tips.|Oprește reclamele și sfaturile din meniul Start.
-tool:win11-services|Turns off background services you do not need.|Oprește servicii de fundal inutile.
-tool:win11-text-input-guard|Stops the stuck touch keyboard that eats the processor.|Oprește tastatura tactilă blocată care consumă procesorul.
-tool:win11-update-deferral|Delays big Windows updates for some months.|Amână câteva luni actualizările mari Windows.
-tool:win11-update-distribution|Stops sharing updates with other computers.|Oprește partajarea actualizărilor cu alte calculatoare.
-tool:win11-visual-effects|Turns off animations and see-through effects.|Oprește animațiile și efectele transparente.
-tool:win11-xbox-services|Turns off the Xbox background services.|Oprește serviciile Xbox din fundal.
 tool:wintrace|Looks for signs that someone broke into this computer.|Caută semne că cineva a intrat în calculator.
 tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
@@ -652,6 +639,10 @@ command:wifi help|Explains the Wi-Fi checks.|Explică verificările pentru Wi-Fi
 command:wifi rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
 command:wifi watch|Follows one Wi-Fi network and shows how its signal changes.|Urmărește o rețea Wi-Fi și arată cum i se schimbă semnalul.
 command:win11|Changes Windows 11 settings, each with a check and an undo.|Schimbă setări din Windows 11, fiecare cu verificare și anulare.
+command:win11 explorer-dump|Saves the proof when Windows Explorer next crashes.|Salvează dovada la următorul blocaj Windows Explorer.
+command:win11 fit|Shows which service changes fit this computer.|Arată ce schimbări de servicii se potrivesc acestui calculator.
+command:win11 modules|Checks the Windows 11 tweak modules are complete.|Verifică dacă modulele Windows 11 sunt complete.
+command:win11 oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
 command:win11 run|Runs one Windows 11 change, or only shows what is on now.|Rulează o schimbare în Windows 11 sau doar arată ce e activ acum.
 command:win11 run app-debloat|Removes apps that came with Windows.|Scoate aplicațiile venite odată cu Windows.
 command:win11 run copilot|Turns Copilot off.|Oprește Copilot.
