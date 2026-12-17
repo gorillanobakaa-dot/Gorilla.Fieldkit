@@ -71,6 +71,7 @@ own_undo:
   voice-hook: "a change of the agent's hook settings is recorded for `fk undo`; `fk quiet` turns the alerts off and `fk speak` on again"
   brain: "rebuild keeps the old brain.db as brain.db.bak-STAMP next to it, and write adds one new XML concept file; recycle that file and rebuild"
   night-pack: "journaled: `arm` is undone by `disarm` (the timer and the arming file go); a step the night already ran and sent (a release) has left this machine and cannot be called back"
+  models: "its own undo: agent-models enforce backs up previous agent files to ~/Agents.Work.Trash/claude-agents/; modelcatalog and lmstudio-log only read"
   hog: "journaled: a stopped process is started again from its program, arguments and folder (starts it again; unsaved work in it is gone); an unloaded model is loaded again"
   costguard: "journaled: `retire` and `cap` put the files back (the session is no longer retired, the cap is as it was); sweep and hooks run unjournaled and stop no process"
   tidy: "journaled: a recycled worktree is made again from the recovery ref, a removed branch is made again at its tip, a fast-forwarded main is moved back; pushes and GitHub branch deletes left this machine and are not undone"
@@ -167,7 +168,6 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
-  agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
   mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
   bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"
   hdmi: "fix activates the TV and, only when the driver is stuck, restarts the GPU driver; test-quick only measures; no setting is left changed, a reboot gives the same state"

@@ -616,22 +616,25 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_v0152_release_tools.py", -k, "verify or download"]
 
-- id: lmstudio-log
-  title: Why a local model is slow - LM Studio's server log per request (prompt tokens, prefill and generation tok/s, n_tokens) and every Vulkan device lost with the fix
+- id: models
+  title: "Model ledger, catalogue verification, agent model pins and LM Studio logs: modelcatalog, agent-models and lmstudio-log"
+  aliases: [modelcatalog, agent-models, lmstudio-log]
   harness: models
-  entry: [python, -m, fieldkit, lmstudio-log]
-  path: ${FIELDKIT}/fieldkit/lmstudio.py
+  entry: [python, -m, fieldkit, models]
+  path: ${FIELDKIT}/fieldkit/lifecycle/models.py
+  modes:
+    modelcatalog: "Verify a client's model ids, headers and catalogue against the backend reply"
+    agent-models: "Keep Claude Code subagents on their pinned models: check, enforce, doctor, audit, savings"
+    lmstudio-log: "Analyze LM Studio server logs per request and report Vulkan device lost"
   inputs:
-    - {name: files, flag: null, type: list, required: false, help: "log files (default: the newest under ~/.cache/lm-studio/server-logs/)"}
-    - {name: day, flag: --day, type: str, required: false, help: "every log of YYYY-MM-DD"}
-    - {name: last, flag: --last, type: int, required: false, help: "only the last N requests"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files]
-  safety: read-only
+    - {name: action, flag: null, type: str, required: false, choices: [report, table, block, ok, unblock, gguf, bandwidth, tune, bench, preset, menu, status, ask-choice, remember, policy, scorecard, profile, allow, allowed, revoke, modelcatalog, agent-models, lmstudio-log], help: "subcommand or merged models mode"}
+  effects: [reads-files, writes-files]
+  safety: reversible
   output: own
-  exits: {2: "no log", 3: "the log holds a Vulkan device lost"}
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_v0152_release_tools.py", -k, "log"]
+  e2e: {linux: e2e-models-choice-linux, windows: e2e-models-choice-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_merge_models.py"]
+  skill: skills/fieldkit-tools/SKILL.md
 
 - id: harvest-find
   title: Which of the owner's scripts does this job? Search every script by what it does
@@ -6732,28 +6735,6 @@ tools:
   skill: skills/fieldkit-tools/SKILL.md
   notes: "Born 2026-11-13: a model faked Antigravity model ids for a day; the real app, seen through mitmdump, answered it in minutes. Printed output is always redacted (ya29., 1//, AIza, JWT, Bearer, Authorization, cookies: fieldkit/appcapture/redact.py); raw flows stay in the owner-only scratch folder appcapture-APP and are never copied to a repo. Mitmproxy runs on its own venv interpreter with -I. Mutations: tests/appcapture_mutations.yaml. Procedure and the 7 DO NOTs: docs/APP-TRAFFIC-FIRST.md."
 
-- id: modelcatalog
-  title: "Check a client's model ids, user agent, headers and catalogue against what the backend really returned (from an appcapture) - invented ids, hardcoded UA versions, 404 probes fail with exit 3"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, modelcatalog]
-  path: ${FIELDKIT}/fieldkit/modelcatalog/__init__.py
-  inputs:
-    - {name: verb, flag: null, type: str, required: true, choices: [verify], help: "verify"}
-    - {name: provider, flag: --provider, type: str, required: false, help: "provider profile (fieldkit/modelcatalog/providers.yaml), default antigravity"}
-    - {name: app, flag: --app, type: str, required: false, help: "take the reference flows from this appcapture"}
-    - {name: client_src, flag: --client-src, type: str, required: false, help: "client source folder to scan for invented ids and hardcoded UA"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files]
-  safety: read-only
-  headline: "{summary}"
-  output: own
-  exits: {1: "error", 2: "bad arguments", 3: "findings: invented id, hardcoded UA, wrong body, 404 probe"}
-  platforms: [linux, windows]
-  platforms_why: "Pure Python reading files; no OS-specific call."
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_modelcatalog.py"]
-  skill: skills/fieldkit-tools/SKILL.md
-  notes: "Born 2026-11-13 with appcapture. Signatures for the failures it names: fieldkit/build/signatures/model-backend.yaml. Mutations: tests/modelcatalog_mutations.yaml."
-
 - id: preflight
   title: "The ONE run guard before and during heavy work (builds, test suites, mutate, pipelines, autopilot jobs, the leak gate) - reclaim idle models and orphans, refuse under the free-RAM floor, sample RAM and CPU temperature, one end line"
   harness: fieldkit
@@ -7677,25 +7658,6 @@ tools:
   skill: skills/fieldkit-skills/SKILL.md
   notes: "O1, 2026-10-28; owner 2026-11-30: skills on demand. Also: fieldkit skills find WORDS, load NAME, check. Token figures of check are estimates (4 characters a token). Mutations: tests/o1_mutations.yaml."
 
-- id: agent-models
-  title: "Agent-model guard - Claude Code's Explore subagent kept on Haiku and general-purpose on Sonnet on every computer: ~/.claude/agents/explore.md and general-purpose.md checked byte for byte once at SessionStart (reported, never rewritten by the hook), put back from the template by doctor --install when it is missing, switched to another model, altered or shadowed by a second definition, and an audit of the model every subagent really ran on"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, agent-models]
-  path: ${FIELDKIT}/fieldkit/tokens/agent_models.py
-  inputs:
-    - {name: action, flag: null, type: str, required: false, choices: [check, enforce, doctor, audit, savings, template], help: "check (default): verdict OK / MISSING / WRONG_MODEL / ALTERED / CONFLICT. enforce: template back, old file copied aside, conflicts moved aside. doctor: read-only status of the pins and settings.json; with --install it also writes them (the one installer). audit: model counts per agent, FAIL for an Explore not on Haiku. savings: did Explore save money, estimated from local transcripts (--days, default 30). template: print the file."}
-    - {name: days, flag: --days, type: float, required: false, help: "audit: subagent runs in the last N days (7)"}
-    - {name: install, flag: --install, type: flag, required: false, help: "doctor: write the Explore and general-purpose pins and merge CLAUDE_CODE_SUBAGENT_MODEL=haiku into ~/.claude/settings.json (other keys kept, old file backed up)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "check/audit: JSON"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {0: "OK / repaired / installed", 1: "check, doctor: something to repair or report / audit: an Explore run not on Haiku or ignoring the override", 3: "enforce, doctor --install: read-back failed or settings.json not mergeable"}
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-agent-models-linux, windows: e2e-agent-models-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_models.py", "${FIELDKIT}/tests/test_explore_savings.py"]
-  skill: skills/fieldkit-token-audit/SKILL.md
-  notes: "1.2.0 (2026-11-22): hook_line runs once at SessionStart and only reports (names `fieldkit agent-models enforce`), UserPromptSubmit does no file I/O, a hook error prints AGENT MODELS GUARD ERROR instead of silence; one source of truth for CLAUDE_CODE_SUBAGENT_MODEL (haiku, same as claude-quota-fix Install.ps1: check() passes there); doctor --install ports that installer (pins + settings.json env merge); audit prints a FAIL line for any Explore not on Haiku. 1.1.0 (2026-11-22, owner: 'If not, pin general-purpose agents to sonnet too'): general-purpose.md pinned to model: sonnet the same way (multi-step research and searches; measured 30 days on the L15: 2 runs on Opus, 9 on Sonnet); design-heavy work stays in the main session. 1.0.0 (2026-11-22, owner: 'where explore using haiku is not enforced it will ... enforce this and implement it ... if it was changed/altered or deleted, it will automatically apply the template'). Why: subagents inherit the session's model; measured on the L15 before the file existed: Explore runs on Opus 5.5 and Sonnet 5.5 for read-only searches. The room hook (UserPromptSubmit, SessionStart) runs check at every prompt: a file read and a sha256, no model, no network, silent when OK, one context line when it repaired something; once per session it adds the reports and a 2-day audit (OVERRIDE IGNORED when an Explore run after the template's write time ran on a non-Haiku model). Never deletes: the old file is copied, a conflicting ~/.claude/agents/*.md naming Explore is moved, both to ~/Agents.Work.Trash/claude-agents/<stamp>/. Report only, never edited: a project's .claude/agents Explore file on another model, CLAUDE_CODE_SUBAGENT_MODEL not haiku, the session model in settings.json. Repairs logged in state/agent-models/repairs.jsonl. Env for tests: FIELDKIT_CLAUDE_HOME, FIELDKIT_AGENT_MODELS_DIR, FIELDKIT_AGENT_MODELS_TRASH."
 - id: installed
   title: "Installed-copy sync (Fieldkit's own copy only; for any other program see `software`) - the Fieldkit the `fieldkit` command runs (Fieldkit-installed, a detached worktree) kept level with origin/main: check says PASS or FAIL, sync fast-forwards it (never a dirty tree, never reset or delete), re-runs pip install -e only when pyproject.toml changed, and verifies HEAD = origin/main and that fieldkit loads"
   harness: fieldkit

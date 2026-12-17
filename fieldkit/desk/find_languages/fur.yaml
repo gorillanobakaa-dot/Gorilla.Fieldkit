@@ -152,7 +152,7 @@ goals:
   - lis iconis a son sfocadis
   models-menu:
   - sielzi un model di IA
-  lmstudio-log:
+  models:
   - parcè il gno model locâl al è lent
   models-bench:
   - provâ un model locâl
@@ -210,7 +210,7 @@ does:
   videokit: "Al taie e al comede videos fats cul telefonin."
   fieldkit-icons: "Al comede iconis sfuladis o vecjis e al fâs icônis nitidis."
   models-menu: "Al mostre i modei di IA che tu puedis doprâ e ti jude a sielzint un."
-  lmstudio-log: "Al mostre ce che al à fat LM Studio e dulà che un model locâl al pierd timp."
+  models: "Al mostre ce che al à fat LM Studio e dulà che un model locâl al pierd timp."
   models-bench: "Al prove trop svelt e trop bon che al è un model di IA locâl su chest computer."
   models-preset: "Al cree e al controle impostazions par LM Studio."
   models-tune: "Al sielç bunis impostazions par un model di IA locâl su chest computer e al dîs parcè."
