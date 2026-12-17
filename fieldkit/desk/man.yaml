@@ -864,8 +864,20 @@ pages:
     - args:
       - sessions-list
       - --show
-      out: 'sessions-list = every coding agent''s sessions on this computer, newest first (full command: fieldkit
-        agent-sessions list)'
+      out: 'sessions-list = every open session of every agent, here and on linked computers: id, agent, model, device,
+        last activity (the list view of fk send) (full command: fieldkit send --list)'
+  send:
+    examples:
+    - args:
+      - send
+      - --show
+      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
+    errors:
+    - when: 'ERROR: no session, agent or computer called'
+      next: fk send --list
+    see:
+    - fk sessions-list
+    - fk peers
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1060,7 +1072,7 @@ pages:
     - args:
       - push
       - --show
-      out: 'push = send this branch through the checks (full command: fieldkit ship push)'
+      out: 'push = send this branch to GitHub safely (full command: fieldkit ship push)'
     errors:
     - when: the push is refused
       next: fieldkit ship push --help

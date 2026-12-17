@@ -181,3 +181,26 @@ def test_a_restarted_session_found_in_the_agents_own_records_is_alive(tmp_path):
 ])
 def test_each_agent_is_recognized_by_its_adapter(kind, name, cmd, found):
     assert alive.is_host(name, cmd, alive.adapters()[kind]) is found
+
+
+def test_idle_wake_checks_all_waiting_ids_together(monkeypatch):
+    opened(pid="live")
+    n = net.load_net()
+    old = net.append("msg", GEM, to=ZERO, text="answered", now=T0 + 60)
+    new = net.append("msg", GEM, to=ZERO, text="pending", now=T0 + 61)
+    net.append("ack", ZERO, ref=old["id"], now=T0 + 62)
+    net.append("ack", TWO, ref=new["id"], now=T0 + 63)
+    lookups = []
+    original = net._acked
+
+    def checked(ids, me):
+        lookups.append((ids, me))
+        return original(ids, me)
+
+    monkeypatch.setattr(net, "_acked", checked)
+    assert net._wake_idle_zero(TWO, n, {"seen_off": net.log_size()}, LATE) == []
+    assert not lookups
+    assert net._wake_idle_zero(TWO, n, {"seen_off": 0}, LATE)
+    assert lookups == [({old["id"], new["id"]}, ZERO)]
+    wakes = [e for _, e in net.entries() if str(e.get("from")).startswith("net-wake@")]
+    assert len(wakes) == 1 and "1 message(s)" in wakes[0]["text"]

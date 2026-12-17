@@ -60,8 +60,17 @@ def _idea_lines(text, root=None):
     out = []
     for iid in dict.fromkeys(IDEA.findall(text)):
         e = known.get(iid) or known.get(iid.replace("-", "-0", 1) if len(iid) == 4 else iid)
-        out.append(f"  {iid}: {e['title']} - {e['what']}" if e else f"  {iid}: an idea number; `fk review` lists them")
+        out.append(f"  {iid}: {e['title']} - {' '.join(e['what'].split())}" if e else f"  {iid}: no matching idea on file")
+    if out:
+        out.append("   Idea records: state/ideas/ideas.json")
     return out
+
+
+def glossary(text, root=None):
+    from .autopilot import inbox
+    words = [f"   {meaning}" for pattern, meaning in inbox.JARGON if re.search(pattern, text)]
+    named_ideas = _idea_lines(text, root) if IDEA.search(text) else []
+    return (words + named_ideas or ["   No special words."]) + ["   More terms: docs/GLOSSARY-PLAIN.md"]
 
 
 def message(it, here=True, root=None):
@@ -82,10 +91,8 @@ def message(it, here=True, root=None):
             "   Files: " + (", ".join(map(str, it.get("files") or [])) or "none named"),
             f"   The item itself: state/owner/inbox/{n:04d}-*.json (`fk inbox show {n}`)"]
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
-    words = [meaning for pattern, meaning in inbox.JARGON if re.search(pattern, text)]
-    ideas = _idea_lines(text, root)
     out += ["", HEAD + "7. WORDS AND NAMED IDEAS"]
-    out += [f"   {w}" for w in words] + ideas or ["   No special words."]
+    out += glossary(text, root)
     out += ["", HEAD + "8. IF YOU DO IT, IF YOU SKIP IT",
             "   Do it: " + (str(it.get("if_approve") or "") or "it is closed as approved."),
             "   Skip it: " + (str(it.get("if_leave") or "") or "it stays on the list; nothing changes.")]

@@ -86,6 +86,17 @@ def _run_fn(gate, repo):
     return ok, str(said)[-1200:], round(time.monotonic() - t0, 1)
 
 
+def worker_limit():
+    """Respect local admission and the physical machine limit even with a higher configured slot count."""
+    from .. import admission
+    try:
+        # With two cores or 4 GiB this is one. Do not multiply heavy scans on an unprobed host.
+        return min(WORKERS, admission.base_slots(local={}), admission.base_slots())
+    except Exception:  # noqa: BLE001 - loss of telemetry serializes checks, it cannot waive a check
+        return 1
+
+
+
 def preflight(repo=".", base="main", everything=False, gates=None, files=None, run=fkproc.run):
     """-> {"ok", "ran": [...], "failed": [...], "skipped": [ids], "files": n}"""
     if gates is None:
@@ -98,7 +109,7 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
     def one(g):
         ok, said, secs = _run_fn(g, repo) if g.get("fn") else _run_cmd(g, repo, run)
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
-    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+    with ThreadPoolExecutor(max_workers=worker_limit()) as ex:
         ran = list(ex.map(one, todo))
     failed = [r for r in ran if not r["ok"]]
     return {"ok": not failed, "ran": ran, "failed": failed, "skipped": skipped, "files": len(files)}

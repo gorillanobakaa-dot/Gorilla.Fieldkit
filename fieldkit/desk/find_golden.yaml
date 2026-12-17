@@ -2,6 +2,7 @@
 # result that must come first. tests/test_desk_find_golden.py runs them; a language that cannot pass is not offered.
 # Owner, 2026-12-09: "/find works in all the other languages that are being advertised".
 en:
+  send: ["contact antigravity", "tell antigravity to", "get in touch with", "message a session"]   # G15.48
   thermal-monitor: ["my computer is hot", "the laptop overheats"]
   gorilla-size-find: ["find a file", "where is my file"]
   hog: ["my computer is slow", "what slows down my computer"]
@@ -10,6 +11,7 @@ en:
   sitrep: ["status", "how far", "what is left", "where are we", "how are we doing", "jobs running"]            # E10 test 2, owner 2026-12-11: a status question finds the status
   "command:plan progress": ["progress", "how much is done"]
 ro:
+  send: ["trimite lui antigravity", "scrie-i lui", "contactează"]
   thermal-monitor: ["calculatorul e fierbinte", "laptopul se încălzește"]
   gorilla-size-find: ["găsește un fișier", "unde e fișierul meu"]
   hog: ["calculatorul merge greu", "ce îmi încetinește calculatorul"]
@@ -25,6 +27,7 @@ fr:
   gorilla-size-find: ["trouver un fichier", "où est mon fichier"]
   hog: ["mon ordinateur est lent", "qu'est-ce qui ralentit mon ordinateur"]
 es:
+  send: ["envía a", "contacta a", "dile a"]
   sitrep: ["informe", "dónde estamos"]
   thermal-monitor: ["mi ordenador está caliente", "el portátil se calienta"]
   gorilla-size-find: ["buscar un archivo", "dónde está mi archivo"]

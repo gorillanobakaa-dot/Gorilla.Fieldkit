@@ -27,6 +27,7 @@ goals:
   image-ocr: [read the text in a picture, text from a screenshot, text din poza]
   privacy-scan: [check for passwords before publishing, is anything personal in here, scan a repository for secrets]
   gorilla-audit: [what is unfinished in this project, audit this folder, audit this project, what did I forget to finish, is my work saved and published, ce a ramas neterminat in proiect, verifica dosarul proiectului]
+  send: [send a message to a session, contact antigravity, contact claude, tell antigravity to, tell claude to, get in touch with, message a session, message another computer, list open sessions, which sessions are open, trimite lui, trimite un mesaj, scrie-i lui, contactează, contacteaza, spune-i lui, trimite mesaj, envía a, enviar mensaje, contacta a, dile a, díselo a, escribe a]
   sitrep: [where are we and what is left, status report, status, how far, how far are we, how are we doing, whats left, what is left, whats done, what is done, jobs running, where are we, what happened, unde am ramas, stare, cat mai e, unde suntem, ce s-a facut, ce a mai ramas]
   "command:plan progress": [progress, how much is done, percent done, how far along, how far, what is left to do, progres, cat s-a facut, cat mai e]
   "command:task status": [jobs running, which jobs are running, how far is each job, lucrari in curs, ce lucrari merg]

@@ -128,3 +128,15 @@ def test_rows_write_puts_tilde_for_the_home_folder(tmp_path, monkeypatch):
     gaps.rows([g], write=True)
     text = "".join(f.read_text(encoding="utf-8") for f in (tmp_path / "rows").glob("*.md"))
     assert text and "someone" not in text
+
+
+def test_an_opencode_plugin_or_native_hook_is_a_gap_and_a_named_one_is_not(tmp_path):
+    h = _home(tmp_path)
+    d = h / ".gorilla-opencode" / "plugins"
+    d.mkdir(parents=True)
+    (d / "mine.js").write_text("x", encoding="utf-8")
+    (h / ".kiro" / "hooks").mkdir(parents=True)
+    (h / ".kiro" / "hooks" / "k.json").write_text("{}", encoding="utf-8")
+    assert len(gaps.scan_opencode(h, {})) == 2
+    assert gaps.scan_opencode(h, {"plugin": {"mine.js": "why", "k.json": "why"}}) == []
+    assert len(gaps.scan(h, {}, home_only=True)) >= 2

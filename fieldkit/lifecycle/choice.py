@@ -14,6 +14,7 @@ Every probe (finder, runner, url reader, clock) is a parameter, so a test fakes 
 """
 from __future__ import annotations
 
+import datetime
 import json
 import subprocess
 from fieldkit import proc as fkproc
@@ -26,8 +27,18 @@ import yaml
 DATA = Path(__file__).with_name("choice.yaml")
 
 
+def _json_safe(v):
+    if isinstance(v, (datetime.date, datetime.datetime)):
+        return v.isoformat()
+    if isinstance(v, dict):
+        return {k: _json_safe(val) for k, val in v.items()}
+    if isinstance(v, list):
+        return [_json_safe(x) for x in v]
+    return v
+
+
 def load(path=None) -> dict:
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+    return _json_safe(yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {})
 
 
 def _state(name):
@@ -195,6 +206,8 @@ def menu(data=None, finder=None, http=_http_json, run=fkproc.run, home=None, now
                 own = live if len(remote) == 1 else [m for m in live if _belongs(m, p, provs)]
                 prow["models"] = own or list(pd.get("models") or [])
                 prow["source"] = src if own else "data file"
+            stale = set(d.get("stale") or [])
+            prow["models"] = [m for m in prow["models"] if m not in stale]      # 0 stale names in the menu (P39)
             prow["model_rows"] = [_model_row(m, bad_models, effort.get(m) or row["reasoning"]) for m in prow["models"]]
             row["providers"].append(prow)
         out.append(row)
@@ -337,11 +350,13 @@ def pick(job_type, rows=None, interactive=None, ask=input, out=print, inbox=None
                     "how": "picked"}
         return {"ok": False, "why": "no option picked", "menu": render(rows)}
     if rec:
-        ok = any(o["agent"] == rec["agent"] and o["provider"] == rec["provider"] for o in opts)
+        ok = any(o["agent"] == rec["agent"] and o["provider"] == rec["provider"]
+                 and o["model"] == rec["model"] and rec["reasoning"] in o["reasoning"] for o in opts)
         if ok:
             return {"ok": True, **{k: rec[k] for k in ("agent", "provider", "model", "reasoning")},
                     "how": f"the owner's recorded choice for {job_type}"}
-        why = (f"the owner's recorded choice for {job_type} ({rec['agent']} / {rec['provider']}) does not work now")
+        why = (f"the owner's recorded choice for {job_type} "
+               f"({rec['agent']} / {rec['provider']} / {rec['model']} / {rec['reasoning']}) does not work now")
     else:
         why = f"no person present and no recorded choice for job type {job_type or '(none)'}"
     if inbox:

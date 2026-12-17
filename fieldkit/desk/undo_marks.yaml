@@ -7,6 +7,7 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  send: "a sent message cannot be unsent; the receiver has it"
   bugreport: "a post on a public tracker is public once made; the tool saves a backup of every body and comment it changes so the old text can be pasted back by hand"
   power-control: "a computer put to sleep, hibernated or switched off comes back only by waking it (fieldkit power wake) or the power button; without --apply it changes nothing"
   kpi: "a new alarm is sent to Zero as a note, and a sent note cannot be called back; the rest is its own measurements under state/kpi"
