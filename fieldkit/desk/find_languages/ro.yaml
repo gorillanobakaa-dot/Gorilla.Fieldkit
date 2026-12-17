@@ -83,7 +83,7 @@ topics:
   "What is going on": "Ce se întâmplă acum"
 goals:
   thermal-monitor: ["calculatorul se încinge", "laptopul e fierbinte", "ventilatorul face zgomot", "temperatura procesorului", "calculatorul e prea cald", "laptopul e cald", "se supraîncălzește", "laptopul se încălzește", "cald fierbinte arde încălzește încinge calculator calculatorul laptop laptopul pc"]
-  lmstudio-log: ["de ce merge greu modelul local", "modelul local e lent"]
+  models: ["de ce merge greu modelul local", "modelul local e lent"]
   models-bench: ["testez un model local", "compar modele pe calculatorul meu"]
   models-preset: ["profil pentru LM Studio", "setări LM Studio"]
   models-menu: ["aleg un model AI", "ce model să folosesc"]
@@ -101,7 +101,7 @@ goals:
   fieldkit-backup: ["fac o copie de siguranță"]
   hog: ["calculatorul merge greu", "ce îmi încetinește calculatorul", "ce folosește memoria", "laptopul merge greu", "calculatorul e lent", "calculatorul se blochează", "pc-ul e lent", "lent greu încet blochează calculator calculatorul laptop laptopul pc"]
   power-investigate: ["de ce s-a închis singur calculatorul", "calculatorul s-a repornit singur"]
-  wifi-doctor: ["internetul merge greu", "wifi-ul se tot întrerupe", "nu merge internetul", "nu merge wifi", "nu am internet", "nu se conectează la wifi", "a picat internetul", "wifi internet net conexiune cade picat"]
+  wifi-doctor: ["internetul merge greu", "wifi-ul se tot întrerupe", "nu merge internetul", "nu merge wifi", "nu am internet", "nu se conectează la wifi", "a picat internetul", "îmi cade netul", "wifi internet net conexiune cade picat"]
   laptop-sound: ["sunetul e prea încet", "nu am sunet", "nu se aude nimic", "nu merge sunetul", "nu aud nimic", "laptopul nu are sunet", "sunet boxe difuzoare aud mut calculator calculatorul laptop laptopul pc"]
   update-check: ["ce trebuie actualizat", "programe vechi"]
   web-search: ["caut pe internet"]
@@ -147,7 +147,7 @@ does:
   videokit: "Taie și repară filme făcute cu telefonul."
   fieldkit-icons: "Repară pictogramele neclare sau vechi și face unele clare."
   models-menu: "Arată modelele AI pe care le poți folosi și te ajută să alegi unul."
-  lmstudio-log: "Arată ce a făcut LM Studio și unde pierde timp un model local."
+  models: "Arată ce a făcut LM Studio și unde pierde timp un model local."
   models-bench: "Testează cât de rapid și cât de bun este un model AI local pe acest calculator."
   models-preset: "Face și verifică setări pentru LM Studio."
   models-tune: "Alege setări bune pentru un model AI local pe acest calculator și spune de ce."
