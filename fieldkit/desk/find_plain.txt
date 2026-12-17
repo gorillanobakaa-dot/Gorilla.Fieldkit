@@ -275,7 +275,7 @@ command:dual-track release-render|Turns filled forms into release notes.|Face no
 command:dual-track session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
 command:dual-track session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
 tool:duplicate-report|Finds files that are exact copies.|Găsește fișiere care sunt copii identice.
-tool:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
+command:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
 tool:elevate|Runs an admin script after one Yes.|Rulează un script de administrator după un singur Da.
 tool:emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
 tool:env-bootstrap|Shows which helper programs are missing.|Arată ce programe ajutătoare lipsesc.
@@ -505,7 +505,7 @@ tool:searchfox-map|Shows where a Firefox class is made and used.|Arată unde e d
 tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
 tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
 tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
-tool:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
+command:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
 tool:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
 tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
 tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
@@ -549,7 +549,7 @@ command:tidy prove|Proves whether local changes are already published.|Dovedeșt
 command:tidy run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
 command:tidy status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
 command:tidy verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
-tool:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
+command:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
 tool:tool-discipline-benchmark|Tests if a model runs tools only when asked.|Testează dacă un model rulează unelte doar la cerere.
 tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească uneltele gata făcute.
 tool:tools-external|Reads another tool list without running it.|Citește altă listă de unelte fără să o ruleze.
@@ -1670,7 +1670,7 @@ command:costguard estimate|What would waking that session cost|Cat costa trezire
 command:costguard guard|Refuse a costly wake and start a small fresh job instead|Refuza o trezire scumpa si porneste o sarcina mica noua
 command:costguard retire|Write a session handover and never wake it again|Scrie predarea sesiunii si nu o mai trezi niciodata
 command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
-tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
+command:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
 tool:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
 command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
@@ -1742,4 +1742,7 @@ command:bugreport add|Merges more text into the one post, with a backup.|Adaugă
 command:bugreport fold|Merges your own comments into the post and removes them.|Mută comentariile tale în postare și le șterge.
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
-command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
+command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.command:cost goal|Shows what /goal costs and warns before turning it on.|Arată cât costă /goal și avertizează înainte să îl pornești.
+command:cost guard|Stops idle AI sessions and guards the spend limit.|Oprește sesiunile AI inactive și păzește limita de cheltuieli.
+command:cost audit|Shows where the tokens of AI sessions went.|Arată unde s-au dus jetoanele sesiunilor AI.
+command:cost economy|Checks or applies low-cost settings for AI agents.|Verifică sau aplică setările economice pentru agenții AI.
