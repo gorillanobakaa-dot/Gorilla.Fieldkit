@@ -46,9 +46,7 @@ class Fake:
         if not self.slot:
             raise routing.ModeRefused("multi mode runs 2 job(s) at once")
         self.started.append((Path(brief), kw))
-        tid = f"T-new{len(self.started)}"
-        self.led[tid] = ledger_row(tid, "started", brief, "w")     # the real start writes the ledger row
-        return {"id": tid, "status": "started"}
+        return {"id": f"T-new{len(self.started)}", "status": "started"}
 
 
 @pytest.fixture
@@ -147,6 +145,13 @@ def test_queue_starts_one_brief_when_a_slot_is_free_and_waits_when_not(env):
     env.slot = False
     r = keeper.tick(env, CFG, NOW)
     assert env.started == [] and any("no free slot" in a["what"] for a in r["actions"])
+    real = env.start
+
+    def start(brief, **kw):                                   # the real start writes the ledger row
+        rec = real(brief, **kw)
+        env.led[rec["id"]] = ledger_row(rec["id"], "started", brief, "w")
+        return rec
+    env.start = start
     env.slot = True
     keeper.tick(env, CFG, NOW + 300)
     assert [b.name for b, _ in env.started] == ["a.md"], "one per tick, in order"
