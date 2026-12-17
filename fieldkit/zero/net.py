@@ -409,22 +409,26 @@ def append(kind, frm, to="*", text="", ref=None, data=None, want_ack=False, eid=
     return dict(e, _off=off)
 
 
-def entries(since_off=0):
-    """[(offset_after_line, entry)] from a byte offset on; a torn or foreign line is skipped, never fatal."""
+def iter_entries(since_off=0):
+    """Stream (offset_after_line, entry) without retaining the decoded history."""
     p = log_path()
     if not p.is_file():
-        return []
-    out = []
+        return
     with open(p, "rb") as f:
         f.seek(since_off)
         pos = since_off
         for raw in f:
             pos += len(raw)
             try:
-                out.append((pos, json.loads(raw)))
+                entry = json.loads(raw)
             except ValueError:
                 continue
-    return out
+            yield pos, entry
+
+
+def entries(since_off=0):
+    """[(offset_after_line, entry)] from a byte offset on. Skip torn or foreign lines."""
+    return list(iter_entries(since_off))
 
 
 def log_size():
