@@ -35,7 +35,7 @@ pages:
       - hung
       - --show
       out: 'hung = list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them (full command:
-        fieldkit hung)'
+        fieldkit hog hung)'
     errors:
     - when: it lists a program that is still working
       next: fk hung (run it again; only a program waiting for a key with no screen is listed)
@@ -762,7 +762,7 @@ pages:
     - args:
       - who
       - --show
-      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit who)'
+      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit hog who)'
     errors:
     - when: 'NAME: not running now'
       next: the history below it; fieldkit who record so the next start is on record
@@ -3388,3 +3388,15 @@ pages:
       - speaker-loudness-status
       - --show
       out: 'speaker-loudness-status = Is the speaker loudness compressor installed and active (old name kept) (full command: fieldkit audio loudness-status)'
+  procs:
+    examples:
+    - args:
+      - procs
+      - --show
+      out: 'procs = Every process tree Fieldkit started (old name kept) (full command: fieldkit hog procs)'
+  liveness:
+    examples:
+    - args:
+      - liveness
+      - --show
+      out: 'liveness = Process liveness: stalled, orphan or ok (old name kept) (full command: fieldkit hog liveness)'

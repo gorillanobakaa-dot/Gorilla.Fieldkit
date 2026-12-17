@@ -18,7 +18,6 @@ cannot_undo:
   override: "the pass expires by itself in 15 minutes, and the ledger row it writes is the audit trail of your own actions, which is never turned off or removed"
   merge-train: "it merges pull requests on GitHub; a merge there cannot be called back from this machine"
   ship-batch-build: "it pushes the batch branch to GitHub; what was pushed cannot be taken back from here"
-  liveness: "--act stops orphaned processes and overdue steps; a stopped process cannot be started again with its state"
   orchestrate: "it sends work and settings to other devices; what they received and did cannot be called back"
   orchestrate-session: "it sends a brief to another device that starts a session there; the prompt left this machine"
   orchestrate-job: "it sends a job to another device that runs it; the result there cannot be called back"
@@ -172,7 +171,6 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
-  hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"
   agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
   mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
   bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"
@@ -216,7 +214,6 @@ nothing_to_undo:
   peers-link-find: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   peers-link-heal: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   peers-unread: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  procs: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   preflight: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   once: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   orchestrate-split: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
