@@ -277,3 +277,18 @@ def test_the_batch_release_of_a_version_carries_every_system():
     assert concepts.name_problems("title", "Gorilla Unleashed 160.0 (Linux)") == []
     assert concepts.name_problems("title", "Gorilla Firefox 160.0")
     assert concepts.name_problems("tag", "release-160")
+
+
+# -- S9.lessons: a migration does not close while a port lesson has no rule (160: 109 lessons, 0 rules) -----------
+def test_s9_lessons_gate_holds_a_waiting_lesson_and_fails_closed(monkeypatch):
+    from fieldkit.buildh import task as btask
+    from fieldkit.migrate import plan
+    monkeypatch.setattr(btask, "lessons", lambda tid: [{"lesson": "something nobody has built yet"}])
+    assert [w["lesson"] for w in plan.lessons_waiting("T")] == ["something nobody has built yet"]
+    monkeypatch.setattr(btask, "lessons", lambda tid: [])
+    assert plan.lessons_waiting("T") == []
+
+    def boom(tid):
+        raise OSError("unreadable")
+    monkeypatch.setattr(btask, "lessons", boom)
+    assert len(plan.lessons_waiting("T")) == 1
