@@ -7,11 +7,26 @@ from pathlib import Path
 import pytest
 import yaml
 
-from fieldkit.antigravity import hooks as agy
+from fieldkit.antigravity import hooks as agy_hooks
 from fieldkit.autopilot import shell_hook, toolrouter
 
 DATA = yaml.safe_load((Path(__file__).parent / "data" / "p44_replay.yaml").read_text(encoding="utf-8"))
 HOME = str(Path.home())
+
+
+class _Guard:
+    """The Antigravity guard.py Fieldkit installs, loaded as the installed hook runs it."""
+    def __init__(self):
+        self.scope = {"__name__": "guard_under_test", "__file__": "guard.py"}
+        exec(compile(agy_hooks.GUARD_TEMPLATE.replace("__CONFIGURED_ROOT__", "None"), "guard.py", "exec"),  # noqa: S102
+             self.scope)
+        self.scope["FIELDKIT"] = str(Path(__file__).resolve().parents[1])
+
+    def toolroute(self, payload):
+        return self.scope["toolroute"](payload)
+
+
+agy = _Guard()
 
 
 @pytest.fixture(autouse=True)

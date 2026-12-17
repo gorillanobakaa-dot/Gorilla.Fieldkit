@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.4.1"
+GUARD_VERSION = "2.5.0"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
