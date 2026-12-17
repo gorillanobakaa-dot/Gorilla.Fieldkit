@@ -151,6 +151,27 @@ session's message started, so the work waits for the owner's click on that machi
   FAIL; a test job (`admit suite`, `regress record`, pytest) is FAIL unless its output ends in a test count with a
   pass and no failure. "exit 0 in 0 s" with a concern "the tests never ran" means pytest was missing or found nothing.
 
+## Other computers: --on HOST (the OS harness, 2026-12-17)
+
+One tool, one channel: every `fieldkit peers` verb takes `--on HOST` (an ssh name such as `macair`; macOS or Linux) and
+runs over ssh. Without `--on` it runs on this computer. Short names: `fk peer-type`, `fk peer-shot`, `fk peer-try`.
+
+```
+fieldkit peers list --on macair [--json]                 pid, tty, folder, version, busy of each remote session
+fieldkit peers send --on macair --newest "text"          the peer protocol on the remote socket; the {"ok":true} reply is checked
+fieldkit peers type --on macair --pid 123 "/help" --enter --shot after.png
+fieldkit peers shot --on macair --out screen.png         (old name `fieldkit mac shot` keeps working)
+fieldkit peers try  --on macair --binary C:\path\gorilla-opencode   copy, --version, NEW 80x24 and full-screen windows, /help and /model, shots
+```
+
+Pick a session with `--pid P`, `--newest` or `--oldest` (with one session running, none is needed).
+Typing: macOS uses System Events and READS THE TAB BACK before Enter; if the text is missing it says
+"Accessibility not granted" with the steps (System Settings > Privacy & Security > Accessibility > add
+`/usr/libexec/sshd-keygen-wrapper`). Linux uses tmux send-keys when the session's tty is a tmux pane, else xdotool into
+the focused window (no read-back: use `--shot`). Never try: Terminal `do script ... in tab` against a running TUI, or
+TIOCSTI. The Mac has python 2.7 only; the helper runs on 2 and 3. `try` never touches the owner's open sessions.
+Details and history: `fieldkit/peers/remote.py`.
+
 ## The room (fieldkit room): what the others did, without anyone remembering to say it
 
 Owner, 2026-10-19: "is there any way for you guys to sit in the same room and see what each other is doing?"

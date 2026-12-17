@@ -62,6 +62,9 @@ cannot_undo:
   project: it only adds files that do not exist yet, in the one folder you name; nothing is overwritten, so recycle the new files to undo
   gh-cache: a removed cache entry cannot be put back; the next main run rebuilds what a workflow still makes
   peers-send: a message sent to another session cannot be called back
+  peers-type: "keys typed into a program cannot be taken back"
+  peers-shot: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-try: "it copies one file to /tmp on the other computer and opens new windows; nothing that existed is changed"
   pid-guarded-stop: a stopped program loses what it had only in memory
 own_undo:
   theme: the saved choice is one small file; pick the old theme again with fk theme ID (or delete ~/.fieldkit/theme.json to get the default)
