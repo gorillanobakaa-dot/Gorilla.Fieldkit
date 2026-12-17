@@ -67,7 +67,7 @@ aliases:
   # everyday work (I-41)
   bug.report:   {run: "bugreport", does: "report a bug or ask for a feature upstream, one step at a time"}
   integrate:    {run: "integration fix --repo {path=.}", does: "write the pieces a new tool still lacks: skill, help, alias, platforms"}
-  push:         {run: "ship push", does: "send this branch to GitHub through the checks"}
+  push:         {run: "ship push", does: "send this branch to GitHub safely"}
   rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
   explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
   inbox-auto:   {run: "mandate inbox", does: "which inbox items your signed mandate approves by itself"}

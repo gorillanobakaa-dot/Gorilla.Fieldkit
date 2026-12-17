@@ -1072,7 +1072,7 @@ pages:
     - args:
       - push
       - --show
-      out: 'push = send this branch to GitHub through the checks (full command: fieldkit ship push)'
+      out: 'push = send this branch to GitHub safely (full command: fieldkit ship push)'
     errors:
     - when: the push is refused
       next: fieldkit ship push --help
