@@ -2173,6 +2173,21 @@ pages:
       - --show
       out: 'win11-text-input-guard-check = win11-text-input-guard --check: what is on now, read-only (old name kept)
         (full command: fieldkit win11 run text-input-guard check)'
+  mac-browser:
+    examples:
+    - args:
+      - mac-browser
+      - my-mac
+      - --show
+      out: "mac-browser = make the Gorilla browser the Mac's default, so sign-ins stop opening Safari (add --plan to only look) (full command: fieldkit mac default-browser my-mac)"
+  mac-retire:
+    examples:
+    - args:
+      - mac-retire
+      - my-mac
+      - Safari.app
+      - --show
+      out: "mac-retire = move an old app (Safari.app) into the Mac's Trash folder, never deleting it (full command: fieldkit mac retire-app my-mac Safari.app)"
   mac-awake:
     examples:
     - args:
@@ -3448,3 +3463,87 @@ pages:
       - idle
       - --show
       out: 'idle = Idle report: gaps where work was open and nothing acted (old name kept) (full command: fieldkit plan idle)'
+  release-cycle:
+    examples:
+    - args:
+      - release-cycle
+      - --show
+      out: 'release-cycle = One release, the whole cycle, each stage proven by its artefact (old name kept) (full command: fieldkit release release-cycle)'
+  release-page:
+    examples:
+    - args:
+      - release-page
+      - --show
+      out: 'release-page = Compose or check a GitHub release page from notes and SHA256SUMS (old name kept) (full command: fieldkit release release-page)'
+  publish:
+    examples:
+    - args:
+      - publish
+      - --show
+      out: 'publish = Push and release only after privacy checks and owner approval (old name kept) (full command: fieldkit release publish)'
+  version-sync:
+    examples:
+    - args:
+      - version-sync
+      - --show
+      out: 'version-sync = Verify every place a project states its version agrees (old name kept) (full command: fieldkit release version-sync)'
+  modelcatalog:
+    examples:
+    - args:
+      - modelcatalog
+      - --show
+      out: 'modelcatalog = Verify a client''s model ids, headers and catalogue against the backend reply (old name kept) (full command: fieldkit models modelcatalog)'
+  agent-models:
+    examples:
+    - args:
+      - agent-models
+      - --show
+      out: 'agent-models = Keep Claude Code subagents on their pinned models (old name kept) (full command: fieldkit models agent-models)'
+  lmstudio-log:
+    examples:
+    - args:
+      - lmstudio-log
+      - --show
+      out: 'lmstudio-log = Analyze LM Studio server logs per request and report Vulkan device lost (old name kept) (full command: fieldkit models lmstudio-log)'
+  programs:
+    examples:
+    - args:
+      - programs
+      - --show
+      out: 'programs = Find installed programs and write local tool cards (old name kept) (full command: fieldkit software programs)'
+  mcp-probe:
+    examples:
+    - args:
+      - mcp-probe
+      - --show
+      out: 'mcp-probe = Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept) (full command: fieldkit mcp mcp-probe)'
+  mcp-remote:
+    examples:
+    - args:
+      - mcp-remote
+      - --show
+      out: 'mcp-remote = Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept) (full command: fieldkit mcp mcp-remote)'
+  mcp-eval:
+    examples:
+    - args:
+      - mcp-eval
+      - --show
+      out: 'mcp-eval = Evaluate an MCP server with explicit opt-in model API calls (old name kept) (full command: fieldkit mcp mcp-eval)'
+  agent-sessions:
+    examples:
+    - args:
+      - agent-sessions
+      - --show
+      out: 'agent-sessions = List, find, read and export coding agent sessions (old name kept) (full command: fieldkit sessions agent-sessions)'
+  sessions-nested:
+    examples:
+    - args:
+      - sessions-nested
+      - --show
+      out: 'sessions-nested = Check and protect nested side sessions from archive (old name kept) (full command: fieldkit sessions sessions-nested)'
+  session-review:
+    examples:
+    - args:
+      - session-review
+      - --show
+      out: 'session-review = Find and export saved agent conversations to Markdown (old name kept) (full command: fieldkit sessions session-review)'
