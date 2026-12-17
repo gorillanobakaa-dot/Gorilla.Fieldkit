@@ -411,6 +411,21 @@ def test_scoped_launch_is_dispatched_once(tmp_path):
     assert rotate.takeover("launch-once", result["note"], "successor")["ci_runs"] == [546]
 
 
+def test_the_self_path_leaves_the_launch_to_start_session(tmp_path):
+    """Antigravity 4bc0670a, 2026-12-17: `rotate successor` reserved the launch and then told the session to run
+    `antigravity start-session --brief`, whose own reservation failed: ALREADY LAUNCHED, no sidebar tab, locked."""
+    from fieldkit.tokens import budget as token_budget
+
+    plan = tmp_path / "approved.md"
+    plan.write_text("# Fieldkit only\n", encoding="utf-8")
+    result = rotate.handover(monster(tmp_path), "scope", "follow CI", "changes pushed",
+                             job_id="self-path", plan_file=plan)
+    told = token_budget.start_successor(result["launch_brief"], "scope", "user")
+    assert told["step"] == "self"
+    assert rotate.reserve_launch("self-path", result["note"]) is True     # the real launcher can still reserve
+    assert rotate.reserve_launch("self-path", result["note"]) is False    # and only once
+
+
 # ---------------------------------------------------------------- finished side sessions
 
 def test_finished_needs_end_turn_idle_and_no_open_pr(tmp_path):
