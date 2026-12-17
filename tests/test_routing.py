@@ -230,3 +230,20 @@ def test_parallel_starts_never_pass_the_cap(tmp_path, monkeypatch):
     [x.start() for x in ts]
     [x.join() for x in ts]
     assert len(seen) == cap and len(errs) == 4
+
+
+def test_a_start_while_another_holds_the_lock_is_queued_not_a_crash(tmp_path, monkeypatch):
+    """2026-12-16: `task start --again` while the keeper held the start lock died with NameError: routing."""
+    import os
+    from fieldkit.zero import anchor
+    monkeypatch.setenv("FIELDKIT_START_LOCK_S", "0.3")
+    lock = tasks.state_dir() / "tasks.start.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text(json.dumps({"pid": os.getpid(), "born": anchor._born(os.getpid()), "at": time.time()}),
+                    encoding="utf-8")
+    monkeypatch.setattr(tasks, "_start", lambda *a, **kw: pytest.fail("started while the lock was held"))
+    brief = tmp_path / "b.md"
+    brief.write_text("x", encoding="utf-8")
+    with pytest.raises(routing.ModeRefused) as e:
+        tasks.start(brief)
+    assert "stays queued" in str(e.value)

@@ -164,3 +164,15 @@ def test_a_git_checkout_root_does_not_add_the_cwd(tmp_path, monkeypatch):
     monkeypatch.setattr(sync, "ROOT", root)
     monkeypatch.setattr("fieldkit.core.settings.local_settings", lambda: {})
     assert co.resolve() not in {p.resolve() for p in sync.repos(cwd=co)}
+
+
+def test_a_wheel_copy_is_rebuilt_when_it_runs_another_commit():
+    """2026-12-15: the wheel ran 11:49 code until 22:50; a rebuild came only when pyproject.toml changed."""
+    from fieldkit.core import installed
+    fixed = []
+    row = {"kind": "install", "mode": "wheel", "detail": "fk and fieldkit run a wheel built from c32c2f05, not X's"}
+    txt = installed._wheel_level(check=lambda run: row, fix=lambda r, run: fixed.append(r) or 0)
+    assert fixed == [row] and "wheel rebuilt" in txt and "c32c2f05" in txt and "FAILED" not in txt
+    assert installed._wheel_level(check=lambda run: None, fix=lambda r, run: fixed.append(r)) == ""
+    assert "FAILED" in installed._wheel_level(check=lambda run: row, fix=lambda r, run: 1)
+    assert installed._wheel_level(check=lambda run: dict(row, mode=None), fix=lambda r, run: fixed.append(r)) == ""

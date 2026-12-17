@@ -536,12 +536,19 @@ def brief_for(pr, branch, culprit, log):
 
 
 # -- 3/4. run ----------------------------------------------------------------------------------------------------------
-def body_of(members, left, tests=None):
+def full_suite(pol=None):
+    """W8: the batch's CI runs the WHOLE suite (default on); PR checks stay selected."""
+    return bool(((pol or policy()).get("select") or {}).get("full_suite", True))
+
+
+def body_of(members, left, tests=None, full=False):
     lines = [f"fieldkit ship batch: {len(members)} PRs, one branch, one CI, one merge.", "", "Members (merged in this order):"]
     lines += [f"- #{m['pr']} `{m['branch']}` at `{m['head'][:10]}`" for m in members]
     if left:
         lines += ["", "Left out of this batch:"] + [f"- #{x['pr']}: {x['why']}" for x in left]
     meta = {"members": [m["pr"] for m in members], "tests": tests}
+    if full:
+        meta["full"] = True
     return "\n".join(lines) + f"\n\n<!-- fieldkit-batch {json.dumps(meta, sort_keys=True)} -->\n"
 
 
@@ -627,7 +634,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         except Unmapped as e:
             return dict(rep, ok=False, state="unmapped", error=str(e), next=f"{e}; nothing was opened")
         n, err = gh.create_pr(b["branch"], base, f"batch {b['branch'].split('/')[-1]}: {len(members)} PRs",
-                              body_of(members, rep["left"], tests))
+                              body_of(members, rep["left"], tests, full=full_suite(pol)))
         if not n:
             return dict(rep, ok=False, state="pr-failed", error=err, next="the branch is pushed; open the PR by hand")
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies

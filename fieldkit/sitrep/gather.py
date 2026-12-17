@@ -291,6 +291,25 @@ def ask_title(title):
     return t.rstrip(" ?!.") or str(title or "")
 
 
+def ask_line(s, i):
+    """One owner item by itself, in ONE sentence: what it is, why, what yes does, what no does (owner order 2026-12-16).
+    An item with no recorded reason keeps the short form."""
+    why = re.sub(r"\s+", " ", str(i.get("why") or "")).strip().replace(". ", ", ").rstrip(" .!?;:")
+    why = " ".join(why.split()[:5])
+    if not why:
+        return s("ask_do" if i.get("do") else "ask", title=ask_title(i["title"]), n=i["n"])
+    why = why[0].lower() + why[1:]
+    return s("ask_do_full" if i.get("do") else "ask_full", title=ask_title(i["title"]), n=i["n"], why=why,
+             yes=s("ask_yes"), no=s("ask_no"))
+
+
+def running_jobs(f):
+    """The running headless jobs of the facts, as hidden.job_row lines."""
+    from . import hidden
+    t = f.get("tasks")
+    return [hidden.job_row(x) for x in t.get("running", [])] if isinstance(t, dict) and "error" not in t else []
+
+
 def build_text(f, lang="en", order="ask-first"):
     """-> the markdown report (the seven headings, any language) for the facts `f`."""
     from . import heading, ORDER_ASK_FIRST, ORDER_CLASSIC
@@ -305,7 +324,7 @@ def build_text(f, lang="en", order="ask-first"):
     sess = f.get("sessions") if isinstance(f.get("sessions"), list) else []
     sec = {}
     sec["One line"] = [s("one_line", run=len(t["running"]), bad=bad, prs=len(prs_) if isinstance(f["prs"], list) else "?", inbox=len(inbox_))]
-    sec["What I need from you"] = ([s("ask_do" if i.get("do") else "ask", title=ask_title(i["title"]), n=i["n"]) for i in inbox_[:3]] or [s("ask_none")])
+    sec["What I need from you"] = ([ask_line(s, i) for i in inbox_[:3]] or [s("ask_none")])
     sec["Where we started"] = [s("window", n=len(t["done"]) + bad + len(t["running"]), h=f["hours"])]
     if merged_ or sess:
         sec["Where we started"].append(s("window_more", prs=len(merged_), sessions=len(sess), h=f["hours"]))
@@ -352,8 +371,13 @@ def build_text(f, lang="en", order="ask-first"):
         left.append(s("defects", n=d))
     left += [s("t_died_left", title=x["title"]) for x in t["died"]][:3]
     sec["What is left"] = left or [s("nothing")]
+    run_ = running_jobs(f)
+    sec["Hidden sessions"] = [s("hid", id=j["id"][-6:], rows=plain(j["rows"]) or j["rows"], state=j["state"],
+                                pr=j["pr"].rsplit("/", 1)[-1]) for j in run_] or [s("hid_none")]
     out = []
-    for h in (ORDER_CLASSIC if order == "classic" else ORDER_ASK_FIRST):
+    order_ = list(ORDER_CLASSIC if order == "classic" else ORDER_ASK_FIRST)
+    order_.insert(order_.index("Where we are now") + 1, "Hidden sessions")
+    for h in order_:
         out.append(f"# {heading(h, lang)}\n")
         for i, line in enumerate(sec[h], 1):
             out.append(f"{i}. {line}" if h in ("What happened", "What I need from you") else f"- {line}")
@@ -366,7 +390,7 @@ def render(f, lang="en", order="ask-first", md=False):
     from . import check, render as R
     text = build_text(f, lang, order)
     r = R(text, lang=lang, order=order, md=md)
-    return ((r.get("text") if isinstance(r, dict) else r) or text), check(text)
+    return ((r.get("text") if isinstance(r, dict) else r) or text), check(text, jobs=running_jobs(f))
 
 
 def main(a):

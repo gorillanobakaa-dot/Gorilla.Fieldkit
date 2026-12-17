@@ -80,6 +80,20 @@ def build(root=None):
     return out
 
 
+def install_copy(home=None, root=None):
+    """Write ~/.fieldkit/PRINCIPLES.md so an install (or an agent with no repo) reads the principles offline. -> "same"|"written"|"none"."""
+    items = load(root)
+    if not items:
+        return "none"
+    dst = Path(home or Path.home()) / ".fieldkit" / "PRINCIPLES.md"
+    text = render_doc(items)
+    if dst.is_file() and dst.read_text(encoding="utf-8").replace("\r\n", "\n") == text:
+        return "same"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(text.encode("utf-8"))
+    return "written"
+
+
 def drift(root=None):
     """-> [problem]: a generated part that is not what the YAML gives, or a malformed entry."""
     root, items, bad = Path(root or ROOT), load(root), []
@@ -101,10 +115,52 @@ def drift(root=None):
     v = (root / VISION).read_text(encoding="utf-8").replace("\r\n", "\n")
     if VB not in v or _vision_with(v, items) != v:
         bad.append(f"the principles block of {VISION} is missing or not what {DATA} generates (fieldkit rules build)")
+    return bad + profile_leaks(root)
+
+
+def profile_values(home=None):
+    """-> the personal strings (4+ characters) in ~/.fieldkit/profile.yaml: language, devices, budget, notes."""
+    p = Path(home or Path.home()) / ".fieldkit" / "profile.yaml"
+    if not p.is_file():
+        return []
+    try:
+        data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError:
+        return []
+    out = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                walk(v)
+        elif isinstance(x, str) and len(x.strip()) >= 4:
+            out.append(x.strip())
+    walk(data)
+    return out
+
+
+def profile_leaks(root=None, home=None):
+    """-> [problem]: a personal profile value found in a shared file (the principles data, its docs, the core)."""
+    root, bad = Path(root or ROOT), []
+    vals = profile_values(home)
+    for rel in (DATA, DOC, VISION, "rules/CORE.md"):
+        f = root / rel
+        if f.is_file():
+            t = f.read_text(encoding="utf-8", errors="replace")
+            bad += [f"{rel} holds a personal profile value ({v[:20]!r}); personal values stay in ~/.fieldkit/profile.yaml"
+                    for v in vals if v in t]
     return bad
 
 
 def main(argv):
+    if argv[:2] == ["profile", "--check"]:
+        bad = profile_leaks()
+        print("\n".join(bad) if bad else "profile: no personal value in a shared file")
+        print("NEXT: " + ("move the value out of the shared file" if bad else "nothing"))
+        return 3 if bad else 0
     if argv[:1] == ["profile"]:
         p = Path.home() / ".fieldkit" / "profile.yaml"
         if p.is_file():

@@ -3,5 +3,3 @@ rules-song
 rules
 shot
 shot-look
-antigravity-harness
-antigravity-bridge

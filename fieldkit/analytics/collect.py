@@ -140,7 +140,10 @@ def check_runs_graphql(client, runs):
     for node in (body.get("data") or {}).get("nodes") or []:
         if not node or not node.get("databaseId"):
             continue
-        cr = ((node.get("checkSuite") or {}).get("checkRuns") or {}).get("nodes") or []
+        checks = (node.get("checkSuite") or {}).get("checkRuns") or {}
+        cr = checks.get("nodes")
+        if cr is None:
+            continue
         out[node["databaseId"]] = [{
             "job_id": c.get("databaseId"), "name": c.get("name") or "", "conclusion": (c.get("conclusion") or "").lower(),
             "started": c.get("startedAt") or "",
@@ -216,7 +219,9 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
             batch = pending["runs"][:GRAPHQL_BATCH]
             by_run = check_runs_graphql(client, batch)
             for run in batch:
-                jobs = by_run.get(run["id"]) if by_run is not None else check_runs_rest(client, repo, run)
+                jobs = (by_run or {}).get(run["id"])
+                if jobs is None:
+                    jobs = check_runs_rest(client, repo, run)
                 recs = job_records(client, repo, run, jobs, logs=logs)
                 with raw.open("a", encoding="utf-8", newline="\n") as f:
                     for r in recs:

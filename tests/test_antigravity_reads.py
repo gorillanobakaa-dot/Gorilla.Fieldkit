@@ -139,3 +139,17 @@ def test_the_rotate_order_asks_for_what_was_learned(tmp_path, cannot_compact):
         f.write(json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 10_000, "cache_read_tokens": 5_000_000}) + "\n")
     w = hooks.context_status({"conversationId": "sess0002-bbbb", "transcriptPath": str(tp)}, home=tmp_path / "home")
     assert w["level"] == "ROTATE" and "`learned`" in w["system"] and "`learned`" in w["reason"]
+
+
+def test_claude_read_guard(tmp_path, monkeypatch):
+    """G13.4: Claude Code's Read of a large file gets the outline; a narrow range passes."""
+    from fieldkit.antigravity import reads
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    f = tmp_path / "big.py"
+    f.write_text("".join(f"def f{i}():\n    return {i}\n" for i in range(2000)), encoding="utf-8")
+    full = {"tool_name": "Read", "session_id": "s1", "tool_input": {"file_path": str(f)}}
+    why = reads.claude_refusal(full)
+    assert why and "READ TOO LARGE" in why and "offset and limit" in why
+    full["tool_input"].update(offset=1, limit=30)
+    assert reads.claude_refusal(full) is None
+    assert reads.claude_refusal({"tool_name": "Bash", "tool_input": {}}) is None

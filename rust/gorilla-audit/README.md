@@ -247,7 +247,7 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 |-|-|-|-|
 | P0 discovery | `profile`, `doctor`, `deps`, [LINKED.md](LINKED.md) | `fieldkit tools find` | candidates' interfaces not run |
 | P1 scanner | `read`, `explain`, `sweep`, `audit` (checkpoints), shared host profile | `fieldkit size` | per-volume settings are not used |
-| P2 broker | `profile calibrate`, one worker limit, `--jobs` | `fieldkit guard`, the governor | no other I/O backend; no memory limit of its own |
+| P2 broker | `profile calibrate`, one worker limit, `--jobs`, a memory ceiling (one worker per GiB of recorded RAM) | `fieldkit guard`, the governor | no other I/O backend; live memory pressure is left to the governor |
 | P3 git evidence | `git`, `remote`; stash and remote-failure fixtures in CI | `fieldkit ship audit` | none known: bare, shallow, partial and SHA-256 repositories have e2e fixtures (a bare one is found by a folder read, state `bare`, not a finding) |
 | P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | adapter to the review toolkit (`--review-tool`); no other review adapter |
 | P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator (`fieldkit audit docs`); other model modes (`review` has a local one, with budget refusal) |
