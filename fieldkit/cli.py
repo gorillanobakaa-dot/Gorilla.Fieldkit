@@ -271,6 +271,18 @@ def _with_session_tags(r, check=None):
 
 
 def cmd_audio(a):
+    action = getattr(a, "audio_action", None)
+    if action in ("loudness-fix", "loudness-status"):
+        from pathlib import Path
+        from .core import settings
+        tool = Path(settings.expand("${FIELDKIT}")) / "toolbox" / "speaker-loudness-fix" / "speaker_loudness_setup.py"
+        if not tool.is_file():
+            print(f"NOT GATHERED: {tool} (run: fieldkit gather --only speaker-loudness-fix)", file=sys.stderr)
+            return 3
+        flag = "--yes" if action == "loudness-fix" else "--status"
+        extra = list(getattr(a, "args", None) or [])
+        r = fkproc.run([sys.executable, str(tool), flag, *extra])
+        return r.returncode
     from .audio import chain
     r = chain.run()
     _emit(r, a.json, lambda d: print("\n".join(chain.lines(d))))
@@ -2024,8 +2036,6 @@ CARD_COMMANDS = {
     "searchfox-svg-keeplist": 'Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)',
     "searchfox-symbol": 'Where a Firefox symbol is defined and used, from Searchfox',
     "sensors-gorilla": 'Terminal dashboard of every readable hardware sensor (Linux)',
-    "speaker-loudness-fix": 'Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had. A missing SC4 plugin stops it with the sudo command to run (never waits on a password)',
-    "speaker-loudness-status": 'Is the speaker loudness compressor installed and active? (read-only)',
     "thermal-profile-daemon": "Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)",
     "toolrouter": "Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity",
     "videokit": 'Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)',
@@ -2537,9 +2547,16 @@ def build_parser():
     wb.add_argument("args", nargs=argparse.REMAINDER)
     wb.set_defaults(fn=lambda a: __import__("fieldkit.web.cli", fromlist=["main"]).main(a.args))
 
-    sub.add_parser("audio", parents=[common],
-                   help="Linux: every stage the sound passes through, what is done twice, and the fix (changes nothing)"
-                   ).set_defaults(fn=cmd_audio)
+    au = sub.add_parser("audio", parents=[common],
+                        help="Linux: every stage the sound passes through, what is done twice, and the fix (changes nothing)")
+    au_sub = au.add_subparsers(dest="audio_action", metavar="subcommand")
+    p_lf = au_sub.add_parser("loudness-fix", help="Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio)")
+    p_lf.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to speaker_loudness_setup.py")
+    p_lf.set_defaults(fn=cmd_audio)
+    p_ls = au_sub.add_parser("loudness-status", help="Is the speaker loudness compressor installed and active? (read-only)")
+    p_ls.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to speaker_loudness_setup.py")
+    p_ls.set_defaults(fn=cmd_audio)
+    au.set_defaults(fn=cmd_audio)
 
     t = sub.add_parser("tools", parents=[common], help="find and list the registered tools")
     t.add_argument("action", choices=["list", "check", "find", "external"])
@@ -4459,6 +4476,10 @@ def _main(argv=None):
         args = ["rental-inventory-photos", *args[1:]]
     if args[:1] == ["core-doctor"]:                   # old name of doctor
         return main(["doctor", *args[1:]])
+    if args[:1] == ["speaker-loudness-fix"]:          # old name -> audio loudness-fix
+        return main(["audio", "loudness-fix", *args[1:]])
+    if args[:1] == ["speaker-loudness-status"]:       # old name -> audio loudness-status
+        return main(["audio", "loudness-status", *args[1:]])
     if args and args[0] in _DUAL_TRACK_ALIASES:       # old dual-track-* names -> dual-track <subcmd>
         return main(["dual-track", _DUAL_TRACK_ALIASES[args[0]], *args[1:]])
     if args and args[0] in CARD_COMMANDS:             # a tool card run by its own name

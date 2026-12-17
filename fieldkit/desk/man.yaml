@@ -3376,3 +3376,15 @@ pages:
       - core-doctor
       - --show
       out: 'core-doctor = What this computer still needs before Fieldkit works (old name kept) (full command: fieldkit doctor)'
+  speaker-loudness-fix:
+    examples:
+    - args:
+      - speaker-loudness-fix
+      - --show
+      out: 'speaker-loudness-fix = Loudness compressor for quiet laptop speakers with undo (old name kept) (full command: fieldkit audio loudness-fix)'
+  speaker-loudness-status:
+    examples:
+    - args:
+      - speaker-loudness-status
+      - --show
+      out: 'speaker-loudness-status = Is the speaker loudness compressor installed and active (old name kept) (full command: fieldkit audio loudness-status)'
