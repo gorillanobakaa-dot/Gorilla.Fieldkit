@@ -136,7 +136,7 @@ topics:
   Search the web: [web-search, web-fetch, web-more, web-download, web-browsers]
   Pictures, sound and video: [image-ocr, videokit, fieldkit-icons]
   AI models on this computer: [models-menu, lmstudio-log, models-bench, models-preset, models-tune]
-  Build, fix and publish software: [triage, ship, privacy-scan, release-verify]
+  Build, fix and publish software: [ci, ship, privacy-scan, release-verify]
   What is going on: [sitrep, sync, peers-list, orchestrate-load]
 
 # One broad word opens its shelf instead of a guess ("LLM": which of these?). In every language, written as people write it.
