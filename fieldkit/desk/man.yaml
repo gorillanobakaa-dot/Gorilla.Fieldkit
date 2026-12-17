@@ -866,18 +866,85 @@ pages:
       - --show
       out: 'sessions-list = every open session of every agent, here and on linked computers: id, agent, model, device,
         last activity (the list view of fk send) (full command: fieldkit send --list)'
+  theme:
+    examples:
+    - args:
+      - theme
+      - --show
+      out: 'theme = pick readable screen colours (Up/Down, Enter saves, Esc keeps); fk theme list | audit | ID (full
+        command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  tema:
+    examples:
+    - args:
+      - tema
+      - --show
+      out: 'tema = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  teme:
+    examples:
+    - args:
+      - teme
+      - --show
+      out: 'teme = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  culori:
+    examples:
+    - args:
+      - culori
+      - --show
+      out: 'culori = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  colores:
+    examples:
+    - args:
+      - colores
+      - --show
+      out: 'colores = elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+        (full command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  tema-es:
+    examples:
+    - args:
+      - tema-es
+      - --show
+      out: 'tema-es = elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+        (full command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
   send:
     examples:
     - args:
       - send
       - --show
-      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
-    errors:
-    - when: 'ERROR: no session, agent or computer called'
-      next: fk send --list
-    see:
-    - fk sessions-list
-    - fk peers
+      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact,
+        tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1310,7 +1377,8 @@ pages:
     - args:
       - sign-in
       - --show
-      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu --sign-in)'
+      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu
+        --sign-in)'
     see:
     - fieldkit models menu --help
   model-test:
