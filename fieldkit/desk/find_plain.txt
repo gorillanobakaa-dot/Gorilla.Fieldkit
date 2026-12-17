@@ -1747,3 +1747,4 @@ command:hog procs|Shows every process tree Fieldkit started.|Arată fiecare arbo
 command:hog liveness|Checks whether running jobs are stalled, orphaned or healthy.|Verifică dacă lucrările pornite sunt blocate, orfane sau sănătoase.
 command:hog hung|Lists Fieldkit programs stuck waiting for a key and can stop them.|Arată programele Fieldkit blocate la o tastă și le poate opri.
 command:hog who|Says who started a running program, when and why.|Spune cine a pornit un program, când și de ce.
+command:hung|Lists Fieldkit programs stuck waiting for a key and can stop them.|Arată programele Fieldkit blocate la o tastă și le poate opri.
