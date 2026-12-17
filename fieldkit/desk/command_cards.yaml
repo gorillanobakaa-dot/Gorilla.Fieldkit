@@ -102,6 +102,9 @@ hookd:
 host:
   draft: true
   title: 'what this computer is: system, processor, memory, and what runs here'
+hung:
+  draft: true
+  title: list Fieldkit programs stuck waiting for a key nobody can press (no console); --stop ends them
 idle:
   draft: true
   title: 'idle report --since 24h: the gaps where work was open and nothing acted (fieldkit/lifecycle/idle.py)'
@@ -159,6 +162,18 @@ lex status:
 linkcheck:
   draft: true
   title: 'A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bou'
+liveness check:
+  draft: true
+  title: report every long run as OK, stalled or orphaned
+liveness doctor:
+  draft: true
+  title: what containment and schedule this system has
+liveness modes:
+  draft: true
+  title: list the failure modes and the check for each
+liveness status:
+  draft: true
+  title: show the runs with their steps and deadlines
 longpath:
   draft: true
   title: Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct de
@@ -210,6 +225,9 @@ power:
 privacy:
   draft: true
   title: scan for personal data and secrets before a commit, push or release
+procs:
+  draft: true
+  title: 'every process tree Fieldkit started: zombies, orphans, CPU share, age; check, reap (only Fieldkit''s own, by PID + creation time; fieldkit procs)'
 profile:
   draft: true
   title: 'Windows: repair a renamed user profile (registry still pointing at the old folder, installers writing into it) and purge a program completely (fieldkit profile '
@@ -279,12 +297,6 @@ sessions-nested:
 snapshot:
   draft: true
   title: take a snapshot of this machine's state and compare two snapshots
-speaker-loudness-fix:
-  draft: true
-  title: Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had
-speaker-loudness-status:
-  draft: true
-  title: Is the speaker loudness compressor installed and active? (read-only)
 sweep:
   draft: true
   title: find tools under the sweep folders that have no card yet
@@ -312,6 +324,33 @@ videokit:
 where:
   draft: true
   title: 'print the Fieldkit folder: cd (fieldkit where)'
+who busy:
+  draft: true
+  title: what is using the processor and the disk now, and whose it is
+who crashed:
+  draft: true
+  title: 'why a program crashed: crash records and local dumps'
+who locks:
+  draft: true
+  title: who has this file or folder open
+who memory:
+  draft: true
+  title: where the memory went
+who record:
+  draft: true
+  title: record program starts, event-driven (months, a few MB)
+who setup:
+  draft: true
+  title: 'keep more start history: grow the Security log to 1 GB (preview by default)'
+who started:
+  draft: true
+  title: who started this program, when and why
+who talks:
+  draft: true
+  title: who talks on the network
+who tools:
+  draft: true
+  title: which admin programs are here, and their license state
 win-kb build:
   draft: true
   title: make the release pack
