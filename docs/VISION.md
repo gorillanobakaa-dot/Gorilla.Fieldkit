@@ -2,7 +2,8 @@
 
 Fieldkit is a toolbox that lets AI agents and people build, check, fix and publish software, mostly unattended. This is
 its one general document: who it is for, what it stands for, where it is going and how it gets there. The measured gap
-and the work items that close it are in [HARNESS-PLAN.md](HARNESS-PLAN.md).
+and the work items that close it are in [HARNESS-PLAN.md](HARNESS-PLAN.md). The one-page version for every session,
+with what sabotage means here, is [MANIFESTO.md](MANIFESTO.md).
 
 Parts 1 and 2 are the **shared core**: every Gorilla project copies them word for word and adds its own section.
 
@@ -64,12 +65,12 @@ understand.
 ## 3. The goals
 
 Fieldkit runs for a long time without anyone watching, on one computer or a whole fleet, with every agent and
-provider. Every decision is checked against five tests.
+provider. Every decision is checked against six tests.
 
-### The five tests every decision passes (owner, 2026-12-10)
+### The six tests every decision passes (owner, 2026-12-10; test 6 2026-12-15)
 
 Every action, past, present and future (a feature, a fix, a rule, a brief, a design choice), is checked against these
-five before it is made. A change that fails one is not done.
+six before it is made. A change that fails one is not done.
 
 1. **Long-horizon, no approvals.** Fieldkit runs for days on any number of machines, anywhere in the world, while the
    owner sleeps. Nothing waits for a person. A worker asks its coordinator, a coordinator asks Zero, Zero decides
@@ -84,8 +85,24 @@ five before it is made. A change that fails one is not done.
    codes; a small local model can drive it as well as a large one.
 5. **Every agent and provider.** Claude Code, Gorilla OpenCode with local models, Codex, Antigravity, Kiro, IBM Bob,
    Aggie and the rest, through data adapters. Never one vendor only.
+6. **Human-ready with no model and no network (dual use).** Every tool is built twice over: for a person alone at a
+   terminal and for a model, with the same commands. It works when there is no model at all: the internet is down,
+   the user is on a plane, the user has no money for a cloud quota, or a tiny local model chokes on it. Then:
+   - **Offline first.** Every step that needs the network saves the work on disk (an outbox) and prints how to send
+     it later; `send` (or the same command again) finishes it when the network is back.
+   - **Guided by itself.** Run with no arguments, the tool asks one plain question at a time, shows the next step as
+     `NEXT:` and never needs a manual. `fk man NAME` works offline.
+   - **Portable.** Windows, Linux and macOS, any terminal, over SSH, with no GUI, no animation, no account of ours.
+     Colour helps, but nothing depends on it (`NO_COLOR`, screen readers, copy-paste).
+   - **Resumable.** State lives in plain files the person can read; stopping halfway costs nothing.
+   - **Cheap for models too.** Short deterministic output, `--json`, exit codes: a model spends tokens on the
+     decision, not on reading the tool.
+   A tool that only a model can drive, or only a person can drive, is half a tool.
+   **Scope (owner, 2026-12-15):** this applies to every tool that exists today, every future tool, every adjustment,
+   and every Gorilla project, not only Fieldkit. Each one is built for people with ADHD, dyslexia, autism or decision
+   paralysis and, at the same time, for large and small models: one design that serves both.
 
-### Why the five tests matter: a real example (owner, 2026-12-10)
+### Why the tests matter: a real example (owner, 2026-12-10)
 
 A worker session (on Opus, a large model) finished its job and closed by asking the owner, in chat, to run this in
 PowerShell:
@@ -124,6 +141,20 @@ What every session takes from this:
 - **Easy means no homework.** Someone with ADHD, or with no IT background, should never have to find, copy and run
   a command to keep the system alive.
 
+<!-- principles: begin (generated from rules/principles.yaml; edit the YAML) -->
+### Improve it, and push back (owner, 2026-12-15)
+
+Take the person's idea and make it better: the angles they missed, the five or six tests, a cheaper way.
+If the machines cannot run it (RAM, CPU, disk, heat, no AVX2, quota, money), say so with the measured number
+and offer the version that fits. This is not "no": say what does not fit, show the number, offer what does.
+Read the numbers from the tools, never from memory (`fk man NAME`): orchestrate-load (CPU, RAM, temperature, slots of
+each device), gorilla-size-profile, models-gguf (does a model fit, how fast), admit (the heavy-job gate).
+
+> "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers (too much RAM, it chokes the devices)"
+
+All principles: [PRINCIPLES.md](PRINCIPLES.md).
+<!-- principles: end -->
+
 ## 4. How Fieldkit does it
 
 ### The explanation, built in
@@ -150,7 +181,7 @@ What every session takes from this:
 | Does it waste tokens? | Send less. Read from disk. Wake nobody for a status. |
 | Is its explanation written, for a person and for a developer? | The work is not done yet. |
 
-Then check it against the five tests above and the rules in [rules/CORE.md](../rules/CORE.md).
+Then check it against the six tests above and the rules in [rules/CORE.md](../rules/CORE.md).
 
 ### The Portage standard
 

@@ -1,6 +1,6 @@
 """Run every static gate CI runs, in seconds, before the push (lessons-loop G11.23 a).
 
-    fieldkit ship preflight [--repo .] [--base main] [--all] [--json]
+    fieldkit ship preflight [--repo .] [--base main] [--all] [--only ID] [--json]
     fk preflight
 
 The gates are data: fieldkit/method/preflight.yaml (a command or a function each, the files that wake it, the exact
@@ -203,9 +203,17 @@ def main(argv=None, prog="fieldkit ship preflight"):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--base", default="main")
     ap.add_argument("--all", action="store_true", help="every gate, not only those whose files changed")
+    ap.add_argument("--only", metavar="ID", help="run this one gate, whatever changed (e.g. weaken: fk weaken)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    rep = preflight(a.repo, a.base, everything=a.all)
+    gates = None
+    if a.only:
+        spec = spec_for(a.repo)
+        gates = [g for g in (load(spec) if spec else []) if g["id"] == a.only]
+        if not gates:
+            print(f"no gate named {a.only!r} in this repository's preflight list")
+            return 2
+    rep = preflight(a.repo, a.base, everything=a.all or bool(a.only), gates=gates)
     print(json.dumps(rep, indent=1) if a.json else "\n".join(lines(rep)))
     return 0 if rep["ok"] else 3
 

@@ -378,6 +378,24 @@ def _foreign(p):
         return False
 
 
+# G14.69 (I-71): a TUI killed by PID never switches its terminal modes off: mouse (1000/1002/1003/1005/1006/1015),
+# focus (1004) and bracketed paste (2004) stay on and the shell receives them as typed text. Reset them, show the cursor.
+TERMINAL_RESET = "".join(f"\x1b[?{m}l" for m in (1000, 1002, 1003, 1004, 1005, 1006, 1015, 2004)) + "\x1b[?25h"
+
+
+def reset_terminal(out=None):
+    """Write TERMINAL_RESET to out (default stdout) when it is a terminal. -> True when written. Never raises."""
+    try:
+        out = out or sys.stdout
+        if not out.isatty():
+            return False
+        out.write(TERMINAL_RESET)
+        out.flush()
+        return True
+    except Exception:  # noqa: BLE001 - best effort
+        return False
+
+
 def stop_pid(pid, ct, same=contain.same):
     """Stop one recorded member, only while PID AND creation time match, never a protected or another user's
     process (nor such a child). -> (ok, result)."""
@@ -393,6 +411,7 @@ def stop_pid(pid, ct, same=contain.same):
                 x.kill()
             except contain.psutil.NoSuchProcess:
                 pass
+        reset_terminal()
         return True, f"stopped (+{len(kids)} child process(es))"
     except contain.psutil.AccessDenied:
         return False, "access denied (an elevated owner's process): its own owner stops it at its deadline"

@@ -367,6 +367,10 @@ def run(args):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["control"] or argv[:2] == ["table", "control"]:     # G15.39: fk session.control
+        from fieldkit.sessioncontrol import cli as control_cli
+        return control_cli.main(argv[argv.index("control") + 1:])
     if os.name == "nt" and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     return run(build_parser().parse_args(argv))

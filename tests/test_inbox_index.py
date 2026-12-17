@@ -48,7 +48,7 @@ def test_enter_reads_one_item_and_q_returns_to_the_same_place(box):
     ix, out = _index(box, ["j", "down", "enter", "pgdn", "pgdn", "q", "q"])
     ix.loop()
     text = out.getvalue()
-    assert CMD in text and "IF YOU FORGET IT" in text and "press a" in text
+    assert CMD in text and "IF YOU DO IT, IF YOU SKIP IT" in text and "Press a" in text  # G15.30 message format
     assert ix.sel == 2 and "> " in _frame(out) and set(_states().values()) == {("open", None)}
 
 
@@ -176,6 +176,23 @@ def test_review_reads_an_idea_and_p_and_d_change_nothing(both):
     ix.loop()
     assert "IF YOU APPROVE IT" in out.getvalue() and "does a thing" in out.getvalue()
     assert _idea(both) == "parked" and set(_states().values()) == {("open", None)} and not RAN.calls
+
+
+def test_review_decision_puts_keys_first_and_explains_terms(env):
+    from fieldkit import inboxmsg
+
+    item = {
+        "n": 7, "kind": "decision", "title": "Keep the receipt", "why": "Keep evidence from CI.",
+        "options": [{"key": "1", "label": "Save the receipt", "result": "Keep proof from PR 123.", "recommended": True},
+                    {"key": "2", "label": "Defer", "result": "Ask again later.", "recommended": False}],
+    }
+    lines = inbox_index.ReviewView(env).detail({"type": "inbox", "raw": item})
+    style, first = inboxmsg.strip(lines[0])
+    assert style == "press" and "Press 1 or 2" in first and "Enter = 1" in first
+    text = "\n".join(review.paint(lines, False))
+    assert text.count("Press 1 or 2") == 1 and "Save the receipt" in text
+    assert "CI = the automatic tests on GitHub" in text and "PR = a proposed code change on GitHub" in text
+    assert "Source record: fk inbox show 7" in text
 
 
 def test_review_a_accepts_an_idea_and_shows_the_next_command(both):

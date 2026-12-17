@@ -46,6 +46,7 @@ batch:
     infra_reruns: true                 # a runner-infrastructure red re-runs; it never bisects (strikes.infra)
   # A batch's CI runs only what no member's own green head already proved, plus what two members both touched.
   select:
+    full_suite: true     # W8: the batch runs the WHOLE suite (Linux, Windows, macOS as main does); only green moves main
     skip_proven: true
     overlap_risk: true
   # CI shards (item 7): the selected test files are split into N parallel jobs per OS, balanced by recorded durations.

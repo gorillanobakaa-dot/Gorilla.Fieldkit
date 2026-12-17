@@ -223,6 +223,21 @@ def _base_rows(root, path, stamp):
     return {i: (re.sub(r"\s*\(also known as [^)]*\)$", "", w), s) for i, (w, s) in table_entries(body).items()}
 
 
+def refresh_copy(root=None, path=None):
+    """-> {written, path, sha}: the copy is written only when the rendered rows differ from it; None when no copy
+    path is set. For the keeper (rule master_copy)."""
+    import hashlib
+    p = copy_path(root, path)
+    if not p:
+        return None
+    text = render(root)
+    sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    if p.is_file() and p.read_text(encoding="utf-8", errors="replace") == text:
+        return {"written": False, "path": str(p), "sha": sha}
+    write_copy(root, p)
+    return {"written": True, "path": str(p), "sha": sha}
+
+
 def adopt(root=None, path=None, public=None):
     """A copy edited by hand (or one that never was generated) becomes rows. -> {added, changed, private, same}.
     A copy that predates the generator ADDS the rows the plan lacks and applies a finish (DONE, DROPPED) the plan
