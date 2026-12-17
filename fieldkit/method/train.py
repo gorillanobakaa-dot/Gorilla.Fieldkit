@@ -984,6 +984,17 @@ RUN_ID_FROM = 10 ** 9
 
 
 MAIN_WORKFLOW = "tests.yml"
+MAIN_WORKFLOWS = ("tests.yml", "ci.yml")       # Fieldkit names it tests.yml; Gorilla.Opencode and others ci.yml
+
+
+def main_workflow(root="."):
+    """-> the push-test workflow of the repository at `root`: the first of MAIN_WORKFLOWS it has, else tests.yml.
+    Owner 2026-12-17: ci-wait --main in Gorilla.Opencode asked GitHub for tests.yml, got 404 and the release waited."""
+    import os
+    for name in MAIN_WORKFLOWS:
+        if os.path.isfile(os.path.join(root, ".github", "workflows", name)):
+            return name
+    return MAIN_WORKFLOW
 MAIN_POLL_S = 60          # one `gh run list` a minute inside ONE process; a main run takes 10-20 minutes
 
 
@@ -1024,7 +1035,7 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
                 "why": f"the head of {base} could not be read from GitHub", "next": "check `gh auth status`, then again"}
     end = clock() + max_wait_s
     while True:
-        runs = gh._json("run", "list", "-R", gh.slug, "--workflow", MAIN_WORKFLOW, "--branch", base, "--event", "push",
+        runs = gh._json("run", "list", "-R", gh.slug, "--workflow", main_workflow(), "--branch", base, "--event", "push",
                         "--limit", "60", "--json", "databaseId,status,conclusion,headSha,url") or []
         state, run = main_cover(runs, sha)
         if state != "pending" or clock() >= end:
