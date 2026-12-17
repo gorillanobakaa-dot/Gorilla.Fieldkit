@@ -27,7 +27,7 @@ fr:
   gorilla-size-find: ["trouver un fichier", "où est mon fichier"]
   hog: ["mon ordinateur est lent", "qu'est-ce qui ralentit mon ordinateur"]
 es:
-  send: ["envía a", "contacta a", "dile a"]
+  send: ["envía a", "contacta a"]
   sitrep: ["informe", "dónde estamos"]
   thermal-monitor: ["mi ordenador está caliente", "el portátil se calienta"]
   gorilla-size-find: ["buscar un archivo", "dónde está mi archivo"]
