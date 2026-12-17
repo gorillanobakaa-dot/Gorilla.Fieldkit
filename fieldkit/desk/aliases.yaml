@@ -354,4 +354,8 @@ aliases:
   lmstudio-log: {run: "models lmstudio-log", does: "Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)"}
   # merge software: programs -> software
   programs: {run: "software programs", does: "Find installed programs and write local tool cards (old name kept)"}
+  # merge sessions: agent-sessions, sessions-nested, session-review -> sessions
+  agent-sessions: {run: "sessions agent-sessions", does: "List, find, read and export coding agent sessions (old name kept)"}
+  sessions-nested: {run: "sessions sessions-nested", does: "Check and protect nested side sessions from archive (old name kept)"}
+  session-review: {run: "sessions session-review", does: "Find and export saved agent conversations to Markdown (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}

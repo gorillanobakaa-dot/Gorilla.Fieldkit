@@ -3487,3 +3487,21 @@ pages:
       - programs
       - --show
       out: 'programs = Find installed programs and write local tool cards (old name kept) (full command: fieldkit software programs)'
+  agent-sessions:
+    examples:
+    - args:
+      - agent-sessions
+      - --show
+      out: 'agent-sessions = List, find, read and export coding agent sessions (old name kept) (full command: fieldkit sessions agent-sessions)'
+  sessions-nested:
+    examples:
+    - args:
+      - sessions-nested
+      - --show
+      out: 'sessions-nested = Check and protect nested side sessions from archive (old name kept) (full command: fieldkit sessions sessions-nested)'
+  session-review:
+    examples:
+    - args:
+      - session-review
+      - --show
+      out: 'session-review = Find and export saved agent conversations to Markdown (old name kept) (full command: fieldkit sessions session-review)'
