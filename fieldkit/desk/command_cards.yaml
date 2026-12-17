@@ -252,27 +252,6 @@ screen:
 searchfox:
   draft: true
   title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'
-searchfox-blast-radius:
-  draft: true
-  title: Every Firefox file that mentions a name, with how many times (impact map), from Searchfox
-searchfox-deps:
-  draft: true
-  title: The include lines of one Firefox file, from Searchfox
-searchfox-file:
-  draft: true
-  title: The Searchfox web address of a Firefox source file (works offline)
-searchfox-includers:
-  draft: true
-  title: Firefox files that include a header, from Searchfox
-searchfox-map:
-  draft: true
-  title: Where a Firefox class is defined, plus usages with nearby lines, from Searchfox
-searchfox-svg-keeplist:
-  draft: true
-  title: Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)
-searchfox-symbol:
-  draft: true
-  title: Where a Firefox symbol is defined and used, from Searchfox
 sensors-gorilla:
   draft: true
   title: Terminal dashboard of every readable hardware sensor (Linux)
