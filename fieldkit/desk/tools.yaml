@@ -7234,6 +7234,15 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py", "${FIELDKIT}/tests/test_rules_principles.py"]
 
 - id: plan
+  aliases: [board, next, next-order, queue, pool, gaps, idle]
+  modes:
+    next: [python, -m, fieldkit, plan, next]
+    board: [python, -m, fieldkit, plan, board]
+    next-order: [python, -m, fieldkit, plan, next-order]
+    queue: [python, -m, fieldkit, plan, queue]
+    pool: [python, -m, fieldkit, plan, pool]
+    gaps: [python, -m, fieldkit, plan, gaps]
+    idle: [python, -m, fieldkit, plan, idle]
   title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing. `plan master` (fk master) is the ONE master plan - one left number, the owner's copy generated from it, and the gate that finds a second list
   harness: fieldkit
   entry: [python, -m, fieldkit, plan]
@@ -7879,26 +7888,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_routing.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Owner 2026-11-02: one hour of 7 parallel jobs and a 300k-context Opus session burned the 5-hour quota; 'Solo' and 'Multiplayer', the owner picks the model, the harness routes down on its own (risk score, cascade, fallback), Fable only parked for approval. Data: fieldkit/lifecycle/routing.yaml (words, thresholds, caps). State: state/lifecycle/mode.json (the accept, valid one day; without it solo + sonnet), routing.jsonl (every decision). Deterministic, no network, no model: LiteLLM, Portkey, RouteLLM and Langfuse were not adopted because each is a vendor door; the same router, cascade and fallback are a score and a table here. `task start --model M --pin` keeps M exactly. The cost guard (models.py) still checks the owner's ceiling first. Mutations: tests/routing_mutations.yaml."
-
-- id: board
-  title: "Board rows - every finished session has its row in state/coordination/PLAN.md (plan R3): check counts sessions with a row / all for a day and lists each one without, add writes the row from the session's own transcript (title, id, branch, PRs, cost), no model"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, board]
-  path: ${FIELDKIT}/fieldkit/lifecycle/board.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [check, add], help: "check: with / all for the day; add: the rows the Board lacks"}
-    - {name: sessions, flag: null, type: str, required: false, help: "add: session ids (or their first characters) or transcript paths"}
-    - {name: missing, flag: --missing, type: flag, required: false, help: "add: every finished session of the day without a row"}
-    - {name: date, flag: --date, type: str, required: false, help: "the day, YYYY-MM-DD (default today)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {1: "no PLAN.md here (never made)", 2: "bad usage or a session not found", 3: "check: a finished session has no row"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_board.py"]
-  skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Plan R3, 2026-10-28: 58 of 75 sessions ($703) left no Board row with their id. A row counts when a PLAN.md table line names the session id's first 8 characters, or the job or task id in its first message (fieldkit task report rows). Claude Code transcripts on this computer; the other computer through fieldkit friction (kind board, over the cable) and fieldkit sessions sweep there. The Zero handover writes the old Zero's row (zero/net.py _board_row_of). Append-only to PLAN.md; appends a row only when none names the session."
 
 - id: roundup
   title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a sixth session in 15 minutes (I-51)"
@@ -9670,26 +9659,6 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Plan G11.40 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
 
-- id: next-order
-  title: "No worker sits idle with work left: at the end of every worker turn the Stop hook gives the next order from disk - its own PR held by the dispatcher, Zero's unread order, an orphaned order of an archived session, the oldest free plan row (taken with a lease, never twice) - or lets it stop and lists it free to archive; dispatcher holds, reds and merges reach the PR's owner once (a warm session told, else a Sonnet fix job) and Zero gets a heartbeat on a 45-minute merge stall and on finished jobs"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, next-order]
-  path: ${FIELDKIT}/fieldkit/lifecycle/nextorder.py
-  inputs:
-    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker | pool (default show)"}
-    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker, pool: a SESSION id"}
-    - {name: session, flag: --session, type: str, required: false, help: "the session (Claude Code sets CLAUDE_CODE_SESSION_ID)"}
-    - {name: take, flag: --take, type: bool, required: false, help: "show: take the lease and count the order (an agent loop with no Stop hook)"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {2: "bad usage", 3: "an order: do it (show), or no such lease (release)"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_nextorder.py"]
-  e2e: {linux: e2e-next-order-linux, windows: e2e-next-order-windows}
-  skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Plan G11.42 (owner 2026-12-11 06:25): 14 sessions ended their turn with a queued PR and never heard again once the single dispatcher replaced their ci-wait. Data: fieldkit/lifecycle/nextorder.yaml (sources, plans, skip_status, lease_min, rows_in_hand, max_per_hour, usd_line, worker marks, adapters per agent; prwake and heartbeat limits). Claude Code runs it from `fieldkit rotate --stop-hook`, Antigravity from its guard's Stop hook, other agents call `fk next --take` from their loop (exit 3 = an order). Keeper rules pr_events and zero_heartbeat (fieldkit/lifecycle/prwake.py) read the dispatcher's journal and state; the drain logic is untouched. The fan-out guard counts registered event wakes apart (roundup._event_wake). State: ~/.fieldkit/nextorder/."
-
 - id: dispatch
   title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
   harness: fieldkit
@@ -10079,24 +10048,6 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.19, from SECOND.BRAIN Estate.Memory (ingest_lessons.py). The atoms are the owner's and stay local. Search is SQLite FTS5 in memory (aliases, symptoms and when_to_recall weigh most); no model, no download. Meaning search over the same atoms is the owner's Chroma collection, which needs chromadb and is never installed by Fieldkit. None of the atoms names a log line, so none became a triage signature (the rule: only a failure with a recognisable line does)."
 
-- id: queue
-  title: "What the keeper starts next: list the briefs in line, add one or take one out; a free job slot is filled from this line with no model, else from the oldest open row of the master plan"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, queue]
-  path: ${FIELDKIT}/fieldkit/lifecycle/slotfill.py
-  inputs:
-    - {name: action, flag: null, type: str, required: false, choices: [list, add, remove], help: "list (default) | add BRIEF.md | remove BRIEF.md"}
-    - {name: brief, flag: null, type: str, required: false, help: "add and remove: the brief file"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {2: "add or remove without a brief path"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-queue-linux, windows: e2e-queue-windows}
-  skill: skills/fieldkit-lifecycle/SKILL.md
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
-  notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
-
 - id: harvest-discover
   title: "Find every coding agent's stores on this computer (Claude, Codex, Gemini, Antigravity, agy, Copilot, OpenCode, Kiro ...): transcripts, databases, scratch folders; unknown ones are listed, secret files are never opened"
   harness: fieldkit
@@ -10133,26 +10084,6 @@ tools:
   skill: skills/fieldkit-tools/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_portable.py"]
   notes: "G11.32, owner 2026-12-14. Items: fieldkit/portable/manifest.yaml. Rationale: fieldkit/desk/rationale/portable.yaml."
-
-- id: gaps
-  title: "What this computer has that a fresh install would not: hooks, skills, rules files, scheduled tasks, git hooks, local keys; each gap becomes a plan row (fk gaps)"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, gaps]
-  path: ${FIELDKIT}/fieldkit/gaps/__init__.py
-  inputs:
-    - {name: home, flag: --home, type: path, required: false, help: "the home folder to look at (default: yours); an empty folder is the CI check"}
-    - {name: home_only, flag: --home-only, type: flag, required: false, help: "skip the machine items (tasks, git hooks, local keys): the CI check"}
-    - {name: write, flag: --write, type: flag, required: false, help: "rows: write the plan rows (without it, only list them)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [writes-files]
-  safety: safe
-  output: own
-  exits: {0: "no gap", 1: "it failed", 2: "bad usage", 3: "gaps found"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
-  skill: skills/fieldkit-tools/SKILL.md
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gaps.py"]
-  notes: "G11.45, owner 2026-12-14. By-design list with reasons: fieldkit/gaps/gaps.yaml. Rationale: fieldkit/desk/rationale/gaps.yaml."
 
 - id: project
   title: "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in"
