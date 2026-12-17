@@ -1769,3 +1769,6 @@ command:software programs|Lists and cards installed programs on this computer.|A
 command:sessions agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:sessions sessions-nested|Protects side sessions from being archived by mistake.|Ferește sesiunile secundare de arhivare din greșeală.
 command:sessions session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
+command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
+command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
+command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
