@@ -4170,6 +4170,8 @@ def _main(argv=None):
         return academic_cli.main(args[1:])
     if args[:1] == ["release"] and args[1:2] in (["release-cycle"], ["release-page"], ["publish"], ["version-sync"]):
         return main(args[1:])
+    if args[:1] == ["mcp"] and args[1:2] in (["mcp-probe"], ["mcp-remote"], ["mcp-eval"]):
+        return main(args[1:])
     if args[:1] == ["bugreport"]:                     # fk bug.report: every verb is one step on a draft folder
         from .bugreport import cli as bugreport_cli
         return bugreport_cli.main(args[1:])

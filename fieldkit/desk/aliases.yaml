@@ -352,4 +352,8 @@ aliases:
   lmstudio-log: {run: "models lmstudio-log", does: "Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)"}
   # merge software: programs -> software
   programs: {run: "software programs", does: "Find installed programs and write local tool cards (old name kept)"}
+  # merge mcp: mcp-probe, mcp-remote, mcp-eval -> mcp
+  mcp-probe: {run: "mcp mcp-probe", does: "Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept)"}
+  mcp-remote: {run: "mcp mcp-remote", does: "Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)"}
+  mcp-eval: {run: "mcp mcp-eval", does: "Evaluate an MCP server with explicit opt-in model API calls (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
