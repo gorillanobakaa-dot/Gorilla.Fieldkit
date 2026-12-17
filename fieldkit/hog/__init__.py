@@ -417,6 +417,9 @@ def main(argv=None, prog="fieldkit hog"):
                          "(with --act: after the stop)")
     from . import churn as _churn
     _churn.add_parser(sub)
+    bg = sub.add_parser("budget", help="every hook and loop against its 4 GB memory/time budget (budget.yaml)")
+    bg.add_argument("rest", nargs="*", help="check (default) | show | measure NAME")
+    bg.add_argument("--json", action="store_true")
     co = sub.add_parser("consoles", help="console hosts by owner and visible terminal windows; exit 1 if a "
                                          "fieldkit process owns one or 20+ terminal windows are open")
     co.add_argument("--reap", action="store_true", help="stop, by PID, empty console hosts, idle orphan shells, "
@@ -498,6 +501,9 @@ def main(argv=None, prog="fieldkit hog"):
             return flash.main(ns.flash, as_json=ns.json)
         from . import consoles
         return consoles.main(ns)
+    if cmd == "budget":
+        from . import budget
+        return budget.main(list(ns.rest) + (["--json"] if ns.json else []))
     if cmd == "churn":
         from . import churn
         return churn.main(ns, config())

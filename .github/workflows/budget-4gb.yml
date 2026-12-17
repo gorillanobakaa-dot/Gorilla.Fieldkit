@@ -1,0 +1,29 @@
+# G11.38: the budget gate under a 4 GB memory cap (Fieldkit is for 4-8 GB laptops). Linux: the whole python process
+# tree is capped with a 4 GB address-space limit; the Windows run of the same test is the normal `test` job.
+name: budget-4gb
+on:
+  pull_request:
+    paths: ["fieldkit/hog/**", "fieldkit/peers/**", "fieldkit/zero/net.py", "fieldkit/core/procs.py", "tests/test_hog_budget.py"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e . pytest
+      - name: budget tests with memory capped to 4 GB
+        run: |
+          ulimit -v 4194304
+          python -m pytest tests/test_hog_budget.py -q
+      - name: live check (every hook and loop within budget; fails on a second copy)
+        run: |
+          ulimit -v 4194304
+          python -m fieldkit hog budget

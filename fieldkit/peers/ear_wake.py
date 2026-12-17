@@ -22,6 +22,7 @@ WAKE_AGE_S = 20
 WAKE_EVERY_S = 10
 DEAF_WARN = 1          # deaf stations with a waiting note before `zero check` / `hog check` say WARN
 KEEP_IDS = 2000
+TAIL_BYTES = 4 << 20   # G11.38: read at most the last 4 MB of the net log (a 127 MB log made every ear 570 MB)
 MAX_AGE_S = 86400   # older notes are history, not a wake (no flood on the first run)
 WAKE_WINDOW_S = 600     # I-58 (2026-12-10 17:51: 100+ identical WAKE notes in one burst): one wake per session per window
 MAX_WAKES_PER_RUN = 5   # and never more than this many sessions woken in one pass
@@ -101,7 +102,7 @@ def scan(now=None):
         ears = {sid: link_relay.ear_state(sid) for sid in st if net.machine_of(sid) in (None, "", net.machine())}
         st = {s: r for s, r in st.items() if s in ears}
         since = min([int(e["heard"]) for e in ears.values() if e.get("heard") is not None] or [0])
-        return zero, waiting(st, ears, net.entries(min(since, net.log_size())), zero, now, load_woken())
+        return zero, waiting(st, ears, net.entries(min(since, net.log_size()), max_bytes=TAIL_BYTES), zero, now, load_woken())
     except Exception:  # noqa: BLE001
         return None, []
 

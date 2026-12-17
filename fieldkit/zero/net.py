@@ -409,15 +409,24 @@ def append(kind, frm, to="*", text="", ref=None, data=None, want_ack=False, eid=
     return dict(e, _off=off)
 
 
-def entries(since_off=0):
-    """[(offset_after_line, entry)] from a byte offset on; a torn or foreign line is skipped, never fatal."""
+def entries(since_off=0, max_bytes=None):
+    """[(offset_after_line, entry)] from a byte offset on; a torn or foreign line is skipped, never fatal.
+    max_bytes (G11.38, 4 GB budget): read at most the last max_bytes of the log, from a whole line. A 127 MB log read
+    whole made every ear 570 MB; a caller that only wants recent notes passes a cap."""
     p = log_path()
     if not p.is_file():
         return []
     out = []
     with open(p, "rb") as f:
+        skip_partial = False
+        if max_bytes:
+            size = p.stat().st_size
+            if size - max_bytes > since_off:
+                since_off, skip_partial = size - max_bytes, True
         f.seek(since_off)
         pos = since_off
+        if skip_partial:                                  # a cut mid-line: drop the half line
+            pos += len(f.readline())
         for raw in f:
             pos += len(raw)
             try:
