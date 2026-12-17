@@ -348,11 +348,6 @@ tool:hookd|Keeps one helper running so checks are faster.|Ține un ajutor pornit
 tool:i18n|Checks that translations are complete.|Verifică dacă traducerile sunt complete.
 tool:ideas|Writes down an idea for later.|Notează o idee pentru mai târziu.
 tool:idle-report|Shows when work waited and nobody acted.|Arată când munca a așteptat și nimeni nu a făcut nimic.
-tool:image-accept|Checks the picture reading tools really work.|Verifică dacă uneltele de citit imagini chiar merg.
-tool:image-compare|Shows the differences between two pictures.|Arată diferențele dintre două poze.
-tool:image-doctor|Shows which picture tools are installed.|Arată ce unelte de imagini sunt instalate.
-tool:image-privacy|Finds and hides personal text in pictures.|Găsește și ascunde text personal din poze.
-tool:image-squash|Makes pictures smaller.|Micșorează pozele.
 tool:inbox|Shows what only the owner can do.|Arată ce poate face doar proprietarul.
 tool:install-preflight|Checks that an install can start safely.|Verifică dacă o instalare poate începe sigur.
 tool:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
@@ -364,11 +359,7 @@ tool:integration|Checks that a new feature is fully built in.|Verifică dacă o 
 tool:inventory|Counts what is in each project folder.|Numără ce se află în fiecare dosar de proiect.
 tool:keep-both|Settles a clash in a log by keeping both sides.|Rezolvă un conflict într-un jurnal păstrând ambele părți.
 tool:keeper-tick|Nudges waiting work forward on a timer.|Împinge lucrările în așteptare, la intervale.
-tool:laptop-alerts-say|Plays the three spoken warnings.|Redă cele trei avertismente vorbite.
-tool:laptop-cpu|Checks if the processor is stuck slow.|Verifică dacă procesorul e blocat lent.
 tool:laptop-rules|Keeps the AI rule files identical.|Ține identice fișierele de reguli AI.
-tool:laptop-video|Restores the NVIDIA settings program.|Readuce programul de setări NVIDIA.
-tool:laptop-volume|Reads or sets the sound volume.|Arată sau schimbă volumul sunetului.
 tool:leakgate-runs|Lists saved network checks.|Listează verificările de rețea păstrate.
 tool:lifecycle|Installs a program, removes it and finds what stayed.|Instalează, șterge și caută ce a rămas.
 tool:linkcheck|Sets up and checks a cable between two computers.|Pregătește și verifică un cablu între două calculatoare.
@@ -410,7 +401,6 @@ tool:next-step|Shows the one next thing to do in a build.|Arată următorul pas 
 tool:night-pack|Prepares the owner's steps before a night run.|Pregătește pașii proprietarului înaintea nopții.
 tool:observe|Shows which program is holding a file or port.|Arată ce program ține un fișier sau un port.
 tool:office|Reads, makes, checks and cleans office files.|Citește, face, verifică și curăță fișiere de birou.
-tool:office-scrub|Removes names hidden inside a document.|Scoate numele ascunse într-un document.
 tool:once|Skips a command that already succeeded.|Sare peste o comandă care a reușit deja.
 tool:onestart|Asks the owner everything at the start of a long job.|Cere totul proprietarului la începutul unei lucrări lungi.
 tool:orchestrate|Shows your computers and what each is doing.|Arată calculatoarele tale și ce face fiecare.
@@ -455,9 +445,6 @@ tool:plan|Shows where the project plan stands.|Arată unde a ajuns planul proiec
 tool:plan-row-insert|Adds one row to a table in a text file.|Adaugă un rând într-un tabel dintr-un fișier.
 tool:platform-check|Checks each tool says honestly where it works.|Verifică dacă fiecare unealtă spune corect unde merge.
 tool:pool-plan|Decides which AI sessions to keep or reuse.|Hotărăște ce sesiuni AI se păstrează sau refolosesc.
-tool:power-audit|Checks the computer can record who started a program.|Verifică dacă se poate afla cine a pornit un program.
-tool:power-drift|Checks the laptop did not fall asleep during work.|Verifică dacă laptopul nu a adormit în timpul lucrului.
-tool:power-incidents|Shows why the computer shut down or slept.|Arată de ce s-a închis sau a adormit calculatorul.
 tool:pptx-chart-check|Finds broken charts in a PowerPoint file.|Găsește grafice stricate într-un PowerPoint.
 tool:pptx-master-check|Finds a design fault in a PowerPoint file.|Găsește o problemă de design într-un PowerPoint.
 tool:pptx-schema-verdict|Says whether a PowerPoint error is serious.|Spune dacă o eroare PowerPoint e gravă.
@@ -512,14 +499,6 @@ command:session-review|Finds and saves old AI sessions.|Găsește și salvează 
 tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
 tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
 tool:sessions-tag|Checks each session title says which computer.|Verifică dacă titlul spune pe ce calculator e sesiunea.
-tool:ship-batch-build|Joins several changes into one.|Unește mai multe modificări într-una.
-tool:ship-batch-collect|Finds changes that can be merged together.|Găsește modificările care pot fi unite.
-tool:ship-batch-run|Merges many finished changes in one go.|Integrează multe modificări gata dintr-o dată.
-tool:ship-batch-select|Chooses the tests for joined changes.|Alege testele pentru modificările unite.
-tool:ship-batch-status|Shows how the joined merge is going.|Arată cum merge integrarea în grup.
-tool:ship-gh-release|Publishes a release on GitHub, fully checked.|Publică o versiune pe GitHub, complet verificată.
-tool:ship-push-tag|Sends one new version mark to GitHub.|Trimite pe GitHub un marcaj de versiune nou.
-tool:ship-tags|Sorts the version marks of a project.|Sortează marcajele de versiune ale unui proiect.
 tool:shot|Reads numbers from a screen picture.|Citește numere dintr-o poză de ecran.
 tool:shot-look|Compares two screen pictures like a person would.|Compară două poze de ecran ca un om.
 tool:shot-speedtest|Reads the internet speed from a picture.|Citește viteza internetului dintr-o poză.
@@ -563,11 +542,6 @@ tool:validate-json|Checks that settings files are not broken.|Verifică dacă fi
 tool:validate-pwsh|Checks PowerShell scripts for typing mistakes.|Caută greșeli de scriere în scripturi PowerShell.
 command:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 tool:voice|Turns the spoken alerts on or off, and on Linux gives a pleasant voice.|Pornește sau oprește alertele vocale, iar pe Linux dă o voce plăcută.
-tool:voice-hook|Speaks only when there is something new for you, and says where.|Vorbește doar când ai ceva nou de văzut și spune unde.
-tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
-tool:voice-doctor|Checks what speech needs on this computer.|Verifică ce îi trebuie vorbirii pe acest calculator.
-tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
-tool:voice-say|Says one sentence out loud.|Rostește o propoziție cu voce tare.
 tool:wait|Waits until something happens.|Așteaptă până se întâmplă ceva.
 tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.
 tool:web-doctor|Shows which browsers cannot be controlled and why.|Arată ce navigatoare nu pot fi controlate și de ce.
@@ -625,9 +599,9 @@ command:hog log|Shows what the slow-computer guard did lately.|Arată ce a făcu
 command:hog preflight|Checks that this computer is ready before a heavy job.|Verifică dacă acest calculator e pregătit înainte de o treabă grea.
 command:hog register|Notes a program Fieldkit started, so it can be stopped if left behind.|Notează un program pornit de Fieldkit, ca să fie oprit dacă rămâne uitat.
 command:hog watch|Checks, unloads and stops what is safe, and writes it down, as scheduled.|Verifică, descarcă și oprește ce e sigur și notează, ca la program.
-command:image|Works with pictures on this computer, without internet.|Lucrează cu imagini pe acest calculator, fără internet.
+tool:image|Works with pictures on this computer, without internet.|Lucrează cu imagini pe acest calculator, fără internet.
 command:image fetch|Downloads the picture tools, only the exact ones on the list, and checks them.|Descarcă uneltele pentru imagini, doar cele din listă, și le verifică.
-command:laptop|Everyday repairs for a laptop: sound, volume, screen, processor.|Reparații de zi cu zi pentru laptop: sunet, volum, ecran, procesor.
+tool:laptop|Everyday repairs for a laptop: sound, volume, screen, processor.|Reparații de zi cu zi pentru laptop: sunet, volum, ecran, procesor.
 command:laptop alerts|Speaks aloud when an AI assistant has finished or needs you.|Spune cu voce când un asistent AI a terminat sau are nevoie de tine.
 command:laptop wallpaper|Draws the desktop picture again without restarting Windows Explorer.|Redesenează imaginea de pe ecran fără să repornească Explorer.
 command:net|Shows which connection your internet really uses and what kind it is.|Arată pe ce legătură merge de fapt internetul și de ce fel este.
@@ -1578,7 +1552,6 @@ command:lessons causes|Names the three mistakes that came back most this week an
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
-tool:ship-watch|Shows main and every open change with its checks, from one look at GitHub.|Arată main și fiecare modificare deschisă cu verificările ei, dintr-o singură privire pe GitHub.
 tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.
 command:lessons|Learns from failed checks: counts known mistakes and says which need a stop.|Învață din verificările picate: numără greșelile cunoscute și spune care au nevoie de o oprire.
 command:ship batch|Joins the PRs waiting with green checks into one branch and one merge.|Unește cererile care așteaptă, cu verificări verzi, într-o singură ramură și o singură îmbinare.

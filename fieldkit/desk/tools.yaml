@@ -13,19 +13,26 @@
 tools:
 # --- Fieldkit's own harnesses ------------------------------------------------
 - id: office
-  title: Read, create, check and scrub Word/Excel/PowerPoint/PDF offline
+  title: Read, create, check, convert, scrub and deliver Word/Excel/PowerPoint/PDF offline
+  aliases: [office-convert, office-read, office-scrub, office-deliver]
   harness: files
   entry: [python, -m, fieldkit, office]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
+  output: third-party
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/office
   inputs:
     - {name: file, flag: null, type: str, required: false, help: "the .docx .xlsx .pptx or .pdf file (the find goal starts the check mode on it)"}
   platforms: [windows, linux]
+  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows}
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
   modes:
     check: [python, -m, fieldkit, office, check]
+    convert: "Convert any local document, archive, Office, PDF, image or audio file into Markdown offline"
+    read: "Read a Word, Excel, PowerPoint or PDF file as plain text"
+    scrub: "Remove people's names from hidden properties of a Word, Excel or PowerPoint file"
+    deliver: "Make a Word, Excel, PowerPoint or PDF file safe to send"
   check:   # the read-only twin (was office-check)
     title: Check an Office or PDF file is not broken before sending it
     inputs:
@@ -288,76 +295,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rationale.py"]
 
 # Full agent cards: every field the agent interface uses, reviewed by hand.
-
-- id: office-convert
-  title: Convert any local document, archive, JSON/Gorilla session export, HTML, CSV, EML, IPYNB, EPUB, Office, PDF, image or audio file into Markdown offline (0 API keys)
-  harness: files
-  entry: [python, -m, fieldkit, office, convert]
-  path: ${FIELDKIT}/fieldkit/office/convert.py
-  inputs:
-    - {name: file, flag: null, type: str, required: true, help: "local file (.txt, .json, .csv, .html, .xml, .eml, .ipynb, .epub, .zip, .docx, .xlsx, .xls, .pptx, .pdf, .msg, image, audio)"}
-    - {name: out, flag: --out, type: str, required: false, help: "destination Markdown path (default: ~/.gorilla-opencode/cache/converted/)"}
-    - {name: lines, flag: --lines, type: str, required: false, help: "1-based START:END line slice to return while saving full Markdown"}
-    - {name: summary_only, flag: --summary-only, type: flag, required: false, help: "return line count, byte size, sha256, output_path and preview without flooding context"}
-    - {name: json, flag: --json, type: flag, required: false, help: "machine-readable JSON"}
-  effects: [reads-files]
-  safety: read-only
-  output: third-party
-  answer_lines: 120
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows, darwin: e2e-office-convert-darwin}
-  skill: skills/fieldkit-office/SKILL.md
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office_convert.py"]
-
-- id: office-read
-  title: Read a Word, Excel, PowerPoint or PDF file as plain text
-  harness: files
-  entry: [python, -m, fieldkit, office, read]
-  path: ${FIELDKIT}/fieldkit/office/read.py
-  inputs:
-    - {name: file, flag: null, type: str, required: true, help: "the .docx .xlsx .pptx or .pdf file"}
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
-
-- id: office-scrub
-  title: Remove people's names from the hidden properties of a Word, Excel or PowerPoint file
-  harness: files
-  entry: [python, -m, fieldkit, office, scrub]
-  path: ${FIELDKIT}/fieldkit/office/scrub.py
-  inputs:
-    - {name: file, flag: null, type: str, required: true, help: "the .docx .xlsx or .pptx file"}
-    - {name: term, flag: --term, type: list, required: false, help: "names or numbers to remove, besides the author fields"}
-  effects: [writes-files]
-  safety: reversible
-  scope: [file]
-  modes:
-    preview: ["+", "--check"]
-    verify:
-      - {command: [python, -m, fieldkit, office, check, "{file}"]}
-      - {command: [python, -m, fieldkit, office, scrub, "{file}", --check]}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
-
-- id: office-deliver
-  title: Make a Word, Excel, PowerPoint or PDF file safe to send (check, remove names, recheck, privacy scan)
-  harness: files
-  entry: [python, -m, fieldkit, office, deliver]
-  path: ${FIELDKIT}/fieldkit/office/deliver.py
-  inputs:
-    - {name: file, flag: null, type: str, required: true, help: "the file to send, after its LAST save"}
-  effects: [writes-files]
-  safety: reversible
-  scope: [file]
-  modes:
-    preview: [python, -m, fieldkit, office, scrub, "{file}", --check]
-    verify:
-      - {command: [python, -m, fieldkit, office, check, "{file}"]}
-      - {command: [python, -m, fieldkit, office, scrub, "{file}", --check]}
-      - {command: [python, -m, fieldkit, privacy, scan, "{file}"]}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_deliver.py"]
 
 - id: pipeline
   title: Staged, resumable pipelines (Firefox on Windows, Debian kernel, Gorilla OpenCode and any Go app)
@@ -1183,68 +1120,25 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_backup_usb.py", -k, reminder]
 
-- id: laptop-cpu
-  title: "Is the processor locked slow by the firmware (BD PROCHOT)? Measured under load; guard unlocks and proves it"
+- id: laptop
+  title: "Laptop hardware and audio/video helpers: CPU BD PROCHOT guard, alert speech, Windows sound fix, master volume and NVIDIA Control Panel check"
+  aliases: [laptop-cpu, laptop-alerts-say, laptop-sound, laptop-volume, laptop-video]
   harness: thermal
-  entry: [python, -m, fieldkit, laptop, cpu]
-  path: ${FIELDKIT}/fieldkit/laptop/cpu.py
+  entry: [python, -m, fieldkit, laptop]
+  path: ${FIELDKIT}/fieldkit/laptop/__init__.py
+  modes:
+    cpu: "Check or unlock firmware BD PROCHOT CPU throttling"
+    alerts: "Speak AI assistant alert sentences (done, focus, look)"
+    sound: "Diagnose and fix low sound on Windows"
+    volume: "Read or set master volume on Windows and Linux"
+    video: "Check or install missing NVIDIA Control Panel on Windows"
   inputs:
-    - {name: action, flag: null, type: str, required: false, help: "check (default), guard, status", choices: [check, guard, status]}
-  effects: [reads-files, writes-files, processes, power]
+    - {name: action, flag: null, type: str, required: true, choices: [cpu, alerts, sound, volume, video, wallpaper, rules], help: "subcommand"}
+  effects: [reads-files, writes-files, processes, power, hardware]
   safety: reversible
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, speed or guard or linux or logon]
-
-- id: laptop-alerts-say
-  title: "Hear the three alert sentences an AI assistant's state is spoken with (done, focus, look)"
-  harness: thermal
-  entry: [python, -m, fieldkit, laptop, alerts, say]
-  path: ${FIELDKIT}/fieldkit/laptop/alerts.py
-  inputs:
-    - {name: kind, flag: null, type: str, required: false, help: "done, focus or look", choices: [done, focus, look]}
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, hook or watcher or hooks]
-
-- id: laptop-sound
-  platforms_why: "Uses the Windows laptop drivers; Linux uses `fieldkit audio` and its own video drivers"
-  title: "Low sound on Windows: diagnose (read-only), the safe fix with its undo, the driver listed for the exact chip"
-  harness: thermal
-  entry: [python, -m, fieldkit, laptop, sound]
-  path: ${FIELDKIT}/fieldkit/laptop/sound.py
-  inputs:
-    - {name: action, flag: null, type: str, required: false, help: "diagnose (default), fix, undo, drivers", choices: [diagnose, fix, undo, drivers]}
-    - {name: apply, flag: --apply, type: flag, required: false, help: "fix: do it (without: the plan)"}
-  effects: [reads-files, writes-files, registry, services, network]
-  safety: reversible
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, sound or fix or catalog or diagnosis]
-
-- id: laptop-volume
-  title: "The master volume: read it, or set it (and unmute) on Windows and Linux"
-  harness: thermal
-  entry: [python, -m, fieldkit, laptop, volume]
-  path: ${FIELDKIT}/fieldkit/laptop/sound.py
-  inputs:
-    - {name: set, flag: --set, type: int, required: false, help: "the volume to set, in percent"}
-  effects: [hardware]
-  safety: reversible
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, volume]
-
-- id: laptop-video
-  platforms_why: "Uses the Windows laptop drivers; Linux uses `fieldkit audio` and its own video drivers"
-  title: "An NVIDIA card without its Control Panel app (DCH drivers): found; --apply installs it from the Store"
-  harness: thermal
-  entry: [python, -m, fieldkit, laptop, video]
-  path: ${FIELDKIT}/fieldkit/laptop/desktop.py
-  inputs:
-    - {name: apply, flag: --apply, type: flag, required: false, help: "install it (without: only look)"}
-  effects: [processes, network, admin]
-  safety: reversible
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, nvidia]
+  e2e: {linux: e2e-power-control-linux, windows: e2e-power-control-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py"]
 
 - id: laptop-rules
   title: "The rule files AI tools read (CLAUDE.md, GEMINI.md, AGENTS.md ...): one source, every copy identical"
@@ -1314,10 +1208,16 @@ tools:
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
 - id: power-control
-  title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet, and the other computer over the cable with fieldkit peers link power ACTION --device D"
+  title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet, investigate unexpected shutdowns and check power drift/audit"
+  aliases: [power-incidents, power-investigate, power-drift, power-audit]
   harness: thermal
   entry: [python, -m, fieldkit, power]
   path: ${FIELDKIT}/fieldkit/power/control.py
+  modes:
+    incidents: "List unexpected shutdowns and sleeps with cause classes"
+    investigate: "Investigate an unexplained shutdown or restart with ranked suspects"
+    drift: "Check Windows power-plan drift"
+    audit: "Audit Windows power settings"
   inputs:
     - {name: action, type: str, required: true, help: "sleep, hibernate, hybrid-sleep, off or wake"}
     - {name: apply, flag: --apply, type: bool, required: false, help: "really do it (without: only print the command)"}
@@ -1329,34 +1229,6 @@ tools:
   e2e: {linux: e2e-power-control-linux, windows: e2e-power-control-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_power_control.py", "${FIELDKIT}/tests/test_link_power.py", "${FIELDKIT}/tests/test_power_control_card.py"]
   notes: "G14.36. Fixed command table per system, never text from a sender; an action a system lacks (Windows hybrid-sleep) says not-this-platform. No Intel AMT on the household laptops (I219-V, VAIO 2012, Mac 2011), so power-on is Wake-on-LAN only."
-- id: power-incidents
-  title: "Why the computer shut down, cut out or slept: every unexpected shutdown and sleep since a date, each with a named cause class, the thermal journal peak before it and the battery state; an unknown cause is a defect row (Windows, Linux, macOS)"
-  harness: thermal
-  entry: [python, -m, fieldkit, power, incidents]
-  path: ${FIELDKIT}/fieldkit/power/incidents.py
-  inputs:
-    - {name: since, flag: --since, type: str, required: false, help: "YYYY-MM-DD (default: 7 days ago)"}
-  effects: [reads-files, writes-files]
-  safety: safe
-  headline: "N incident(s) since DATE, M unknown; exit 3 when any cause is unknown."
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_power_incidents.py"]
-  notes: "Windows: one Get-WinEvent call (Kernel-Power 41/42/107/187/506/507/566, EventLog 6005/6006/6008, User32 1074, Power-Troubleshooter 1, UserModePowerService 12 counted per process per day). Linux: journalctl boots and suspend/lid/critical-temperature lines. macOS: pmset -g log. Classes: heat, power-plan reset, program sleep request (PROCESS), battery, button/lid, standby (REASON), planned, unexpected cut (cause unknown), unknown. The real cut of a 6008 is the last thermal journal line before that boot when it is later. Each unknown is one row in ZERO-OPEN-PROBLEMS.md (once per incident). Mutation plan tests/power_incidents_mutations.yaml."
-
-- id: power-investigate
-  title: "Investigate an unexplained shutdown or restart: replays the checks of 2026-11-09 (unknown cuts, thermal journal's last 3 minutes, battery health, BIOS and model, vendor power daemons and the reset storm, drivers and updates since the first cut, fan control) and prints one ranked suspect table with the evidence line per suspect and the owner's physical steps (Windows full; Linux and macOS read the cuts, the journal and the model)"
-  harness: thermal
-  entry: [python, -m, fieldkit, power, investigate]
-  path: ${FIELDKIT}/fieldkit/power/investigate.py
-  inputs:
-    - {name: since, flag: --since, type: str, required: false, help: "YYYY-MM-DD (default: 7 days ago)"}
-  effects: [reads-files]
-  safety: safe
-  headline: "N unknown cut(s); top suspect: NAME (verdict); exit 3 when a cut stays unexplained."
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_power_investigate.py"]
-  notes: "Rules: a cut below 50 C or below 40 % load is not heat, not load; battery health below 70 % is a suspect; a UserModePowerService 12 storm (10+ a day by ipf_uf.exe, WUDFHost.exe, powercfg.exe) is a suspect; a driver or firmware install since the first cut minus 7 days is a suspect; TPFanControl running at a cut (it writes the embedded controller) is a suspect; hardware (charger, cable, board) is the residual. Windows reads battery, daemons, changes and fan control; elsewhere those rows say not-this-platform."
-
 - id: models-gguf
   title: "Before a local model is loaded: read its GGUF header (a file, or a Hugging Face URL by HTTP range, header bytes only) and say dense or MoE, total and active parameters, bits per weight, MTP/vision notes and the expected tokens/s on THIS machine from its measured memory bandwidth, with a FAST / USABLE / SLOW verdict"
   harness: models
@@ -1512,37 +1384,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
   e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows, darwin: e2e-models-bench-darwin}
   notes: "Settings list: LM Studio 0.4.30. A file is never written over. Settings with a structure of their own are checked as object or list only."
-
-- id: power-drift
-  title: "Check that the Lenovo power service (ibmpmsvc.exe) never put the laptop to sleep during work in the last N days and that the sleep button is off on AC; --apply turns the sleep button off without admin and records before/after (Windows)"
-  harness: thermal
-  entry: [python, -m, fieldkit, power, drift]
-  path: ${FIELDKIT}/fieldkit/power/drift.py
-  inputs:
-    - {name: days, flag: --days, type: int, required: false, help: "how many days back (default 7)"}
-    - {name: apply, flag: --apply, type: flag, required: false, help: "set the sleep button on AC to do nothing (powercfg, no admin; before/after kept in state/power/)"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  headline: "PASS or FAIL: ibmpmsvc sleep requests during work, and the sleep/power/lid actions on AC."
-  platforms: [windows]
-  platforms_why: "ibmpmsvc.exe is Lenovo's Windows power service; elsewhere the check prints not-this-platform"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_power_incidents.py", -k, drift]
-
-- id: power-audit
-  title: "Can the machine name who started a program (R9: who ran powercfg.exe before a cut)? Checks Security 4688 process-creation auditing, command lines and read access; --write-fix writes ONE self-elevating script for the missing admin steps (one UAC prompt); --callers PROCESS lists who started it (Windows)"
-  harness: thermal
-  entry: [python, -m, fieldkit, power, audit]
-  path: ${FIELDKIT}/fieldkit/power/audit.py
-  inputs:
-    - {name: write_fix, flag: --write-fix, type: flag, required: false, help: "write state/power/enable-process-audit.ps1 for the missing admin steps"}
-    - {name: callers, flag: --callers, type: str, required: false, help: "PROCESS, e.g. powercfg.exe: creator and command line of each start, from Security 4688"}
-  effects: [reads-files, writes-files]
-  safety: safe
-  headline: "PASS, SIGN-OUT or FAIL with the missing steps; exit 3 unless PASS."
-  platforms: [windows]
-  platforms_why: "Security 4688 and Event Log Readers are Windows; elsewhere the check prints not-this-platform"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_power_audit.py"]
-  notes: "The audit policy, the command-line registry flag and the Event Log Readers group are security settings: only the owner runs the script. A filtered Get-WinEvent reports 'unauthorized' as 'no events', so readability is probed unfiltered."
 
 - id: thermal-monitor
   title: "Keep the processor cool while something heavy runs (a build): lowers the CPU cap when hot, speaks, puts it back (Windows and Linux)"
@@ -2675,45 +2516,6 @@ tools:
   notes: "Born 2026-10-26: the Gorilla.Opencode hook is private to the clone (scripts/ gitignored there), so it existed on one laptop; the template now lives in Fieldkit and this puts it back. Verification runs the installed hook twice with no push lines: without the marker it must refuse for the owner flag, with FIELDKIT_SHIP_PUSH=1 it must reach the gate. It never writes a hook it has no template for (those rows say NEEDS: a hook change for the owner). --yes is hard line 4 in an unattended run. catchup collect puts the --stick folder in every handover bundle (mandate-hooks/)."
 
 
-- id: ship-push-tag
-  title: "Push ONE new version tag through the mandate gate: a tag the mandate's tags: patterns allow, on a commit GitHub already has (or that this push carries); a tag is never moved or deleted"
-  harness: github
-  entry: [python, -m, fieldkit, ship, push, --tag]
-  path: ${FIELDKIT}/fieldkit/method/ship.py
-  inputs:
-    - {name: tag, flag: null, type: str, required: true, help: "vX.Y.Z, an annotated tag made locally first"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
-  effects: [git, network]
-  safety: irreversible
-  output: own
-  exits: {3: "refused (not a tag the mandate allows, already on origin, or the hook refused), with the reason"}
-  modes:
-    preview: [python, -m, fieldkit, mandate, doctor]
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_mandate_owner_wide.py", -k, "tag"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "PUBLISHES. Born 2026-10-25. Sets FIELDKIT_SHIP_PUSH=1 so the repository's hook asks the gate; a hook refusal is reported, never retried as a network error. The owner's manual path stays GORILLA_OWNER_APPROVED."
-
-- id: ship-gh-release
-  title: "Publish a complete GitHub release under the mandate: validate every required installer and its Actions proof, verify a draft online, then promote it to Latest"
-  harness: github
-  entry: [python, -m, fieldkit, ship, gh-release]
-  path: ${FIELDKIT}/fieldkit/method/ship.py
-  inputs:
-    - {name: tag, flag: null, type: str, required: true, help: "vX.Y.Z, already pushed (fieldkit ship push --tag)"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
-    - {name: args, flag: --, type: str, required: false, help: "--candidate FILE to publish; --check-candidate FILE for read-only CI; legacy arguments for unenrolled repos"}
-  effects: [network]
-  safety: irreversible
-  output: own
-  exits: {3: "refused: the mandate does not allow it (CI not green, tag not on GitHub, not named) or bad input"}
-  modes:
-    preview: [python, -m, fieldkit, mandate, doctor]
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_mandate_owner_wide.py", -k, "gh_release"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "PUBLISHES. Born 2026-10-25. The release page rules still hold (both tracks on the page, read earlier release bodies first); this command only makes the release a session may publish under the mandate, logged in the mandate's log."
-
 - id: peers-link-inbox
   title: "Notes from the other computer, by address: only the UNREAD ones (--all for every one, --since 2h|30m|1d|DATE|N, --json valid, LINK CHECK noise as one counted line); `inbox status` counts read and unread per reader; `inbox clean` archives old read notes; each session's hook shows its own unread notes once"
   harness: devices
@@ -3788,85 +3590,25 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_catchup.py", -p, "no:cacheprovider"]
   notes: "collect writes only into a NEW folder; pack writes DEST/<name>.zip via .part and never overwrites. The config (which folders to carry) is private: local/catchup.json. The bundle is internal documentation: hand-carried, never uploaded. verify is the receiver's check (zip vs .sha256, files vs MANIFEST.json; exit 3); ask/answer/questions keep the question ledger (local/catchup-questions.json), whose open questions ride in every bundle as QUESTIONS-OPEN.md. Procedure: skill fieldkit-machine-catchup."
 
-- id: voice-hook
-  title: Speak only when there is something new for you, and say which session (fk voice)
-  harness: media
-  entry: [python, -m, fieldkit, voice, hook]
-  effects: [writes-files, processes, hardware]
-  path: ${FIELDKIT}/fieldkit/voice/hook.py
-  inputs:
-    - {name: event, flag: --event, type: str, choices: [stop, notification]}
-    - {name: agent, flag: --agent, type: str}
-  platforms: [windows, linux, darwin]
-  changes: true
-  safety: reversible
-  e2e: {linux: e2e-voice-hook-linux, windows: e2e-voice-hook-windows, darwin: e2e-voice-hook-darwin}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice_hook.py"]
-  skill: skills/fieldkit-voice/SKILL.md
-  notes: "An agent's Stop and Notification hook (JSON on stdin). Silent for headless and keeper jobs, subagents, turns a notification, another session or a Stop hook started, and idle pings. Sessions finishing together: one line. Data: voice/hook.yaml; yours: ~/.fieldkit/voice.yaml; fk voice on|off|mute. fieldkit doctor --install puts it where a bare speech hook is."
 - id: voice
-  title: "Voice alerts and the voice: on, off, mute; on Linux also a better voice"
+  title: "Voice alerts and the voice: on, off, mute, hook, doctor, install, say and clean"
+  aliases: [voice-hook, voice-doctor, voice-install, voice-say, voice-clean]
   harness: media
   entry: [python, -m, fieldkit, voice]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [writes-files, processes, hardware, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/voice
+  modes:
+    hook: "Stop and Notification hook for agent voice alerts"
+    doctor: "Check speech configuration on Linux"
+    install: "Fetch and wire up the neural voice on Linux"
+    say: "Speak one sentence through the configured voice"
+    clean: "Remove unused voice models on Linux"
   platforms: [windows, linux, darwin]
   changes: true
   e2e: {linux: e2e-voice-hook-linux, windows: e2e-voice-hook-windows, darwin: e2e-voice-hook-darwin}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
   skill: skills/fieldkit-voice/SKILL.md
-
-- id: voice-doctor
-  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
-  title: What this machine has for speech, what it needs, and how it will SOUND
-  harness: media
-  entry: [python, -m, fieldkit, voice, doctor]
-  path: ${FIELDKIT}/fieldkit/voice/doctor.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
-
-- id: voice-install
-  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
-  title: Fetch and wire up the neural voice, system-wide, user-level only
-  harness: media
-  entry: [python, -m, fieldkit, voice, install]
-  path: ${FIELDKIT}/fieldkit/voice/install.py
-  inputs:
-    - {name: apply, flag: "--apply", type: bool, required: false, help: "do it; without this it prints the plan"}
-  effects: [writes-files, network]
-  safety: changes-things
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
-
-- id: voice-say
-  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
-  title: Speak one sentence through whatever this machine is configured to use
-  harness: media
-  entry: [python, -m, fieldkit, voice, say]
-  path: ${FIELDKIT}/fieldkit/voice/doctor.py
-  inputs:
-    - {name: text, flag: null, type: str, required: true, help: "the sentence to speak"}
-  effects: [hardware]   # plays sound
-  safety: read-only
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
-
-- id: voice-clean
-  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
-  title: Remove voice models that are not the chosen one, only once it works
-  harness: media
-  entry: [python, -m, fieldkit, voice, clean]
-  path: ${FIELDKIT}/fieldkit/voice/install.py
-  inputs:
-    - {name: apply, flag: "--apply", type: bool, required: false, help: "do it; without this it prints the plan"}
-  effects: [writes-files]
-  safety: changes-things
-  platforms: [linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
 
 - id: watchdog
   title: Keep this laptop online, or say so out loud when it cannot
@@ -6016,6 +5758,7 @@ tools:
 
 - id: ship
   title: THE GitHub entry point (skill fieldkit-ship) - status, sync a squash-merged branch (merge -s ours), commit (a known hook refusal fixed and tried again, the same one twice or an unknown one reported, never --no-verify), push, merge (into main only under a project mandate, every condition proven by the tool), audit (remote branches, open PRs, and since 2026-10-23 local worktrees and local branches left behind), release, prune; never forces
+  aliases: [ship-push-tag, ship-gh-release, ship-tags, ship-gaps, ship-doctor, ship-watch, ship-batch-collect, ship-batch-build, ship-batch-run, ship-batch-status, ship-batch-select]
   harness: github
   entry: [python, -m, fieldkit, ship]
   path: ${FIELDKIT}/fieldkit/method/ship.py
@@ -6043,42 +5786,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_methods.py", "${FIELDKIT}/tests/test_ship_audit_release.py", -k, "ship or audit or release or prune"]
   skill: skills/fieldkit-ship/SKILL.md
   notes: "push --auto (plan I9, 2026-10-30): push, find or create the branch's PR, find the open PR from this repository to the base (a fork's or another base's PR on the same name is ignored), count failed CI runs on the branch (2+ = PARKED, inbox note, exit 3, no auto-merge), then enable GitHub auto-merge with --match-head-commit SHA; GitHub merges when the required checks pass. A gh failure exits 1 and the push stands. PUBLISHES: push sends commits to origin (retries on network errors); release pushes an annotated tag that triggers the release workflow and waits on GitHub; prune deletes remote branches proven done by commit (head commit on the base, or a merged PR with the same repository, base and head commit), never the default, a protected or an open-PR branch, never a tag; each delete is leased to that commit, logged in state/ship/deleted-branches.jsonl with its restore line; merged LOCAL branches go with git branch -d (owner order 2026-11-25). push --auto merges only when the base requires both test (ubuntu-latest) and test (windows-latest), and only uses an open PR from this repository to the base. audit uses the GitHub API via gh unless --offline. sync makes a merge commit carrying the git config fieldkit.trailer lines. Never force-pushes, rebases or pushes to the base. Every push/release needs the owner's yes, and the keep-identity-off-GitHub check (catchup public-check) first."
-
-- id: ship-tags
-  title: "Every tag of a repository classed (release, version without a release, archive/*, other) from git ls-remote --tags and git tag --sort=-creatordate, only real candidates flagged (unreachable, duplicate, local-only); one owner command for any GitHub deletion; with --all every non-archived repo of the owner in one table"
-  harness: github
-  entry: [python, -m, fieldkit, ship, tags]
-  path: ${FIELDKIT}/fieldkit/method/shiptags.py
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
-    - {name: all_repos, flag: --all, type: flag, required: false, help: "every non-archived repo of the owner (local clone, else a scratch clone)"}
-    - {name: fix_local, flag: --fix-local, type: flag, required: false, help: "remove local tags never pushed (git tag -d), logged in the output"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [git, network]
-  safety: reversible
-  output: own
-  exits: {3: "candidates found: the rows name them and the owner command deletes nothing itself"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ship_tags.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Owner 2026-11-09: tags are never deleted indiscriminately. Read-only except --fix-local, which removes only a local tag that was never pushed. A tag on GitHub is never deleted or moved by an agent (hard line): the deletions are written as one PowerShell command for the owner. archive/* tags are never candidates."
-
-- id: ship-gaps
-  title: "Release gaps of every repo you own - its latest release and how many commits its default branch has since, read only from the cached GitHub reader (fk unreleased)"
-  harness: github
-  entry: [python, -m, fieldkit, ship, gaps]
-  path: ${FIELDKIT}/fieldkit/method/shipgaps.py
-  inputs:
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [network]
-  safety: reversible
-  output: own
-  exits: {3: "a repo has commits not in a release, has no release, or could not be read"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_shipgaps.py"]
-  e2e: {linux: e2e-ship-gaps-linux, windows: e2e-ship-gaps-windows}
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Plan G15.6 (owner 2026-12-14): every project's fixes reach its own release. Read only; it never makes a release."
 
 - id: merge-train
   title: "The merge train - a session declares its PR final (ship ready), Zero merges the declared PRs one at a time, dependencies first, brought up to date with main (generated files regenerated, cards entry by entry), never red, only with --match-head-commit; a merge of main proven to be only a merge skips the full pre-commit suite"
@@ -7927,97 +7634,27 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_drift.yaml. Execution stays separate: fieldkit task start BRIEF."
 
-- id: image-doctor
-  title: "Which picture tools are present (ImageMagick, Tesseract, cwebp, avifenc, mozjpeg cjpeg, oxipng): version, path, and for each missing one the exact install command and source; installs nothing"
+- id: image
+  title: "Picture tools offline (ImageMagick, Tesseract, codecs): doctor, accept, squash, compare, ocr and privacy redact"
+  aliases: [image-doctor, image-accept, image-squash, image-compare, image-ocr, image-privacy]
   harness: media
-  entry: [python, -m, fieldkit, image, doctor]
+  entry: [python, -m, fieldkit, image]
   path: ${FIELDKIT}/fieldkit/image/cli.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_image.py"]
-  notes: "exit 3 when magick or tesseract is missing. No telemetry: ImageMagick, Tesseract and the codecs make no network calls; Squoosh's own CLI was removed upstream 2023-01-03, so the codecs are driven directly."
-
-- id: image-accept
-  title: "Acceptance check that REQUIRES Tesseract and ImageMagick: tesseract reads a generated picture of known text, magick identify and convert run on it; an absent binary fails, a model's vision never counts"
-  harness: media
-  entry: [python, -m, fieldkit, image, accept]
-  path: ${FIELDKIT}/fieldkit/image/acceptance.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_arsenal_ocr.py"]
-  notes: "exit 3 when a step failed or a program is absent. Declared in core/requirements.json (for: image) for debian, fedora, windows, mac; installed per user, no sudo. No telemetry."
-
-- id: image-squash
-  title: "Compress or convert pictures to WebP, AVIF, JPEG or PNG with the real codecs (ImageMagick when absent): bytes before/after, codec, settings, measured SSIM and PSNR; below the target is refused, the original is never overwritten"
-  harness: media
-  entry: [python, -m, fieldkit, image, squash]
-  path: ${FIELDKIT}/fieldkit/image/cli.py
+  modes:
+    doctor: "Check which picture tools are present (ImageMagick, Tesseract, codecs)"
+    accept: "Acceptance check requiring Tesseract and ImageMagick"
+    squash: "Compress or convert pictures to WebP, AVIF, JPEG or PNG with SSIM floor"
+    compare: "Compare two pictures with SSIM, PSNR and side-by-side diff"
+    ocr: "Extract text from pictures with Tesseract"
+    privacy: "Scan pictures for personal text and optionally redact copies"
   inputs:
-    - {name: paths, flag: null, type: list, required: true, help: "picture files"}
-    - {name: to, flag: --to, type: choice, choices: [webp, avif, jpeg, png], required: false, help: "target format (webp)"}
-    - {name: quality, flag: --quality, type: int, required: false, help: "codec quality 1-100 (80)"}
-    - {name: target_ssim, flag: --target-ssim, type: str, required: false, help: "search the smallest quality that reaches this SSIM; also the floor (0.98)"}
-    - {name: max_px, flag: --max-px, type: int, required: false, help: "shrink so no side exceeds N pixels"}
-    - {name: out, flag: --out, type: str, required: false, help: "output folder (a squashed folder next to each file)"}
+    - {name: action, flag: null, type: str, required: true, choices: [doctor, fetch, accept, squash, compare, ocr, privacy], help: "subcommand"}
   effects: [reads-files, writes-files]
-  safety: changes
+  safety: reversible
   output: own
   platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows, darwin: e2e-office-convert-darwin}
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_image.py"]
-  notes: "exit 3 when any file was refused. No telemetry: ImageMagick, Tesseract and the codecs make no network calls; Squoosh's own CLI was removed upstream 2023-01-03, so the codecs are driven directly."
-
-- id: image-compare
-  title: "Two pictures: SSIM, PSNR and one picture with A, B and the difference (amplified) side by side"
-  harness: media
-  entry: [python, -m, fieldkit, image, compare]
-  path: ${FIELDKIT}/fieldkit/image/cli.py
-  inputs:
-    - {name: a, flag: null, type: str, required: true, help: "first picture"}
-    - {name: b, flag: null, type: str, required: true, help: "second picture, same size"}
-    - {name: out, flag: --out, type: str, required: false, help: "where to write the picture"}
-  effects: [reads-files, writes-files]
-  safety: changes
-  output: own
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_image.py"]
-
-- id: image-ocr
-  title: "The text in each picture with Tesseract, word boxes in --json"
-  harness: media
-  entry: [python, -m, fieldkit, image, ocr]
-  path: ${FIELDKIT}/fieldkit/image/cli.py
-  inputs:
-    - {name: paths, flag: null, type: list, required: true, help: "picture files"}
-    - {name: lang, flag: --lang, type: str, required: false, help: "Tesseract language (eng)"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_image.py"]
-  notes: "exit 3 when a picture could not be read. No telemetry: ImageMagick, Tesseract and the codecs make no network calls; Squoosh's own CLI was removed upstream 2023-01-03, so the codecs are driven directly."
-
-- id: image-privacy
-  title: "Personal text inside pictures: OCR, then the detectors of privacy-scan; --redact writes a copy with those boxes blacked out, never the original; a picture that cannot be read is a finding"
-  harness: media
-  entry: [python, -m, fieldkit, image, privacy]
-  path: ${FIELDKIT}/fieldkit/image/cli.py
-  inputs:
-    - {name: paths, flag: null, type: list, required: true, help: "picture files or folders"}
-    - {name: redact, flag: --redact, type: flag, required: false, help: "write NAME.redacted.png"}
-    - {name: lang, flag: --lang, type: str, required: false, help: "Tesseract language (eng)"}
-    - {name: git, flag: --git, type: flag, required: false, help: "only the pictures git would publish"}
-  effects: [reads-files, writes-files]
-  safety: changes
-  output: own
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_image.py"]
-  notes: "exit 3 on a finding or when nothing was read; `fieldkit privacy scan --images` does the same inside a scan (off by default). No telemetry: ImageMagick, Tesseract and the codecs make no network calls; Squoosh's own CLI was removed upstream 2023-01-03, so the codecs are driven directly."
 
 - id: review
   title: ONE review of everything waiting on the owner - parked ideas (I-nn) first, then open inbox items (#nnn), each with its plain-language why and the command it would run, answered once (a / p / f / numbers / both, words after ':' recorded as the owner's note); --open opens state/REVIEW.md, rewritten on every inbox or ideas change
@@ -8401,41 +8038,6 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Lessons-loop G11.23 a (owner 2026-12-10): PRs 985 994 995 998 1009 went red 2-4 times each on checks that take seconds locally. Gates are data: fieldkit/method/preflight.yaml; another repository declares its own in .github/preflight.yaml. Not the test suite (tests run once, in CI). docs/LESSONS.md has the evidence."
 
-- id: ship-doctor
-  title: "GitHub repository settings as data: every repository compared with fieldkit/desk/github-settings.yaml; added protection and auto-merge applied under the mandate, anything that removes protection becomes one owner inbox item; also the merge numbers (merges a day, green to merged, CI minutes a PR, conflicts)"
-  harness: github
-  entry: [python, -m, fieldkit, ship, doctor]
-  path: ${FIELDKIT}/fieldkit/method/shipdoctor.py
-  inputs:
-    - {name: all, flag: --all, type: bool, required: false, help: "every repository of the account"}
-    - {name: check, flag: --check, type: bool, required: false, help: "read only"}
-    - {name: slug, flag: --slug, type: str, required: false, help: "OWNER/NAME instead of this clone"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
-  effects: [reads-files, writes-files, network]
-  safety: reversible
-  output: own
-  exits: {2: "bad usage", 3: "differences remain"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_shipdoctor.py"]
-  e2e: {linux: e2e-ship-doctor-linux, windows: e2e-ship-doctor-windows}
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Plan G11.45 (2026-12-11): GitHub's native auto-merge replaces the dispatcher (dispatch.yaml live_repos empty). `fieldkit ship numbers` measures the effect. Undo applied settings: fieldkit github undo latest."
-
-- id: ship-watch
-  title: "The shared CI board: main's CI and every open PR's checks from ONE poll per computer (2 GitHub calls per 45 s whatever the number of waiters); ship ci-wait reads it; a red main stops every push but fix/main-*"
-  harness: github
-  entry: [python, -m, fieldkit, ship, watch]
-  path: ${FIELDKIT}/fieldkit/method/ciwatch.py
-  inputs: [{name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
-  effects: [network]
-  safety: read-only
-  output: own
-  platforms: [linux, windows]
-  e2e: {linux: e2e-ship-watch-linux, windows: e2e-ship-watch-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ciwatch.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Lessons-loop G11.23 c and d (owner 2026-12-10): up to 16 ci-wait callers each polled GitHub every 30 s; the API limit was hit and main went red (e2e-ship-batch-collect refused). Main red at the onestart bug turned every PR red. docs/LESSONS.md."
-
 - id: lessons-check
   title: "The lesson loop: CI failure signatures (build/signatures/ci-gates.yaml) counted per commit by ship ci-wait; a signature seen twice must name a gate that exists; the repeat-failure rate (target 0) is shown in fieldkit review"
   harness: fieldkit
@@ -8480,81 +8082,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_lesson_notes.py"]
   skill: skills/fieldkit-ship/SKILL.md
   notes: "G11.32: the collector also reads the side-session notes folders, where sessions left their lessons when the write was refused."
-- id: ship-batch-collect
-  title: "Batch merge (many PRs, one branch, one CI, one merge): Which open PRs can join one batch: auto-merge on, not draft, green on every required check at their CURRENT head (a red PR goes back to its own fix), not parked by TWO STRIKES; oldest first; why each other PR is left out"
-  harness: github
-  entry: [python, -m, fieldkit, ship, batch, collect]
-  path: ${FIELDKIT}/fieldkit/method/batch.py
-  inputs: [{name: max, flag: --max, type: int, required: false, help: "at most N PRs"}, {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
-  effects: [network]
-  safety: read-only
-  output: own
-  platforms: [linux, windows]
-  e2e: {linux: e2e-ship-batch-collect-linux, windows: e2e-ship-batch-collect-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_batch.py", "${FIELDKIT}/tests/test_shard.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Plan P9, ideas I-14 and I-15 (owner 2026-11-12: 300-400 PRs, 40 minutes of CI each is not acceptable). Policy is data: fieldkit/method/batch.yaml. Worked example (2026-11-12, Zero by hand, PR 477): 7 PRs (465 468 470 471 472 474 476) merged into feat/batch-2026-11-12; the only conflict was a GENERATED file (docs/PLATFORMS.md), regenerated and the join went on; one CI, one merge, the 7 old PRs closed as merged. Lesson the same day: 5 of the 7 were already RED on windows-latest, so collect takes only PRs green on every required check at their current head. Mutation plan tests/batch_mutations.yaml."
-
-- id: ship-batch-build
-  title: "Batch merge (many PRs, one branch, one CI, one merge): Join the collected PRs into one branch night/batch-STAMP from origin/main, merging each head in order: a conflict only in generated files (batch.yaml list) is regenerated with the file's generator; any other conflict leaves that PR out (journaled with its files), never hand-resolved; pushed through the ship push door"
-  harness: github
-  entry: [python, -m, fieldkit, ship, batch, build]
-  path: ${FIELDKIT}/fieldkit/method/batch.py
-  inputs: [{name: max, flag: --max, type: int, required: false, help: "at most N PRs"}, {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
-  effects: [git, network]
-  safety: irreversible
-  output: own
-  platforms: [linux, windows]
-  e2e: {linux: e2e-ship-batch-build-linux, windows: e2e-ship-batch-build-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_batch.py", "${FIELDKIT}/tests/test_shard.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Plan P9, ideas I-14 and I-15 (owner 2026-11-12: 300-400 PRs, 40 minutes of CI each is not acceptable). Policy is data: fieldkit/method/batch.yaml. Worked example (2026-11-12, Zero by hand, PR 477): 7 PRs (465 468 470 471 472 474 476) merged into feat/batch-2026-11-12; the only conflict was a GENERATED file (docs/PLATFORMS.md), regenerated and the join went on; one CI, one merge, the 7 old PRs closed as merged. Lesson the same day: 5 of the 7 were already RED on windows-latest, so collect takes only PRs green on every required check at their current head. Mutation plan tests/batch_mutations.yaml."
-
-- id: ship-batch-run
-  title: "Batch merge (many PRs, one branch, one CI, one merge): One command, no owner: collect, build, one PR (body lists every member and the tests a member's own green head did not prove), auto-merge, ci-wait; GREEN merges and the members close as merged; RED finds the culprit from the failing test names (an infrastructure signature re-runs, never bisects), drops it with its log and a brief, rebuilds, runs again"
-  harness: github
-  entry: [python, -m, fieldkit, ship, batch, run]
-  path: ${FIELDKIT}/fieldkit/method/batch.py
-  inputs: [{name: max, flag: --max, type: int, required: false, help: "at most N PRs"}, {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
-  effects: [git, network]
-  safety: irreversible
-  output: own
-  platforms: [linux, windows]
-  e2e: {linux: e2e-ship-batch-run-linux, windows: e2e-ship-batch-run-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_batch.py", "${FIELDKIT}/tests/test_shard.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Use fieldkit ship batch before-pr --branches BRANCH ... for related local changes that have no PRs; the normal path does it with ship push --auto --job NAME (--hold on each earlier branch). The combined tree gets the ordinary protected checks in one PR. Use batch run for PRs that already exist and passed their own CI. Policy lives in fieldkit/method/batch.yaml. Mutation plan tests/batch_mutations.yaml."
-
-- id: ship-batch-status
-  title: "Batch merge (many PRs, one branch, one CI, one merge): The batch journal: what was collected, joined, left out and why, each CI result, the culprit and how it was found, what merged"
-  harness: github
-  entry: [python, -m, fieldkit, ship, batch, status]
-  path: ${FIELDKIT}/fieldkit/method/batch.py
-  inputs: [{name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
-  effects: []
-  safety: read-only
-  output: own
-  platforms: [linux, windows]
-  e2e: {linux: e2e-ship-batch-status-linux, windows: e2e-ship-batch-status-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_batch.py", "${FIELDKIT}/tests/test_shard.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Plan P9, ideas I-14 and I-15 (owner 2026-11-12: 300-400 PRs, 40 minutes of CI each is not acceptable). Policy is data: fieldkit/method/batch.yaml. Worked example (2026-11-12, Zero by hand, PR 477): 7 PRs (465 468 470 471 472 474 476) merged into feat/batch-2026-11-12; the only conflict was a GENERATED file (docs/PLATFORMS.md), regenerated and the join went on; one CI, one merge, the 7 old PRs closed as merged. Lesson the same day: 5 of the 7 were already RED on windows-latest, so collect takes only PRs green on every required check at their current head. Mutation plan tests/batch_mutations.yaml."
-
-- id: ship-batch-select
-  title: "Batch merge (many PRs, one branch, one CI, one merge): The tests a batch's CI runs: not those a single member's own green head already proved, plus those that cover files two members both touched and the files the batch regenerated; an unmapped file refuses (the normal selection stands)"
-  harness: github
-  entry: [python, -m, fieldkit, ship, batch, select]
-  path: ${FIELDKIT}/fieldkit/method/batch.py
-  inputs: [{name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
-  effects: []
-  safety: read-only
-  output: own
-  platforms: [linux, windows]
-  e2e: {linux: e2e-ship-batch-select-linux, windows: e2e-ship-batch-select-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_batch.py", "${FIELDKIT}/tests/test_shard.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Plan P9, ideas I-14 and I-15 (owner 2026-11-12: 300-400 PRs, 40 minutes of CI each is not acceptable). Policy is data: fieldkit/method/batch.yaml. Worked example (2026-11-12, Zero by hand, PR 477): 7 PRs (465 468 470 471 472 474 476) merged into feat/batch-2026-11-12; the only conflict was a GENERATED file (docs/PLATFORMS.md), regenerated and the join went on; one CI, one merge, the 7 old PRs closed as merged. Lesson the same day: 5 of the 7 were already RED on windows-latest, so collect takes only PRs green on every required check at their current head. Mutation plan tests/batch_mutations.yaml."
-
 - id: pycache-audit
   title: "Python compiled once on the hot path: .pyc fresh/stale/missing counts against the cache Python reads, the hook modules, the bytecode .pth, where PYTHONDONTWRITEBYTECODE comes from, cold vs warm import time per hot module (--timing); recompile slow hook pycache stale"
   harness: fieldkit

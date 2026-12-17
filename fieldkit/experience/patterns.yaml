@@ -72,7 +72,7 @@ patterns:
       - {marker: [.github/workflows], weight: 2}
       - {which: [gh], weight: 1}
       - {exists: ["~/.config/gh", "%APPDATA%/GitHub CLI"], weight: 1}
-    cards: [ship, ship-preflight, ship-watch, ship-push-tag, ship-gh-release, ci, ciaudit, analytics, github,
+    cards: [ship, ship-preflight, ship, ship, ship, ci, ciaudit, analytics, github,
             release-check, privacy-scan]
     setup:
       - {say: "is anything private about to be published", cmd: "fieldkit privacy scan . --git", run: true}
@@ -85,11 +85,11 @@ patterns:
       - {hardware: {vendor: "lenovo", model: "thinkpad"}, weight: 2}
       - {exists: ["/proc/acpi/ibm/fan", "/sys/class/hwmon"], weight: 1}
       - {exists: ["%PROGRAMFILES(X86)%/NoteBook FanControl", "%PROGRAMFILES%/TPFanCtrl2"], weight: 1}
-    cards: [thermal-monitor, thermal-profile, thermal-ensure, power-audit, power-incidents, power-investigate,
-            power-drift, sensors-gorilla, laptop-cpu, tpfan-config-verify]
+    cards: [thermal-monitor, thermal-profile, thermal-ensure, power-control, power-control, power-control,
+            power-control, sensors-gorilla, laptop, tpfan-config-verify]
     setup:
       - {say: "how hot it runs and why it shut down", cmd: "fieldkit cards show thermal-monitor", run: true}
-      - {say: "power and shutdown history", cmd: "fieldkit cards show power-audit", run: true}
+      - {say: "power and shutdown history", cmd: "fieldkit cards show power-control", run: true}
 
   windows-dev:
     title: a Windows developer machine (long paths, PowerShell scripts, Windows 11 settings)
