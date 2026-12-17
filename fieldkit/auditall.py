@@ -13,7 +13,7 @@ import sys
 
 #: subcommand -> the fieldkit command it runs. DATA: a new audit is one line here.
 ROUTES = {
-    "ci": ["ciaudit"],
+    "ci": ["ci", "audit"],
     "claims": ["build-harness", "claims"],
     "supervisor": ["build-harness", "audit"],
     "slate": ["capture", "audit"],

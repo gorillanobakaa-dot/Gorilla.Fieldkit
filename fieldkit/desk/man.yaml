@@ -583,7 +583,7 @@ pages:
     - args:
       - flaky
       - --show
-      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit flaky
+      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit ci flaky
         list)'
     errors:
     - when: 'FLAKY: not on the list'
@@ -3463,6 +3463,36 @@ pages:
       - idle
       - --show
       out: 'idle = Idle report: gaps where work was open and nothing acted (old name kept) (full command: fieldkit plan idle)'
+  ci-steps:
+    examples:
+    - args:
+      - ci-steps
+      - --show
+      out: 'ci-steps = Run the CI workflow''s job for this OS (old name kept) (full command: fieldkit ci steps)'
+  ciaudit:
+    examples:
+    - args:
+      - ciaudit
+      - --show
+      out: 'ciaudit = Audit what CI really ran across runs (old name kept) (full command: fieldkit ci audit)'
+  strikes:
+    examples:
+    - args:
+      - strikes
+      - --show
+      out: 'strikes = Track branch CI strikes and parked branches (old name kept) (full command: fieldkit ci strikes)'
+  triage:
+    examples:
+    - args:
+      - triage
+      - --show
+      out: 'triage = Recognize the failure in a build or CI log file (old name kept) (full command: fieldkit ci triage)'
+  triage-learn:
+    examples:
+    - args:
+      - triage-learn
+      - --show
+      out: 'triage-learn = Record a review fix as a triage signature (old name kept) (full command: fieldkit ci triage-learn)'
   release-cycle:
     examples:
     - args:
