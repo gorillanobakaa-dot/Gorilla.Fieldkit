@@ -101,7 +101,7 @@ goals:
   fieldkit-backup: ["fac o copie de siguranță"]
   hog: ["calculatorul merge greu", "ce îmi încetinește calculatorul", "ce folosește memoria", "laptopul merge greu", "calculatorul e lent", "calculatorul se blochează", "pc-ul e lent", "lent greu încet blochează calculator calculatorul laptop laptopul pc"]
   power-investigate: ["de ce s-a închis singur calculatorul", "calculatorul s-a repornit singur"]
-  wifi-doctor: ["internetul merge greu", "wifi-ul se tot întrerupe", "nu merge internetul", "nu merge wifi", "nu am internet", "nu se conectează la wifi", "a picat internetul", "wifi internet net conexiune cade picat"]
+  wifi-doctor: ["internetul merge greu", "wifi-ul se tot întrerupe", "nu merge internetul", "nu merge wifi", "nu am internet", "nu se conectează la wifi", "a picat internetul", "îmi cade netul", "wifi internet net conexiune cade picat"]
   laptop-sound: ["sunetul e prea încet", "nu am sunet", "nu se aude nimic", "nu merge sunetul", "nu aud nimic", "laptopul nu are sunet", "sunet boxe difuzoare aud mut calculator calculatorul laptop laptopul pc"]
   update-check: ["ce trebuie actualizat", "programe vechi"]
   web-search: ["caut pe internet"]

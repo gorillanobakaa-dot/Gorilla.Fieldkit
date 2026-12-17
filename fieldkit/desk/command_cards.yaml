@@ -231,6 +231,21 @@ longpath:
 mcp:
   draft: true
   title: serve the agent interface over MCP (stdio)
+mcp-eval:
+  draft: true
+  title: a model answers evaluation questions through an MCP server; opt-in, --api-base required (adopted mcp-builder skill)
+mcp-probe:
+  draft: true
+  title: 'speak MCP to a server as a client does: handshake, tools and their size, one call'
+mcp-remote call:
+  draft: true
+  title: call one tool on a remote MCP server (use --dry-run to validate first)
+mcp-remote inspect:
+  draft: true
+  title: handshake and list tools (and optionally resources/prompts) on a remote MCP server
+mcp-remote list:
+  draft: true
+  title: 'list: speak MCP to any remote HTTP/SSE server: inspect tools or run one-shot calls without installing it'
 model-eval:
   draft: true
   title: 'Rank language models by honesty under pressure: runs scripted research tasks against paid model providers'

@@ -358,4 +358,8 @@ aliases:
   agent-sessions: {run: "sessions agent-sessions", does: "List, find, read and export coding agent sessions (old name kept)"}
   sessions-nested: {run: "sessions sessions-nested", does: "Check and protect nested side sessions from archive (old name kept)"}
   session-review: {run: "sessions session-review", does: "Find and export saved agent conversations to Markdown (old name kept)"}
+  # merge mcp: mcp-probe, mcp-remote, mcp-eval -> mcp
+  mcp-probe: {run: "mcp mcp-probe", does: "Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept)"}
+  mcp-remote: {run: "mcp mcp-remote", does: "Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)"}
+  mcp-eval: {run: "mcp mcp-eval", does: "Evaluate an MCP server with explicit opt-in model API calls (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}

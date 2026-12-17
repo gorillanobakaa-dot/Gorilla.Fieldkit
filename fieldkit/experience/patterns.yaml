@@ -60,7 +60,7 @@ patterns:
       - {which: [gorilla-opencode, opencode], weight: 1}
       - {exists: ["~/.config/opencode", "%APPDATA%/opencode", "%USERPROFILE%/.config/opencode"], weight: 1}
     cards: [models-menu, models-gguf, models-bench, models-tune, models-preset, models,
-            harness-opencode, mcp-probe, model-eval]
+            harness-opencode, mcp, model-eval]
     setup:
       - {say: "which agent, provider and model can run here", cmd: "fieldkit models menu", run: true}
       - {say: "measure the local models before choosing one", cmd: "fieldkit cards show models-bench", run: true}

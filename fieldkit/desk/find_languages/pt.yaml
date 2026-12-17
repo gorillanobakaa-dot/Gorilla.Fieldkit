@@ -99,7 +99,7 @@ goals:
   office-read: ["ler um PDF", "abrir um documento como texto"]
   office-convert: ["converter um documento", "PDF para texto"]
   fieldkit-backup: ["fazer uma cópia de segurança", "backup"]
-  hog: ["o meu computador está lento", "o que usa a memória", "o notebook está muito lento", "o portátil está lento", "o computador trava", "o computador está lentíssimo", "lento lenta devagar trava demora computador portátil notebook pc"]
+  hog: ["o meu computador está lento", "o pc anda devagar", "o que usa a memória", "o notebook está muito lento", "o portátil está lento", "o computador trava", "o computador está lentíssimo", "lento lenta devagar trava demora computador portátil notebook pc"]
   power-investigate: ["porque se desligou o meu computador", "o computador reiniciou sozinho"]
   wifi-doctor: ["a minha internet está lenta", "o wifi está sempre a cair", "o wifi não funciona", "estou sem internet", "a internet não funciona", "o wifi desconecta", "a internet caiu", "wifi internet rede ligação cai caiu"]
   laptop-sound: ["o som está muito baixo", "não há som", "não ouço nada", "não se ouve nada", "o som não funciona", "sem som", "som áudio colunas altifalantes ouve mudo computador portátil notebook pc"]

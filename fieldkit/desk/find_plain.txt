@@ -384,9 +384,9 @@ command:mandate prereqs|Lists what this computer must have allowed first.|Arată
 command:mandate receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
 command:mandate renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
 tool:markdir-ignore|Makes search tools skip a folder.|Face ca uneltele de căutare să sară un dosar.
-tool:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
-tool:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
-tool:mcp-remote|Looks at a tool server on the internet.|Se uită la un server de unelte de pe internet.
+command:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
+command:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
+command:mcp-remote|Looks at a tool server on the internet.|Se uită la un server de unelte de pe internet.
 tool:merge-driver|Joins two people's additions without a clash.|Unește adăugările din două locuri fără conflict.
 tool:merge-train|Merges finished changes one after another.|Integrează pe rând modificările gata.
 tool:metrics|Shows how the helpers did over many days.|Arată cum au mers ajutoarele în multe zile.
@@ -1465,7 +1465,7 @@ command:machine hook|Tells a new AI session which computer it is on.|Spune unei 
 command:machine list|Lists your computers and when they were last seen.|Arată calculatoarele tale și când au fost văzute ultima oară.
 command:machine name|Shows this computer's short name tag.|Arată eticheta scurtă a acestui calculator.
 command:machine reach|Tries to reach each of your computers.|Încearcă să ajungă la fiecare calculator al tău.
-command:mcp|Offers Fieldkit's tools to other AI programs.|Pune uneltele Fieldkit la dispoziția altor programe AI.
+tool:mcp|Offers Fieldkit's tools to other AI programs.|Pune uneltele Fieldkit la dispoziția altor programe AI.
 command:mcp-remote call|Runs one tool on a remote server, without installing anything.|Rulează o unealtă de pe un server din internet, fără instalare.
 command:mcp-remote inspect|Shows what a remote tool server offers.|Arată ce oferă un server de unelte din internet.
 command:mcp-remote list|Lists the tools of a remote server.|Arată uneltele unui server din internet.
