@@ -9,6 +9,8 @@ linux:
   - {manager: apt, install: [sudo, apt-get, install, -y, "{name}"], upgrade: [sudo, apt-get, install, -y, --only-upgrade, "{name}"], uninstall: [sudo, apt-get, remove, -y, "{name}"]}
   - {manager: dnf, install: [sudo, dnf, install, -y, "{name}"], upgrade: [sudo, dnf, upgrade, -y, "{name}"], uninstall: [sudo, dnf, remove, -y, "{name}"]}
   - {manager: pacman, install: [sudo, pacman, -S, --noconfirm, "{name}"], upgrade: [sudo, pacman, -S, --noconfirm, "{name}"], uninstall: [sudo, pacman, -R, --noconfirm, "{name}"]}
+  - {manager: zypper, install: [sudo, zypper, --non-interactive, install, "{name}"], upgrade: [sudo, zypper, --non-interactive, update, "{name}"], uninstall: [sudo, zypper, --non-interactive, remove, "{name}"]}
+  - {manager: apk, install: [sudo, apk, add, "{name}"], upgrade: [sudo, apk, add, -u, "{name}"], uninstall: [sudo, apk, del, "{name}"]}
   - {manager: nix-env, install: [nix-env, -iA, "nixpkgs.{name}"], upgrade: [nix-env, -uA, "nixpkgs.{name}"], uninstall: [nix-env, -e, "{name}"]}
 macos:
   - {manager: brew, install: [brew, install, "{name}"], upgrade: [brew, upgrade, "{name}"], uninstall: [brew, uninstall, "{name}"]}

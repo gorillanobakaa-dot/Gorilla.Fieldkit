@@ -266,6 +266,25 @@ def is_zero(session):
         return False
 
 
+def is_seat(session):
+    """Keeper item 5: Zero, the 2IC (deputy) seat, or a seat named in rules/permanent_zero.json is never retired:
+    an idle deputy gets work, it does not lose its seat."""
+    if is_zero(session):
+        return True
+    try:
+        from ..core.settings import ROOT
+        from ..zero import net
+        two = ((net.load_net() or {}).get("2ic") or {}).get("station") or ""
+        if two and key(two) == key(session):
+            return True
+        pz = json.loads((Path(ROOT) / "rules" / "permanent_zero.json").read_text(encoding="utf-8"))
+        ids = [str(x) for x in (pz.get("transcripts") or [])] + [str((pz.get("windows_zero") or {}).get("transcript") or "")]
+        sid = str(session).split(":", 1)[-1].split("@", 1)[0]
+        return any(i and (i.startswith(sid) or sid.startswith(i[:8])) for i in ids) and len(sid) >= 8
+    except Exception:  # noqa: BLE001 - unreadable seat list: only the plain Zero check applies
+        return False
+
+
 def sweep(now=None, stations=None, pol=None):
     """Retire every station of this computer idle longer than the cache lives. Zero compacts, it is never retired."""
     pol = pol or policy()
@@ -275,7 +294,7 @@ def sweep(now=None, stations=None, pol=None):
                     if net.machine_of(s) in (None, "", net.machine())}
     out = []
     for sid, rec in stations.items():
-        if retired(sid) or is_zero(sid):
+        if retired(sid) or is_seat(sid):
             continue
         m = measure(sid, now, pol=pol)
         if m and m["idle_s"] > float(pol["wake"]["cache_ttl_s"]):
