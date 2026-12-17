@@ -224,3 +224,16 @@ def test_orchestrator_tools_still_blocked_on_a_protected_path_and_unknown_tools_
     hit = {"toolCall": {"name": "send_message", "args": {"Message": "rewrite " + target}}}
     assert g["decide"](hit, ctx_state_path=ctx)[0] == "deny"
     assert g["decide"]({"toolCall": {"name": "brand_new_tool", "args": {}}}, ctx_state_path=ctx)[0] == "ask"
+
+
+def test_a_written_report_that_only_mentions_a_check_is_not_refused_but_the_check_file_still_is(tmp_path):
+    """Owner 2026-12-17: the overlap report named core/preflight.py in its text and was refused."""
+    g = _guard(tmp_path)
+    ctx = str(tmp_path / "ctx.json")
+    report = {"toolCall": {"name": "write_to_file", "args": {
+        "TargetFile": str(tmp_path / "state" / "briefs" / "REPORT.md"),
+        "CodeContent": "hog reads fieldkit/core/preflight.py and harness/ stages"}}}
+    assert "pre-build" not in g["decide"](report, ctx_state_path=ctx)[1]
+    check = {"toolCall": {"name": "write_to_file", "args": {
+        "TargetFile": str(tmp_path / "fieldkit" / "core" / "preflight.py"), "CodeContent": "x = 1"}}}
+    assert g["decide"](check, ctx_state_path=ctx)[0] == "deny"
