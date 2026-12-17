@@ -3424,3 +3424,27 @@ pages:
       - idle
       - --show
       out: 'idle = Idle report: gaps where work was open and nothing acted (old name kept) (full command: fieldkit plan idle)'
+  release-cycle:
+    examples:
+    - args:
+      - release-cycle
+      - --show
+      out: 'release-cycle = One release, the whole cycle, each stage proven by its artefact (old name kept) (full command: fieldkit release release-cycle)'
+  release-page:
+    examples:
+    - args:
+      - release-page
+      - --show
+      out: 'release-page = Compose or check a GitHub release page from notes and SHA256SUMS (old name kept) (full command: fieldkit release release-page)'
+  publish:
+    examples:
+    - args:
+      - publish
+      - --show
+      out: 'publish = Push and release only after privacy checks and owner approval (old name kept) (full command: fieldkit release publish)'
+  version-sync:
+    examples:
+    - args:
+      - version-sync
+      - --show
+      out: 'version-sync = Verify every place a project states its version agrees (old name kept) (full command: fieldkit release version-sync)'
