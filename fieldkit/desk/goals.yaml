@@ -52,7 +52,6 @@ goals:
   web-browsers: [which browsers do I have, list installed browsers, what web browsers are installed, ce browsere am instalate]
   fieldkit-icons: [my icons are blurry, fix blurry icons, blurry desktop icons, sharp icons, iconite neclare, repar iconitele]
   models-tune: [start a local model faster, tune a local model, optimize local llm settings, setari bune pentru model local, optimizez modelul local]
-  triage: [why did my build fail, what does this build error mean, de ce a esuat buildul, eroare la compilare]
   release-verify: [check a published release, verify github release files, verifica o versiune publicata]
   peers-list: [which ai sessions are running, active ai sessions, open agent sessions, ce sesiuni ai ruleaza]
   orchestrate-load: [how busy are my computers, check computer load, cpu load across laptops, cat de incarcate sunt calculatoarele]
@@ -121,7 +120,6 @@ does:
   models-bench: "Tests how fast and how good a local AI model is on this computer."
   models-preset: "Makes and checks settings for LM Studio."
   models-tune: "Chooses good settings for a local AI model on this computer, and says why."
-  triage: "Reads the messages of a failed build and says what went wrong."
   ship: "Sends your work to GitHub step by step, with checks before each step."
   privacy-scan: "Looks for passwords and personal details in your files before you publish them."
   release-verify: "Downloads a version published on GitHub and checks that its files are right."
@@ -177,7 +175,6 @@ start:
   web-browsers: {}
   lmstudio-log: {}
   models-menu: {looks: true}
-  triage: {ask: {log: file}}
   privacy-scan: {ask: {paths: where}}
   gorilla-audit: {ask: {command: folder}, entry: [-m, fieldkit, audit, audit], looks: true}
   peers-list: {}
