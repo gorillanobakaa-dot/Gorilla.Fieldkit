@@ -4199,6 +4199,9 @@ def _main(argv=None):
     if args[:1] == ["appcapture"]:                    # the real client's requests, tokens redacted (fieldkit/appcapture)
         from . import appcapture
         return appcapture.main(args[1:])
+    if args[:1] == ["tinymodel"]:                     # G15.25: data for a tiny local model (fieldkit/tinymodel)
+        from .tinymodel import dataset
+        return dataset.cli(args[1:])
     if args[:1] == ["modelcatalog"]:                  # model ids checked against the backend's reply (fieldkit/modelcatalog)
         from . import modelcatalog
         return modelcatalog.main(args[1:])
