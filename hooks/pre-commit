@@ -261,8 +261,9 @@ if git diff --cached --name-only | grep -qE '^(fieldkit/repair/[^_][^/]+\.py|fie
   fi
   tail -1 "$OUT" | sed 's/^/pre-commit: /'
 fi
-if ! "$PY" -m fieldkit privacy scan . --git >/dev/null 2>&1; then
+PRIV_OUT=$("$PY" -m fieldkit privacy scan . --git 2>&1); PRIV_RC=$?
+if [ "$PRIV_RC" -ne 0 ]; then
   echo "pre-commit: privacy findings in files git would publish - commit refused"
-  "$PY" -m fieldkit privacy scan . --git; exit 1
+  printf '%s\n' "$PRIV_OUT"; exit 1
 fi
 exit 0
