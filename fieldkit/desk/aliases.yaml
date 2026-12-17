@@ -313,4 +313,13 @@ aliases:
   win11-app-debloat-check: {run: "win11 run app-debloat check", does: "win11-app-debloat --check: what is on now, read-only (old name kept)"}
   win11-onedrive-check: {run: "win11 run onedrive check", does: "win11-onedrive --check: what is on now, read-only (old name kept)"}
   win11-explorer-separate-check: {run: "win11 run explorer-separate check", does: "win11-explorer-separate --check: what is on now, read-only (old name kept)"}
+  # merge dualtrack: the 8 dual-track-* cards are now subcommands of dual-track; old names stay
+  dual-track-generator: {run: "dual-track code-prep", does: "Prepare plain-language and developer documents for a source file or folder (old name kept)"}
+  dual-track-code-render: {run: "dual-track code-render", does: "Turn the filled document specs into Markdown and check them (old name kept)"}
+  dual-track-precheck: {run: "dual-track precheck", does: "Rule check of source files or a patch for left-behind defects (old name kept)"}
+  dual-track-session-prep: {run: "dual-track session-prep", does: "Prepare documents about the work done in a git folder (old name kept)"}
+  dual-track-session-render: {run: "dual-track session-render", does: "Turn the filled session specs into Markdown and check them (old name kept)"}
+  dual-track-release-prep: {run: "dual-track release-prep", does: "Prepare release notes from a changelog or diff file (old name kept)"}
+  dual-track-release-render: {run: "dual-track release-render", does: "Turn the filled release-note specs into Markdown and check them (old name kept)"}
+  dual-track-cleanup: {run: "dual-track cleanup", does: "Move the working files out of a docs folder once its Markdown is committed (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
