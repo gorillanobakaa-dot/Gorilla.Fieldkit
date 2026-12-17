@@ -1762,6 +1762,3 @@ command:release publish|Publishes only after privacy checks and your yes.|Public
 command:release version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 command:release page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
 command:lmstudio-log|Shows what LM Studio did and where a local model loses time.|Arată ce a făcut LM Studio și unde pierde timp un model local.
-command:models modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
-command:models agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
-command:models lmstudio-log|Shows what LM Studio did and where a local model loses time.|Arată ce a făcut LM Studio și unde pierde timp un model local.
