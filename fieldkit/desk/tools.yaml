@@ -1655,10 +1655,11 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_cookbook_registry.py"]
   notes: "P41a, owner 2026-11-16 (docs/COOKBOOK-VISION.md). Data: projects/<id>/project.yaml (firefox, gorilla-opencode, debian-kernel, fieldkit); projects/README.md says the fields. The SessionStart hook (`cookbook hook`, Python only so it is the same on Linux and Windows) runs `cookbook load --cwd` and injects the brief; in a Firefox folder it adds the migration brief. Unknown cwd: prints no project, exit 0. Words: project registry, cookbook load, brief, session start, cwd."
 
-- id: core-doctor
+- id: doctor
   title: "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs"
+  aliases: [core-doctor]
   harness: fieldkit
-  entry: [python, -m, fieldkit.core.doctor]
+  entry: [python, -m, fieldkit, doctor]
   path: ${FIELDKIT}/fieldkit/core/doctor.py
   inputs:
     - {name: pipeline, flag: --for, type: str, required: false, help: "also the programs this pipeline needs (e.g. debian-kernel)"}
@@ -1671,6 +1672,7 @@ tools:
   exits: {3: "something is missing (each line says what and how)"}
   platforms: [windows, linux]
   platforms_why: 'standard library only, so it runs before Fieldkit is installed; --probe was proven on macOS 10.13 (the 2011 MacBook Air, 2026-10-23), a system the platform list does not name yet'
+  e2e: {linux: e2e-installer-test-linux, windows: e2e-installer-test-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_doctor.py"]
   notes: "2026-10-23: the first Mac. /usr/bin/git exists on a Mac with no git (it only asks for Apple's developer tools): counted as missing. /usr/bin/python there is Python 2 (its '(2, 7)' broke the version read). python.org's Python 3.13 sits in /usr/local/bin, off an ssh PATH: named by its full path. Lean set measured: the core commands run with PyYAML and psutil alone."
 

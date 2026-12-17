@@ -27,9 +27,6 @@ code-review:
 code-review-doctor:
   draft: true
   title: Which code analysers are installed for a project's languages, what is missing and how to install it
-core-doctor:
-  draft: true
-  title: 'What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Ap'
 debian-kernel-project:
   draft: true
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
@@ -42,28 +39,28 @@ docs:
 doctor:
   draft: true
   title: what this machine still needs, and the line that installs it
-dual-track-cleanup:
+dual-track cleanup:
   draft: true
-  title: Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)
-dual-track-code-render:
+  title: Move the working files out of a docs folder once its Markdown is committed
+dual-track code-prep:
   draft: true
-  title: Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)
-dual-track-generator:
+  title: Prepare plain-language and developer documents for a source file or folder
+dual-track code-render:
   draft: true
-  title: 'Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network'
-dual-track-precheck:
+  title: Turn the filled document specs into Markdown and check them
+dual-track precheck:
   draft: true
-  title: 'Rule check of source files or a patch for left-behind defects: no model, no network'
-dual-track-release-prep:
+  title: Rule check of source files or a patch for left-behind defects
+dual-track release-prep:
   draft: true
-  title: 'Prepare release notes from a changelog or diff file: no model, no network'
-dual-track-release-render:
+  title: Prepare release notes from a changelog or diff file
+dual-track release-render:
   draft: true
   title: Turn the filled release-note specs into Markdown and check them
-dual-track-session-prep:
+dual-track session-prep:
   draft: true
-  title: 'Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network'
-dual-track-session-render:
+  title: Prepare documents about the work done in a git folder
+dual-track session-render:
   draft: true
   title: Turn the filled session specs into Markdown and check them
 enqueue:
