@@ -338,9 +338,8 @@ def ear_log(station):
     return link.home() / "ears" / f"{_safe(station)}.log"
 
 
-def start_ear(station, spawn=None, seconds=EAR_LIFE_S):
-    """G14.27 stage 2: start this station's ear as a hidden, detached background process whose lines go to
-    ear_log(station). -> {"pid", "log"} or None. The ear itself refuses a second copy (one per station)."""
+def start_ear(station, spawn=None, seconds=EAR_LIFE_S, shared=False):
+    """Start the bounded machine fallback or an explicitly requested station monitor."""
     import subprocess
     from ..zero import net
     off = ear_read(station).get("off")
@@ -350,6 +349,8 @@ def start_ear(station, spawn=None, seconds=EAR_LIFE_S):
     log.parent.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-P", "-m", "fieldkit", "peers", "link", "relay", "listen", "--as", station,
            "--since", str(off), "--follow", "--seconds", f"{seconds:g}"]
+    if shared:
+        cmd = [sys.executable, "-P", "-m", "fieldkit", "peers", "ear", "run", "--seconds", f"{seconds:g}"]
     fh = open(log, "a", encoding="utf-8")
     try:
         kwargs = {"cwd": str(ROOT), "stdin": subprocess.DEVNULL, "stdout": fh, "stderr": subprocess.STDOUT}
@@ -362,7 +363,7 @@ def start_ear(station, spawn=None, seconds=EAR_LIFE_S):
     if not pid:
         return None
     from ..core import procs
-    procs.record(pid, "ear", f"the ear of {station}, started at check-in (G14.27)")
+    procs.record(pid, "ear", "shared check-in reader" if shared else f"the ear of {station}, started at check-in (G14.27)")
     return {"pid": pid, "log": str(log)}
 
 
