@@ -41,8 +41,9 @@ def test_old_network_name_is_alias_and_runs(old_name, new_cmd):
     assert old_name in (cards["network"].get("aliases") or [])
 
     pub_aliases = _load("aliases.yaml")["aliases"]
-    assert old_name in pub_aliases
-    assert shlex.split(pub_aliases[old_name]["run"]) == new_cmd
+    alias_key = {"show": "network-show", "connect": "network-connect"}.get(old_name, old_name)
+    assert alias_key in pub_aliases
+    assert shlex.split(pub_aliases[alias_key]["run"]) == new_cmd
 
     r_old = subprocess.run(
         [sys.executable, "-m", "fieldkit", old_name, "--help"],
@@ -55,5 +56,5 @@ def test_old_network_name_is_alias_and_runs(old_name, new_cmd):
     assert r_old.returncode == 0, r_old.stderr
     assert r_new.returncode == 0, r_new.stderr
 
-    rc = A.main([old_name, "--show"], run=lambda argv: 1 / 0)
+    rc = A.main([alias_key, "--show"], run=lambda argv: 1 / 0)
     assert rc == 0

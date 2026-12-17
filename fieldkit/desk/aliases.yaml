@@ -336,10 +336,10 @@ aliases:
   # merge network: wifi, wlan, show, diagnose, diag, connect, join, reconnect, watchdog, net-webrtc-diag -> network
   wifi: {run: "network", does: "Wi-Fi and network toolkit (old name kept)"}
   wlan: {run: "network", does: "Wi-Fi and network toolkit (old name kept)"}
-  show: {run: "network show", does: "Show Wi-Fi and network overview (old name kept)"}
+  network-show: {run: "network show", does: "Show Wi-Fi and network overview (old name kept)"}
   diagnose: {run: "network diagnose", does: "Offline diagnostic of Wi-Fi and network stack (old name kept)"}
   diag: {run: "network diagnose", does: "Short name for network diagnose (old name kept)"}
-  connect: {run: "network connect", does: "Connect to a saved Wi-Fi network and verify internet (old name kept)"}
+  network-connect: {run: "network connect", does: "Connect to a saved Wi-Fi network and verify internet (old name kept)"}
   join: {run: "network connect", does: "Join a saved Wi-Fi network (old name kept)"}
   reconnect: {run: "network connect", does: "Reconnect to a saved Wi-Fi network (old name kept)"}
   watchdog: {run: "network watchdog", does: "Keep this laptop online and alert when offline (old name kept)"}

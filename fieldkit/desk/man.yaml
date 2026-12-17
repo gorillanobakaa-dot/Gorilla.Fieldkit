@@ -3400,12 +3400,12 @@ pages:
       - wlan
       - --show
       out: 'wlan = Wi-Fi and network toolkit (old name kept) (full command: fieldkit network)'
-  show:
+  network-show:
     examples:
     - args:
-      - show
+      - network-show
       - --show
-      out: 'show = Show Wi-Fi and network overview (old name kept) (full command: fieldkit network show)'
+      out: 'network-show = Show Wi-Fi and network overview (old name kept) (full command: fieldkit network show)'
   diagnose:
     examples:
     - args:
@@ -3418,12 +3418,12 @@ pages:
       - diag
       - --show
       out: 'diag = Short name for network diagnose (old name kept) (full command: fieldkit network diagnose)'
-  connect:
+  network-connect:
     examples:
     - args:
-      - connect
+      - network-connect
       - --show
-      out: 'connect = Connect to a saved Wi-Fi network and verify internet (old name kept) (full command: fieldkit network connect)'
+      out: 'network-connect = Connect to a saved Wi-Fi network and verify internet (old name kept) (full command: fieldkit network connect)'
   join:
     examples:
     - args:
