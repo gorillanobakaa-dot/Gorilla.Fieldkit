@@ -103,6 +103,8 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
     if facts is None:
         facts = probe.gather(cfg, keep={(e["pid"], e["ctime"]) for e in reg})
     hist = history(cfg, facts["t"]) if hist is None else hist
+    if live:
+        facts["loops"] = registry.loops()
     found = rules.evaluate(facts, hist, reg, cfg)
     if live:                        # stale scratch jobs: reported with the orphans, never deleted by the hog
         try:
@@ -494,6 +496,9 @@ def main(argv=None, prog="fieldkit hog"):
     if cmd in ("act", "watch"):
         cfg = config()
         watch_pass = {} if cmd == "watch" else None
+        if cmd == "watch":
+            from . import probe, registry as registry_
+            probe.share(True)                          # one process-table scan for the whole pass
         facts, found = check(cfg, sample=True, watch_pass=watch_pass)
         done = act(cfg, facts, found, dry=getattr(ns, "dry_run", False))
         live = _liveness(cmd == "watch", watch_pass)
@@ -505,6 +510,8 @@ def main(argv=None, prog="fieldkit hog"):
                 print(f"  {d['action']['kind']}: {d['result']} ({'OK' if d['ok'] else 'dry run' if d['ok'] is None else 'FAILED'})")
             if live:
                 print(live)
+        if cmd == "watch":
+            registry_.note_loop("hog watch")           # what this run cost: `hog check` counts it like any process
         return rules.worst(found)
     if cmd == "leaks":
         from . import leaks

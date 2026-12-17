@@ -67,7 +67,8 @@ def table():
     if not contain.psutil:
         return out
     try:
-        for p in contain.psutil.process_iter(["pid", "ppid", "create_time", "status"]):
+        from ..hog.probe import table_iter
+        for p in table_iter(["pid", "ppid", "create_time", "status"]):
             i = p.info
             if i.get("create_time") is None:
                 continue

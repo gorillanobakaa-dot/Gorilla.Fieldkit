@@ -431,6 +431,39 @@ def entries(since_off=0):
     return list(iter_entries(since_off))
 
 
+def offset_since(ts, slack=3600.0):
+    """Byte offset of a line boundary at or before the first entry newer than `ts - slack` (the log is appended in time
+    order, so a binary search over bytes replaces reading the whole history). 0 when unsure."""
+    p = log_path()
+    try:
+        size = p.stat().st_size
+        with open(p, "rb") as f:
+            def ts_at(pos):
+                f.seek(pos)
+                if pos:
+                    f.readline()                       # drop the partial line
+                for _ in range(50):
+                    raw = f.readline()
+                    if not raw:
+                        return None
+                    try:
+                        return float(json.loads(raw).get("ts"))
+                    except (ValueError, TypeError, AttributeError):
+                        continue
+                return None
+            lo, hi = 0, size
+            while hi - lo > 65536:
+                mid = (lo + hi) // 2
+                t = ts_at(mid)
+                if t is None or t >= ts - slack:
+                    hi = mid
+                else:
+                    lo = mid
+            return lo
+    except OSError:
+        return 0
+
+
 def log_size():
     p = log_path()
     return p.stat().st_size if p.is_file() else 0
