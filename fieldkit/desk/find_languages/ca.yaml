@@ -112,6 +112,7 @@ goals:
   image-ocr: ["llegir el text d’una imatge", "text d’una captura de pantalla"]
   videokit: ["editar un vídeo del mòbil", "tallar un vídeo"]
   fieldkit-icons: ["les icones es veuen borroses"]
+  ci: ["per què ha fallat la compilació", "error en compilar"]
   ship: ["treballar amb GitHub", "enviar la meva feina a GitHub"]
   privacy-scan: ["buscar contrasenyes abans de publicar", "hi ha res personal aquí"]
   release-verify: ["comprovar una versió publicada"]
@@ -150,6 +151,7 @@ does:
   models-bench: "Prova com de ràpid i com de bo és un model d'IA local en aquest ordinador."
   models-preset: "Crea i comprova configuracions per a LM Studio."
   models-tune: "Tria una bona configuració per a un model d'IA local en aquest ordinador i diu per què."
+  ci: "Llegeix els missatges d'una compilació fallida i diu què ha anat malament."
   ship: "Envia la teva feina a GitHub pas a pas, amb comprovacions abans de cada pas."
   privacy-scan: "Busca contrasenyes i dades personals als fitxers abans que els publiquis."
   release-verify: "Baixa una versió publicada a GitHub i comprova que els seus fitxers són correctes."

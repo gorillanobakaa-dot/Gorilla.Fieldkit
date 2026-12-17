@@ -154,6 +154,7 @@ goals:
   - impostatziones de LM Studio
   models-tune:
   - atzellerare unu modellu locale
+  ci:
   - proite sa compilatzione est faddida
   ship:
   - traballare cun GitHub
@@ -207,6 +208,7 @@ does:
   models-bench: "Proat cantu est lestru e bonu unu modellu de IA locale in custu computer."
   models-preset: "Creat e controllat impostatziones pro LM Studio."
   models-tune: "Issèberat impostatziones bonas pro unu modellu de IA locale in custu computer e narat pro ite."
+  ci: "Leghet sos messàgios de una compilatzione faddida e narat ite est andadu male."
   ship: "Imbiat su traballu tuo a GitHub passu passu, cun controllos in antis de onni passu."
   privacy-scan: "Chircat crae e datos personales in sos documentos in antis chi los publiches."
   release-verify: "Iscàrrigat una versione publicada in GitHub e controllat chi sos documentos suos siant curretos."
