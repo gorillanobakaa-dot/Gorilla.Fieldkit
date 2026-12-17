@@ -3650,3 +3650,115 @@ pages:
       - --show
       out: 'session-review = Find and export saved agent conversations to Markdown (old name kept) (full command:
         fieldkit sessions session-review)'
+  win11:
+    examples:
+    - args:
+      - win11
+      - --show
+      out: 'win11 = The Windows 11 tweaks framework: modules, fit, OEM check, run a module (old name kept) (full
+        command: fieldkit wintweak win11)'
+  win11-modules:
+    examples:
+    - args:
+      - win11-modules
+      - --show
+      out: 'win11-modules = The Windows 11 tweaks modules completeness check (old name kept) (full command: fieldkit
+        wintweak win11 modules)'
+  win11-fit:
+    examples:
+    - args:
+      - win11-fit
+      - --show
+      out: 'win11-fit = Check which Windows 11 tweaks fit this PC (old name kept) (full command: fieldkit wintweak
+        win11 fit)'
+  win11-oem:
+    examples:
+    - args:
+      - win11-oem
+      - --show
+      out: 'win11-oem = Check OEM apps and drivers before tweaking Windows 11 (old name kept) (full command: fieldkit
+        wintweak win11 oem)'
+  win11-explorer-dump:
+    examples:
+    - args:
+      - win11-explorer-dump
+      - --show
+      out: 'win11-explorer-dump = Save the proof when Windows Explorer next crashes (old name kept) (full command:
+        fieldkit wintweak win11 explorer-dump)'
+  win11-visual-effects:
+    examples:
+    - args:
+      - win11-visual-effects
+      - --show
+      out: 'win11-visual-effects = Turn off Windows visual animations (old name kept) (full command: fieldkit wintweak
+        win11 run visual-effects apply)'
+  win11-update-distribution:
+    examples:
+    - args:
+      - win11-update-distribution
+      - --show
+      out: 'win11-update-distribution = Stop Windows Update Delivery Optimization peering (old name kept) (full
+        command: fieldkit wintweak win11 run update-distribution apply)'
+  win11-copilot:
+    examples:
+    - args:
+      - win11-copilot
+      - --show
+      out: 'win11-copilot = Turn Copilot off on Windows 11 (old name kept) (full command: fieldkit wintweak win11
+        run copilot apply)'
+  win11-recommendations:
+    examples:
+    - args:
+      - win11-recommendations
+      - --show
+      out: 'win11-recommendations = Turn off Start menu recommendations and tips (old name kept) (full command:
+        fieldkit wintweak win11 run recommendations apply)'
+  win11-xbox-services:
+    examples:
+    - args:
+      - win11-xbox-services
+      - --show
+      out: 'win11-xbox-services = Disable Xbox background services (old name kept) (full command: fieldkit wintweak
+        win11 run xbox-services apply)'
+  win11-services:
+    examples:
+    - args:
+      - win11-services
+      - --show
+      out: 'win11-services = Disable background services by profile (old name kept) (full command: fieldkit wintweak
+        win11 run services apply)'
+  win11-update-deferral:
+    examples:
+    - args:
+      - win11-update-deferral
+      - --show
+      out: 'win11-update-deferral = Hold Windows feature updates for 3, 6 or 12 months (old name kept) (full command:
+        fieldkit wintweak win11 run update-deferral apply)'
+  win11-app-debloat:
+    examples:
+    - args:
+      - win11-app-debloat
+      - --show
+      out: 'win11-app-debloat = Remove preinstalled Windows apps by tier (old name kept) (full command: fieldkit
+        wintweak win11 run app-debloat apply)'
+  win11-onedrive:
+    examples:
+    - args:
+      - win11-onedrive
+      - --show
+      out: 'win11-onedrive = Block OneDrive on this machine (old name kept) (full command: fieldkit wintweak win11
+        run onedrive apply)'
+  win11-explorer-separate:
+    examples:
+    - args:
+      - win11-explorer-separate
+      - --show
+      out: 'win11-explorer-separate = Open folder windows in their own process (old name kept) (full command: fieldkit
+        wintweak win11 run explorer-separate apply)'
+  win11-text-input-guard:
+    examples:
+    - args:
+      - win11-text-input-guard
+      - --show
+      out: 'win11-text-input-guard = Install guard that ends a stuck TextInputHost (old name kept) (full command:
+        fieldkit wintweak win11 run text-input-guard apply)'
