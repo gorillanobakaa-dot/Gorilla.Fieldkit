@@ -348,28 +348,28 @@ room:
 screen:
   draft: true
   title: 'screen guard: is the owner at the keyboard? computer-use is refused unless away (fieldkit screen away WHY | back | status)'
-searchfox:
-  draft: true
-  title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'
-searchfox-blast-radius:
+searchfox blast-radius:
   draft: true
   title: Every Firefox file that mentions a name, with how many times (impact map), from Searchfox
-searchfox-deps:
+searchfox deps:
   draft: true
   title: The include lines of one Firefox file, from Searchfox
-searchfox-file:
+searchfox file:
   draft: true
   title: The Searchfox web address of a Firefox source file (works offline)
-searchfox-includers:
+searchfox includers:
   draft: true
   title: Firefox files that include a header, from Searchfox
-searchfox-map:
+searchfox map:
   draft: true
   title: Where a Firefox class is defined, plus usages with nearby lines, from Searchfox
-searchfox-svg-keeplist:
+searchfox search:
   draft: true
-  title: Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)
-searchfox-symbol:
+  title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'
+searchfox svg-keeplist:
+  draft: true
+  title: Is an SVG referenced anywhere in Firefox, from Searchfox
+searchfox symbol:
   draft: true
   title: Where a Firefox symbol is defined and used, from Searchfox
 sensors-gorilla:
