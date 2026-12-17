@@ -245,37 +245,55 @@ def where_we_are(root=None, running=None):
 def _press(e):
     """-> (key, sentence): what to press for one review item (G15.30: the first two seconds)."""
     if e.get("words"):
-        return "a: words", "It needs your words: type a, a colon, then your answer (for example 2 a: yes, go ahead)."
-    if e.get("command"):
-        return "a", "Press a to approve it; the command shown under HOW TO DO IT is then run for you."
-    return "a", "Press a to approve it, or f to forget it, or p / Enter to keep it waiting."
+        return "a: words", "Replace words with your answer."
+    return "a", "Approve this item."
 
 
-def _item_lines(k, e, titles):
+def _item_lines(k, e, titles, root=None):
     """One review item as the numbered message of G15.30 (FM 101-5-2 style): press first, then how, then every term.
     Style marks (inboxmsg) are painted on a terminal and dropped everywhere else; the numbers still carry the order."""
     from . import inboxmsg as m
     ref = e["ref"] + (f", plan row {e['plan']}" if e["plan"] else "")
     key, said = _press(e)
-    out = ["", m.HEAD + f"{k}. {e['title']}  [{ref}]",
-           m.PRESS + f"   1. WHAT TO PRESS:  {key}", m.PRESS + "      " + said,
-           m.HOW + "   2. HOW TO DO IT"]
+    label = f"{k}. {e['title']}" if k is not None else e["title"]
+    selection = f"{k} {key}" if k is not None else key
+    raw = e.get("raw") or {}
+    advice = raw.get("recommend")
+    out = ["", m.HEAD + f"{label}  [{ref}]",
+           m.PRESS + f"   1. WHAT TO PRESS:  {selection}", m.PRESS + "      " + said]
+    if advice:
+        out.append(m.PRESS + f"      Zero advises: {advice}")
+    out.append(m.HOW + "   2. HOW TO DO IT")
     if e["command"]:
-        out.append(m.HOW + f"      Command (review never runs it): {e['command']}")
+        out.append(m.HOW + f"      Command: {e['command']}")
     else:
-        out.append(m.HOW + "      Nothing to type: read it, then answer with the key above.")
+        out.append(m.HOW + "      Read the request, then use the answer shown above.")
     out.append(m.HEAD + "   3. WHAT IT IS")
-    pl = str((e.get("raw") or {}).get("plain") or "").strip()
+    pl = str(raw.get("plain") or "").strip()
     if pl:
         out.append(f"   In one sentence: {pl}")
     out.append(f"   What it is: {e['what'] or NO_WORDS}")
     out.append(m.HEAD + "   4. WHERE IT LIVES AND WHO ASKED")
     out.append(f"   Reference: {e['ref']}")
+    added = raw.get("added") or raw.get("date") or "unknown date"
+    if raw.get("n") is not None:
+        out.append(f"   Filed by an agent on {added}. Open it with fk inbox show {raw['n']}.")
+    elif e.get("type") == "idea":
+        out.append(f"   Idea recorded on {added}. Open state/ideas/ideas.json.")
     if e["plan"]:
-        out.append(f"   Plan row: {e['plan']} - {titles.get(e['plan'], '(row not found)')}")
+        from . import plan
+        out.append(f"   Plan row: {e['plan']} - {titles.get(e['plan'], '(row not found)')}. Open {plan.PLAN}.")
+    if raw.get("files"):
+        out.append("   Files named in the request: " + ", ".join(map(str, raw["files"])))
+    if raw.get("why") and raw["why"] != e["what"]:
+        out.append(f"   Why it was filed: {raw['why']}")
+    approve, leave = ("IF YOU APPROVE IT", "IF YOU LEAVE IT") if k is None else ("If you approve", "If you leave it")
     out += [m.HEAD + "   5. IF YOU DO IT, IF YOU SKIP IT",
-            f"   If you approve: {e['if_approve'] or NO_WORDS}",
-            f"   If you leave it: {e['if_leave'] or NO_WORDS}"]
+            f"   {approve}: {e['if_approve'] or NO_WORDS}",
+            f"   {leave}: {e['if_leave'] or NO_WORDS}"]
+    out.append(m.HEAD + "   6. WORDS AND NAMED IDEAS")
+    out += m.glossary(" ".join(str(v or "") for v in
+                              (e["title"], e["what"], raw.get("why"), e["command"])), root)
     out += [f"   !! {ln}" for ln in e.get("vision", [])]
     if e["words"]:
         out.append("   This needs a choice: your words after ':' are the answer.")
@@ -358,6 +376,7 @@ def premium_wish_lines():
 
 
 def render(es, root=None):
+    from . import inboxmsg as m
     titles = plan_titles(root)
     out = [GOAL, FINAL, ""] + where_we_are(root)
     _, aa = accepted_by_harness()
@@ -389,9 +408,9 @@ def render(es, root=None):
             out.append("Nothing here.")
         for e in group:
             k += 1
-            out += _item_lines(k, e, titles)
-    out += ["", "Answer once: a = approve all, p or Enter = keep all waiting, f = forget/dismiss all,",
-            "numbers (1,3) pick some, or both (1,3 a); words after ':' are your note (for example 2 a: yes, go ahead)."]
+            out += _item_lines(k, e, titles, root)
+    out += ["", m.KEYS + "Answer once: a = approve all, p or Enter = keep all waiting, f = forget/dismiss all,",
+            m.KEYS + "numbers (1,3) pick some, or both (1,3 a); words after ':' are your note (for example 2 a: yes, go ahead)."]
     return out
 
 
@@ -665,7 +684,7 @@ def review(root=None, ask=input, say=print, now=None):
         autoaccept.mark_seen([r["id"] for r in seen])
     if full:
         try:
-            return inbox_index.run(root, say, view=inbox_index.ReviewView(), intro=accepted)
+            return inbox_index.run(root, say, view=inbox_index.ReviewView(root), intro=accepted)
         except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
             why = f"it failed ({type(ex).__name__}: {ex})"
             es = entries(root)                        # what was answered before the failure is already recorded
