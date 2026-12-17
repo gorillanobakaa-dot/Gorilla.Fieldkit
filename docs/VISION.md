@@ -2,7 +2,8 @@
 
 Fieldkit is a toolbox that lets AI agents and people build, check, fix and publish software, mostly unattended. This is
 its one general document: who it is for, what it stands for, where it is going and how it gets there. The measured gap
-and the work items that close it are in [HARNESS-PLAN.md](HARNESS-PLAN.md).
+and the work items that close it are in [HARNESS-PLAN.md](HARNESS-PLAN.md). The one-page version for every session,
+with what sabotage means here, is [MANIFESTO.md](MANIFESTO.md).
 
 Parts 1 and 2 are the **shared core**: every Gorilla project copies them word for word and adds its own section.
 

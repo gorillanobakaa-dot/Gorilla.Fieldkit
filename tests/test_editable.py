@@ -207,3 +207,59 @@ def test_doctor_starts_one_fresh_python_for_both_checks(tmp_path, monkeypatch):
     assert editable.imported_from() == tmp_path
     assert editable.import_denied() is None
     assert len(seen) == 1                                                    # one Python, read twice
+
+
+def test_a_failed_reinstall_is_tried_again_before_fk_is_left_broken(tmp_path, capsys):
+    """2026-12-15: sync's wheel install failed half-way and left every session without fieldkit; a second try works."""
+    main = _repo(tmp_path / "main", "new")
+    calls = []
+
+    def flaky(argv, **kw):
+        calls.append(argv)
+        code = 1 if len(calls) == 1 else 0
+        return subprocess.CompletedProcess(argv, code, "abc123\n", "ERROR: [WinError 32] file in use")
+    assert editable.wheel(main, run=flaky, stamp=tmp_path / "stamp.json") == 0
+    assert sum(1 for a in calls if "pip" in a) == 2
+    assert editable.wheel(main, run=_ran(1, err="ERROR: [WinError 32] file in use"), stamp=tmp_path / "s.json") == 1
+    assert "WinError 32" in capsys.readouterr().out
+
+
+def test_a_running_launcher_is_renamed_before_pip_and_put_back_when_pip_fails(tmp_path, capsys):
+    """2026-12-15: sync rebuilt the wheel from inside fieldkit.exe; Windows will not overwrite a running .exe, so the
+    install failed, and the reason shown was pip's '[notice] new release' line."""
+    main, scripts = _repo(tmp_path / "main", "new"), tmp_path / "Scripts"
+    scripts.mkdir()
+    for n in editable.LAUNCHERS:
+        (scripts / n).write_text("old " + n, encoding="utf-8")
+    seen = []
+
+    def pip_writes_fresh_launchers(argv, **kw):
+        seen.append(argv)
+        if "pip" in argv:
+            assert not (scripts / "fk.exe").exists(), "the running launcher is out of pip's way"
+            for n in editable.LAUNCHERS:
+                (scripts / n).write_text("new " + n, encoding="utf-8")
+        return type("R", (), {"returncode": 0, "stdout": "abc123\n", "stderr": ""})()
+    assert editable.wheel(main, run=pip_writes_fresh_launchers, stamp=tmp_path / "s.json", scripts=scripts) == 0
+    assert (scripts / "fk.exe").read_text(encoding="utf-8") == "new fk.exe"
+    assert (scripts / "fk.exe.held").read_text(encoding="utf-8") == "old fk.exe"
+    assert "--disable-pip-version-check" in seen[0]
+
+    def pip_fails(argv, **kw):
+        return type("R", (), {"returncode": 1, "stdout": "", "stderr":
+                              "ERROR: Could not install packages due to an OSError: [WinError 32] fk.exe\n"
+                              "[notice] A new release of pip is available: 25.0.1 -> 26.3.1\n"})()
+    capsys.readouterr()
+    assert editable.wheel(main, run=pip_fails, stamp=tmp_path / "s2.json", scripts=scripts) == 1
+    out = capsys.readouterr().out
+    assert "WinError 32" in out and "new release of pip" not in out, "the real reason, not pip's notice"
+    assert (scripts / "fk.exe").read_text(encoding="utf-8") == "new fk.exe", "a failed install puts the launcher back"
+
+
+def test_a_fake_pip_never_touches_the_real_launchers(tmp_path, monkeypatch):
+    """2026-12-15: a sanity call of a wheel test with a fake pip renamed the live fk.exe away; fk was gone 3 minutes."""
+    def must_not_run(scripts=None):
+        raise AssertionError("the real launchers were touched by a fake pip run")
+    monkeypatch.setattr(editable, "_park_launchers", must_not_run)
+    main = _repo(tmp_path / "main", "new")
+    assert editable.wheel(main, run=_ran(0, out="abc123\n"), stamp=tmp_path / "s.json") == 0

@@ -1,0 +1,50 @@
+"""G15.4: owner corrections are found and matched to their gate; an unknown one is reported ungated."""
+from fieldkit.capture import corrections as c
+
+
+def test_correction_matched_to_gate():
+    ok, kind, gate = c.classify("never push to main directly again")
+    assert ok and kind == "push-direct" and "ship" in gate
+
+
+def test_plain_request_is_not_a_correction():
+    assert c.classify("build the browser on windows") == (False, None, None)
+
+
+def test_ungated_correction_reported():
+    r = c.report(["stop renaming my files", "do not ask me questions", "stop renaming my files", "add a button"])
+    assert r["corrections"] == 2 and r["gated"] == 1 and r["ungated"] == 1
+    assert r["ungated_top"] == ["stop renaming my files"]
+    assert r["next"] != "nothing to do"
+
+
+def test_every_kind_has_a_gate():
+    _, kinds = c.load()
+    assert kinds and all(gate.strip() for _, _, gate in kinds)
+
+
+def test_from_state_reads_only_user_requests():
+    state = {"items": {"a": {"problem": "never delete my folder"}, "b": {"problem": "Tool loaded."}}}
+    r = c.from_state(state)
+    assert r["corrections"] == 1 and r["by_kind"][0]["kind"] == "delete"
+
+
+def test_agent_step_and_approval_are_not_corrections():
+    for t in ("Stop hook feedback:", "Start job with --again reason", "Okay, stop it", "wrong button. sorry"):
+        assert c.classify(t) == (False, None, None)
+
+
+def test_new_kinds_match_real_corrections():
+    assert c.classify("stop every job on vaio, from now on we work here")[1] == "offload-to-peer"
+    assert c.classify("Stop sabotaging me")[1] == "sabotage-stall"
+    assert c.classify("why did you skip A1-A6 entirely")[1] == "skipped-part"
+    assert c.classify("i don't see those tools installed, never again")[1] == "not-installed"
+
+
+def test_ignore_pattern_is_a_mutation_target():
+    ign = c._IGN
+    try:
+        c._IGN = None
+        assert c.classify("Stop hook feedback:")[0] is True
+    finally:
+        c._IGN = ign

@@ -178,6 +178,23 @@ def test_review_reads_an_idea_and_p_and_d_change_nothing(both):
     assert _idea(both) == "parked" and set(_states().values()) == {("open", None)} and not RAN.calls
 
 
+def test_review_decision_puts_keys_first_and_explains_terms(env):
+    from fieldkit import inboxmsg
+
+    item = {
+        "n": 7, "kind": "decision", "title": "Keep the receipt", "why": "Keep evidence from CI.",
+        "options": [{"key": "1", "label": "Save the receipt", "result": "Keep proof from PR 123.", "recommended": True},
+                    {"key": "2", "label": "Defer", "result": "Ask again later.", "recommended": False}],
+    }
+    lines = inbox_index.ReviewView(env).detail({"type": "inbox", "raw": item})
+    style, first = inboxmsg.strip(lines[0])
+    assert style == "press" and "Press 1 or 2" in first and "Enter = 1" in first
+    text = "\n".join(review.paint(lines, False))
+    assert text.count("Press 1 or 2") == 1 and "Save the receipt" in text
+    assert "CI = the automatic tests on GitHub" in text and "PR = a proposed code change on GitHub" in text
+    assert "Source record: fk inbox show 7" in text
+
+
 def test_review_a_accepts_an_idea_and_shows_the_next_command(both):
     ix, _ = _review(both, ["j", "a", "q", "q"])
     ix.loop()

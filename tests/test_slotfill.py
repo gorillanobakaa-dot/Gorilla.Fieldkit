@@ -151,6 +151,42 @@ def test_a_merged_job_flips_its_row_and_the_counts(env, tmp_path):
     assert "original plan (stages A-F): 2 left" in st and "added (stage G): 1 left" in st
 
 
+def _ship_env(env, tmp_path, ship):
+    """G15.19: plan files live in the tracked docs/ of the checkout; the fake ships flips instead of writing them."""
+    docs = tmp_path / "docs" / "plan"
+    docs.mkdir(parents=True)
+    env.repo = str(tmp_path)
+    env.master, env.status = docs / "plan.md", docs / "status.md"
+    env.master.write_text(PLAN, encoding="utf-8")
+    env.status.write_text(STATUS, encoding="utf-8")
+    env.ship_flips = ship
+    return env
+
+
+def test_g15_19_a_merged_job_flips_the_row_through_the_ship_path_not_the_checkout(env, tmp_path):
+    shipped = []
+    _ship_env(env, tmp_path, lambda files, rows: (shipped.append((files, rows)) or (True, "PR opened")))
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F4: one home"}}
+    keeper.tick(env, CFG, NOW + 300)
+    assert env.master.read_text(encoding="utf-8") == PLAN, "the main checkout is never written"
+    assert env.status.read_text(encoding="utf-8") == STATUS
+    (files, rows), = shipped
+    assert rows == ["F4"] and "DONE: PR 77" in files["docs/plan/plan.md"]
+
+
+def test_g15_19_the_write_to_the_checkout_would_fail_the_test(env, tmp_path):
+    """Mutation check: without ship_flips (the old direct write) the checkout is changed, so the test above can fail."""
+    _ship_env(env, tmp_path, None)
+    del env.ship_flips
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F4: one home"}}
+    keeper.tick(env, CFG, NOW + 300)
+    assert env.master.read_text(encoding="utf-8") != PLAN
+
+
 def test_a_merged_pr_that_names_another_row_does_not_close_this_one(env, tmp_path):
     """G15.19: PR for F5 must not close F4."""
     keeper.tick(env, CFG, NOW)
@@ -209,7 +245,10 @@ def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
     keeper.tick(env, CFG, NOW + 300)                # the slot goes to the next row meanwhile
     env.free = 3
     keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
-    assert [b.name for b, _ in env.started][:2] == ["row-F5.md", "row-F4.md"]
+    names = [b.name for b, _ in env.started]
+    # every free slot is filled in one tick now (roadblock 11): the rows refused together are tried again together,
+    # after the wait; neither is dropped
+    assert "row-F4.md" in names and "row-F5.md" in names
 
 
 def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_failed_note(env, monkeypatch):
@@ -264,6 +303,17 @@ def test_master_rows_read_the_plan_table_itself():
     assert set(rows) == {"G1.1", "G1.2", "G1.3", "G1.4"}, "order-table lines and duplicate ids are not rows"
     assert rows["G1.3"]["state"] == "PARTLY" and rows["G1.3"]["repo"] == "F"
     assert [r["row"] for r in slotfill.startable(slotfill.master_rows(MASTER))] == ["G1.2", "G1.3"]
+
+
+def test_every_open_state_word_is_startable_and_only_parking_words_are_not():
+    """Zero 2026-12-16: 20 of the oldest rows said PLANNED, PARTIAL, IN PROGRESS, BUILT or TEST; a list of startable
+    words skipped them for a week. Only a parking word keeps a row from a job."""
+    table = "| Step | What | Roadmap | Repo | State |\n|---|---|---|---|---|\n" + "".join(
+        f"| P{i} | row {i} | {i} | F | {st} |\n" for i, st in enumerate(
+            ["PLANNED", "PARTIAL: PR 3", "IN PROGRESS", "BUILT, CI not verified", "TEST 2", "TODO",
+             "OWNER", "HELD: x", "WAITING: x", "NOTED", "PARKED", "BLOCKED", "DONE", "DROPPED"], start=300))
+    assert [r["row"] for r in slotfill.startable(slotfill.master_rows(table))] == [
+        "P300", "P301", "P302", "P303", "P304", "P305"]
 
 
 def test_a_row_file_wins_over_the_table_row(tmp_path):
@@ -600,6 +650,24 @@ def test_a_row_past_every_try_is_tried_again_a_day_later_never_dropped(env):
     assert "row-F4.md" in [b.name for b, _ in env.started]
 
 
+def test_an_idle_slot_takes_a_row_whose_tries_are_used_instead_of_waiting_a_day(env):
+    """2026-12-15: slots idle 17:55-22:00, 56 open rows, 33 "all tries used" waiting a whole day each. With a free slot
+    and nothing else startable, the oldest such row gets a fresh look (tries given back, the brief says read the reports)."""
+    import re as _re
+    ids = sorted(set(_re.findall(r"^\| ([A-Z]\w*(?:\.\w+)?) \|", env.status.read_text(encoding="utf-8"), _re.M)))
+    keeper.save_state({"rows": {i: {"tries": slotfill.MAX_TRIES, "at": NOW - (100 if i == "F4" else 50)} for i in ids}})
+    env.free = 1
+    keeper.tick(env, CFG, NOW + 600)
+    names = [b.name for b, _ in env.started]
+    assert names and "F4" in names[0], names
+    assert "fresh look" in Path(env.started[0][0]).read_text(encoding="utf-8")
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {**CFG["rules"].get("slot_fill", {}), "idle_takes_used_rows": False}}}
+    env.started.clear()
+    keeper.save_state({"rows": {i: {"tries": slotfill.MAX_TRIES, "at": NOW} for i in ids}})
+    keeper.tick(env, cfg, NOW + 600)
+    assert env.started == []                                          # switched off: the day's wait stands
+
+
 def test_triage_never_chooses_fable():
     for tries in range(8):
         m, _, _ = slotfill.triage({"row": "X"}, "security " * 50 + "x" * 40000, tries, True)
@@ -811,3 +879,113 @@ def test_a_row_behind_a_closed_or_merged_pr_starts_again():
         def pr_merged(self, n):
             raise OSError("gh down")
     assert slotfill.pr_waits(Down(), 5) is True, "unreadable: wait, never a second job on a guess"
+
+
+def test_the_brief_names_only_branch_prefixes_the_mandate_lets_a_session_push():
+    """G15.4 (owner correction): a brief that says `g/` sent jobs to a refused push; the advice follows the mandate."""
+    import re
+    import yaml
+    pushable = yaml.safe_load((Path(slotfill.__file__).parents[1] / "mandate" / "owner-wide.yaml").read_text(encoding="utf-8"))["defaults"]["push"]
+    text = Path(slotfill.__file__).read_text(encoding="utf-8")
+    line = next(ln for ln in text.splitlines() if ln.startswith("2. Do the row on a"))
+    named = re.findall(r"`(\w+/)`", line.split("(the mandate")[0])
+    assert named and all(any(p.startswith(n) for p in pushable) for n in named), (named, pushable)
+
+
+# ---- W8: a job never starts on a row that is already done on GitHub ------------------------------------------------
+import subprocess  # noqa: E402
+
+W8_PLAN = "| Step | What | State |\n|---|---|---|\n| G14.35 | Hub spoke | TODO |\n| G14.3 | Other | TODO |\n"
+
+
+def _git(cwd, *a):
+    return subprocess.run(["git", "-C", str(cwd), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def _w8_repo(tmp_path):
+    """origin (bare) with a plan whose row G14.35 is TODO but merged under a commit naming it."""
+    origin, clone = tmp_path / "origin.git", tmp_path / "clone"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    _git(tmp_path, "clone", "-q", str(origin), str(clone))
+    _git(clone, "checkout", "-q", "-b", "main")
+    (clone / "plan.md").write_text(W8_PLAN, encoding="utf-8")
+    _git(clone, "add", "-A")
+    _git(clone, "commit", "-qm", "plan")
+    (clone / "x.txt").write_text("x", encoding="utf-8")
+    _git(clone, "add", "-A")
+    _git(clone, "commit", "-qm", "Fix hub spoke (G14.35)")
+    _git(clone, "push", "-q", "origin", "main")
+    return clone
+
+
+def _w8_ports(clone, monkeypatch):
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(clone / "plan.md"), ""))
+    return keeper.Ports(repo=clone)
+
+
+def test_w8_row_hits_match_the_id_as_a_whole_word(tmp_path, monkeypatch):
+    p = _w8_ports(_w8_repo(tmp_path), monkeypatch)
+    assert p.row_hits("G14.35") and not p.row_hits("G14.3") and not p.row_hits("G14.99")
+
+
+def test_w8_a_dirty_behind_checkout_does_not_change_what_is_started(tmp_path, monkeypatch):
+    clone = _w8_repo(tmp_path)
+    (clone / "plan.md").write_text(W8_PLAN.replace("| G14.35 | Hub spoke | TODO |", "| G14.35 | Hub spoke | DONE |"), encoding="utf-8")
+    p = _w8_ports(clone, monkeypatch)
+    assert {r["row"]: r["state"] for r in p.plan_rows()}["G14.35"] == "TODO", "main says TODO; the dirty local edit is ignored"
+
+
+def test_w8_a_row_named_in_a_merged_commit_goes_to_a_haiku_verify_job(env):
+    env.row_hits = lambda row: ["abc1234"] if row == "F4" else []
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"]
+    text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
+    assert "Verify first (W8)" in text and "abc1234" in text and "Do NOT build" in text
+    assert env.started[0][1]["model"] == "haiku"
+
+
+def test_w8_a_row_with_no_hits_goes_to_a_worker(env):
+    env.row_hits = lambda row: []
+    keeper.tick(env, CFG, NOW)
+    assert env.started[0][1]["model"] != "haiku"
+    assert "Verify first (W8)" not in (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
+def test_a_gap_row_of_fk_gaps_is_an_open_row(tmp_path):
+    """G15.2: `fieldkit gaps` names its rows G11.45-<kind>-<key>-<hash>; the keeper must read them, or a gap never runs."""
+    from fieldkit import gaps
+    g = gaps._gap("skill", "fieldkit-x", "a skill only here", "ship it")
+    (tmp_path / f"{g['id']}.md").write_text(gaps.row_text(g), encoding="utf-8")
+    (tmp_path / "notes.md").write_text("---\nstate: OPEN\n---\nnot a row\n", encoding="utf-8")
+    rows = slotfill.file_rows(tmp_path)
+    assert [r["row"] for r in rows] == [g["id"]]
+    assert slotfill._open(rows[0]["state"])               # STARTABLE is gone (e4c94f1a): open = not a parking word
+
+
+def _note_job(env, tmp_path, note):
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": {**ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path), "note": note}}
+    keeper.tick(env, CFG, NOW + 300)
+
+
+def test_g15_2_done_with_evidence_and_no_pr_flips_the_row(env, tmp_path):
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    plan = env.master.read_text(encoding="utf-8")
+    assert "DONE: verified already on main (" in plan and "by job T-new1" in plan
+
+
+def test_g15_2_done_without_evidence_stays_open_and_wakes_zero_once(env, tmp_path):
+    _note_job(env, tmp_path, "ROWS: F4=done")
+    assert env.master.read_text(encoding="utf-8") == PLAN
+    assert sum("no merge commit" in w for w in env.woken) == 1
+    keeper.tick(env, CFG, NOW + 600)
+    assert sum("no merge commit" in w for w in env.woken) == 1
+    assert [b.name for b, _ in env.started].count("row-F4.md") == 1, "skipped for 24 h, not restarted"
+
+
+def test_g15_2_a_batch_the_lint_refuses_for_a_missing_e2e_line_is_split():
+    rows = [{"row": "A1", "what": "port the thing to Linux parity"}, {"row": "A2", "what": "plain fix"}]
+    keep, skipped = slotfill.e2e_split([rows], lambda r: r["what"])
+    assert skipped == ["A1"] and keep == [[rows[1]]]
+    rows[0]["what"] += "\nE2E: e2e-x"
+    keep, skipped = slotfill.e2e_split([rows], lambda r: r["what"])
+    assert skipped == [] and keep == [rows]

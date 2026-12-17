@@ -69,3 +69,9 @@ def test_gate_has_its_row_in_gates_yaml():
 def test_a_flag_that_is_not_away_true_keeps_the_screen_closed(_flag):
     (_flag / "OWNER_AWAY.json").write_text('{"away": false}', encoding="utf-8")
     assert sg.refusal(call("mcp__computer-use__screenshot"))
+
+
+def test_screen_command_is_wired():
+    import subprocess, sys
+    r = subprocess.run([sys.executable, "-m", "fieldkit", "screen", "status"], capture_output=True, text=True)
+    assert r.returncode == 0 and "owner" in r.stdout

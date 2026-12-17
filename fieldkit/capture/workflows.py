@@ -58,7 +58,64 @@ def offer(request, folder=None):
     return None
 
 
+
+REPORT_TRIGGERS = Path(__file__).resolve().parent / "report_triggers.yaml"
+
+
+def _norm(text):
+    """lower case, no accents, words only: 'Raportează!' -> ['raporteaza']."""
+    import re
+    import unicodedata
+    low = unicodedata.normalize("NFKD", str(text or "").lower().replace("\u2019", "'"))
+    low = "".join(c for c in low if not unicodedata.combining(c))
+    return re.findall(r"[a-z0-9']+(?:-[a-z0-9']+)*", low)
+
+
+def _same(a, b):
+    import difflib
+    if a == b:
+        return True
+    ratio = difflib.SequenceMatcher(None, a, b).ratio()
+    if len(a) >= 6 and len(b) >= 6:
+        return ratio >= 0.86
+    # a short word with one letter dropped or doubled ("fato" for "fatto"): same first letter, one letter apart
+    return len(a) >= 4 and len(b) >= 4 and abs(len(a) - len(b)) <= 1 and a[0] == b[0] and ratio >= 0.88
+
+
+def report_type(request, path=None):
+    """-> (type, command) when the request asks for a report in plain words (7 languages, typos, no accents), else None."""
+    import yaml
+    data = yaml.safe_load(Path(path or REPORT_TRIGGERS).read_text(encoding="utf-8")) or {}
+    words = _norm(request)
+    if not words:
+        return None
+    best = None
+    for rtype, spec in data.items():
+        for phrases in (spec.get("phrases") or {}).values():
+            for ph in phrases:
+                pw = _norm(ph)
+                n = len(pw)
+                if not n or (n == 1 and len(words) > 3):   # one bare word counts only in a short request
+                    continue
+                for i in range(len(words) - n + 1):
+                    if all(_same(words[i + j], pw[j]) for j in range(n)):
+                        if best is None or n > best[0]:   # the longest phrase wins: "debrief me" beats "brief"
+                            best = (n, rtype, spec["command"])
+                        break
+    return (best[1], best[2]) if best else None
+
+
+def report_line(request, path=None):
+    """The one line that names the exact command for a report request, or ''."""
+    hit = report_type(request, path)
+    return (f"REPORT: this request asks for a '{hit[0]}' report: run {hit[1]}; it fills the facts and checks them, "
+            f"write only the [WRITE] lines, never free text") if hit else ""
+
+
 def offer_line(request, folder=None):
+    rl = report_line(request)
+    if rl:
+        return rl
     d = offer(request, folder)
     if not d:
         return ""
