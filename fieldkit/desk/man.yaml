@@ -583,7 +583,7 @@ pages:
     - args:
       - flaky
       - --show
-      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit flaky
+      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit ci flaky
         list)'
     errors:
     - when: 'FLAKY: not on the list'
@@ -1184,6 +1184,39 @@ pages:
       next: fieldkit peers link doctor
     see:
     - fk peer-jobs
+  peer-type:
+    examples:
+    - args:
+      - peer-type
+      - --show
+      out: 'peer-type = type into a session window like a person, here or --on HOST (read back; Enter only if it landed) (full command: fieldkit peers type)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-shot
+  peer-shot:
+    examples:
+    - args:
+      - peer-shot
+      - --show
+      out: 'peer-shot = a screenshot of this or --on HOST screen (the old mac shot keeps working) (full command: fieldkit peers shot)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-type
+  peer-try:
+    examples:
+    - args:
+      - peer-try
+      - --show
+      out: 'peer-try = try a Gorilla OpenCode binary on --on HOST in a new window, shots each step (full command: fieldkit peers try)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-shot
   agent-adapters:
     examples:
     - args:
@@ -1992,7 +2025,7 @@ pages:
       - table
       - --all
       - --show
-      out: 'economy = check, apply, strip or restore agent economy settings (full command: fieldkit economy table
+      out: 'economy = check, apply, strip or restore agent economy settings (full command: fieldkit cost economy table
         --all)'
     errors:
     - when: '[FAIL] AGENT: rule'
@@ -3403,6 +3436,30 @@ pages:
       - speaker-loudness-status
       - --show
       out: 'speaker-loudness-status = Is the speaker loudness compressor installed and active (old name kept) (full command: fieldkit audio loudness-status)'
+  session-cost:
+    examples:
+    - args:
+      - session-cost
+      - --show
+      out: 'session-cost = What an AI coding session costs in dollars (old name kept) (full command: fieldkit cost session)'
+  goal-cost:
+    examples:
+    - args:
+      - goal-cost
+      - --show
+      out: 'goal-cost = What /goal costs and its warning before you turn it on (old name kept) (full command: fieldkit cost goal)'
+  costguard:
+    examples:
+    - args:
+      - costguard
+      - --show
+      out: 'costguard = No cold wakes, retire idle sessions, money brake (old name kept) (full command: fieldkit cost guard)'
+  token-audit:
+    examples:
+    - args:
+      - token-audit
+      - --show
+      out: 'token-audit = Where the tokens of AI coding sessions went (old name kept) (full command: fieldkit cost audit)'
   procs:
     examples:
     - args:
@@ -3439,6 +3496,36 @@ pages:
       - idle
       - --show
       out: 'idle = Idle report: gaps where work was open and nothing acted (old name kept) (full command: fieldkit plan idle)'
+  ci-steps:
+    examples:
+    - args:
+      - ci-steps
+      - --show
+      out: 'ci-steps = Run the CI workflow''s job for this OS (old name kept) (full command: fieldkit ci steps)'
+  ciaudit:
+    examples:
+    - args:
+      - ciaudit
+      - --show
+      out: 'ciaudit = Audit what CI really ran across runs (old name kept) (full command: fieldkit ci audit)'
+  strikes:
+    examples:
+    - args:
+      - strikes
+      - --show
+      out: 'strikes = Track branch CI strikes and parked branches (old name kept) (full command: fieldkit ci strikes)'
+  triage:
+    examples:
+    - args:
+      - triage
+      - --show
+      out: 'triage = Recognize the failure in a build or CI log file (old name kept) (full command: fieldkit ci triage)'
+  triage-learn:
+    examples:
+    - args:
+      - triage-learn
+      - --show
+      out: 'triage-learn = Record a review fix as a triage signature (old name kept) (full command: fieldkit ci triage-learn)'
   release-cycle:
     examples:
     - args:
@@ -3487,6 +3574,24 @@ pages:
       - programs
       - --show
       out: 'programs = Find installed programs and write local tool cards (old name kept) (full command: fieldkit software programs)'
+  mcp-probe:
+    examples:
+    - args:
+      - mcp-probe
+      - --show
+      out: 'mcp-probe = Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept) (full command: fieldkit mcp mcp-probe)'
+  mcp-remote:
+    examples:
+    - args:
+      - mcp-remote
+      - --show
+      out: 'mcp-remote = Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept) (full command: fieldkit mcp mcp-remote)'
+  mcp-eval:
+    examples:
+    - args:
+      - mcp-eval
+      - --show
+      out: 'mcp-eval = Evaluate an MCP server with explicit opt-in model API calls (old name kept) (full command: fieldkit mcp mcp-eval)'
   agent-sessions:
     examples:
     - args:
