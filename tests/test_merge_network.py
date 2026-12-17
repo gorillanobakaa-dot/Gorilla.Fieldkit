@@ -19,10 +19,9 @@ OLD_TO_NEW = (
     ("connect", ["network", "connect"]),
     ("join", ["network", "connect"]),
     ("reconnect", ["network", "connect"]),
-    ("watchdog", ["network", "watchdog"]),
     ("net-webrtc-diag", ["network", "webrtc"]),
 )
-REMOVED_CARDS = ("wifi", "watchdog", "net-webrtc-diag", "network-show", "network-diagnose", "network-connect")
+REMOVED_CARDS = ("wifi", "net-webrtc-diag", "network-show", "network-diagnose", "network-connect")
 
 
 def _load(name):

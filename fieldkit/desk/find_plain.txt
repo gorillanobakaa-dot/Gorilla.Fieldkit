@@ -242,7 +242,7 @@ tool:bh-window|Runs a job in its own window that keeps going.|Rulează o lucrare
 tool:bh-withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
 tool:black-gorilla-theme|Makes the Linux desktop black and easy to read.|Face ecranul Linux negru și ușor de citit.
 tool:blast-radius|Replaces a file only if little would be lost.|Înlocuiește un fișier doar dacă se pierde puțin.
-tool:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
+command:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
 tool:brace-parity-check|Finds missing brackets before a long build.|Găsește paranteze lipsă înaintea unei construiri lungi.
 tool:canary|Proves that a check can really fail.|Dovedește că o verificare poate chiar pica.
 tool:capture|Saves the scripts and commands an AI makes.|Salvează scripturile și comenzile făcute de un AI.
@@ -370,7 +370,7 @@ tool:laptop-volume|Reads or sets the sound volume.|Arată sau schimbă volumul s
 tool:leakgate-runs|Lists saved network checks.|Listează verificările de rețea păstrate.
 tool:lifecycle|Installs a program, removes it and finds what stayed.|Instalează, șterge și caută ce a rămas.
 tool:linkcheck|Sets up and checks a cable between two computers.|Pregătește și verifică un cablu între două calculatoare.
-tool:liveness|Shows whether long jobs are still alive.|Arată dacă lucrările lungi mai trăiesc.
+command:liveness|Shows whether long jobs are still alive.|Arată dacă lucrările lungi mai trăiesc.
 tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fișiere prea lungi.
 tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
 tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
@@ -461,7 +461,7 @@ tool:prefix-diff|Shows what changed between two AI requests.|Arată ce s-a schim
 tool:preflight|Guards the computer during heavy work.|Păzește calculatorul în timpul lucrărilor grele.
 tool:preflight-backup|Says if a file has a fresh backup.|Spune dacă un fișier are o copie recentă.
 tool:prepare|Finds everything a job needs before it starts.|Găsește tot ce trebuie înainte să înceapă o lucrare.
-tool:procs|Shows the processes Fieldkit started and stuck ones.|Arată procesele pornite de Fieldkit și pe cele blocate.
+command:procs|Shows the processes Fieldkit started and stuck ones.|Arată procesele pornite de Fieldkit și pe cele blocate.
 tool:profilefix|Repairs a renamed Windows user folder or removes a program.|Repară un dosar de utilizator redenumit sau șterge un program.
 tool:prompt-audit|Measures how heavy and confused instructions are.|Măsoară cât de lungi și confuze sunt instrucțiunile.
 tool:prompt-tokens|Counts how many tokens a text uses.|Numără câți tokeni folosește un text.
@@ -1668,7 +1668,7 @@ command:costguard retire|Write a session handover and never wake it again|Scrie 
 command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
 tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
-tool:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
+command:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
 command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
 command:who busy|Says what is using the processor and the disk now, and which AI session it is.|Spune ce folosește procesorul și discul acum și a cărei sesiuni AI este.
 command:who crashed|Says why a program crashed, from crash records and dumps.|Spune de ce s-a blocat sau a căzut un program, din înregistrări și copii de memorie.
@@ -1746,3 +1746,18 @@ command:show|Shows an overview of the Wi-Fi and network state.|Arată starea gen
 command:watchdog|Watches the internet connection and alerts when it drops.|Supraveghează conexiunea la internet și anunță când cade.
 command:wifi|Checks why the Wi-Fi is slow on Linux.|Verifică de ce merge încet Wi-Fi-ul pe Linux.
 command:wlan webrtc|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
+command:hog procs|Shows every process tree Fieldkit started.|Arată fiecare arbore de procese pornit de Fieldkit.
+command:hog liveness|Checks whether running jobs are stalled, orphaned or healthy.|Verifică dacă lucrările pornite sunt blocate, orfane sau sănătoase.
+command:hog hung|Lists Fieldkit programs stuck waiting for a key and can stop them.|Arată programele Fieldkit blocate la o tastă și le poate opri.
+command:hog who|Says who started a running program, when and why.|Spune cine a pornit un program, când și de ce.
+command:hung|Lists Fieldkit programs stuck waiting for a key and can stop them.|Arată programele Fieldkit blocate la o tastă și le poate opri.
+command:plan board|Checks and adds Board rows for finished sessions in PLAN.md.|Verifică și adaugă rânduri în tabelul de bord din PLAN.md.
+command:plan next-order|Gives the next job order so no worker sits idle.|Dă următoarea comandă de lucru ca niciun lucrător să nu stea degeaba.
+command:plan queue|Lists or adds briefs waiting in the job queue.|Arată sau adaugă lucrări care așteaptă în coadă.
+command:plan pool|Manages Zero's session pool: keep, recycle or archive.|Administrează rezerva de sesiuni a lui Zero: păstrează, reciclează sau arhivează.
+command:plan gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
+command:plan idle|Reports times when work was open and nothing acted.|Raportează momentele când exista muncă deschisă și nu a acționat nimic.
+command:gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
+command:next-order|Gives the next job order so no worker sits idle.|Dă următoarea comandă de lucru ca niciun lucrător să nu stea degeaba.
+command:queue|Lists or adds briefs waiting in the job queue.|Arată sau adaugă lucrări care așteaptă în coadă.
+tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.

@@ -35,7 +35,7 @@ pages:
       - hung
       - --show
       out: 'hung = list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them (full command:
-        fieldkit hung)'
+        fieldkit hog hung)'
     errors:
     - when: it lists a program that is still working
       next: fk hung (run it again; only a program waiting for a key with no screen is listed)
@@ -481,7 +481,7 @@ pages:
       - queue
       - --show
       out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled
-        with no model) (full command: fieldkit queue)'
+        with no model) (full command: fieldkit plan queue)'
     errors:
     - when: 'fk queue add: needs a brief path.'
       next: fk queue add BRIEF.md
@@ -663,7 +663,7 @@ pages:
     - args:
       - next
       - --show
-      out: 'next = the one next thing to do (full command: fieldkit next)'
+      out: 'next = the one next thing to do (full command: fieldkit plan next)'
     errors:
     - when: 'no session: pass --session ID'
       next: fieldkit next-order --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)
@@ -762,7 +762,7 @@ pages:
     - args:
       - who
       - --show
-      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit who)'
+      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit hog who)'
     errors:
     - when: 'NAME: not running now'
       next: the history below it; fieldkit who record so the next start is on record
@@ -1645,7 +1645,7 @@ pages:
       - gaps
       - --show
       out: 'gaps = what this computer has that a fresh install would not: scan, rows (a plan row per gap), install
-        (full command: fieldkit gaps)'
+        (full command: fieldkit plan gaps)'
     errors:
     - when: a gap is listed
       next: fk gaps rows
@@ -3448,3 +3448,39 @@ pages:
       - net-webrtc-diag
       - --show
       out: 'net-webrtc-diag = WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept) (full command: fieldkit network webrtc)'
+  procs:
+    examples:
+    - args:
+      - procs
+      - --show
+      out: 'procs = Every process tree Fieldkit started (old name kept) (full command: fieldkit hog procs)'
+  liveness:
+    examples:
+    - args:
+      - liveness
+      - --show
+      out: 'liveness = Process liveness: stalled, orphan or ok (old name kept) (full command: fieldkit hog liveness)'
+  board:
+    examples:
+    - args:
+      - board
+      - --show
+      out: 'board = Every finished session has its Board row in PLAN.md (old name kept) (full command: fieldkit plan board)'
+  next-order:
+    examples:
+    - args:
+      - next-order
+      - --show
+      out: 'next-order = Next job order so no worker sits idle with work left (old name kept) (full command: fieldkit plan next-order)'
+  pool:
+    examples:
+    - args:
+      - pool
+      - --show
+      out: 'pool = Plan Zero''s session pool: keep, recycle or archive (old name kept) (full command: fieldkit plan pool)'
+  idle:
+    examples:
+    - args:
+      - idle
+      - --show
+      out: 'idle = Idle report: gaps where work was open and nothing acted (old name kept) (full command: fieldkit plan idle)'

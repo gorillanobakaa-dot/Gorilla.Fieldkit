@@ -9,6 +9,9 @@ adopt:
 agent:
   draft: true
   title: 'the agent door: find a tool for a goal, describe it, run it, undo a run'
+board:
+  draft: true
+  title: 'every finished session has its Board row in PLAN.md: check (with / all today), add from the transcript, no model (fieldkit/lifecycle/board.py)'
 build-harness:
   draft: true
   title: 'Firefox & kernel build harness: vault, checked steps, checkpoints'
@@ -84,6 +87,9 @@ firmware doctor:
 fk-aliases:
   draft: true
   title: 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees '
+gaps:
+  draft: true
+  title: 'what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)'
 gather:
   draft: true
   title: collect the tool inventory from the sweep folders
@@ -108,6 +114,9 @@ hookd:
 host:
   draft: true
   title: 'what this computer is: system, processor, memory, and what runs here'
+hung:
+  draft: true
+  title: list Fieldkit programs stuck waiting for a key nobody can press (no console); --stop ends them
 idle:
   draft: true
   title: 'idle report --since 24h: the gaps where work was open and nothing acted (fieldkit/lifecycle/idle.py)'
@@ -165,6 +174,18 @@ lex status:
 linkcheck:
   draft: true
   title: 'A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bou'
+liveness check:
+  draft: true
+  title: report every long run as OK, stalled or orphaned
+liveness doctor:
+  draft: true
+  title: what containment and schedule this system has
+liveness modes:
+  draft: true
+  title: list the failure modes and the check for each
+liveness status:
+  draft: true
+  title: show the runs with their steps and deadlines
 longpath:
   draft: true
   title: Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct de
@@ -186,6 +207,9 @@ net:
 net-webrtc-diag:
   draft: true
   title: 'WebRTC diagnosis of a Firefox-based browser: CPU per process role and UDP sockets, or a tshark capture'
+next-order:
+  draft: true
+  title: 'a worker''s next order at the end of its turn: its held PR, Zero''s unread order, an orphaned order, the oldest free plan row with a lease (fieldkit next-order [l'
 ownership install-explorer:
   draft: true
   title: register the current user's Take Ownership Explorer action
@@ -219,12 +243,18 @@ power:
 privacy:
   draft: true
   title: scan for personal data and secrets before a commit, push or release
+procs:
+  draft: true
+  title: 'every process tree Fieldkit started: zombies, orphans, CPU share, age; check, reap (only Fieldkit''s own, by PID + creation time; fieldkit procs)'
 profile:
   draft: true
   title: 'Windows: repair a renamed user profile (registry still pointing at the old folder, installers writing into it) and purge a program completely (fieldkit profile '
 pycache:
   draft: true
   title: 'Python compiled once on the hot path: audit stale/missing .pyc, warm the cache, the bytecode .pth, profile, compare a worktree'
+queue:
+  draft: true
+  title: 'what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md (fieldkit/lifecycle/slotfill.py)'
 readiness:
   draft: true
   title: how many tools are gathered, carded, tested and verified
@@ -324,6 +354,33 @@ where:
 wifi:
   draft: true
   title: 'why the wifi is slow, answered from the hardware: doctor, scan, channels, card, upgrade, help (fieldkit/wifi)'
+who busy:
+  draft: true
+  title: what is using the processor and the disk now, and whose it is
+who crashed:
+  draft: true
+  title: 'why a program crashed: crash records and local dumps'
+who locks:
+  draft: true
+  title: who has this file or folder open
+who memory:
+  draft: true
+  title: where the memory went
+who record:
+  draft: true
+  title: record program starts, event-driven (months, a few MB)
+who setup:
+  draft: true
+  title: 'keep more start history: grow the Security log to 1 GB (preview by default)'
+who started:
+  draft: true
+  title: who started this program, when and why
+who talks:
+  draft: true
+  title: who talks on the network
+who tools:
+  draft: true
+  title: which admin programs are here, and their license state
 win-kb build:
   draft: true
   title: make the release pack
