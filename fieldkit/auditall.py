@@ -17,7 +17,7 @@ ROUTES = {
     "claims": ["build-harness", "claims"],
     "supervisor": ["build-harness", "audit"],
     "slate": ["capture", "audit"],
-    "tokens": ["token-audit"],
+    "tokens": ["cost", "audit"],
     "loss": ["build-harness", "loss-audit"],
 }
 
