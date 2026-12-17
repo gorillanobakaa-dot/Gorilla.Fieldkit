@@ -483,6 +483,7 @@ tool:regress|Compares test failures before and after a change.|Compară testele 
 tool:release-check|Proves a published release is what was tested.|Dovedește că versiunea publicată e cea testată.
 command:release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
 tool:release|Checks, builds, composes and publishes a release.|Verifică, construiește, compune și publică o versiune.
+command:release|Checks, builds, composes and publishes a release.|Verifică, construiește, compune și publică o versiune.
 tool:release-publish|Publishes a release after proving everything.|Publică o versiune după ce dovedește totul.
 tool:release-table|Makes the file table of a release page.|Face tabelul cu fișiere al paginii versiunii.
 tool:repro-compare|Compares two builds byte by byte.|Compară două construiri octet cu octet.
