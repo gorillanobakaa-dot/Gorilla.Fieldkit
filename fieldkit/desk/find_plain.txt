@@ -1742,3 +1742,13 @@ command:software programs|Lists and cards installed programs on this computer.|A
 command:sessions agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:sessions sessions-nested|Protects side sessions from being archived by mistake.|Ferește sesiunile secundare de arhivare din greșeală.
 command:sessions session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
+command:image accept|Checks that Tesseract and ImageMagick work on a test picture.|Verifică dacă Tesseract și ImageMagick merg pe o poză de test.
+command:image compare|Compares two pictures and highlights the differences.|Compară două poze și evidențiază diferențele.
+command:image doctor|Shows which picture tools are installed and which are missing.|Arată ce unelte pentru poze sunt instalate și ce lipsește.
+command:image ocr|Reads the text inside a picture offline.|Citește textul dintr-o poză fără internet.
+command:image privacy|Finds personal details inside pictures and can black them out.|Găsește date personale în poze și le poate acoperi.
+command:image squash|Makes pictures smaller while keeping them sharp.|Micșorează pozele păstrându-le clare.
+command:laptop cpu|Checks whether firmware is holding the processor slow.|Verifică dacă firmware-ul ține procesorul încetinit.
+command:laptop sound|Checks and fixes quiet laptop speakers on Windows.|Verifică și repară sunetul încet al laptopului pe Windows.
+command:laptop video|Checks whether the NVIDIA control app is missing on Windows.|Verifică dacă lipsește aplicația de control NVIDIA pe Windows.
+command:laptop volume|Reads or sets the speaker volume.|Citește sau reglează volumul difuzoarelor.
