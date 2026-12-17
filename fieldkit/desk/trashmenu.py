@@ -11,6 +11,7 @@ through the elevate tool, or the installer script).
     python -m fieldkit.desk.trashmenu install-admin     (elevated: trust the public certificate)
     python -m fieldkit.desk.trashmenu register          (register the package for the current user)
     python -m fieldkit.desk.trashmenu status
+    python -m fieldkit.desk.trashmenu see               (open the Recycle Bin's first menu, read it, close it)
     python -m fieldkit trashmenu recycle-dir --path DIR  (what the menu runs on a folder: list, ask, recycle)
 """
 from __future__ import annotations
@@ -271,9 +272,60 @@ def status() -> str:
                "if ($t) { 'trusted ' + $t.Thumbprint } else { 'public certificate not trusted' }" % SUBJECT, check=False)
 
 
+MENU_WORDS = "Gorilla Trash"
+
+# Opens the first right-click menu of the desktop Recycle Bin icon by UI Automation, prints every menu item name
+# one per line after "ITEM:", then presses Escape. It never invokes an item, so the bin is never emptied.
+SEE_PS = r"""
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class FkMouse {
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+}
+'@
+$A = [System.Windows.Automation.AutomationElement]
+$T = [System.Windows.Automation.TreeScope]
+$root = $A::RootElement
+$name = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'Recycle Bin')
+$icon = $null
+foreach ($e in $root.FindAll($T::Descendants, $name)) {
+  if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem') { $icon = $e; break }
+}
+if (-not $icon) { 'NOICON'; exit 0 }
+$r = $icon.Current.BoundingRectangle
+[FkMouse]::SetCursorPos([int]($r.X + $r.Width/2), [int]($r.Y + $r.Height/2))
+[FkMouse]::mouse_event(0x0008, 0, 0, 0, [UIntPtr]::Zero); [FkMouse]::mouse_event(0x0010, 0, 0, 0, [UIntPtr]::Zero)
+Start-Sleep -Milliseconds 1500
+$mi = New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)
+foreach ($m in $root.FindAll($T::Descendants, $mi)) { 'ITEM:' + $m.Current.Name }
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+"""
+
+def parse_see(out: str) -> tuple[str, list[str]]:
+    """Return (verdict, items): seen, missing, no-icon or no-menu, from the SEE_PS output."""
+    if "NOICON" in out:
+        return "no-icon", []
+    items = [ln[5:].strip() for ln in out.splitlines() if ln.startswith("ITEM:") and ln[5:].strip()]
+    if not items:
+        return "no-menu", []
+    return ("seen" if any(MENU_WORDS.lower() in i.lower() for i in items) else "missing"), items
+
+def see(run=None) -> int:
+    """P41 check: is the Gorilla Trash entry in the Recycle Bin's FIRST menu (before Show more options)? 0 seen, 3 not."""
+    r = (run or _ps)(SEE_PS, check=False)
+    verdict, items = parse_see(r if isinstance(r, str) else (getattr(r, "stdout", "") or ""))
+    print(f"recycle-bin first menu: {verdict}")
+    for i in items:
+        print(f"  - {i}")
+    if verdict != "seen":
+        print("NEXT: fieldkit trashmenu status   (is the package registered and the certificate trusted?)")
+    return 0 if verdict == "seen" else 3
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit trashmenu")
-    ap.add_argument("cmd", choices=["build", "install-admin", "register", "unregister", "status", "recycle-dir"])
+    ap.add_argument("cmd", choices=["build", "install-admin", "register", "unregister", "status", "recycle-dir", "see"])
     ap.add_argument("--path")
     ap.add_argument("--dll")
     ap.add_argument("--bindir")
@@ -284,6 +336,8 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "recycle-dir":
         return recycle_dir(a.path)
+    if a.cmd == "see":
+        return see()
     if a.cmd == "build":
         print(build(Path(a.dll), tuple(a.types.split(",")), a.bindir))
     elif a.cmd == "install-admin":
