@@ -102,7 +102,11 @@ guarded() {
 # the suite does not run again on a tree that ALREADY PASSED it (a commit retried after a privacy refusal, an amend
 # of the message, a rebase replay): the key is the hash of exactly the files the tests see. Every run, skip and
 # refusal is logged (state/testcost/runs.jsonl), so `fieldkit testcost report` knows what the suite costs and catches.
-KEY="$("$PY" -m fieldkit.testcost key 2>/dev/null)" || KEY=""
+KEY=""
+# The CI-only path selects covering tests but consumes no local suite cache key.
+if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then
+  KEY="$("$PY" -m fieldkit.testcost key 2>/dev/null)" || KEY=""
+fi
 T0="$(date +%s)"
 SKIP=""
 # 2026-11-15 (owner order: "All the tests for all the projects run on GitHub's computers, so we do not overload our
