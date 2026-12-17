@@ -14,6 +14,7 @@ Every probe (finder, runner, url reader, clock) is a parameter, so a test fakes 
 """
 from __future__ import annotations
 
+import datetime
 import json
 import subprocess
 from fieldkit import proc as fkproc
@@ -26,8 +27,18 @@ import yaml
 DATA = Path(__file__).with_name("choice.yaml")
 
 
+def _json_safe(v):
+    if isinstance(v, (datetime.date, datetime.datetime)):
+        return v.isoformat()
+    if isinstance(v, dict):
+        return {k: _json_safe(val) for k, val in v.items()}
+    if isinstance(v, list):
+        return [_json_safe(x) for x in v]
+    return v
+
+
 def load(path=None) -> dict:
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+    return _json_safe(yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {})
 
 
 def _state(name):
