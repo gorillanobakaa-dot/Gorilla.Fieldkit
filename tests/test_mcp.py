@@ -56,8 +56,8 @@ def test_the_count_is_measured_and_the_way_to_it_is_named():
 
 
 def test_describe_a_real_card():
-    text, err = mcp.call_tool("describe", {"tool": "office"})
-    assert not err and "safety: reversible" in text and "file (str, required)" in text
+    text, err = mcp.call_tool("describe", {"tool": "gorilla-size-recycle"})
+    assert not err and "safety: reversible" in text and "paths (list, required)" in text
     assert text.splitlines()[-1] == "NEXT: run it with mode=preview first."
 
 
