@@ -94,6 +94,20 @@ def install_copy(home=None, root=None):
     return "written"
 
 
+def installed_drift(home=None, root=None, agent_files=()):
+    """-> [problem]: an install whose principles are not the ones the YAML generates (G15.38: every agent file and
+    every install comes from ONE source). Only checked where an agent rules file exists (the install ran here)."""
+    items = load(root)
+    if not items or not any(Path(f).is_file() for f in agent_files):
+        return []
+    dst = Path(home or Path.home()) / ".fieldkit" / "PRINCIPLES.md"
+    if not dst.is_file():
+        return [f"{dst} is missing (fieldkit rules install writes it)"]
+    if dst.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n") != render_doc(items):
+        return [f"{dst} is not what {DATA} generates (fieldkit rules install rewrites it)"]
+    return []
+
+
 def drift(root=None):
     """-> [problem]: a generated part that is not what the YAML gives, or a malformed entry."""
     root, items, bad = Path(root or ROOT), load(root), []
