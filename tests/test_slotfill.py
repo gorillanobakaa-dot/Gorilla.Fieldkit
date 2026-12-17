@@ -245,7 +245,10 @@ def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
     keeper.tick(env, CFG, NOW + 300)                # the slot goes to the next row meanwhile
     env.free = 3
     keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
-    assert [b.name for b, _ in env.started][:2] == ["row-F5.md", "row-F4.md"]
+    names = [b.name for b, _ in env.started]
+    # every free slot is filled in one tick now (roadblock 11): the rows refused together are tried again together,
+    # after the wait; neither is dropped
+    assert "row-F4.md" in names and "row-F5.md" in names
 
 
 def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_failed_note(env, monkeypatch):
