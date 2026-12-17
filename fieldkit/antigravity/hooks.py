@@ -660,6 +660,10 @@ def autopilot_decide(payload):
         return "deny", f"autopilot guard unavailable ({e}): failing closed"
 
 
+#: P44: Antigravity's own search tools (grep_search, find_by_name, list_dir) go through the tool router like Claude's
+NATIVE_SEARCH = ("grep_search", "find_by_name", "list_dir", "list_directory")
+
+
 def toolroute(payload):
     call = payload.get("toolCall") or {}
     name = (call.get("name") or "").lower()
@@ -682,6 +686,18 @@ def toolroute(payload):
             return ("deny", why) if why else None
         except Exception:  # noqa: BLE001 - a read limit that fails never blocks a read
             return None
+    if name in NATIVE_SEARCH:                             # P44: its own search tools, the same routes as Claude's
+        try:
+            _ensure_fieldkit()
+            from fieldkit.autopilot import toolrouter
+
+            deny = toolrouter._rest({"tool_name": name, "tool_input": args,
+                                     "cwd": str(payload.get("cwd") or args.get("Cwd") or "")}, toolrouter._Spent())
+        except Exception:  # noqa: BLE001
+            return "deny", "TOOL ROUTER unavailable: a native search is refused (fail closed)"
+        if not deny:
+            return None
+        return "deny", (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason", "TOOL ROUTER")
     if name != "run_command" and "commandline" not in {k.lower() for k in args}:
         return None
     cmd = next((v for k, v in args.items() if k.lower() == "commandline" and isinstance(v, str)), "")
