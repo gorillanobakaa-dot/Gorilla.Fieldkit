@@ -153,6 +153,28 @@ def test_a_recorded_choice_that_does_not_work_now_is_not_used():
     assert r["ok"] is False and "does not work now" in r["why"] and asked
 
 
+def test_headless_choices_are_kept_per_job_type_and_must_match_the_menu():
+    choice.remember("code", "codex", "openai", "gpt-5.5", "high")
+    choice.remember("report", "codex", "openai", "gpt-5.5", "low")
+    choice.remember("design", "codex", "openai", "gpt-5.6-terra", "high")
+    rows = _rows()
+    asked = []
+
+    def inbox(*args):
+        asked.append(args)
+
+    assert choice.pick("code", rows=rows, interactive=False, inbox=inbox)["reasoning"] == "high"
+    assert choice.pick("report", rows=rows, interactive=False, inbox=inbox)["reasoning"] == "low"
+    assert not asked
+    for kind in ("design", "gather"):
+        result = choice.pick(kind, rows=rows, interactive=False, inbox=inbox)
+        assert not result["ok"] and "no hidden fallback" in result["why"]
+        assert f"fieldkit models remember {kind} " in asked[-1][2]
+    rows[0]["providers"][0]["model_rows"][0]["reasoning"] = ["low"]
+    assert not choice.pick("code", rows=rows, interactive=False, inbox=inbox)["ok"]
+    assert "does not work now" in asked[-1][1] and "high" in asked[-1][1]
+
+
 def test_a_person_picks_by_number_and_reasoning():
     rows = [{"agent": "agy", "installed": True, "usable": True, "providers": [
         {"provider": "google", "usable": True, "private": False, "model_rows": [
@@ -229,3 +251,58 @@ def test_an_unanswered_other_computer_is_an_error_not_a_local_guess(monkeypatch)
     assert choice.main(["--device", "vaio"]) == 1
     r = choice.resolve("task", device="vaio", interactive=False)
     assert r["ok"] is False and "did not send its menu" in r["why"]
+
+
+
+def test_agent_sign_in_uses_only_the_numbered_installed_agent():
+    from types import SimpleNamespace
+
+    agents = [
+        {"agent": "claude", "installed": True, "path": "/agent/claude"},
+        {"agent": "kiro", "installed": False, "path": ""},
+        {"agent": "codex", "installed": True, "path": "/agent/Codex CLI"},
+        {"agent": "gorilla-opencode", "installed": True, "path": "/agent/gorilla-opencode"},
+    ]
+    calls = []
+    prompts = []
+    output = []
+    answers = iter(("2", "2"))
+
+    def ask(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    def run(argv):
+        calls.append(argv)
+        return SimpleNamespace(returncode=0)
+
+    assert choice.sign_in(ask, output.append, lambda: agents, run) == 0
+    assert "Alege" in prompts[-1]
+    assert calls == [["/agent/Codex CLI", "login"]]
+    assert all("kiro" not in line.lower() for line in output)
+
+    answers = iter(("", "3"))
+    calls.clear()
+    assert choice.sign_in(ask, output.append, lambda: agents, run) == 0
+    assert calls == [["/agent/gorilla-opencode", "login", "--chatgpt"]]
+
+    for entries, expected in [(("", "1"), 3), (("0",), 0), (("", "99"), 2)]:
+        answers = iter(entries)
+        calls.clear()
+        assert choice.sign_in(ask, output.append, lambda: agents, run) == expected
+        assert calls == []
+
+
+def test_agent_sign_in_requires_a_terminal(monkeypatch):
+    monkeypatch.setattr(choice, "_tty", lambda: False)
+    monkeypatch.setattr(choice, "sign_in", lambda: pytest.fail("must not sign in without a terminal"))
+    assert choice.main(["--sign-in"]) == 2
+
+
+def test_a_stale_name_a_provider_list_carries_never_reaches_the_menu():
+    """P39: 0 stale model names in the menu, even when a list still carries one."""
+    d = json.loads(json.dumps(choice.load()))
+    stale = d["stale"][0]
+    d["providers"]["anthropic"]["models"].append(stale)
+    rows = choice.menu(data=d, finder=_found("claude"), http=lambda *a, **k: None)
+    assert all(stale not in p["models"] for r in rows for p in r["providers"])

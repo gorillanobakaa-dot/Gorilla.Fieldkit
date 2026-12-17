@@ -193,11 +193,31 @@ def primer(aliases, every=True):
     return text
 
 
+def foreign_checkout(cwd=None, root=None):
+    """G5: `fk` run inside a checkout or worktree of Fieldkit that is not the code being run. -> the warning line, or None.
+    The installed code runs, not the files the person or model is editing, so a fix there looks untested."""
+    try:
+        here = Path(cwd or Path.cwd()).resolve()
+        mine = Path(root or ROOT).resolve()
+        for d in (here, *here.parents):
+            if (d / "fieldkit" / "front.py").is_file() and (d / ".git").exists():
+                if d == mine:
+                    return None
+                return (f"fieldkit: WARNING this runs the code in {mine}, not the checkout you are in ({d}); "
+                        f"your edits there are not used. To use them: cd {d}, then python -m fieldkit ...")
+    except Exception:  # noqa: BLE001  a warning never stops a command
+        return None
+    return None
+
+
 def say_first(args):
     """The first line a command prints says what it is and what it does (owner order, 2026-12-01). On the screen of a
     person only: never into a pipe, never with --json, so no script or test sees a changed output."""
     try:
         import os
+        warn = foreign_checkout() if sys.stderr.isatty() else None   # stderr, a person's screen only
+        if warn and not os.environ.get("FIELDKIT_QUIET"):
+            print(warn, file=sys.stderr)
         if not args or args[0].startswith("-") or "--json" in args or os.environ.get("FIELDKIT_QUIET"):
             return
         if not (sys.stderr.isatty() and sys.stdout.isatty()):
@@ -226,6 +246,11 @@ def first(listing):
     spoken = finder.findlist.languages().get(code) or {}
     say.update(spoken.get("menu") or {})
     say["ask"] = (spoken.get("say") or {}).get("ask") or say["ask"]
+    try:                                         # G13.11 part 10: Zero is offered once, here, never imposed
+        from .zero import switch
+        switch.offer()
+    except Exception:  # noqa: BLE001
+        pass
     try:
         number = (spoken.get("say") or {}).get("pick") or "Type {n} for: {row}"          # the same verb as the search screens
         lines = "\n".join(number.replace("{n}", n).replace("{row}", row) for n, row in (("1", say["can"]), ("2", say["names"])))

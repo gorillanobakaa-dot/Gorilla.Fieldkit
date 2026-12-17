@@ -109,6 +109,10 @@ def _documents():
 
 def expand(value, local=None, strict=True):
     """Expand ${...} variables in strings, recursively through lists/dicts."""
+    if isinstance(value, (dict, list)) and local is None:
+        # 2026-12-16: read the local settings ONCE for the whole walk. Each string used to read them again: 21,720
+        # reads (127 s) over the ~1,700 cards, and the pre-push gates timed out on a machine with room to spare.
+        local = local_settings()
     if isinstance(value, dict):
         return {k: expand(v, local, strict) for k, v in value.items()}
     if isinstance(value, list):

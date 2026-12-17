@@ -111,6 +111,27 @@ def test_start_fresh_uses_the_agents_command(tmp_path):
     assert out["started"] and started == [["claude", "-p", "hello"]]
 
 
+def test_restart_reopens_the_same_session_and_clear_starts_fresh():
+    """G15.39 slice 2: restart keeps the context (the agent's own resume command with the session id); clear does not.
+    An agent with neither a reopen nor a fresh command gets the manual route."""
+    assert engine.route("claude", "restart")[0] == "reopen"
+    assert engine.route("claude", "clear")[0] == "handover"
+    assert engine.route("bob", "restart")[0] == "manual"
+    started = []
+    out = engine.reopen_session(row(), spawn=lambda argv, **kw: started.append(argv) or type("P", (), {"pid": 7})())
+    assert out["started"] and out["reopened"] and started == [["claude", "--resume", SID]]
+
+
+def test_restart_through_act_stops_then_reopens(monkeypatch):
+    calls = []
+    monkeypatch.setattr(engine.procs, "tree_of", lambda *a, **k: [4242])
+    monkeypatch.setattr(engine, "reopen_session", lambda r: calls.append(r["conversation"]) or {"started": True, "reopened": True})
+    fake = type("D", (), {"stop": staticmethod(lambda pids: {"stopped": pids, "left": []})})
+    res = engine.act("restart", row(), ptable=[], do=fake, journal=lambda *a: None)
+    assert res["ok"] and res["how"] == "reopen" and res.get("reopened") and calls == [SID]
+    assert res["handover"]
+
+
 # --- adapters ---------------------------------------------------------------------------------------------------
 def test_every_agent_answers_every_action_with_a_route_or_a_reason():
     defaults, agents = engine.adapters()
@@ -119,7 +140,7 @@ def test_every_agent_answers_every_action_with_a_route_or_a_reason():
         assert name in agents
         for action in engine.ACTIONS:
             kind, text = engine.route(name, action)
-            assert kind in ("process", "handover", "app", "unsupported"), (name, action, kind)
+            assert kind in ("process", "handover", "reopen", "manual", "app", "unsupported"), (name, action, kind)
             if kind == "unsupported":
                 assert text, f"{name} {action}: unsupported needs a reason"
 
@@ -292,3 +313,14 @@ def test_toolbox_root_comes_from_the_local_file(tmp_path):
     (tmp_path / "fieldkit.local.json").write_text(json.dumps({"toolbox": {"root": str(tmp_path / "TB")}}), encoding="utf-8")
     assert toolbox_export.toolbox_root(start=tmp_path) == tmp_path / "TB"
     assert toolbox_export.toolbox_root("x") == Path("x")
+
+
+def test_every_adapter_command_has_its_placeholder():
+    """A `fresh` command carries the handover ({prompt}); a `reopen` that names a session carries its id ({sid}) or
+    the agent proves its sessions by folder (proof: cwd). A new agent entry that forgets either would restart blind."""
+    defaults, agents = engine.adapters()
+    for name, entry in agents.items():
+        if entry.get("fresh"):
+            assert any("{prompt}" in a for a in entry["fresh"]), f"{name}: fresh has no {{prompt}}"
+        if entry.get("reopen") and (entry.get("proof") or defaults.get("proof")) == "sid":
+            assert any("{sid}" in a for a in entry["reopen"]), f"{name}: reopen has no {{sid}}"

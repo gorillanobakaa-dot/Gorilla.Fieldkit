@@ -45,3 +45,23 @@ def test_heading_is_coloured_only_at_a_terminal():
     assert readable.highlight("WHAT TO DO", True).startswith(readable.CYAN)
     assert readable.highlight("WHAT TO DO", False) == "WHAT TO DO"
     assert readable.highlight("Not a heading", True) == "Not a heading"
+
+
+def test_terminal_breaks_a_wall_of_text(monkeypatch):
+    """Stage 3: at a terminal no block runs longer than BLOCK_LIMIT lines; the words and their order stay the same."""
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setattr(pager.Pages, "add", lambda self, line: False)   # no page stop in this test
+    raw = io.StringIO()
+    out = pager.Budget(raw, True)
+    out.write("".join(f"line {i}\n" for i in range(30)))
+    assert readable.long_blocks(raw.getvalue()) == []
+    assert [x for x in raw.getvalue().split("\n") if x] == [f"line {i}" for i in range(30)]
+
+
+def test_next_in_any_case_is_highlighted():
+    """Stage 4: commands that print `Next:` or `next:` (setup_exam, leftovers) get the same highlight."""
+    for word in ("Next: run it", "next: fk leftovers clean", "  NEXT: fk ship"):
+        assert "\x1b[" in readable.highlight(word, True), word
+        assert readable.highlight(word, False) == word
+    assert readable.highlight("The next step is long", True) == "The next step is long"
+    assert readable.unhighlighted_next("Next: x\n") == ["Next: x"]

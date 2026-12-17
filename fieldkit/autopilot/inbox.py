@@ -42,7 +42,7 @@ TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
 ZERO_REASON = r"(?i)no github login|not logged in to github|mandate (?:refused|refusal)|refused by the mandate"
 FACTS = ("covers", "repo", "branch", "model", "snapshot", "platform", "made_on")   # what inboxauto proves a class from (inbox add --covers ...)
-OWNER_KINDS = ("hardline",)          # owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
+OWNER_KINDS = ("hardline", "roadblock")   # roadblock: one yes/no (G15.46); owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 
 def ledger_file():
@@ -440,9 +440,17 @@ def keep_approved(n, answer=""):
     return None
 
 
-def done(n, note="", approved=None, answer=""):
+def done(n, note="", approved=None, answer="", exit_code=0):
+    """Close item n. A command that failed (exit_code not 0) never closes it: it stays open, says what failed
+    and what to do next (owner idea I-124)."""
     for p in INBOX.glob(f"{int(n):04d}-*.json"):
         it = json.loads(p.read_text(encoding="utf-8"))
+        if exit_code:
+            it.update(state="open", failed=f"its command failed (exit {exit_code}) at {time.strftime('%Y-%m-%d %H:%M:%S')}",
+                      next_step=f"fix the cause, run the command again, then `fk inbox done {int(n)}`")
+            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+            _refresh()
+            return it
         it.update(state="done", done=time.strftime("%Y-%m-%d %H:%M:%S"), note=note)
         if approved is not None:
             it.update(approved=bool(approved), answer=answer)
@@ -466,7 +474,7 @@ JARGON = ((r"\bmandate\b", "mandate = your signed permission file for what agent
 #: words that mean a hand or an eye must be at the machine itself
 AT_LAPTOP = (r"(?i)\bUAC\b|\belevat|\bas admin|\breboot|\brestart the (?:laptop|computer|pc)\b|\bunplug|\bplug (?:it|the|in)\b"
              r"|\bat the (?:laptop|keyboard|machine)\b|\bBIOS\b|\bphysical|\bfingerprint\b|\bsecurity key\b")
-KINDS = {"hardline": "only you may do this"}
+KINDS = {"hardline": "only you may do this", "roadblock": "a yes/no on something that slows the work"}
 
 
 def _width():
@@ -559,7 +567,7 @@ def choice_keys(it, here=False):
     return f"Answer: run `fk inbox show {it['n']}`, type a: and the number ({keys})."
 
 
-def decision(it, here=False):
+def decision(it, here=False, show_keys=True):
     """A decision with options (owner, 2026-12-11): the question, then one numbered choice per option with what then
     happens, the recommended one marked, and the keys once. The agent's technical WHY comes last, for the curious."""
     ask_explain(it)
@@ -569,7 +577,8 @@ def decision(it, here=False):
     for o in it["options"]:
         out += _wrap(o["label"] + ("  <- recommended" if o.get("recommended") else ""), f"  {o['key']}  ", "     ")
         out += _wrap(o["result"], "     ") + [""]
-    out += [choice_keys(it, here)]
+    if show_keys:
+        out.append(choice_keys(it, here))
     if here:
         out += ["q = later, nothing changes.  f = drop the question."]
     out += ["", f"MORE DETAIL (item {it['n']}, you do not need it to choose)"]

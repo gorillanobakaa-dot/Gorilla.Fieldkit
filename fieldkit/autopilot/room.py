@@ -426,6 +426,19 @@ def _rotate(call, event, ctx):
     return ctx
 
 
+def _goalcost(call, event):
+    """The cost warning before /goal (fieldkit/tokens/goal_cost.py): the model gets it as context, the person sees it
+    as a system message (see hook). Never blocks, never fails the hook."""
+    try:
+        from ..tokens import goal_cost
+        line = goal_cost.hook_line(call, event)
+        if line:
+            call["_goal_warning"] = line
+            return line
+    except Exception:
+        pass
+    return ""
+
 def _agentmodels(call, event, ctx):
     """Claude Code's Explore subagent kept on Haiku (fieldkit/tokens/agent_models.py): silent when the file is right,
     one line when it was repaired or an override was ignored."""
@@ -717,6 +730,7 @@ def _context(call, event):
     ctx = _skills(call, event, ctx)
     ctx = _rotate(call, event, ctx)
     ctx = _agentmodels(call, event, ctx)
+    goal = _goalcost(call, event)                    # said at every /goal, never held back as "already shown"
     _update(call, event)
     ctx = _installed(call, event, ctx)
     ctx = _primer(call, event, ctx)
@@ -725,7 +739,7 @@ def _context(call, event):
     ctx = _ideas(call, event, ctx)
     ctx = _refusals(call, event, ctx)
     ctx = _workflows(call, event, ctx)
-    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
+    out = "\n".join(x for x in (goal, rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
                                 _unread(call, event)) if x)
     try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song                     # a session's first prompt is its start (no SessionStart hook)
@@ -819,7 +833,10 @@ def hook(stdin=None, agent=None):
             write(call)
         ctx = _context(call, event)
         if ctx:
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": ctx}}))
+            out = {"hookSpecificOutput": {"hookEventName": event, "additionalContext": ctx}}
+            if call.get("_goal_warning"):
+                out["systemMessage"] = call["_goal_warning"]       # the person reads it too
+            print(json.dumps(out))
     except Exception:
         pass
     return 0

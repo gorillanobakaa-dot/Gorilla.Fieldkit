@@ -19,6 +19,13 @@ def test_accepts_spaces_and_shell_metacharacters_as_literal_path():
     assert str(ownership.target_path(path)) == path
 
 
+def _person_at_the_screen(monkeypatch):
+    """G13.5: take/take-drive first ask the helper route; these tests are about the person path (UAC prompt)."""
+    from fieldkit.desk import ownership_helper
+    monkeypatch.setattr(ownership_helper, "interactive", lambda: True)
+    monkeypatch.setattr(ownership_helper, "helper_installed", lambda: False)
+
+
 @pytest.mark.parametrize("action", ["take", "take-drive"])
 def test_cancellation_has_a_distinct_result(monkeypatch, capsys, action):
     class Cancelled(OSError):
@@ -28,6 +35,7 @@ def test_cancellation_has_a_distinct_result(monkeypatch, capsys, action):
         raise Cancelled()
 
     monkeypatch.setattr(ownership.sys, "platform", "win32")
+    _person_at_the_screen(monkeypatch)
     monkeypatch.setattr(ownership, "take", cancel)
     assert ownership.main([action, "C:/one" if action == "take" else "C:/"]) == 2
     assert "Take Ownership cancelled." in capsys.readouterr().err
@@ -38,6 +46,7 @@ def test_cancelled_drive_confirmation_never_requests_elevation(monkeypatch):
         pytest.fail("cancelling the drive confirmation should prevent the ownership operation")
 
     monkeypatch.setattr(ownership.sys, "platform", "win32")
+    _person_at_the_screen(monkeypatch)
     monkeypatch.setattr(ownership, "_confirm_drive", lambda path, recover: False)
     monkeypatch.setattr(ownership, "take", unexpected_take)
     assert ownership.main(["take-drive", "--explorer", "D:/"]) == 2
@@ -57,6 +66,7 @@ def test_drive_root_runs_only_through_the_recursive_action():
 def test_cli_dispatches_whole_drive_with_explicit_permission_recovery(monkeypatch):
     calls = []
     monkeypatch.setattr(ownership.sys, "platform", "win32")
+    _person_at_the_screen(monkeypatch)
     monkeypatch.setattr(ownership, "take", lambda *args, **kw: calls.append((args, kw)) or "verified")
     assert ownership.main(["take-drive", "D:/"]) == 0
     assert ownership.main(["take-drive", "D:/", "--recover-inaccessible"]) == 0

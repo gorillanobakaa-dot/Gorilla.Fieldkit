@@ -217,6 +217,14 @@ def test_verify_wants_found_after_install_and_gone_after_uninstall(tmp_path):
     assert not actions.verify("install", "nosuchprogram-xyz", e)["ok"]
     assert actions.verify("uninstall", "nosuchprogram-xyz", e)["ok"]
 
+def test_macos_install_reaches_pkgsrc_and_nix_when_nothing_older_is_there(tmp_path):
+    from fieldkit.software import actions
+    for mgr in ("pkgin", "nix-env"):
+        e = env("macos", tmp_path)
+        e.which = lambda n, m=mgr: "/x/" + n if n == m else None
+        p = actions.plan("install", "git", e)
+        assert p["ok"] and p["manager"] == mgr and p["argv"][0] == mgr and p["undo"] == "uninstall"
+
 def test_start_dry_run_and_missing(monkeypatch, capsys):
     monkeypatch.setattr(cli.probe, "find", lambda n, **k: {"installed": n == "git", "where": "/x/git"})
     started = []
@@ -226,3 +234,18 @@ def test_start_dry_run_and_missing(monkeypatch, capsys):
     assert "DRY RUN" in capsys.readouterr().out
     assert cli.main(["start", "nope"]) == 3
     assert cli.main(["start", "git", "--apply"]) == 0 and started
+
+
+def test_every_os_family_has_a_complete_action_table_and_undo():
+    """G15.10 parity: each family lists distinct managers, every verb carries {name}."""
+    import yaml
+    from fieldkit.software import actions
+    table = yaml.safe_load(actions.TABLE.read_text(encoding="utf-8"))
+    assert {"windows", "linux", "macos"} <= set(table)
+    for fam, rows in table.items():
+        names = [r["manager"] for r in rows]
+        assert len(names) == len(set(names)), fam
+        for r in rows:
+            for verb in actions.VERBS:
+                assert any("{name}" in a for a in r[verb]), (fam, r["manager"], verb)
+    assert {"zypper", "apk"} <= {r["manager"] for r in table["linux"]}

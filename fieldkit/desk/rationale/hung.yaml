@@ -1,0 +1,8 @@
+problem: A Fieldkit program started by a timer has no screen, yet it paused at "--More--" and waited for a key for days.
+without_it: Thirty-one keeper runs sat frozen, plan changes were left half written and the merge queue stopped.
+analogy: A clerk at a night desk who stops and waits for a customer in a building that is locked; nobody will ever come.
+it_term: pager off for screenless children, read_key returns at once without a console, marker based hang sweep
+protects_against: A silent freeze of unattended runs at a prompt nobody can answer.
+how_it_works: Detached programs get the pager switched off. Before waiting for a key a program writes a marker; if its
+  process is alive and has no console, that is proof, and the keeper stops it by process id and tells Zero once.
+limits: Only proven waits are stopped, never a process for being old or slow. Programs started before this fix leave no marker.

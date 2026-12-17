@@ -1,0 +1,8 @@
+success: []
+signatures:
+- id: pager-more-no-console
+  pattern: .*read_key.*pager\.py.*
+  check: null
+  source: hand
+  cause: A Fieldkit process waits at --More-- (pager.read_key) with no console, so no key can ever come.
+  fix: Run `fk hung --stop` (the keeper rule prompt_hung does it each tick); the pager is off for detached runs and read_key returns at once without a console.

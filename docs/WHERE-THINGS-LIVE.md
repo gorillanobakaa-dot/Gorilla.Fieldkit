@@ -53,3 +53,10 @@ lifecycle below Sonnet.
 Once a job's pull request is merged, its brief is history. Move it to `state/archive/`; never delete it. The code reads
 only `PLAN.md` and `NET.yaml` from `state/coordination/`, so the dated hand-overs (`rotate-*.md`, `ZERO-HANDOVER-*`,
 `COMMAND-POST-HANDOVER-*`) and the `BRIEF-*` files can be archived once their work is merged.
+
+## Gorilla.Toolbox: a backup copy of tools (read, never change)
+
+`~/Documents/Gorilla.Toolbox/` (on the owner's machines) holds copies of some Fieldkit tools and other Gorilla
+tools, kept by the owner as a precaution while Fieldkit is overhauled. Any agent may READ them to compare or recover a
+working version of a tool. Never edit, move, delete or "clean up" anything there; a fix goes into the tool's own source
+(Fieldkit or its repository), and the owner refreshes the backup. On another machine the folder may not exist: skip it.
