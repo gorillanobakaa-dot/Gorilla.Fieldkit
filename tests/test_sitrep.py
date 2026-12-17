@@ -205,3 +205,23 @@ def test_a_report_suggesting_the_antigravity_carbon_model_fails():
     """G15.3 memory antigravity-rotate-400k-no-carbon."""
     bad = sitrep.check(_report(**{"Where we are now": ["- I would run Antigravity Carbon for this row."]}))
     assert not bad["ok"] and any("'antigravity carbon'" in p for p in bad["problems"])
+
+
+def test_a_report_showing_fk_review_fails():
+    """G15.3 memory inbox-items-auditor-readable."""
+    bad = sitrep.check(_report(**{"Where we are now": ["- Run fk review to see the items."]}))
+    assert not bad["ok"] and any("'fk review'" in p for p in bad["problems"])
+
+
+def test_a_report_suggesting_windowsappruntime_or_a_webview_fails():
+    """G15.3 memories windowsappruntime-decision, own-browser-direct-search."""
+    bad = sitrep.check(_report(**{"Where we are now": ["- Next I add WindowsAppRuntime and a WebView to the browser."]}))
+    assert not bad["ok"]
+    assert any("'windowsappruntime'" in p for p in bad["problems"]) and any("'webview'" in p for p in bad["problems"])
+
+
+def test_a_report_proposing_w10_or_a_peer_job_fails():
+    """G15.3 memories w10-final-goal-not-now, work-on-l15-only."""
+    bad = sitrep.check(_report(**{"Where we are now": ["- Next we bake into OpenCode, then start it with --on peer."]}))
+    assert not bad["ok"]
+    assert any("'bake into opencode'" in p for p in bad["problems"]) and any("'--on peer'" in p for p in bad["problems"])

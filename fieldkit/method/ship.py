@@ -446,7 +446,15 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             cmd += ["--title", title or branch, *(["--body-file", body_file] if body_file else ["--body", ""])]
         else:
             cmd += ["--fill"]
-        ok, out, err = _gh(run, repo, *cmd)
+        from . import shipjournal as sj
+
+        def _find():
+            o, u, _e = _gh(run, repo, "pr", "list", "--head", branch, "--base", base, "--state", "all",
+                           "--json", "url", "-q", ".[0].url")
+            return u.strip() if o else ""
+        how, res = sj.guarded(sj.journal_path(repo), "pr-send", f"{slug}:{branch}", _find,
+                              lambda: _gh(run, repo, *cmd))
+        ok, out, err = (True, res, "") if how == "adopted" else res
         if not ok:
             return fail("gh pr create", err)
         m = re.search(r"https?://\S+/pull/(\d+)", out)
@@ -651,8 +659,12 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
                 "next": bad[0]["run"] or f"fieldkit ship release-ready {tag}"}
     delay, last = 2, ""
     for _ in range(tries):
-        r = git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env())
-        if r.returncode == 0:
+        from . import shipjournal as sj
+        how, r = sj.guarded(sj.journal_path(repo), "tag-send", tag,
+                            lambda: bool(git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}",
+                                             env=ship_env()).stdout.strip()),
+                            lambda: git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env()))
+        if how == "adopted" or r.returncode == 0:
             _mandate_log(mpath, "tag", why, tag=tag)
             return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
         last = (r.stderr or r.stdout).strip()
@@ -778,8 +790,18 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
     if empty:          # v0.1.164 (2026-11-16) was created with no files and no page: its own install checks failed
         return {"ok": False, "state": "bad-input", "tag": tag, "error": empty,
                 "next": "give the release files and --notes-file PAGE after --; nothing was published"}
-    r = run(["gh", "release", "create", tag, "--verify-tag", "-R", slug, *extra], cwd=str(repo),
-            capture_output=True, text=True, env=ship_env())
+    from . import shipjournal as sj
+
+    def _exists():
+        v = run(["gh", "release", "view", tag, "-R", slug, "--json", "url", "-q", ".url"], cwd=str(repo),
+                capture_output=True, text=True, env=ship_env())
+        return (v.stdout or "").strip() if v.returncode == 0 else ""
+    how, r = sj.guarded(sj.journal_path(repo), "release-send", f"{slug}@{tag}", _exists,
+                        lambda: run(["gh", "release", "create", tag, "--verify-tag", "-R", slug, *extra],
+                                    cwd=str(repo), capture_output=True, text=True, env=ship_env()))
+    if how == "adopted":
+        _mandate_log(mpath, "release", why, tag=tag, url=r[-200:])
+        return {"ok": True, "state": "released", "tag": tag, "mandate": why, "next": r[-200:], "adopted": True}
     if r.returncode != 0:
         return {"ok": False, "state": "refused", "tag": tag, "error": (r.stderr or r.stdout).strip()[-300:],
                 "next": "nothing was published"}
@@ -956,18 +978,28 @@ def merge(repo=".", base="main", mandate=_mandate, run=fkproc.run, verdict_call=
         if base_ref and git(repo, "merge-base", "--is-ancestor", base_ref, commit).returncode != 0:
             return dict(rep, ok=False, state="not-fast-forward", error=f"origin/{base} has commits this branch lacks",
                         next=f"merge origin/{base} into {branch}, push, and have it reviewed again")
-        r = git(repo, "push", "origin", f"{commit}:refs/heads/{base}", env=ship_env())
+        def send():
+            return git(repo, "push", "origin", f"{commit}:refs/heads/{base}", env=ship_env())
     elif how == "pull-request":
         missing, err = unrequired(run, repo, base)
         if missing is None or missing:
             return dict(rep, ok=False, state="no-required-checks",
                         error=f"{base} does not require {', '.join(missing or REQUIRED_CONTEXTS)}" + (f" ({err})" if err else ""),
                         next="the owner makes both OS checks required (`fieldkit github plan`); nothing was merged")
-        r = run(["gh", "pr", "merge", branch, "--merge", "--match-head-commit", commit],
-                cwd=str(repo), capture_output=True, text=True, env=ship_env())
+        def send():
+            return run(["gh", "pr", "merge", branch, "--merge", "--match-head-commit", commit],
+                       cwd=str(repo), capture_output=True, text=True, env=ship_env())
     else:
         return dict(rep, ok=False, state="unknown-how", error=f"merge_to_main.how is {how!r}",
                     next="the mandate says fast-forward or pull-request")
+    from . import shipjournal as sj                    # G15.42: record before send; after a crash read GitHub first
+
+    def _landed():
+        git(repo, "fetch", "--quiet", "origin", base)
+        return git(repo, "merge-base", "--is-ancestor", commit, f"origin/{base}").returncode == 0
+    got, r = sj.guarded(sj.journal_path(repo), "merge-send", f"{base}@{commit}", _landed, send)
+    if got == "adopted":
+        r = subprocess.CompletedProcess([], 0, "", "")
     if r.returncode != 0:
         return dict(rep, ok=False, state="refused", error=(r.stderr or r.stdout).strip()[-300:],
                     next="nothing was forced; read the error")

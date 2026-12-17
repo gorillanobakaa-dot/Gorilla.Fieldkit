@@ -77,3 +77,23 @@ findings:
    what: "The resumable ship job (ship plan/status) left no measurement, so a job stuck before its merge was never seen.",
    evidence: "state/ship-jobs held records only; no stage change was logged to state/github/measure",
    cause: "the job record was built (I-39) without a measure step"}
+- {id: F26, date: 2026-12-16, status: tool, by: "G13.11: session_choice._table_allows, a table worker/helper is never a MISMATCH (the spend guard on Opus and Fable is unchanged)", kind: rule, cost_per_day: 1,
+   what: "A worker started from a session whose owner chose Opus is refused a Sonnet worker, while the core rules say workers run on Sonnet.",
+   evidence: "task start refusal 'the owner chose claude-opus-5-5 high for this session', seen 2026-12-16 about 00:15",
+   cause: "two rules disagree and nothing says which wins",
+   cost: "a row job cannot start from that seat", yes: "the core rule wins: workers run on Sonnet whatever the seat's model", no_because: "the seat's model wins"}
+- {id: F27, date: 2026-12-16, status: open, kind: tool, cost_per_day: 1,
+   what: "The main-fix-lesson gate matches any commit text that mentions a red main and then demands a signature.",
+   evidence: "a commit on feat/sabotage-manifesto, 2026-12-16, mentioning how long main was red",
+   cause: "its MARK pattern is wider than a real main fix",
+   cost: "a reworded commit each time", fix: "narrow the match with a test; never loosen what it catches"}
+- {id: F28, date: 2026-12-16, status: open, kind: tool, cost_per_day: 10,
+   what: "An archive override prints PASS but the sessions-nested RUNNING check (active under 10 minutes) and the archive-sitrep hook refuse the same archive again.",
+   evidence: "an owner-approved archive refused 3 times, 2026-12-16 00:25; archive-sitrep the same at 00:32",
+   cause: "those checks do not read the override they advertise",
+   cost: "an approved archive waits 10 minutes and the gate's advice is wrong", fix: "every archive hook reads the logged override; a test per hook"}
+- {id: F29, date: 2026-12-16, status: open, kind: tool, cost_per_day: 5,
+   what: "A branch that adds a preflight gate fails its own preflight: the installed program lacks the gate module the branch's gate list names.",
+   evidence: "PR 1745, 2026-12-16 00:27: 'No module named fieldkit.method.weaken'; the same push from the worktree with python -m fieldkit passed",
+   cause: "preflight runs the installed code but reads preflight.yaml from the branch",
+   cost: "the author must know the workaround", fix: "run a gate the installed code lacks from the branch's own code, or print the exact workaround; with a test"}

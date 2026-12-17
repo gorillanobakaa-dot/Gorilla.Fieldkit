@@ -1,0 +1,8 @@
+problem: A helper program can take over the screen and mouse while the owner is working on it.
+without_it: The owner types into a window and a robot clicks somewhere else; work is lost and trust is gone.
+analogy: A "do not disturb" sign on the door, and the robot comes in only when the owner has said they have left the room.
+it_term: screen guard (PreToolUse gate on computer-use tools)
+protects_against: Computer-use taking the screen while the owner is at the keyboard.
+how_it_works: computer-use calls are refused unless the owner-away flag file exists. The away verb sets it,
+  back clears it, status shows it. A broken flag file counts as owner present.
+limits: It judges only computer-use calls and cannot tell by itself that the owner left; the owner or Zero sets the flag.

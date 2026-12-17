@@ -272,12 +272,43 @@ def check_support_link(rev):
             f"without a try: every support link with utm-content throws"]
 
 
+WORKTREE = "WORKTREE"
+
+
+def snapshot_worktree(repo):
+    """The working tree as a git tree object (tracked and untracked files, .gitignore honoured), written through a
+    temporary index: nothing is committed, staged or checked out. The Linux pipeline applies patches without
+    committing them, so this is how a preflight sees the patched tree there."""
+    import os
+    import tempfile
+    fd, idx = tempfile.mkstemp(prefix="fk-preflight-index-")
+    os.close(fd)
+    os.unlink(idx)
+    env = dict(os.environ, GIT_INDEX_FILE=idx)
+    base = ["git", "--no-optional-locks", "-C", str(repo)]
+    try:
+        for a in (["read-tree", "HEAD"], ["add", "-A"]):
+            r = fkproc.run([*base, *a], capture_output=True, env=env, timeout=600)
+            if r.returncode:
+                raise RuntimeError(f"git {a[0]}: {r.stderr.decode('utf-8', 'replace').strip()[:300]}")
+        r = fkproc.run([*base, "write-tree"], capture_output=True, env=env, timeout=600)
+        if r.returncode:
+            raise RuntimeError(f"git write-tree: {r.stderr.decode('utf-8', 'replace').strip()[:300]}")
+        return r.stdout.decode().strip()
+    finally:
+        if os.path.exists(idx):
+            os.unlink(idx)
+
+
 def static(repo, rev="HEAD", base_rev=None):
     """-> {check: [finding]} for the four static checks of the patched tree `rev` against `base_rev` (default: the
     tree's root commit, the pristine release the harness checkpoints on)."""
+    head = "HEAD" if rev == WORKTREE else rev
+    if rev == WORKTREE:
+        rev = snapshot_worktree(repo)
     r = Tree(repo, rev)
     if not base_rev:
-        roots = r.git("rev-list", "--max-parents=0", rev).split()
+        roots = r.git("rev-list", "--max-parents=0", head).split()
         base_rev = roots[-1]
     b = Tree(repo, base_rev)
     ch, gone = changed(b, r)

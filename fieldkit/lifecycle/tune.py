@@ -16,6 +16,7 @@ Nothing leaves the machine: no network, no telemetry. Who can act through it: LM
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -390,7 +391,7 @@ def decide(host, info, rules=None, wanted_ctx=None, name=""):
         warn.append(f"the weights ({weights:.1f} GB) are larger than the free RAM ({host['ram_free_gb']:.1f} GB): it will swap; close programs or pick a smaller quant")
     if host.get("on_battery"):
         warn.append("running on battery: the system may throttle the CPU and lower tokens per second; plug in the charger before measuring or running a long job")
-    s = {"context": ctx, "threads": pick_threads(host, r), "gpu": gpu, "kv_cache": kv_type,
+    s = {"context": ctx, "threads": pick_threads(host, r), "gpu": gpu, "layers": info.get("layers") or 0, "kv_cache": kv_type,
          "flash_attention": bool(r["flash_attention"]), "mtp": mtp, "ttl": int(r["ttl_seconds"]),
          "experts_used": info.get("experts_used") or 0, "fits_ram": weights * (1 - gpu) + kvq <= host["ram_free_gb"],
          "kv_gb": round(kvq, 2), "weights_gb": round(weights, 2), "expected_ram_gb": round(weights * (1 - gpu) + kvq, 1)}
@@ -580,6 +581,8 @@ def sdk_fields(s, rules):
     fields += [{"key": "llm.load.contextLength", "value": s["context"]},
                {"key": "llm.load.llama.acceleration.offloadRatio",
                 "value": "off" if s["gpu"] == 0 else "max" if s["gpu"] >= 1 else s["gpu"]}]
+    if s.get("mtp"):
+        fields.append({"key": "llm.load.speculativeDecoding.draftMtp", "value": True})
     return fields
 
 
@@ -612,11 +615,47 @@ def sdk_load(identifier, model_key, fields, ttl_s=0, host=None):
         return None, f"the load did not finish (exit {r.returncode})"
 
 
-def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None):
+def find_llama_server():
+    """llama.cpp's llama-server, when LM Studio's `lms` is not installed (P22 fallback)."""
+    w = shutil.which("llama-server")
+    return w or None
+
+def build_llama_server(gguf, s, port=8080):
+    """-> argv for llama-server from the tuner's settings (llama.cpp's own long flags; the same numbers as `lms load`)."""
+    gpu = s["gpu"]
+    layers = s.get("layers") or 0
+    if 0 < gpu < 1 and layers <= 0:
+        raise ValueError("the GGUF does not report a layer count for partial GPU offload")
+    gpu_layers = 999 if gpu >= 1 else int(gpu * layers)
+    argv = ["-m", str(gguf), "-c", str(s["context"]), "-t", str(s["threads"]),
+            "-ngl", str(gpu_layers),
+            "--port", str(port)]
+    if s["flash_attention"]:
+        argv += ["-fa", "on"]
+    if s["kv_cache"] != "f16":
+        argv += ["--cache-type-k", s["kv_cache"], "--cache-type-v", s["kv_cache"]]
+    if s["mtp"]:
+        argv += ["--spec-type", "draft-mtp"]
+    return argv
+
+def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, gguf_path=None):
     """Load through `lms load`; verify with `lms ps`. -> (ok, lines)."""
     rules = rules or load_rules()
     lms = lms or find_lms()
     if not lms:
+        server = find_llama_server()
+        if server:
+            try:
+                gguf = gguf_path or resolve_model(model_key)[0]
+                argv = build_llama_server(gguf, s)
+            except (OSError, ValueError) as e:
+                return False, [f"llama-server NOT STARTED: {e}"]
+            if sys.platform == "win32":
+                from ..laptop.winps import q
+                command = f"& {q(server)} -m {q(gguf)} " + " ".join(argv[2:])
+            else:
+                command = shlex.join([server, *argv])
+            return False, ["lms not found; llama-server is. NOT STARTED, run this yourself:", command]
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
     name = lms_name(run([lms, "ls", "--json"]), model_key, home or lmstudio_home())
     names = {model_key.split("/")[-1].lower(), model_key.lower(), name.lower()}
@@ -631,7 +670,7 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None):
         ps = run([lms, "ps"]) or ""
         listed = any(n in ps.lower() for n in names)
         return (listed and not gaps), [
-            f"SDK LOAD  {len(fields)} settings (threads, batch sizes, KV type, context, GPU share) passed as load fields"] + (
+            f"SDK LOAD  {len(fields)} settings passed as load fields"] + (
             [f"NOT APPLIED  {'; '.join(gaps)}"] if gaps else ["VERIFIED  every setting read back from LM Studio as asked"]) + [
             ("VERIFIED  lms ps lists it" if listed else "NOT VERIFIED  lms ps does not list the model"), ps.strip()[:400]]
     sdk_note = f"SDK load not used ({why}): threads, batch sizes and KV type apply only through the model's saved default"
@@ -797,7 +836,7 @@ def main(argv):
     ok = True
     lines = []
     if "--apply" in a:
-        ok, lines = apply(key, plan["settings"])
+        ok, lines = apply(key, plan["settings"], gguf_path=path)
     if as_json:
         print(json.dumps({"model": key, "host": host, **plan, "applied": "--apply" in a and ok, "apply_log": lines}, indent=1))
     else:
@@ -828,7 +867,7 @@ def prepare_for_launch(model, wanted_ctx=None, probe=None, do_apply=None, dirs=N
         finally:
             s.close()
         plan = decide((probe or probe_host)(), info, rules_here(), wanted_ctx, key)
-        ok, log = (do_apply or apply)(key, plan["settings"])
+        ok, log = do_apply(key, plan["settings"]) if do_apply else apply(key, plan["settings"], gguf_path=path)
     except Exception as e:                       # a tune failure must never stop the job: the model loads on its defaults
         return {"tuned": False, "why": f"auto-tune skipped: {e}", "log": []}
     return {"tuned": bool(ok), "why": "loaded with host-tuned settings" if ok else "load not verified", "log": log}

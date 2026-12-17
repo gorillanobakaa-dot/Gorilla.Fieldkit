@@ -818,6 +818,11 @@ def validate_agent_choice(
     if t not in acfg["thinking_levels"]:
         return {"ok": False, "verdict": "invalid-thinking", "prompt": CHOICE_PROMPT,
                 "why": f"REFUSED: reasoning {t!r} is not one of {a}'s: {', '.join(acfg['thinking_levels'])}"}
+    try:                                                  # G13.11: a model of the roles table, in the agent's own spelling
+        from . import profiles
+        m = profiles.start_name(a, m)
+    except Exception:  # noqa: BLE001 - the name stays as given
+        pass
     known = [x.lower() for x in acfg["models"]]
     # G10.5: any spelling of a model the agent offers is the same model (claude-opus-5-5 = opus-5-5 = opus); the
     # canonical id is what is recorded, checked and passed on

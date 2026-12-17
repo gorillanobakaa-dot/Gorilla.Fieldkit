@@ -1280,6 +1280,8 @@ def ear_label(rec, state):
     return f"NOT RUNNING ({int(ear.get('unheard') or 0)} unheard)"
 
 
+EAR_RESTART_S = 300   # a live session's hook starts a deaf ear again at most this often (G14.27)
+
 def deaf(rows):
     """Stations that are up and whose ear is not running: a finding of the comms check, not noise (I-27)."""
     return sorted(r["station"] for r in rows if str(r.get("ear") or "").startswith("NOT RUNNING")
@@ -1673,6 +1675,9 @@ def _net_line(call, event, now=None):
     shown its unseen net traffic (acked), told once who Zero is. Zero is told which stations went quiet, once per
     change. Nothing when no net is open (net discipline: silence). Never raises."""
     try:
+        from . import switch
+        if not switch.enabled():                      # G13.11 part 10: Zero is off, the hook says nothing about it
+            return ""
         now = time.time() if now is None else now
         sid = call.get("session_id")
         if not sid:
@@ -1711,6 +1716,14 @@ def _net_line(call, event, now=None):
             elif rec.get("seen_off") is None:
                 rec["seen_off"] = end
             ear_now = (rec.get("ear") or {}).get("state")
+            if ear_now == "deaf" and now - float(rec.get("ear_start_at") or 0) >= EAR_RESTART_S:
+                rec["ear_start_at"] = now             # G14.27: the 12 h ear ended (or died): this live session starts it again
+                try:
+                    if ear_at_checkin(me, start=True):
+                        rec["ear"] = _ear_of(me) or rec.get("ear")
+                        ear_now = (rec.get("ear") or {}).get("state")
+                except Exception:  # noqa: BLE001 - a hook never fails on the ear
+                    pass
             tell_far = far and (new or now - float(rec.get("cable_at") or 0) >= float(cfg(net, "interval_min")) * 60
                                 or (ear_now and ear_now != rec.get("ear_told")))   # I-27: Zero hears a deaf ear soon
             if tell_far:
@@ -1854,6 +1867,9 @@ def status_lines(r, now=None):
         if x.get("sitrep"):
             line += f"  {x['sitrep']['state']}: {x['sitrep']['job']}"
         out.append(line)
+    dd = deaf(r["rows"])
+    if dd:                                            # G14.27: the roll call names every deaf station, not one by one
+        out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}: notes reach them only at their next call")
     if net.get("handover_pending"):
         out.append(f"  HANDOVER PENDING from {net['handover_pending']['from']}: its relief runs fieldkit zero handover --take")
     return out
@@ -1887,6 +1903,9 @@ def roll_lines(r):
         elif x["status"] in ("LATE", "PENDING", "MISSING") and x.get("kind") == "claude":
             out.append(f"      last heard {_when(x.get('last'))}; an idle Desktop session runs no hook: nudge it"
                        + (f" (send_message to {x['host_session']})" if x.get("host_session") else ""))
+    dd = deaf(r["rows"])
+    if dd:                                            # G14.27: Zero sees every deaf station in one line
+        out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}")
     out += unanswered_lines(r.get("unanswered") or [])
     return out
 
