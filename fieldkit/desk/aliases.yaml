@@ -344,6 +344,7 @@ aliases:
   network-connect: {run: "network connect", does: "Connect to a saved Wi-Fi network and verify internet (old name kept)"}
   join: {run: "network connect", does: "Join a saved Wi-Fi network (old name kept)"}
   reconnect: {run: "network connect", does: "Reconnect to a saved Wi-Fi network (old name kept)"}
+  watchdog: {run: "network watchdog", does: "Keep this laptop online and alert when offline (old name kept)"}
   net-webrtc-diag: {run: "network webrtc", does: "WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept)"}
   # merge hog: procs, liveness, hung, who -> hog
   procs: {run: "hog procs", does: "Every process tree Fieldkit started (old name kept)"}
