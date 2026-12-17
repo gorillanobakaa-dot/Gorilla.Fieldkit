@@ -2259,7 +2259,7 @@ tools:
     - {name: "on", flag: --on, type: str, required: false, help: "HOST: an ssh name (e.g. macair)"}
     - {name: out, flag: --out, type: str, required: false, help: "the picture file (default peers-shot-TIME.png)"}
   effects: [writes-files]
-  safety: read-only
+  safety: reversible
   output: own
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_remote.py", -k, shot]

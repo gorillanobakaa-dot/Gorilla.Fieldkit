@@ -1184,6 +1184,39 @@ pages:
       next: fieldkit peers link doctor
     see:
     - fk peer-jobs
+  peer-type:
+    examples:
+    - args:
+      - peer-type
+      - --show
+      out: 'peer-type = type into a session window like a person, here or --on HOST (read back; Enter only if it landed) (full command: fieldkit peers type)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-shot
+  peer-shot:
+    examples:
+    - args:
+      - peer-shot
+      - --show
+      out: 'peer-shot = a screenshot of this or --on HOST screen (the old mac shot keeps working) (full command: fieldkit peers shot)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-type
+  peer-try:
+    examples:
+    - args:
+      - peer-try
+      - --show
+      out: 'peer-try = try a Gorilla OpenCode binary on --on HOST in a new window, shots each step (full command: fieldkit peers try)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-shot
   agent-adapters:
     examples:
     - args:
