@@ -2,6 +2,8 @@
 """The resource watchdog: memory hogs, leaks, idle local models, orphans, pile-ups, pinned CPU, heat, disk. Deterministic.
 
     fieldkit hog check [--json]           one pass: the findings, one summary line; exit 0 OK, 1 WARN, 2 ACT
+    fieldkit hog check also prints: top CPU and RAM processes with their fieldkit command, listeners per station
+                                          (duplicates flagged), and whether the installed copy is behind main
     fieldkit hog act [--dry-run]          one pass, then the safe actions (unload idle models, stop registered orphans)
     fieldkit hog watch                    what the schedule runs every 5 minutes: sample, act, log, exit
     fieldkit hog preflight                the ONE preflight's checks now (every guarded run does this first; exit 2 = stop)
@@ -469,6 +471,9 @@ def main(argv=None, prog="fieldkit hog"):
                               "top": rules._top(facts["procs"], config()["top_n"])}, indent=1))
         else:
             print(rules.summary(found))
+            from . import glance
+            for ln in glance.lines():
+                print(ln)
             from ..core import procs
             line = procs.pass_line(False)           # every process tree Fieldkit started (zombies, orphans, HOG)
             if not line.startswith("procs: OK"):
