@@ -339,11 +339,6 @@ goals:
   - optimize local llm settings
   - setari bune pentru model local
   - optimizez modelul local
-  triage:
-  - why did my build fail
-  - what does this build error mean
-  - de ce a esuat buildul
-  - eroare la compilare
   release-verify:
   - check a published release
   - verify github release files
@@ -547,7 +542,7 @@ does:
   models-bench: Tests how fast and how good a local AI model is on this computer.
   models-preset: Makes and checks settings for LM Studio.
   models-tune: Chooses good settings for a local AI model on this computer, and says why.
-  triage: Reads the messages of a failed build and says what went wrong.
+  ci: "Reads a failed build and says what went wrong, and shows how the online checks ran."
   ship: Sends your work to GitHub step by step, with checks before each step.
   privacy-scan: Looks for passwords and personal details in your files before you publish them.
   release-verify: Downloads a version published on GitHub and checks that its files are right.
@@ -588,7 +583,7 @@ topics:
   - models-preset
   - models-tune
   Build, fix and publish software:
-  - triage
+  - ci
   - ship
   - privacy-scan
   - release-verify
@@ -651,9 +646,6 @@ start:
     looks: true
   models-menu:
     looks: true
-  triage:
-    ask:
-      log: file
   privacy-scan:
     ask:
       paths: where

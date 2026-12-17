@@ -32,7 +32,7 @@ patterns:
       - {marker: [mach, moz.configure], weight: 2}
       - {exists: ["~/.mozbuild"], weight: 1}
       - {which: [hg, mach], weight: 1}
-    cards: [fieldkit-firefox, harness-firefox, triage, ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight,
+    cards: [fieldkit-firefox, harness-firefox, ci, ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight,
             searchfox, searchfox-symbol, searchfox-includers, searchfox-blast-radius, bh-binary-patches]
     setup:
       - {say: "the lessons a Firefox patch set needs before a build", cmd: "fieldkit tools find firefox", run: true}
@@ -72,7 +72,7 @@ patterns:
       - {marker: [.github/workflows], weight: 2}
       - {which: [gh], weight: 1}
       - {exists: ["~/.config/gh", "%APPDATA%/GitHub CLI"], weight: 1}
-    cards: [ship, ship-preflight, ship, ship, ship, ci, ciaudit, analytics, github,
+    cards: [ship, ship-preflight, ship, ship, ship, ci, analytics, github,
             release-check, privacy-scan]
     setup:
       - {say: "is anything private about to be published", cmd: "fieldkit privacy scan . --git", run: true}

@@ -207,7 +207,7 @@ goals:
   - cortar un vídeo
   fieldkit-icons:
   - as iconas vense borrosas
-  triage:
+  ci:
   - por que fallou a compilación
   - erro ao compilar
   ship:
@@ -263,7 +263,7 @@ does:
   models-bench: Proba o rápido e o bo que é un modelo de IA local neste ordenador.
   models-preset: Crea e comproba axustes para LM Studio.
   models-tune: Escolle bos axustes para un modelo de IA local neste ordenador e di por que.
-  triage: Le as mensaxes dunha compilación fallida e di que saíu mal.
+  ci: Le as mensaxes dunha compilación fallida e di que saíu mal.
   ship: Envía o teu traballo a GitHub paso a paso, con comprobacións antes de cada paso.
   privacy-scan: Busca contrasinais e datos persoais nos ficheiros antes de que os publiques.
   release-verify: Descarga unha versión publicada en GitHub e comproba que os seus ficheiros son correctos.

@@ -212,7 +212,7 @@ goals:
   - ein Video schneiden
   fieldkit-icons:
   - die Symbole sind unscharf
-  triage:
+  ci:
   - warum ist der Build fehlgeschlagen
   - Fehler beim Kompilieren
   ship:
@@ -269,7 +269,7 @@ does:
   models-bench: Testet, wie schnell und wie gut ein lokales KI-Modell auf diesem Computer ist.
   models-preset: Erstellt und prüft Einstellungen für LM Studio.
   models-tune: Wählt gute Einstellungen für ein lokales KI-Modell auf diesem Computer und sagt, warum.
-  triage: Liest die Meldungen eines fehlgeschlagenen Builds und sagt, was schiefging.
+  ci: Liest die Meldungen eines fehlgeschlagenen Builds und sagt, was schiefging.
   ship: Schickt Ihre Arbeit Schritt für Schritt zu GitHub, mit Prüfungen vor jedem Schritt.
   privacy-scan: Sucht Passwörter und persönliche Daten in Dateien, bevor Sie sie veröffentlichen.
   release-verify: Lädt eine auf GitHub veröffentlichte Version herunter und prüft, ob ihre Dateien stimmen.

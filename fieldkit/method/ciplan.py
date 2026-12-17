@@ -391,12 +391,36 @@ def main(argv=None):
         from . import covmap
 
         return covmap.main(argv[1:])
+    if argv and argv[0] == "steps":
+        from . import cisteps
+        return cisteps.main(argv[1:])
+    if argv and argv[0] == "audit":
+        from . import ciaudit
+        return ciaudit.main(argv[1:])
+    if argv and argv[0] == "strikes":
+        from . import strikes
+        return strikes.main(argv[1:])
+    if argv and argv[0] == "triage":
+        from .. import cli
+        return cli.main(["triage", *argv[1:]])
+    if argv and argv[0] == "triage-learn":
+        from .. import cli
+        return cli.main(["triage-learn", *argv[1:]])
+    if argv and argv[0] == "flaky":
+        from . import flaky
+        return flaky.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit ci", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     # dispatched above to their own mains; named here so the command tree, completion and the finder know them
     sub.add_parser("mainred", help="say whether main is red").add_argument("--json", action="store_true")
     sub.add_parser("generated",
         help="build, check or heal generated files").add_argument("action", choices=["build", "check", "heal"])
+    sub.add_parser("steps", add_help=False, help="run the CI workflow's job for this OS (same as fieldkit ci-steps)")
+    sub.add_parser("audit", add_help=False, help="what CI really ran (same as fieldkit ciaudit)")
+    sub.add_parser("strikes", add_help=False, help="TWO STRIKES: park and unpark branches (same as fieldkit strikes)")
+    sub.add_parser("triage", add_help=False, help="recognize the failure in a log file (same as fieldkit triage)")
+    sub.add_parser("triage-learn", add_help=False, help="record a fix as a triage signature (same as fieldkit triage-learn)")
+    sub.add_parser("flaky", add_help=False, help="tests that fail sometimes (same as fieldkit flaky)")
     dur = sub.add_parser("durations", help="merge or fetch per-test durations")
     dur.add_argument("verb", choices=["merge", "fetch"])
     dur.add_argument("junit", nargs="*")

@@ -313,21 +313,6 @@ tools:
     plan: {effects: [reads-files], safety: read-only, inputs: [name, var]}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pipeline.py", "${FIELDKIT}/tests/test_kernel.py"]
 
-- id: triage
-  title: Name a build, install or release failure from its log, and run the stored checks (old icon shadowing the new one, stale GNOME icon cache, rolling download URL deleted, push refused by the mandate); `triage self-test --kind install|release` proves they fire
-  harness: fieldkit
-  entry: [python, -m, fieldkit, triage]
-  path: ${FIELDKIT}/fieldkit/build/triage.py
-  inputs:
-    - {name: log, flag: null, type: str, required: true, help: "the build or install log file"}
-    - {name: set, flag: --set, type: str, required: false, help: "rule set",
-       choices: [auto, firefox-windows, debian-kernel, debian-packaging, install, release, agent-shell]}
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_triage.py"]
-  supersedes: firefox-triage
-
 - id: pyliterals
   title: Python strings with stray backslashes ("\d+", "C:\Users") - find them; --apply makes only those literals raw, and only when the value stays the same or it is a drive path
   harness: fieldkit
@@ -5847,23 +5832,6 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Runs read-only git commands (remote, branch, last commit). The privacy scan uses the owner's private word list (fieldkit privacy): its findings may quote private words - keep the output out of public places. Exit 0; 2 when a path is missing."
 
-- id: flaky
-  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions, and the list batch CI skips
-  harness: fieldkit
-  entry: [python, -m, fieldkit, flaky]
-  path: ${FIELDKIT}/fieldkit/method/flaky.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan, list, drop], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]; list: tests batch CI skips; drop NODE: fixed, take it off"}
-    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths; drop: listed test ids"}
-    - {name: "n", flag: -n, type: int, required: false, help: "runs per test (repeat 10, log 5)"}
-  effects: [reads-files, processes, writes-files]
-  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
-  output: own
-  exits: {3: "a test is REAL or FLAKY"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_method_flaky.py"]
-  skill: skills/fieldkit-methods/SKILL.md
-
 - id: integration
   title: Is a capability built in? Carried, known to the AI, visible, on the release page, on every system, tested - check a repo or self-test the rules
   harness: fieldkit
@@ -6026,23 +5994,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_retention.py", "${FIELDKIT}/tests/capture/test_footprint.py", "${FIELDKIT}/tests/capture/test_profiles.py"]
   exits: {2: "invalid selection", 3: "unresolved, unreadable or unsafe scratch"}
   notes: "Combines Fieldkit clean slate with per-app profile cleaners (profiles.yaml + profiles.py). Supports preview, targets, inventory, clean slate to Trash, reversible --apply quarantine, --restore, --recycle/--purge to Trash, --elevate/--admin, running-app checks, Git checkout protection, and credential protection. Capture gate remains strict: undigested capture evidence is never recycled."
-
-- id: strikes
-  title: TWO STRIKES - a branch or PR that failed CI twice is parked (ci-wait, push and task start refuse it) and the plan goes on
-  harness: fieldkit
-  entry: [python, -m, fieldkit, strikes]
-  path: ${FIELDKIT}/fieldkit/method/strikes.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, help: "list | park | unpark | check"}
-    - {name: ident, flag: null, type: str, required: false, help: "a branch name or PR number (check: the branch)"}
-  effects: [writes-files, network]
-  safety: reversible
-  output: own
-  exits: {1: "the registry state/parked.json cannot be read or its folder is missing", 3: "refused or not parked"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_strikes.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Owner order 2026-10-29. Registry state/parked.json (git-ignored). A failed round is one red verdict on one head commit. ship ci-wait exits 4 when it parks."
 
 - id: install-verify
   title: Install, purge or verify a program on this computer, the peer over the cable, or the Mac - binary, .desktop / shortcuts / app bundle, every icon size, caches, registry cleanup on Windows, quarantine on Linux; self-test seeds each break
@@ -6450,26 +6401,6 @@ tools:
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_testcost.py"]
 
-- id: ciaudit
-  title: "fk audit ci: Audit CI test selection and measure queue, active time and gaps between attempts"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, ciaudit]
-  path: ${FIELDKIT}/fieldkit/method/ciaudit.py
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout's repository)"}
-    - {name: run, flag: --run, type: int, required: false, help: "a GitHub Actions run ID for an attempt timeline"}
-    - {name: since, flag: --since, type: str, required: false, help: "YYYY-MM-DD: runs created on or after"}
-    - {name: limit, flag: --limit, type: int, required: false, help: "how many runs to read (100)"}
-    - {name: max_whole_share, flag: --max-whole-share, type: float, required: false, help: "budget: whole-suite runs / judged runs (0.1)"}
-  effects: [reads-files, network]
-  safety: read-only
-  output: own
-  exits: {1: "gh could not list the runs", 3: "whole-suite runs over the budget (each trigger file is named)"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ciaudit.py"]
-  skill: skills/fieldkit-methods/SKILL.md
-  notes: "Born 2026-11-02 from Zero 22's one-off shell loop: 17 of 38 PR runs since 2026-10-26 ran the whole suite (421 min vs 49 min targeted) because data files had no mapped test. Reads workflow selection logs or run attempt timestamps from GitHub. Pairs with testcost unmapped --all and tests/testmap.yaml."
-
 - id: analytics
   title: Gorilla.Analytics - every failed CI run of every repository, paced and ETag-cached, classified into clusters on all cores (Rust, same rules in Python); only NEW clusters go to a model, whose fix becomes a gate verified in CI
   harness: fieldkit
@@ -6496,7 +6427,15 @@ tools:
   notes: "Owner 2026-12-10 (I-57, 'Acum'): GitHub kept 1,287 failed runs and the same CI mistakes repeated for days. Network stage in Python (urllib; Rust std has no TLS and the crates stay zero): REST run lists with ETag/304, one GraphQL query per 10 runs for check runs, steps and annotations, logs only when annotations name no test and within retention, redirect followed without the token; the shared limit file ~/.fieldkit/gh-cache/ratelimit.json keeps a 1500-call reserve for every other tool. Local stage: rust/gorilla-analytics (emerge recipe gorilla-analytics) or fieldkit/analytics/engine_py.py, held to the same answers by rust/gorilla-analytics/tests/golden.jsonl. Watermark per repository plus a pending queue, so a paused run resumes and no run is skipped. Data in state/analytics/ (never committed). Deleting runs on GitHub is owner-only and not in this tool. lessons-loop's ci-history is a front over it (Zero, 2026-12-10)."
 
 - id: ci
-  title: Keep per-test CI durations as an artifact and show which durations the shard split uses
+  aliases: [ci-steps, ciaudit, strikes, triage, triage-learn, flaky]
+  modes:
+    steps: [python, -m, fieldkit, ci, steps]
+    audit: [python, -m, fieldkit, ci, audit]
+    strikes: [python, -m, fieldkit, ci, strikes]
+    triage: [python, -m, fieldkit, ci, triage]
+    triage-learn: [python, -m, fieldkit, ci, triage-learn]
+    flaky: [python, -m, fieldkit, ci, flaky]
+  title: "Keep per-test CI durations as an artifact and show which durations the shard split uses; what CI really ran (fk audit ci)"
   harness: fieldkit
   entry: [python, -m, fieldkit, ci]
   path: ${FIELDKIT}/fieldkit/method/ciplan.py
@@ -7090,32 +7029,6 @@ tools:
   skill: skills/fieldkit-scratch/SKILL.md
   notes: "Owner 2026-10-26: \"dealing with long paths. This is ADMIN 101 ... the maximum windows, osx, and linux can allow by default\" and \"the cleaning protocol is be industry standard\". Limits: Windows 32,767 UTF-16 characters through \\\\?\\ (Microsoft Learn, Maximum Path Length Limitation, learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation), MAX_PATH 260 without it unless LongPathsEnabled=1 and a longPathAware manifest (python.exe has it), name 255, git core.longpaths; Linux PATH_MAX 4096 / NAME_MAX 255 (POSIX limits.h, linux/limits.h); macOS 1024 / 255 (sys/syslimits.h). remove_tree: Windows DeleteFileW/RemoveDirectoryW on \\\\?\\ paths (rmdir /s /q, robocopy /MIR from an empty folder), reparse points removed as themselves, read-only cleared, parallel per level, deepest first; POSIX shutil.rmtree (fd-based openat/unlinkat, avoids_symlink_attacks) after a --one-file-system check (a mount below refuses all). Never the Recycle Bin, which stays at MAX_PATH. Used by: fieldkit scratch, the cable receiver (peers link put-stream writes through extended paths). NOT yet used by: 50 other modules that walk or delete (Board follow-up); gorilla-size (Rust, its own repository) has its own walker. Machine fixes: the mandate's machine_prerequisites longpaths-enabled and git-longpaths (fieldkit mandate prereqs). Mutations: tests/scratch_mutations.yaml."
 
-- id: session-cost
-  title: "What an AI coding session costs in dollars, live or afterwards: Claude Code (CLI and desktop Code tab, subagents included), Antigravity (Gemini and Claude), OpenAI Codex, Gorilla OpenCode and any agent writing the generic usage contract, cost per call, the share spent re-reading old context, a loud warning past a dollar threshold"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, session-cost]
-  path: ${FIELDKIT}/fieldkit/tokens/session_cost.py
-  inputs:
-    - {name: sessions, flag: null, type: list, required: false, help: "a Claude Code .jsonl, an Antigravity conversation .db, or a session id (first characters are enough); default: the newest session"}
-    - {name: source, flag: --source, type: str, required: false, help: "all (default), claude-code, antigravity, codex, gorilla-opencode, generic"}
-    - {name: list, flag: --list, type: str, required: false, help: "the N newest sessions per source, each with its dollars"}
-    - {name: live, flag: --live, type: flag, required: false, help: "keep running and print the running total after every call (Ctrl+C stops)"}
-    - {name: warn_usd, flag: --warn-usd, type: str, required: false, help: "print a loud warning when a session passes this many dollars; exit 3 in report mode"}
-    - {name: calls, flag: --calls, type: flag, required: false, help: "one line per call: time, model, context sent, cost, running total, re-reading share"}
-    - {name: assume, flag: --assume, type: str, required: false, help: "NAME=PUBLIC: price an internal model name as a public one (stated in the report, never by default)"}
-    - {name: since, flag: --since, type: str, required: false, help: "every session with calls at or after this date (local midnight) or ISO time; only those calls are priced"}
-    - {name: until, flag: --until, type: str, required: false, help: "only calls before this date or ISO time"}
-    - {name: json, flag: --json, type: flag, required: false, help: "one JSON object per session, nothing else on stdout"}
-    - {name: doctor, flag: --doctor, type: flag, required: false, help: "check Python, the price tables and both session folders, then stop"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  exits: {2: "session not found", 3: "a session is over --warn-usd"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tokens_session_cost.py", "${FIELDKIT}/tests/test_tokens_since_daily.py"]
-  skill: skills/fieldkit-token-audit/SKILL.md
-  notes: "Moved from the local kit TokenAudit into shipped code 2026-10-26 (session rotation needs it; Queue 15: the skill had no source in the repo). Standard library only, no network, writes nothing. Prices: fieldkit/tokens/prices.json, one table per provider with source URL, fetch date and the page's sha256; unknown or internal model names are unpriced, never guessed. Claude Code transcripts under $CLAUDE_CONFIG_DIR or ~/.claude/projects (Windows, Linux, macOS). Mutations: tests/tokens_mutations.yaml."
-
 - id: many
   title: "Run many commands at once in one console without overloading the computer - a list of commands, or one command and many files in as few calls as fit; workers from cores, memory, heat and other jobs, ceilings on processes, consoles and windows, one result per command"
   harness: fieldkit
@@ -7167,30 +7080,15 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "Row 41, the trimming core of the owner's tokenguard kit. Changes no settings itself and has no network. As a PostToolUse(Bash) hook (--hook) it replaces long results with the trimmed view; '# trim:raw' on the first line skips one command. Full logs: $FIELDKIT_TRIM_DIR or ~/.fieldkit/trim, 200 files reused oldest first; local only, they may hold what the command printed."
 
-- id: token-audit
-  title: "fk audit tokens: Where the tokens of Claude Code sessions went - API calls, context sent per call (average, peak, 100k bands), cache reads and writes, tools used most, text injected by the harness's own hooks, and the API-credit dollars"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, token-audit]
-  path: ${FIELDKIT}/fieldkit/tokens/token_audit.py
-  inputs:
-    - {name: transcripts, flag: null, type: list, required: false, help: "session .jsonl files"}
-    - {name: all, flag: --all, type: flag, required: false, help: "every transcript under ~/.claude/projects"}
-    - {name: min_mb, flag: --min-mb, type: str, required: false, help: "with --all: skip files smaller than this (default 1; 0 with --since)"}
-    - {name: since, flag: --since, type: str, required: false, help: "only calls at or after this date (local midnight) or ISO time"}
-    - {name: until, flag: --until, type: str, required: false, help: "only calls before this date or ISO time"}
-    - {name: json, flag: --json, type: flag, required: false, help: "one JSON object per session, nothing else on stdout"}
-    - {name: doctor, flag: --doctor, type: flag, required: false, help: "check this computer and stop"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  exits: {2: "a transcript not found, or none named"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tokens_token_audit.py", "${FIELDKIT}/tests/test_tokens_since_daily.py"]
-  skill: skills/fieldkit-token-audit/SKILL.md
-  notes: "Moved from the local kit TokenAudit 2026-10-26. Standard library only, no network, writes nothing. Built 2026-10-21 for 'does the harness cost me a lot of tokens?': tokens are roughly calls x context per call; the harness's always-on text and hooks are a few percent."
-
 - id: cost
-  title: "One daily cost line for the owner - a day's AI dollars on this machine (every agent session-cost measures), the most expensive session with its title and what it did (its Board row, else its first prompt), and both machines' total when the other machine's numbers came over the cable; and the report over a window: both machines per day and per source (Antigravity's Gemini priced too), the owner's real bill beside the API-equivalent"
+  aliases: [session-cost, goal-cost, costguard, token-audit, economy]
+  modes:
+    session: [python, -m, fieldkit, cost, session]
+    goal: [python, -m, fieldkit, cost, goal]
+    guard: [python, -m, fieldkit, cost, guard]
+    audit: [python, -m, fieldkit, cost, audit]
+    economy: [python, -m, fieldkit, cost, economy]
+  title: "One daily cost line for the owner - a day's AI dollars on this machine (every agent session-cost measures), the most expensive session with its title and what it did (its Board row, else its first prompt), and both machines' total when the other machine's numbers came over the cable; and the report over a window: both machines per day and per source (Antigravity's Gemini priced too), the owner's real bill beside the API-equivalent; and where the tokens of sessions went (fk audit tokens)"
   harness: fieldkit
   entry: [python, -m, fieldkit, cost]
   path: ${FIELDKIT}/fieldkit/tokens/cost_daily.py
@@ -7230,29 +7128,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_skill_sets_first_call.py"]
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "O1 of docs/HARNESS-PLAN.md, 2026-10-28. `claude -p ... --output-format stream-json --verbose --max-turns 1 --no-session-persistence`; parts by --strict-mcp-config, --disable-slash-commands, --tools \"\". The parts overlap (skills off also drops the Skill tool's text), so the rest can be negative. Run by hand to measure a change, never in a loop. Mutations: tests/o1_mutations.yaml."
-
-- id: goal-cost
-  title: "What /goal (repeat until done) costs: the plain warning shown the moment a user turns it on (Claude Code, Codex, Gemini CLI, Antigravity, Gorilla OpenCode; never blocks), every number read from fieldkit/tokens/goal_cost.yaml; with a SESSION it prices that session's turns by what started them (you, the /goal Stop hook, background notifications) from its log with the one price table, and --write refreshes the measured numbers"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, goal-cost]
-  path: ${FIELDKIT}/fieldkit/tokens/goal_cost.py
-  inputs:
-    - {name: session, flag: null, type: str, required: false, help: "a session id (or its first characters) or a transcript file to price (default: show the warning)"}
-    - {name: agent, flag: --agent, type: str, required: false, help: "claude codex gemini antigravity opencode (default claude)"}
-    - {name: hook, flag: --hook, type: flag, required: false, help: "the hook: the agent's hook call on stdin, the warning on stdout when the prompt is the repeat command"}
-    - {name: write, flag: --write, type: flag, required: false, help: "refresh `measured` in goal_cost.yaml from SESSION"}
-    - {name: model, flag: --model, type: str, required: false, help: "price the scenarios for this model (default: the measured reference)"}
-    - {name: lang, flag: --lang, type: str, required: false, help: "en or ro (default: this computer's language)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "one JSON object, nothing else on stdout"}
-  effects: [reads-files, writes-files]
-  safety: reversible             # writes state/tokens/goal-cost.jsonl and, with --write, the measured block of goal_cost.yaml
-  output: own
-  exits: {0: "shown, hook ran, or measured", 1: "no such session", 2: "bad usage or unknown agent"}
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-goal-cost-linux, windows: e2e-goal-cost-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_goal_cost.py"]
-  skill: skills/fieldkit-tools/SKILL.md
-  notes: "G15.38, owner order 2026-12-15. Hook: fieldkit/autopilot/room.py (Claude Code) and fieldkit/zero/hooks.py (the other agents). PROVEN from transcripts: after /goal the UserPromptSubmit hook runs with the prompt 'A session-scoped Stop hook is now active with condition: ...'. Fallback where a hook cannot see the command: the first restart (Stop hook feedback). Prices only from fieldkit/tokens/prices.json via lifecycle/scorecard_cost.py."
 
 - id: skill-sets
   title: "Skills load on demand: Claude Code lists them by name only (skills used in the last window_minutes keep their description), other agents get one stub skill; find and load read a skill when needed; --check flags a startup list that grew back"
@@ -8530,19 +8405,6 @@ tools:
   notes: 'undo with: back'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_screenguard.py"]
 
-- id: economy
-  title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
-  harness: fieldkit
-  entry: [python, -m, fieldkit, economy]
-  path: ${FIELDKIT}/fieldkit/economy
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {0: "pass or applied", 1: "error", 2: "bad usage", 3: "findings"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-economy-linux, windows: e2e-economy-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_economy.py"]
-
 - id: agents
   title: Two-way agent bridge in Economy mode (ask, doctor, SSH fallback)
   harness: fieldkit
@@ -8966,25 +8828,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_cards_distill.py"]
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
-
-- id: costguard
-  title: "Never pay for a cold wake: what waking a session costs, refuse the costly ones and start a fresh small job, retire idle sessions, optional spend caps (off by default)"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, costguard]
-  path: ${FIELDKIT}/fieldkit/lifecycle/costguard.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, help: "estimate | guard | retire | sweep | cap"}
-    - {name: values, flag: null, type: list, required: false, help: "the session, or for cap: DAILY MONTHLY (a person at a terminal)"}
-    - {name: task, flag: --task, type: str, required: false, help: "guard: what the session was to be woken for"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  exits: {2: "bad usage", 3: "the wake is refused, or spend is over a cap"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_costguard.py"]
-  e2e: {linux: e2e-costguard-linux, windows: e2e-costguard-windows}
-  skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Plan G11.40 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
 
 - id: dispatch
   title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"

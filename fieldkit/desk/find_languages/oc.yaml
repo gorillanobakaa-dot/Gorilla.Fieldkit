@@ -157,7 +157,7 @@ goals:
   - reglatges de LM Studio
   models-tune:
   - accelerar un modèl local
-  triage:
+  ci:
   - perqué la compilacion a fracassat
   ship:
   - trabalhar amb GitHub
@@ -208,7 +208,7 @@ does:
   models-bench: Ensaja la velocitat e la qualitat d'un modèl d'IA local sus aqueste ordinador.
   models-preset: Crèa e verifica de paramètres per LM Studio.
   models-tune: Causís de bons paramètres per un modèl d'IA local sus aqueste ordinador e ditz perqué.
-  triage: Legís los messatges d'una compilacion que fracassèt e ditz çò qu'a pas marchat.
+  ci: Legís los messatges d'una compilacion que fracassèt e ditz çò qu'a pas marchat.
   ship: Manda vòstre trabalh sus GitHub pas a pas, amb de verificacions abans cada pas.
   privacy-scan: Cèrca de senhals e de donadas personalas dins los fichièrs abans que los publiquètz.
   release-verify: Telecarga una version publicada sus GitHub e verifica que sos fichièrs son corrèctes.

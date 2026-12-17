@@ -213,7 +213,7 @@ goals:
   fieldkit-icons:
   - pictogramele sunt neclare
   - iconițe neclare
-  triage:
+  ci:
   - de ce nu a mers construirea programului
   - eroare la compilare
   ship:
@@ -272,7 +272,7 @@ does:
   models-bench: Testează cât de rapid și cât de bun este un model AI local pe acest calculator.
   models-preset: Face și verifică setări pentru LM Studio.
   models-tune: Alege setări bune pentru un model AI local pe acest calculator și spune de ce.
-  triage: Citește mesajele unei construiri care a eșuat și spune ce nu a mers.
+  ci: Citește mesajele unei construiri care a eșuat și spune ce nu a mers.
   ship: Trimite munca ta pe GitHub pas cu pas, cu verificări înainte de fiecare pas.
   privacy-scan: Caută parole și date personale în fișiere înainte să le publici.
   release-verify: Descarcă o versiune publicată pe GitHub și verifică dacă fișierele ei sunt corecte.
