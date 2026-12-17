@@ -284,21 +284,9 @@ unseen_other:
   wifi-channels:
     en: "the neighbours crowd my wifi channel"
     ro: "vecinii îmi aglomerează canalul wifi"
-  win11-onedrive:
+  wintweak:
     en: "I want OneDrive to stop bothering me"
     ro: "vreau să scap de onedrive"
-  win11-copilot:
-    en: "switch off the Copilot thing"
-    ro: "cum dezactivez copilot"
-  win11-recommendations:
-    en: "there are adverts in my start menu"
-    ro: "îmi apar reclame în meniul start"
-  win11-visual-effects:
-    en: "stop the moving animations in Windows"
-    ro: "oprește animațiile din windows"
-  win11-app-debloat:
-    en: "get rid of the junk apps that came with the laptop"
-    ro: "scoate aplicațiile inutile venite cu laptopul"
   take-ownership:
     en: "Windows says I am not allowed to open this folder"
     ro: "windows nu mă lasă să deschid un dosar"
@@ -326,9 +314,6 @@ unseen_other:
   thermal-profile:
     en: "make the fan quieter"
     ro: "fă ventilatorul mai silențios"
-  win11-update-deferral:
-    en: "do not install the big Windows update yet"
-    ro: "nu vreau actualizarea mare de windows acum"
   trashmenu:
     en: "empty the recycle bin from the right click"
     ro: "golesc coșul din clic dreapta"
@@ -341,6 +326,3 @@ unseen_other:
   wifi-card:
     en: "what kind of wifi card is inside"
     ro: "ce placă wifi am în laptop"
-  win11-xbox-services:
-    en: "I never play games, turn the Xbox stuff off"
-    ro: "nu mă joc, oprește tot ce ține de xbox"
