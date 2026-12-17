@@ -2212,6 +2212,10 @@ def build_parser():
                              "pictures, add, fold, status (fk bug.report)")
     bg.add_argument("args", nargs=argparse.REMAINDER)
     bg.set_defaults(fn=lambda a: __import__("fieldkit.bugreport.cli", fromlist=["main"]).main(a.args))
+    sd = sub.add_parser("send", add_help=False,
+                        help="send a note, file or picture to any agent or link: fieldkit send TARGET text (fk send)")
+    sd.add_argument("args", nargs=argparse.REMAINDER)
+    sd.set_defaults(fn=lambda a: __import__("fieldkit.send.cli", fromlist=["main"]).main(a.args))
     sub.add_parser("mandate", add_help=False, help="one owner approval per project, valid on both computers")
     pe = sub.add_parser("peers", add_help=False,
                         help="messages between AI sessions on this computer, in Gorilla OpenCode's protocol: list, "
