@@ -499,13 +499,14 @@ tool:rules-song|Checks all projects give AI the same instructions.|Verifică dac
 tool:runbook|Runs a written procedure step by step.|Rulează o procedură scrisă pas cu pas.
 tool:scratch|Makes and cleans a throwaway test folder.|Face și curăță un dosar de probă.
 tool:searchfox|Searches the Firefox source code online.|Caută online în codul sursă Firefox.
-tool:searchfox-blast-radius|Shows which Firefox files mention a name.|Arată ce fișiere Firefox pomenesc un nume.
-tool:searchfox-deps|Shows what one Firefox file depends on.|Arată de ce depinde un fișier Firefox.
-tool:searchfox-file|Gives the web address of a Firefox file.|Dă adresa web a unui fișier Firefox.
-tool:searchfox-includers|Shows which Firefox files use a header.|Arată ce fișiere Firefox folosesc un antet.
-tool:searchfox-map|Shows where a Firefox class is made and used.|Arată unde e definită și folosită o clasă Firefox.
-tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
-tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
+command:searchfox search|Searches the Firefox source code online.|Caută online în codul sursă Firefox.
+command:searchfox blast-radius|Shows which Firefox files mention a name.|Arată ce fișiere Firefox pomenesc un nume.
+command:searchfox deps|Shows what one Firefox file depends on.|Arată de ce depinde un fișier Firefox.
+command:searchfox file|Gives the web address of a Firefox file.|Dă adresa web a unui fișier Firefox.
+command:searchfox includers|Shows which Firefox files use a header.|Arată ce fișiere Firefox folosesc un antet.
+command:searchfox map|Shows where a Firefox class is made and used.|Arată unde e definită și folosită o clasă Firefox.
+command:searchfox svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
+command:searchfox symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
 tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
 command:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
 command:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
@@ -1644,13 +1645,6 @@ command:photokit|Old name of rental-inventory-photos.|Numele vechi al lui rental
 command:platform-check|Says which tools run on this kind of computer.|Spune ce unelte merg pe acest fel de computer.
 command:room|Shows what the other sessions did.|Arată ce au făcut celelalte sesiuni.
 command:searchfox|Searches the Firefox source code.|Caută în codul sursă Firefox.
-command:searchfox-blast-radius|Shows what a Firefox change would touch.|Arată ce ar atinge o modificare în Firefox.
-command:searchfox-deps|Shows what a Firefox file depends on.|Arată de ce depinde un fișier Firefox.
-command:searchfox-file|Shows one Firefox source file.|Arată un fișier din codul Firefox.
-command:searchfox-includers|Shows which Firefox files use a given file.|Arată ce fișiere Firefox folosesc un anumit fișier.
-command:searchfox-map|Draws a map of part of the Firefox code.|Face harta unei părți din codul Firefox.
-command:searchfox-svg-keeplist|Lists the Firefox pictures that must stay.|Arată imaginile Firefox care trebuie păstrate.
-command:searchfox-symbol|Finds where a name is defined in Firefox.|Găsește unde este definit un nume în Firefox.
 command:sensors-gorilla|Reads the temperatures of the computer.|Citește temperaturile computerului.
 command:thermal-profile-daemon|Keeps the computer from getting too hot.|Ține computerul să nu se încingă.
 command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă riscantă la unealta sigură.
