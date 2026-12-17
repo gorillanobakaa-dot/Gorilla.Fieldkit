@@ -1739,3 +1739,10 @@ command:bugreport fold|Merges your own comments into the post and removes them.|
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
 command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
+command:connect|Connects to a saved Wi-Fi network and checks the internet.|Conectează la o rețea Wi-Fi salvată și verifică internetul.
+command:diagnose|Checks why the Wi-Fi or network is not working, offline.|Verifică de ce nu merge Wi-Fi-ul sau rețeaua, fără internet.
+command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
+command:show|Shows an overview of the Wi-Fi and network state.|Arată starea generală a Wi-Fi-ului și a rețelei.
+command:watchdog|Watches the internet connection and alerts when it drops.|Supraveghează conexiunea la internet și anunță când cade.
+command:wifi|Checks why the Wi-Fi is slow on Linux.|Verifică de ce merge încet Wi-Fi-ul pe Linux.
+command:wlan webrtc|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
