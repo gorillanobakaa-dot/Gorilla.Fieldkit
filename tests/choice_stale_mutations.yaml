@@ -1,0 +1,4 @@
+# P39: fieldkit mutate --plan tests/choice_stale_mutations.yaml -- python -m pytest -q tests/test_agent_choice.py
+- file: fieldkit/lifecycle/choice.py
+  swap: ["[m for m in prow[\"models\"] if m not in stale]", "[m for m in prow[\"models\"]]"]
+  why: "a stale model name never reaches the menu"

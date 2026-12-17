@@ -21,6 +21,7 @@ gets DONE, the PR number and the merge commit written into that row's Status cel
 `fieldkit zero anchor`, master plan 1); an old MASTER-PLAN-STATUS file, if there is one, is only recounted. An unmerged job
 changes nothing.
 """
+import contextlib
 import json
 import re
 import sys
@@ -613,7 +614,7 @@ def rule_slot_fill(p, cfg, st, ctx):
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             ready.append(r)
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
-        per_job = max(1, min(per_job, -(-len(ready) // n_free)))   # never one job holding all while five sit idle
+        per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
     with_ = getattr(p, "plan_row_text", None)
     ok_opus = getattr(p, "opus_allowed", opus_allowed)()
     picked = {}
@@ -708,8 +709,13 @@ def rule_slot_fill(p, cfg, st, ctx):
             out.append(a)
             continue                                 # a done row never holds the free slot from the next rows
         for i in ids:
-            rows[i] = {**(rows.get(i) or {}), "refused": ctx["now"]}   # said once a day; the other rows get the slot meanwhile
-        return out + [a]
+            rows[i] = {**(rows.get(i) or {}), "refused": ctx["now"]}   # the other rows get the slot in this same tick
+        out.append(a)
+        note = getattr(p, "finding", None)           # keeper item 1: a refused brief is a findings row, never a stop
+        if note:
+            with contextlib.suppress(Exception):
+                note(f"keeper slot_fill: brief for {', '.join(ids)} refused: {a['what'][:160]}")
+        continue
     return out or alarm or _idle(p, st, ctx, cfg)
 
 
