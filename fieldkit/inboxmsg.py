@@ -13,7 +13,22 @@ import re
 PRESS, HOW, HEAD, KEYS = "\x01", "\x02", "\x03", "\x04"
 MARKS = {PRESS: "press", HOW: "how", HEAD: "head", KEYS: "keys"}
 #: terminal paint per style: green block = press this, cyan = how, yellow = headings, white block = key bar
-PAINT = {"press": "\x1b[1;30;42m", "how": "\x1b[36m", "head": "\x1b[1;33m", "keys": "\x1b[1;30;47m"}
+class _Paint(dict):
+    """style -> escape from the one readable theme (fieldkit/ui/theme.py); read at use, so `fk theme` takes effect."""
+    ROLE = {"press": "press", "how": "how", "head": "head", "keys": "footer"}
+
+    def __getitem__(self, style):
+        from .ui import theme
+        return theme.sgr(self.ROLE[style])
+
+    def values(self):
+        return [self[k] for k in self.ROLE]
+
+    def items(self):
+        return [(k, self[k]) for k in self.ROLE]
+
+
+PAINT = _Paint(dict.fromkeys(_Paint.ROLE))
 IDEA = re.compile(r"\bI-\d+\b")
 
 

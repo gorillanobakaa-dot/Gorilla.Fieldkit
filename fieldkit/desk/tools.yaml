@@ -10297,6 +10297,24 @@ tools:
   - -q
   - ${FIELDKIT}/tests/test_bugreport.py
 
+- id: theme
+  title: "Readable screen colours: nine checked themes (default Warm Archival), fk theme picks one (Up/Down, Enter saves, Esc keeps), list shows them, audit fails any colour pair under 4.5 to 1"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, theme]
+  path: ${FIELDKIT}/fieldkit/ui/theme.py
+  inputs:
+    - {name: command, type: choice, choices: [list, audit], required: false, help: "no argument opens the picker; a theme id saves it"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "fine", 2: "bad usage", 3: "a colour pair is under 4.5 to 1"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
+  skill: skills/fieldkit-tui/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ui_theme.py"]
+  notes: "G15.49, owner 2026-12-16. Palettes from the owner's TUI Cookbook; guide docs/ui/COOKBOOK.md. Rationale: fieldkit/desk/rationale/theme.yaml."
+
 - id: send
   title: 'One command to send a message to any open AI session or linked computer: fk send TARGET text, fk send --list shows who is open'
   harness: fieldkit

@@ -153,6 +153,12 @@ aliases:
   profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
   vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
+  theme:        {run: "theme", does: "pick readable screen colours (Up/Down, Enter saves, Esc keeps); fk theme list | audit | ID"}
+  tema:         {run: "theme", does: "alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)"}
+  teme:         {run: "theme", does: "alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)"}
+  culori:       {run: "theme", does: "alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)"}
+  colores:      {run: "theme", does: "elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)"}
+  tema-es:      {run: "theme", does: "elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   inbox-explain: {run: "inbox explain {n}", does: "Zero: write an open inbox item's plain-words block (project, effects, advice)"}
   sitrep:       {run: "sitrep", does: "the status report, filled in from facts and checked (fk sitrep --lang ro; fk sitrep check FILE checks one)"}
