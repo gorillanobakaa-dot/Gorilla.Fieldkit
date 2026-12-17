@@ -252,7 +252,7 @@ tool:capture-clean|Shows temporary AI files that can be cleaned.|Arată fișiere
 tool:capture-slate|Shows where AI helpers leave scripts, and clears them.|Arată unde lasă ajutoarele AI scripturi și le curăță.
 tool:catchup|Prepares what another computer needs to catch up.|Pregătește ce îi trebuie altui calculator ca să ajungă la zi.
 tool:ci|Records how long each test takes.|Notează cât durează fiecare test.
-tool:ciaudit|Measures where the automatic checks lose time.|Măsoară unde pierd timp verificările automate.
+command:ciaudit|Measures where the automatic checks lose time.|Măsoară unde pierd timp verificările automate.
 tool:citation-fixer|Turns local file paths into real web addresses.|Transformă căi locale în adrese web reale.
 tool:clean-slate-audit|Looks at throwaway folders without changing anything.|Se uită în dosarele temporare fără să schimbe nimic.
 tool:cmd|Checks a command before you are given it.|Verifică o comandă înainte să ți-o dea.
@@ -277,7 +277,7 @@ command:dual-track release-render|Turns filled forms into release notes.|Face no
 command:dual-track session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
 command:dual-track session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
 tool:duplicate-report|Finds files that are exact copies.|Găsește fișiere care sunt copii identice.
-tool:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
+command:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
 tool:elevate|Runs an admin script after one Yes.|Rulează un script de administrator după un singur Da.
 tool:emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
 tool:env-bootstrap|Shows which helper programs are missing.|Arată ce programe ajutătoare lipsesc.
@@ -310,7 +310,7 @@ tool:fieldkit-leftovers|Finds leftovers of removed programs on Linux.|Găsește 
 tool:fieldkit-mac|Connects to an old Mac on your network.|Se conectează la un Mac vechi din rețea.
 tool:fieldkit-macair|Builds the browser for an old MacBook Air.|Construiește navigatorul pentru un MacBook Air vechi.
 tool:fk-aliases|Gives short names to long commands.|Dă nume scurte comenzilor lungi.
-tool:flaky|Explains a test that fails only sometimes.|Explică un test care pică doar uneori.
+command:flaky|Explains a test that fails only sometimes.|Explică un test care pică doar uneori.
 tool:friction|Finds what makes work wait for a person.|Găsește ce face munca să aștepte un om.
 tool:github|Sets up GitHub for a beginner, step by step.|Configurează GitHub pentru începători, pas cu pas.
 tool:goal|Splits a big goal into small jobs and does them.|Împarte un scop mare în lucrări mici și le face.
@@ -440,6 +440,9 @@ tool:peers-link-toolset|Checks the tools needed for the cable link.|Verifică un
 tool:peers-link-verify-start|Waits for proof that a remote job finished.|Așteaptă dovada că lucrarea de la distanță s-a terminat.
 tool:peers-link-watchdog|Restarts the cable link when it stops.|Repornește legătura prin cablu când se oprește.
 tool:peers-send|Sends a short message to another AI session.|Trimite un mesaj scurt altei sesiuni AI.
+tool:peers-type|Types text into another session window, here or on another computer.|Scrie text în fereastra altei sesiuni, aici sau pe alt calculator.
+tool:peers-shot|Takes a picture of a screen, here or on another computer.|Face o poză a ecranului, aici sau pe alt calculator.
+tool:peers-try|Tries a new program build on another computer without touching open sessions.|Încearcă o versiune nouă pe alt calculator fără să atingă sesiunile deschise.
 tool:peers-wait|Waits for messages from other sessions.|Așteaptă mesaje de la alte sesiuni.
 tool:permanence-check|Finds work that could be lost when a session ends.|Găsește munca ce s-ar putea pierde la închidere.
 tool:pfind|Searches files by name or content.|Caută fișiere după nume sau conținut.
@@ -504,7 +507,7 @@ tool:searchfox-map|Shows where a Firefox class is made and used.|Arată unde e d
 tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
 tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
 tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
-tool:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
+command:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
 command:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
 tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
 tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
@@ -529,7 +532,7 @@ tool:snapshot-diff|Shows what changed between two saved states.|Arată ce s-a sc
 command:audio loudness-fix|Makes quiet laptop speakers louder, with undo.|Face difuzoarele laptopului mai tari, cu anulare.
 command:audio loudness-status|Says if the louder sound fix is on.|Spune dacă amplificarea sunetului e pornită.
 tool:stranger|Tries your project the way a stranger would.|Încearcă proiectul ca un om străin.
-tool:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
+command:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
 tool:survey|Gives the facts about a code project.|Dă informațiile despre un proiect de cod.
 tool:sweep-encoding|Finds text files with garbled characters.|Găsește fișiere text cu caractere stricate.
 tool:take-drive-ownership|Takes ownership of a whole Windows drive.|Preia proprietatea unui disc întreg pe Windows.
@@ -548,7 +551,7 @@ command:tidy prove|Proves whether local changes are already published.|Dovedeșt
 command:tidy run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
 command:tidy status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
 command:tidy verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
-tool:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
+command:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
 tool:tool-discipline-benchmark|Tests if a model runs tools only when asked.|Testează dacă un model rulează unelte doar la cerere.
 tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească uneltele gata făcute.
 tool:tools-external|Reads another tool list without running it.|Citește altă listă de unelte fără să o ruleze.
@@ -1667,7 +1670,7 @@ command:costguard estimate|What would waking that session cost|Cat costa trezire
 command:costguard guard|Refuse a costly wake and start a small fresh job instead|Refuza o trezire scumpa si porneste o sarcina mica noua
 command:costguard retire|Write a session handover and never wake it again|Scrie predarea sesiunii si nu o mai trezi niciodata
 command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
-tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
+command:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
 command:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
 command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
@@ -1746,6 +1749,11 @@ command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|V
 command:show|Shows an overview of the Wi-Fi and network state.|Arată starea generală a Wi-Fi-ului și a rețelei.
 command:wifi|Checks why the Wi-Fi is slow on Linux.|Verifică de ce merge încet Wi-Fi-ul pe Linux.
 command:wlan webrtc|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
+command:cost goal|Shows what /goal costs and warns before turning it on.|Arată cât costă /goal și avertizează înainte să îl pornești.
+command:cost guard|Stops idle AI sessions and guards the spend limit.|Oprește sesiunile AI inactive și păzește limita de cheltuieli.
+command:cost audit|Shows where the tokens of AI sessions went.|Arată unde s-au dus jetoanele sesiunilor AI.
+command:cost economy|Checks or applies low-cost settings for AI agents.|Verifică sau aplică setările economice pentru agenții AI.
+command:goal-cost|Shows what /goal costs and warns before turning it on.|Arată cât costă /goal și avertizează înainte să îl pornești.
 command:hog procs|Shows every process tree Fieldkit started.|Arată fiecare arbore de procese pornit de Fieldkit.
 command:hog liveness|Checks whether running jobs are stalled, orphaned or healthy.|Verifică dacă lucrările pornite sunt blocate, orfane sau sănătoase.
 command:hog hung|Lists Fieldkit programs stuck waiting for a key and can stop them.|Arată programele Fieldkit blocate la o tastă și le poate opri.
@@ -1760,6 +1768,13 @@ command:plan idle|Reports times when work was open and nothing acted.|Raporteaz�
 command:gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
 command:next-order|Gives the next job order so no worker sits idle.|Dă următoarea comandă de lucru ca niciun lucrător să nu stea degeaba.
 command:queue|Lists or adds briefs waiting in the job queue.|Arată sau adaugă lucrări care așteaptă în coadă.
+command:ci steps|Runs the CI workflow steps for this operating system.|Rulează pașii de verificare CI pentru acest sistem de operare.
+command:ci audit|Audits what CI really ran across recent runs.|Verifică ce teste a rulat CI cu adevărat în ultimele rulări.
+command:ci strikes|Tracks branch CI strikes and parked branches.|Urmărește eșecurile CI ale ramurilor și ramurile parcate.
+command:ci triage|Reads a failed build or CI log and says what went wrong.|Citește jurnalul unui build eșuat și spune ce a mers prost.
+command:ci triage-learn|Records a fix as a new triage signature.|Salvează o reparație ca semnătură nouă de diagnostic.
+command:ci flaky|Lists tests that fail sometimes and pass on retry.|Arată testele care pică uneori și trec la reîncercare.
+command:triage|Reads a failed build or CI log and says what went wrong.|Citește jurnalul unui build eșuat și spune ce a mers prost.
 command:release release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
 command:release release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
 command:release publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.

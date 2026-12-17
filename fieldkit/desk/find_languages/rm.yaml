@@ -156,7 +156,7 @@ goals:
   - reglaschas da LM Studio
   models-tune:
   - accelerar in model local
-  triage:
+  ci:
   - pertge ha la cumpilaziun fallì
   ship:
   - lavurar cun GitHub
@@ -209,7 +209,7 @@ does:
   models-bench: "Testescha quant svelt e quant bun ch'in model d'IA local è sin quest computer."
   models-preset: "Fa e controllescha parameters per LM Studio."
   models-tune: "Tscherna buns parameters per in model d'IA local sin quest computer e di pertge."
-  triage: "Legia ils messadis d'ina compilaziun fallida e di tge ch'è ì mal."
+  ci: "Legia ils messadis d'ina compilaziun fallida e di tge ch'è ì mal."
   ship: "Trametta tia lavur a GitHub pass per pass, cun controllas avant mintga pass."
   privacy-scan: "Tschertga pleds-clav e datas persunalas en datotecas avant che ti las publitgeschas."
   release-verify: "Chargia giu ina versiun publitgada sin GitHub e controllescha che sias datotecas èn correctas."
