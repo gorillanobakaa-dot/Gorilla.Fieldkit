@@ -60,6 +60,20 @@ def migrate(repo):
     return changed
 
 
+def migrate_enrolled(repos=None):
+    """`fieldkit update --apply`: migrate the policy of every enrolled repo this machine knows. -> [repo paths changed]."""
+    if repos is None:
+        from ..core import sync
+        repos = sync.repos()
+    done = []
+    for repo in repos:
+        try:
+            if migrate(repo):
+                done.append(str(repo))
+        except Exception:  # noqa: BLE001 - one unreadable policy must not stop the others
+            continue
+    return done
+
 def init(repo, app, kinds=None, *, terminal=False, local_hosts=None):
     """Write the policy, the release-candidate workflow and the installer templates; return the files written."""
     if not re.fullmatch(r"[a-z][a-z0-9-]*", app or ""):
