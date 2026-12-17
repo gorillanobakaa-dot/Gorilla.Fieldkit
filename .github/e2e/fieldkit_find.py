@@ -30,7 +30,7 @@ def ids(*words):
 
 # The searches that went wrong in the audit of 2026-12-05, and the one on the opening screen.
 for words, want in (
-        ("tool lmstudio", "tool:models"),
+        ("tool lmstudio", "alias:lmstudio-log"),
         ("why is my local model slow", "tool:models"),
         ("LLM", "tool:models-menu"),
         ("my computer gets too hot", "tool:thermal-monitor"),

@@ -290,6 +290,8 @@ aliases:
   mac:          {run: "mac doctor {mac}", does: "can this computer reach the Mac?"}
   mac-info:     {run: "mac info {mac}", does: "what the Mac is: model, memory, macOS, disk"}
   mac-awake:    {run: "mac keep-awake {mac}", does: "keep the Mac awake for a long job (2 hours)"}
+  mac-browser:  {run: "mac default-browser {mac}", does: "make the Gorilla browser the Mac's default, so sign-ins stop opening Safari (add --plan to only look)"}
+  mac-retire:   {run: "mac retire-app {mac} {app}", does: "move an old app (Safari.app) into the Mac's Trash folder, never deleting it"}
   mac-screen:   {run: "mac shot {mac}", does: "a picture of the Mac's screen, here"}
   mac-text:     {run: "mac screen-text {mac} --tty {tty}", does: "the text in a Terminal window on the Mac"}
   # base system wave 7 (P79.7): fk build and fk ff are the front door of the build family
@@ -352,6 +354,10 @@ aliases:
   lmstudio-log: {run: "models lmstudio-log", does: "Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)"}
   # merge software: programs -> software
   programs: {run: "software programs", does: "Find installed programs and write local tool cards (old name kept)"}
+  # merge sessions: agent-sessions, sessions-nested, session-review -> sessions
+  agent-sessions: {run: "sessions agent-sessions", does: "List, find, read and export coding agent sessions (old name kept)"}
+  sessions-nested: {run: "sessions sessions-nested", does: "Check and protect nested side sessions from archive (old name kept)"}
+  session-review: {run: "sessions session-review", does: "Find and export saved agent conversations to Markdown (old name kept)"}
   # merge mcp: mcp-probe, mcp-remote, mcp-eval -> mcp
   mcp-probe: {run: "mcp mcp-probe", does: "Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept)"}
   mcp-remote: {run: "mcp mcp-remote", does: "Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)"}
