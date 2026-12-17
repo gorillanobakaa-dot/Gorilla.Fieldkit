@@ -35,7 +35,7 @@ for words, want in (
         ("LLM", "tool:models-menu"),
         ("my computer gets too hot", "tool:thermal-monitor"),
         ("keep my laptop cool", "tool:thermal-monitor"),
-        ("word file safe to send", "tool:office-deliver"),
+        ("word file safe to send", "tool:office"),
         ("calculatorul se incinge", "tool:thermal-monitor"),
         ("delete a file", "tool:gorilla-size-recycle"),
         ("fna", "skill:fieldkit-fan-control-test"),
@@ -105,7 +105,7 @@ for code, words, want in (
         ("es", "mi computadora esta lenta", "tool:hog"), ("es", "borrar un archivo", "tool:gorilla-size-recycle"),
         ("pt", "o meu computador esta lento", "tool:hog"), ("pt", "arquivos duplicados", "tool:gorilla-size-dupes"),
         ("fr", "mon ordinateur rame", "tool:hog"), ("fr", "je veux suprimer un fichier", "tool:gorilla-size-recycle"),
-        ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office-read"),
+        ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office"),
         ("ca", "el meu ordinador va lent", "tool:hog"), ("gl", "facer unha copia de seguridade", "tool:fieldkit-backup"),
         ("de", "mein rechner ist langsam", "tool:hog"), ("de", "doppelte dateien", "tool:gorilla-size-dupes"),
         ("ru", "компьютер тормозит", "tool:hog"), ("ru", "удалить файлы", "tool:gorilla-size-recycle"),
@@ -120,7 +120,7 @@ for code, words, want in (
 os.environ["FIELDKIT_LANG"] = "en"
 assert "computer" in finder.complete(["comp"]), finder.complete(["comp"])
 # The other searches give the same first answer. `agent discover` offers only what runs on this system.
-hot = "power-investigate" if sys.platform == "darwin" else "thermal-monitor"
+hot = "power-control" if sys.platform == "darwin" else "thermal-monitor"
 for command, want in ((["tools", "find", "fna"], "thermal-monitor"), (["agent", "discover", "fna"], hot),
                       (["skills", "find", "what", "was", "done", "and", "what", "is", "left"], "fieldkit-sitrep")):
     r = subprocess.run([sys.executable, "-m", "fieldkit", *command], capture_output=True, text=True, encoding="utf-8", timeout=120)

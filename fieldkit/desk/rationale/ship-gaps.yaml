@@ -1,7 +1,0 @@
-problem: Fixes pile up on a project's main branch and never reach a release, so people who install it never get them; finding which projects lag meant reading every repository by hand.
-without_it: A model or Zero counts commits repo by repo, the table goes stale the same day, and a project with no release at all is easy to miss.
-analogy: A warehouse list showing, for each shop, the goods that arrived since the last delivery went out.
-it_term: release drift report (commits ahead of the latest release tag via the GitHub compare API)
-protects_against: Fixes stuck on main forever; projects never released; a hand-made status that goes stale.
-how_it_works: It lists every repository you own, reads its latest release and asks GitHub how many commits the default branch has since that tag. Read only, through the same cached reader as fk gh.
-limits: Counts commits, not whether they matter to users; it never makes a release (that is ship release or ship gh-release, inside the batch window).
