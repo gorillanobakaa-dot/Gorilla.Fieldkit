@@ -3370,6 +3370,48 @@ pages:
       next: fk project draft, then confirm it
     see:
     - fk new
+  searchfox-symbol:
+    examples:
+    - args:
+      - searchfox-symbol
+      - --show
+      out: 'searchfox-symbol = Where a Firefox symbol is defined and used, from Searchfox (old name kept) (full command: fieldkit searchfox symbol)'
+  searchfox-includers:
+    examples:
+    - args:
+      - searchfox-includers
+      - --show
+      out: 'searchfox-includers = Firefox files that include a header, from Searchfox (old name kept) (full command: fieldkit searchfox includers)'
+  searchfox-deps:
+    examples:
+    - args:
+      - searchfox-deps
+      - --show
+      out: 'searchfox-deps = The include lines of one Firefox file, from Searchfox (old name kept) (full command: fieldkit searchfox deps)'
+  searchfox-blast-radius:
+    examples:
+    - args:
+      - searchfox-blast-radius
+      - --show
+      out: 'searchfox-blast-radius = Every Firefox file that mentions a name, with how many times, from Searchfox (old name kept) (full command: fieldkit searchfox blast-radius)'
+  searchfox-map:
+    examples:
+    - args:
+      - searchfox-map
+      - --show
+      out: 'searchfox-map = Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old name kept) (full command: fieldkit searchfox map)'
+  searchfox-file:
+    examples:
+    - args:
+      - searchfox-file
+      - --show
+      out: 'searchfox-file = The Searchfox web address of a Firefox source file (old name kept) (full command: fieldkit searchfox file)'
+  searchfox-svg-keeplist:
+    examples:
+    - args:
+      - searchfox-svg-keeplist
+      - --show
+      out: 'searchfox-svg-keeplist = Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept) (full command: fieldkit searchfox svg-keeplist)'
   dual-track-generator:
     examples:
     - args:

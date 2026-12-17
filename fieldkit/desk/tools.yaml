@@ -3145,6 +3145,7 @@ tools:
 # -- the owner's other tools, reviewed against their code (2026-10-11) --------------------------------------
 - id: searchfox
   title: "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number"
+  aliases: [searchfox-symbol, searchfox-includers, searchfox-deps, searchfox-blast-radius, searchfox-map, searchfox-file, searchfox-svg-keeplist]
   harness: firefox
   entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", search]
   path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
@@ -3159,111 +3160,15 @@ tools:
   output: third-party
   answer_lines: 40
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-symbol
-  title: "Where a Firefox symbol is defined and used, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", symbol]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: name, flag: null, type: str, required: true, help: "the symbol, e.g. AudioStream"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 40
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-includers
-  title: "Firefox files that include a header, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", includers]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: header, flag: null, type: str, required: true, help: "the header file name, e.g. AudioStream.h"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 40
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-deps
-  title: "The include lines of one Firefox file, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", deps]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: path, flag: null, type: str, required: true, help: "the file's path in the tree, e.g. dom/media/AudioStream.cpp"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 30
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-blast-radius
-  title: "Every Firefox file that mentions a name, with how many times (impact map), from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", blast-radius]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: name, flag: null, type: str, required: true, help: "a symbol or file name; a .h name also counts its includers"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 40
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-map
-  title: "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", map]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: symbol, flag: null, type: str, required: true, help: "the class or symbol"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 60
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-file
-  title: "The Searchfox web address of a Firefox source file (works offline)"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", file]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: path, flag: null, type: str, required: true, help: "the file's path in the tree"}
-  effects: []
-  safety: read-only
-  output: own
-  answer_lines: 1
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-svg-keeplist
-  title: "Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", svg-keeplist]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: svg, flag: null, type: str, required: true, help: "the SVG file name, e.g. arrow-down.svg"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 20
-  platforms: [windows, linux]
+  modes:
+    search: [python, -m, fieldkit, searchfox, search]
+    symbol: [python, -m, fieldkit, searchfox, symbol]
+    includers: [python, -m, fieldkit, searchfox, includers]
+    deps: [python, -m, fieldkit, searchfox, deps]
+    blast-radius: [python, -m, fieldkit, searchfox, blast-radius]
+    map: [python, -m, fieldkit, searchfox, map]
+    file: [python, -m, fieldkit, searchfox, file]
+    svg-keeplist: [python, -m, fieldkit, searchfox, svg-keeplist]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
 
 - id: code-review
