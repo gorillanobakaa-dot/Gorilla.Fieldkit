@@ -349,4 +349,13 @@ def main(argv=None, now=None, path=DATA):
         for r in shown:
             print(f"  {r['id']:4} {r['status']:8} {r['what']}" + (f"  ({r['by']})" if r.get("by") else ""))
         print("NEXT: " + ("turn the oldest open one into a rule or tool" if late else "fk gh speed"))
-    return 3 if late else 0
+    alarm = ""
+    if path == DATA:
+        try:
+            from fieldkit.lifecycle import keeper
+            alarm = keeper.slots_alarm_text()
+        except Exception:  # noqa: BLE001 - the alarm file is optional
+            alarm = ""
+    if alarm and not a.json:
+        print(f"ALARM: {alarm}")
+    return 3 if (late or alarm) else 0

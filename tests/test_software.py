@@ -234,3 +234,18 @@ def test_start_dry_run_and_missing(monkeypatch, capsys):
     assert "DRY RUN" in capsys.readouterr().out
     assert cli.main(["start", "nope"]) == 3
     assert cli.main(["start", "git", "--apply"]) == 0 and started
+
+
+def test_every_os_family_has_a_complete_action_table_and_undo():
+    """G15.10 parity: each family lists distinct managers, every verb carries {name}."""
+    import yaml
+    from fieldkit.software import actions
+    table = yaml.safe_load(actions.TABLE.read_text(encoding="utf-8"))
+    assert {"windows", "linux", "macos"} <= set(table)
+    for fam, rows in table.items():
+        names = [r["manager"] for r in rows]
+        assert len(names) == len(set(names)), fam
+        for r in rows:
+            for verb in actions.VERBS:
+                assert any("{name}" in a for a in r[verb]), (fam, r["manager"], verb)
+    assert {"zypper", "apk"} <= {r["manager"] for r in table["linux"]}

@@ -27,3 +27,24 @@ def test_from_state_reads_only_user_requests():
     state = {"items": {"a": {"problem": "never delete my folder"}, "b": {"problem": "Tool loaded."}}}
     r = c.from_state(state)
     assert r["corrections"] == 1 and r["by_kind"][0]["kind"] == "delete"
+
+
+def test_agent_step_and_approval_are_not_corrections():
+    for t in ("Stop hook feedback:", "Start job with --again reason", "Okay, stop it", "wrong button. sorry"):
+        assert c.classify(t) == (False, None, None)
+
+
+def test_new_kinds_match_real_corrections():
+    assert c.classify("stop every job on vaio, from now on we work here")[1] == "offload-to-peer"
+    assert c.classify("Stop sabotaging me")[1] == "sabotage-stall"
+    assert c.classify("why did you skip A1-A6 entirely")[1] == "skipped-part"
+    assert c.classify("i don't see those tools installed, never again")[1] == "not-installed"
+
+
+def test_ignore_pattern_is_a_mutation_target():
+    ign = c._IGN
+    try:
+        c._IGN = None
+        assert c.classify("Stop hook feedback:")[0] is True
+    finally:
+        c._IGN = ign
