@@ -273,6 +273,12 @@ def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in a
     a = [x for x in a if x != "--json"]
+    if a[:1] in (["--help"], ["-h"], ["help"]):
+        print("fieldkit theme: readable colours for every screen.\n"
+              "  fk theme          open the picker (Up/Down, Enter saves, Esc keeps)\n"
+              "  fk theme list     show the themes\n  fk theme audit    check every colour pair (4.5:1)\n"
+              "  fk theme ID       save that theme")
+        return 0
     if not a:
         got = pick()
         print(f"Saved: {got}" if got else "Kept: " + current())
