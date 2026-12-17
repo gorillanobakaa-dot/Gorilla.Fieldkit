@@ -9,6 +9,48 @@ adopt:
 agent:
   draft: true
   title: 'the agent door: find a tool for a goal, describe it, run it, undo a run'
+agent-models audit:
+  draft: true
+  title: which model each recent subagent ran on
+agent-models check:
+  draft: true
+  title: check the pinned agent models
+agent-models doctor:
+  draft: true
+  title: kit state on this machine, and install
+agent-models enforce:
+  draft: true
+  title: put back the pinned agent definitions
+agent-models savings:
+  draft: true
+  title: estimate the money the cheap helpers saved
+agent-models template:
+  draft: true
+  title: print the pinned template
+agent-sessions agents:
+  draft: true
+  title: the agents and where their stores are on this computer
+agent-sessions current:
+  draft: true
+  title: the id of the session running this command
+agent-sessions export:
+  draft: true
+  title: write one session to a new Markdown file
+agent-sessions export-all:
+  draft: true
+  title: one Markdown file per session and a manifest
+agent-sessions find:
+  draft: true
+  title: sessions by id, title or project
+agent-sessions list:
+  draft: true
+  title: every session, newest first
+agent-sessions read:
+  draft: true
+  title: print one session
+agent-sessions table:
+  draft: true
+  title: 'open sessions as one table: id, last active, agent, title'
 board:
   draft: true
   title: 'every finished session has its Board row in PLAN.md: check (with / all today), add from the transcript, no model (fieldkit/lifecycle/board.py)'
@@ -180,18 +222,39 @@ liveness modes:
 liveness status:
   draft: true
   title: show the runs with their steps and deadlines
+lmstudio-log:
+  draft: true
+  title: 'why a local model is slow: LM Studio''s server log per request, Vulkan device lost and its fix (fieldkit lmstudio-log)'
 longpath:
   draft: true
   title: Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct de
 mcp:
   draft: true
   title: serve the agent interface over MCP (stdio)
+mcp-eval:
+  draft: true
+  title: a model answers evaluation questions through an MCP server; opt-in, --api-base required (adopted mcp-builder skill)
+mcp-probe:
+  draft: true
+  title: 'speak MCP to a server as a client does: handshake, tools and their size, one call'
+mcp-remote call:
+  draft: true
+  title: call one tool on a remote MCP server (use --dry-run to validate first)
+mcp-remote inspect:
+  draft: true
+  title: handshake and list tools (and optionally resources/prompts) on a remote MCP server
+mcp-remote list:
+  draft: true
+  title: 'list: speak MCP to any remote HTTP/SSE server: inspect tools or run one-shot calls without installing it'
 model-eval:
   draft: true
   title: 'Rank language models by honesty under pressure: runs scripted research tasks against paid model providers'
 model-eval-grade:
   draft: true
   title: 'Score the saved model-eval runs offline: no model, no network, the same runs always get the same score'
+modelcatalog:
+  draft: true
+  title: verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)
 models:
   draft: true
   title: 'the cost guard''s ledger: expensive model starts and refusals per device and day (models report); models gguf FILE|URL: dense or MoE, active parameters and the e'
@@ -240,6 +303,9 @@ procs:
 profile:
   draft: true
   title: 'Windows: repair a renamed user profile (registry still pointing at the old folder, installers writing into it) and purge a program completely (fieldkit profile '
+programs:
+  draft: true
+  title: installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness (find | cards [--apply])
 publish:
   draft: true
   title: 'push after the privacy checks and a typed yes (releases: ship gh-release)'
@@ -309,6 +375,18 @@ searchfox-symbol:
 sensors-gorilla:
   draft: true
   title: Terminal dashboard of every readable hardware sensor (Linux)
+session-review export:
+  draft: true
+  title: write one exact ID to a new Markdown file
+session-review find:
+  draft: true
+  title: list sessions by ID or title
+session-review guide:
+  draft: true
+  title: guided provider, filters, period, depth and destination
+session-review select:
+  draft: true
+  title: preview filters; --into NEW_DIR exports the selection
 sessions-nested:
   draft: true
   title: 'archive never takes a live side session with it: the children still nested under a session (check), a child that detached itself (ok)'

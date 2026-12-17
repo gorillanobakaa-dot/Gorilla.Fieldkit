@@ -347,6 +347,9 @@ def doctor(name, mac, runner=None, ping=None, ssh_config=SSH_CONFIG):
         return rows
     rc, out = _run(ssh_argv(mac, address, "sw_vers -productVersion"), timeout=20, runner=runner)
     rows.append((rc == 0, f"login as {mac['user']}: macOS {out}" if rc == 0 else f"login failed: {out.splitlines()[-1] if out else rc}"))
+    if rc == 0:
+        from . import macbrowser
+        rows += macbrowser.doctor_rows(lambda line: _run(ssh_argv(mac, address, line), timeout=60, runner=runner))
     if Path(ssh_config).exists() and alias_block(Path(ssh_config).read_text(), name):
         rc, out = _run([exe("ssh"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", name, "true"], timeout=20, runner=runner)
         # A name the network cannot resolve (mDNS off on this Linux, 2026-10-23) is not fixed by writing the same
@@ -479,6 +482,14 @@ def main(argv=None, prog="macssh.py"):
     x.add_argument("name")
     x.add_argument("--ip", action="store_true", help="write today's address instead of the mDNS name")
     x.add_argument("--apply", action="store_true")
+    db = sp.add_parser("default-browser", help="make one browser the default for http/https (no APP: the Gorilla one)")
+    db.add_argument("name", help="a Mac from the list, or 'here' for this computer")
+    db.add_argument("app", nargs="?", help="Gorilla Unleashed.app, a full path, or (here, Linux) a .desktop file")
+    db.add_argument("--plan", action="store_true", help="print what it would do, change nothing")
+    ra = sp.add_parser("retire-app", help="move an app to ~/Agents.Work.Trash-user on the Mac (never deletes)")
+    ra.add_argument("name")
+    ra.add_argument("app", help="e.g. Safari.app")
+    ra.add_argument("--plan", action="store_true")
     sh = sp.add_parser("shot", help="the Mac's screen now, fetched here (then fieldkit shot crop/stack/text-compare)")
     sh.add_argument("name")
     sh.add_argument("--out", help="where to put it (default: ./NAME-screen-<time>.png)")
@@ -552,6 +563,9 @@ def main(argv=None, prog="macssh.py"):
         if not Path(os.path.expanduser(o.key)).exists():
             print(keygen_hint(o.key, o.name))
         return 0
+    if o.cmd == "default-browser" and o.name == "here":
+        from . import macbrowser
+        return macbrowser.default_browser_local(o.app, plan=o.plan)
     macs = load()
     if o.cmd == "list":
         for n, m in sorted(macs.items()):
@@ -599,6 +613,21 @@ def main(argv=None, prog="macssh.py"):
         rc, _ = _run([exe("ssh"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", o.name, "true"], timeout=20)
         print(f"ssh {o.name}: {'works' if rc == 0 else 'still fails, run doctor'}")
         return 0 if rc == 0 else 1
+    if o.cmd in ("default-browser", "retire-app"):
+        from . import macbrowser
+        if o.cmd == "default-browser" and o.name == "here":
+            return macbrowser.default_browser_local(o.app, plan=o.plan)
+        if o.plan and o.cmd == "retire-app":
+            return macbrowser.retire_app(None, o.name, o.app, plan=True)
+        address, how = find(mac)
+        if not address:
+            print(f"NOT FOUND: {how}")
+            return 1
+        def ssh(line):
+            return _run(ssh_argv(mac, address, line), timeout=90)
+        if o.cmd == "default-browser":
+            return macbrowser.default_browser_mac(ssh, o.app, plan=o.plan)
+        return macbrowser.retire_app(ssh, o.name, o.app)
     if o.cmd == "shot":
         address, how = find(mac)
         if not address:

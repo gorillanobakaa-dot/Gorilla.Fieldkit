@@ -146,7 +146,7 @@ goals:
   - os iconos se veyen borrosos
   models-menu:
   - triar un modelo d'IA
-  lmstudio-log:
+  models:
   - por qué o mío modelo local va a espacet
   models-bench:
   - prebar un modelo local
@@ -204,7 +204,7 @@ does:
   videokit: "Corta y adoba videos feitos con o mobil."
   fieldkit-icons: "Adoba iconos borrosos u viellos y en fa de claros."
   models-menu: "Amuestra os modelos d'IA que puetz fer servir y t'aduya a trigar-ne un."
-  lmstudio-log: "Amuestra qué ha feito LM Studio y án pierde tiempo un modelo local."
+  models: "Amuestra qué ha feito LM Studio y án pierde tiempo un modelo local."
   models-bench: "Preba cuán rapido y cuán bueno ye un modelo d'IA local en iste ordinador."
   models-preset: "Crea y comprebe achustes ta LM Studio."
   models-tune: "Triga buenos achustes ta un modelo d'IA local en iste ordinador y diz por qué."

@@ -609,6 +609,8 @@ def cmd_tools(a):
         if not a.words:
             raise SystemExit("fieldkit tools find WORDS")
         known = registry.load()
+        if not a.all:
+            known = [t for t in known if not str(t.get("id", "")).startswith(("tb-", "prog-"))]
         from .desk import finder                     # the one search first, then every card that has the words
         found = [x[5:] for x in finder.search(a.words, "tool") or []]
         rows = [t for name in found for t in known if t["id"] == name]
@@ -623,6 +625,8 @@ def cmd_tools(a):
     if a.action == "list":
         from .desk import cards as cardmod            # G9.2: --harness takes the job (windows) or the old code name
         rows = [t for t in registry.load() if not a.harness or a.harness in (t.get("harness"), cardmod.domain(t))]
+        if not a.all:
+            rows = [t for t in rows if not str(t.get("id", "")).startswith(("tb-", "prog-"))]
         if a.all:
             from .desk import discover
             known = {str(t.get("path")) for t in rows}
@@ -2562,7 +2566,7 @@ def build_parser():
     t.add_argument("action", choices=["list", "check", "find", "external"])
     t.add_argument("words", nargs="*", help="find: words to search; external: catalog directory to inspect")
     t.add_argument("--harness")
-    t.add_argument("--all", action="store_true", help="also every script discovered in toolbox/")
+    t.add_argument("--all", action="store_true", help="also tb-* and prog-* cards and every script discovered in toolbox/")
     t.add_argument("--run-tests", action="store_true")
     t.add_argument("--id", nargs="*")
     t.add_argument("--plain", action="store_true", help="list: every tool A-Z, one plain line each (for people and small models)")
@@ -4169,6 +4173,8 @@ def _main(argv=None):
         from .academic import cli as academic_cli
         return academic_cli.main(args[1:])
     if args[:1] == ["release"] and args[1:2] in (["release-cycle"], ["release-page"], ["publish"], ["version-sync"]):
+        return main(args[1:])
+    if args[:1] == ["mcp"] and args[1:2] in (["mcp-probe"], ["mcp-remote"], ["mcp-eval"]):
         return main(args[1:])
     if args[:1] == ["bugreport"]:                     # fk bug.report: every verb is one step on a draft folder
         from .bugreport import cli as bugreport_cli

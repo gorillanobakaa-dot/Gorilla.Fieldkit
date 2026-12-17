@@ -85,7 +85,7 @@ goals:
   capture-clean: ["KI-Apps aufräumen: Profil, Verlauf, Cache", "alte Sitzungen von Claude Kiro Codex löschen", "Profil Verlauf Cache Sitzungen claude kiro codex antigravity copilot gemini qwen opencode"]
   gorilla-audit: ["was im Projekt unfertig ist", "den Projektordner prüfen", "ist meine Arbeit gesichert und veröffentlicht"]
   thermal-monitor: ["mein Computer wird zu heiß", "der Laptop ist heiß", "der Lüfter ist laut", "Temperatur des Prozessors", "der Rechner ist zu warm", "der Laptop überhitzt", "der Laptop wird heiß", "heiß warm überhitzt glüht Computer Rechner Laptop PC"]
-  lmstudio-log: ["warum ist mein lokales Modell langsam", "das lokale Modell ist langsam"]
+  models: ["warum ist mein lokales Modell langsam", "das lokale Modell ist langsam"]
   models-bench: ["ein lokales Modell testen", "Modelle auf meinem Computer vergleichen"]
   models-preset: ["Profil für LM Studio", "Einstellungen für LM Studio"]
   models-menu: ["ein KI-Modell auswählen", "welches Modell soll ich nehmen"]
@@ -147,7 +147,7 @@ does:
   videokit: "Schneidet und repariert Videos vom Handy."
   fieldkit-icons: "Repariert unscharfe oder alte Symbole und macht scharfe."
   models-menu: "Zeigt die KI-Modelle, die Sie nutzen können, und hilft bei der Wahl."
-  lmstudio-log: "Zeigt, was LM Studio getan hat und wo ein lokales Modell Zeit verliert."
+  models: "Zeigt, was LM Studio getan hat und wo ein lokales Modell Zeit verliert."
   models-bench: "Testet, wie schnell und wie gut ein lokales KI-Modell auf diesem Computer ist."
   models-preset: "Erstellt und prüft Einstellungen für LM Studio."
   models-tune: "Wählt gute Einstellungen für ein lokales KI-Modell auf diesem Computer und sagt, warum."
