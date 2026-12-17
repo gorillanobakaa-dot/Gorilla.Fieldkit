@@ -1208,7 +1208,7 @@ tools:
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
 - id: power-control
-  title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet, investigate unexpected shutdowns and check power drift/audit"
+  title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet, investigate unexpected shutdowns (battery, BIOS, drivers, fan control) and check power drift/audit"
   aliases: [power-incidents, power-investigate, power-drift, power-audit]
   harness: thermal
   entry: [python, -m, fieldkit, power]

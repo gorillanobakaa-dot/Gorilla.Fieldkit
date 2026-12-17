@@ -118,6 +118,8 @@ def test_real_card_office_scrub_preview_apply_verify_undo(tmp_path):
             ],
         },
         "platforms": ["windows", "linux"],
+        "draft": False,
+        "reviewed": True,
     }
     prev = agent.run("office-scrub", {"file": str(doc)}, mode="preview", cards=[c])
     assert prev["status"].startswith("PREVIEW") and "Jane Public" in prev["output"]
