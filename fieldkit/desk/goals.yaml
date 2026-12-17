@@ -4,7 +4,7 @@
 # The first phrase is also what the tool is called on the screen. A key is a tool id, or "command:WORDS" for a command without a card.
 goals:
   thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge, laptopul e fierbinte, calculatorul e prea cald, laptopul e prea cald, my computer is too hot, my laptop is burning, overheating, my laptop gets hot, hot heats burning warm overheats computer laptop pc notebook]
-  lmstudio-log: [why is my local model slow, lm studio log, modelul local merge greu]
+  models: [why is my local model slow, lm studio log, modelul local merge greu]
   models-bench: [test a local model, benchmark a model on my computer, best settings for a local model, testez un model local, lmstudio benchmark, lm studio benchmark, bench a model]
   models-preset: [lm studio preset, lm studio profile, all lm studio settings, profil lm studio, lmstudio profile, lmstudio preset, lmstudio settings]
   many: [run many commands at once, run one command on many files, run commands in parallel, rulează mai multe comenzi deodată, ruleaza mai multe comenzi deodata, rulez o comanda pe multe fisiere, many commands together one window parallel]
@@ -117,7 +117,7 @@ does:
   videokit: "Cuts and repairs videos made with a phone."
   fieldkit-icons: "Repairs icons that look blurry or old, and makes sharp ones."
   models-menu: "Shows the AI models you can use and helps you choose one."
-  lmstudio-log: "Shows what LM Studio did and where a local model loses time."
+  models: "Shows what LM Studio did and where a local model loses time."
   models-bench: "Tests how fast and how good a local AI model is on this computer."
   models-preset: "Makes and checks settings for LM Studio."
   models-tune: "Chooses good settings for a local AI model on this computer, and says why."
@@ -137,7 +137,7 @@ topics:
   My computer: [hog, thermal-monitor, power-investigate, wifi-doctor, laptop-sound, gorilla-size-free, update-check]
   Search the web: [web-search, web-fetch, web-more, web-download, web-browsers]
   Pictures, sound and video: [image-ocr, videokit, fieldkit-icons]
-  AI models on this computer: [models-menu, lmstudio-log, models-bench, models-preset, models-tune]
+  AI models on this computer: [models-menu, models, models-bench, models-preset, models-tune]
   Build, fix and publish software: [triage, ship, privacy-scan, release-verify]
   What is going on: [sitrep, sync, peers-list, orchestrate-load]
 
@@ -175,7 +175,7 @@ start:
   web-search: {ask: {query: words}}
   web-fetch: {ask: {url: address}}
   web-browsers: {}
-  lmstudio-log: {}
+  models: {}
   models-menu: {looks: true}
   triage: {ask: {log: file}}
   privacy-scan: {ask: {paths: where}}

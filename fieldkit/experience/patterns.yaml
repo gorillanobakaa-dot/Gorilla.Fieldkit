@@ -59,7 +59,7 @@ patterns:
       - {which: [lms, ollama], weight: 1}
       - {which: [gorilla-opencode, opencode], weight: 1}
       - {exists: ["~/.config/opencode", "%APPDATA%/opencode", "%USERPROFILE%/.config/opencode"], weight: 1}
-    cards: [models-menu, models-gguf, models-bench, models-tune, models-preset, lmstudio-log, agent-models,
+    cards: [models-menu, models-gguf, models-bench, models-tune, models-preset, models,
             harness-opencode, mcp-probe, model-eval]
     setup:
       - {say: "which agent, provider and model can run here", cmd: "fieldkit models menu", run: true}

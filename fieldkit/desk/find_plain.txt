@@ -123,7 +123,7 @@ tool:academic-types|Lists the kinds of academic documents and their parts.|Liste
 tool:academic-words|Counts the words that are marked.|Numără cuvintele care se punctează.
 tool:accept|Tests Gorilla OpenCode with everyday jobs.|Testează Gorilla OpenCode cu treburi de zi cu zi.
 tool:admit|Lets only a few heavy jobs run at once.|Lasă doar câteva lucrări grele în același timp.
-tool:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
+command:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
 tool:agents|Lets one AI helper ask another.|Lasă un ajutor AI să întrebe altul.
 tool:antigravity-check|Checks an Antigravity settings file.|Verifică un fișier de setări Antigravity.
 tool:antigravity-doors|Lists the outside connections your AI programs have.|Listează legăturile externe ale programelor AI.
@@ -391,7 +391,7 @@ tool:metrics|Shows how the helpers did over many days.|Arată cum au mers ajutoa
 tool:missing-import-fix|Finds and adds missing import lines in Python.|Găsește și adaugă liniile de import lipsă în Python.
 tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI după cât de sincere sunt.
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
-tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+command:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
 tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
@@ -1468,7 +1468,7 @@ command:mcp-remote call|Runs one tool on a remote server, without installing any
 command:mcp-remote inspect|Shows what a remote tool server offers.|Arată ce oferă un server de unelte din internet.
 command:mcp-remote list|Lists the tools of a remote server.|Arată uneltele unui server din internet.
 command:modelcatalog verify|Checks an app's list of AI models against what the service answers.|Verifică lista de modele AI a unei aplicații cu răspunsul serviciului.
-command:models|Shows and limits which AI models may be started, and their cost.|Arată și limitează ce modele AI pot fi pornite și cât costă.
+tool:models|Shows and limits which AI models may be started, and their cost.|Arată și limitează ce modele AI pot fi pornite și cât costă.
 command:orchestrate devices|Shows your computers at a glance.|Arată dintr-o privire calculatoarele tale.
 command:orchestrate note|Sends one note to several of your computers.|Trimite aceeași notă mai multor calculatoare.
 command:peers|Messages between the AI sessions on this computer.|Mesaje între sesiunile AI de pe acest calculator.
@@ -1761,3 +1761,7 @@ command:release release-page|Builds or checks the page of a new version.|Constru
 command:release publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
 command:release version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 command:release page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
+command:lmstudio-log|Shows what LM Studio did and where a local model loses time.|Arată ce a făcut LM Studio și unde pierde timp un model local.
+command:models modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+command:models agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
+command:models lmstudio-log|Shows what LM Studio did and where a local model loses time.|Arată ce a făcut LM Studio și unde pierde timp un model local.

@@ -3448,3 +3448,21 @@ pages:
       - version-sync
       - --show
       out: 'version-sync = Verify every place a project states its version agrees (old name kept) (full command: fieldkit release version-sync)'
+  modelcatalog:
+    examples:
+    - args:
+      - modelcatalog
+      - --show
+      out: 'modelcatalog = Verify a client''s model ids, headers and catalogue against the backend reply (old name kept) (full command: fieldkit models modelcatalog)'
+  agent-models:
+    examples:
+    - args:
+      - agent-models
+      - --show
+      out: 'agent-models = Keep Claude Code subagents on their pinned models (old name kept) (full command: fieldkit models agent-models)'
+  lmstudio-log:
+    examples:
+    - args:
+      - lmstudio-log
+      - --show
+      out: 'lmstudio-log = Analyze LM Studio server logs per request and report Vulkan device lost (old name kept) (full command: fieldkit models lmstudio-log)'

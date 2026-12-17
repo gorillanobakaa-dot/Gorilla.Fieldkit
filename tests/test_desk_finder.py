@@ -122,16 +122,16 @@ def test_every_other_search_puts_the_one_search_first(monkeypatch, capsys):
     from fieldkit.skills import ondemand
     cat = {"b-skill": (None, "zebra"), "a-skill": (None, "x")}
     asked = []
-    found = {"tool": ["tool:lmstudio-log", "tool:no-such"], "skill": ["skill:a-skill", "skill:no-such"]}
+    found = {"tool": ["tool:models-menu", "tool:no-such"], "skill": ["skill:a-skill", "skill:no-such"]}
     monkeypatch.setattr(finder, "search", lambda words, kind=None: asked.append(kind) or found[kind])
     assert cli.main(["tools", "find", "lmstudoi"]) == 0
-    assert "NEXT: fieldkit cards show lmstudio-log" in capsys.readouterr().out
-    assert agent.discover("is this docx safe to send", include_drafts=True)[0]["tool"] == "lmstudio-log"
+    assert "NEXT: fieldkit cards show models-menu" in capsys.readouterr().out
+    assert agent.discover("is this docx safe to send", include_drafts=True)[0]["tool"] == "models-menu"
     assert [n for n, _ in ondemand.find(["zebra"], cat)] == ["a-skill", "b-skill"]
     assert asked == ["tool", "tool", "skill"]
     monkeypatch.setattr(finder, "search", lambda words, kind=None: None)          # not built here
     assert cli.main(["tools", "find", "lmstudoi"]) == 3
-    assert agent.discover("is this docx safe to send", include_drafts=True)[0]["tool"] != "lmstudio-log"
+    assert agent.discover("is this docx safe to send", include_drafts=True)[0]["tool"] != "models-menu"
     assert [n for n, _ in ondemand.find(["zebra"], cat)] == ["b-skill"]
 
 

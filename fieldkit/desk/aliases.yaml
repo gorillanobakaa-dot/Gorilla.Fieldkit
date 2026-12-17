@@ -346,4 +346,8 @@ aliases:
   release-page: {run: "release release-page", does: "Compose or check a GitHub release page from notes and SHA256SUMS (old name kept)"}
   publish: {run: "release publish", does: "Push and release only after privacy checks and owner approval (old name kept)"}
   version-sync: {run: "release version-sync", does: "Verify every place a project states its version agrees (old name kept)"}
+  # merge models: modelcatalog, agent-models, lmstudio-log -> models
+  modelcatalog: {run: "models modelcatalog", does: "Verify a client's model ids, headers and catalogue against the backend reply (old name kept)"}
+  agent-models: {run: "models agent-models", does: "Keep Claude Code subagents on their pinned models (old name kept)"}
+  lmstudio-log: {run: "models lmstudio-log", does: "Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}

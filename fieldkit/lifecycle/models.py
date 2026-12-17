@@ -871,6 +871,15 @@ def status_report(data=None) -> dict:
 
 def main(argv=None):
     argv = list(argv or [])
+    if argv[:1] == ["modelcatalog"]:
+        from .. import modelcatalog
+        return modelcatalog.main(argv[1:])
+    if argv[:1] == ["agent-models"]:
+        from ..tokens import agent_models
+        return agent_models.main(argv[1:])
+    if argv[:1] == ["lmstudio-log"]:
+        from .. import lmstudio
+        return lmstudio.main(argv[1:])
     if argv[:1] in (["gguf"], ["bandwidth"]):        # P21: dense or MoE, active parameters, expected speed
         from . import gguf
         rc = gguf.main(argv)
