@@ -94,3 +94,5 @@ macos)` never matched on those pages: key on size, never on platform.
 - Never touch on the Air: keymap.sh, Macs Fan Control, cloudd/bird, fontd (must stay ON).
 - Newer Macs: Intel 2011+ on 10.13+ should run it (untested); Apple Silicon only through Rosetta; unsigned, so
   first start needs System Settings > Privacy & Security > Open Anyway.
+
+- Driving its sessions from another computer (list, send, type like a person, screenshot, try a binary): `fieldkit peers ... --on macair` (skill fieldkit-peers, section "Other computers: --on HOST"). Typing needs Accessibility for /usr/libexec/sshd-keygen-wrapper; the tool detects a silent drop.

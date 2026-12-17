@@ -2203,7 +2203,8 @@ tools:
   harness: devices
   entry: [python, -m, fieldkit, peers, list]
   path: ${FIELDKIT}/fieldkit/peers/peers.py
-  inputs: []
+  inputs:
+    - {name: on, flag: --on, type: str, required: false, help: "HOST: an ssh name (e.g. macair); the same verb on another macOS or Linux computer"}
   effects: [reads-files]
   safety: read-only
   output: third-party            # names and folders written by other programs
@@ -2219,11 +2220,62 @@ tools:
     - {name: to, flag: null, type: str, required: true, help: "the session's name (peers-list)"}
     - {name: text, flag: null, type: str, required: true, help: "the message, at most 16 KB"}
     - {name: as_name, flag: --as, type: str, required: false, help: "the name this side goes by (default fieldkit)"}
+    - {name: on, flag: --on, type: str, required: false, help: "HOST: an ssh name (e.g. macair); the same verb on another macOS or Linux computer"}
+    - {name: pid, flag: --pid, type: int, required: false, help: "--on: the remote session's pid (else --newest or --oldest)"}
   effects: [processes]
   safety: irreversible           # a message, once delivered, is in the other session; there is nothing to undo
   output: own
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers.py", -k, goes or command]
+
+- id: peers-type
+  title: "Type text into a Gorilla OpenCode session's window like a person, on this computer or --on HOST (macOS: System Events, read back; Linux: tmux or xdotool); a dropped keystroke is detected, Enter only if it landed"
+  harness: devices
+  entry: [python, -m, fieldkit, peers, type]
+  path: ${FIELDKIT}/fieldkit/peers/remote.py
+  inputs:
+    - {name: text, flag: null, type: str, required: true, help: "what to type"}
+    - {name: on, flag: --on, type: str, required: false, help: "HOST: an ssh name (e.g. macair)"}
+    - {name: pid, flag: --pid, type: int, required: false, help: "the session's pid (else --newest or --oldest)"}
+    - {name: enter, flag: --enter, type: bool, required: false, help: "press Enter after the text"}
+    - {name: shot, flag: --shot, type: str, required: false, help: "a screenshot file to take afterwards"}
+  effects: [processes]
+  safety: irreversible           # keys typed into a program cannot be taken back
+  output: own
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_remote.py", -k, type]
+  e2e: {linux: e2e-peers-remote-linux, windows: e2e-peers-remote-windows}
+
+- id: peers-shot
+  title: "A screenshot of the screen of this computer or --on HOST (macOS screencapture with the display woken; Linux scrot/import), fetched here"
+  harness: devices
+  entry: [python, -m, fieldkit, peers, shot]
+  path: ${FIELDKIT}/fieldkit/peers/remote.py
+  inputs:
+    - {name: on, flag: --on, type: str, required: false, help: "HOST: an ssh name (e.g. macair)"}
+    - {name: out, flag: --out, type: str, required: false, help: "the picture file (default peers-shot-TIME.png)"}
+  effects: [writes-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_remote.py", -k, shot]
+  e2e: {linux: e2e-peers-remote-linux, windows: e2e-peers-remote-windows}
+
+- id: peers-try
+  title: "Try a new Gorilla OpenCode binary on --on HOST: copy, --version, a NEW 80x24 window and a full-screen one, /help and /model typed, a screenshot each time; the owner's open sessions are never touched"
+  harness: devices
+  entry: [python, -m, fieldkit, peers, try]
+  path: ${FIELDKIT}/fieldkit/peers/remote.py
+  inputs:
+    - {name: on, flag: --on, type: str, required: true, help: "HOST: an ssh name (e.g. macair)"}
+    - {name: binary, flag: --binary, type: str, required: true, help: "the binary to copy and try"}
+    - {name: out, flag: --out, type: str, required: false, help: "screenshot file name prefix (default try)"}
+  effects: [processes, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_remote.py", -k, try]
+  e2e: {linux: e2e-peers-remote-linux, windows: e2e-peers-remote-windows}
 
 - id: peers-link-find
   title: "Where is the other computer? Cable counters, the cable peer (IPv6 all-nodes ping, maker from its MAC), the home network read passively, the cable peer and named hosts probed once on 22 (SSH banner) and 47077; --explain says each roadblock in plain words and writes the text to paste to the other computer's Claude"

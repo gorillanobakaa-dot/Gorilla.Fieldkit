@@ -80,6 +80,9 @@ aliases:
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
   peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}
   peer-power:   {run: "peers link power {action} --device {peer}", does: "sleep, hibernate or power off the other computer over the cable (shows the command; --apply --owner-order does it)"}
+  peer-type:    {run: "peers type", does: "type into a session window like a person, here or --on HOST (read back; Enter only if it landed)"}
+  peer-shot:    {run: "peers shot", does: "a screenshot of this or --on HOST screen (the old mac shot keeps working)"}
+  peer-try:     {run: "peers try", does: "try a Gorilla OpenCode binary on --on HOST in a new window, shots each step"}
   agent-adapters: {run: "task adapters", does: "which coding agents this computer can start and stop"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}

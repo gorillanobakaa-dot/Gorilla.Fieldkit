@@ -441,6 +441,9 @@ tool:peers-link-toolset|Checks the tools needed for the cable link.|Verifică un
 tool:peers-link-verify-start|Waits for proof that a remote job finished.|Așteaptă dovada că lucrarea de la distanță s-a terminat.
 tool:peers-link-watchdog|Restarts the cable link when it stops.|Repornește legătura prin cablu când se oprește.
 tool:peers-send|Sends a short message to another AI session.|Trimite un mesaj scurt altei sesiuni AI.
+tool:peers-type|Types text into another session window, here or on another computer.|Scrie text în fereastra altei sesiuni, aici sau pe alt calculator.
+tool:peers-shot|Takes a picture of a screen, here or on another computer.|Face o poză a ecranului, aici sau pe alt calculator.
+tool:peers-try|Tries a new program build on another computer without touching open sessions.|Încearcă o versiune nouă pe alt calculator fără să atingă sesiunile deschise.
 tool:peers-wait|Waits for messages from other sessions.|Așteaptă mesaje de la alte sesiuni.
 tool:permanence-check|Finds work that could be lost when a session ends.|Găsește munca ce s-ar putea pierde la închidere.
 tool:pfind|Searches files by name or content.|Caută fișiere după nume sau conținut.
