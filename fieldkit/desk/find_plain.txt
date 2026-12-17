@@ -34,6 +34,8 @@ build-recipe:searchfox-tools|Checks the tools that search browser source code.|V
 build-recipe:sensors-gorilla|Checks the program that reads temperatures on Linux.|Verifică programul care citește temperaturile pe Linux.
 build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Verifică reparația pentru difuzoare prea încete.
 build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
+command:mac default-browser|Makes the Gorilla browser the one a Mac opens web links with, so sign-ins stop opening the old Safari.|Face ca navigatorul Gorilla să deschidă linkurile web pe un Mac, ca autentificările să nu mai deschidă vechiul Safari.
+command:mac retire-app|Moves an old app on a Mac into a Trash folder with a restore line, never deleting it.|Mută o aplicație veche de pe un Mac într-un dosar Trash cu linie de restaurare, fără s-o șteargă.
 command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
 command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.

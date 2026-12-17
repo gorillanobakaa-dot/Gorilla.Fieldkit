@@ -2173,6 +2173,21 @@ pages:
       - --show
       out: 'win11-text-input-guard-check = win11-text-input-guard --check: what is on now, read-only (old name kept)
         (full command: fieldkit win11 run text-input-guard check)'
+  mac-browser:
+    examples:
+    - args:
+      - mac-browser
+      - my-mac
+      - --show
+      out: "mac-browser = make the Gorilla browser the Mac's default, so sign-ins stop opening Safari (add --plan to only look) (full command: fieldkit mac default-browser my-mac)"
+  mac-retire:
+    examples:
+    - args:
+      - mac-retire
+      - my-mac
+      - Safari.app
+      - --show
+      out: "mac-retire = move an old app (Safari.app) into the Mac's Trash folder, never deleting it (full command: fieldkit mac retire-app my-mac Safari.app)"
   mac-awake:
     examples:
     - args:
