@@ -61,11 +61,10 @@ goals:
   # Other everyday jobs (2026-12-07).
   voice-say: [read text aloud, speak a sentence, make the computer talk, citeste cu voce tare, vorbeste, read aloud speak talk voice out loud]
   voice-install: [install a nicer voice, natural speaking voice, instaleaza o voce mai buna, voice robot robotic speech sounds speaking]
-  network-connect: [connect to wifi, turn wifi on, reconnect to my network, conectare la wifi, connect reconnect join wifi network]
+  network: [connect to wifi, turn wifi on, reconnect to my network, conectare la wifi, warn me when the internet goes down, alert if I lose connection, anunta cand pica netul, connect reconnect join wifi network alert offline]
   wifi-scan: [show wifi networks nearby, list the networks around me, retele wifi din jur, wireless networks near nearby around]
   wifi-channels: [best wifi channel, my wifi channel is crowded, canal wifi liber, channel crowded neighbours interference]
   wifi-card: [what wifi card do I have, my wireless adapter, ce placa wifi am, card adapter chip wireless inside]
-  watchdog: [warn me when the internet goes down, alert if I lose connection, anunta cand pica netul, alert warn notify drops lost offline]
   net-route: [which connection am I using, cable or wifi, ce conexiune folosesc, cable ethernet wireless online through]
   win11-onedrive: [stop onedrive, turn off onedrive, opresc onedrive, onedrive disable remove block]
   win11-copilot: [turn off copilot, disable copilot, opresc copilot, copilot remove switch off]

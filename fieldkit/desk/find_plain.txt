@@ -401,9 +401,6 @@ tool:net-antenna|Shows which antenna your mobile signal needs.|Arată de ce ante
 tool:net-route|Shows which connection the internet really uses.|Arată pe ce legătură merge de fapt internetul.
 tool:nettriage|Finds why the internet is not working.|Află de ce nu merge internetul.
 tool:network|Helps with Wi-Fi, router and home network.|Ajută cu Wi-Fi, router și rețeaua de acasă.
-tool:network-connect|Turns Wi-Fi on and connects to a known network.|Pornește Wi-Fi și se conectează la o rețea știută.
-tool:network-diagnose|Finds why the Wi-Fi or network does not work.|Găsește de ce nu merge Wi-Fi sau rețeaua.
-tool:network-show|Shows your Wi-Fi, router and devices.|Arată Wi-Fi, routerul și dispozitivele.
 tool:next-step|Shows the one next thing to do in a build.|Arată următorul pas dintr-o construire.
 tool:night-pack|Prepares the owner's steps before a night run.|Pregătește pașii proprietarului înaintea nopții.
 tool:observe|Shows which program is holding a file or port.|Arată ce program ține un fișier sau un port.
@@ -567,10 +564,8 @@ tool:voice-doctor|Checks what speech needs on this computer.|Verifică ce îi tr
 tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
 tool:voice-say|Says one sentence out loud.|Rostește o propoziție cu voce tare.
 tool:wait|Waits until something happens.|Așteaptă până se întâmplă ceva.
-tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.
 tool:web-doctor|Shows which browsers cannot be controlled and why.|Arată ce navigatoare nu pot fi controlate și de ce.
 tool:webtest|Starts a local website and tests it.|Pornește un site local și îl testează.
-tool:wifi|Finds why the Wi-Fi is slow.|Găsește de ce e lent Wi-Fi.
 tool:wifi-card|Shows what your Wi-Fi card can really do.|Arată ce poate de fapt placa ta Wi-Fi.
 tool:wifi-channels|Finds the least crowded Wi-Fi channel.|Găsește cel mai liber canal Wi-Fi.
 tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi din jur.
@@ -830,6 +825,7 @@ command:network use-interface|Makes the internet go through the connection you c
 command:network watch|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
 command:network watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
 command:network watchdog|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:network webrtc|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
 command:network watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
 command:network watchdog pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:network watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.

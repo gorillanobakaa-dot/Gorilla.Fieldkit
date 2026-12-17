@@ -3872,39 +3872,6 @@ tools:
   platforms: [linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
 
-- id: watchdog
-  title: Keep this laptop online, or say so out loud when it cannot
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog]
-  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
-  effects: [network, processes, hardware]   # from the title and path (2026-10-19); confirm on adoption
-  path: ${FIELDKIT}/fieldkit/watchdog
-  platforms: [windows, linux]
-  changes: true
-  modes:
-    status: [python, -m, fieldkit, watchdog, status]
-    test: [python, -m, fieldkit, watchdog, test]
-    pause: [python, -m, fieldkit, watchdog, pause]
-    install: [python, -m, fieldkit, watchdog, install]
-  # folded in (P79 wave 5): the four old watchdog-* cards are modes here; each keeps its safety and inputs
-  folded:
-    status: {effects: [reads-files], safety: read-only}
-    test: {effects: [hardware], safety: read-only}
-    pause: {effects: [writes-files], safety: changes-things, inputs: [minutes]}
-    install: {effects: [writes-files], safety: changes-things, platforms: [linux], platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: wifi
-  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
-  title: Why the wifi is slow, answered from the hardware rather than from guesses
-  harness: network
-  entry: [python, -m, fieldkit, wifi]
-  effects: [reads-files, hardware, network]   # from the title and path (2026-10-19); confirm on adoption
-  path: ${FIELDKIT}/fieldkit/wifi
-  platforms: [linux]
-  changes: false
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi.py"]
-
 - id: net-antenna
   title: What antenna the cellular bands in use actually require, with the loss budget
   harness: network
@@ -9149,6 +9116,13 @@ tools:
   notes: "--list and --dry-run are read-only (a dry run keeps no card). Without --dry-run a redacted card is written under ~/.agent-handoff/cards. A remote launch needs --approve, typed by the owner and deliberately not a card input; it sends the card to the selected provider, which is why the card is irreversible."
 
 - id: network
+  aliases: [wifi, wlan, show, diagnose, diag, connect, join, reconnect, watchdog, net-webrtc-diag]
+  modes:
+    show: [python, -m, fieldkit, network, show]
+    diagnose: [python, -m, fieldkit, network, diagnose]
+    connect: [python, -m, fieldkit, network, connect]
+    watchdog: [python, -m, fieldkit, network, watchdog]
+    webrtc: [python, -m, fieldkit, network, webrtc]
   title: "Unified Wi-Fi, routing, router, LAN, and offline-watchdog toolkit with human aliases and examples (Windows, Linux, macOS)"
   harness: network
   skill: skills/fieldkit-network/SKILL.md
@@ -9164,61 +9138,6 @@ tools:
   e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
   notes: "Unifies the WifiRadios and NetTriage kits, fieldkit wifi, fieldkit net and fieldkit watchdog into one cross-platform CLI with human aliases (wlan, status, diag, join, cards, nearby, saved, ifaces, gateway, lan, guard) and `fieldkit network help` usage examples. Wi-Fi passwords and keys are never read. Offline: no internet and no model needed for diagnose, scan, radio on/off, profile repair or reconnect."
-
-- id: network-show
-  title: "Show Wi-Fi radios, active network, routes, profiles, LAN devices, router, events, and watchdog status at a glance (Windows, Linux, macOS)"
-  harness: network
-  skill: skills/fieldkit-network/SKILL.md
-  entry: [python, -m, fieldkit, show]
-  path: ${FIELDKIT}/fieldkit/network/cli.py
-  inputs:
-    - {name: area, flag: null, type: str, required: false, choices: [all, radios, routes, networks, profiles, devices, router, events, watchdog, help], help: "area to inspect (default: all)"}
-    - {name: fast, flag: --fast, type: flag, required: false, help: "skip live outbound TCP/DNS socket probes"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, network]
-  safety: read-only
-  output: own
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
-
-- id: network-diagnose
-  title: "Offline Wi-Fi and network diagnostic across radios, air scan, saved profile mode, OS connection logs, DHCP, NCSI, and routing (Windows, Linux, macOS)"
-  harness: network
-  skill: skills/fieldkit-network/SKILL.md
-  entry: [python, -m, fieldkit, diagnose]
-  path: ${FIELDKIT}/fieldkit/network/diagnose.py
-  inputs:
-    - {name: ssid, flag: --ssid, type: str, required: false, help: "optional Wi-Fi SSID to diagnose (exact name, punctuation included)"}
-    - {name: hours, flag: --hours, type: str, required: false, help: "hours of OS connection events to read (default 12)"}
-    - {name: fix_auto, flag: --fix-auto, type: flag, required: false, help: "restore automatic reconnection if the OS demoted the saved profile to manual"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, processes]
-  safety: safe
-  output: own
-  exits: {0: "healthy", 2: "bad usage or nothing to read", 3: "root cause found"}
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
-
-- id: network-connect
-  title: "Switch Wi-Fi radio on if needed, connect to a saved network or the strongest saved SSID in range, and verify internet and default route (Windows, Linux, macOS)"
-  harness: network
-  skill: skills/fieldkit-network/SKILL.md
-  entry: [python, -m, fieldkit, connect]
-  path: ${FIELDKIT}/fieldkit/network/radios.py
-  inputs:
-    - {name: ssid, flag: --ssid, type: str, required: false, help: "saved Wi-Fi SSID (omit to join the strongest saved network in range)"}
-    - {name: radio, flag: --radio, type: str, required: false, help: "Wi-Fi adapter name (Wi-Fi, wlan0, en0)"}
-    - {name: expect_gateway_mac, flag: --expect-gateway-mac, type: str, required: false, help: "expected router MAC prefix for the route check"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, writes-files, processes, network, hardware]
-  safety: reversible
-  output: own
-  exits: {0: "connected with internet", 2: "no radio or profile", 3: "connect or internet failed"}
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
 
 - id: hookd
   title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; "rust" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's
@@ -9472,28 +9391,6 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
   notes: "G9.15, from SECOND.BRAIN Kernel.Lessons. The log-side lessons are triage signatures in build/signatures/debian-kernel.yaml (fixdep-race, deb-double-version, patched-file-skipped, lto-needs-clang)."
-
-- id: net-webrtc-diag
-  title: WebRTC diagnosis for a Firefox-based browser - CPU per process role (tab, decoder, socket, GPU) and the UDP sockets held over a call, or a tshark capture summarised as packets, bytes, spacing and jitter
-  harness: network
-  entry: [python, -m, fieldkit, net-webrtc-diag]
-  path: ${FIELDKIT}/fieldkit/network/webrtc_diag.py
-  inputs:
-    - {name: command, flag: null, type: str, required: true, choices: [monitor, packets], help: "monitor = processes and sockets with psutil, packets = a tshark capture"}
-    - {name: name, flag: --name, type: str, required: false, help: "monitor: part of the process name (default firefox)"}
-    - {name: duration, flag: --duration, type: int, required: false, help: "seconds (default 60)"}
-    - {name: interval, flag: --interval, type: int, required: false, help: "monitor: seconds between samples (default 5)"}
-    - {name: interface, flag: --interface, type: str, required: false, help: "packets: the capture interface"}
-    - {name: out, flag: --out, type: str, required: false, help: "also write the JSON report to this file"}
-  effects: [reads-files, network]
-  safety: read-only
-  output: own
-  exits: {1: "no such process, or tshark is not installed", 2: "bad usage"}
-  platforms: [windows, linux]
-  changes: false
-  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
-  notes: "G9.15, from SECOND.BRAIN Scripts/analysis webrtc_diagnostic.py and webrtc_wireshark.py (Linux only, pgrep/ss/intel_gpu_top, a fixed report path). packets needs Wireshark's tshark."
 
 - id: size-dupfuncs
   title: Python functions defined under the same name in more than one file of a folder (copy-paste drift, dead twins), found with ast

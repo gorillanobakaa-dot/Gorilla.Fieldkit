@@ -59,7 +59,6 @@ rows:
   voice-install: {status: PORT, order: 5, mechanism: "fetch Piper for Windows into the user profile"}
   voice-say: {status: PORT, order: 5, mechanism: "Piper or System.Speech through PowerShell"}
   voice-clean: {status: PORT, order: 5, mechanism: "remove unused voice model files (same logic)"}
-  wifi: {status: EQUIVALENT, counterpart: "fieldkit network show"}
   net-route: {status: EQUIVALENT, counterpart: "fieldkit network routes"}
   wifi-card: {status: EQUIVALENT, counterpart: "fieldkit network radios"}
   wifi-doctor: {status: EQUIVALENT, counterpart: "fieldkit network diagnose"}

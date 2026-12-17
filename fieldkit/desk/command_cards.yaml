@@ -27,12 +27,18 @@ code-review:
 code-review-doctor:
   draft: true
   title: Which code analysers are installed for a project's languages, what is missing and how to install it
+connect:
+  draft: true
+  title: switch Wi-Fi radio on if needed, join `[to] SSID` (or strongest saved), verify internet (fieldkit/network)
 debian-kernel-project:
   draft: true
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
 diag:
   draft: true
   title: short human alias for `fieldkit diagnose`
+diagnose:
+  draft: true
+  title: 'Fully offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)'
 docs:
   draft: true
   title: 'dual-track documentation (Gorilla.Documentation.IBM.Style): plan, prep, render, check, guide'
@@ -177,6 +183,9 @@ models:
 net:
   draft: true
   title: which interface carries your traffic, what kind of line it is, and what antenna the cellular bands need (fieldkit/net)
+net-webrtc-diag:
+  draft: true
+  title: 'WebRTC diagnosis of a Firefox-based browser: CPU per process role and UDP sockets, or a tshark capture'
 ownership install-explorer:
   draft: true
   title: register the current user's Take Ownership Explorer action
@@ -276,15 +285,12 @@ sensors-gorilla:
 sessions-nested:
   draft: true
   title: 'archive never takes a live side session with it: the children still nested under a session (check), a child that detached itself (ok)'
+show:
+  draft: true
+  title: quick overview of Wi-Fi radios, active link, routes, profiles, devices, router & watchdog (fieldkit/network)
 snapshot:
   draft: true
   title: take a snapshot of this machine's state and compare two snapshots
-speaker-loudness-fix:
-  draft: true
-  title: Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had
-speaker-loudness-status:
-  draft: true
-  title: Is the speaker loudness compressor installed and active? (read-only)
 sweep:
   draft: true
   title: find tools under the sweep folders that have no card yet
@@ -309,9 +315,15 @@ triage-learn:
 videokit:
   draft: true
   title: 'Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter)'
+watchdog:
+  draft: true
+  title: 'keep this laptop online, or say so out loud: status, run, test, pause, resume, install (fieldkit/watchdog)'
 where:
   draft: true
   title: 'print the Fieldkit folder: cd (fieldkit where)'
+wifi:
+  draft: true
+  title: 'why the wifi is slow, answered from the hardware: doctor, scan, channels, card, upgrade, help (fieldkit/wifi)'
 win-kb build:
   draft: true
   title: make the release pack

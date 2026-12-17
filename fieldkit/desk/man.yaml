@@ -3388,3 +3388,63 @@ pages:
       - speaker-loudness-status
       - --show
       out: 'speaker-loudness-status = Is the speaker loudness compressor installed and active (old name kept) (full command: fieldkit audio loudness-status)'
+  wifi:
+    examples:
+    - args:
+      - wifi
+      - --show
+      out: 'wifi = Wi-Fi and network toolkit (old name kept) (full command: fieldkit network)'
+  wlan:
+    examples:
+    - args:
+      - wlan
+      - --show
+      out: 'wlan = Wi-Fi and network toolkit (old name kept) (full command: fieldkit network)'
+  show:
+    examples:
+    - args:
+      - show
+      - --show
+      out: 'show = Show Wi-Fi and network overview (old name kept) (full command: fieldkit network show)'
+  diagnose:
+    examples:
+    - args:
+      - diagnose
+      - --show
+      out: 'diagnose = Offline diagnostic of Wi-Fi and network stack (old name kept) (full command: fieldkit network diagnose)'
+  diag:
+    examples:
+    - args:
+      - diag
+      - --show
+      out: 'diag = Short name for network diagnose (old name kept) (full command: fieldkit network diagnose)'
+  connect:
+    examples:
+    - args:
+      - connect
+      - --show
+      out: 'connect = Connect to a saved Wi-Fi network and verify internet (old name kept) (full command: fieldkit network connect)'
+  join:
+    examples:
+    - args:
+      - join
+      - --show
+      out: 'join = Join a saved Wi-Fi network (old name kept) (full command: fieldkit network connect)'
+  reconnect:
+    examples:
+    - args:
+      - reconnect
+      - --show
+      out: 'reconnect = Reconnect to a saved Wi-Fi network (old name kept) (full command: fieldkit network connect)'
+  watchdog:
+    examples:
+    - args:
+      - watchdog
+      - --show
+      out: 'watchdog = Keep this laptop online and alert when offline (old name kept) (full command: fieldkit network watchdog)'
+  net-webrtc-diag:
+    examples:
+    - args:
+      - net-webrtc-diag
+      - --show
+      out: 'net-webrtc-diag = WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept) (full command: fieldkit network webrtc)'
