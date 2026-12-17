@@ -871,9 +871,7 @@ pages:
     - args:
       - send
       - --show
-      out: 'send = send a message to any session of any agent or any linked computer: fk send antigravity "text", fk
-        send --list shows who is open (also: contact antigravity, tell antigravity to, get in touch with, trimite lui,
-        scrie-i lui, contactează, envía a, contacta a, dile a) (full command: fieldkit send)'
+      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
     errors:
     - when: 'ERROR: no session, agent or computer called'
       next: fk send --list
@@ -1074,7 +1072,7 @@ pages:
     - args:
       - push
       - --show
-      out: 'push = send this branch through the checks (full command: fieldkit ship push)'
+      out: 'push = send this branch to GitHub through the checks (full command: fieldkit ship push)'
     errors:
     - when: the push is refused
       next: fieldkit ship push --help
