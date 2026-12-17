@@ -146,7 +146,7 @@ goals:
   - sas iconas si bident isfocadas
   models-menu:
   - seberare unu modellu de IA
-  lmstudio-log:
+  models:
   - proite su modellu locale meu est lentu
   models-bench:
   - proare unu modellu locale
@@ -204,7 +204,7 @@ does:
   videokit: "Segat e acontzat vìdeos fatos cun su telèfonu."
   fieldkit-icons: "Acontzat iconas pagu craras o betzas e nde faghet de craras."
   models-menu: "Mustrat sos modellos de IA chi podes impreare e t'agiudat a nd'issèbere unu."
-  lmstudio-log: "Mustrat ite at fatu LM Studio e in ue unu modellu locale perdet tempus."
+  models: "Mustrat ite at fatu LM Studio e in ue unu modellu locale perdet tempus."
   models-bench: "Proat cantu est lestru e bonu unu modellu de IA locale in custu computer."
   models-preset: "Creat e controllat impostatziones pro LM Studio."
   models-tune: "Issèberat impostatziones bonas pro unu modellu de IA locale in custu computer e narat pro ite."

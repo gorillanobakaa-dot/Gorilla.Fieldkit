@@ -85,7 +85,7 @@ goals:
   capture-clean: ["netejar les apps d'IA: perfil, historial, memòria cau", "esborrar sessions velles de Claude Kiro Codex", "perfil historial cache sessions claude kiro codex antigravity copilot gemini qwen opencode"]
   gorilla-audit: ["què queda per acabar al projecte", "revisar la carpeta del projecte", "la meva feina està desada i publicada"]
   thermal-monitor: ["el meu ordinador s’escalfa massa", "el portàtil crema", "el ventilador fa soroll", "temperatura del processador", "l’ordinador està massa calent", "el portàtil està calent", "se sobreescalfa", "el portàtil s’escalfa", "calent escalfa crema bull ordinador portàtil pc"]
-  lmstudio-log: ["per què va lent el meu model local", "el model local és lent"]
+  models: ["per què va lent el meu model local", "el model local és lent"]
   models-bench: ["provar un model local", "comparar models al meu ordinador"]
   models-preset: ["perfil de LM Studio", "configuració de LM Studio"]
   models-menu: ["triar un model d’IA", "quin model fer servir"]
@@ -147,7 +147,7 @@ does:
   videokit: "Retalla i repara vídeos fets amb el mòbil."
   fieldkit-icons: "Arregla icones borroses o velles i en fa de nítides."
   models-menu: "Mostra els models d'IA que pots fer servir i t'ajuda a triar-ne un."
-  lmstudio-log: "Mostra què ha fet LM Studio i on perd temps un model local."
+  models: "Mostra què ha fet LM Studio i on perd temps un model local."
   models-bench: "Prova com de ràpid i com de bo és un model d'IA local en aquest ordinador."
   models-preset: "Crea i comprova configuracions per a LM Studio."
   models-tune: "Tria una bona configuració per a un model d'IA local en aquest ordinador i diu per què."

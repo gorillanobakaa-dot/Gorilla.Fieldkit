@@ -146,7 +146,7 @@ goals:
   - las icònas son trèblas
   models-menu:
   - causir un modèl d'IA
-  lmstudio-log:
+  models:
   - perqué mon modèl local es lent
   models-bench:
   - ensajar un modèl local
@@ -204,7 +204,7 @@ does:
   videokit: "Talha e repara de vidèos fachas amb lo telefòn."
   fieldkit-icons: "Repara las icònas trebolas o vièlhas e ne fa de netas."
   models-menu: "Mòstra los modèls d'IA que podètz utilizar e ajuda a ne causir un."
-  lmstudio-log: "Mòstra çò qu'a fach LM Studio e ont un modèl local pèrd de temps."
+  models: "Mòstra çò qu'a fach LM Studio e ont un modèl local pèrd de temps."
   models-bench: "Ensaja la velocitat e la qualitat d'un modèl d'IA local sus aqueste ordinador."
   models-preset: "Crèa e verifica de paramètres per LM Studio."
   models-tune: "Causís de bons paramètres per un modèl d'IA local sus aqueste ordinador e ditz perqué."

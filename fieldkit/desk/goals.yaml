@@ -4,7 +4,7 @@
 # The first phrase is also what the tool is called on the screen. A key is a tool id, or "command:WORDS" for a command without a card.
 goals:
   thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge, laptopul e fierbinte, calculatorul e prea cald, laptopul e prea cald, my computer is too hot, my laptop is burning, overheating, my laptop gets hot, hot heats burning warm overheats computer laptop pc notebook]
-  lmstudio-log: [why is my local model slow, lm studio log, modelul local merge greu]
+  models: [why is my local model slow, lm studio log, modelul local merge greu]
   models-bench: [test a local model, benchmark a model on my computer, best settings for a local model, testez un model local, lmstudio benchmark, lm studio benchmark, bench a model]
   models-preset: [lm studio preset, lm studio profile, all lm studio settings, profil lm studio, lmstudio profile, lmstudio preset, lmstudio settings]
   many: [run many commands at once, run one command on many files, run commands in parallel, rulează mai multe comenzi deodată, ruleaza mai multe comenzi deodata, rulez o comanda pe multe fisiere, many commands together one window parallel]
@@ -21,7 +21,7 @@ goals:
   command:who talks: [who talks on the network, which program uses the internet, network connections, cine vorbeste pe retea, ce program foloseste internetul, tcpview]
   command:who setup: [security log size, keep start history, event log 1 GB, marește jurnalul security, istoric pornire programe]
   command:who tools: [admin tools, sysinternals, powertoys, unelte de administrare]
-  hog: [my computer is slow, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu, my laptop is very slow, my computer is stuck, everything takes forever, my pc is slow, slow sluggish lags freezes stuck forever computer laptop pc notebook]
+  hog: [my computer is slow, what slows down my computer, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu, my laptop is very slow, my computer is stuck, everything takes forever, my pc is slow, slow sluggish lags freezes stuck forever computer laptop pc notebook]
   wifi-doctor: [my internet is slow, network is very slow, my network is slow, reteaua merge greu, retea lenta, wifi keeps dropping, wifi merge prost, the wifi does not work, no internet, I cannot get online, the wifi keeps disconnecting, my wifi is broken, wifi internet connection drops disconnects offline]
   image-ocr: [read the text in a picture, text from a screenshot, text din poza]
   privacy-scan: [check for passwords before publishing, is anything personal in here, scan a repository for secrets]
@@ -72,7 +72,7 @@ goals:
   win11-app-debloat: [remove preinstalled apps, uninstall bloatware, sterg aplicatiile preinstalate, bloatware junk useless apps preinstalled came with]
   win11-update-deferral: [delay windows updates, postpone the big update, aman actualizarea windows, update upgrade delay later postpone not yet]
   win11-xbox-services: [turn off xbox services, I do not use xbox, opresc serviciile xbox, xbox games gaming disable]
-  agent-sessions: [read what another AI agent did, find an old Claude Code or Codex conversation, export a Kiro or Bob session, citeste conversatia altui agent, session history transcript chat export claude codex antigravity agy kiro bob opencode chatgpt]
+  sessions: [read what another AI agent did, find an old Claude Code or Codex conversation, export a Kiro or Bob session, citeste conversatia altui agent, session history transcript chat export claude codex antigravity agy kiro bob opencode chatgpt]
   take-ownership: [access denied on a folder, I cannot open a file because of permission, acces refuzat la dosar, permission denied allowed owner locked folder]
   win-kb-find: [how do I fix a Windows error, search the Microsoft documentation, look up a Windows setting or registry key, find the Microsoft article about, cauta in documentatia Microsoft, Microsoft docs learn article PowerShell cmdlet win32 api driver Windows Server]
   lex-find: [what does the law say about, search UK legislation, which section of which Act, find the Act and section to cite, is this lawful in the UK, cauta in legislatia Marii Britanii, Human Rights Act Equality Act Employment Rights Act section]
@@ -116,7 +116,7 @@ does:
   videokit: "Cuts and repairs videos made with a phone."
   fieldkit-icons: "Repairs icons that look blurry or old, and makes sharp ones."
   models-menu: "Shows the AI models you can use and helps you choose one."
-  lmstudio-log: "Shows what LM Studio did and where a local model loses time."
+  models: "Shows what LM Studio did and where a local model loses time."
   models-bench: "Tests how fast and how good a local AI model is on this computer."
   models-preset: "Makes and checks settings for LM Studio."
   models-tune: "Chooses good settings for a local AI model on this computer, and says why."
@@ -136,7 +136,7 @@ topics:
   My computer: [hog, thermal-monitor, power-investigate, wifi-doctor, laptop-sound, gorilla-size-free, update-check]
   Search the web: [web-search, web-fetch, web-more, web-download, web-browsers]
   Pictures, sound and video: [image-ocr, videokit, fieldkit-icons]
-  AI models on this computer: [models-menu, lmstudio-log, models-bench, models-preset, models-tune]
+  AI models on this computer: [models-menu, models, models-bench, models-preset, models-tune]
   Build, fix and publish software: [ci, ship, privacy-scan, release-verify]
   What is going on: [sitrep, sync, peers-list, orchestrate-load]
 
@@ -174,7 +174,7 @@ start:
   web-search: {ask: {query: words}}
   web-fetch: {ask: {url: address}}
   web-browsers: {}
-  lmstudio-log: {}
+  models: {looks: true}
   models-menu: {looks: true}
   privacy-scan: {ask: {paths: where}}
   gorilla-audit: {ask: {command: folder}, entry: [-m, fieldkit, audit, audit], looks: true}

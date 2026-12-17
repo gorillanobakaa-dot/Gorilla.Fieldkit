@@ -85,7 +85,7 @@ goals:
   capture-clean: ["limpiar las apps de IA: perfil, historial, caché", "borrar sesiones viejas de Claude Kiro Codex", "perfil historial cache sesiones claude kiro codex antigravity copilot gemini qwen opencode"]
   gorilla-audit: ["qué queda sin terminar en el proyecto", "revisar la carpeta del proyecto", "está mi trabajo guardado y publicado"]
   thermal-monitor: ["mi ordenador se calienta demasiado", "mi computadora está muy caliente", "el ventilador hace ruido", "temperatura del procesador", "mi ordenador está demasiado caliente", "el portátil quema", "se sobrecalienta", "el portátil se calienta", "caliente calienta arde quema ardiendo ordenador computadora portátil pc"]
-  lmstudio-log: ["por qué va lento mi modelo local", "el modelo local es lento"]
+  models: ["por qué va lento mi modelo local", "el modelo local es lento"]
   models-bench: ["probar un modelo local", "comparar modelos en mi ordenador"]
   models-preset: ["perfil de LM Studio", "ajustes de LM Studio"]
   models-menu: ["elegir un modelo de IA", "qué modelo usar"]
@@ -147,7 +147,7 @@ does:
   videokit: "Corta y repara vídeos grabados con el móvil."
   fieldkit-icons: "Arregla iconos borrosos o viejos y crea iconos nítidos."
   models-menu: "Muestra los modelos de IA que puedes usar y te ayuda a elegir uno."
-  lmstudio-log: "Muestra qué hizo LM Studio y dónde pierde tiempo un modelo local."
+  models: "Muestra qué hizo LM Studio y dónde pierde tiempo un modelo local."
   models-bench: "Prueba lo rápido y lo bueno que es un modelo de IA local en este ordenador."
   models-preset: "Crea y comprueba ajustes para LM Studio."
   models-tune: "Elige buenos ajustes para un modelo de IA local en este ordenador y explica por qué."

@@ -1,0 +1,7 @@
+problem: A release has many stages (version check, page, checksums, publish) and it is easy to skip one or mismatch versions.
+without_it: A release page goes out without checksums or with mismatched version numbers because steps were scattered.
+analogy: A relay race where each baton must be seen in the next runner's hand before crossing the finish line.
+it_term: artifact-verified release pipeline and release page composition
+protects_against: Skipped release stages, version mismatches, and unverified public releases.
+how_it_works: It checks, builds and composes release material and verifies published files against checksums. It includes modes release-cycle, release-page, publish and version-sync (old names stay aliases).
+limits: It checks artefacts, versions and gates; it cannot judge whether the product itself is good enough.

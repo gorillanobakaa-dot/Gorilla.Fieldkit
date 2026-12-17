@@ -34,6 +34,8 @@ build-recipe:searchfox-tools|Checks the tools that search browser source code.|V
 build-recipe:sensors-gorilla|Checks the program that reads temperatures on Linux.|Verifică programul care citește temperaturile pe Linux.
 build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Verifică reparația pentru difuzoare prea încete.
 build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
+command:mac default-browser|Makes the Gorilla browser the one a Mac opens web links with, so sign-ins stop opening the old Safari.|Face ca navigatorul Gorilla să deschidă linkurile web pe un Mac, ca autentificările să nu mai deschidă vechiul Safari.
+command:mac retire-app|Moves an old app on a Mac into a Trash folder with a restore line, never deleting it.|Mută o aplicație veche de pe un Mac într-un dosar Trash cu linie de restaurare, fără s-o șteargă.
 command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
 command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.
@@ -123,7 +125,7 @@ tool:academic-types|Lists the kinds of academic documents and their parts.|Liste
 tool:academic-words|Counts the words that are marked.|Numără cuvintele care se punctează.
 tool:accept|Tests Gorilla OpenCode with everyday jobs.|Testează Gorilla OpenCode cu treburi de zi cu zi.
 tool:admit|Lets only a few heavy jobs run at once.|Lasă doar câteva lucrări grele în același timp.
-tool:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
+command:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
 tool:agents|Lets one AI helper ask another.|Lasă un ajutor AI să întrebe altul.
 tool:antigravity-check|Checks an Antigravity settings file.|Verifică un fișier de setări Antigravity.
 tool:antigravity-doors|Lists the outside connections your AI programs have.|Listează legăturile externe ale programelor AI.
@@ -382,16 +384,16 @@ command:mandate prereqs|Lists what this computer must have allowed first.|Arată
 command:mandate receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
 command:mandate renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
 tool:markdir-ignore|Makes search tools skip a folder.|Face ca uneltele de căutare să sară un dosar.
-tool:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
-tool:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
-tool:mcp-remote|Looks at a tool server on the internet.|Se uită la un server de unelte de pe internet.
+command:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
+command:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
+command:mcp-remote|Looks at a tool server on the internet.|Se uită la un server de unelte de pe internet.
 tool:merge-driver|Joins two people's additions without a clash.|Unește adăugările din două locuri fără conflict.
 tool:merge-train|Merges finished changes one after another.|Integrează pe rând modificările gata.
 tool:metrics|Shows how the helpers did over many days.|Arată cum au mers ajutoarele în multe zile.
 tool:missing-import-fix|Finds and adds missing import lines in Python.|Găsește și adaugă liniile de import lipsă în Python.
 tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI după cât de sincere sunt.
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
-tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+command:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
 tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
@@ -469,7 +471,7 @@ tool:profilefix|Repairs a renamed Windows user folder or removes a program.|Repa
 tool:prompt-audit|Measures how heavy and confused instructions are.|Măsoară cât de lungi și confuze sunt instrucțiunile.
 tool:prompt-tokens|Counts how many tokens a text uses.|Numără câți tokeni folosește un text.
 tool:ps-compat-check|Fixes PowerShell scripts that fail on older Windows.|Repară scripturi PowerShell care pică pe Windows mai vechi.
-tool:publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
+command:publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
 tool:pwsh-parent-chains|Shows who opened all those console windows.|Arată cine a deschis toate ferestrele de consolă.
 tool:pwsh-syntax-check|Finds mistakes in PowerShell scripts.|Găsește greșeli în scripturi PowerShell.
 tool:pycache-audit|Checks Python code is prepared in advance.|Verifică dacă codul Python e pregătit dinainte.
@@ -481,8 +483,8 @@ tool:refcheck|Finds files that are named but missing.|Găsește fișiere pomenit
 tool:refusals|Shows errors that keep coming back.|Arată erorile care tot revin.
 tool:regress|Compares test failures before and after a change.|Compară testele picate înainte și după o modificare.
 tool:release-check|Proves a published release is what was tested.|Dovedește că versiunea publicată e cea testată.
-tool:release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
-tool:release-page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
+command:release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
+tool:release|Checks, builds, composes and publishes a release.|Verifică, construiește, compune și publică o versiune.
 tool:release-publish|Publishes a release after proving everything.|Publică o versiune după ce dovedește totul.
 tool:release-table|Makes the file table of a release page.|Face tabelul cu fișiere al paginii versiunii.
 tool:repro-compare|Compares two builds byte by byte.|Compară două construiri octet cu octet.
@@ -506,7 +508,7 @@ tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifi
 tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
 tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
 tool:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
-tool:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
+command:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
 tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
 tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
 tool:sessions-tag|Checks each session title says which computer.|Verifică dacă titlul spune pe ce calculator e sesiunea.
@@ -559,7 +561,7 @@ tool:many|Runs many commands at once in one window, without overloading the comp
 tool:trim|Shortens long command output for an AI.|Scurtează textul lung al comenzilor pentru AI.
 tool:validate-json|Checks that settings files are not broken.|Verifică dacă fișierele de setări nu sunt stricate.
 tool:validate-pwsh|Checks PowerShell scripts for typing mistakes.|Caută greșeli de scriere în scripturi PowerShell.
-tool:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
+command:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 tool:voice|Turns the spoken alerts on or off, and on Linux gives a pleasant voice.|Pornește sau oprește alertele vocale, iar pe Linux dă o voce plăcută.
 tool:voice-hook|Speaks only when there is something new for you, and says where.|Vorbește doar când ai ceva nou de văzut și spune unde.
 tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
@@ -601,7 +603,7 @@ command:agent-sessions export-all|Saves every past conversation as text files wi
 command:agent-sessions find|Finds past conversations of any AI coding program by title or words.|Găsește conversații vechi ale oricărui program AI de cod după titlu sau cuvinte.
 command:agent-sessions list|Lists past conversations of every AI coding program, newest first.|Arată conversațiile vechi ale tuturor programelor AI de cod, cele noi întâi.
 command:agent-sessions read|Shows one past conversation of any AI coding program.|Arată o conversație veche a oricărui program AI de cod.
-tool:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
+command:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:win-kb|Searches Microsoft's own Windows documentation offline.|Caută offline în documentația Microsoft pentru Windows.
 command:win-kb build|Makes the downloadable pack of the Microsoft documentation index.|Face pachetul descărcabil cu indexul documentației Microsoft.
 command:win-kb fix apply|Applies one documented Windows fix and checks it.|Aplică o reparație Windows documentată și o verifică.
@@ -1463,12 +1465,12 @@ command:machine hook|Tells a new AI session which computer it is on.|Spune unei 
 command:machine list|Lists your computers and when they were last seen.|Arată calculatoarele tale și când au fost văzute ultima oară.
 command:machine name|Shows this computer's short name tag.|Arată eticheta scurtă a acestui calculator.
 command:machine reach|Tries to reach each of your computers.|Încearcă să ajungă la fiecare calculator al tău.
-command:mcp|Offers Fieldkit's tools to other AI programs.|Pune uneltele Fieldkit la dispoziția altor programe AI.
+tool:mcp|Offers Fieldkit's tools to other AI programs.|Pune uneltele Fieldkit la dispoziția altor programe AI.
 command:mcp-remote call|Runs one tool on a remote server, without installing anything.|Rulează o unealtă de pe un server din internet, fără instalare.
 command:mcp-remote inspect|Shows what a remote tool server offers.|Arată ce oferă un server de unelte din internet.
 command:mcp-remote list|Lists the tools of a remote server.|Arată uneltele unui server din internet.
 command:modelcatalog verify|Checks an app's list of AI models against what the service answers.|Verifică lista de modele AI a unei aplicații cu răspunsul serviciului.
-command:models|Shows and limits which AI models may be started, and their cost.|Arată și limitează ce modele AI pot fi pornite și cât costă.
+tool:models|Shows and limits which AI models may be started, and their cost.|Arată și limitează ce modele AI pot fi pornite și cât costă.
 command:orchestrate devices|Shows your computers at a glance.|Arată dintr-o privire calculatoarele tale.
 command:orchestrate note|Sends one note to several of your computers.|Trimite aceeași notă mai multor calculatoare.
 command:peers|Messages between the AI sessions on this computer.|Mesaje între sesiunile AI de pe acest calculator.
@@ -1499,7 +1501,6 @@ command:refusals sync|Merges the refusal list of both computers.|Unește lista d
 command:regress compare|Shows which tests broke after a change.|Arată ce teste s-au stricat după o modificare.
 command:regress record|Runs tests and keeps which passed and failed.|Rulează testele și ține minte care au trecut și care nu.
 command:regress show|Shows a saved test result.|Arată un rezultat de teste salvat.
-command:release|Checks that what is published is what was tested.|Verifică dacă ce se publică e ce s-a testat.
 command:release prove|Proves a release's claims with measurements.|Dovedește prin măsurători ce afirmă o versiune.
 command:release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
 command:release-page check|Checks the page of a new version.|Verifică pagina unei versiuni noi.
@@ -1764,3 +1765,14 @@ command:ci triage|Reads a failed build or CI log and says what went wrong.|Cite�
 command:ci triage-learn|Records a fix as a new triage signature.|Salvează o reparație ca semnătură nouă de diagnostic.
 command:ci flaky|Lists tests that fail sometimes and pass on retry.|Arată testele care pică uneori și trec la reîncercare.
 command:triage|Reads a failed build or CI log and says what went wrong.|Citește jurnalul unui build eșuat și spune ce a mers prost.
+command:release release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
+command:release release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
+command:release publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
+command:release version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
+command:release page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
+command:lmstudio-log|Shows what LM Studio did and where a local model loses time.|Arată ce a făcut LM Studio și unde pierde timp un model local.
+command:programs|Lists and cards installed programs on this computer.|Arată și înregistrează programele instalate pe acest calculator.
+command:software programs|Lists and cards installed programs on this computer.|Arată și înregistrează programele instalate pe acest calculator.
+command:sessions agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
+command:sessions sessions-nested|Protects side sessions from being archived by mistake.|Ferește sesiunile secundare de arhivare din greșeală.
+command:sessions session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.

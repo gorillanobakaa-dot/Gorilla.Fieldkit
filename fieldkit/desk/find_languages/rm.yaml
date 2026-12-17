@@ -148,7 +148,7 @@ goals:
   - las iconas èn sfuschadas
   models-menu:
   - tscherner in model d'IA
-  lmstudio-log:
+  models:
   - pertge è mes model local plaun
   models-bench:
   - empruvar in model local
@@ -205,7 +205,7 @@ does:
   videokit: "Taglia e repara videos fatgs cun il telefonin."
   fieldkit-icons: "Repara icons nunclers u vegls e fa icons clers."
   models-menu: "Mussa ils models d'IA che ti pos duvrar e ta gida a tscherner in."
-  lmstudio-log: "Mussa tge che LM Studio ha fatg e nua ch'in model local perda temp."
+  models: "Mussa tge che LM Studio ha fatg e nua ch'in model local perda temp."
   models-bench: "Testescha quant svelt e quant bun ch'in model d'IA local è sin quest computer."
   models-preset: "Fa e controllescha parameters per LM Studio."
   models-tune: "Tscherna buns parameters per in model d'IA local sin quest computer e di pertge."

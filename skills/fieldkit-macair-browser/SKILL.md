@@ -94,3 +94,19 @@ macos)` never matched on those pages: key on size, never on platform.
 - Never touch on the Air: keymap.sh, Macs Fan Control, cloudd/bird, fontd (must stay ON).
 - Newer Macs: Intel 2011+ on 10.13+ should run it (untested); Apple Silicon only through Rosetta; unsigned, so
   first start needs System Settings > Privacy & Security > Open Anyway.
+
+## Default browser on an old Mac (P54)
+
+Symptom: every Google sign-in opens the old Safari, which can no longer use the web. Cause (2026-12-17, the Air):
+http and https pointed at a bundle id that was no longer installed (`org.mozilla.firefox`); the installed browser is
+`org.mozilla.gorilla.unleashed`, so macOS fell back to Safari. `fk mac NAME` (doctor) now reports such a handler.
+
+1. `fk mac-browser NAME --plan` shows the steps; `fk mac-browser NAME` does them: back up
+   `com.apple.launchservices.secure.plist`, point http, https, public.html, public.xhtml and public.url at the Gorilla
+   browser, `killall lsd`, then check with NSWorkspace `URLForApplicationToOpenURL(https://accounts.google.com)`.
+   It prints VERIFIED only when that answer is the browser.
+2. `fk mac-retire NAME Safari.app` moves Safari to `~/Agents.Work.Trash-user/TIME/` with a MANIFEST.json and prints the
+   restore line. Safari needs sudo: with no passwordless sudo it prints one `ssh -t` line and adds it to the inbox. It
+   never deletes.
+3. Linux: `fieldkit mac default-browser here gorilla-unleashed.desktop` (xdg-settings). Windows: only the Settings
+   page (`ms-settings:defaultapps`) is printed, because the UserChoice hash blocks setting it in code; NOT verified.
