@@ -160,7 +160,6 @@ goals:
   - impostazions di LM Studio
   models-tune:
   - svelç un model locâl
-  triage:
   - parcè la compilazion e je falide
   ship:
   - lavorâ cun GitHub
@@ -214,7 +213,6 @@ does:
   models-bench: "Al prove trop svelt e trop bon che al è un model di IA locâl su chest computer."
   models-preset: "Al cree e al controle impostazions par LM Studio."
   models-tune: "Al sielç bunis impostazions par un model di IA locâl su chest computer e al dîs parcè."
-  triage: "Al lei i messaçs di une compilazion falide e al dîs ce che al è lât mâl."
   ship: "Al mande il to lavôr su GitHub pas par pas, cun controi prime di ogni pas."
   privacy-scan: "Al cîr passwords e dâts personâi tai files prime che tu ju publichis."
   release-verify: "Al discjame une version publicade su GitHub e al controle che i siei files a sedin juscj."

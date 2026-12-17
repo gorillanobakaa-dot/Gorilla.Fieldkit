@@ -112,7 +112,6 @@ goals:
   image-ocr: ["leer el texto de una imagen", "texto de una captura de pantalla"]
   videokit: ["editar un vídeo del móvil", "cortar un vídeo"]
   fieldkit-icons: ["los iconos se ven borrosos"]
-  triage: ["por qué falló la compilación", "error al compilar"]
   ship: ["trabajar con GitHub", "subir mi trabajo a GitHub"]
   privacy-scan: ["buscar contraseñas antes de publicar", "hay algo personal aquí"]
   release-verify: ["comprobar una versión publicada"]
@@ -151,7 +150,6 @@ does:
   models-bench: "Prueba lo rápido y lo bueno que es un modelo de IA local en este ordenador."
   models-preset: "Crea y comprueba ajustes para LM Studio."
   models-tune: "Elige buenos ajustes para un modelo de IA local en este ordenador y explica por qué."
-  triage: "Lee los mensajes de una compilación fallida y dice qué salió mal."
   ship: "Envía tu trabajo a GitHub paso a paso, con comprobaciones antes de cada paso."
   privacy-scan: "Busca contraseñas y datos personales en archivos antes de que los publiques."
   release-verify: "Descarga una versión publicada en GitHub y comprueba que sus archivos son correctos."

@@ -154,7 +154,6 @@ goals:
   - regulazioni di LM Studio
   models-tune:
   - accelerà un mudellu lucale
-  triage:
   - perchè a compilazione hà fiascatu
   ship:
   - travaglià cù GitHub
@@ -207,7 +206,6 @@ does:
   models-bench: "Prova quantu hè prestu è bonu un mudellu d'IA lucale nant'à st'urdinatore."
   models-preset: "Crea è verifica parametri per LM Studio."
   models-tune: "Sceglie boni parametri per un mudellu d'IA lucale nant'à st'urdinatore è dice perchè."
-  triage: "Leghje i messaghji di una cumpilazione fallita è dice ciò chì ùn hà andatu."
   ship: "Manda u vostru travagliu nant'à GitHub passu à passu, cù verificazioni nanzu ogni passu."
   privacy-scan: "Cerca parolle d'intrata è dati persunali in i schedarii nanzu ch'è vo i publicheghjite."
   release-verify: "Scarica una versione publicata nant'à GitHub è verifica chì i so schedarii sò curretti."

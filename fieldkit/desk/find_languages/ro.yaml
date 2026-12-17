@@ -112,7 +112,6 @@ goals:
   image-ocr: ["citesc textul dintr-o poză", "text dintr-o captură de ecran"]
   videokit: ["editez un film", "tai un video de pe telefon"]
   fieldkit-icons: ["pictogramele sunt neclare", "iconițe neclare"]
-  triage: ["de ce nu a mers construirea programului", "eroare la compilare"]
   ship: ["lucrez cu GitHub", "pun munca mea pe GitHub"]
   privacy-scan: ["caut parole înainte să public", "există ceva personal aici"]
   release-verify: ["verific o versiune publicată"]
@@ -151,7 +150,6 @@ does:
   models-bench: "Testează cât de rapid și cât de bun este un model AI local pe acest calculator."
   models-preset: "Face și verifică setări pentru LM Studio."
   models-tune: "Alege setări bune pentru un model AI local pe acest calculator și spune de ce."
-  triage: "Citește mesajele unei construiri care a eșuat și spune ce nu a mers."
   ship: "Trimite munca ta pe GitHub pas cu pas, cu verificări înainte de fiecare pas."
   privacy-scan: "Caută parole și date personale în fișiere înainte să le publici."
   release-verify: "Descarcă o versiune publicată pe GitHub și verifică dacă fișierele ei sunt corecte."

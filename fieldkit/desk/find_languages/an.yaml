@@ -154,7 +154,6 @@ goals:
   - achustes de LM Studio
   models-tune:
   - acelerar un modelo local
-  triage:
   - por qué ha fallau a compilación
   ship:
   - treballar con GitHub
@@ -208,7 +207,6 @@ does:
   models-bench: "Preba cuán rapido y cuán bueno ye un modelo d'IA local en iste ordinador."
   models-preset: "Crea y comprebe achustes ta LM Studio."
   models-tune: "Triga buenos achustes ta un modelo d'IA local en iste ordinador y diz por qué."
-  triage: "Leye os mensaches d'una compilación fallida y diz qué ha ito mal."
   ship: "Ninvia o tuyo treballo ta GitHub paso a paso, con comprebacions antes de cada paso."
   privacy-scan: "Busca claus y datos personals en os fichers antes que los publiques."
   release-verify: "Descarga una versión publicada en GitHub y comprebe que os suyos fichers son correctos."
