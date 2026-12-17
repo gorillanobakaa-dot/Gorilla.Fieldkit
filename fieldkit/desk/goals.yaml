@@ -120,6 +120,7 @@ does:
   models-bench: "Tests how fast and how good a local AI model is on this computer."
   models-preset: "Makes and checks settings for LM Studio."
   models-tune: "Chooses good settings for a local AI model on this computer, and says why."
+  ci: "Reads a failed build and says what went wrong, and shows how the online checks ran."
   ship: "Sends your work to GitHub step by step, with checks before each step."
   privacy-scan: "Looks for passwords and personal details in your files before you publish them."
   release-verify: "Downloads a version published on GitHub and checks that its files are right."

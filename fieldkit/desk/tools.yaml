@@ -6834,7 +6834,7 @@ tools:
     triage: [python, -m, fieldkit, ci, triage]
     triage-learn: [python, -m, fieldkit, ci, triage-learn]
     flaky: [python, -m, fieldkit, ci, flaky]
-  title: Keep per-test CI durations as an artifact and show which durations the shard split uses
+  title: "Keep per-test CI durations as an artifact and show which durations the shard split uses; what CI really ran (fk audit ci)"
   harness: fieldkit
   entry: [python, -m, fieldkit, ci]
   path: ${FIELDKIT}/fieldkit/method/ciplan.py

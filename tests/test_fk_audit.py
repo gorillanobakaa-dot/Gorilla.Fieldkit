@@ -70,7 +70,12 @@ def test_every_old_audit_card_points_at_its_fk_audit_subcommand():
     import yaml
     cards = yaml.safe_load((Path(auditall.__file__).parent / "desk" / "tools.yaml").read_text(encoding="utf-8"))["tools"]
     for sub, route in auditall.ROUTES.items():
-        hits = [c for c in cards if c.get("entry") == ["python", "-m", "fieldkit", *route]]
-        assert hits, sub
+        full = ["python", "-m", "fieldkit", *route]
+        hits = [c for c in cards if c.get("entry") == full]
         for card in hits:
             assert card["title"].startswith(f"fk audit {sub}: "), card["id"]
+        # a tool merged into one card (modes) is still found by its `fk audit` name
+        merged = [c for c in cards if full in (c.get("modes") or {}).values()]
+        for card in merged:
+            assert f"fk audit {sub}" in card["title"], card["id"]
+        assert hits or merged, sub
