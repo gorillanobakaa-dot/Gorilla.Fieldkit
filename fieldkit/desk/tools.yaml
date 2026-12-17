@@ -386,21 +386,6 @@ tools:
     plan: {effects: [reads-files], safety: read-only, inputs: [name, var]}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pipeline.py", "${FIELDKIT}/tests/test_kernel.py"]
 
-- id: triage
-  title: Name a build, install or release failure from its log, and run the stored checks (old icon shadowing the new one, stale GNOME icon cache, rolling download URL deleted, push refused by the mandate); `triage self-test --kind install|release` proves they fire
-  harness: fieldkit
-  entry: [python, -m, fieldkit, triage]
-  path: ${FIELDKIT}/fieldkit/build/triage.py
-  inputs:
-    - {name: log, flag: null, type: str, required: true, help: "the build or install log file"}
-    - {name: set, flag: --set, type: str, required: false, help: "rule set",
-       choices: [auto, firefox-windows, debian-kernel, debian-packaging, install, release, agent-shell]}
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_triage.py"]
-  supersedes: firefox-triage
-
 - id: pyliterals
   title: Python strings with stray backslashes ("\d+", "C:\Users") - find them; --apply makes only those literals raw, and only when the value stays the same or it is a drive path
   harness: fieldkit
@@ -6173,23 +6158,6 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Runs read-only git commands (remote, branch, last commit). The privacy scan uses the owner's private word list (fieldkit privacy): its findings may quote private words - keep the output out of public places. Exit 0; 2 when a path is missing."
 
-- id: flaky
-  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions, and the list batch CI skips
-  harness: fieldkit
-  entry: [python, -m, fieldkit, flaky]
-  path: ${FIELDKIT}/fieldkit/method/flaky.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan, list, drop], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]; list: tests batch CI skips; drop NODE: fixed, take it off"}
-    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths; drop: listed test ids"}
-    - {name: "n", flag: -n, type: int, required: false, help: "runs per test (repeat 10, log 5)"}
-  effects: [reads-files, processes, writes-files]
-  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
-  output: own
-  exits: {3: "a test is REAL or FLAKY"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_method_flaky.py"]
-  skill: skills/fieldkit-methods/SKILL.md
-
 - id: integration
   title: Is a capability built in? Carried, known to the AI, visible, on the release page, on every system, tested - check a repo or self-test the rules
   harness: fieldkit
@@ -6370,23 +6338,6 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_method_versionsync.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Read-only on the project; with --binary it starts that program once. Born 2026-10-19 (TPFanControl installer gorilla.3 vs program gorilla.4)."
-
-- id: strikes
-  title: TWO STRIKES - a branch or PR that failed CI twice is parked (ci-wait, push and task start refuse it) and the plan goes on
-  harness: fieldkit
-  entry: [python, -m, fieldkit, strikes]
-  path: ${FIELDKIT}/fieldkit/method/strikes.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, help: "list | park | unpark | check"}
-    - {name: ident, flag: null, type: str, required: false, help: "a branch name or PR number (check: the branch)"}
-  effects: [writes-files, network]
-  safety: reversible
-  output: own
-  exits: {1: "the registry state/parked.json cannot be read or its folder is missing", 3: "refused or not parked"}
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_strikes.py"]
-  skill: skills/fieldkit-ship/SKILL.md
-  notes: "Owner order 2026-10-29. Registry state/parked.json (git-ignored). A failed round is one red verdict on one head commit. ship ci-wait exits 4 when it parks."
 
 - id: install-verify
   title: Install, purge or verify a program on this computer, the peer over the cable, or the Mac - binary, .desktop / shortcuts / app bundle, every icon size, caches, registry cleanup on Windows, quarantine on Linux; self-test seeds each break
@@ -6849,26 +6800,6 @@ tools:
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_testcost.py"]
 
-- id: ciaudit
-  title: "fk audit ci: Audit CI test selection and measure queue, active time and gaps between attempts"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, ciaudit]
-  path: ${FIELDKIT}/fieldkit/method/ciaudit.py
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout's repository)"}
-    - {name: run, flag: --run, type: int, required: false, help: "a GitHub Actions run ID for an attempt timeline"}
-    - {name: since, flag: --since, type: str, required: false, help: "YYYY-MM-DD: runs created on or after"}
-    - {name: limit, flag: --limit, type: int, required: false, help: "how many runs to read (100)"}
-    - {name: max_whole_share, flag: --max-whole-share, type: float, required: false, help: "budget: whole-suite runs / judged runs (0.1)"}
-  effects: [reads-files, network]
-  safety: read-only
-  output: own
-  exits: {1: "gh could not list the runs", 3: "whole-suite runs over the budget (each trigger file is named)"}
-  platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ciaudit.py"]
-  skill: skills/fieldkit-methods/SKILL.md
-  notes: "Born 2026-11-02 from Zero 22's one-off shell loop: 17 of 38 PR runs since 2026-10-26 ran the whole suite (421 min vs 49 min targeted) because data files had no mapped test. Reads workflow selection logs or run attempt timestamps from GitHub. Pairs with testcost unmapped --all and tests/testmap.yaml."
-
 - id: analytics
   title: Gorilla.Analytics - every failed CI run of every repository, paced and ETag-cached, classified into clusters on all cores (Rust, same rules in Python); only NEW clusters go to a model, whose fix becomes a gate verified in CI
   harness: fieldkit
@@ -6895,7 +6826,15 @@ tools:
   notes: "Owner 2026-12-10 (I-57, 'Acum'): GitHub kept 1,287 failed runs and the same CI mistakes repeated for days. Network stage in Python (urllib; Rust std has no TLS and the crates stay zero): REST run lists with ETag/304, one GraphQL query per 10 runs for check runs, steps and annotations, logs only when annotations name no test and within retention, redirect followed without the token; the shared limit file ~/.fieldkit/gh-cache/ratelimit.json keeps a 1500-call reserve for every other tool. Local stage: rust/gorilla-analytics (emerge recipe gorilla-analytics) or fieldkit/analytics/engine_py.py, held to the same answers by rust/gorilla-analytics/tests/golden.jsonl. Watermark per repository plus a pending queue, so a paused run resumes and no run is skipped. Data in state/analytics/ (never committed). Deleting runs on GitHub is owner-only and not in this tool. lessons-loop's ci-history is a front over it (Zero, 2026-12-10)."
 
 - id: ci
-  title: Keep per-test CI durations as an artifact and show which durations the shard split uses
+  aliases: [ci-steps, ciaudit, strikes, triage, triage-learn, flaky]
+  modes:
+    steps: [python, -m, fieldkit, ci, steps]
+    audit: [python, -m, fieldkit, ci, audit]
+    strikes: [python, -m, fieldkit, ci, strikes]
+    triage: [python, -m, fieldkit, ci, triage]
+    triage-learn: [python, -m, fieldkit, ci, triage-learn]
+    flaky: [python, -m, fieldkit, ci, flaky]
+  title: "Keep per-test CI durations as an artifact and show which durations the shard split uses; what CI really ran (fk audit ci)"
   harness: fieldkit
   entry: [python, -m, fieldkit, ci]
   path: ${FIELDKIT}/fieldkit/method/ciplan.py
