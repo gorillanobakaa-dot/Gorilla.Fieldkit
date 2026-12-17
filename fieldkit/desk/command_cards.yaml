@@ -75,6 +75,21 @@ code-review:
 code-review-doctor:
   draft: true
   title: Which code analysers are installed for a project's languages, what is missing and how to install it
+costguard cap:
+  draft: true
+  title: show spend and set an optional cap
+costguard estimate:
+  draft: true
+  title: estimate what a session will cost
+costguard guard:
+  draft: true
+  title: say whether a session may take a task
+costguard retire:
+  draft: true
+  title: retire a session and record what is left
+costguard sweep:
+  draft: true
+  title: retire sessions whose prompt cache expired
 debian-kernel-project:
   draft: true
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
@@ -111,6 +126,18 @@ dual-track session-prep:
 dual-track session-render:
   draft: true
   title: Turn the filled session specs into Markdown and check them
+economy apply:
+  draft: true
+  title: apply the economy rules to an agent
+economy check:
+  draft: true
+  title: say whether an agent follows the economy rules
+economy restore:
+  draft: true
+  title: put back the files that were changed
+economy strip:
+  draft: true
+  title: remove the economy rules from an agent
 enqueue:
   draft: true
   title: queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)
@@ -135,6 +162,9 @@ gaps:
 gather:
   draft: true
   title: collect the tool inventory from the sweep folders
+goal-cost:
+  draft: true
+  title: 'what /goal (repeat until done) costs: the warning shown before it, or a session''s turns priced by what started them'
 gpudecode:
   draft: true
   title: 'Prove a browser decodes video on the GPU''s video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver tra'
@@ -381,6 +411,9 @@ searchfox-symbol:
 sensors-gorilla:
   draft: true
   title: Terminal dashboard of every readable hardware sensor (Linux)
+session-cost:
+  draft: true
+  title: what an AI coding session costs in dollars, live or afterwards (Claude Code, Antigravity; fieldkit session-cost)
 session-review export:
   draft: true
   title: write one exact ID to a new Markdown file
@@ -411,6 +444,9 @@ thermal:
 thermal-profile-daemon:
   draft: true
   title: Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)
+token-audit:
+  draft: true
+  title: 'where the tokens of Claude Code sessions went: context per call, cache reads, hook text (fieldkit token-audit)'
 toolrouter:
   draft: true
   title: Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's com
