@@ -567,7 +567,7 @@ def choice_keys(it, here=False):
     return f"Answer: run `fk inbox show {it['n']}`, type a: and the number ({keys})."
 
 
-def decision(it, here=False):
+def decision(it, here=False, show_keys=True):
     """A decision with options (owner, 2026-12-11): the question, then one numbered choice per option with what then
     happens, the recommended one marked, and the keys once. The agent's technical WHY comes last, for the curious."""
     ask_explain(it)
@@ -577,7 +577,8 @@ def decision(it, here=False):
     for o in it["options"]:
         out += _wrap(o["label"] + ("  <- recommended" if o.get("recommended") else ""), f"  {o['key']}  ", "     ")
         out += _wrap(o["result"], "     ") + [""]
-    out += [choice_keys(it, here)]
+    if show_keys:
+        out.append(choice_keys(it, here))
     if here:
         out += ["q = later, nothing changes.  f = drop the question."]
     out += ["", f"MORE DETAIL (item {it['n']}, you do not need it to choose)"]
