@@ -2471,6 +2471,10 @@ def build_parser():
                          help="ONE review of everything waiting on the owner (parked ideas and inbox items), answered "
                               "once at a terminal; --open opens state/REVIEW.md")
     rvp.add_argument("args", nargs=argparse.REMAINDER)
+    thp = sub.add_parser("theme", add_help=False,
+                         help="readable colours for every screen: no argument opens the picker (Up/Down, Enter saves, "
+                              "Esc keeps); list | audit | ID (G15.49)")
+    thp.add_argument("args", nargs=argparse.REMAINDER)
     mt = sub.add_parser("metrics", add_help=False,
                         help="long-horizon proof from the harness's own records: days running, Zero epochs, session "
                              "changes, sub-jobs, devices, money, tokens, tool calls executed/refused/repeated, PRs, CI, "
@@ -4368,6 +4372,9 @@ def _main(argv=None):
     if args[:1] == ["plan"]:                          # where the harness plan stands: phase, open items, merged ones
         from . import plan
         return plan.main(args[1:])
+    if args[:1] == ["theme"]:                         # G15.49: one readable colour theme for every screen
+        from .ui import theme
+        return theme.main(args[1:])
     if args[:1] == ["review"]:                        # the one review: parked ideas and inbox items, answered once
         from . import review
         return review.main(args[1:])

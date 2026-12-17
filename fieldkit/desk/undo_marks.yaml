@@ -67,6 +67,7 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  theme: "the saved choice is one small file; pick the old theme again with fk theme ID (or delete ~/.fieldkit/theme.json to get the default)"
   sessions-control: "pause is undone by resume (journalled with fk undo); stop, restart and clear end a conversation and are not put back, the handover file is kept"
   voice-hook: "a change of the agent's hook settings is recorded for `fk undo`; `fk quiet` turns the alerts off and `fk speak` on again"
   brain: "rebuild keeps the old brain.db as brain.db.bak-STAMP next to it, and write adds one new XML concept file; recycle that file and rebuild"

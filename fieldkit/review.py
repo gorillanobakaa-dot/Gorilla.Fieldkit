@@ -260,7 +260,7 @@ def _item_lines(k, e, titles, root=None):
     raw = e.get("raw") or {}
     advice = raw.get("recommend")
     out = ["", m.HEAD + f"{label}  [{ref}]",
-           m.PRESS + f"   1. WHAT TO PRESS:  {selection}", m.PRESS + "      " + said]
+           m.PRESS + f"   1. WHAT TO PRESS:  [ {selection} ]", m.PRESS + "      " + said]
     if advice:
         out.append(m.PRESS + f"      Zero advises: {advice}")
     out.append(m.HOW + "   2. HOW TO DO IT")
@@ -303,11 +303,15 @@ def _item_lines(k, e, titles, root=None):
 def paint(lines, color=None):
     """Lines with style marks -> text; colour only on a terminal (never in files, pipes or tests)."""
     from . import inboxmsg as m
-    color = sys.stdout.isatty() if color is None else color
+    from .ui import theme as _theme
+    color = _theme.enabled() if color is None else color
     out = []
     for ln in lines:
         for sub in str(ln).split("\n"):
             style, text = m.strip(sub)
+            if style == "press" and color:           # the key letter sits in a high-contrast box (>= 7:1)
+                from .ui import theme
+                text = re.sub(r"\[ ([^\]]+) \]", lambda k: theme.sgr("key") + f" {k.group(1)} " + m.PAINT["press"], text, count=1)
             out.append(f"{m.PAINT[style]}{text}\x1b[0m" if style and color else text)
     return out
 
