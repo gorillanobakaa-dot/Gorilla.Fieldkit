@@ -3302,3 +3302,9 @@ pages:
       - dual-track-cleanup
       - --show
       out: 'dual-track-cleanup = Move the working files out of a docs folder once its Markdown is committed (old name kept) (full command: fieldkit dual-track cleanup)'
+  core-doctor:
+    examples:
+    - args:
+      - core-doctor
+      - --show
+      out: 'core-doctor = What this computer still needs before Fieldkit works (old name kept) (full command: fieldkit doctor)'

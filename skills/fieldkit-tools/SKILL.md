@@ -217,7 +217,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 ## Tools by command (written by `fk integrate`)
 
 `fieldkit audio` `fieldkit bugreport` `fieldkit catchup` `fieldkit code-review` `fieldkit code-review-doctor`
-`fieldkit core-doctor` `fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track` `fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gaps`
+`fieldkit doctor` `fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track` `fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gaps`
 `fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi` `fieldkit hdmi-tv-wake` `fieldkit heal-round`
 `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh` `fieldkit inventory` `fieldkit kit` `fieldkit laptop`
 `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath` `fieldkit metrics` `fieldkit model-eval`

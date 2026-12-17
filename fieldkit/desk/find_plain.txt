@@ -257,7 +257,7 @@ tool:cmd|Checks a command before you are given it.|Verifică o comandă înainte
 tool:code-review|Looks for mistakes in program code.|Caută greșeli în codul unui program.
 tool:code-review-doctor|Shows which code checkers are missing and how to add them.|Arată ce verificatoare de cod lipsesc și cum se adaugă.
 tool:compileonce|Prepares Fieldkit's code so it starts faster.|Pregătește codul Fieldkit ca să pornească mai repede.
-tool:core-doctor|Shows what this computer still needs.|Arată ce îi mai trebuie acestui calculator.
+tool:doctor|Shows what this computer still needs.|Arată ce îi mai trebuie acestui calculator.
 tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
 command:cost reads|Shows how much of what AI sessions read was read twice.|Arată cât din ce au citit sesiunile AI a fost citit de două ori.
 tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
@@ -1618,7 +1618,6 @@ tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|So
 command:catchup|Brings this computer level after time away.|Aduce computerul la zi după o pauză.
 command:code-review|Reviews program code for mistakes.|Verifică un cod ca să găsească greșeli.
 command:code-review-doctor|Checks that the code review tool can run here.|Verifică dacă unealta de revizuit cod poate porni aici.
-command:core-doctor|Checks that the main parts of Fieldkit work.|Verifică dacă părțile principale din Fieldkit merg.
 command:debian-kernel-project|Holds the changes used to build the Linux core.|Ține modificările folosite la construirea nucleului Linux.
 command:dual-track|Prepares, renders, checks and cleans up plain and programmer guides.|Pregătește, scrie, verifică și curăță ghiduri simple și pentru programatori.
 command:fk-aliases|Lists the short names of the commands.|Arată numele scurte ale comenzilor.

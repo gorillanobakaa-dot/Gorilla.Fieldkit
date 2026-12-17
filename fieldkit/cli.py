@@ -2000,7 +2000,6 @@ CARD_COMMANDS = {
     "catchup": 'Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)',
     "code-review": 'Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)',
     "code-review-doctor": "Which code analysers are installed for a project's languages, what is missing and how to install it",
-    "core-doctor": "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs",
     "debian-kernel-project": 'Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)',
     "fk-aliases": 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs',
     "gpudecode": "Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)",
@@ -4451,6 +4450,8 @@ def _main(argv=None):
         return capture_cli.main(args[1:])
     if args[:1] == ["photokit"]:                      # old name of rental-inventory-photos
         args = ["rental-inventory-photos", *args[1:]]
+    if args[:1] == ["core-doctor"]:                   # old name of doctor
+        return main(["doctor", *args[1:]])
     if args and args[0] in _DUAL_TRACK_ALIASES:       # old dual-track-* names -> dual-track <subcmd>
         return main(["dual-track", _DUAL_TRACK_ALIASES[args[0]], *args[1:]])
     if args and args[0] in CARD_COMMANDS:             # a tool card run by its own name

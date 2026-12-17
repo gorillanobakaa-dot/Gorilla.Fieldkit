@@ -322,4 +322,6 @@ aliases:
   dual-track-release-prep: {run: "dual-track release-prep", does: "Prepare release notes from a changelog or diff file (old name kept)"}
   dual-track-release-render: {run: "dual-track release-render", does: "Turn the filled release-note specs into Markdown and check them (old name kept)"}
   dual-track-cleanup: {run: "dual-track cleanup", does: "Move the working files out of a docs folder once its Markdown is committed (old name kept)"}
+  # merge doctor: core-doctor becomes an alias of doctor
+  core-doctor: {run: "doctor", does: "What this computer still needs before Fieldkit works (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
