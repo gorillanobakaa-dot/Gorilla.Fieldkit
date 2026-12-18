@@ -30,9 +30,9 @@ def test_session_ear_is_not_the_cable_listener():
 
 
 def test_over_budget_listener_is_found():
-    r = budget.evaluate([(1, EAR, 570.0, time.time())], ram=64 * GB)
+    r = budget.evaluate([(1, EAR, 120.0, time.time())], ram=64 * GB)
     assert [f["verdict"] for f in r["findings"]] == ["OVER"]
-    assert "570 MB" in budget.plain(r)[0]
+    assert "120 MB" in budget.plain(r)[0]
 
 
 def test_in_budget_listener_passes():
