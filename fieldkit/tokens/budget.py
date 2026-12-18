@@ -263,9 +263,14 @@ def start_successor(brief, title, origin, send=None, headless=None, now=None, wi
         lines = path.read_text(encoding="utf-8").splitlines()
         work = next((line.removeprefix("Work ID: ") for line in lines if line.startswith("Work ID: ")), None)
         note = next((line.removeprefix("Handoff note: ") for line in lines if line.startswith("Handoff note: ")), None)
-        if work and note and not rotate.reserve_launch(work, note):
-            return {"step": "already-requested", "line": f"Launch already requested for work {work}."}
         row = _terminal_row()
+        # Never reserve on the "self" path (origin user, no terminal window): it only prints the command, and that
+        # command (`antigravity start-session --brief`) reserves the launch itself. Reserving here made the real
+        # launch print ALREADY LAUNCHED and open nothing (Antigravity 4bc0670a, 2026-12-17: at 322k and 402k no
+        # successor appeared in the sidebar and the session was locked). The window and Zero paths still reserve,
+        # so a successor is asked for once.
+        if (row or origin == "session") and work and note and not rotate.reserve_launch(work, note):
+            return {"step": "already-requested", "line": f"Launch already requested for work {work}."}
         if row:                                         # Claude Code in a terminal has no start_session: open a window
             rec = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "brief": str(brief), "title": title,
                    "origin": origin}

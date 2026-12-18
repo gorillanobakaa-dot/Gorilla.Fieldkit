@@ -7,6 +7,12 @@ import pytest
 from fieldkit.core import installed as inst
 
 
+@pytest.fixture(autouse=True)
+def _no_real_runtime_probe(monkeypatch):
+    """G15.46: sync probes what Python imports; these tests use fake runners and temp trees (tests/test_installed_runtime.py)."""
+    monkeypatch.setattr(inst, "runtime_check", lambda tree, run=None: [])
+
+
 def git(cwd, *a):
     return subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *a],
                           capture_output=True, text=True, check=True).stdout.strip()

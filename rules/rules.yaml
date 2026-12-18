@@ -116,10 +116,12 @@ core:
   - fieldkit emerge (skips a stage whose inputs were built)
   - fieldkit emerge lint (tests/test_emerge_lint.py, in CI)
   - fieldkit/method/releasegate.py (ship gh-release, push --tag, release; refuses inside min_hours)
-  owner: 2026-10-29; one release per batch 2026-11-15
+  - fieldkit/method/releasecandidate.py (a release is refused unless each installer target proves the whole checklist in installer_checklist.yaml)
+  - fieldkit/method/tagguard.py (release-ready refuses a project without .github/fieldkit-release.yaml)
+  owner: 2026-10-29; one release per batch 2026-11-15; no device lock 2026-12-18
   text: |-
-    BUILDS. Only via `fieldkit emerge` (plan, run, status); write missing recipes; never pin versions/OS; no runtime
-    compile (`fieldkit compileonce`).
+    BUILDS. Only via `fieldkit emerge`; write missing recipes; never pin versions/OS; no runtime compile
+    (`fk compileonce`); no release needs 1 device.
 - id: TESTS ONCE
   subject: which tests run
   audience: all
