@@ -486,9 +486,6 @@ watchdog:
 where:
   draft: true
   title: 'print the Fieldkit folder: cd (fieldkit where)'
-wifi:
-  draft: true
-  title: 'why the wifi is slow, answered from the hardware: doctor, scan, channels, card, upgrade, help (fieldkit/wifi)'
 who busy:
   draft: true
   title: what is using the processor and the disk now, and whose it is
@@ -516,6 +513,9 @@ who talks:
 who tools:
   draft: true
   title: which admin programs are here, and their license state
+wifi:
+  draft: true
+  title: 'why the wifi is slow, answered from the hardware: doctor, scan, channels, card, upgrade, help (fieldkit/wifi)'
 win-kb build:
   draft: true
   title: make the release pack
@@ -525,6 +525,18 @@ win-kb sources:
 win-kb status:
   draft: true
   title: 'status: Microsoft''s own Windows documentation, searched offline, with the learn.microsoft.com address to cite (get | find WORDS | status | sources)'
+win11 explorer-dump:
+  draft: true
+  title: wait for Windows Explorer to crash and save the proof, on this PC only
+win11 fit:
+  draft: true
+  title: service-profile entries that would be wrong on this computer (read-only)
+win11 modules:
+  draft: true
+  title: the modules and whether each is complete
+win11 oem:
+  draft: true
+  title: the maker and its hardware-button services (read-only)
 win11 run:
   draft: true
   title: 'one module: check, preview, apply or undo'
@@ -783,6 +795,9 @@ wlan watch-signal:
 wlan watchdog:
   draft: true
   title: offline auto-reconnect and voice alarm daemon (status, pause, resume, run, test, install, windows-task)
+wlan webrtc:
+  draft: true
+  title: WebRTC CPU, UDP socket and packet diagnostic for a Firefox-based browser
 wlan why:
   draft: true
   title: 'why: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
