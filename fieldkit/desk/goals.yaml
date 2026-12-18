@@ -364,12 +364,15 @@ goals:
   - natural speaking voice
   - instaleaza o voce mai buna
   - voice robot robotic speech sounds speaking
-  network-connect:
+  network:
   - connect to wifi
   - turn wifi on
   - reconnect to my network
   - conectare la wifi
-  - connect reconnect join wifi network
+  - warn me when the internet goes down
+  - alert if I lose connection
+  - anunta cand pica netul
+  - connect reconnect join wifi network alert offline
   wifi-scan:
   - show wifi networks nearby
   - list the networks around me
@@ -385,11 +388,6 @@ goals:
   - my wireless adapter
   - ce placa wifi am
   - card adapter chip wireless inside
-  watchdog:
-  - warn me when the internet goes down
-  - alert if I lose connection
-  - anunta cand pica netul
-  - alert warn notify drops lost offline
   net-route:
   - which connection am I using
   - cable or wifi

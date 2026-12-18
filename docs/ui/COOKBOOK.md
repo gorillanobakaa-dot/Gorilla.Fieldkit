@@ -22,3 +22,40 @@ all nine themes: `docs/ui/cookbook/README.md`. Code: `fieldkit/ui/theme.py`, dat
 - `fk theme list | ID | audit`. `fk theme audit` fails (exit 3) on any colour pair under 4.5:1 in the palettes or in
   the Fieldkit sources. CI runs it on Windows and Linux (`tests/test_ui_theme.py`).
 - Pick per run: `FK_THEME=dusk-sepia`.
+
+## Screen layout (one module: `fieldkit/ui/layout.py`)
+
+Three regions on every screen. TOP: what this is and the filter. MIDDLE: the work, one row per choice, the focused row
+has a `>` and a full-width band. BOTTOM: status, then ONE key line (primary action first); `?` shows every key.
+Read-only text screens (`fk --help`, `fk man`, the models menu, `fk what`) use `layout.show(title, body, hint)`.
+At a real terminal you get the title and the hint line; in a pipe, a job, CI, `NO_COLOR` or `TERM=dumb` you get the
+bare body, so a model reads the same words a person sees. Every key has a command: `fk review --json`, `fk man NAME`,
+`fk models menu --json`, `fk theme list --json`.
+
+## Text and spacing (handbook, short)
+
+- One purpose per screen, named in everyday words. The next action comes before the long list.
+- Two spaces left and right, one blank row between groups, one thin rule only where a boundary is needed.
+- Check 60x20, 80x24 and a large font. Too small says so and says what to do (`layout.state_page`).
+- Empty, loading and error screens each say the next step.
+- Sentence case, aligned columns, no ligature fonts, no emoji as the only meaning.
+
+## Comfort protocol (short)
+
+- No blink, no motion, no animation, no flashing; a static status changes at most once a second.
+- A held arrow stops at the end: no wrap-around (`theme.pick` clamps).
+- Repaint in place: cursor home, then erase to the end of each line. Never wipe the whole screen on a key.
+- Keep focus where it is while work runs; show one line "working" and the result when done.
+
+## Acceptance checklist (a person, or `fk theme audit` where it says CHECKED)
+
+1. CHECKED: no colour pair under 4.5:1, no hand-written colour code, no blink, no wipe inside a loop, a NO_COLOR path.
+2. Open the screen with no model and no network: the next step is on it.
+3. Press Esc or Q: you leave, nothing changed.
+4. Colour off: the order, labels and the `>` marker are the same.
+5. A model runs the same actions with the commands in the key map, with `--json` or plain text.
+
+## Measured cost
+
+`fk man`, `fk --help`: one print, no loop, no timer, no new process; RAM is the Python start-up already paid by `fk`
+(measured on the L15: `fk man` peaks at 45 MB and finishes in about 0.6 s, far under the 4 GB budget). The picker repaints only on a key.

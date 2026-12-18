@@ -1,6 +1,7 @@
 # Loops that may start a program per item (fieldkit/loop_gate.py, tests/test_loop_gate.py).
 # Key: path::function. The reason says why one call for all, or fieldkit.many.run, does not fit. Every entry was there
 # before the gate (2026-12-07). A new loop uses fieldkit.many.run(calls); a key that nothing needs any more fails CI.
+"fieldkit/ui/audit.py::audit_layout": "one screen at a time, each waited for: the probe file is per screen; eleven screens"
 "fieldkit/build/goapp.py::copy_embeds": "one git check-ignore per embedded folder of one app, each waited for; a handful"
 "fieldkit/build/goapp.py::verify_arch": "one zstd test per built package, each waited for; a handful"
 "fieldkit/build/isolation.py::restore": "reopens the programs this build itself closed; different programs, a handful"
