@@ -24,11 +24,3 @@ signatures:
     A raw git push, or a push from another branch name (main, wip/, a detached HEAD), is refused.
   fix: >-
     Commit on a feat/ or fix/ branch and run fieldkit ship push --auto. Never set GORILLA_OWNER_APPROVED.
-
-- id: release-inputs-order
-  pattern: 'release not found|LOCAL-BUILD-SHA256SUMS\.txt: No such file'
-  check: null
-  whole_log: true
-  sample: 'sha256sum: LOCAL-BUILD-SHA256SUMS.txt: No such file or directory'
-  cause: release-inputs ran before the draft release carried LOCAL-BUILD-SHA256SUMS.txt, or the asset was deleted while a run for that commit was still red (Gorilla OpenCode 0.1.184, 2026-12-18).
-  fix: Re-add LOCAL-BUILD-SHA256SUMS.txt to the draft, then fieldkit ship release-order TAG --rerun. Next time use fieldkit ship release-order TAG, which does the steps in order (fieldkit/method/releaseorder.py).
