@@ -141,7 +141,7 @@ def plan(tag, repo="", notes="", candidate="", assets=(), sums="", screens=(), h
         ("draft+assets", ["gh", "release", "create", tag, "--draft", "--verify-tag", "--title", tag, "--notes-file", notes or "NOTES.md",
                           *rep, *[str(a) for a in assets]]),
         ("inputs", ["gh", "workflow", "run", WORKFLOW, "--ref", tag, *rep]),
-        ("proofs", ["fieldkit", "ship", "ci-wait", *srep]),
+        ("proofs", ["fieldkit", "ship", "ci-wait", "--main", *srep]),
         ("candidate", ["fieldkit", "ship", "gh-release", tag, *srep, *hf, "--", "--check-candidate", cand]),
         ("drop-local-sums", ["gh", "release", "delete-asset", tag, LOCAL_SUMS, "--yes", *rep]),
         ("publish", ["fieldkit", "ship", "gh-release", tag, *srep, *hf, "--", "--candidate", cand]),
