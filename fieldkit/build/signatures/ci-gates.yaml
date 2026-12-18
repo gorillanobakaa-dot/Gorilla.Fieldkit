@@ -599,3 +599,17 @@ signatures:
   source: "main red 2026-12-18 after PR 1950 (searchfox subcards merged into one searchfox card)"
   cause: "a tool merge retired card ids that fieldkit/experience/patterns.yaml still listed; the merge PR did not grep patterns.yaml."
   fix: "a tool merge greps fieldkit/experience/patterns.yaml and every list of card ids for the retired ids and names the merged card instead"
+
+- id: ci-merge-target-alias
+  pattern: "merge target win11-services missing"
+  gate: .github/e2e/experience.py
+  source: "main red 2026-12-18 after PR 1950-1953 (win11-* cards merged into wintweak, e2e-experience red)"
+  cause: "a tool merge turned a card id into an alias; the cards distill check only knew live ids, so the rule's merge target counted as missing."
+  fix: "cards distill counts a merged card's aliases as merge targets (fieldkit/desk/distill.py)"
+
+- id: ci-office-convert-out-missing
+  pattern: "No such file or directory: 'conv.md'"
+  gate: .github/workflows/e2e.yml
+  source: "main red 2026-12-18 on eda2a800 (e2e-office-convert-darwin)"
+  cause: "the convert step and the check ran as two steps; on macOS the check ran under another python or folder and found no conv.md."
+  fix: "convert and check run in one step with the same interpreter, and the step prints which python and which files it saw"
