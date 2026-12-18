@@ -118,6 +118,16 @@ pages:
     errors:
     - when: 'REFUSED: mode crunch opens'
       next: fk profile use crunch
+  hard:
+    examples:
+    - args:
+      - hard
+      - B.md
+      - --show
+      out: 'hard = start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job stays cheap (full command: fieldkit task start B.md --difficulty hard)'
+    errors:
+    - when: 'REFUSED extreme'
+      next: fieldkit models jobmodel --difficulty extreme
   vision:
     examples:
     - args:
