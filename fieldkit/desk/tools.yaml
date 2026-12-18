@@ -1620,7 +1620,11 @@ tools:
   entry: [python, -m, fieldkit, academic]
   path: ${FIELDKIT}/fieldkit/academic/cli.py
   effects: [network, reads-files, writes-files]
+  inputs:
+    - {name: args, flag: null, type: str, required: false, help: "SUBCOMMAND then its arguments (see modes); no arguments lists the subcommands"}
   safety: reversible
+  output: third-party            # search and plagiarism read other people's text; the strictest subcommand sets the card
+  scope: [file]
   modes:
     countries: "The seven countries a student can study in, and what each sets (style, page, plagiarism tool)"
     types: "The 32 academic document types, or one type's sections and word shares"

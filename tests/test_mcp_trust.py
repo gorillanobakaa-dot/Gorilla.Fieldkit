@@ -111,17 +111,18 @@ def test_answer_lines_keeps_a_long_report_whole(monkeypatch):
 
 # -- the real cards -------------------------------------------------------------------------------------------
 def test_every_academic_command_has_a_reviewed_card():
+    """Phase 2: one `academic` card holds every subcommand as a mode; the old academic-* ids are its aliases."""
     from fieldkit.academic.cli import COMMANDS
     ids = {c["id"]: c for c in cardmod.all_cards(use_cache=False)}
+    c = ids["academic"]
+    level, why = cardmod.trust(c, results={})
+    assert level == "carded", (level, why)
+    assert c["entry"][-1] == "academic" and c["safety"] in ("read-only", "reversible")
     for cmd in COMMANDS:
-        c = ids.get(f"academic-{cmd}")
-        assert c, cmd
-        level, why = cardmod.trust(c, results={})
-        assert level == "carded", (cmd, why)
-        assert c["entry"][-1] == cmd and c["safety"] in ("read-only", "reversible")
-    # the reading tools carry other people's text; the checks of the student's own draft do not
-    assert ids["academic-search"]["output"] == "third-party" and ids["academic-plagiarism"]["output"] == "third-party"
-    assert ids["academic-refs"]["output"] == "own" and ids["academic-refs"]["exits"] == {3: "findings"}
+        assert cmd in c["modes"], cmd
+        assert f"academic-{cmd}" in c["aliases"], cmd
+    # the card is as strict as its strictest subcommand: search and plagiarism carry other people's text
+    assert c["output"] == "third-party"
     assert ids["office"]["output"] == "third-party"
 
 
