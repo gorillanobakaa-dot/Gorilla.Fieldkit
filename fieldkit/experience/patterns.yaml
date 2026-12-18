@@ -32,8 +32,8 @@ patterns:
       - {marker: [mach, moz.configure], weight: 2}
       - {exists: ["~/.mozbuild"], weight: 1}
       - {which: [hg, mach], weight: 1}
-    cards: [fieldkit-firefox, harness-firefox, triage, ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight,
-            searchfox, searchfox-symbol, searchfox-includers, searchfox-blast-radius, bh-binary-patches]
+    cards: [fieldkit-firefox, harness-firefox, ci, ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight,
+            searchfox, bh-binary-patches]
     setup:
       - {say: "the lessons a Firefox patch set needs before a build", cmd: "fieldkit tools find firefox", run: true}
       - {say: "read the Firefox build harness card", cmd: "fieldkit cards show harness-firefox", run: true}
@@ -72,7 +72,7 @@ patterns:
       - {marker: [.github/workflows], weight: 2}
       - {which: [gh], weight: 1}
       - {exists: ["~/.config/gh", "%APPDATA%/GitHub CLI"], weight: 1}
-    cards: [ship, ship-preflight, ship-watch, ship-push-tag, ship-gh-release, ci, ciaudit, analytics, github,
+    cards: [ship, ship-preflight, ship, ship, ship, ci, analytics, github,
             release-check, privacy-scan]
     setup:
       - {say: "is anything private about to be published", cmd: "fieldkit privacy scan . --git", run: true}
@@ -85,11 +85,11 @@ patterns:
       - {hardware: {vendor: "lenovo", model: "thinkpad"}, weight: 2}
       - {exists: ["/proc/acpi/ibm/fan", "/sys/class/hwmon"], weight: 1}
       - {exists: ["%PROGRAMFILES(X86)%/NoteBook FanControl", "%PROGRAMFILES%/TPFanCtrl2"], weight: 1}
-    cards: [thermal-monitor, thermal-profile, thermal-ensure, power-audit, power-incidents, power-investigate,
-            power-drift, sensors-gorilla, laptop-cpu, tpfan-config-verify]
+    cards: [thermal-monitor, thermal-profile, thermal-ensure, power-control, power-control, power-control,
+            power-control, sensors-gorilla, laptop, tpfan-config-verify]
     setup:
       - {say: "how hot it runs and why it shut down", cmd: "fieldkit cards show thermal-monitor", run: true}
-      - {say: "power and shutdown history", cmd: "fieldkit cards show power-audit", run: true}
+      - {say: "power and shutdown history", cmd: "fieldkit cards show power-control", run: true}
 
   windows-dev:
     title: a Windows developer machine (long paths, PowerShell scripts, Windows 11 settings)
@@ -99,8 +99,8 @@ patterns:
       - {which: [git, pwsh, winget, scoop], weight: 1}
       - {registry: {key: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock', value: AllowDevelopmentWithoutDevLicense, equals: 1}, weight: 1}
       - {registry: {key: 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', value: LongPathsEnabled, equals: 1}, weight: 1}
-    cards: [win11-fit, win11-modules, wintweak, longpath, ps-compat-check, win-kb-find, win-kb-fix, wintrace,
-            fieldkit-icons-cache, win11-services, win11-visual-effects]
+    cards: [wintweak, longpath, ps-compat-check, win-kb-find, win-kb-fix, wintrace,
+            fieldkit-icons-cache]
     setup:
-      - {say: "which Windows 11 modules fit this machine (read-only)", cmd: "fieldkit cards show win11-fit", run: true}
+      - {say: "which Windows 11 modules fit this machine (read-only)", cmd: "fieldkit cards show wintweak", run: true}
       - {say: "long paths on, so deep source trees build", cmd: "fieldkit cards show longpath", run: true}

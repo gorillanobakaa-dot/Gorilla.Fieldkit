@@ -95,6 +95,8 @@ macos)` never matched on those pages: key on size, never on platform.
 - Newer Macs: Intel 2011+ on 10.13+ should run it (untested); Apple Silicon only through Rosetta; unsigned, so
   first start needs System Settings > Privacy & Security > Open Anyway.
 
+- Driving its sessions from another computer (list, send, type like a person, screenshot, try a binary): `fieldkit peers ... --on macair` (skill fieldkit-peers, section "Other computers: --on HOST"). Typing needs Accessibility for /usr/libexec/sshd-keygen-wrapper; the tool detects a silent drop.
+
 ## Default browser on an old Mac (P54)
 
 Symptom: every Google sign-in opens the old Safari, which can no longer use the web. Cause (2026-12-17, the Air):

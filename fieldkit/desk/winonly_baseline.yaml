@@ -1,11 +1,7 @@
-# Ratchet for desk/winonly.py: Windows-only calls with no OS branch that existed on 2026-11-23, each with its Linux
-# equivalent. It only shrinks: fix a site and delete its line (a stale line fails CI); a new site never enters.
 port_cards:
 - bh-build-run
 - hdmi
 - hdmi-tv-wake
-- power-audit
-- power-drift
 - wintrace
 sites:
   fieldkit/academic/read_sources.py::_convert_with_office::powershell: 'PORT: Word/Excel COM convert; Linux = libreoffice --headless --convert-to'
@@ -29,7 +25,8 @@ sites:
   fieldkit/desk/trashmenu.py::_ps::powershell: 'N-A: Windows 11 first right-click menu; Linux = .desktop file-manager action'
   fieldkit/icons/iconkit.py::_reg::reg: 'N-A: HKCU registry for the Windows icon cache; Linux = GTK/KDE icon cache via gtk-update-icon-cache'
   fieldkit/laptop/alerts.py::install_antigravity::powershell: 'N-A: Antigravity Windows installer; Linux = apt/.deb of the same app'
-  fieldkit/laptop/cpu.py::firmware_limits_since_boot::powershell: 'PORT: ThrottleStop start/stop and firmware limits; Linux = /sys/devices/system/cpu/*/thermal_throttle, cpupower'
+  fieldkit/laptop/cpu.py::firmware_limits_since_boot::powershell: 'PORT: ThrottleStop start/stop and firmware limits; Linux = /sys/devices/system/cpu/*/thermal_throttle,
+    cpupower'
   fieldkit/laptop/cpu.py::start_tool::powershell: 'PORT: ThrottleStop start/stop and firmware limits; Linux = /sys/devices/system/cpu/*/thermal_throttle, cpupower'
   fieldkit/laptop/cpu.py::stop_tool::taskkill: 'PORT: ThrottleStop start/stop and firmware limits; Linux = /sys/devices/system/cpu/*/thermal_throttle, cpupower'
   fieldkit/laptop/cpu.py::tool_running::tasklist: 'PORT: ThrottleStop start/stop and firmware limits; Linux = /sys/devices/system/cpu/*/thermal_throttle, cpupower'

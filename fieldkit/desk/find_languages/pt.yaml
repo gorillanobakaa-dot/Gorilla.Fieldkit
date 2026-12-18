@@ -1,164 +1,286 @@
-# `fieldkit find` in Português. The first phrase of a goal is what it is called on the screen.
-# reviewed: true only after a fluent speaker has read all of it and used the search.
-name: "Português"
+name: Português
 english_name: Portuguese
 reviewed: false
 say:
-  how: "como funciona;como se usa;como uso;como usar;o que podes fazer;o que você pode fazer;ajuda"
-  nothere: "Isto não funciona neste computador. Foi feito para: {found}. Nada foi iniciado."
-  wnone: "Não encontrei uma placa Wi-Fi neste computador."
-  woff: "O Wi-Fi está desligado. Ligue-o."
-  wnot: "O Wi-Fi está ligado, mas não está ligado a nenhuma rede."
-  wconn: "O Wi-Fi está ligado a: {found}"
-  wgood: "O sinal é bom: {found}%."
-  wweak: "O sinal é fraco: {found}%. Aproxime-se do router."
-  wnet: "A internet responde."
-  wnonet: "A internet não responde. Desligue o router, espere um minuto e ligue-o."
-  wsafe: "Nada foi alterado. Nenhuma palavra-passe foi lida."
-  nosteps: "Ainda não há passos escritos para isto. Nada foi iniciado."
-  technical: "Para quem percebe de computadores:"
-  title: "Procurar com o Fieldkit"
-  ask: "O que quer fazer?"
-  example: "Pode escrever, por exemplo: o meu computador aquece demais"
-  see: "Ver o que posso fazer"
-  about: "De que se trata?"
-  more: "Mais"
-  back: "Voltar"
-  leave: "Sair"
-  pick: "Escreve {n} para: {row}"
-  alltools: "Ver todas as ferramentas, de A a Z"
-  allhead: "Todas as ferramentas, de A a Z:"
-  only: "Escreve um destes: {numbers}."
-  prompt: "Escreve um número ou escreve o que queres e carrega em Enter:"
-  heading: "Para “{typed}”:"
-  corrected: "Para “{typed}” procurei “{found}”:"
-  closest: "O mais próximo: “{found}” (semelhança {score} de 1)."
-  nothing: "Não encontrei nada parecido com “{typed}”. Tente outras palavras ou prima Enter para ver o que existe."
-  wrong: "Esse número não está no ecrã."
-  start: "Fazer agora"
-  show: "Mostrar agora"
-  file: "Que ficheiro? Escreva onde está ou arraste-o para esta janela. Depois prima Enter. Enter sozinho: voltar."
-  folder: "Que pasta? Escreva onde está ou arraste-a para esta janela. Depois prima Enter. Enter sozinho: voltar."
-  where: "Onde procurar?\n  1. Transferências\n  2. Documentos\n  3. Imagens\n  4. Uma pasta que escrevo\n  5. O disco todo (demora, e aquece o computador)\nEscreva um número. Depois prima Enter. Enter sozinho: voltar."
-  words: "Que palavras? Depois prima Enter. Enter sozinho: voltar."
-  address: "Que endereço web? Depois prima Enter. Enter sozinho: voltar."
-  gone: "Não encontro isso. Veja o nome outra vez."
-  wait: "Um momento..."
-  would: "Isto é o que aconteceria. Ainda nada mudou."
-  yesword: "sim"
-  sure: "Para o fazer, escreva: {typed}. Carregue em Enter para não mudar nada."
-  kept: "Nada foi alterado."
-  done: "Pronto."
-  final: "Isto não pode ser desfeito."
-  undo: "Desfazer o que acabei de fazer"
-  undohint: "Mudou de ideia? Digite 9 para desfazer."
-  failed: "Não funcionou."
-  heat: "O processador está a {found} graus."
-  fan: "A ventoinha gira a {found} rpm."
-  nofan: "Velocidade da ventoinha: este computador não a indica."
-  cool: "É normal."
-  hot: "Está quente. Feche os programas grandes e veja se o ar pode entrar e sair."
-  busy: "Estes programas são os que mais usam agora. O último número é a memória:"
-  bin: "Isto iria para o lixo. De lá pode recuperá-lo:"
-  read: "Ler como se usa"
-  closed: "A explicação não abriu aqui. Escreva:"
-  language: "Idioma"
-  maybe: "Para “{typed}”, queria dizer “{found}”?"
-  none: "Não encontrei nada parecido. Tente outras palavras ou escreva: fieldkit find"
-  type: "Escreva:"
-  needs: "Precisa de:"
-  add: "Pode acrescentar:"
-  value: "um valor"
-  reads: "Só lê."
-  changes: "Pode mudar coisas neste computador."
-  english: "As explicações abaixo estão em inglês."
-menu: {can: "Ver o que posso fazer", first: "Escreva o que quer, ou 1. Enter: sair.", names: "Ver os nomes curtos dos comandos", pick: "Escreve o que queres ou escolhe um número. Enter: sair."}
+  how: como funciona;como se usa;como uso;como usar;o que podes fazer;o que você pode fazer;ajuda
+  nothere: 'Isto não funciona neste computador. Foi feito para: {found}. Nada foi iniciado.'
+  wnone: Não encontrei uma placa Wi-Fi neste computador.
+  woff: O Wi-Fi está desligado. Ligue-o.
+  wnot: O Wi-Fi está ligado, mas não está ligado a nenhuma rede.
+  wconn: 'O Wi-Fi está ligado a: {found}'
+  wgood: 'O sinal é bom: {found}%.'
+  wweak: 'O sinal é fraco: {found}%. Aproxime-se do router.'
+  wnet: A internet responde.
+  wnonet: A internet não responde. Desligue o router, espere um minuto e ligue-o.
+  wsafe: Nada foi alterado. Nenhuma palavra-passe foi lida.
+  nosteps: Ainda não há passos escritos para isto. Nada foi iniciado.
+  technical: 'Para quem percebe de computadores:'
+  title: Procurar com o Fieldkit
+  ask: O que quer fazer?
+  example: 'Pode escrever, por exemplo: o meu computador aquece demais'
+  see: Ver o que posso fazer
+  about: De que se trata?
+  more: Mais
+  back: Voltar
+  leave: Sair
+  pick: 'Escreve {n} para: {row}'
+  alltools: Ver todas as ferramentas, de A a Z
+  allhead: 'Todas as ferramentas, de A a Z:'
+  only: 'Escreve um destes: {numbers}.'
+  prompt: 'Escreve um número ou escreve o que queres e carrega em Enter:'
+  heading: 'Para “{typed}”:'
+  corrected: 'Para “{typed}” procurei “{found}”:'
+  closest: 'O mais próximo: “{found}” (semelhança {score} de 1).'
+  nothing: Não encontrei nada parecido com “{typed}”. Tente outras palavras ou prima Enter para ver o que existe.
+  wrong: Esse número não está no ecrã.
+  start: Fazer agora
+  show: Mostrar agora
+  file: 'Que ficheiro? Escreva onde está ou arraste-o para esta janela. Depois prima Enter. Enter sozinho: voltar.'
+  folder: 'Que pasta? Escreva onde está ou arraste-a para esta janela. Depois prima Enter. Enter sozinho: voltar.'
+  where: "Onde procurar?\n  1. Transferências\n  2. Documentos\n  3. Imagens\n  4. Uma pasta que escrevo\n  5. O disco todo (demora, e aquece o computador)\nEscreva\
+    \ um número. Depois prima Enter. Enter sozinho: voltar."
+  words: 'Que palavras? Depois prima Enter. Enter sozinho: voltar.'
+  address: 'Que endereço web? Depois prima Enter. Enter sozinho: voltar.'
+  gone: Não encontro isso. Veja o nome outra vez.
+  wait: Um momento...
+  would: Isto é o que aconteceria. Ainda nada mudou.
+  yesword: sim
+  sure: 'Para o fazer, escreva: {typed}. Carregue em Enter para não mudar nada.'
+  kept: Nada foi alterado.
+  done: Pronto.
+  final: Isto não pode ser desfeito.
+  undo: Desfazer o que acabei de fazer
+  undohint: Mudou de ideia? Digite 9 para desfazer.
+  failed: Não funcionou.
+  heat: O processador está a {found} graus.
+  fan: A ventoinha gira a {found} rpm.
+  nofan: 'Velocidade da ventoinha: este computador não a indica.'
+  cool: É normal.
+  hot: Está quente. Feche os programas grandes e veja se o ar pode entrar e sair.
+  busy: 'Estes programas são os que mais usam agora. O último número é a memória:'
+  bin: 'Isto iria para o lixo. De lá pode recuperá-lo:'
+  read: Ler como se usa
+  closed: 'A explicação não abriu aqui. Escreva:'
+  language: Idioma
+  maybe: Para “{typed}”, queria dizer “{found}”?
+  none: 'Não encontrei nada parecido. Tente outras palavras ou escreva: fieldkit find'
+  type: 'Escreva:'
+  needs: 'Precisa de:'
+  add: 'Pode acrescentar:'
+  value: um valor
+  reads: Só lê.
+  changes: Pode mudar coisas neste computador.
+  english: As explicações abaixo estão em inglês.
+menu:
+  can: Ver o que posso fazer
+  first: 'Escreva o que quer, ou 1. Enter: sair.'
+  names: Ver os nomes curtos dos comandos
+  pick: 'Escreve o que queres ou escolhe um número. Enter: sair.'
 topics:
-  "Files and documents": "Ficheiros e documentos"
-  "My computer": "O meu computador"
-  "Search the web": "Procurar na internet"
-  "Pictures, sound and video": "Imagens, som e vídeo"
-  "AI models on this computer": "Modelos de IA neste computador"
-  "Build, fix and publish software": "Criar, corrigir e publicar programas"
-  "What is going on": "O que se passa agora"
+  Files and documents: Ficheiros e documentos
+  My computer: O meu computador
+  Search the web: Procurar na internet
+  Pictures, sound and video: Imagens, som e vídeo
+  AI models on this computer: Modelos de IA neste computador
+  Build, fix and publish software: Criar, corrigir e publicar programas
+  What is going on: O que se passa agora
 goals:
-  capture-clean: ["limpar as apps de IA: perfil, histórico, cache", "apagar sessões antigas do Claude Kiro Codex", "perfil historico cache sessoes claude kiro codex antigravity copilot gemini qwen opencode"]
-  gorilla-audit: ["o que ficou por acabar no projeto", "verificar a pasta do projeto", "o meu trabalho está guardado e publicado"]
-  thermal-monitor: ["o meu computador aquece demais", "o notebook está muito quente", "a ventoinha faz barulho", "temperatura do processador", "o computador está quente demais", "o portátil está a ferver", "superaquecimento", "o portátil aquece", "quente aquece esquenta ferve queima computador portátil notebook pc"]
-  models: ["porque está lento o meu modelo local", "o modelo local é lento"]
-  models-bench: ["testar um modelo local", "comparar modelos no meu computador"]
-  models-preset: ["perfil do LM Studio", "configurações do LM Studio"]
-  models-menu: ["escolher um modelo de IA", "que modelo usar"]
-  models-tune: ["fazer um modelo local arrancar mais depressa", "melhores configurações para um modelo local"]
-  gorilla-size: ["o que ocupa espaço no disco", "o disco está cheio", "limpar o disco", "maiores pastas", "não tenho mais espaço no disco", "estou sem espaço", "o disco rígido está cheio", "cheio espaço lugar"]
-  gorilla-size-dupes: ["encontrar ficheiros duplicados", "arquivos duplicados", "o mesmo ficheiro duas vezes"]
-  gorilla-size-find: ["Encontrar um ficheiro no computador", "procurar um ficheiro no computador", "encontrar um arquivo", "procurar texto em ficheiros", "não encontro um arquivo", "perdi um ficheiro", "onde está o meu documento", "onde pus o ficheiro", "onde coloquei o arquivo", "procuro encontro perdi foto documento ficheiro arquivo guardado salvo", "encontrar o ficheiro", "encontrar ficheiros", "não encontro um ficheiro"]
-  gorilla-size-recycle: ["apagar um ficheiro", "excluir um arquivo", "mover ficheiros para o lixo", "lixeira"]
-  gorilla-size-free: ["quanto espaço livre tenho", "espaço livre no disco"]
-  office-deliver: ["enviar um documento Word com segurança", "verificar um documento antes de enviar"]
-  office-read: ["ler um PDF", "abrir um documento como texto"]
-  office-convert: ["converter um documento", "PDF para texto"]
-  fieldkit-backup: ["fazer uma cópia de segurança", "backup"]
-  hog: ["o meu computador está lento", "o pc anda devagar", "o que usa a memória", "o notebook está muito lento", "o portátil está lento", "o computador trava", "o computador está lentíssimo", "lento lenta devagar trava demora computador portátil notebook pc"]
-  power-investigate: ["porque se desligou o meu computador", "o computador reiniciou sozinho"]
-  wifi-doctor: ["a minha internet está lenta", "o wifi está sempre a cair", "o wifi não funciona", "estou sem internet", "a internet não funciona", "o wifi desconecta", "a internet caiu", "wifi internet rede ligação cai caiu"]
-  laptop-sound: ["o som está muito baixo", "não há som", "não ouço nada", "não se ouve nada", "o som não funciona", "sem som", "som áudio colunas altifalantes ouve mudo computador portátil notebook pc"]
-  update-check: ["o que precisa de atualização", "programas antigos"]
-  web-search: ["procurar na internet", "pesquisar na internet"]
-  web-fetch: ["ler uma página web", "guardar o texto de uma página"]
-  web-more: ["ler o resto de uma página web", "próxima parte da página"]
-  web-download: ["descarregar um ficheiro da internet", "baixar um arquivo de um endereço web"]
-  web-browsers: ["que navegadores tenho instalados"]
-  image-ocr: ["ler o texto de uma imagem", "texto de uma captura de ecrã"]
-  videokit: ["editar um vídeo do telemóvel", "cortar um vídeo do celular"]
-  fieldkit-icons: ["os ícones estão desfocados"]
-  triage: ["porque falhou a compilação", "erro ao compilar"]
-  ship: ["trabalhar com o GitHub", "enviar o meu trabalho para o GitHub"]
-  privacy-scan: ["procurar senhas antes de publicar", "há algo pessoal aqui"]
-  release-verify: ["verificar uma versão publicada"]
-  sitrep: ["onde estamos e o que falta", "relatório de estado", "relatório", "relata", "estado", "sitrep", "onde estamos", "quanto falta", "o que foi feito", "progresso"]
-  sync: ["sincronizar os meus computadores", "os meus computadores estão atualizados"]
-  peers-list: ["que sessões de IA estão abertas"]
-  orchestrate-load: ["quão ocupados estão os meus computadores"]
-# What it does, as in goals.yaml. A language without these shows the English sentence.
+  capture-clean:
+  - 'limpar as apps de IA: perfil, histórico, cache'
+  - apagar sessões antigas do Claude Kiro Codex
+  - perfil historico cache sessoes claude kiro codex antigravity copilot gemini qwen opencode
+  gorilla-audit:
+  - o que ficou por acabar no projeto
+  - verificar a pasta do projeto
+  - o meu trabalho está guardado e publicado
+  thermal-monitor:
+  - o meu computador aquece demais
+  - o notebook está muito quente
+  - a ventoinha faz barulho
+  - temperatura do processador
+  - o computador está quente demais
+  - o portátil está a ferver
+  - superaquecimento
+  - o portátil aquece
+  - quente aquece esquenta ferve queima computador portátil notebook pc
+  models:
+  - porque está lento o meu modelo local
+  - o modelo local é lento
+  models-bench:
+  - testar um modelo local
+  - comparar modelos no meu computador
+  models-preset:
+  - perfil do LM Studio
+  - configurações do LM Studio
+  models-menu:
+  - escolher um modelo de IA
+  - que modelo usar
+  models-tune:
+  - fazer um modelo local arrancar mais depressa
+  - melhores configurações para um modelo local
+  gorilla-size:
+  - o que ocupa espaço no disco
+  - o disco está cheio
+  - limpar o disco
+  - maiores pastas
+  - não tenho mais espaço no disco
+  - estou sem espaço
+  - o disco rígido está cheio
+  - cheio espaço lugar
+  gorilla-size-dupes:
+  - encontrar ficheiros duplicados
+  - arquivos duplicados
+  - o mesmo ficheiro duas vezes
+  gorilla-size-find:
+  - Encontrar um ficheiro no computador
+  - procurar um ficheiro no computador
+  - encontrar um arquivo
+  - procurar texto em ficheiros
+  - não encontro um arquivo
+  - perdi um ficheiro
+  - onde está o meu documento
+  - onde pus o ficheiro
+  - onde coloquei o arquivo
+  - procuro encontro perdi foto documento ficheiro arquivo guardado salvo
+  - encontrar o ficheiro
+  - encontrar ficheiros
+  - não encontro um ficheiro
+  gorilla-size-recycle:
+  - apagar um ficheiro
+  - excluir um arquivo
+  - mover ficheiros para o lixo
+  - lixeira
+  gorilla-size-free:
+  - quanto espaço livre tenho
+  - espaço livre no disco
+  office:
+  - enviar um documento Word com segurança
+  - verificar um documento antes de enviar
+  - ler um PDF
+  - abrir um documento como texto
+  - converter um documento
+  - PDF para texto
+  fieldkit-backup:
+  - fazer uma cópia de segurança
+  - backup
+  hog:
+  - o meu computador está lento
+  - o pc anda devagar
+  - o que usa a memória
+  - o notebook está muito lento
+  - o portátil está lento
+  - o computador trava
+  - o computador está lentíssimo
+  - lento lenta devagar trava demora computador portátil notebook pc
+  power-control:
+  - porque se desligou o meu computador
+  - o computador reiniciou sozinho
+  wifi-doctor:
+  - a minha internet está lenta
+  - o wifi está sempre a cair
+  - o wifi não funciona
+  - estou sem internet
+  - a internet não funciona
+  - o wifi desconecta
+  - a internet caiu
+  - wifi internet rede ligação cai caiu
+  laptop:
+  - o som está muito baixo
+  - não há som
+  - não ouço nada
+  - não se ouve nada
+  - o som não funciona
+  - sem som
+  - som áudio colunas altifalantes ouve mudo computador portátil notebook pc
+  update-check:
+  - o que precisa de atualização
+  - programas antigos
+  web-search:
+  - procurar na internet
+  - pesquisar na internet
+  web-fetch:
+  - ler uma página web
+  - guardar o texto de uma página
+  web-more:
+  - ler o resto de uma página web
+  - próxima parte da página
+  web-download:
+  - descarregar um ficheiro da internet
+  - baixar um arquivo de um endereço web
+  web-browsers:
+  - que navegadores tenho instalados
+  image:
+  - ler o texto de uma imagem
+  - texto de uma captura de ecrã
+  videokit:
+  - editar um vídeo do telemóvel
+  - cortar um vídeo do celular
+  fieldkit-icons:
+  - os ícones estão desfocados
+  ci:
+  - porque falhou a compilação
+  - erro ao compilar
+  ship:
+  - trabalhar com o GitHub
+  - enviar o meu trabalho para o GitHub
+  privacy-scan:
+  - procurar senhas antes de publicar
+  - há algo pessoal aqui
+  release-verify:
+  - verificar uma versão publicada
+  sitrep:
+  - onde estamos e o que falta
+  - relatório de estado
+  - relatório
+  - relata
+  - estado
+  - sitrep
+  - onde estamos
+  - quanto falta
+  - o que foi feito
+  - progresso
+  sync:
+  - sincronizar os meus computadores
+  - os meus computadores estão atualizados
+  peers-list:
+  - que sessões de IA estão abertas
+  orchestrate-load:
+  - quão ocupados estão os meus computadores
 does:
-  hog: "Mostra o que deixa o computador lento: os programas que usam memória, processador ou disco demais."
-  thermal-monitor: "Mostra o quanto o computador está quente e a que velocidade gira a ventoinha."
-  power-investigate: "Procura o motivo de o computador se ter desligado ou reiniciado sozinho."
-  wifi-doctor: "Verifica a ligação Wi-Fi e diz o que está errado."
-  laptop-sound: "Verifica o som do portátil e ajuda quando está demasiado baixo."
-  gorilla-size-free: "Mostra quanto espaço livre tem cada disco."
-  update-check: "Mostra que programas daqui são mais antigos do que a última versão e como atualizá-los."
-  gorilla-size-find: "Encontra ficheiros pelo nome ou pelo texto que contêm."
-  gorilla-size: "Mostra que pastas e ficheiros ocupam mais espaço."
-  gorilla-audit: "Olha para uma pasta de projeto e diz o que está por acabar ou não está guardado noutro lado. Não muda nada no projeto."
-  gorilla-size-recycle: "Move ficheiros para a reciclagem. Pode recuperá-los de lá."
-  gorilla-size-dupes: "Encontra ficheiros iguais para guardar só um."
-  office-read: "Mostra o texto de um PDF ou de um documento."
-  office-convert: "Transforma um documento noutro tipo de ficheiro, por exemplo um PDF em texto."
-  office-deliver: "Verifica um documento antes de o enviar, para não ficar nada privado nele."
-  fieldkit-backup: "Faz uma cópia de segurança da pasta do Fieldkit e verifica se está completa. Não copia os seus outros ficheiros."
-  web-search: "Pesquisa na Internet e mostra uma lista curta de páginas."
-  web-fetch: "Mostra o texto de uma página web, sem o resto da página."
-  web-more: "Mostra a parte seguinte de uma página web guardada pelo Gorilla.Web."
-  web-download: "Descarrega um ficheiro de um endereço web e mostra a sua impressão SHA-256."
-  web-browsers: "Mostra os navegadores deste computador e as suas versões."
-  image-ocr: "Lê as palavras de uma imagem e dá-lhas como texto."
-  videokit: "Corta e repara vídeos feitos com o telemóvel."
-  fieldkit-icons: "Repara ícones desfocados ou antigos e cria ícones nítidos."
-  models-menu: "Mostra os modelos de IA que pode usar e ajuda a escolher um."
-  models: "Mostra o que o LM Studio fez e onde um modelo local perde tempo."
-  models-bench: "Testa a rapidez e a qualidade de um modelo de IA local neste computador."
-  models-preset: "Cria e verifica definições para o LM Studio."
-  models-tune: "Escolhe boas definições para um modelo de IA local neste computador e diz porquê."
-  triage: "Lê as mensagens de uma compilação que falhou e diz o que correu mal."
-  ship: "Envia o seu trabalho para o GitHub passo a passo, com verificações antes de cada passo."
-  privacy-scan: "Procura palavras-passe e dados pessoais em ficheiros antes de os publicar."
-  release-verify: "Descarrega uma versão publicada no GitHub e verifica se os seus ficheiros estão corretos."
-  sitrep: "Verifica um relatório curto: o que foi feito, o que acontece agora, o que falta."
-  sync: "Compara os seus computadores com o GitHub e diz qual ficou para trás."
-  peers-list: "Mostra as sessões de IA abertas neste computador que podem receber uma mensagem."
-  orchestrate-load: "Mostra o quanto cada um dos seus computadores está ocupado."
-# Words that say nothing about the job, written without accents.
-little: >-
-  agora ajuda algo ao aos as com como da das demais dos ele em era essa esse esta este estou eu fazer ha hoje isso mais mas me meu meus minha minhas muito na nao no nos os ou para pelo por porque posso preciso quando que quero se sem ser seu sua tanto tao tem tenho um uma voce
+  hog: 'Mostra o que deixa o computador lento: os programas que usam memória, processador ou disco demais.'
+  thermal-monitor: Mostra o quanto o computador está quente e a que velocidade gira a ventoinha.
+  power-control: Procura o motivo de o computador se ter desligado ou reiniciado sozinho.
+  wifi-doctor: Verifica a ligação Wi-Fi e diz o que está errado.
+  laptop: Verifica o som do portátil e ajuda quando está demasiado baixo.
+  gorilla-size-free: Mostra quanto espaço livre tem cada disco.
+  update-check: Mostra que programas daqui são mais antigos do que a última versão e como atualizá-los.
+  gorilla-size-find: Encontra ficheiros pelo nome ou pelo texto que contêm.
+  gorilla-size: Mostra que pastas e ficheiros ocupam mais espaço.
+  gorilla-audit: Olha para uma pasta de projeto e diz o que está por acabar ou não está guardado noutro lado. Não muda nada no projeto.
+  gorilla-size-recycle: Move ficheiros para a reciclagem. Pode recuperá-los de lá.
+  gorilla-size-dupes: Encontra ficheiros iguais para guardar só um.
+  office: Mostra o texto de um PDF ou de um documento.
+  fieldkit-backup: Faz uma cópia de segurança da pasta do Fieldkit e verifica se está completa. Não copia os seus outros ficheiros.
+  web-search: Pesquisa na Internet e mostra uma lista curta de páginas.
+  web-fetch: Mostra o texto de uma página web, sem o resto da página.
+  web-more: Mostra a parte seguinte de uma página web guardada pelo Gorilla.Web.
+  web-download: Descarrega um ficheiro de um endereço web e mostra a sua impressão SHA-256.
+  web-browsers: Mostra os navegadores deste computador e as suas versões.
+  image: Lê as palavras de uma imagem e dá-lhas como texto.
+  videokit: Corta e repara vídeos feitos com o telemóvel.
+  fieldkit-icons: Repara ícones desfocados ou antigos e cria ícones nítidos.
+  models-menu: Mostra os modelos de IA que pode usar e ajuda a escolher um.
+  models: Mostra o que o LM Studio fez e onde um modelo local perde tempo.
+  models-bench: Testa a rapidez e a qualidade de um modelo de IA local neste computador.
+  models-preset: Cria e verifica definições para o LM Studio.
+  models-tune: Escolhe boas definições para um modelo de IA local neste computador e diz porquê.
+  ci: Lê as mensagens de uma compilação que falhou e diz o que correu mal.
+  ship: Envia o seu trabalho para o GitHub passo a passo, com verificações antes de cada passo.
+  privacy-scan: Procura palavras-passe e dados pessoais em ficheiros antes de os publicar.
+  release-verify: Descarrega uma versão publicada no GitHub e verifica se os seus ficheiros estão corretos.
+  sitrep: 'Verifica um relatório curto: o que foi feito, o que acontece agora, o que falta.'
+  sync: Compara os seus computadores com o GitHub e diz qual ficou para trás.
+  peers-list: Mostra as sessões de IA abertas neste computador que podem receber uma mensagem.
+  orchestrate-load: Mostra o quanto cada um dos seus computadores está ocupado.
+little: agora ajuda algo ao aos as com como da das demais dos ele em era essa esse esta este estou eu fazer ha hoje isso mais mas me meu meus minha minhas muito na
+  nao no nos os ou para pelo por porque posso preciso quando que quero se sem ser seu sua tanto tao tem tenho um uma voce
