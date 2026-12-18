@@ -539,6 +539,15 @@ def gate_S8(m):
     return out
 
 
+def lessons_waiting(tid):
+    """P38 S9.lessons: the port lessons no rule, tool or recorded no-rule covers; unreadable data fails closed."""
+    from ..buildh import lessonrules
+    try:
+        return lessonrules.split(task.lessons(tid))[0]
+    except Exception as e:  # noqa: BLE001 - unreadable lessons or rules fail closed
+        return [{"lesson": f"lessons or fieldkit/firefox/lesson_rules.yaml unreadable: {e}"}]
+
+
 def gate_S9(m, deep=True):
     out = []
     if deep:
@@ -555,11 +564,7 @@ def gate_S9(m, deep=True):
                     f"{rp[-1]['t']}: tree {str(rp[-1].get('tree'))[:10]}" if rp else
                     "no replay proof recorded",
                     f"{FH} replay {m.tid}"))
-    from ..buildh import lessonrules                  # P38: a migration does not close with unconverted lessons
-    try:
-        waiting = lessonrules.split(task.lessons(m.tid))[0]
-    except Exception as e:  # noqa: BLE001 - unreadable lessons or rules fail closed
-        waiting = [{"lesson": f"lessons or fieldkit/firefox/lesson_rules.yaml unreadable: {e}"}]
+    waiting = lessons_waiting(m.tid)                  # P38: a migration does not close with unconverted lessons
     out.append(item("S9.lessons", not waiting, "every port lesson is a rule, a tool or a recorded no-rule",
                     f"{len(waiting)} waiting: " + "; ".join(str(w.get("lesson"))[:80] for w in waiting[:3]) if waiting
                     else "none waiting", f"fieldkit firefox lessons {m.tid}"))
