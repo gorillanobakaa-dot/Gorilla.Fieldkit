@@ -21,6 +21,20 @@ concurrency:   # PR: a new push cancels its old run. Main pushes share ONE group
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  budget-4gb:      # G11.38: hooks and loops stay inside the budget file with memory capped to 4 GB
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
+      - run: python -m pip install -e . pytest
+      - name: Budget gate under a 4 GB memory cap
+        run: (ulimit -v 4194304; python -m pytest tests/test_hog_budget.py -q)
   coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 10
