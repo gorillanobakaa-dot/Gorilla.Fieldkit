@@ -3277,6 +3277,9 @@ def cmd_searchfox(a):
         return 3
     extra = list(getattr(a, "args", None) or [])
     r = fkproc.run([sys.executable, str(tool), action, *extra])
+    return r.returncode
+
+
 _DUAL_TRACK_SUBCOMMANDS = {
     "code-prep": (["code", "prep"], "Prepare plain-language and developer documents for a source file or folder"),
     "code-render": (["code", "render"], "Turn the filled document specs into Markdown and check them"),
