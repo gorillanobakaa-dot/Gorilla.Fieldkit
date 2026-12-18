@@ -7722,6 +7722,7 @@ tools:
     test: {effects: [hardware], safety: read-only}
     pause: {effects: [writes-files], safety: changes-things, inputs: [minutes]}
     install: {effects: [writes-files], safety: changes-things, platforms: [linux], platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"}
+  e2e: {linux: e2e-watchdog-linux, windows: e2e-watchdog-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
 
 - id: network
