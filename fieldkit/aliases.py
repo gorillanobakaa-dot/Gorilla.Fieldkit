@@ -321,15 +321,16 @@ def _main(argv, run):
         return front.main(argv, aliases)
     if not argv:
         from . import front
-        print("\n".join(front.menu(aliases)))
+        from fieldkit.ui import layout
+        layout.show("fk: what do you want to do?", front.menu(aliases), "Type: fk NAME     fk what WORDS     fk man NAME")
         return 0
     if argv[0] in ("-h", "--help", "list", "--all"):
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json
         shown = aliases if argv[:1] == ["--all"] else load()[0]
-        print("\n".join(listing(shown)))
-        if shown is not aliases:
-            print(f"\n  {len(aliases) - len(shown)} more names, one for every command: fk --all")
+        from fieldkit.ui import layout
+        more = [f"", f"  {len(aliases) - len(shown)} more names, one for every command: fk --all"] if shown is not aliases else []
+        layout.show("fk: every short name", listing(shown) + more, "Type: fk NAME     fk man NAME     fk what WORDS     fk --json")
         return 0
     if argv[0] == "--json":
         print(json.dumps({n: {"run": "fieldkit " + e["run"], "does": e.get("does", "")} for n, e in aliases.items()},

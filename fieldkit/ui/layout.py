@@ -63,3 +63,41 @@ def screen(title, filters, rows, status, width=80, height=24, color=False, focus
     if len(rows) > room:
         body.append(_paint(f"... {len(rows) - room} more: fk review --project NAME or --kind JOB", "muted", color))
     return top(title, filters, width, color) + body + bottom(status, width, color)
+
+# ---- read-only text screens: fk --help, fk man, fk what, the menus (G15.49 stage 2) ---------------------------------
+def on_screen(stream=None):
+    """True for a person at a real terminal (colour or not). A pipe, a file, a job or CI is False and gets the plain
+    body only, so a script and an agent read the same words a person sees, without the frame."""
+    import os
+    import sys
+    stream = stream or sys.stdout
+    if os.environ.get("TERM") == "dumb":
+        return False
+    try:
+        return bool(stream.isatty())
+    except (AttributeError, ValueError):
+        return False
+
+def width_of(stream=None, default=80):
+    import shutil
+    return max(MIN_W, shutil.get_terminal_size((default, 24)).columns)
+
+def frame(title, body, hint, stream=None, width=None):
+    """Wrap a text screen in the three regions: TOP (what this is), MIDDLE (the body, unchanged), BOTTOM (one key line).
+    -> lines. Off a terminal this is the body alone. `hint` is the one footer line: the next thing to press or type."""
+    if not on_screen(stream):
+        return list(body)
+    width = width or width_of(stream)
+    color = theme.enabled(stream)
+    return [_paint(title[:width].ljust(width) if color else title[:width], "masthead", color), *body,
+            _paint(hint[:width], "command", color)]
+
+def menu_rows(options, focus=0, width=80, color=False):
+    """A numbered menu as selector rows: `> 1. text` for the focus (marker plus band), the rest plain."""
+    return [band(f"> {i}. {t}", width, "row_focus", color) if i - 1 == focus else _paint(f"  {i}. {t}"[:width], "body", color)
+            for i, t in enumerate(options, 1)]
+
+def show(title, body, hint, stream=None):
+    """Print a framed text screen; -> None. The one call every read-only screen uses."""
+    import sys
+    print("\n".join(frame(title, body, hint, stream)), file=stream or sys.stdout)

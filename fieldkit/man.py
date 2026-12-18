@@ -19,6 +19,7 @@ import yaml
 
 from . import aliases as A
 from . import proc as fkproc
+from .ui import layout
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fieldkit" / "desk" / "man.yaml"
@@ -166,13 +167,14 @@ def main(argv=None):
         return record()
     aliases = A.load()[0]
     if not argv:
-        print("\n".join(f"  fk man {n}  - {e.get('does', '')}" for n, e in aliases.items()))
+        layout.show("fk man: every manual page", [f"  fk man {n}  - {e.get('does', '')}" for n, e in aliases.items()],
+                    "Type: fk man NAME     fk what WORDS finds a name     Q or Ctrl+C leaves a pager")
         return 0
     text = page(argv[0], aliases=A.load_all()[0])
     if text is None:
         print(f"fk man: no command '{argv[0]}'. Copy this:\n  fk man")
         return 2
-    print(text)
+    layout.show(f"fk man {argv[0]}", text.split("\n"), "Next: run it with fk NAME (it shows the full command first); fk man lists all")
     return 0
 
 
