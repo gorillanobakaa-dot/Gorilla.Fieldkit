@@ -18,3 +18,9 @@
 - file: fieldkit/cookbook/registry.py
   swap: ['problems += check_philosophy(d, gh=gh_has_file if github else None)', 'pass']
   why: "check must run the PHILOSOPHY.md gate"
+- file: fieldkit/cookbook/registry.py
+  swap: ['if not (sub / "project.yaml").is_file():', 'if False:']
+  why: "P55: a new project folder without project.yaml and cookbook must fail CI"
+- file: fieldkit/cookbook/registry.py
+  swap: ['            if not d.get(k):', '            if False:']
+  why: "P55: a project with an empty cookbook must fail CI"
