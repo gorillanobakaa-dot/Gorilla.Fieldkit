@@ -143,6 +143,13 @@ def check(pipeline=None, pyproject=None, requirements=None, have_dist=None, whic
                      "detail": path or f"not found ({t.get('why', '')})",
                      "install": "" if path else (t.get("install") or {}).get(fam, f"install {name} for this system")})
 
+    from fieldkit import ghpace                        # P59: the paced `gh` shim must come first for Fieldkit sessions and jobs
+    on = ghpace.shim_dir().exists()
+    rows.append({"kind": "tool", "name": "gh shim", "ok": (not on) or ghpace.shim_first(),
+                 "detail": ("first on PATH" if ghpace.shim_first() else "installed, not first on PATH here"
+                            if on else "not installed (raw gh runs unpaced)"),
+                 "install": "" if (not on) or ghpace.shim_first() else "python -m fieldkit.ghpace install-shim"})
+
     if pipeline:                                       # a Go app pipeline: its goapps.<name> entry (2026-10-27)
         from ..build import goapp
         row = goapp.doctor_row(pipeline)
