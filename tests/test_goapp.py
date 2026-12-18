@@ -566,3 +566,21 @@ def test_src_copies_the_embedded_files_only_when_asked(tmp_path, monkeypatch):
     assert not seen
     goapp._src(ctx)
     assert len(seen) == 1
+
+
+def test_go_version_pins_the_local_toolchain(monkeypatch):
+    """A cached go1.24 run inside a go 1.26 module must report itself, not switch: GOTOOLCHAIN=local."""
+    from fieldkit.build import goapp
+    seen = {}
+
+    class R:
+        returncode = 0
+        stdout = "go1.24.13\n"
+
+    def fake_run(cmd, **kw):
+        seen["env"] = kw.get("env") or {}
+        return R()
+
+    monkeypatch.setattr(goapp.fkproc, "run", fake_run)
+    assert goapp.go_version("go") == "1.24.13"
+    assert seen["env"].get("GOTOOLCHAIN") == "local"
