@@ -89,6 +89,7 @@ def _key(tool):
 def sort(local_tools, public_cards, rules, privacy=None):
     """-> list of {id, harness, group, into, why, rule, evidence}. privacy(path) -> number of findings."""
     pub_ids = {c.get("id") for c in public_cards}
+    targets = pub_ids | {a for c in public_cards for a in (c.get("aliases") or [])}   # a merged card keeps its old names
     by_entry, by_path = {}, {}
     for c in public_cards:
         e, p = _key(c)
@@ -121,7 +122,7 @@ def sort(local_tools, public_cards, rules, privacy=None):
                 break
         if row["group"] == "publish" and row["into"] in pub_ids:       # its card exists now
             row.update(group="merge", why=f"published as the public card {row['into']}")
-        if row["group"] == "merge" and row["into"] and row["into"] != "recycle" and row["into"] not in pub_ids:
+        if row["group"] == "merge" and row["into"] and row["into"] != "recycle" and row["into"] not in targets:
             row["evidence"].append(f"merge target {row['into']} is not a public card")
             row.update(group="local", why=f"merge target {row['into']} missing: kept local until it exists")
         if row["group"] == "publish" and privacy is not None:

@@ -1,0 +1,20 @@
+# fieldkit send: each mutation must make tests/test_send.py fail
+#   fieldkit mutate --plan tests/send_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_send.py
+- file: fieldkit/antigravity/sendargs.py
+  swap: ['    if any(a in ("-h", "--help") for a in rest):', '    if False:']
+  why: --help must work (miss 2)
+- file: fieldkit/antigravity/sendargs.py
+  swap: ['        out += ["--conversation", pos.pop(0)]', '        pos.pop(0)']
+  why: the positional id must reach --conversation (miss 3 and 4)
+- file: fieldkit/antigravity/sendargs.py
+  swap: ['            out += ["--prompt", Path(file).read_text(encoding="utf-8")]', '            out += ["--prompt", ""]']
+  why: --file must supply the text (miss 3)
+- file: fieldkit/send/core.py
+  swap: ['    if low in DEVICES and DEVICES[low] in device_rows:', '    if False:']
+  why: a device alias must resolve to the household name
+- file: fieldkit/send/core.py
+  swap: ['    if len(hits) == 1:', '    if hits:']
+  why: an ambiguous target must be refused
+- file: fieldkit/send/core.py
+  swap: ['            lines.append(f"[{kind}: {p.resolve()}]")', '            pass']
+  why: an attachment path must be put in the text

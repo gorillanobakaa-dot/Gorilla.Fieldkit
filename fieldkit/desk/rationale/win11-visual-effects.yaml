@@ -1,7 +1,0 @@
-problem: Animations and transparency make an older computer feel slow and can distract.
-without_it: Every window opening takes an extra moment, hundreds of times a day.
-analogy: Removing the revolving door and using a plain one.
-it_term: visual effects disablement
-protects_against: 'The risk of sluggishness and distracting motion. Check mode: Wrong assumptions about current display settings.'
-how_it_works: It turns off animation and transparency for your account. The change can be undone. With --check (old name rationale\win11-visual-effects-check) it only reads the state and changes nothing.
-limits: 'It makes the screen feel quicker but does not speed up real computing work. Check mode: Individual programs may still animate on their own.'

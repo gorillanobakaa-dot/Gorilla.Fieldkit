@@ -389,6 +389,38 @@ def hook_running(repo, now=None):
     return out
 
 
+def _pushed_file(repo):
+    return mp.state_dir(repo) / "pushed-heads.json"
+
+
+def record_pushed(repo, branch, sha):
+    f = _pushed_file(repo)
+    try:
+        d = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    except ValueError:
+        d = {}
+    d[branch] = sha
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(d), encoding="utf-8")
+
+
+def pushed_head(repo, branch):
+    try:
+        return json.loads(_pushed_file(repo).read_text(encoding="utf-8")).get(branch)
+    except (OSError, ValueError):
+        return None
+
+
+def declare(repo, n, gh, sha, rep):
+    """Write the final declaration for exactly sha (comment + label)."""
+    ok, err = gh.comment(n, marker("ready", sha=sha, by=_who()))
+    if not ok:
+        return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
+    gh.label(n, add=True)
+    return dict(rep, ok=True, state="declared", next=f"the train merges exactly {sha[:10]}; any later push "
+                                                     "withdraws it until you declare again")
+
+
 def ready(repo, n, gh, pending=None, withdraw=False):
     pr = gh.pr(n)
     rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
@@ -401,6 +433,9 @@ def ready(repo, n, gh, pending=None, withdraw=False):
         return dict(rep, ok=True, state="not-final", why=why, next="declare it again when it is final: "
                                                                     f"fieldkit ship ready {n}")
     branch = _git(repo, "branch", "--show-current").stdout.strip()
+    if branch != pr["headRefName"] and pushed_head(repo, pr["headRefName"]) == pr["headRefOid"]:
+        # a finished job has no checkout any more: the SHA that `ship push` recorded is the proof
+        return declare(repo, n, gh, pr["headRefOid"], rep)
     if branch != pr["headRefName"]:
         return dict(rep, ok=False, state="wrong-checkout",
                     next=f"declare it from the session's own checkout of {pr['headRefName']} (here: {branch or '-'})")
@@ -419,12 +454,7 @@ def ready(repo, n, gh, pending=None, withdraw=False):
                         "(hooks/wait-for-hook.sh), push it, then declare")
     if problems:
         return dict(rep, ok=False, state="not-final", error="; ".join(problems), next="nothing was declared")
-    ok, err = gh.comment(n, marker("ready", sha=head, by=_who()))
-    if not ok:
-        return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
-    gh.label(n, add=True)
-    return dict(rep, ok=True, state="declared", next=f"the train merges exactly {head[:10]}; any later push "
-                                                     "withdraws it until you declare again")
+    return declare(repo, n, gh, head, rep)
 
 
 def _who():
@@ -984,6 +1014,17 @@ RUN_ID_FROM = 10 ** 9
 
 
 MAIN_WORKFLOW = "tests.yml"
+MAIN_WORKFLOWS = ("tests.yml", "ci.yml")       # Fieldkit names it tests.yml; Gorilla.Opencode and others ci.yml
+
+
+def main_workflow(root="."):
+    """-> the push-test workflow of the repository at `root`: the first of MAIN_WORKFLOWS it has, else tests.yml.
+    Owner 2026-12-17: ci-wait --main in Gorilla.Opencode asked GitHub for tests.yml, got 404 and the release waited."""
+    import os
+    for name in MAIN_WORKFLOWS:
+        if os.path.isfile(os.path.join(root, ".github", "workflows", name)):
+            return name
+    return MAIN_WORKFLOW
 MAIN_POLL_S = 60          # one `gh run list` a minute inside ONE process; a main run takes 10-20 minutes
 
 
@@ -1015,6 +1056,24 @@ def main_cover(runs, sha):
         i -= 1
 
 
+def main_cover_all(runs, sha):
+    """Pure. Every workflow of the repository that ran on main's push: `runs` carry `workflowName`. -> (state, run).
+    Red if any workflow's run of `sha` is red, pending if any is pending or none is listed, green only when all are.
+    Release lesson 1 (0.1.175): the repository's own workflows are read, never a guessed `tests.yml`."""
+    groups = {}
+    for r in runs:
+        groups.setdefault(r.get("workflowName") or "", []).append(r)
+    seen = [main_cover(g, sha) for g in groups.values()]
+    seen = [x for x in seen if x[1] is not None]
+    if not seen:
+        return "pending", None
+    for want in ("red", "pending"):
+        hit = next((x for x in seen if x[0] == want), None)
+        if hit:
+            return hit
+    return seen[0]
+
+
 def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
     """`ship ci-wait --main [SHA]`: one wake when the main run that tested SHA (default: main's head now) has ended.
     Long horizon: only the waiter gives up (max_wait_s, state pending); no run is cancelled or re-run."""
@@ -1024,9 +1083,9 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
                 "why": f"the head of {base} could not be read from GitHub", "next": "check `gh auth status`, then again"}
     end = clock() + max_wait_s
     while True:
-        runs = gh._json("run", "list", "-R", gh.slug, "--workflow", MAIN_WORKFLOW, "--branch", base, "--event", "push",
-                        "--limit", "60", "--json", "databaseId,status,conclusion,headSha,url") or []
-        state, run = main_cover(runs, sha)
+        runs = gh._json("run", "list", "-R", gh.slug, "--branch", base, "--event", "push",
+                        "--limit", "100", "--json", "databaseId,status,conclusion,headSha,url,workflowName") or []
+        state, run = main_cover_all(runs, sha)
         if state != "pending" or clock() >= end:
             break
         sleep(max(0, min(MAIN_POLL_S, end - clock())))
@@ -1118,7 +1177,18 @@ def train(repo=".", gh=None, base="main", dry_run=False, only=None, max_wait_s=3
             merged.add(n)
             st["merged"] = sorted(merged)
             save_state(repo, st)
+    seen = st.setdefault("left_passes", {})
+    long_left = []
+    for r in left:
+        k = str(r.get("pr"))
+        seen[k] = seen.get(k, 0) + 1
+        if seen[k] == 2:                                  # named once: still left on its second pass
+            long_left.append(r.get("pr"))
+    for k in [k for k in seen if int(k) in merged]:
+        seen.pop(k)
+    save_state(repo, st)
     return {"ok": not left, "state": "done" if not left else "left", "merged": done, "left": left,
+            "left_long": long_left,
             "ff_pending": st.get("ff_pending", []),
             "next": "" if not left else "each left PR says why; nothing was forced"}
 
@@ -1248,6 +1318,7 @@ def _plan_lines(d):
                    + (f"; after #{', #'.join(map(str, r['after']))}" if r["after"] else ""))
         out += [f"       FLAG {f}" for f in r["flags"]]
     out += [f"  FROZEN {f['checkout']} since {f['since']}: {f['reason']}" for f in d.get("frozen", [])]
+    out += [f"  STILL LEFT after more than one pass: #{n}" for n in d.get("left_long", [])]
     out += [f"  FF PENDING {f['checkout']} -> {f['to'][:10]} (after #{f['pr']})" for f in d.get("ff_pending", [])]
     return out
 

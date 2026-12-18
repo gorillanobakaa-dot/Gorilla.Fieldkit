@@ -67,10 +67,14 @@ def remote(peer: str, name: str, arg: str | None):
 
 
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["programs"]:
+        from ..desk import programs
+        return programs.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit software", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
     ap.add_argument("action", choices=["find", "where", "version", "list", "audit", "install", "upgrade", "uninstall",
-                                       "verify", "leftovers", "start"])
+                                       "verify", "leftovers", "start", "programs"])
     ap.add_argument("name", nargs="?", help="the program (every action except list and audit)")
     ap.add_argument("--gone", action="store_true", help="verify: the program must be absent (after uninstall)")
     ap.add_argument("--on", metavar="PEER", help="another computer of the household (fieldkit peers link devices)")

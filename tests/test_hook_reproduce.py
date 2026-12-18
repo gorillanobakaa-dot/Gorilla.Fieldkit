@@ -138,3 +138,20 @@ def test_the_hook_runs_no_tests_by_default_and_ci_runs_them(tmp_path):
     rc, out = _run(r, env)
     assert "no tests run here; GitHub CI" in out, out
     assert "tests failed" not in out and not (r / "state" / "flaky-tests.log").exists()
+
+
+@pytest.mark.skipif(not SH, reason="no sh")
+def test_a_privacy_refusal_scans_once_and_prints_that_result(tmp_path):
+    """Audit 2026-12-17: the hook ran the privacy scan a second time only to print the failure."""
+    r, env = _repo(tmp_path, "def test_ok():\n    pass\n")
+    import sys
+    log = tmp_path / "scans.log"
+    w = tmp_path / "bin" / "python3"   # the hook tries python3 first
+    w.write_text(f'#!/bin/sh\ncase "$*" in *"privacy scan"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
+                 encoding="utf-8")
+    w.chmod(0o755)
+    (r / "leak.txt").write_text("C:" + "/Users/" + "realperson/Documents/x\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=r, check=True, env=env)
+    rc, out = _run(r, env)
+    assert rc == 1 and "privacy findings" in out, out
+    assert log.read_text().count("x") == 1, out
