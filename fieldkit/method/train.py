@@ -1026,6 +1026,24 @@ def main_cover(runs, sha):
         i -= 1
 
 
+def main_cover_all(runs, sha):
+    """Pure. Every workflow of the repository that ran on main's push: `runs` carry `workflowName`. -> (state, run).
+    Red if any workflow's run of `sha` is red, pending if any is pending or none is listed, green only when all are.
+    Release lesson 1 (0.1.175): the repository's own workflows are read, never a guessed `tests.yml`."""
+    groups = {}
+    for r in runs:
+        groups.setdefault(r.get("workflowName") or "", []).append(r)
+    seen = [main_cover(g, sha) for g in groups.values()]
+    seen = [x for x in seen if x[1] is not None]
+    if not seen:
+        return "pending", None
+    for want in ("red", "pending"):
+        hit = next((x for x in seen if x[0] == want), None)
+        if hit:
+            return hit
+    return seen[0]
+
+
 def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
     """`ship ci-wait --main [SHA]`: one wake when the main run that tested SHA (default: main's head now) has ended.
     Long horizon: only the waiter gives up (max_wait_s, state pending); no run is cancelled or re-run."""
@@ -1035,9 +1053,9 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
                 "why": f"the head of {base} could not be read from GitHub", "next": "check `gh auth status`, then again"}
     end = clock() + max_wait_s
     while True:
-        runs = gh._json("run", "list", "-R", gh.slug, "--workflow", main_workflow(), "--branch", base, "--event", "push",
-                        "--limit", "60", "--json", "databaseId,status,conclusion,headSha,url") or []
-        state, run = main_cover(runs, sha)
+        runs = gh._json("run", "list", "-R", gh.slug, "--branch", base, "--event", "push",
+                        "--limit", "100", "--json", "databaseId,status,conclusion,headSha,url,workflowName") or []
+        state, run = main_cover_all(runs, sha)
         if state != "pending" or clock() >= end:
             break
         sleep(max(0, min(MAIN_POLL_S, end - clock())))
