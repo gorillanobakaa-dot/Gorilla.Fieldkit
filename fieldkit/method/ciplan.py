@@ -371,6 +371,10 @@ def _adapter_plan(a):
 
 
 def main(argv=None):
+    if argv and argv[0] == "main":                    # `fk ci main` (the push warning's own words): is main green, why not
+        from . import mainred
+
+        return mainred.main(argv[1:])
     if argv and argv[0] == "generated":               # G4: cmdtree.json and friends are built, not committed
         from ..core import generated
 

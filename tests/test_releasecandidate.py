@@ -221,7 +221,8 @@ def test_independent_repo_uses_its_tagged_policy_in_cli_and_ci(tmp_path, monkeyp
         def proof(self, target, run_id, workflow, sha):
             assert (target, run_id, workflow, sha) == ("linux-amd64", 42, ".github/workflows/install.yml", commit)
             return {"target": target, "installer": name, "version": "2.0", "commit": sha, "installed": True,
-                    "platform": "linux", "arch": "amd64", "assets": {name: digest}}
+                    "platform": "linux", "arch": "amd64", "assets": {name: digest},
+                    "checks": dict.fromkeys(rc.checklist()["deb"], True)}
 
     def unexpected(*args, **kwargs):
         pytest.fail("an enrolled repo must not use legacy publication, the pilot registry or a write mandate for CI")

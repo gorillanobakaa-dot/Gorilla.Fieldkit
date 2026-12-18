@@ -86,7 +86,6 @@ rows:
   fieldkit-gtk-theme-check:
     status: NATIVE-ONLY
     reason: GTK and libadwaita user stylesheets exist only on a Linux desktop
-  wifi:
     status: EQUIVALENT
     counterpart: fieldkit network show
   net-route:

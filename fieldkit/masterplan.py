@@ -133,9 +133,13 @@ def render(root=None):
             f"{c['left']} left, {c['done']} done, {c['dropped']} dropped, {c['total']} rows"
             f" ({c['private']} private rows from this computer).", "",
             "One list. Change a row with `fk row ID --state S`, never in this file: a hand edit is merged back as a row "
-            "by `fk master adopt`.", ""]
+            "by `fk master adopt`.", "",
+            "Only the rows left are listed: a done or dropped row is taken off this copy (owner 2026-12-18); "
+            "`fk row ID` still shows it.", ""]
     stage = None
     for i in sorted(rows, key=planrows.natural):
+        if kind(rows[i]["state"]) != "open":
+            continue
         s = re.match(r"[A-Z]+", i).group(0)
         if s != stage:
             stage = s
