@@ -19,3 +19,13 @@
   - '    if os.environ.get("NO_COLOR") is not None or os.environ.get("TERM") == "dumb":'
   - '    if False:'
   why: NO_COLOR must give plain text
+- file: fieldkit/ui/audit.py
+  swap:
+  - '            if not os.path.exists(probe):'
+  - '            if False:'
+  why: a screen that prints plain text must fail fk theme audit --layout
+- file: fieldkit/ui/layout.py
+  swap:
+  - '    probe = os.environ.get("FK_LAYOUT_PROBE")'
+  - '    probe = None'
+  why: a screen on the layout must be seen by the layout audit

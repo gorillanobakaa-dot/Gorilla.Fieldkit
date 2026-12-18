@@ -273,7 +273,11 @@ def main(argv, aliases):
         return 2
     from .desk import finder
     if finder.find_binary():                     # the one search; the ranking above answers where it is not built
-        return finder.main(["--", *argv[1:]])
+        if "--json" in argv or sys.stdout.isatty():
+            return finder.main(["--", *argv[1:]])
+        from .ui import layout
+        return layout.capture("fk what: " + " ".join(argv[1:]), "Next: fk man NAME shows one; fk NAME runs it; --json for a script",
+                              finder.main, ["--", *argv[1:]])
     rest = [a for a in argv[1:] if a != "--json"]
     found = what(shlex.join(rest), aliases)
     if "--json" in argv:

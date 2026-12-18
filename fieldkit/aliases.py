@@ -288,6 +288,15 @@ def sitrep_words(rest):
         return ["gather", "--render", *words]
     return words
 
+def _framed(title, hint, fn, *args, quiet=False):
+    """Run fn on the shared layout (title, key line, colours); --json and pipes keep the plain text."""
+    if quiet:
+        return fn(*args)
+    from fieldkit.ui import layout
+    return layout.capture(title, hint, fn, *args)
+
+SCREEN_NAMES = {"inbox": "fk inbox: what only you can do", "master": "fk master: the one plan", "find": "fk find: files and lines"}   # read-only screens
+
 def _main(argv, run):
     if argv and argv[0] in VERSION_ARGS and all(x == "--json" for x in argv[1:]):
         from . import __version__
@@ -343,7 +352,8 @@ def _main(argv, run):
     # `fk find` looks for files. A sentence after it is no file: "fk find my computer is too hot".
     sentence = name == "find" and len(rest) > 2 and not any(Path(r).exists() or set(r) & set("*?/\\") for r in rest)
     if name not in aliases or sentence or finder.not_a_subcommand([name, *rest]):
-        answered = None if show else finder.spoken(rest if sentence else [name, *rest])
+        answered = None if show else _framed("fk " + name, "Next: fk man NAME shows one; fk NAME runs it",
+                                              finder.spoken, rest if sentence else [name, *rest], quiet=("--json" in rest))
         if answered is not None:
             return answered
     if name not in aliases:
@@ -365,6 +375,13 @@ def _main(argv, run):
     if show:
         return 0
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
+    if name in SCREEN_NAMES and not show and "--json" not in rest and (not rest or name == "find"):
+        r = fkproc.run([sys.executable, "-m", "fieldkit", *words], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", stdin=subprocess.DEVNULL)
+        from fieldkit.ui import layout
+        layout.show(SCREEN_NAMES[name], (r.stdout + r.stderr).rstrip("\n").split("\n"),
+                    "Next: fk man " + name + " shows every option; --json for a script")
+        return r.returncode
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
     os.environ["FIELDKIT_PLAIN_USAGE"] = "1"                  # a person typed it: examples, not argparse text
     return run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
