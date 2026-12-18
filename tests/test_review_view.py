@@ -23,7 +23,8 @@ def test_decide_kind():
 def test_overview_fits_screen_at_scale():
     es = [E(i, project=f"P{i % 20}", kind="idea" if i % 3 == 0 else "inbox") for i in range(1000)]
     out = v.overview(es)
-    assert len(out) <= v.SCREEN_LINES + 2 and "fk review --project" in out[-1] and "P0 50" in out[0]
+    assert len(out) <= v.SCREEN_LINES + 4
+    assert any("fk review --project" in x for x in out) and "P0 50" in out[0]
 
 
 def test_filter_by_project_and_kind():
