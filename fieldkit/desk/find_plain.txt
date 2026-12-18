@@ -1611,7 +1611,7 @@ command:bugreport new|Starts a bug report or feature request draft from a templa
 command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
 command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.
 command:bugreport file|Posts the report after your own yes.|Postează raportul după acordul tău.
-command:build-harness|Plans, runs and checks a Firefox build, one step at a time.|Planifică, rulează și verifică o construcție Firefox, un pas pe rând.
+tool:build-harness|Plans, runs and checks a Firefox build, one step at a time.|Planifică, rulează și verifică o construcție Firefox, un pas pe rând.
 command:bugreport pictures|Guides adding pictures and links them to the post.|Te ghidează să adaugi poze și le leagă de postare.
 command:bugreport add|Merges more text into the one post, with a backup.|Adaugă text în aceeași postare, cu copie de siguranță.
 command:bugreport fold|Merges your own comments into the post and removes them.|Mută comentariile tale în postare și le șterge.
