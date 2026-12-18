@@ -1,0 +1,11 @@
+# P59: each release-order check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/releaseorder_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_releaseorder.py
+- file: fieldkit/method/releaseorder.py
+  swap: ["    if not any(a.get(\"name\") == LOCAL_SUMS for a in rel.get(\"assets\", [])):", "    if False:"]
+  why: "release-inputs is refused when the draft lacks the LOCAL sums asset"
+- file: fieldkit/method/releaseorder.py
+  swap: ["    bad = [r for r in (runs or {}).get(\"workflow_runs\", []) if r.get(\"conclusion\") != \"success\"]", "    bad = []"]
+  why: "deleting the LOCAL sums asset is refused while a release-inputs run is not green"
+- file: fieldkit/method/releaseorder.py
+  swap: ["            return 3, name", "            pass"]
+  why: "the one command judges every gh step before running it"

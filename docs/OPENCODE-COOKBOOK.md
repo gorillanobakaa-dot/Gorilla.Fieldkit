@@ -69,6 +69,7 @@ the zip over `scp macair:` and the SHA-256 is compared there. The Air is reached
 | 9 | A new user's first click opened Windows Terminal's default font, because the profile was written only when the program first ran. | `gorilla-opencode install` writes the profile fragment before it makes the shortcut (brief `opencode-install-profile-first`); one constant for the profile name. |
 | 10 | The first request was over its token limit on the real machine and green on CI. | `TestOrder17_Part2_FirstRequestWithinLimit`; the machine's installed tools count, so the release build runs it on the L15. |
 | 11 | Two tests stalled 799 s: the polite web wait slept holding a lock and ignored cancellation. | `politehttp` Limiter waits on the request context (brief `opencode-politehttp-context-wait`). |
+| 12 | 0.1.184: `release-inputs` was started before the draft existed, then `LOCAL-BUILD-SHA256SUMS.txt` was deleted while a run was red; each cost a red check that blocked `ship gh-release`. | `fieldkit/method/releaseorder.py` (P59): the tool router refuses both calls with the exact fix; `fieldkit ship release-order TAG` does the steps in order and carries `--hotfix`; "CI not green" names the workflow. DO run the one command; DO NOT start `release-inputs` before the draft has `LOCAL-BUILD-SHA256SUMS.txt`; DO NOT delete it while a run is red. |
 
 Older OpenCode lessons live in `Gorilla.Opencode/Changelogs/` and `state/briefs/opencode-*.md` (git-ignored). A lesson
 found there that is not in the table is added to it in the same pull request that finds it.

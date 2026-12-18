@@ -68,9 +68,9 @@ USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME
 
 SUB-AGENTS. Economy mode: only Explore on haiku to read/search (3); else `fieldkit size find`.
 
-DONE. Follow DONE PROTOCOL below. Every project: each fix goes into the source with a test, is merged on GitHub and ships in
-that project's next public release; a local patch or a memory note is not a fix. Every fix, lesson and workflow since the
-start reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass
+DONE. See DONE PROTOCOL. Each fix goes into the source with a test, merges on GitHub and ships in
+the project's next public release; a patch or note is not a fix. Every fix and lesson reaches every install; a gap is a plan row, fixed unasked. A procedure mistake becomes a refusal or command step,
+a DO/DO NOT line, a signature. Keep state/ untracked (except plan docs); new features pass
 `fieldkit integration check`.
 
 WHY. No feature merges without its plain-language rationale (fieldkit/desk/rationale/<card>.yaml: problem, analogy,

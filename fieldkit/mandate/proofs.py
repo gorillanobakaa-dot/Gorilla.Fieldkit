@@ -136,6 +136,20 @@ def ci_green_both(repo_path, commit, cfg):
     return sync.ci_green(sync._slug(repo_path), commit)
 
 
+def _red_hint(slug, commit, bad, run, env):
+    """P59: name WHICH workflow is red and, for release-inputs, the one fix. Never raises."""
+    import json
+    try:
+        from ..method import releaseorder
+        r = run(["gh", "api", f"repos/{slug}/actions/runs?head_sha={commit}&per_page=100", "--jq",
+                 "[.workflow_runs[] | {id, name, path, status, conclusion}]"], capture_output=True, text=True,
+                **({"env": env} if env else {}))
+        runs = json.loads(r.stdout or "[]") if r.returncode == 0 else []
+        h = releaseorder.red_hint(bad, runs)
+        return f" [{h}]" if h else ""
+    except Exception:  # noqa: BLE001 - the hint is extra; the refusal stands
+        return ""
+
 def ci_green(repo_path, commit, cfg, run=fkproc.run):
     """Every check run GitHub has for `commit` completed with success (or skipped), at least one ran, and every system
     in the repository's `ci_os:` (none by default: a repository with one CI job) had a job. Read with gh."""
@@ -168,7 +182,7 @@ def ci_green(repo_path, commit, cfg, run=fkproc.run):
         return False, f"no CI run for {commit[:10]}: a repository without CI never merges or releases unattended"
     bad = [x["name"] for x in runs if x["status"] != "completed" or x["conclusion"] not in ("success", "skipped")]
     if bad:
-        return False, f"CI not green for {commit[:10]}: {', '.join(bad[:4])}"
+        return False, f"CI not green for {commit[:10]}: {', '.join(bad[:4])}" + _red_hint(slug, commit, bad, run, env)
     missing = sync.missing_os(runs, (cfg or {}).get("ci_os") or [], slug)     # job names as data (P14)
     if missing:
         return False, f"CI for {commit[:10]} has no {', '.join(missing)} job"

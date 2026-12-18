@@ -15,6 +15,8 @@
     fieldkit ship numbers [--days N]       merges per day, green-to-merged minutes, CI minutes per PR, conflict share
     fieldkit ship push --tag vX.Y.Z        push ONE new tag (never moved) under a mandate's tags: pattern, and only when
                                            its commit can publish: version, notes, page, CI green (tagguard.py)
+    fieldkit ship release-order vX.Y.Z --asset LOCAL-BUILD-SHA256SUMS.txt ... [--hotfix WHY] [--dry-run]
+                                           the release steps in the one right order (P59)
     fieldkit ship release-ready vX.Y.Z     the same checks as a dry run: what is missing, in order, and the fix for each
     fieldkit ship gh-release vX.Y.Z -- ARGS   gh release create --verify-tag of a tag on origin, under a mandate's
                                            release: from_tag, once CI is green on the tag's commit; does nothing when
@@ -1020,7 +1022,7 @@ DOCTOR = ("doctor", "numbers")                                                  
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
 ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gaps", "gh-release",
-           "release-ready", "preflight", "watch", "doctor", "numbers", *TRAIN, *BATCH, *PROOF, *LOCAL)
+           "release-ready", "release-order", "preflight", "watch", "doctor", "numbers", *TRAIN, *BATCH, *PROOF, *LOCAL)
 
 
 def _doctor_later(repo):
@@ -1046,6 +1048,9 @@ def main(argv=None, prog="fieldkit ship"):
     if argv[:1] and argv[0] == "preflight":
         from . import shippreflight
         return shippreflight.main(argv[1:], f"{prog} preflight")
+    if argv[:1] and argv[0] == "release-order":
+        from . import releaseorder
+        return releaseorder.main(argv[1:], f"{prog} release-order")
     if argv[:1] and argv[0] == "watch":
         from . import ciwatch
         return ciwatch.main(argv[1:], f"{prog} watch")

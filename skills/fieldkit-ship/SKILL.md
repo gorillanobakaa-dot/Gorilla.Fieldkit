@@ -31,6 +31,12 @@ Raw `git push` and `gh pr merge`; `ship push` run from a checkout on another job
 `# toolrouter-ok: <why>`). `ship push` / `ship commit` on a stale index.lock; a rules proof anchor that no longer
 occurs exactly once; auto-merge or PR merge on a base that does not require both OS checks.
 
+## Release order: DO / DO NOT (P59, 2026-12-18)
+DO run `fieldkit ship release-order vX --asset LOCAL-BUILD-SHA256SUMS.txt ... [--hotfix WHY]` (`--dry-run` shows it): draft with assets, release-inputs, proofs, candidate, drop the LOCAL sums, publish, upload SHA256SUMS, screenshots; `--hotfix` goes to every ship step.
+DO NOT start `release-inputs.yml` before the draft carries `LOCAL-BUILD-SHA256SUMS.txt` (refused: "release not found" / "No such file").
+DO NOT delete `LOCAL-BUILD-SHA256SUMS.txt` while a release-inputs run for that commit is not green (refused). A red release-inputs: re-add the asset, then `fieldkit ship release-order vX --rerun`.
+DO NOT publish inside the 24 h window without `--hotfix WHY` when the owner ordered it; close a blocking app by its PID yourself.
+
 ## Shipping
 ```
 fieldkit ship status        where the branch stands
