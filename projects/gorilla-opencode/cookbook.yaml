@@ -14,6 +14,10 @@ programs:
   go: "the Go toolchain (go.dev); `fieldkit emerge run gorilla-opencode --only toolchain` checks it"
   git: "Git; every clone already has it"
   python: "Python 3, the one Fieldkit runs on"
+  gh: "the GitHub command line (cli.github.com); `fieldkit gh` reads the same state"
+  ssh: "OpenSSH; the MacBook Air is reachable by SSH only (host name macair)"
+  which: "the shell lookup (Git Bash on Windows, `command -v` elsewhere)"
+  gorilla-opencode: "the installed Gorilla OpenCode binary being released"
 procedures:
   - id: new-feature
     title: "Add a feature a person can see"
@@ -108,16 +112,16 @@ procedures:
       - {id: R1, does: "Bump the version in the one version file and the changelog, on a branch named release-{v} (never release/{v}).",
          run: "git switch -c release-{v} origin/main",
          check: "git rev-parse --verify --quiet refs/heads/release-{v}", systems: [linux, windows, macos], next: R2}
-      - {id: R2, does: "Write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md: the plain-language part first, then the What is built in table. The tag needs its notes at the tag commit.",
+      - {id: R2, does: "Write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md: the plain-language part first, then the What is built in table, because the tag needs its notes at the tag commit.",
          run: "python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
          check: "python scripts/release/build_release_page.py helpers --check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R3}
       - {id: R3, does: "Check the release page puts the plain-language part first, in full.",
          run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
          check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R4}
-      - {id: R4, does: "Screenshot rule: a change a person sees needs a real screenshot on the device (taskbar, dock, the TUI), never only a file check. Take it now; the release page links it.",
+      - {id: R4, does: "Screenshot rule: a change a person sees needs a real screenshot on the device (taskbar, dock, the TUI), never only a file check, so take it now and let the release page link it.",
          run: "fieldkit shot",
          check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5}
-      - {id: R5, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved, it forces a version bump. Set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch.",
+      - {id: R5, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved and forces a version bump (set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch).",
          run: "fieldkit ship push --auto",
          check: "fieldkit ship ci-wait PR", systems: [linux, windows, macos], next: R6}
       - {id: R6, does: "Wait for main to be green on the merge commit, every workflow of the repository (ci-wait reads the real workflows, not tests.yml).",
