@@ -547,9 +547,7 @@ def lines(its):
         mark = "[at the laptop] " if at_laptop(it) else ""
         if it.get("approved") and it.get("state") == "open":
             mark = "[APPROVED, not done] " + mark
-        kind = "DECIDE" if it.get("options") else "JOB"
-        out += _wrap(f"{kind:<6} {(it.get('project') or 'Fieldkit')[:16]:<16} {str(it.get('added') or '')[:10]:<10} "
-                     + mark + it["title"] + again, f"[{it['n']}] ", "      ")
+        out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
         out += _wrap(_summary(it["why"]), "      ") + [""]
     out += [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
     done = done_for_you()
