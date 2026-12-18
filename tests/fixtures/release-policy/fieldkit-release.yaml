@@ -4,5 +4,6 @@ targets:
   linux-amd64:
     platform: linux
     arch: amd64
+    kind: deb
     installer: 'pocketclock-{version}-amd64\.deb'
     workflow: .github/workflows/install.yml
