@@ -179,7 +179,7 @@ def cmd_task(argv):
         except (OSError, TypeError):
             print("task lint BRIEF.md [--plan ID]")
             return 2
-        found = brieflint.lint(text, a.cwd or os.getcwd(), a.plan)
+        found = brieflint.lint(text, a.cwd or os.getcwd(), a.plan, need_question=True)
         print("\n".join(f"{sev.upper()}  {m}" for sev, m in found) or f"OK  plan id and length (~{brieflint.tokens(text)} tokens)")
         return 3 if found else 0
     if a.action == "start":
@@ -194,7 +194,7 @@ def cmd_task(argv):
         try:
             rec = tasks.start(a.arg, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
-                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True)
+                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True, need_question=True)
         except routing.ModeRefused as e:               # heat, slot or mode: saved, never dropped; the keeper starts it
             _wait(a, str(e))
             return 3

@@ -220,7 +220,7 @@ def start(*args, **kw):
 
 def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
-          park=None, agent=None, thinking=None, require_choice=False, by=None):
+          park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive
     one, Parked when it names a parked branch or PR (strikes), BriefRefused when it names no plan id
     (HARNESS-PLAN O3; `plan` gives one from outside), AlreadyStarted when the same brief is still started somewhere
@@ -238,7 +238,7 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     if hits:
         raise Parked(strikes.refusal(hits))
     from . import brieflint
-    findings = brieflint.lint(text, cwd or os.getcwd(), plan)
+    findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
     if any(sev == "refuse" for sev, _ in findings):
         raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
     plain, found = jobcard.plain_title(text, title)
