@@ -4088,6 +4088,11 @@ def main(argv=None):
     and the next step, never a traceback (E10 test 1, 2026-12-11)."""
     from .core import nowindow
     nowindow.attach_terminal()                       # fk.exe written for pythonw: take the person's window
+    if sys.stderr.isatty():                          # G15.46: say once when this runs from a checkout behind main
+        from .core import installed as _inst
+        _old = _inst.running_behind()
+        if _old:
+            print(_old, file=sys.stderr)
     try:
         return _main(argv)
     except (FileNotFoundError, ModuleNotFoundError) as e:

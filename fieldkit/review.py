@@ -598,7 +598,12 @@ def run_approved(raw, say=print, run=None):
     if not cmd:
         return None
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "item": raw.get("n"), "command": cmd, "ran": False, "rc": None}
-    if other_system(raw):
+    from .core import installed
+    old_code = installed.running_behind()
+    if old_code:
+        say(f"  not run: this review runs old code. {old_code} The item stays open.")
+        row["why"] = "old code"
+    elif other_system(raw):
         say(f"  not run: {other_system(raw)}. The item stays open.")
         row["why"] = "made for another system"
     elif not runnable(cmd):
