@@ -1,6 +1,8 @@
 # THE installer checklist (owner decision 2026-12-17). Templates, the install proof, the release page and
 # `fieldkit release init` all read this file: change it here, never in three places.
 # A proof (proof.json "checks": {id: true}) must hold every id of its target's kind, or the release is refused.
+# THE RULE IN PLAIN WORDS (owner, 2026-12-17), shown by `fieldkit release checklist`.
+rule: "a setup.exe / .deb / Arch package / Mac .pkg that puts the program and its icons everywhere a normal install puts them (Start menu, Desktop, taskbar; app menu, dock, overview; Launchpad, Dock, Applications)"
 kinds:
   windows:     # setup.exe, Inno Setup, per user, no admin
     - {id: install_dir, text: "installs to %LOCALAPPDATA%\\Programs\\<App>"}
