@@ -5982,6 +5982,25 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-11-22: the laptop held 60,000 console hosts, 1,000+ new per hour, because the room hook shelled out (PowerShell for the trust-store ACL, netsh every 5 s, git per prompt; fixed in PRs 669-671). hooks probes python -m fieldkit.autopilot.room --hook per event with a temp FIELDKIT_ROOM_DIR, polling children every 10 ms; budgets in fieldkit/hog/thresholds.json churn_budget. scan: function-level AST call graph from room:hook and room:main (imports run module top levels; Thread/map/submit targets followed; __main__ blocks and name lists ignored), allow-list fieldkit/hog/churn_allow.yaml where every entry needs a reason; tests/test_hog_churn.py fails on a new hit. Read-only: it stops nothing."
 
+- id: hog-budget
+  title: "Hook and loop budget - every Fieldkit hook and background loop against its memory, time and one-copy limit (fieldkit/hog/budget.yaml, scaled down from the machine's RAM); exit 3 when anything is over"
+  harness: thermal
+  entry: [python, -m, fieldkit, hog, budget]
+  path: ${FIELDKIT}/fieldkit/hog/budget.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, choices: [check, show], help: "LEAVE EMPTY for check (live processes against the budget); show: the limits for this machine and every item"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  headline: "{summary}"
+  output: own
+  exits: {3: "a hook or loop is over its budget or runs twice", 2: "bad arguments"}
+  platforms: [windows, linux, darwin]
+  platforms_why: "psutil on every system; not run on a Mac."
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hog_budget.py"]
+  skill: skills/fieldkit-hog/SKILL.md
+  notes: "Born 2026-12-17: 85 session ears of 570 MB each (46.7 GB) on a 64 GB laptop; the cause was a wake scan reading a 127 MB net log whole. Limits per kind (hook, listener, loop) and the 300 MB total are data in budget.yaml and scale down with RAM. Read-only; fieldkit procs reap stops Fieldkit's own duplicates. Mutations: tests/hog_budget_mutations.yaml."
+
 - id: hog-consoles
   title: "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)"
   harness: thermal
