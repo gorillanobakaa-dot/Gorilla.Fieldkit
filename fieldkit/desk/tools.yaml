@@ -8669,7 +8669,7 @@ tools:
 
 - id: firefox-scripts
   title: Working scripts for Firefox patch sets, call logs and privacy audits (run without arguments to list the scripts)
-  harness: fieldkit
+  harness: firefox
   entry: [python, -m, fieldkit, kit, firefox-scripts]
   path: ${FIELDKIT}/fieldkit/kits/firefox_scripts/__main__.py
   inputs:
@@ -8683,7 +8683,7 @@ tools:
 
 - id: windows-diagnostics
   title: Read-only Windows 11 checks and citation verification (run without arguments to list the scripts)
-  harness: fieldkit
+  harness: windows
   entry: [python, -m, fieldkit, kit, windows-diagnostics]
   path: ${FIELDKIT}/fieldkit/kits/windows_diagnostics/__main__.py
   inputs:
@@ -8697,7 +8697,7 @@ tools:
 
 - id: fan-installer
   title: Build and install helpers for the ThinkPad fan controller (run without arguments to list the scripts)
-  harness: fieldkit
+  harness: thermal
   entry: [python, -m, fieldkit, kit, fan-installer]
   path: ${FIELDKIT}/fieldkit/kits/fan_installer/__main__.py
   inputs:
@@ -8711,7 +8711,7 @@ tools:
 
 - id: gpnh-bench
   title: Network hub and hotspot bench tests (run without arguments to list the scripts)
-  harness: fieldkit
+  harness: network
   entry: [python, -m, fieldkit, kit, gpnh-bench]
   path: ${FIELDKIT}/fieldkit/kits/gpnh_bench/__main__.py
   inputs:
