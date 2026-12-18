@@ -17,6 +17,7 @@ Forget on an inbox item = done, "dismissed by the owner". An item of kind choice
 words: they ARE the answer. An item's command is never run here. Owner terminal only (task.owner_terminal()).
 state/REVIEW.md is rewritten on every inbox or ideas change.
 """
+from . import review_view
 import argparse
 import os
 import re
@@ -659,10 +660,19 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"When it is done:\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
+            bad = review_view.dry_problem(e)
+            if bad:                                   # G15.50: a command that would fail is never run nor marked done
+                say(f"{e['ref']} NOT run, left open: {bad}.")
+                res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})
+                continue
             with _journal("inbox-approve", n):
                 ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
             say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
             ran = run_approved(e["raw"], say=say, run=run)
+            if ran and ran.get("rc") not in (0, None):   # a failed command is not done (idea I-124)
+                with _journal("inbox-keep", n):
+                    ib.done(n, exit_code=ran["rc"])
+                say(f"{e['ref']} FAILED (exit {ran['rc']}): reopened, not done.")
         else:
             with _journal("inbox-deny", n):
                 ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)
@@ -790,15 +800,23 @@ def main(argv=None):
     ap.add_argument("--open", action="store_true", help="write state/REVIEW.md and open it")
     ap.add_argument("--inbox", action="store_true", help="write state/INBOX.md (waiting items + agent ledger) and open it")
     ap.add_argument("--list", action="store_true", help="print the list, change nothing")
+    ap.add_argument("--project", help="only this project (with --list)")
+    ap.add_argument("--kind", choices=["JOB", "DECIDE", "IDEA", "job", "decide", "idea"], help="only this kind (with --list)")
+    ap.add_argument("--show", metavar="REF", help="the 'if you say yes' page of one item (#12 or I-130)")
     a = ap.parse_args(argv)
     try:
         if a.inbox:
             print(f"opened {open_page(inbox=True)}")
         elif a.open:
             print(f"opened {open_page()}")
-        elif a.list:
+        elif a.show:
+            es = [e for e in entries() if e["ref"].lstrip("#") == a.show.lstrip("#")]
+            if not es:
+                raise Refused(f"nothing waiting is called {a.show}")
+            print("\n".join(review_view.impact_page(es[0])))
+        elif a.list or a.project or a.kind:
             write_page()
-            print("\n".join(paint(render(entries()))))
+            print("\n".join(review_view.overview(entries(), a.project, a.kind, color=sys.stdout.isatty())))
         else:
             review()
         return 0
