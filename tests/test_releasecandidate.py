@@ -288,3 +288,13 @@ def test_promote_retries_draft_confirmation_on_github_eventual_consistency(tmp_p
     assert gh.created and gh.promoted
     assert waits == [2, 2]
     assert out.endswith("/v1.0")
+
+
+@pytest.mark.parametrize("key,value", [("host", "vaio"), ("proof", "local"), ("device", "mac")])
+def test_policy_target_naming_a_host_or_device_is_refused(key, value):
+    spec = {"platform": "linux", "arch": "amd64", "installer": "app-{version}.deb", "workflow": "proof.yml", "kind": "deb"}
+    policy = {"schema": 1, "distribution": "installers", "targets": {"linux": spec}}
+    assert rc.validate_policy(policy) is policy
+    spec[key] = value
+    with pytest.raises(rc.Refused, match="physical device"):
+        rc.validate_policy(policy)
