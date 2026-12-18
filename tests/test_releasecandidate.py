@@ -292,7 +292,7 @@ def test_promote_retries_draft_confirmation_on_github_eventual_consistency(tmp_p
 
 @pytest.mark.parametrize("key,value", [("host", "vaio"), ("proof", "local"), ("device", "mac")])
 def test_policy_target_naming_a_host_or_device_is_refused(key, value):
-    spec = {"platform": "linux", "arch": "amd64", "installer": "app-{version}.deb", "workflow": "proof.yml"}
+    spec = {"platform": "linux", "arch": "amd64", "installer": "app-{version}.deb", "workflow": "proof.yml", "kind": "deb"}
     policy = {"schema": 1, "distribution": "installers", "targets": {"linux": spec}}
     assert rc.validate_policy(policy) is policy
     spec[key] = value
