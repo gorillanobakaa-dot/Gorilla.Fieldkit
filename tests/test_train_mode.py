@@ -2,7 +2,7 @@
 `batch run`, one ready PR goes alone, several go together, a red batch is split on CI until the bad PR is alone."""
 import pytest
 
-from fieldkit.method import batch, batchwatch, ship
+from fieldkit.method import batch, batchwatch, ship, train
 
 from test_batch import POL, FakeGH, make_red_world, no_parked, red_waiter, world  # noqa: F401
 from test_ship_auto import SHA, Gh, pusher
@@ -29,6 +29,9 @@ def test_the_shipped_policy_runs_the_train_on_fieldkit_with_no_small_cap():
 def test_ship_push_auto_labels_in_a_train_repository_instead_of_auto_merge(monkeypatch, on):
     monkeypatch.setattr(batch, "train_on", lambda slug, pol=None: on)
     monkeypatch.setattr(batch, "keeper_runs_train", lambda slug, root=None: True)
+    declared = []                                   # P54: push --auto declares final; no real checkout or GitHub here
+    monkeypatch.setattr(train, "record_pushed", lambda repo, branch, sha: None)
+    monkeypatch.setattr(train, "declare", lambda repo, n, gh, sha, rep: declared.append((n, sha)) or {"ok": True})
     calls = []
 
     class G(Gh):
@@ -44,8 +47,10 @@ def test_ship_push_auto_labels_in_a_train_repository_instead_of_auto_merge(monke
     assert r["ok"] and r["train"] is on
     if on:
         assert ["pr", "edit", "7", "--add-label", "train"] in calls and merges == [["7", "--disable-auto"]]
+        assert declared == [(7, SHA)]
     else:
         assert not calls and merges == [["7", "--auto", "--merge", "--match-head-commit", SHA]]
+        assert not declared
 
 
 def test_no_label_while_the_keepers_copy_has_no_train(monkeypatch, tmp_path):
