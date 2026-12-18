@@ -290,7 +290,8 @@ def cmd_task(argv):
     if a.json:
         from . import waiting
         saved = [{"id": r["key"], "status": "waiting", "title": r.get("title") or r.get("brief_name"),
-                  "why": r.get("why"), "brief": r.get("brief")} for r in waiting.items()]   # G14.104
+                  "why": r.get("why"), "brief": r.get("brief"), "place": i}
+                 for i, r in enumerate(waiting.items(), 1)]   # G14.104
         print(json.dumps(list(led.values()) + saved, indent=1, ensure_ascii=False))
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))

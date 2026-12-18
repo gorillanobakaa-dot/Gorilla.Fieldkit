@@ -20,3 +20,6 @@
 - file: fieldkit/build/signatures/ci-gates.yaml
   swap: ['shadow the standard library|', 'zzzzzz|']
   why: the stdlib-shadow cause is no longer named from its log line
+- file: fieldkit/method/mainfix.py
+  swap: ['MARK = re.compile(_RED + _ABOUT, re.I)', 'MARK = re.compile(_RED, re.I)']
+  why: a commit that only reports how long main was red demands a signature again
