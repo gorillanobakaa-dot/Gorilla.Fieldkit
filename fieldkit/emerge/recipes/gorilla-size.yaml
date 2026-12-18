@@ -9,7 +9,7 @@ description: >-
 baseline_minutes: 10
 vars:
   src: "${TOOLBOX}/Gorilla.Size"
-  exe: ".exe"                       # Linux: --var exe=
+  exe: auto                        # .exe on Windows, nothing elsewhere; --var exe=... wins
 sources:
   - {id: src, git: "{src}", track: tree}
 config:
