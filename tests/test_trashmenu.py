@@ -96,3 +96,19 @@ def test_unregister_removes_the_package_register_added_and_register_is_journaled
     scripts.clear()
     assert trashmenu.main(["unregister"]) == 0
     assert scripts and "Remove-AppxPackage" in scripts[0] and not any("Add-AppxPackage" in s for s in scripts)
+
+def test_parse_see_verdicts():
+    assert trashmenu.parse_see("NOICON") == ("no-icon", [])
+    assert trashmenu.parse_see("") == ("no-menu", [])
+    v, items = trashmenu.parse_see("ITEM:Open\nITEM:Empty with Gorilla Trash...\nITEM:Show more options")
+    assert v == "seen" and items[1].startswith("Empty with Gorilla")
+    assert trashmenu.parse_see("ITEM:Open\nITEM:Empty Recycle Bin")[0] == "missing"
+
+def test_see_exit_codes_and_never_clicks_an_item(capsys):
+    scripts = []
+    def run(script, check=False):
+        scripts.append(script)
+        return "ITEM:Empty with Gorilla Trash..."
+    assert trashmenu.see(run) == 0
+    assert trashmenu.see(lambda s, check=False: "ITEM:Open") == 3
+    assert "Invoke" not in scripts[0] and "{ESC}" in scripts[0]
