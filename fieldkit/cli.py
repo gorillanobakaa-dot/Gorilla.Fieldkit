@@ -1176,6 +1176,8 @@ def _release_installer(a):
     from .method import installproof, releasecandidate as rc, releaseinit
     try:
         if a.action == "checklist":
+            import yaml as _y
+            print(_y.safe_load((Path(rc.__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))["rule"])
             for kind, items in rc.checklist().items():
                 print(kind + ":" + chr(10) + chr(10).join(f"  [ ] {k}: {v}" for k, v in items.items()))
             return 0
@@ -3465,6 +3467,12 @@ def cmd_update(a):
         return 3 if (r["behind_count"] or r["unknown_count"]) else 0
 
     plan = U.apply_plan(r)
+    try:                                        # P54: an upgrade brings every enrolled repo's release policy to the new schema
+        from .method import releaseinit
+        for moved in releaseinit.migrate_enrolled():
+            print(f"release policy upgraded (old file kept as .bak): {moved}")
+    except Exception as e:  # noqa: BLE001 - the update itself goes on
+        print(f"release policy not checked ({e}); run fieldkit release init --repo . --app NAME")
     done, refused = [], plan["needs_root"]
     for item in plan["doable"]:
         rc, out = U._run(["sh", "-c", item["command"]])
