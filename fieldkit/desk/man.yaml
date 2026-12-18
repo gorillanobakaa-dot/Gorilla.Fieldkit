@@ -3886,3 +3886,35 @@ pages:
       - --show
       out: 'win11-text-input-guard = Install guard that ends a stuck TextInputHost (old name kept) (full command:
         fieldkit wintweak win11 run text-input-guard apply)'
+  sandbox:
+    examples:
+    - args:
+      - sandbox
+      - --show
+      out: 'sandbox = run an untrusted agent inside a locked-down folder (full command: fieldkit kit agent-sandbox)'
+  ff-scripts:
+    examples:
+    - args:
+      - ff-scripts
+      - --show
+      out: 'ff-scripts = working scripts for Firefox patch sets, call logs and privacy audits (full command: fieldkit
+        kit firefox-scripts)'
+  win-checks:
+    examples:
+    - args:
+      - win-checks
+      - --show
+      out: 'win-checks = read-only Windows 11 checks and citation verification (full command: fieldkit kit windows-diagnostics)'
+  fan-install:
+    examples:
+    - args:
+      - fan-install
+      - --show
+      out: 'fan-install = build and install helpers for the ThinkPad fan controller (full command: fieldkit kit
+        fan-installer)'
+  hub-bench:
+    examples:
+    - args:
+      - hub-bench
+      - --show
+      out: 'hub-bench = network hub and hotspot bench tests (full command: fieldkit kit gpnh-bench)'
