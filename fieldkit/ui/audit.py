@@ -95,3 +95,34 @@ def audit_tree(root):
             continue
         out += audit_source(text, py.relative_to(root).as_posix(), is_theme=rel.endswith(_THEME))
     return out
+
+
+# ---- `fk theme audit --layout`: which screens a person sees still print plain text (G15.49) -------------------------
+#: every screen a person sees, as the argv after `python -m fieldkit.aliases` (fk). Each must reach layout.show.
+SCREENS = (("fk",), ("fk", "help"), ("fk", "man", "inbox"), ("fk", "find", "inbox"), ("fk", "what", "inbox"),
+           ("fk", "theme"), ("fk", "theme", "list"), ("fieldkit", "models", "menu"), ("fk", "inbox"),
+           ("fk", "review", "--list"), ("fk", "master"))
+
+def _argv(screen):
+    import sys
+    mod = "fieldkit.aliases" if screen[0] == "fk" else "fieldkit.cli"
+    return [sys.executable, "-m", mod, *screen[1:]]
+
+def audit_layout(screens=SCREENS, runner=None):
+    """-> [finding] for each screen that printed without going through fieldkit/ui/layout.py (layout.show records its
+    title in the file FK_LAYOUT_PROBE names; no record = a plain wall of text). `runner(argv, env)` is for the test."""
+    import os
+    import tempfile
+    from fieldkit import proc as fkproc
+    out = []
+    for screen in screens:
+        with tempfile.TemporaryDirectory() as d:
+            probe = os.path.join(d, "probe.txt")
+            env = dict(os.environ, FK_LAYOUT_PROBE=probe, NO_COLOR="1", PYTHONIOENCODING="utf-8")
+            if runner:
+                runner(screen, env)
+            else:
+                fkproc.run(_argv(screen), env=env, stdin=-3, capture_output=True, timeout=120)
+            if not os.path.exists(probe):
+                out.append(f"plain screen: {' '.join(screen)} does not go through fieldkit/ui/layout.py (use layout.show)")
+    return out

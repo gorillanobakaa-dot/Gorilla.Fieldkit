@@ -225,7 +225,9 @@ def pick(read_key=None, out=None):
     sel = ids.index(current())
     if read_key is None:
         if not (enabled(out) and sys.stdin.isatty()):
-            out.write("\n".join(render_picker(sel, False)) + "\nNo terminal: set one with  fk theme ID  (ids: " + ", ".join(ids) + ")\n")
+            from . import layout
+            layout.show("fk theme: pick the colours", render_picker(sel, False) + [""],
+                        "No terminal: set one with  fk theme ID  (ids: " + ", ".join(ids) + ")", out)
             return None
         read_key = _term_key
     while True:
@@ -288,10 +290,19 @@ def main(argv=None):
         return 0
     if a[0] == "list":
         rows = [{"id": t, "name": themes()[t]["name"], "now": t == current()} for t in themes()]
-        print(json.dumps(rows) if as_json else "\n".join(f"{'>' if r['now'] else ' '} {r['id']}  {r['name']}" for r in rows))
+        if as_json:
+            print(json.dumps(rows))
+        else:
+            from . import layout
+            layout.show("fk theme: the themes", [f"{'>' if r['now'] else ' '} {r['id']}  {r['name']}" for r in rows],
+                        "Type: fk theme ID saves one     fk theme opens the picker     --json for a script")
         return 0
     if a[0] == "audit":
         from . import audit as screen_rules
+        if "--layout" in a:
+            bad = screen_rules.audit_layout()
+            print(json.dumps(bad) if as_json else ("\n".join(bad) or "PASS: every screen goes through fieldkit/ui/layout.py"))
+            return 3 if bad else 0
         bad = audit_tree(Path(__file__).resolve().parents[1]) + screen_rules.audit_tree(Path(__file__).resolve().parents[1])
         print(json.dumps(bad) if as_json else ("\n".join(bad) or "PASS: every colour pair is at least 4.5:1; no raw colour, blink, screen wipe in a loop or missing NO_COLOR path"))
         return 3 if bad else 0
