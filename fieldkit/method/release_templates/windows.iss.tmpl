@@ -1,0 +1,34 @@
+; Inno Setup, per user, no admin. Edit Source paths only.
+#define AppName "@APP@"
+#define AppVersion GetEnv("FIELDKIT_VERSION")
+[Setup]
+AppId=@APP@
+AppName={#AppName}
+AppVersion={#AppVersion}
+DefaultDirName={localappdata}\Programs\{#AppName}
+PrivilegesRequired=lowest
+OutputBaseFilename=@APP@-{#AppVersion}-setup
+SetupIconFile=icons\@APP@.ico
+UninstallDisplayIcon={app}\@APP@.exe
+ChangesEnvironment=yes
+DisableProgramGroupPage=yes
+[Files]
+Source: "dist\@APP@.exe"; DestDir: "{app}"
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\@APP@.exe"; IconFilename: "{app}\@APP@.exe"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\@APP@.exe"; IconFilename: "{app}\@APP@.exe"
+[Registry]
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsPath
+[Code]
+function NeedsPath: Boolean;
+var P: string;
+begin
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', P) then P := '';
+  Result := Pos(';' + Lowercase(ExpandConstant('{app}')) + ';', ';' + Lowercase(P) + ';') = 0;
+end;
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpFinished then
+    WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 +
+      'To pin it: right-click the icon > Pin to taskbar.';
+end;
