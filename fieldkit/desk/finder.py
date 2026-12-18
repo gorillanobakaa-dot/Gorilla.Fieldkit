@@ -532,6 +532,13 @@ def main(argv: list[str]) -> int:
     # No "Language: ..., from <file path>" line: the Language row of the menu says which language is on (E10 finding 11)
     columns = shutil.get_terminal_size((0, 0)).columns if findstart.person() else 0
     sys.stdout.flush()
-    return fkproc.call([str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
-                        "--lang-file", str(home() / "find-language"), *argv], stdin=sys.stdin, stdout=sys.stdout,
+    cmd = [str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
+           "--lang-file", str(home() / "find-language"), *argv]
+    try:
+        sys.stdout.fileno()
+    except (AttributeError, OSError, ValueError):     # the caller framed the screen (ui/layout.capture): hand back its text
+        r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+        sys.stdout.write(r.stdout + r.stderr)
+        return r.returncode
+    return fkproc.call(cmd, stdin=sys.stdin, stdout=sys.stdout,
                        stderr=sys.stderr, **({"env": {**os.environ, "FIELDKIT_WIDTH": str(columns - 1)}} if columns else {}))

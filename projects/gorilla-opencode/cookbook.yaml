@@ -14,6 +14,10 @@ programs:
   go: "the Go toolchain (go.dev); `fieldkit emerge run gorilla-opencode --only toolchain` checks it"
   git: "Git; every clone already has it"
   python: "Python 3, the one Fieldkit runs on"
+  gh: "the GitHub command line (cli.github.com); `fieldkit gh` reads the same state"
+  ssh: "OpenSSH; the MacBook Air is reachable by SSH only (host name macair)"
+  which: "the shell lookup (Git Bash on Windows, `command -v` elsewhere)"
+  gorilla-opencode: "the installed Gorilla OpenCode binary being released"
 procedures:
   - id: new-feature
     title: "Add a feature a person can see"
@@ -105,19 +109,68 @@ procedures:
   - id: release
     title: "Release a new version on every system"
     steps:
-      - {id: R1, does: "See what the release build would do, and that the branch is ready.",
-         run: "fieldkit emerge plan gorilla-opencode --mode release", check: "fieldkit ship preflight",
-         systems: [linux, windows, macos], next: R2}
-      - {id: R2, does: "Build the binaries, the Mac build, the packages and the checksums.",
-         run: "fieldkit emerge run gorilla-opencode --mode release", check: "fieldkit emerge status gorilla-opencode",
-         systems: [linux, windows, macos], next: R3}
-      - {id: R3, does: "Write the What is built in table of the release page from the program's own files.",
+      - {id: R0, does: "If the release page pins its screenshots to the tag, put them on main first; a tag cut before they are there shows broken pictures (lesson 0.1.181-0.1.183).",
+         run: "git ls-tree -r --name-only origin/main -- docs/screenshots", check: "git ls-tree -r --name-only origin/main -- docs/screenshots",
+         systems: [linux, windows, macos], next: R1}
+      - {id: R1, does: "Bump the version in the one version file and the changelog, on a branch named release-{v} (never release/{v}).",
+         run: "git switch -c release-{v} origin/main",
+         check: "git rev-parse --verify --quiet refs/heads/release-{v}", systems: [linux, windows, macos], next: R2}
+      - {id: R2, does: "Write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md: the plain-language part first, then the What is built in table, because the tag needs its notes at the tag commit.",
          run: "python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
-         check: "python scripts/release/build_release_page.py helpers --check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
-         systems: [linux, windows, macos], next: R4}
-      - {id: R4, does: "Check the release page puts the plain-language part first, in full.",
+         check: "python scripts/release/build_release_page.py helpers --check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R3}
+      - {id: R3, does: "Check the release page puts the plain-language part first, in full.",
          run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
+         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R4}
+      - {id: R4, does: "Screenshot rule: a change a person sees needs a real screenshot on the device (taskbar, dock, the TUI), never only a file check, so take it now and let the release page link it.",
+         run: "fieldkit shot",
          check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5}
-      - {id: R5, does: "Publish the release with its candidate files, through the one release door.",
-         run: "fieldkit ship gh-release v{v} -- --candidate {candidate}", check: "git ls-remote --exit-code --tags origin v{v}",
+      - {id: R5, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved and forces a version bump (set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch).",
+         run: "fieldkit ship push --auto",
+         check: "fieldkit ship ci-wait PR", systems: [linux, windows, macos], next: R6}
+      - {id: R6, does: "Wait for main to be green on the merge commit, every workflow of the repository (ci-wait reads the real workflows, not tests.yml).",
+         run: "fieldkit ship ci-wait --main",
+         check: "fieldkit ship preflight", systems: [linux, windows, macos], next: R7}
+      - {id: R7, does: "See what the release build would do, then tag from the green main commit.",
+         run: "fieldkit emerge plan gorilla-opencode --mode release",
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: R8}
+      - {id: R8, does: "Run release-inputs for the tag: installers and package inputs for every target.",
+         run: "gh workflow run release-inputs.yml --ref v{v}",
+         check: "fieldkit ship ci-wait --main", systems: [linux, windows, macos], next: R9}
+      - {id: R9, does: "Build the release candidate for each target: binaries, packages, checksums.",
+         run: "fieldkit emerge run gorilla-opencode --mode release",
+         check: "fieldkit emerge status gorilla-opencode", systems: [linux, windows, macos], next: R10}
+      - {id: R10, does: "Build the Mac package on the Air (SSH only): it starts, no dyld symbol error, minimum OS 10.13.",
+         run: "ssh macair sh packaging/macos/build-pkg.sh",
+         check: "ssh macair gorilla-opencode --version", systems: [linux, windows, macos], next: R11}
+      - {id: R11, does: "Write the candidate YAML next to the release page, with every file and its SHA-256.",
+         run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
+         check: "fieldkit release-page check {candidate}", systems: [linux, windows, macos], next: R12}
+      - {id: R12, does: "Publish the release with its candidate files, through the one release door; an owner-ordered release passes --hotfix WHY on EVERY ship step (the tag and gh-release), never only one (lesson 0.1.181-0.1.183).",
+         run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --candidate {candidate}",
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: R13}
+      - {id: R13, does: "Upload SHA256SUMS-v{v}.txt to the published release; without it the next build stops at packages (idea I-139).",
+         run: "gh release upload v{v} SHA256SUMS-v{v}.txt --clobber", check: "gh release view v{v} --json assets --jq .assets[].name",
+         systems: [linux, windows, macos], next: R14}
+      - {id: R14, does: "Close a running app that holds the exe by its PID before the silent install, then reopen it.",
+         run: "fieldkit installed check gorilla-opencode", check: "fieldkit installed check gorilla-opencode",
+         systems: [windows], next: R15}
+      - {id: R15, does: "Install on the L15, the VAIO and the Air; read the version back, show the gorilla icon on screen, and make sure which -a lists ONE copy (an old ~/.local/bin copy hides a fresh install).",
+         run: "gorilla-opencode --version",
+         check: "which -a gorilla-opencode", systems: [linux, windows, macos], next: null}
+
+
+  - id: app-display
+    title: "Show speed, progress, status and refusals the way people can read them"
+    steps:
+      - {id: D1, does: "Take every speed figure from one source, message.Speed, for every display; silent thinking (Gemini thoughtsTokenCount) is not writing speed, and live counts estimate tokens from text length, never one per chunk.",
+         run: "git grep -n \"Speed\" -- internal", check: "go test ./internal/... -run Speed -count=1",
+         systems: [linux, windows, macos], next: D2}
+      - {id: D2, does: "Status messages wrap onto the next line; they are never cut off.",
+         run: "go test ./internal/tui/... -count=1", check: "go vet ./internal/tui/...",
+         systems: [linux, windows, macos], next: D3}
+      - {id: D3, does: "A refusal names the real kind of file and never blocks public caches.",
+         run: "go test ./internal/llm/tools/ -count=1", check: "go vet ./internal/llm/tools/",
+         systems: [linux, windows, macos], next: D4}
+      - {id: D4, does: "A missing-path hint never suggests a secrets file.",
+         run: "go test ./internal/llm/tools/ -count=1", check: "fieldkit privacy scan . --git",
          systems: [linux, windows, macos], next: null}

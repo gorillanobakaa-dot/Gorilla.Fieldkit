@@ -165,12 +165,12 @@ def test_session_launch_hook_forces_asking_owner_and_enforces_chosen_agent():
     claude_ask = "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"
     agy_ask = "fieldkit peers link ask --agent agy --model gemini-4-hydrogen-medium --thinking medium --brief b.md"
 
-    # 1. Unconfirmed launch is denied in toolrouter (no silent default to Claude!)
-    out = tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": claude_ask}})
+    # 1. P78: a within-ceiling launch starts with no question; a model above the ceiling is denied
+    assert tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": claude_ask}}) is None
+    fable = claude_ask.replace("--model sonnet", "--model claude-fable-5-2")
+    out = tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": fable}})
     assert out and out["hookSpecificOutput"]["permissionDecision"] == "deny"
-    reason = out["hookSpecificOutput"]["permissionDecisionReason"]
-    for name in ("claude", "antigravity", "agy", "gemini", "codex", "gorilla-opencode"):
-        assert name in reason
+    assert "REFUSED" in out["hookSpecificOutput"]["permissionDecisionReason"]
 
     # 2. Deterministic no-AI `task start --run` is NOT blocked
     assert session_choice.command_refusal("fieldkit task start --on peer --run -- pytest -q", sid) is None
@@ -181,8 +181,7 @@ def test_session_launch_hook_forces_asking_owner_and_enforces_chosen_agent():
         "--session-model", "gemini-4-hydrogen-medium", "--session-thinking", "medium", "--session", sid,
     ]) == 0
     assert tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": agy_ask}}) is None
-    sneak = tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": claude_ask}})
-    assert sneak and "MISMATCH" in sneak["hookSpecificOutput"]["permissionDecisionReason"]
+    # P78: the session's recorded model is no longer an input; a within-ceiling claude ask is not a mismatch
 
     # 4. Owner can equally choose `claude` + `sonnet` when desired
     assert routing.main([
@@ -224,3 +223,16 @@ def test_orchestrator_tools_still_blocked_on_a_protected_path_and_unknown_tools_
     hit = {"toolCall": {"name": "send_message", "args": {"Message": "rewrite " + target}}}
     assert g["decide"](hit, ctx_state_path=ctx)[0] == "deny"
     assert g["decide"]({"toolCall": {"name": "brand_new_tool", "args": {}}}, ctx_state_path=ctx)[0] == "ask"
+
+
+def test_a_written_report_that_only_mentions_a_check_is_not_refused_but_the_check_file_still_is(tmp_path):
+    """Owner 2026-12-17: the overlap report named core/preflight.py in its text and was refused."""
+    g = _guard(tmp_path)
+    ctx = str(tmp_path / "ctx.json")
+    report = {"toolCall": {"name": "write_to_file", "args": {
+        "TargetFile": str(tmp_path / "state" / "briefs" / "REPORT.md"),
+        "CodeContent": "hog reads fieldkit/core/preflight.py and harness/ stages"}}}
+    assert "pre-build" not in g["decide"](report, ctx_state_path=ctx)[1]
+    check = {"toolCall": {"name": "write_to_file", "args": {
+        "TargetFile": str(tmp_path / "fieldkit" / "core" / "preflight.py"), "CodeContent": "x = 1"}}}
+    assert g["decide"](check, ctx_state_path=ctx)[0] == "deny"

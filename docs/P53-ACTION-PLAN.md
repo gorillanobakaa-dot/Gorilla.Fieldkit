@@ -2,8 +2,9 @@
 
 Owner order, 2026-12-08: put all the open plans into one, work on it, and do not lose it when a session rotates.
 
-This file is the one plan. It covers rows P53 to P59 of `docs/HARNESS-PLAN.md`. The older plans listed at the end are
-sources: read them for detail, do not work from them.
+**Not the plan to work from (Zero, 2026-12-18).** The one master plan is `fk master` (row files in `docs/plan/rows`;
+the owner's copy is generated from them). This file keeps the stage detail behind rows P53 to P59 only. Stages B (P54)
+and G (P59) are finished: Gorilla OpenCode 0.1.184 was published on 2026-12-18.
 
 ## How a session works from this plan
 
