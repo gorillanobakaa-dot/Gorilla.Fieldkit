@@ -301,8 +301,8 @@ def _site_copies():
     """Plain (non-editable) fieldkit copies or a leftover fieldkit/ folder in site-packages -> [Path]."""
     import sysconfig
     found = []
-    for key in sorted({"purelib", "platlib"}):
-        sp = Path(sysconfig.get_paths()[key])
+    paths = sysconfig.get_paths()
+    for sp in sorted({Path(paths[k]) for k in ("purelib", "platlib") if paths.get(k)}):   # often one folder: once
         if (sp / "fieldkit").is_dir():
             found.append(sp / "fieldkit")
         for d in sp.glob("fieldkit-*.dist-info"):
