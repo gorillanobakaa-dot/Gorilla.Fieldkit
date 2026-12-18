@@ -127,6 +127,26 @@ def parity_row(repo, commit):
 PARITY_FIX = "fieldkit parity os --check; fix the records and run fieldkit parity os --write, then commit through a PR"
 
 
+def installer_row(repo, commit):
+    """The installer release rule: the tagged tree declares a valid installer policy (releasecandidate.py)."""
+    from . import releasecandidate as rc
+    try:
+        policy = rc.policy_at(repo, commit) or rc.registered_policy(_slug_of(repo))
+    except (rc.Refused, ValueError, OSError) as exc:
+        return False, f"{rc.POLICY_PATH} is refused: {exc}"
+    if policy is None:
+        return False, f"no {rc.POLICY_PATH} at {commit[:10]}: a release of a program needs a real installer per system"
+    return True, f"{rc.POLICY_PATH} declares the installer policy"
+
+
+def _slug_of(repo):
+    try:
+        from ..core import sync
+        return sync._slug(repo) or ""
+    except Exception:
+        return ""
+
+
 def check(repo, tag, dry_run=False, ci_os=None, ci=None, page=None, run=fkproc.run):
     """-> {"ok", "rows": [{"check", "ok", "say", "run"}]}. The tagged commit is the tag's (HEAD for a dry run with no tag)."""
     repo = str(repo)
@@ -168,6 +188,8 @@ def check(repo, tag, dry_run=False, ci_os=None, ci=None, page=None, run=fkproc.r
             f"--developer releases/notes/{tag}/developer.md")
     else:
         row("page", False, "not checked: the note files are missing", "fix notes first")
+    ok, say = installer_row(repo, commit)
+    row("installers", ok, say, "fieldkit release init --repo . --app NAME   (then commit it through a pull request)")
     parity = parity_row(repo, commit)
     if parity is not None:
         row("parity", *parity, PARITY_FIX)
