@@ -66,18 +66,42 @@ catchup:
 ci-steps:
   draft: true
   title: 'the CI workflow''s job for this OS, run in this tree: the step runner `fieldkit ship ci-local` sends over the cable when GitHub''s runner is down (--os --base --r'
+ciaudit:
+  draft: true
+  title: 'what CI really ran: whole suite vs targeted per PR run, minutes, the files that sent it to the whole suite (fieldkit ciaudit)'
 code-review:
   draft: true
   title: 'Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)'
 code-review-doctor:
   draft: true
   title: Which code analysers are installed for a project's languages, what is missing and how to install it
+connect:
+  draft: true
+  title: switch Wi-Fi radio on if needed, join `[to] SSID` (or strongest saved), verify internet (fieldkit/network)
+costguard cap:
+  draft: true
+  title: show spend and set an optional cap
+costguard estimate:
+  draft: true
+  title: estimate what a session will cost
+costguard guard:
+  draft: true
+  title: say whether a session may take a task
+costguard retire:
+  draft: true
+  title: retire a session and record what is left
+costguard sweep:
+  draft: true
+  title: retire sessions whose prompt cache expired
 debian-kernel-project:
   draft: true
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
 diag:
   draft: true
   title: short human alias for `fieldkit diagnose`
+diagnose:
+  draft: true
+  title: 'Fully offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)'
 docs:
   draft: true
   title: 'dual-track documentation (Gorilla.Documentation.IBM.Style): plan, prep, render, check, guide'
@@ -108,6 +132,18 @@ dual-track session-prep:
 dual-track session-render:
   draft: true
   title: Turn the filled session specs into Markdown and check them
+economy apply:
+  draft: true
+  title: apply the economy rules to an agent
+economy check:
+  draft: true
+  title: say whether an agent follows the economy rules
+economy restore:
+  draft: true
+  title: put back the files that were changed
+economy strip:
+  draft: true
+  title: remove the economy rules from an agent
 enqueue:
   draft: true
   title: queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)
@@ -123,12 +159,18 @@ firmware doctor:
 fk-aliases:
   draft: true
   title: 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees '
+flaky:
+  draft: true
+  title: 'a test that fails sometimes: failure rate over fresh runs, the swallowed thread error, shared OS names (repeat TEST | log | scan)'
 gaps:
   draft: true
   title: 'what this computer has that a fresh install would not: scan, rows, install (fk gaps; G11.45)'
 gather:
   draft: true
   title: collect the tool inventory from the sweep folders
+goal-cost:
+  draft: true
+  title: 'what /goal (repeat until done) costs: the warning shown before it, or a session''s turns priced by what started them'
 gpudecode:
   draft: true
   title: 'Prove a browser decodes video on the GPU''s video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver tra'
@@ -261,6 +303,9 @@ models:
 net:
   draft: true
   title: which interface carries your traffic, what kind of line it is, and what antenna the cellular bands need (fieldkit/net)
+net-webrtc-diag:
+  draft: true
+  title: 'WebRTC diagnosis of a Firefox-based browser: CPU per process role and UDP sockets, or a tshark capture'
 next-order:
   draft: true
   title: 'a worker''s next order at the end of its turn: its held PR, Zero''s unread order, an orphaned order, the oldest free plan row with a lease (fieldkit next-order [l'
@@ -348,33 +393,36 @@ room:
 screen:
   draft: true
   title: 'screen guard: is the owner at the keyboard? computer-use is refused unless away (fieldkit screen away WHY | back | status)'
-searchfox:
-  draft: true
-  title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'
-searchfox-blast-radius:
+searchfox blast-radius:
   draft: true
   title: Every Firefox file that mentions a name, with how many times (impact map), from Searchfox
-searchfox-deps:
+searchfox deps:
   draft: true
   title: The include lines of one Firefox file, from Searchfox
-searchfox-file:
+searchfox file:
   draft: true
   title: The Searchfox web address of a Firefox source file (works offline)
-searchfox-includers:
+searchfox includers:
   draft: true
   title: Firefox files that include a header, from Searchfox
-searchfox-map:
+searchfox map:
   draft: true
   title: Where a Firefox class is defined, plus usages with nearby lines, from Searchfox
-searchfox-svg-keeplist:
+searchfox search:
   draft: true
-  title: Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)
-searchfox-symbol:
+  title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'
+searchfox svg-keeplist:
+  draft: true
+  title: Is an SVG referenced anywhere in Firefox, from Searchfox
+searchfox symbol:
   draft: true
   title: Where a Firefox symbol is defined and used, from Searchfox
 sensors-gorilla:
   draft: true
   title: Terminal dashboard of every readable hardware sensor (Linux)
+session-cost:
+  draft: true
+  title: what an AI coding session costs in dollars, live or afterwards (Claude Code, Antigravity; fieldkit session-cost)
 session-review export:
   draft: true
   title: write one exact ID to a new Markdown file
@@ -390,9 +438,15 @@ session-review select:
 sessions-nested:
   draft: true
   title: 'archive never takes a live side session with it: the children still nested under a session (check), a child that detached itself (ok)'
+show:
+  draft: true
+  title: quick overview of Wi-Fi radios, active link, routes, profiles, devices, router & watchdog (fieldkit/network)
 snapshot:
   draft: true
   title: take a snapshot of this machine's state and compare two snapshots
+strikes:
+  draft: true
+  title: 'TWO STRIKES: only a PR''s OWN red counts; 3 on one model climbs to the next stronger model, parked past the strongest allowed (list | park ID | unpark ID | check'
 sweep:
   draft: true
   title: find tools under the sweep folders that have no card yet
@@ -402,6 +456,9 @@ thermal:
 thermal-profile-daemon:
   draft: true
   title: Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)
+token-audit:
+  draft: true
+  title: 'where the tokens of Claude Code sessions went: context per call, cache reads, hook text (fieldkit token-audit)'
 toolrouter:
   draft: true
   title: Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's com
@@ -411,6 +468,9 @@ tools:
 trashmenu:
   draft: true
   title: 'Windows 11 first right-click menu: Empty with Gorilla Trash'
+triage:
+  draft: true
+  title: recognize the failure in a log file
 triage-learn:
   draft: true
   title: record a review fix as a triage signature (I8)
@@ -420,6 +480,9 @@ version-sync:
 videokit:
   draft: true
   title: 'Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter)'
+watchdog:
+  draft: true
+  title: 'keep this laptop online, or say so out loud: status, run, test, pause, resume, install (fieldkit/watchdog)'
 where:
   draft: true
   title: 'print the Fieldkit folder: cd (fieldkit where)'
@@ -450,6 +513,9 @@ who talks:
 who tools:
   draft: true
   title: which admin programs are here, and their license state
+wifi:
+  draft: true
+  title: 'why the wifi is slow, answered from the hardware: doctor, scan, channels, card, upgrade, help (fieldkit/wifi)'
 win-kb build:
   draft: true
   title: make the release pack
@@ -459,6 +525,18 @@ win-kb sources:
 win-kb status:
   draft: true
   title: 'status: Microsoft''s own Windows documentation, searched offline, with the learn.microsoft.com address to cite (get | find WORDS | status | sources)'
+win11 explorer-dump:
+  draft: true
+  title: wait for Windows Explorer to crash and save the proof, on this PC only
+win11 fit:
+  draft: true
+  title: service-profile entries that would be wrong on this computer (read-only)
+win11 modules:
+  draft: true
+  title: the modules and whether each is complete
+win11 oem:
+  draft: true
+  title: the maker and its hardware-button services (read-only)
 win11 run:
   draft: true
   title: 'one module: check, preview, apply or undo'
@@ -717,6 +795,9 @@ wlan watch-signal:
 wlan watchdog:
   draft: true
   title: offline auto-reconnect and voice alarm daemon (status, pause, resume, run, test, install, windows-task)
+wlan webrtc:
+  draft: true
+  title: WebRTC CPU, UDP socket and packet diagnostic for a Firefox-based browser
 wlan why:
   draft: true
   title: 'why: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'

@@ -94,6 +94,26 @@ def release_ref(v, src):
     return (v.get("git_ref_default") or "").strip()
 
 
+def _fresh_ref(src, ref):
+    """A remote-tracking ref (origin/main) is fetched first and pinned to its full SHA. 2026-12-17: the 0.1.174
+    build cloned a week-old origin/main of the local checkout (no fetch), so the merged release notes were missing,
+    and the GitHub test proof refused the name `origin/main` although CI had passed that very commit."""
+    remote, slash, _ = ref.partition("/")
+    if not slash or re.fullmatch(r"[0-9a-f]{40}", ref):
+        return ref
+    try:
+        remotes = fkproc.run(["git", "-C", str(src), "remote"], capture_output=True, text=True, timeout=60)
+        if remote in remotes.stdout.split():
+            fkproc.run(["git", "-C", str(src), "fetch", "--quiet", remote], capture_output=True, text=True,
+                       timeout=600)
+        r = fkproc.run(["git", "-C", str(src), "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+                       capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return ref
+    sha = r.stdout.strip()
+    return sha if r.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", sha) else ref
+
+
 def _src(ctx, embeds=True):
     v = ctx.vars
     src = v.get("src") or ((settings.local_settings().get("goapps") or {}).get(v.get("name", "")) or "")
@@ -105,6 +125,7 @@ def _src(ctx, embeds=True):
     ref = release_ref(v, src)
     if not ref:
         return src
+    ref = _fresh_ref(src, ref)
     v["git_ref"] = ref                  # every later reader (build record, out folder) sees the ref actually used
     dest = checkout(src, ref, v.get("out") or "")
     if embeds:                          # the arch package of a published release builds no binary: nothing to embed
@@ -702,6 +723,14 @@ def _opencode_ci_tests(ctx, github=None):
 def stage_test(ctx, mode="all"):
     if mode == "github-main":
         return _opencode_ci_tests(ctx)
+    if mode == "auto":
+        # The owner, 2026-12-17: "We should not have to rerun it again." GitHub CI already ran the full Linux and
+        # Windows suites on the release commit: take that proof; only without it run the suite here.
+        _src(ctx)                       # pins git_ref to a full SHA
+        proof = _opencode_ci_tests(ctx)
+        if proof["ok"]:
+            return proof
+        mode = "all"
     cmd = ["test", "./...", "-count=1", "-timeout", "45m"] + (["-short"] if mode == "short" else [])
     # the find tests must search with the pfind this source embeds: a stale pfind on PATH (a native build older than
     # the flags find.go passes) fails them with "unrecognized arguments: --max-columns" (2026-12-06)
@@ -726,6 +755,10 @@ def _clean_room_env():
 def verify_test(ctx, mode="all"):
     if mode == "github-main":
         return _opencode_ci_tests(ctx)
+    if mode == "auto":
+        proof = _opencode_ci_tests(ctx)
+        if proof["ok"]:
+            return proof
     return _fresh(ctx, "test")
 
 

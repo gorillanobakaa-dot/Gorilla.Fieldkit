@@ -195,6 +195,10 @@ def _param_specs():
 
 
 def main(argv=None, prog="fieldkit wintweak"):
+    raw = sys.argv[1:] if argv is None else list(argv)
+    if raw[:1] == ["win11"]:
+        from ..win11 import cli as win11_cli
+        return win11_cli.main(raw[1:])
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", help="list, show, a tweak id or an old card id")
     ap.add_argument("id", nargs="?", help="show: the tweak or old card id")
