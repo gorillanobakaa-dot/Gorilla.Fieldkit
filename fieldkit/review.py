@@ -533,7 +533,7 @@ def runnable(cmd):
 
 #: a command that needs the owner's typing (passphrase, UAC, a login) or never ends: `a` prints it, never runs it
 NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|\bsudo\b|\bread-host\b|\bread -[a-z]*p\b"
-                          r"|\bssh-keygen\b|\bauth login\b|\brelease-publish\s+send\b|\bpause\b"
+                          r"|\bssh-keygen\b|\bauth login\b|\brelease-publish\s+send\b|\bpause\b|\bship\s+doctor\b.*--loosen"
                           r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b"
                           r"|^\s*(?:fk|fieldkit)\s+review\b")      # G15.31: the review never runs itself (EOFError, nested)
 
@@ -564,6 +564,7 @@ def left_to_owner(it):
     return ""
 
 
+ASKS_TERMINAL = re.compile(r"EOFError|\[y/N\]|\(y/n\)|Apply\?|Press Enter", re.I)  # a command that wanted a person
 RUNNER = None          # tests put a recorder here; None = subprocess.run
 
 
@@ -588,7 +589,7 @@ def run_approved(raw, say=print, run=None):
     else:
         say(f"  running now: {cmd}")
         try:
-            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, cwd=str(state_root(ROOT)))
+            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, cwd=str(state_root(ROOT)))
             row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
@@ -600,7 +601,8 @@ def run_approved(raw, say=print, run=None):
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except OSError:
         pass
-    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"]}
+    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"],
+            "ran": row["ran"], "tail": row.get("tail", "")}
 
 
 def idea_said(r):
@@ -666,14 +668,28 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"{e['ref']} NOT run, left open: {bad}.")
                 res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            with _journal("inbox-approve", n):
-                ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
             say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
-            ran = run_approved(e["raw"], say=say, run=run)
-            if ran and ran.get("rc") not in (0, None):   # a failed command is not done (idea I-124)
+            ran = run_approved(e["raw"], say=say, run=run)       # run FIRST; only rc 0 closes (G15.28, idea I-124)
+            rc = (ran or {}).get("rc")
+            asks = bool(ran and ran.get("ran") and ASKS_TERMINAL.search(str(ran.get("tail") or "")))
+            if ran and ran.get("ran") and rc == 0:
+                with _journal("inbox-approve", n):
+                    ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
+            elif ran is None:                            # no command: approving is the whole job
+                with _journal("inbox-approve", n):
+                    ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
+            else:
                 with _journal("inbox-keep", n):
-                    ib.done(n, exit_code=ran["rc"])
-                say(f"{e['ref']} FAILED (exit {ran['rc']}): reopened, not done.")
+                    ib.keep_approved(n, answer=typed)
+                if asks:
+                    say(f"{e['ref']} APPROVED, still open: its command asks questions, so it needs your terminal.")
+                    say(f"COPY THIS (not run):\n{e['raw']['command']}")
+                elif ran.get("ran"):
+                    tail = str(ran.get("tail") or "")[-300:]
+                    say(f"{e['ref']} APPROVED, still open: it failed (exit {rc})." + (f" Last lines: {tail}" if tail else ""))
+                else:
+                    say(f"{e['ref']} APPROVED, still open: nothing ran.")
+                say(f"When it is done:\n  fk inbox done {n}")
         else:
             with _journal("inbox-deny", n):
                 ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)

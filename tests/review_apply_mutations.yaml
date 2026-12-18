@@ -1,0 +1,11 @@
+# fieldkit mutate --plan tests/review_apply_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_review_view.py
+- file: fieldkit/review.py
+  swap:
+  - '            if ran and ran.get("ran") and rc == 0:'
+  - '            if ran and ran.get("ran"):'
+  why: a failed approved command must stay open, never be marked done
+- file: fieldkit/review.py
+  swap:
+  - '                if asks:'
+  - '                if False:'
+  why: a command that asks questions is shown as COPY THIS

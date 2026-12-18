@@ -66,3 +66,46 @@ def test_agent_parity_json_without_terminal():
     es = [E(1, "A"), E(2, "B", kind="idea")]
     rows = v.as_json(es)
     assert json.dumps(rows) and {r["kind"] for r in rows} == {"JOB", "IDEA"} and rows[0]["show"].startswith("fk review --show")
+
+
+class _FakeIb:
+    def __init__(self):
+        self.log = []
+
+    def option_answer(self, raw, words):
+        return ""
+
+    def done(self, n, note="", approved=None, answer="", exit_code=0):
+        self.log.append(("done", n))
+
+    def keep_approved(self, n, answer=""):
+        self.log.append(("keep", n))
+
+
+def _apply(monkeypatch, cmd, rc, tail):
+    from fieldkit import review
+    ib = _FakeIb()
+    monkeypatch.setattr(review, "_inbox", lambda: ib)
+    monkeypatch.setattr(review, "left_to_owner", lambda raw: "")
+    monkeypatch.setattr(v, "dry_problem", lambda e: "")
+    monkeypatch.setattr(review, "run_approved",
+                        lambda raw, say=print, run=None: {"status": "ran", "rc": rc, "ran": True, "tail": tail})
+    said = []
+    e = {"type": "inbox", "ref": "#9", "words": False, "raw": {"n": 9, "command": cmd}}
+    review.apply([e], "a", "", say=said.append)
+    return ib.log, "\n".join(said)
+
+
+def test_failed_approved_command_stays_open(monkeypatch):
+    log, said = _apply(monkeypatch, "fieldkit x", 1, "boom")
+    assert log == [("keep", 9)] and "still open: it failed" in said
+
+
+def test_command_that_asks_is_copy_this(monkeypatch):
+    log, said = _apply(monkeypatch, "fieldkit ship doctor", 1, "Apply? [y/N]: EOFError")
+    assert log == [("keep", 9)] and "COPY THIS" in said
+
+
+def test_ok_command_closes(monkeypatch):
+    log, _ = _apply(monkeypatch, "fieldkit x", 0, "")
+    assert log == [("done", 9)]
