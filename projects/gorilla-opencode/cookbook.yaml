@@ -145,7 +145,7 @@ procedures:
       - {id: R11, does: "Write the candidate YAML next to the release page, with every file and its SHA-256.",
          run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
          check: "fieldkit release-page check {candidate}", systems: [linux, windows, macos], next: R12}
-      - {id: R12, does: "Publish the release with its candidate files, through the one release door. An owner-ordered release passes --hotfix WHY on EVERY ship step (the tag and gh-release), never only one (lesson 0.1.181-0.1.183).",
+      - {id: R12, does: "Publish the release with its candidate files, through the one release door; an owner-ordered release passes --hotfix WHY on EVERY ship step (the tag and gh-release), never only one (lesson 0.1.181-0.1.183).",
          run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --candidate {candidate}",
          check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: R13}
       - {id: R13, does: "Upload SHA256SUMS-v{v}.txt to the published release; without it the next build stops at packages (idea I-139).",
@@ -162,7 +162,7 @@ procedures:
   - id: app-display
     title: "Show speed, progress, status and refusals the way people can read them"
     steps:
-      - {id: D1, does: "Take every speed figure from one source, message.Speed, for every display. Silent thinking (Gemini thoughtsTokenCount) is not writing speed. Live counts estimate tokens from text length, never one per chunk.",
+      - {id: D1, does: "Take every speed figure from one source, message.Speed, for every display; silent thinking (Gemini thoughtsTokenCount) is not writing speed, and live counts estimate tokens from text length, never one per chunk.",
          run: "git grep -n \"Speed\" -- internal", check: "go test ./internal/... -run Speed -count=1",
          systems: [linux, windows, macos], next: D2}
       - {id: D2, does: "Status messages wrap onto the next line; they are never cut off.",
