@@ -9,6 +9,7 @@ params:
   name: "a short branch name for the change, e.g. find-lang"
   ref: "the upstream tag or commit the code moves onto, e.g. v0.0.56"
   v: "the version being released, e.g. 0.1.160 (no leading v)"
+  sha: "the full commit SHA of main the release is built from"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
 programs:
   go: "the Go toolchain (go.dev); `fieldkit emerge run gorilla-opencode --only toolchain` checks it"
@@ -103,21 +104,38 @@ procedures:
          check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
 
   - id: release
-    title: "Release a new version on every system"
+    title: "Release a new version on every system (the proven procedure of 0.1.178)"
     steps:
-      - {id: R1, does: "See what the release build would do, and that the branch is ready.",
-         run: "fieldkit emerge plan gorilla-opencode --mode release", check: "fieldkit ship preflight",
-         systems: [linux, windows, macos], next: R2}
-      - {id: R2, does: "Build the binaries, the Mac build, the packages and the checksums.",
-         run: "fieldkit emerge run gorilla-opencode --mode release", check: "fieldkit emerge status gorilla-opencode",
-         systems: [linux, windows, macos], next: R3}
-      - {id: R3, does: "Write the What is built in table of the release page from the program's own files.",
+      - {id: R1, does: "See what the release does and that the branch is ready. Compare with the last published release first: binary name, version string, size, helpers. A step the last release did not need (a machine, a host, a runner) is a defect.",
+         run: "fieldkit emerge plan gorilla-opencode --mode release",
+         check: "fieldkit ship preflight", systems: [linux, windows, macos], next: R2}
+      - {id: R2, does: "Run the release workflows once on the release PR (workflow_dispatch dry run, no upload) before any tag; a tag cannot be moved and a workflow first run at tag time failed three releases.",
+         run: "gh workflow run release-inputs.yml --ref release-{v} -f dry_run=true",
+         check: "fieldkit ship ci-wait --pr", systems: [linux, windows, macos], next: R3}
+      - {id: R3, does: "Compile everything on the L15, streaming stage lines (never pipe through a filter that prints only at the end): Windows exe, deb, rpm, tar.gz, Mac 10.13 binary and zip, checksums. Tests come from GitHub main CI.",
+         run: "fieldkit guard -- fieldkit pipeline run gorilla-opencode --only toolchain preflight modules vet build mac repro packages checksums --var version={v} --var git_ref={sha} --var mac_go=1.26 --var tests=github-main",
+         check: "fieldkit emerge status gorilla-opencode", systems: [linux, windows, macos], next: R4}
+      - {id: R4, does: "Build setup.exe locally with Inno Setup on that exe (MSYS_NO_PATHCONV=1 in any Git Bash call so /D arguments are not rewritten).",
+         run: "\"%LOCALAPPDATA%\\Programs\\Inno Setup 6\\ISCC.exe\" /DAppVersion={v} /DSourceExe=dist\\gorilla-opencode.exe /DOutDir=dist",
+         check: "git ls-files --others dist/*setup*.exe", systems: [linux, windows, macos], next: R5}
+      - {id: R5, does: "Write the release page: the What is built in table, then the plain-language part first, in full.",
          run: "python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
-         check: "python scripts/release/build_release_page.py helpers --check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
-         systems: [linux, windows, macos], next: R4}
-      - {id: R4, does: "Check the release page puts the plain-language part first, in full.",
-         run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
-         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5}
-      - {id: R5, does: "Publish the release with its candidate files, through the one release door.",
-         run: "fieldkit ship gh-release v{v} -- --candidate {candidate}", check: "git ls-remote --exit-code --tags origin v{v}",
-         systems: [linux, windows, macos], next: null}
+         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R6}
+      - {id: R6, does: "Wait for main CI on the SHA to be green (all workflows on that head SHA), then tag it.",
+         run: "fieldkit ship push --tag v{v} --hotfix \"owner-ordered release\"",
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: R7}
+      - {id: R7, does: "Create the draft release with setup.exe, deb, rpm, Mac zip, tar.gz and LOCAL-BUILD-SHA256SUMS.txt. The sums file lists EXACTLY the files release-inputs.yml downloads, no more.",
+         run: "gh release create v{v} --draft --verify-tag --notes-file ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md dist/LOCAL-BUILD-SHA256SUMS.txt",
+         check: "gh release view v{v} --json isDraft", systems: [linux, windows, macos], next: R8}
+      - {id: R8, does: "Run release-inputs.yml on the tag (it fetches the draft files, checks sha256, builds Arch), then release-candidate.yml once per target with build_run.",
+         run: "gh workflow run release-inputs.yml --ref v{v}",
+         check: "fieldkit ship ci-wait --pr", systems: [linux, windows, macos], next: R9}
+      - {id: R9, does: "Wrap the L15-built Mac binary into a .pkg with packaging/macos/build-pkg.sh; no compile and no internet on a Mac, and a Mac is never a precondition of the release.",
+         run: "bash packaging/macos/build-pkg.sh {v}",
+         check: "git ls-files --others dist/*.pkg", systems: [linux, windows, macos], next: R10}
+      - {id: R10, does: "Publish the draft through the one release door, with the candidate file.",
+         run: "fieldkit ship gh-release v{v} -- --candidate {candidate}",
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: R11}
+      - {id: R11, does: "Install on each machine with icon proof; one copy only on PATH (an old ~/.local/bin copy shadows a fresh install).",
+         run: "gorilla-opencode --version",
+         check: "which -a gorilla-opencode", systems: [linux, windows, macos], next: null}
