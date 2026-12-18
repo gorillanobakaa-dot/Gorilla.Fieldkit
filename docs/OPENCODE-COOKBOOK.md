@@ -36,15 +36,19 @@ procedure does not yet carry (marked `OPEN`). `TAG` is `vX.Y.Z`, `CHECKOUT` is `
 
 | step | system | what | command | gate |
 |---|---|---|---|---|
-| R1 | all | see the plan; the branch is ready, the local refs are fresh | `fieldkit emerge plan gorilla-opencode --mode release` | `fieldkit ship preflight` |
-| R2 | all | build binaries, Mac build, packages, checksums; tests come from GitHub CI for the SHA (`tests: auto`) | `fieldkit emerge run gorilla-opencode --mode release` | `fieldkit emerge status gorilla-opencode` |
-| I1 | Win, Debian, Arch | installers proof: install the built package, check every item on disk (exe, `.lnk` icon and AppUserModelID, conhost target, PATH, `.desktop` `Terminal=false` and `StartupWMClass`, hicolor icons, clean uninstall) | the `installers-proof` workflow (every PR that touches `packaging/` or `cmd/install*`) | every checklist item true; the release is refused otherwise |
-| I2 | macOS 10.13 | Mac proof on the Air: it starts, no `dyld` symbol error, the minimum-OS load command is 10.13 | `ssh macair`, run the zip's binary with `--version` | exit 0, version equals TAG |
-| I3 | all | icons verified on screen, never only by file check (the taskbar, the dock) | `fieldkit shot` / `fk mac-shot` on the device | a picture that shows the gorilla |
-| R3 | all | the "What is built in" table of the release page, from the program's own files | `python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-vV.md` | the same with `--check` |
-| R4 | all | the plain-language part comes first, in full | `fieldkit release-page check FILE` | exit 0 |
-| R5 | all | publish through the one release door, with the candidate file | `fieldkit ship gh-release TAG -- --candidate FILE` | `git ls-remote --exit-code --tags origin TAG` |
-| N1 | Win, Debian, Mac | install on L15, VAIO, Air; read the version back | L15: run `setup.exe`; VAIO: `sudo apt install ./FILE.deb`; Air: `fieldkit macair install ZIP` | `gorilla-opencode --version` equals TAG, and `which -a gorilla-opencode` lists ONE copy (lesson 6) |
+| R1 | all | see the plan; compare with the last published release (binary name, version string, size, helpers); no new precondition | `fieldkit emerge plan gorilla-opencode --mode release` | `fieldkit ship preflight` |
+| R2 | all | dry-run every release workflow on the release PR before any tag | run `release-inputs.yml` as a dry run on the release PR | green on that PR |
+| R3 | L15 | compile all on the L15, streaming stage lines (about 20 min: build 24 s, mac 38 s, packages 8 min) | `fieldkit guard -- fieldkit pipeline run gorilla-opencode --only toolchain preflight modules vet build mac repro packages checksums --var version=V --var git_ref=SHA --var mac_go=1.26 --var tests=github-main` | `fieldkit emerge status gorilla-opencode` |
+| R4 | Win | setup.exe with local Inno Setup, `MSYS_NO_PATHCONV=1` in Git Bash | `ISCC.exe /DAppVersion /DSourceExe /DOutDir` | setup.exe exists |
+| R5 | all | release page: built-in table, plain-language part first | `build_release_page.py helpers --write`, `fieldkit release-page check` | exit 0 |
+| R6 | all | main CI green on the SHA, then tag | `fieldkit ship push --tag vV --hotfix WHY` | `git ls-remote --exit-code --tags origin vV` |
+| R7 | all | draft release with all files; `LOCAL-BUILD-SHA256SUMS.txt` lists exactly what release-inputs downloads | a draft release with `--verify-tag` | draft exists |
+| R8 | all | release-inputs on the tag, then release-candidate per target with build_run | the two workflows | every run green |
+| R9 | macOS | wrap the L15 Mac binary into a .pkg; no compile, no internet, never a precondition | `bash packaging/macos/build-pkg.sh V` | .pkg exists |
+| R10 | all | publish through the one door | `fieldkit ship gh-release vV -- --candidate FILE` | tag on origin |
+| R11 | all | install with icon proof, one copy on PATH (lesson 6, I1-I3, N1) | `gorilla-opencode --version` | `which -a` lists one |
+
+Also served by `fk step gorilla-opencode release`. The proofs I1-I3 and installs N1 above still apply.
 
 Branch names: a release branch is `release-X`, never `release/X` (lesson 7). The tag needs its notes at the tag commit.
 
@@ -69,6 +73,12 @@ the zip over `scp macair:` and the SHA-256 is compared there. The Air is reached
 | 9 | A new user's first click opened Windows Terminal's default font, because the profile was written only when the program first ran. | `gorilla-opencode install` writes the profile fragment before it makes the shortcut (brief `opencode-install-profile-first`); one constant for the profile name. |
 | 10 | The first request was over its token limit on the real machine and green on CI. | `TestOrder17_Part2_FirstRequestWithinLimit`; the machine's installed tools count, so the release build runs it on the L15. |
 | 11 | Two tests stalled 799 s: the polite web wait slept holding a lock and ignored cancellation. | `politehttp` Limiter waits on the request context (brief `opencode-politehttp-context-wait`). |
+| 12 | `ship ci-wait` assumed `tests.yml`, failed at once on Gorilla.Opencode, and the router refuses hand-made waits: the release stalled. | OPEN: fix ci-wait to read the repo's real workflows on the head SHA (plan P59). |
+| 13 | `release-inputs.yml` was written untested three times (0.1.175-0.1.177): MSYS path rewrite, guessed file names, makepkg as non-root. A failed tag cannot be moved. | R2 dry run on the release PR; OPEN: CI check for PRs touching `packaging/` or the workflow. |
+| 14 | Self-hosted runner labels that never existed blocked releases two weeks; a step needed a Mac or host the last release did not. | OPEN: check a workflow's runner label is listed by the repo's runners API, and no new precondition appears. |
+| 15 | A tool printed nothing for 10 minutes behind an end-of-run filter. | R3: tools stream stage lines; never hide a long run's progress. |
+| 16 | Windows SilentCleanup, keeper tick and hog watch each took a core during the build. | OPEN: `fieldkit guard` stops them for a build and says so. |
+| 17 | A tool refusal or interrupt was reported as "the owner stopped me". | Memory `tool-refusal-is-not-the-owner`: a refusal is not an owner order. |
 
 Older OpenCode lessons live in `Gorilla.Opencode/Changelogs/` and `state/briefs/opencode-*.md` (git-ignored). A lesson
 found there that is not in the table is added to it in the same pull request that finds it.
