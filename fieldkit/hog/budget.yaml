@@ -1,0 +1,23 @@
+# Memory and time budget for every Fieldkit hook and loop (G11.38). Data first: budget.py reads this.
+# Limits are for a 4 GB machine and scale DOWN with the machine's real RAM (never assume 64 GB):
+#   limit = base_mb * min(1, total_ram_gb / 4)   (never below floor_mb)
+# A new hook or loop with no entry here is refused (rules.yaml: BUDGET; tests/test_hog_budget.py).
+kinds:
+  hook:     {base_mb: 40,  max_secs: 1.0,  resident: false, max_copies: 0,
+             why: "finishes in under 1 s and keeps nothing resident"}
+  listener: {base_mb: 50,  max_secs: 0,    resident: true,  max_copies: 1,
+             why: "long-lived, one per station, under 50 MB"}
+  loop:     {base_mb: 50,  max_secs: 0,    resident: true,  max_copies: 1,
+             why: "background loop, one per station, under 50 MB"}
+total_background_mb: 300
+floor_mb: 8
+# Items. measured_* = this repo, Windows 11 L15, 2026-12-18, python 3.12, peak RSS of the process (psutil, 5 ms poll).
+# rust_port: the hook family to move to the Rust client (fieldkit/hookd/rustproof.py); python stays as fallback
+# until CI proves the Rust one.
+items:
+  - {id: room-hook,      kind: hook, run: [-m, fieldkit.autopilot.room, --hook], measured_mb: 39, measured_secs: 4.66, over: secs, rust_port: first}
+  - {id: toolrouter-hook, kind: hook, run: [-m, fieldkit.autopilot.toolrouter, --hook], measured_mb: 25, measured_secs: 1.11, over: secs, rust_port: first}
+  - {id: trim-hook,      kind: hook, run: [-m, fieldkit.tokens.trim, --hook], measured_mb: 15, measured_secs: 0.27}
+  - {id: anchor-hook,    kind: hook, run: [-m, fieldkit.zero.anchor, --hook], measured_mb: 17, measured_secs: 0.29}
+  - {id: session-ear,    kind: listener, match: "peers ear", measured_mb: 570, over: mb, note: "85 copies once = 46.7 GB; one per station via pid file + creation time", fix: lazy imports + single-copy check}
+  - {id: keeper-tick,    kind: loop, match: "keeper tick", measured_mb: 187, over: mb, note: "scheduled task seen at 187 MB; lazy imports needed", fix: lazy imports}
