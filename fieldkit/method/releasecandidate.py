@@ -336,8 +336,17 @@ def check_proofs(gh, policy, candidate, commit, assets, installers):
         covered.update(name for name, digest in assets.items() if observed.get(name) == digest)
     if policy.get("source_archive") and not installers:
         return                        # a source archive is proven by the source run's artifact (source_proof)
-    if covered != set(assets):
-        raise Refused("assets missing from build evidence: " + ", ".join(sorted(set(assets) - covered)))
+    # SHA256SUMS-vX files are no install input: the page table carries the hashes, no install proof covers them
+    needed = {name for name in assets if not re.fullmatch(r"SHA256SUMS-.*\.txt", name)}
+    if not needed <= covered:
+        raise Refused("assets missing from build evidence: " + ", ".join(sorted(needed - covered)))
+
+
+LOCAL_SUMS = "LOCAL-BUILD-SHA256SUMS.txt"
+
+
+def _lf(text):
+    return (text or "").replace("\r\n", "\n").strip()
 
 
 def online_assets(row, assets):
@@ -356,7 +365,7 @@ def check_page(candidate, directory, assets, source_archive=False):
 
     title = candidate["title"]
     notes_path = directory / filename(candidate["notes"])
-    notes = notes_path.read_text(encoding="utf-8").strip()
+    notes = notes_path.read_bytes().decode("utf-8").replace("\r\n", "\n").strip()
     if not isinstance(title, str) or not title.strip() or not notes:
         raise Refused("a title and release page are required")
     if assets and not source_archive:      # the page is committed before the archive is built: it cannot hold its hash
@@ -381,8 +390,11 @@ def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, not
 
     row = gh.release(tag)
     if row is None:
-        gh.gh("release", "create", tag, "-R", gh.slug, "--draft", "--verify-tag", "--latest=false",
-              "--title", title, "--notes-file", str(notes_path))
+        with tempfile.TemporaryDirectory(prefix="fieldkit-release-page-") as folder:   # LF only, equal to the page
+            lf_page = Path(folder) / "page.md"
+            lf_page.write_bytes(notes.encode("utf-8"))
+            gh.gh("release", "create", tag, "-R", gh.slug, "--draft", "--verify-tag", "--latest=false",
+                  "--title", title, "--notes-file", str(lf_page))
         pause = getattr(gh, "pause", time.sleep)
         for attempt in range(4):
             row = gh.release(tag)
@@ -394,7 +406,12 @@ def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, not
             raise Refused("the new draft could not be confirmed")
     release_id = row["id"]
     row = gh.api(f"releases/{release_id}")
-    if row["tag_name"] != tag or row["name"] != title or (row.get("body") or "").strip() != notes:
+    if row["draft"]:                   # release-inputs leaves its local sums file in the draft: it is no asset
+        for asset in row["assets"]:
+            if asset["name"] == LOCAL_SUMS and LOCAL_SUMS not in assets:
+                gh.api(f"releases/assets/{asset['id']}", "-X", "DELETE")
+        row = gh.api(f"releases/{release_id}")
+    if row["tag_name"] != tag or row["name"] != title or _lf(row.get("body")) != notes:
         raise Refused(f"existing release {tag} does not match the candidate page")
     present = online_assets(row, assets)
     if row["draft"]:
@@ -405,7 +422,7 @@ def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, not
             gh.gh("release", "upload", tag, str(path), "-R", gh.slug)
         row = gh.api(f"releases/{release_id}")
         if (online_assets(row, assets) != assets or not row["draft"] or row["name"] != title
-                or (row.get("body") or "").strip() != notes or row["tag_name"] != tag or row["prerelease"]):
+                or _lf(row.get("body")) != notes or row["tag_name"] != tag or row["prerelease"]):
             raise Refused("the draft is incomplete or changed during upload")
         authorize()
         check = gate or partial(releasegate.guard, platforms=platforms, published_only=True)
