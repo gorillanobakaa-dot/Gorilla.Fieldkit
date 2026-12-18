@@ -718,6 +718,12 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
             say(f"{e['ref']} dismissed")
         res.append({"id": e["ref"], "status": "approved" if action == "a" else "dismissed", "brief": None, "plan_id": None,
                     "ran": (ran or {}).get("status") if action == "a" else None, "rc": (ran or {}).get("rc")})
+    if action == "a" and len([e for e in chosen if e["type"] == "inbox"]) > 1:
+        said = {}
+        for r in res:
+            said[r["status"]] = said.get(r["status"], 0) + 1
+        say(f"SUMMARY: {said.get('approved', 0)} done, {said.get('approved-open', 0)} still open (failed or yours), "
+            f"{said.get('dry-check-failed', 0)} skipped by the dry check. One approve, no question in between.")
     return res
 
 
