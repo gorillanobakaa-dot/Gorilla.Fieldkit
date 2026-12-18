@@ -459,3 +459,44 @@ def test_fallback_uses_the_resolved_model_and_its_layer_count(tmp_path, monkeypa
     assert "-ngl 14" in lines[1] and "-fa on" in lines[1] and "--spec-type draft-mtp" in lines[1]
     with pytest.raises(ValueError, match="layer count"):
         t.build_llama_server(model, dict(settings, layers=0))
+
+
+# ---- plan_checks: one check each for GPU layers, flash attention, MTP/draft, the lms -> llama-server fallback ----
+
+def _s(**kw):
+    s = {"context": 8192, "threads": 6, "gpu": 0.0, "layers": 40, "kv_cache": "f16", "flash_attention": True, "mtp": False,
+         "fits_ram": True}
+    s.update(kw)
+    return s
+
+def _res(checks):
+    return {c["check"]: c for c in checks}
+
+DGPU = [{"name": "RTX", "vendor": "nvidia", "vram_gb": 8.0, "free_gb": 8.0, "shared": False}]
+
+def test_check_gpu_layers_refuses_offload_without_a_discrete_gpu():
+    assert not _res(t.plan_checks(host(), info(), _s(gpu=1.0), "lms"))["gpu_layers"]["ok"]
+    assert _res(t.plan_checks(host(gpus=DGPU), info(), _s(gpu=1.0), "lms"))["gpu_layers"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(gpu=0.0), "lms"))["gpu_layers"]["ok"]
+
+def test_check_gpu_layers_partial_offload_needs_a_layer_count():
+    bad = t.plan_checks(host(gpus=DGPU), info(), _s(gpu=0.5, layers=0), "lms")
+    assert not _res(bad)["gpu_layers"]["ok"] and "layer count" in _res(bad)["gpu_layers"]["detail"]
+    assert "20 layers" in _res(t.plan_checks(host(gpus=DGPU), info(), _s(gpu=0.5), "lms"))["gpu_layers"]["detail"]
+
+def test_check_flash_attention_is_needed_for_a_quantized_kv_cache():
+    assert not _res(t.plan_checks(host(), info(), _s(kv_cache="q8_0", flash_attention=False), "lms"))["flash_attention"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(kv_cache="q8_0"), "lms"))["flash_attention"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(flash_attention=False), "lms"))["flash_attention"]["ok"]
+
+def test_check_mtp_needs_tensors_in_the_file_and_ram():
+    assert not _res(t.plan_checks(host(), info(mtp_tensors=0), _s(mtp=True), "lms"))["mtp_draft"]["ok"]
+    assert not _res(t.plan_checks(host(), info(mtp_tensors=2), _s(mtp=True, fits_ram=False), "lms"))["mtp_draft"]["ok"]
+    assert _res(t.plan_checks(host(), info(mtp_tensors=2), _s(mtp=True), "lms"))["mtp_draft"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(mtp=False), "lms"))["mtp_draft"]["ok"]
+
+def test_check_runner_falls_back_from_lms_to_llama_server():
+    assert "lms at" in _res(t.plan_checks(host(), info(), _s(), "lms", "llama-server"))["runner"]["detail"]
+    fb = _res(t.plan_checks(host(), info(), _s(), None, "/x/llama-server"))["runner"]
+    assert fb["ok"] and "falls back to llama-server" in fb["detail"]
+    assert not _res(t.plan_checks(host(), info(), _s(), None, None))["runner"]["ok"]
