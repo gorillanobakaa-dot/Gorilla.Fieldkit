@@ -8,8 +8,10 @@ import shlex
 import shutil
 from pathlib import Path
 
+from .ui import theme
+
 KINDS = ("JOB", "DECIDE", "IDEA")
-KIND_COLOR = {"JOB": "\033[33m", "DECIDE": "\033[36m", "IDEA": "\033[90m"}
+KIND_ROLE = {"JOB": "command", "DECIDE": "info", "IDEA": "muted"}   # theme.py roles, never raw ANSI
 W_KIND, W_PROJECT, W_DATE = 6, 16, 10
 NOT_MEASURED = "NOT measured"
 SCREEN_LINES = 40            # the overview must fit one screen: past this it says where to go
@@ -34,7 +36,7 @@ def row(e, k=None, color=False):
     kind = kind_of(e)
     tag = kind.ljust(W_KIND)
     if color:
-        tag = KIND_COLOR[kind] + tag + "\033[0m"
+        tag = theme.paint(tag, KIND_ROLE[kind], True)
     when = ("parked " + date_of(e)) if kind == "IDEA" else date_of(e)
     num = f"{k:>3}. " if k is not None else ""
     return f"{num}{tag} {project_of(e)[:W_PROJECT].ljust(W_PROJECT)} {when.ljust(W_DATE + 7 if kind == 'IDEA' else W_DATE)} {e['title']}"
