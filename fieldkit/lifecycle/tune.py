@@ -695,6 +695,44 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, ggu
     return ok, lines + [("VERIFIED  lms ps lists it" if ok else "NOT VERIFIED  lms ps does not list the model"), ps.strip()[:400]]
 
 
+# ---- checks: is each chosen setting sane on THIS host and reachable through a runner (P22) ---------------------------------
+
+def plan_checks(host, info, s, lms=None, llama_server=None):
+    """-> [{'check', 'ok', 'detail'}]: gpu_layers, flash_attention, mtp_draft, runner. Pure; a failed check names the fix."""
+    out = []
+
+    def add(name, ok, detail):
+        out.append({"check": name, "ok": bool(ok), "detail": detail})
+
+    gpu, layers = s["gpu"], s.get("layers") or 0
+    has_gpu = own_memory_gpu(host, load_rules()) is not None
+    if gpu > 0 and not has_gpu:
+        add("gpu_layers", False, "GPU offload is set but no discrete GPU with its own VRAM was found: set gpu to 0")
+    elif 0 < gpu < 1 and layers <= 0:
+        add("gpu_layers", False, "partial offload needs the GGUF's layer count and it reports none")
+    elif gpu <= 0:
+        add("gpu_layers", True, "0 layers on the GPU: all on the CPU")
+    else:
+        add("gpu_layers", True, f"{'all' if gpu >= 1 else int(gpu * layers)} layers on the GPU")
+    kvq = s["kv_cache"] != "f16"
+    if kvq and not s["flash_attention"]:
+        add("flash_attention", False, f"a {s['kv_cache']} KV cache needs flash attention and it is off: turn it on")
+    else:
+        add("flash_attention", True, "on" if s["flash_attention"] else "off, KV cache is f16")
+    if s["mtp"] and not info.get("mtp_tensors"):
+        add("mtp_draft", False, "MTP draft decoding is on but the GGUF has no MTP tensors: turn it off")
+    elif s["mtp"] and not s["fits_ram"]:
+        add("mtp_draft", False, "MTP draft decoding is on but the model does not fit free RAM: turn it off")
+    else:
+        add("mtp_draft", True, "on, the file has MTP tensors" if s["mtp"] else "off")
+    if lms:
+        add("runner", True, f"lms at {lms}")
+    elif llama_server:
+        add("runner", True, f"lms not found: falls back to llama-server at {llama_server}")
+    else:
+        add("runner", False, "neither lms nor llama-server found: install LM Studio or llama.cpp")
+    return out
+
 # ---- runs: first-word time and tokens/s, one line per run ------------------------------------------------------------------
 
 def runs_path(rules=None):
@@ -767,7 +805,7 @@ def main(argv):
         return None
     a, as_json = argv[1:], "--json" in argv
     if "--help" in a or "-h" in a:
-        print("usage: fieldkit models tune MODEL [--context N] [--apply] [--json]\n"
+        print("usage: fieldkit models tune MODEL [--context N] [--apply] [--check] [--json]\n"
               "       fieldkit models tune --host | --report | --record MODEL --first-word S --tps N [--prompt-tokens N]\n"
               "  MODEL  a .gguf path, or part of a model's name under LM Studio's models folder\n"
               "  --apply  load it through `lms load` with the chosen settings and check `lms ps`\n"
@@ -810,10 +848,10 @@ def main(argv):
             except ValueError:
                 print("ERROR  --context needs a number")
                 return 2
-        elif a[i] != "--apply" and a[i].startswith("--"):
+        elif a[i] not in ("--apply", "--check") and a[i].startswith("--"):
             print(f"ERROR  unknown option {a[i]}")
             return 2
-        elif a[i] != "--apply":
+        elif a[i] not in ("--apply", "--check"):
             rest.append(a[i])
         i += 1
     if len(rest) != 1:
@@ -837,6 +875,10 @@ def main(argv):
     lines = []
     if "--apply" in a:
         ok, lines = apply(key, plan["settings"], gguf_path=path)
+    if "--check" in a:
+        checks = plan_checks(host, info, plan["settings"], find_lms(), find_llama_server())
+        lines += [f"{'PASS' if c['ok'] else 'FAIL'}  {c['check']}: {c['detail']}" for c in checks]
+        ok = ok and all(c["ok"] for c in checks)
     if as_json:
         print(json.dumps({"model": key, "host": host, **plan, "applied": "--apply" in a and ok, "apply_log": lines}, indent=1))
     else:
