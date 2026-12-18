@@ -407,7 +407,7 @@ def test_what_is_found_is_said_in_everyday_english_and_romanian():
     assert set(lines["en"]) <= set(records) and set(lines["en"]) == set(lines["ro"]) and len(lines["en"]) > 500
     assert all(0 < len(text.split()) <= 20 for said in lines.values() for text in said.values())
     for code in ("en", "ro"):
-        assert records["tool:wifi"][6][f"does.{code}"] == [lines[code]["tool:wifi"]]
+        assert records["tool:network"][6][f"does.{code}"] == [lines[code]["tool:network"]]
 
 
 def test_an_adopted_capture_is_found_through_its_reviewed_card(monkeypatch, tmp_path):
