@@ -143,6 +143,8 @@ def _shimmed(a, kw: dict) -> dict:
 
 
 def run(*a, **kw):
+    if kw.pop("nopace", False):                   # the caller (fieldkit.ghpace) has paced this call itself
+        return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
     kw = _shimmed(a, kw)
     argv = a[0] if a else None
     try:

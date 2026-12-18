@@ -302,7 +302,8 @@ def send_hold_to_peer(hold: dict) -> bool:
     if not (folder() / "peer.on").exists():
         return False
     try:
-        subprocess.Popen([sys.executable, "-m", "fieldkit", "peers", "link", "send",
+        from fieldkit import proc
+        proc.Popen([sys.executable, "-m", "fieldkit", "peers", "link", "send",
                           "GHHOLD " + json.dumps({"until": hold["until"], "n": hold["n"]})],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
@@ -354,7 +355,7 @@ def record(row: dict) -> None:
         pass
 
 
-def paced_call(argv, runner=subprocess.run, caller: str = "", debug: bool = False, **kw):
+def paced_call(argv, runner=None, caller: str = "", debug: bool = False, **kw):
     """The whole path for one `gh` call: hold -> pace -> slot (kept to the end) -> run -> note a refusal. -> CompletedProcess.
     With debug=True GH_DEBUG=api is set so the response headers reach api.jsonl (masked); stderr is cleaned afterwards."""
     what = kind(list(argv)[1:])
@@ -364,7 +365,11 @@ def paced_call(argv, runner=subprocess.run, caller: str = "", debug: bool = Fals
         env = dict(kw.pop("env", None) or os.environ)
         if debug:
             env["GH_DEBUG"] = "api"
-        r = runner(argv, env=env, **kw)
+        if runner is None:
+            from fieldkit import proc
+            r = proc.run(argv, env=env, nopace=True, **kw)
+        else:
+            r = runner(argv, env=env, **kw)
     err = getattr(r, "stderr", "") or ""
     if isinstance(err, bytes):
         err = err.decode("utf-8", "replace")
@@ -511,7 +516,8 @@ def shim_main(args) -> int:
         return 127
     env = dict(os.environ)
     if env.get("FIELDKIT_GH_PACED") == "1":          # fieldkit.proc already paced this call and holds its slot
-        return subprocess.run([gh, *args], env=env).returncode
+        from fieldkit import proc
+        return proc.run([gh, *args], env=env, nopace=True).returncode
     r = paced_call([gh, *args], caller=os.environ.get("FIELDKIT_CALLER", "shim"), debug=True,
                    capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     sys.stdout.write(r.stdout or "")

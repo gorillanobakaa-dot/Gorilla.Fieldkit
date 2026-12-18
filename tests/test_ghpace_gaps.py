@@ -223,6 +223,6 @@ def test_the_shim_passes_a_paced_call_straight_through(pace, monkeypatch):
     monkeypatch.setenv("FIELDKIT_GH_PACED", "1")
     monkeypatch.setattr(ghpace, "real_gh", lambda: "gh")
     ran = []
-    monkeypatch.setattr(ghpace.subprocess, "run", lambda argv, **k: ran.append(argv) or SimpleNamespace(returncode=0))
+    monkeypatch.setattr(proc.subprocess, "run", lambda argv, **k: ran.append(argv) or SimpleNamespace(returncode=0))
     assert ghpace.shim_main(["pr", "view"]) == 0 and ran == [["gh", "pr", "view"]]
     assert not (pace / "calls.jsonl").exists()
