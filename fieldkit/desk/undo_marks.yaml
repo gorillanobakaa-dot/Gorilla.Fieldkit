@@ -172,7 +172,6 @@ own_undo:
   laptop: 'its own undo: laptop sound fix has laptop sound undo; cpu/volume/video are reversible'
 nothing_to_undo:
   hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"
-  watchdog: "pause ends by itself after its minutes; install only shows its plan unless --apply, and what --apply adds is one login entry that fieldkit/watchdog/install.py removes again"
   agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
   mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
   bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"

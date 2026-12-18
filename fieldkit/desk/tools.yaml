@@ -7702,31 +7702,8 @@ tools:
   skill: skills/fieldkit-tools/SKILL.md
   notes: "--list and --dry-run are read-only (a dry run keeps no card). Without --dry-run a redacted card is written under ~/.agent-handoff/cards. A remote launch needs --approve, typed by the owner and deliberately not a card input; it sends the card to the selected provider, which is why the card is irreversible."
 
-- id: watchdog
-  title: Keep this laptop online, or say so out loud when it cannot
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog]
-  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
-  effects: [network, processes, hardware]   # from the title and path (2026-10-19); confirm on adoption
-  path: ${FIELDKIT}/fieldkit/watchdog
-  platforms: [windows, linux]
-  changes: true
-  modes:
-    status: [python, -m, fieldkit, watchdog, status]
-    test: [python, -m, fieldkit, watchdog, test]
-    pause: [python, -m, fieldkit, watchdog, pause]
-    install: [python, -m, fieldkit, watchdog, install]
-  # folded in (P79 wave 5): the four old watchdog-* cards are modes here; each keeps its safety and inputs
-  folded:
-    status: {effects: [reads-files], safety: read-only}
-    test: {effects: [hardware], safety: read-only}
-    pause: {effects: [writes-files], safety: changes-things, inputs: [minutes]}
-    install: {effects: [writes-files], safety: changes-things, platforms: [linux], platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"}
-  e2e: {linux: e2e-watchdog-linux, windows: e2e-watchdog-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
 - id: network
-  aliases: [wifi, wlan, show, diagnose, diag, connect, join, reconnect, net-webrtc-diag]
+  aliases: [wifi, wlan, show, diagnose, diag, connect, join, reconnect, watchdog, net-webrtc-diag]
   modes:
     show: [python, -m, fieldkit, network, show]
     diagnose: [python, -m, fieldkit, network, diagnose]

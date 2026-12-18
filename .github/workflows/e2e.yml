@@ -195,32 +195,6 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/night_pack.py
-  e2e-watchdog-linux:
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-watchdog-linux')
-    # fieldkit watchdog: the real entry point; status answers, a dry install changes nothing.
-    name: e2e-watchdog-linux
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m pip install -e ".[test]"
-      - run: python .github/e2e/watchdog.py
-  e2e-watchdog-windows:
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-watchdog-windows')
-    # fieldkit watchdog: the real entry point; status answers, a dry install changes nothing.
-    name: e2e-watchdog-windows
-    runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m pip install -e ".[test]"
-      - run: python .github/e2e/watchdog.py
   e2e-ci-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-ci-linux')
     # fieldkit ci: the real entry point; junit to durations file, then the selection's durations line.
