@@ -143,13 +143,6 @@ def check(pipeline=None, pyproject=None, requirements=None, have_dist=None, whic
                      "detail": path or f"not found ({t.get('why', '')})",
                      "install": "" if path else (t.get("install") or {}).get(fam, f"install {name} for this system")})
 
-    from fieldkit import ghpace                        # P59: the paced `gh` shim must come first for Fieldkit sessions and jobs
-    on = ghpace.shim_dir().exists()
-    rows.append({"kind": "tool", "name": "gh shim", "ok": (not on) or ghpace.shim_first(),
-                 "detail": ("first on PATH" if ghpace.shim_first() else "installed, not first on PATH here"
-                            if on else "not installed (raw gh runs unpaced)"),
-                 "install": "" if (not on) or ghpace.shim_first() else "python -m fieldkit.ghpace install-shim"})
-
     if pipeline:                                       # a Go app pipeline: its goapps.<name> entry (2026-10-27)
         from ..build import goapp
         row = goapp.doctor_row(pipeline)
@@ -339,6 +332,14 @@ def main(argv=None):
             if row["verdict"] != "NOT-FOUND":
                 print(installed.plain_line(row))
         except Exception:  # noqa: BLE001 - informational, never fails the doctor
+            pass
+        try:                                          # P59: the paced `gh` shim must come first for Fieldkit sessions
+            from fieldkit import ghpace
+            if ghpace.shim_dir().exists() and not ghpace.shim_first():
+                print("gh shim: installed but not first on PATH here (Fieldkit sessions and jobs get it first by themselves)")
+            elif not ghpace.shim_dir().exists():
+                print("gh shim: not installed, raw gh runs unpaced: python -m fieldkit.ghpace install-shim")
+        except Exception:  # noqa: BLE001
             pass
     return 0 if r["ok"] else 3
 
