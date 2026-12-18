@@ -409,22 +409,26 @@ def append(kind, frm, to="*", text="", ref=None, data=None, want_ack=False, eid=
     return dict(e, _off=off)
 
 
-def entries(since_off=0):
-    """[(offset_after_line, entry)] from a byte offset on; a torn or foreign line is skipped, never fatal."""
+def iter_entries(since_off=0):
+    """Stream (offset_after_line, entry) without retaining the decoded history."""
     p = log_path()
     if not p.is_file():
-        return []
-    out = []
+        return
     with open(p, "rb") as f:
         f.seek(since_off)
         pos = since_off
         for raw in f:
             pos += len(raw)
             try:
-                out.append((pos, json.loads(raw)))
+                entry = json.loads(raw)
             except ValueError:
                 continue
-    return out
+            yield pos, entry
+
+
+def entries(since_off=0):
+    """[(offset_after_line, entry)] from a byte offset on. Skip torn or foreign lines."""
+    return list(iter_entries(since_off))
 
 
 def log_size():
@@ -830,6 +834,10 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
         rec = renew(st, me, net, now, off=off, sitrep=clean, sitrep_ref=ref if clean else None,
                     sitrep_at=now if clean else None, tag=tag_of(me), **_env_info(env))
         items = pending_for(me, rec, net, now)
+        if off:
+            rec.pop("ear_since", None)
+        elif start_ear and os.environ.get("FIELDKIT_EAR_START") != "off":
+            rec.setdefault("ear_since", log_size())
         save_stations(st)
     order = (rec.get("order") or {}).get("id") if not (rec.get("order") or {}).get("closed") else None
     e = append("checkin", me, to=zero_of(net), ref=ref,
@@ -861,8 +869,9 @@ def ear_at_checkin(me, off=False, state=None, line=None, start=None):
         if st == "running":
             return None
         r = {"state": st, "start": (line or link_relay.ear_line)(me)}
-        try:                                  # stage 2: the check-in starts the ear itself, in the background
-            got = (link_relay.start_ear if start is True else start)(me) if start else None
+        try:
+            from ..peers import ear_hub
+            got = (ear_hub.ensure if start is True else start)(me) if start else None
         except Exception:  # noqa: BLE001
             got = None
         if got:
@@ -1656,7 +1665,9 @@ def _wake_idle_zero(me, net, zrec, now):
         return []
     waiting = [e for _, e in entries(min(int(seen), log_size())) if e.get("to") == zero and e.get("kind") == "msg"
                and not str(e.get("from")).startswith("net-wake@") and now - float(e.get("ts") or now) >= ZERO_WAKE_AGE_S]
-    waiting = [e for e in waiting if e["id"] not in _acked({e["id"] for e in waiting}, zero)]
+    if waiting:
+        done = _acked({e["id"] for e in waiting}, zero)
+        waiting = [e for e in waiting if e["id"] not in done]
     if not waiting or not _once("zero_wake", f"{zero}|{seen}"):
         return []
     text = (f"WAKE: {len(waiting)} message(s) for you unread over {ZERO_WAKE_AGE_S // 60} min. Read them: "
@@ -1717,9 +1728,13 @@ def _net_line(call, event, now=None):
                 rec["seen_off"] = end
             ear_now = (rec.get("ear") or {}).get("state")
             if ear_now == "deaf" and now - float(rec.get("ear_start_at") or 0) >= EAR_RESTART_S:
-                rec["ear_start_at"] = now             # G14.27: the 12 h ear ended (or died): this live session starts it again
+                rec["ear_start_at"] = now
                 try:
-                    if ear_at_checkin(me, start=True):
+                    from ..peers import ear_hub
+                    if os.environ.get("FIELDKIT_EAR_START") != "off":
+                        rec.setdefault("ear_since", end)
+                    # Hooks register interest. Only an explicit check-in can bootstrap a service.
+                    if ear_at_checkin(me, start=ear_hub.owner):
                         rec["ear"] = _ear_of(me) or rec.get("ear")
                         ear_now = (rec.get("ear") or {}).get("state")
                 except Exception:  # noqa: BLE001 - a hook never fails on the ear

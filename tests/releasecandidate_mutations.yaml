@@ -7,3 +7,9 @@
 - file: fieldkit/method/releasecandidate.py
   swap: ['if name in observed or name not in assets or asset.get("state") != "uploaded" or (', 'if False and (']
   why: Uploaded bytes must match local evidence before Latest can be changed.
+- file: fieldkit/method/releasecandidate.py
+  swap: ['missing = [item for item in checklist()[spec["kind"]] if done.get(item) is not True]', 'missing = []']
+  why: A proof that lacks an installer checklist item must refuse the release.
+- file: fieldkit/method/releasecandidate.py
+  swap: ['if proof.get("seal") != seal(proof) or proof.get("host") != spec["host"]:', 'if False:']
+  why: A local proof is accepted only when sealed by the host the policy names.

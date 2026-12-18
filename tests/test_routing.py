@@ -188,17 +188,17 @@ def test_floor_above_the_ceiling_parks_instead_of_shrinking():
     assert r["action"] == "park" and r["model"] == "" and "floor sonnet" in r["why"]
 
 
-def test_multi_mode_runs_the_owner_chosen_six_jobs_at_once(monkeypatch):
-    # owner 2026-12-13 11:36 chose 6 (inbox 473); a change of this number is an owner decision
+def test_multi_mode_runs_the_owner_chosen_four_jobs_at_once(monkeypatch):
+    # owner 2026-12-16 20:45 chose 4 (was 6: six overloaded the laptop); a change of this number is an owner decision
     d = routing.load()
-    assert int(d["parallel"]["multi"]) == 6
+    assert int(d["parallel"]["multi"]) == 4
     now = time.time()
     at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
-    five = {f"T{i}": {"id": f"T{i}", "status": "started", "at": at, "on": "peer"} for i in range(5)}
-    ok, _ = routing.admit(five, now=now, data=d, ch={"mode": "multi"}, window={})
+    three = {f"T{i}": {"id": f"T{i}", "status": "started", "at": at, "on": "peer"} for i in range(3)}
+    ok, _ = routing.admit(three, now=now, data=d, ch={"mode": "multi"}, window={})
     assert ok
-    ok, why = routing.admit({**five, "T5": dict(five["T0"], id="T5")}, now=now, data=d, ch={"mode": "multi"}, window={})
-    assert not ok and "6 job(s) at once" in why
+    ok, why = routing.admit({**three, "T3": dict(three["T0"], id="T3")}, now=now, data=d, ch={"mode": "multi"}, window={})
+    assert not ok and "4 job(s) at once" in why
 
 
 def test_parallel_starts_never_pass_the_cap(tmp_path, monkeypatch):

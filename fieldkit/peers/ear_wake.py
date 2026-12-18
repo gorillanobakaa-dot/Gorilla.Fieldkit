@@ -52,25 +52,34 @@ def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_
     station's ear has not read, older than `age` s, not yet woken. `stations`: {sid: rec} (net-stations.json);
     `ears`: {sid: {"state": running|stopped|never, "heard": offset}}; `entries`: [(offset_after_line, entry)].
     Zero itself is never woken through Zero; an OFF or ended station is skipped."""
-    out, seen = [], set(woken)
-    for sid, rec in sorted(stations.items()):
-        if sid == zero or rec.get("off"):
+    targets = {sid: (ears.get(sid) or {}).get("heard") for sid, rec in stations.items()
+               if sid != zero and not rec.get("off") and (ears.get(sid) or {}).get("state") != "running"}
+    if not targets:
+        return []
+    # Read a non-rewindable log once. Keep only eligible IDs and their first timestamp.
+    pending = {}
+    seen = set(woken)
+    for off, e in entries:
+        sid = e.get("to")
+        if not isinstance(sid, str) or sid not in targets or e.get("from") == sid or e.get("kind") not in traffic:
             continue
-        ear = ears.get(sid) or {}
-        if ear.get("state") == "running":
+        heard = targets[sid]
+        if heard is not None and off <= int(heard):
             continue
-        heard = ear.get("heard")
-        for off, e in entries:
-            if e.get("to") != sid or e.get("from") == sid or e.get("kind") not in traffic:
-                continue
-            if heard is not None and off <= int(heard):
-                continue
-            waited = now - float(e.get("ts") or now)
-            if waited < age or waited > MAX_AGE_S or e.get("id") in seen:
-                continue
-            seen.add(e.get("id"))
-            out.append({"station": sid, "host_session": rec.get("host_session") or rec.get("session") or "",
-                        "id": e.get("id"), "at": e.get("at", "")})
+        waited = now - float(e.get("ts") or now)
+        if waited < age or waited > MAX_AGE_S or e.get("id") in seen:
+            continue
+        pending.setdefault(sid, {}).setdefault(e.get("id"), e.get("at", ""))
+
+    # The wake cap makes the old station order, file order and global ID priority observable.
+    out = []
+    for sid in sorted(pending):
+        rec = stations[sid]
+        host = rec.get("host_session") or rec.get("session") or ""
+        for eid, at in pending[sid].items():
+            if eid not in seen:
+                seen.add(eid)
+                out.append({"station": sid, "host_session": host, "id": eid, "at": at})
     return out
 
 
@@ -98,10 +107,12 @@ def scan(now=None):
         n = net.load_net()
         zero = net.zero_of(n)
         st = net.load_stations()["stations"]
-        ears = {sid: link_relay.ear_state(sid) for sid in st if net.machine_of(sid) in (None, "", net.machine())}
+        machine = net.machine()
+        ears = {sid: link_relay.ear_state(sid) for sid in st if net.machine_of(sid) in (None, "", machine)}
         st = {s: r for s, r in st.items() if s in ears}
         since = min([int(e["heard"]) for e in ears.values() if e.get("heard") is not None] or [0])
-        return zero, waiting(st, ears, net.entries(min(since, net.log_size())), zero, now, load_woken())
+        rows = net.iter_entries(min(since, net.log_size()))
+        return zero, waiting(st, ears, rows, zero, now, load_woken())
     except Exception:  # noqa: BLE001
         return None, []
 

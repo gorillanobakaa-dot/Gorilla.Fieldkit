@@ -913,6 +913,19 @@ def rule_stale_checkout(p, cfg, st, ctx):
         ctx["wake"].append({"key": key, "state": "STALE",
                             "line": f"checkout {Path(repo).name} is {row.get('verdict')} for {int((ctx['now'] - first) // 60)} min: {row.get('why', '')}"[:300],
                             "next": f'fieldkit sync --repo "{repo}" --apply'})
+        # G15.46: behind for repair_after_min (default 60): ONE repair job, no inbox item, once per target
+        if ctx["now"] - first >= float(cfg.get("repair_after_min", 60)) * 60 and getattr(p, "start", None) \
+                and key not in done:
+            bp = _brief_dir() / f"stale-checkout-{Path(repo).name}.md"
+            bp.write_text(f"# Repair a stale checkout\n\n{repo} is {row.get('verdict')}: {row.get('why', '')}\n\n"
+                          f"1. Run: fieldkit sync --repo \"{repo}\" --apply\n"
+                          "2. If it refuses, fix the cause in the source with a test (a dirty file, CI unreadable) "
+                          "and send it through the normal PR route.\n", encoding="utf-8")
+            a = _start(p, "stale_checkout", key, bp, f"repair job for the stale checkout {Path(repo).name}", ctx,
+                       model=cfg.get("model", "sonnet"))
+            if "no free slot" not in a["what"]:
+                done[key] = ctx["now"]
+            out.append(a)
     return out
 
 def rule_dispatch(p, cfg, st, ctx):
@@ -1147,7 +1160,7 @@ def _conflict_repairs(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("died_restart", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -1340,20 +1353,44 @@ def rule_plan_flip(p, cfg, st, ctx):
 
 def rule_queue_start(p, cfg, st, ctx):
     from . import slotfill
+    why = ctx.setdefault("why", [])
     for it in slotfill.norm_queue(p.queue(cfg.get("file", "state/coordination/QUEUE.yaml"))):
         key = f"queue:{it['brief']}"
-        if key in st["queue"] or key in st["done"]:
+        name = Path(str(it["brief"])).name
+        ran = [t for t in ctx["led"].values() if Path(str(t.get("brief") or "")).name == name]
+        if key in st["done"]:
+            why.append(f"queued {it['brief']}: skipped, already done")
             continue
-        ok, why = p.admit(ctx["led"], it.get("on", it.get(True)))
+        if key in st["queue"]:
+            if ran:                                       # a job of this brief is in the ledger: died_restart owns it
+                why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
+                continue
+            if str(st["queue"][key]).startswith("refused "):
+                why.append(f"queued {it['brief']}: skipped, {st['queue'][key]}; fix the brief, then `fk queue retry`")
+                continue
+            st["queue"].pop(key)                          # remembered but no job ever existed (a cut-off or refused start): try again
+        ids = slotfill._row_ids_of_brief(it["brief"])
+        busy = [r for r in ids if slotfill._live(ctx["led"], r) or slotfill.ledger_jobs(ctx["led"], r) and any(
+            t.get("status") == "started" for t in slotfill.ledger_jobs(ctx["led"], r))]
+        if busy:
+            why.append(f"queued {it['brief']}: skipped, row {', '.join(busy)} already runs")
+            continue
+        ok, why_no = p.admit(ctx["led"], it.get("on", it.get(True)))
         if not ok:
             ctx["retry"].append(key)
-            return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why[:100]})", False)]
+            return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why_no[:100]})", False)]
         bp = Path(it["brief"])
         bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
         a = _start(p, "queue_start", key, bp, f"started queued brief {it['brief']}", ctx, on=it.get("on", it.get(True)), title=it.get("title"),
                    **({"plan": it["plan"]} if it.get("plan") else {}))
-        if a["ok"] or "not started" in a["what"]:
-            st["queue"][key] = ctx["stamp"]              # a refusal is said once, never retried blind
+        if a.get("capped"):
+            why.append(f"queued {it['brief']}: waits, daily limit of unasked jobs used; tried again next tick")
+            ctx["retry"].append(key)
+            return [a]
+        if a["ok"]:
+            st["queue"][key] = ctx["stamp"]
+        elif "not started" in a["what"]:                 # a refusal is remembered with its reason, said every tick, never retried blind
+            st["queue"][key] = "refused " + a["what"].split("not started", 1)[1].strip(" ()")[:120]
         return [a]                                        # one per tick: the router sees the new job next time
     return []
 
@@ -1785,7 +1822,7 @@ def tick(p=None, cfg=None, now=None, dry=False):
         journal(p, ctx["actions"], now)
         if gh_err:
             ctx["actions"].append(_act("gh", "unreadable", gh_err, False))
-        return {"actions": ctx["actions"], "open": open_, "timer": timer, "held": True}
+        return {"actions": ctx["actions"], "open": open_, "timer": timer, "held": True, "why": ctx.get("why", [])}
 
 
 def journal(p, actions, now=None):
@@ -1913,7 +1950,8 @@ def main(argv=None):
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
     elif r["actions"] or not a.scheduled:
-        print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]) or
+        print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]
+                        + [f"keeper why: {x}" for x in r.get("why") or []]) or
               ("keeper: " + ("open work, nothing to move on" if r["open"] else "nothing open")))
         print("NEXT: fieldkit keeper status")
     return 3 if any(not x["ok"] for x in r["actions"]) else 0

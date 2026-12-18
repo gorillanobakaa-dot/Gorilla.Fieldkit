@@ -497,7 +497,7 @@ def main(argv=None):
             return 0
         while True:
             if not a.json and sys.stdout.isatty():
-                print("\033[2J\033[H", end="")
+                print("-" * 40)                  # a rule between frames, never a screen wipe (TUI cookbook)
             show(once())
             time.sleep(max(5, a.watch))
     except Stop as e:

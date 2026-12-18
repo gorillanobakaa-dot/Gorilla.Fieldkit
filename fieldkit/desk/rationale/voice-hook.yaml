@@ -1,7 +1,0 @@
-problem: On 2026-12-14 the fix for a voice that said "done" dozens of times an hour also removed the greeting "Yo Gorilla" and said "session" plus a long number, which means nothing when the sidebar shows only titles. Before that, a voice said "done" at the end of every turn of every AI session, dozens of times an hour, with nothing new on screen.
-without_it: You keep looking for news that is not there, and the one time it matters sounds like all the others. For a person with ADHD or autism this is anxiety and fear of missing something.
-analogy: A doorbell that rings only when someone is really at your door, and says which door. The IT term is notification filtering.
-it_term: notification filtering
-protects_against: Alarm fatigue, false urgency, and not knowing which window wants you.
-how_it_works: It says "Yo Gorilla. Red PR repair has finished. Have a look." with the title from your sidebar, never an id or long number (a pull request is said as "pull request 1607"; if nothing human is known, "a background job" and the folder), and it speaks only for a session you can see and a turn you started yourself, and puts sessions that finish together into one sentence.
-limits: Claude Code is checked against real records. The Antigravity and generic adapters are data that no real session has been checked against. If it cannot tell who started a turn, it stays silent. It needs a speech program on the computer; without one it is silent.
