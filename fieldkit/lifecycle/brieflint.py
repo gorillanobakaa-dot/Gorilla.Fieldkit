@@ -129,7 +129,7 @@ def has_real_question(text):
     lines = [l.strip() for l in text.splitlines() if l.strip()][:QUESTION_WITHIN]
     for i, l in enumerate(lines):
         m = QUESTION.match(l)
-        if m and (l[m.end():].strip(" :*-_") or i + 1 < len(lines)):
+        if m and (len(l[m.end():].strip(" :*-_").split()) >= 2 or i + 1 < len(lines)):
             return True
     return False
 
