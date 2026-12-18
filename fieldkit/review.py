@@ -565,6 +565,24 @@ def left_to_owner(it):
 
 
 ASKS_TERMINAL = re.compile(r"EOFError|\[y/N\]|\(y/n\)|Apply\?|Press Enter", re.I)  # a command that wanted a person
+APPROVAL = "review-approval.token"
+
+def approval_env():
+    """A one-shot token proving the approval came from fk review at the owner's terminal (read by `ship doctor --loosen
+    --yes`). Written only when stdin is a real terminal; an agent's shell has none, so it gets no token. Logged."""
+    import secrets
+    from .buildh import task
+    if not task.owner_terminal():
+        return {}
+    tok = secrets.token_hex(16)
+    p = state_root(ROOT) / "state" / APPROVAL
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(tok, encoding="utf-8")
+    except OSError:
+        return {}
+    return {"FK_REVIEW_APPROVED": tok}
+
 RUNNER = None          # tests put a recorder here; None = subprocess.run
 
 
@@ -587,9 +605,11 @@ def run_approved(raw, say=print, run=None):
         say(f"  not run: {cmd!r} is not a command a program can run; type it yourself if you meant it")
         row["why"] = "not runnable"
     else:
+        cmd = review_view.with_yes(cmd)                 # owner's ONE approve answers every question (owner 2026-12-18)
+        env = dict(os.environ, **approval_env())
         say(f"  running now: {cmd}")
         try:
-            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, cwd=str(state_root(ROOT)))
+            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, env=env, cwd=str(state_root(ROOT)))
             row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
@@ -661,6 +681,8 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 if str(e["raw"].get("command") or "").strip():
                     say(f"COPY THIS (not run):\n{e['raw']['command']}")
                 say(f"When it is done:\n  fk inbox done {n}")
+                res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": rc})
+                continue
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
             bad = review_view.dry_problem(e)

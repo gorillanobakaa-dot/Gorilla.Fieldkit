@@ -110,3 +110,30 @@ def test_command_that_asks_is_copy_this(monkeypatch):
 def test_ok_command_closes(monkeypatch):
     log, _ = _apply(monkeypatch, "fieldkit x", 0, "")
     assert log == [("done", 9)]
+
+
+def test_interactive_verb_gets_yes_and_lint_says_so():
+    c = "fieldkit ship doctor --slug a/b --loosen"
+    assert "--yes" in v.prompt_problem(c) and v.prompt_problem(c + " --yes") == ""
+    assert v.with_yes(c).endswith("--yes") and v.with_yes("fieldkit status") == "fieldkit status"
+
+
+def test_approve_all_asks_once_one_summary(monkeypatch):
+    from fieldkit import review
+    ib = _FakeIb()
+    monkeypatch.setattr(review, "_inbox", lambda: ib)
+    monkeypatch.setattr(review, "left_to_owner", lambda raw: "")
+    monkeypatch.setattr(v, "dry_problem", lambda e: "")
+    monkeypatch.setattr(review, "run_approved",
+                        lambda raw, say=print, run=None: {"status": "ran", "rc": raw["n"] % 2, "ran": True, "tail": "x"})
+    es = [{"type": "inbox", "ref": f"#{i}", "words": False, "raw": {"n": i, "command": "c"}} for i in range(60)]
+    said = []
+    review.apply(es, "a", "", say=said.append)
+    assert sum("SUMMARY" in x for x in said) == 1 and "30 done, 30 still open" in said[-1]
+    assert not any("Apply?" in x or "[y/N]" in x for x in said)
+
+
+def test_loosen_yes_needs_the_token(monkeypatch, tmp_path):
+    from fieldkit.method import shipdoctor
+    monkeypatch.delenv("FK_REVIEW_APPROVED", raising=False)
+    assert shipdoctor.review_approved() is False

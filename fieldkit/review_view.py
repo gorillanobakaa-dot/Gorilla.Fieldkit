@@ -112,6 +112,22 @@ def impact_page(e):
            "Can it be undone", f"  {undo}"]
     return out
 
+INTERACTIVE = [(re.compile(r"\bship\s+doctor\b.*--loosen\b"), "--yes")]   # a known verb that asks y/N -> its non-interactive form
+
+def prompt_problem(cmd):
+    """-> why a command would stop and ask the owner (a known interactive verb without its --yes form), else ''."""
+    for pat, flag in INTERACTIVE:
+        if pat.search(cmd or "") and flag not in (cmd or "").split():
+            return f"it asks questions; add {flag} (fk review passes the owner's approval on)"
+    return ""
+
+def with_yes(cmd):
+    """The command as fk review runs it: each known interactive verb gets its --yes form."""
+    for pat, flag in INTERACTIVE:
+        if pat.search(cmd or "") and flag not in (cmd or "").split():
+            cmd = cmd.rstrip() + " " + flag
+    return cmd
+
 def dry_problem(e):
     """-> '' when the command looks safe to run, else one plain line why it would fail (no run, no change)."""
     cmd = (e.get("command") or "").strip()

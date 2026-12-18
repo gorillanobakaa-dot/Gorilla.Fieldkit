@@ -9,3 +9,13 @@
   - '                if asks:'
   - '                if False:'
   why: a command that asks questions is shown as COPY THIS
+- file: fieldkit/review_view.py
+  swap:
+  - '            cmd = cmd.rstrip() + " " + flag'
+  - '            cmd = cmd'
+  why: an interactive verb must get its --yes form
+- file: fieldkit/review.py
+  swap:
+  - '    if action == "a" and len([e for e in chosen if e["type"] == "inbox"]) > 1:'
+  - '    if False:'
+  why: approve-all ends with one summary
