@@ -43,6 +43,7 @@ procedure does not yet carry (marked `OPEN`). `TAG` is `vX.Y.Z`, `CHECKOUT` is `
 | I3 | all | icons verified on screen, never only by file check (the taskbar, the dock) | `fieldkit shot` / `fk mac-shot` on the device | a picture that shows the gorilla |
 | R3 | all | the "What is built in" table of the release page, from the program's own files | `python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-vV.md` | the same with `--check` |
 | R4 | all | the plain-language part comes first, in full | `fieldkit release-page check FILE` | exit 0 |
+| R4b | all | the owner's new screenshots are embedded in the release page (never a link) and replace the old pictures in the README gallery; none shows an email address, account or swearing | `fieldkit release-page check FILE --readme README.md --version TAG` | exit 0 (fails when the README has no picture from TAG) |
 | R5 | all | publish through the one release door, with the candidate file | `fieldkit ship gh-release TAG -- --candidate FILE` | `git ls-remote --exit-code --tags origin TAG` |
 | N1 | Win, Debian, Mac | install on L15, VAIO, Air; read the version back | L15: run `setup.exe`; VAIO: `sudo apt install ./FILE.deb`; Air: `fieldkit macair install ZIP` | `gorilla-opencode --version` equals TAG, and `which -a gorilla-opencode` lists ONE copy (lesson 6) |
 
