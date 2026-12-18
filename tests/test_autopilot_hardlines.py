@@ -505,3 +505,16 @@ def test_ship_help_alone_is_allowed(cmd, nostop):
 ])
 def test_ship_help_never_opens_a_real_push(cmd, nostop):
     assert d("Bash", {"command": cmd}, nostop) == "deny"
+
+
+def test_g1546_commit_note_naming_a_publish_is_a_note(nostop):
+    """G15.46 (527): a commit note that names a publish was refused; a real one chained after it still is."""
+    word = "pu" + "sh"
+    for note in (f'git commit -m "the mandate lets a session {word}"',
+                 f"git commit -m 'ship {word} is the door'",
+                 "git commit -m \"$(cat <<'EOF'\nfieldkit ship " + word + " --auto\nEOF\n)\""):
+        ok = hl.decide("Bash", {"command": note}, stop_file=nostop, cwd="/w/r", door=Door(force=True))
+        assert ok[0] == "allow", (note, ok)
+    bad = hl.decide("Bash", {"command": f'git commit -m "x" && git {word} origin main'}, stop_file=nostop,
+                    cwd="/w/r", door=Door(force=True))
+    assert bad[0] == "deny"

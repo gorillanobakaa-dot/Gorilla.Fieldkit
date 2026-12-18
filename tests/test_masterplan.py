@@ -182,7 +182,8 @@ def test_a_render_over_a_stale_copy_never_reverts_newer_rows(tmp_path):
     rows = mp.entries(tmp_path)
     assert rows["G1.2"]["state"] == "DONE (PR #7)" and rows["G1.3"]["state"] == "STARTED: job x"
     assert rows["G5.5"]["text"] == "a new row typed by hand"
-    assert "| G1.2 | second | DONE (PR #7) |" in out.read_text(encoding="utf-8")
+    copy = out.read_text(encoding="utf-8")
+    assert "| G1.3 | third | STARTED: job x |" in copy and "| G1.2 |" not in copy   # done rows leave the copy
 
 
 def test_a_hand_edit_of_one_row_in_a_stale_copy_is_applied_alone(tmp_path):
@@ -235,6 +236,18 @@ def test_changing_the_state_of_a_renumbered_row_keeps_its_old_id(tmp_path):
 def test_a_state_only_row_file_keeps_the_tables_title(tmp_path):
     """2026-12-14: 68 rows changed with `fk row ID --state S` showed an empty title in the owner's copy."""
     make(tmp_path)
-    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    planrows.put("G1.2", state="STARTED: job y", root=tmp_path)
     assert mp.entries(tmp_path)["G1.2"]["text"] == "second"
-    assert "| G1.2 | second | DONE (PR #7) |" in mp.render(tmp_path)
+    assert "| G1.2 | second | STARTED: job y |" in mp.render(tmp_path)
+
+
+def test_the_owners_copy_lists_only_the_rows_left(tmp_path):
+    """Owner 2026-12-18: everything done is taken off the list; the count still says how many were done."""
+    make(tmp_path)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    text = mp.render(tmp_path)
+    assert "| G1.2 |" not in text
+    assert "| G1.3 |" in text
+    assert f"{mp.counts(tmp_path)['done']} done" in text
+    planrows.put("G1.3", state="DROPPED: duplicate", root=tmp_path)
+    assert "| G1.3 |" not in mp.render(tmp_path)

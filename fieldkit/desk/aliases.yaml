@@ -324,6 +324,14 @@ aliases:
   win11-app-debloat-check: {run: "win11 run app-debloat check", does: "win11-app-debloat --check: what is on now, read-only (old name kept)"}
   win11-onedrive-check: {run: "win11 run onedrive check", does: "win11-onedrive --check: what is on now, read-only (old name kept)"}
   win11-explorer-separate-check: {run: "win11 run explorer-separate check", does: "win11-explorer-separate --check: what is on now, read-only (old name kept)"}
+  # merge searchfox: the 7 searchfox-* cards are now subcommands of searchfox; old names stay
+  searchfox-symbol: {run: "searchfox symbol", does: "Where a Firefox symbol is defined and used, from Searchfox (old name kept)"}
+  searchfox-includers: {run: "searchfox includers", does: "Firefox files that include a header, from Searchfox (old name kept)"}
+  searchfox-deps: {run: "searchfox deps", does: "The include lines of one Firefox file, from Searchfox (old name kept)"}
+  searchfox-blast-radius: {run: "searchfox blast-radius", does: "Every Firefox file that mentions a name, with how many times, from Searchfox (old name kept)"}
+  searchfox-map: {run: "searchfox map", does: "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old name kept)"}
+  searchfox-file: {run: "searchfox file", does: "The Searchfox web address of a Firefox source file (old name kept)"}
+  searchfox-svg-keeplist: {run: "searchfox svg-keeplist", does: "Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept)"}
   # merge dualtrack: the 8 dual-track-* cards are now subcommands of dual-track; old names stay
   dual-track-generator: {run: "dual-track code-prep", does: "Prepare plain-language and developer documents for a source file or folder (old name kept)"}
   dual-track-code-render: {run: "dual-track code-render", does: "Turn the filled document specs into Markdown and check them (old name kept)"}
@@ -388,3 +396,20 @@ aliases:
   mcp-remote: {run: "mcp mcp-remote", does: "Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)"}
   mcp-eval: {run: "mcp mcp-eval", does: "Evaluate an MCP server with explicit opt-in model API calls (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
+  # merge wintweak: win11 and win11-* -> wintweak
+  win11: {run: "wintweak win11", does: "The Windows 11 tweaks framework: modules, fit, OEM check, run a module (old name kept)"}
+  win11-modules: {run: "wintweak win11 modules", does: "The Windows 11 tweaks modules completeness check (old name kept)"}
+  win11-fit: {run: "wintweak win11 fit", does: "Check which Windows 11 tweaks fit this PC (old name kept)"}
+  win11-oem: {run: "wintweak win11 oem", does: "Check OEM apps and drivers before tweaking Windows 11 (old name kept)"}
+  win11-explorer-dump: {run: "wintweak win11 explorer-dump", does: "Save the proof when Windows Explorer next crashes (old name kept)"}
+  win11-visual-effects: {run: "wintweak win11 run visual-effects apply", does: "Turn off Windows visual animations (old name kept)"}
+  win11-update-distribution: {run: "wintweak win11 run update-distribution apply", does: "Stop Windows Update Delivery Optimization peering (old name kept)"}
+  win11-copilot: {run: "wintweak win11 run copilot apply", does: "Turn Copilot off on Windows 11 (old name kept)"}
+  win11-recommendations: {run: "wintweak win11 run recommendations apply", does: "Turn off Start menu recommendations and tips (old name kept)"}
+  win11-xbox-services: {run: "wintweak win11 run xbox-services apply", does: "Disable Xbox background services (old name kept)"}
+  win11-services: {run: "wintweak win11 run services apply", does: "Disable background services by profile (old name kept)"}
+  win11-update-deferral: {run: "wintweak win11 run update-deferral apply", does: "Hold Windows feature updates for 3, 6 or 12 months (old name kept)"}
+  win11-app-debloat: {run: "wintweak win11 run app-debloat apply", does: "Remove preinstalled Windows apps by tier (old name kept)"}
+  win11-onedrive: {run: "wintweak win11 run onedrive apply", does: "Block OneDrive on this machine (old name kept)"}
+  win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}
+  win11-text-input-guard: {run: "wintweak win11 run text-input-guard apply", does: "Install guard that ends a stuck TextInputHost (old name kept)"}

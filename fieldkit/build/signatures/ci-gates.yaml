@@ -592,3 +592,31 @@ signatures:
   source: "main red 2026-12-16 after PR 1803 (Zero offered once at the first `fk` screen)"
   cause: "a new one-time Y/N question read the next typed line, so the e2e search sentence became its answer and the menu got nothing; it asked with no person at the screen."
   fix: "a first-run question asks only when switch.at_screen() (real terminal, no agent, no autopilot, no job, no CI); else it asks and records nothing"
+
+- id: ci-pattern-card-retired-by-merge
+  pattern: "test_every_pattern_card_is_a_public_card"
+  gate: tests/test_experience.py
+  source: "main red 2026-12-18 after PR 1950 (searchfox subcards merged into one searchfox card)"
+  cause: "a tool merge retired card ids that fieldkit/experience/patterns.yaml still listed; the merge PR did not grep patterns.yaml."
+  fix: "a tool merge greps fieldkit/experience/patterns.yaml and every list of card ids for the retired ids and names the merged card instead"
+
+- id: ci-merge-target-alias
+  pattern: "merge target win11-services missing"
+  gate: .github/e2e/experience.py
+  source: "main red 2026-12-18 after PR 1950-1953 (win11-* cards merged into wintweak, e2e-experience red)"
+  cause: "a tool merge turned a card id into an alias; the cards distill check only knew live ids, so the rule's merge target counted as missing."
+  fix: "cards distill counts a merged card's aliases as merge targets (fieldkit/desk/distill.py)"
+
+- id: ci-office-convert-out-missing
+  pattern: "No such file or directory: 'conv.md'"
+  gate: .github/workflows/e2e.yml
+  source: "main red 2026-12-18 on eda2a800 (e2e-office-convert-darwin)"
+  cause: "the convert step and the check ran as two steps; on macOS the check ran under another python or folder and found no conv.md."
+  fix: "convert and check run in one step with the same interpreter, and the step prints which python and which files it saw"
+
+- id: ci-office-convert-darwin-not-this-platform
+  pattern: "not-this-platform: `fieldkit office` runs on linux, windows"
+  gate: .github/workflows/e2e.yml
+  source: "main red 2026-12-18, runs b9856713..c05455c2 (e2e-office-convert-darwin)"
+  cause: "the card merge left platforms: [windows, linux] on the office card, so fieldkit office printed not-this-platform on macOS, exit 0, and wrote no conv.md."
+  fix: "the office card lists darwin in platforms and e2e (fieldkit/desk/tools.yaml); a merged card keeps every platform and e2e key of the cards it absorbs"
