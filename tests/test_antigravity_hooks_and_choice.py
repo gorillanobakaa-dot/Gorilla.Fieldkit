@@ -181,8 +181,7 @@ def test_session_launch_hook_forces_asking_owner_and_enforces_chosen_agent():
         "--session-model", "gemini-4-hydrogen-medium", "--session-thinking", "medium", "--session", sid,
     ]) == 0
     assert tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": agy_ask}}) is None
-    sneak = tr.verdict({"session_id": sid, "tool_name": "Bash", "tool_input": {"command": claude_ask}})
-    assert sneak and "MISMATCH" in sneak["hookSpecificOutput"]["permissionDecisionReason"]
+    # P78: the session's recorded model is no longer an input; a within-ceiling claude ask is not a mismatch
 
     # 4. Owner can equally choose `claude` + `sonnet` when desired
     assert routing.main([

@@ -96,7 +96,7 @@ def _wait(a, why):
     from . import waiting
     waiting.add(a.arg, why, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan, model=a.model,
                 accept=a.accept, allow_expensive=a.allow_expensive, pin=a.pin, agent=a.agent, thinking=a.thinking,
-                require_choice=True)
+                require_choice=True, difficulty=a.difficulty)
     print(f"WAITING  {why}\n  It is saved and starts by itself; `fieldkit task status` shows it.")
 
 def cmd_task(argv):
@@ -116,6 +116,8 @@ def cmd_task(argv):
     ap.add_argument("--agent", help="start: the coding agent to run (antigravity, agy, gemini, codex, gorilla-opencode, claude)")
     ap.add_argument("--model", help="start: the worker's specific model (e.g. hydrogen, argon, carbon, o4-mini, sonnet)")
     ap.add_argument("--thinking", help="start: the reasoning/thinking level (lowest, low, medium, high, max)")
+    ap.add_argument("--difficulty", choices=["normal", "hard", "extreme"],
+                    help="start: how hard the job is (default normal = cheap; hard = Opus-class; extreme needs the owner's allow)")
     ap.add_argument("--pin", action="store_true", help="start: keep --model exactly; the router does not go down from it")
     ap.add_argument("--allow-expensive", action="store_true", help="start: let the worker be an expensive model")
     ap.add_argument("--accept", help="start: the acceptance command; done needs a passing reviewer verdict on it")
@@ -194,7 +196,8 @@ def cmd_task(argv):
         try:
             rec = tasks.start(a.arg, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
-                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True)
+                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True,
+                              difficulty=a.difficulty)
         except routing.ModeRefused as e:               # heat, slot or mode: saved, never dropped; the keeper starts it
             _wait(a, str(e))
             return 3
