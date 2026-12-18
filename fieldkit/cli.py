@@ -1155,6 +1155,8 @@ def cmd_release(a):
         print(f"{a.out}: {len(page):,} chars" + chr(10) + f"NEXT: fieldkit ship gh-release {a.spec} -- --title ... "
               f"--notes-file {a.out} FILES...")
         return 0
+    if a.action in ("init", "prove-local", "checklist"):
+        return _release_installer(a)
     if a.action in ("table", "verify"):
         return _release_files(a)
     if a.action == "prove":
@@ -1167,6 +1169,31 @@ def cmd_release(a):
     r = release.before_publish(a.spec) if a.before_publish else release.check(a.spec)
     _emit(r, a.json, lambda r: print(chr(10).join(release.lines(r))))
     return 0 if r["clear"] else 3
+
+
+def _release_installer(a):
+    from pathlib import Path
+    from .method import installproof, releasecandidate as rc, releaseinit
+    try:
+        if a.action == "checklist":
+            for kind, items in rc.checklist().items():
+                print(kind + ":" + chr(10) + chr(10).join(f"  [ ] {k}: {v}" for k, v in items.items()))
+            return 0
+        if a.action == "init":
+            local = dict(x.split("=", 1) for x in a.local)
+            files = releaseinit.init(a.repo or ".", a.app, a.kinds.split(",") if a.kinds else None, local_hosts=local)
+            print(chr(10).join(f"wrote {f}" for f in files) or "nothing to write: the files exist")
+            print("NEXT: fieldkit ship release-ready vX.Y.Z")
+            return 0
+        if not (a.spec and a.host and a.installer and a.checks and a.version and a.out):
+            print("REFUSED: prove-local needs TARGET --host H --installer F --checks F --version V --out F")
+            return 2
+        installproof.prove_local(Path(a.repo or "."), a.spec, a.host, a.version, a.installer, a.checks, a.out)
+        print(f"local proof written: {a.out}" + chr(10) + "NEXT: add it to the candidate (local_proofs) and ship gh-release")
+        return 0
+    except (ValueError, OSError) as e:
+        print(f"REFUSED: {e}")
+        return 3
 
 
 def _release_files(a):
@@ -2679,12 +2706,21 @@ def build_parser():
     ag.set_defaults(fn=cmd_agent)
 
     rl = sub.add_parser("release", parents=[common], help="build and publish release material")
-    rl.add_argument("action", choices=["check", "prove", "table", "verify", "page", "release-cycle", "release-page", "publish", "version-sync"],
+    rl.add_argument("action", choices=["check", "prove", "table", "verify", "page", "release-cycle", "release-page", "publish", "version-sync",
+                             "init", "prove-local", "checklist"],
                     help="table: the page's File|Bytes|SHA-256 table measured from SHA256SUMS; verify: download a "
                          "published tag, check it, run linux-install.yml (fieldkit/build/relfiles.py); page: the "
                          "whole release page from the notes + the measured table (fieldkit/build/relpage.py)")
-    rl.add_argument("spec", help="check/prove: release spec YAML (see fieldkit/release.py); table: a SHA256SUMS "
+    rl.add_argument("spec", nargs="?", default="", help="prove-local: the target name; check/prove: release spec YAML (see fieldkit/release.py); table: a SHA256SUMS "
                                  "file; verify, page: the tag, e.g. v0.1.152")
+    rl.add_argument("--app", help="init: the program's lowercase name")
+    rl.add_argument("--kinds", help="init: comma list of windows,deb,arch,macos (default all)")
+    rl.add_argument("--local", action="append", default=[], metavar="KIND=HOST",
+                    help="init: this kind is proven locally on that household host, e.g. macos=macair")
+    rl.add_argument("--host", help="prove-local: the household host that installed it, e.g. macair")
+    rl.add_argument("--installer", help="prove-local: the installer file that was installed")
+    rl.add_argument("--checks", help="prove-local: the JSON the install command wrote (FIELDKIT_CHECKS)")
+    rl.add_argument("--version", help="prove-local: the product version, no v")
     rl.add_argument("--src", help="page: the repository (holds ReleaseNotes/openings and Changelogs)")
     rl.add_argument("--commit", default="", help="page: the commit every file was built from, for the table line")
     rl.add_argument("--out", help="page: write the page here (default: print it)")
