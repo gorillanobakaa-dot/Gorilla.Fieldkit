@@ -11,13 +11,6 @@ from fieldkit.autopilot import inbox
 from test_review import PLAN, RAN, env  # noqa: F401
 
 
-@pytest.fixture(autouse=True)
-def _code_is_current(monkeypatch):
-    """These tests have no real checkout; the old-code check (fieldkit.core.installed.running_behind) is tested in
-    tests/test_installed_runtime.py, so here the code counts as current."""
-    from fieldkit.core import installed
-    monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "")
-
 
 CMD = "fieldkit ship gh-release v1"
 

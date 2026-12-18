@@ -5,13 +5,6 @@ from fieldkit import ideas, review
 from fieldkit.autopilot import inbox
 
 
-@pytest.fixture(autouse=True)
-def _code_is_current(monkeypatch):
-    """These tests have no real checkout; the old-code check (fieldkit.core.installed.running_behind) is tested in
-    tests/test_installed_runtime.py, so here the code counts as current."""
-    from fieldkit.core import installed
-    monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "")
-
 
 NOW = 1798000000.0
 
