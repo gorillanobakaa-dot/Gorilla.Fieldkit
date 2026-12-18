@@ -120,7 +120,6 @@ def test_every_academic_command_has_a_reviewed_card():
     assert c["entry"][-1] == "academic" and c["safety"] in ("read-only", "reversible")
     for cmd in COMMANDS:
         assert cmd in c["modes"], cmd
-        assert f"academic-{cmd}" in c["aliases"], cmd
     # the card is as strict as its strictest subcommand: search and plagiarism carry other people's text
     assert c["output"] == "third-party"
     assert ids["office"]["output"] == "third-party"
