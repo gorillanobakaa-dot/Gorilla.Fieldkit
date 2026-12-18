@@ -95,10 +95,12 @@ def validate_policy(data):
         if bound:
             raise Refused(f"{target}: a release may not need a physical device or named host ({', '.join(bound)}); "
                           "the proof runs on a GitHub runner")
-        for field in ("platform", "arch", "installer", "workflow"):
+        local = spec.get("proof") == "local"
+        for field in ("platform", "arch", "installer") + (() if local else ("workflow",)):
+
             if not isinstance(spec.get(field), str) or not spec[field].strip():
                 raise Refused(f"{target}: expected {field}")
-        if not WORKFLOW.fullmatch(spec["workflow"]):
+        if not local and not WORKFLOW.fullmatch(spec["workflow"]):
             raise Refused(f"{target}: workflow must name a GitHub Actions workflow")
         if "{version}" not in spec["installer"]:
             raise Refused(f"{target}: installer pattern must include {{version}}")
@@ -119,7 +121,53 @@ def validate_policy(data):
             raise Refused(f"{target}: minimum_os must be a quoted OS version")
         if "installer_member" in spec:
             installer_member(spec["installer_member"])
+        validate_kind(target, spec)
     return policy
+
+
+def checklist():
+    """The one installer checklist (installer_checklist.yaml): kind -> {item id: plain sentence}."""
+    data = yaml.safe_load((Path(__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))
+    return {kind: {item["id"]: item["text"] for item in items} for kind, items in data["kinds"].items()}
+
+
+def validate_kind(target, spec):
+    """Every target is a real installer of one kind, proven on GitHub (default) or locally on a named host."""
+    if spec.get("kind") not in checklist():
+        raise Refused(f"{target}: kind must be one of {', '.join(sorted(checklist()))}")
+    mode = spec.get("proof", "github")
+    if mode not in ("github", "local"):
+        raise Refused(f"{target}: proof must be github or local")
+    if mode == "local" and not (isinstance(spec.get("host"), str) and spec["host"].strip()):
+        raise Refused(f"{target}: a local proof names the host that installs it")
+    if mode == "github" and "host" in spec:
+        raise Refused(f"{target}: host belongs to proof: local only")
+
+
+def seal(proof):
+    """The digest a local proof carries over everything else in it (tamper evidence for the evidence file)."""
+    body = {k: v for k, v in proof.items() if k != "seal"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def local_proof(spec, target, directory, candidate):
+    names = mapping(candidate.get("local_proofs", {}))
+    path = Path(directory) / filename(names.get(target, ""))
+    if not path.is_file():
+        raise Refused(f"{target}: the local install proof file is missing")
+    proof = mapping(json.loads(path.read_text(encoding="utf-8")))
+    if proof.get("seal") != seal(proof) or proof.get("host") != spec["host"]:
+        raise Refused(f"{target}: the local install proof is not sealed by host {spec['host']}")
+    return proof
+
+
+def check_items(target, spec, proof):
+    """A missing checklist item, or one not true, refuses the release."""
+    done = proof.get("checks")
+    done = done if isinstance(done, dict) else {}
+    missing = [item for item in checklist()[spec["kind"]] if done.get(item) is not True]
+    if missing:
+        raise Refused(f"{target}: install proof lacks checklist items: {', '.join(missing)}")
 
 
 def legacy_blocker(repo, slug, tag, base=None):
@@ -319,14 +367,22 @@ def install_inputs(target, spec, assets, version):
     return inputs
 
 
-def check_proofs(gh, policy, candidate, commit, assets, installers):
+def check_proofs(gh, policy, candidate, commit, assets, installers, directory=None):
     runs = mapping(candidate.get("runs", {}))
-    if set(runs) != set(installers):
-        raise Refused("provide one trusted install run for every target")
+    local = {t for t in installers if policy["targets"][t].get("proof", "github") == "local"}
+    if set(runs) != set(installers) - local:
+        raise Refused("provide one trusted install run for every GitHub-proven target (and none for a local one)")
+    if local and directory is None:
+        raise Refused("a local proof needs the candidate directory")
     covered = set()
     for target, installer in installers.items():
         spec = policy["targets"][target]
-        proof = gh.proof(target, runs[target], spec["workflow"], commit)
+        if target in local:
+            proof = local_proof(spec, target, directory, candidate)
+        else:
+            proof = gh.proof(target, runs[target], spec["workflow"], commit)
+        if "kind" in spec:
+            check_items(target, spec, proof)
         required = {"target": target, "installer": installer, "version": candidate["version"],
                     "commit": commit, "installed": True, "platform": spec["platform"], "arch": spec["arch"]}
         if spec.get("installer_member"):
@@ -453,7 +509,7 @@ def verify(repo, gh, tag, path):
     policy = effective_policy(repo, commit, gh.slug)
     candidate = read_mapping(path)
     assets, installers = check_assets(policy, candidate, path.parent, tag)
-    check_proofs(gh, policy, candidate, commit, assets, installers)
+    check_proofs(gh, policy, candidate, commit, assets, installers, path.parent)
     check_page(candidate, path.parent, assets, bool(policy.get("source_archive")))
     if policy.get("distribution") == "source" and policy.get("source_workflow"):
         gh.source_proof(candidate, path.parent, policy["source_workflow"], commit, assets)
