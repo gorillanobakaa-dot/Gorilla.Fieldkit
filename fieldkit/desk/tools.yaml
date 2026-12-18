@@ -507,8 +507,11 @@ tools:
     release-page: "Compose or check a GitHub release page from notes and SHA256SUMS"
     publish: "Push and release only after privacy checks and owner approval"
     version-sync: "Verify every place a project states its version agrees"
+    init: "Give a project the installer release rule: policy, release-candidate workflow, installer templates"
+    prove-local: "Seal the proof of a real install made on a household machine (proof: local targets)"
+    checklist: "Print the installer checklist every release must prove"
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [check, prove, table, verify, page, release-cycle, release-page, publish, version-sync], help: "check, prove, table, verify, page, or one of the merged release modes"}
+    - {name: action, flag: null, type: str, required: true, choices: [check, prove, table, verify, page, release-cycle, release-page, publish, version-sync, init, prove-local, checklist], help: "check, prove, table, verify, page, or one of the merged release modes"}
   effects: [reads-files, writes-files, processes, network, git]
   safety: irreversible
   output: own
