@@ -1,0 +1,22 @@
+# P44: one replay of real search calls, judged by each supported agent's own boundary, on Windows and Linux (CI).
+# shell: a command, judged by every agent. native: the agent's own search tool. expect: routed or allowed.
+shell:
+  - {command: "rg needle", expect: routed}
+  - {command: "grep -rn needle .", expect: routed}
+  - {command: "find . -name '*.py'", expect: routed}
+  - {command: "du -sh .", expect: routed}
+  - {command: "Get-ChildItem -Recurse", expect: routed}
+  - {command: "tail -f app.log", expect: allowed}
+  - {command: "Get-Content app.log -Wait", expect: allowed}
+  - {command: "git status", expect: allowed}
+native:
+  claude:
+    - {tool: Grep, input: {pattern: needle}, expect: routed}
+    - {tool: Glob, input: {pattern: "**/*.py"}, expect: routed}
+  antigravity:
+    - {tool: grep_search, input: {Query: needle, SearchPath: "~"}, expect: routed}
+    - {tool: find_by_name, input: {Pattern: "*.py", SearchDirectory: "~"}, expect: routed}
+    - {tool: list_dir, input: {DirectoryPath: "~"}, expect: routed}
+  opencode:
+    - {tool: grep, input: {pattern: needle}, expect: routed}
+    - {tool: glob, input: {pattern: "**/*.py"}, expect: routed}
