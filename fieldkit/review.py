@@ -598,7 +598,7 @@ def run_approved(raw, say=print, run=None):
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except OSError:
         pass
-    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"]}
+    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"], "tail": row.get("tail", "")}
 
 
 def idea_said(r):
@@ -621,6 +621,22 @@ def _journal(verb, n):
     from .autopilot import inbox as ib
     from .method import undo
     return undo.record(verb, sorted(ib.INBOX.glob(f"{int(n):04d}-*.json")), journal=ib.INBOX.parent / "undo", n=n)
+
+def reopen_failed(n, rc, tail="", answer=""):
+    """I-124: the approved command failed (exit not 0): the item is OPEN again, APPROVED, and says what failed and what to do."""
+    import json
+    import time
+    ib = _inbox()
+    for p in sorted(ib.INBOX.glob(f"{int(n):04d}-*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        it.pop("done", None)
+        it.update(state="open", approved=True, answer=answer or it.get("answer", ""), failed_rc=rc,
+                  failed_tail=str(tail or "")[-600:], approved_at=time.strftime("%Y-%m-%d %H:%M:%S"),
+                  note=f"APPROVED, but its command failed (exit {rc}). Fix the cause, then run it again or `fk inbox done {int(n)}`.")
+        p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+        ib._refresh()
+        return it
+    return None
 
 def apply(chosen, action, words, root=None, now=None, say=print, run=None):
     """Record one action ('a', 'f', or 'd' = done, inbox only) on the chosen entries. -> [result dicts]."""
@@ -663,6 +679,11 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
             say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
             ran = run_approved(e["raw"], say=say, run=run)
+            if ran and ran.get("status") == "ran" and ran.get("rc") not in (0, None):
+                with _journal("inbox-failed", n):
+                    reopen_failed(n, ran["rc"], ran.get("tail", ""), answer=typed)
+                say(f"{e['ref']} NOT done: its command failed (exit {ran['rc']}). It stays open, APPROVED. "
+                    f"Fix the cause and run it again, or `fk inbox done {n}` when you did it by hand.")
         else:
             with _journal("inbox-deny", n):
                 ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)

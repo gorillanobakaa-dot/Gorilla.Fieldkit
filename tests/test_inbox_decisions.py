@@ -130,6 +130,19 @@ def test_plain_check_on_the_command_line_but_not_on_old_callers(env):  # noqa: F
 def test_plain_problems_finds_the_words_and_passes_everyday_ones():
     assert inbox.plain_problems("The main goal is one command.") == []
     assert inbox.plain_problems("Let it go on to main") and inbox.plain_problems("a mandate")
+
+
+def test_i124_a_failed_approved_command_keeps_the_item_open_and_says_what_failed(env):  # noqa: F811
+    import subprocess
+    inbox.add("Run the failing step", "a plain reason", command="fieldkit status", kind="approval")
+    e = next(e for e in review.entries(env) if e["type"] == "inbox")
+    out = []
+    review.apply([e], "a", "", env, say=out.append,
+                 run=lambda c, **k: subprocess.CompletedProcess(c, 3, "", "boom"))
+    it = _item()
+    assert it["state"] == "open" and it["approved"] is True and it["failed_rc"] == 3
+    assert "failed" in it["note"] and "fk inbox done" in it["note"]
+    assert any("NOT done" in str(x) for x in out)
     assert inbox.plain_problems("Work goes on. You see a yellow message.") == []
 
 
