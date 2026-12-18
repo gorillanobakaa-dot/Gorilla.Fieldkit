@@ -121,6 +121,15 @@ def new_tool_without_overlaps(text):
     return bool(NEW_TOOL.search(text)) and not OVERLAPS.search(text)
 
 
+REAL_Q = re.compile(r"^\s*[#*>\- ]*REAL QUESTION\b\s*[:\-]?\s*\S", re.I | re.M)
+REAL_Q_MIN_CHARS = 300      # a one-line note needs no bridge; a real brief does
+
+
+def lacks_real_question(text):
+    """G15.26 intent bridge (owner idea I-122): a brief of any size must start by writing THE REAL QUESTION."""
+    return len(text or "") >= REAL_Q_MIN_CHARS and not REAL_Q.search(text)
+
+
 def lint(text, root=".", plan=None):
     """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text."""
     out = []
@@ -131,6 +140,10 @@ def lint(text, root=".", plan=None):
     elif not plan_id_of(text, root):
         out.append(("refuse", "the brief names no plan id (a row of docs/HARNESS-PLAN.md, e.g. O3); name the item "
                               "it serves, or pass --plan ID"))
+    if lacks_real_question(text):
+        out.append(("refuse", "the brief does not begin with THE REAL QUESTION the owner asked: add a line "
+                              "`REAL QUESTION: <what the owner really wants, in one sentence>` before the work "
+                              "(fieldkit rules show bridge-the-owner-intent)"))
     if ports_to_os(text) and not e2e_named(text):
         out.append(("refuse", "the brief ports a feature to an OS but names no end-to-end CI job: add a line "
                               "`E2E: JOB` (a job of .github/workflows/e2e.yml that runs the real entry point on that "
