@@ -620,3 +620,10 @@ signatures:
   source: "main red 2026-12-18, runs b9856713..c05455c2 (e2e-office-convert-darwin)"
   cause: "the card merge left platforms: [windows, linux] on the office card, so fieldkit office printed not-this-platform on macOS, exit 0, and wrote no conv.md."
   fix: "the office card lists darwin in platforms and e2e (fieldkit/desk/tools.yaml); a merged card keeps every platform and e2e key of the cards it absorbs"
+
+- id: ci-e2e-installed-stale-run
+  pattern: "STALE-RUN"
+  gate: tests/test_installed_runtime.py
+  source: "main red 2026-12-18 after PR 1970 (e2e-installed-linux and e2e-installed-windows)"
+  cause: "installed check gained a what-RUNS check (G15.46); the e2e's throwaway tree is no Fieldkit checkout, so sync ended STALE-RUN, exit 3, not 0. The PR ran only its own tests."
+  fix: "the e2e sets FIELDKIT_NO_RUNTIME_CHECK=1 (only it); a new check that changes a verdict is run through .github/e2e/installed.py before merge"
