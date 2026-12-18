@@ -9,6 +9,17 @@ from fieldkit.desk import ownership, ownership_helper as h
 ENTRIES = [{"path": "D:\\work", "drive": False}, {"path": "E:\\", "drive": True}]
 
 
+def test_sudoers_rule_allows_only_the_pinned_runner():
+    d = "a" * 64
+    line = h.sudoers_rule("alice", d, python="/usr/bin/python3")
+    assert line == f"alice ALL=(root) NOPASSWD: /usr/bin/python3 -I -m fieldkit ownership run-queue --pin {d}\n"
+    for bad in (("a b", d), ("alice", "xyz"), ("alice\nroot", d)):
+        with pytest.raises(ValueError):
+            h.sudoers_rule(*bad, python="/usr/bin/python3")
+    with pytest.raises(ValueError):
+        h.sudoers_rule("alice", d, python="/tmp/py, /bin/sh")
+
+
 def test_allow_list_is_narrow():
     assert h.allowed("D:\\work\\a\\b.txt", ENTRIES)
     assert not h.allowed("D:\\other\\b.txt", ENTRIES)
