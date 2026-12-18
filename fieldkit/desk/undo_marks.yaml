@@ -50,17 +50,10 @@ cannot_undo:
   take-ownership-helper: it installs an administrator scheduled task and an allow-list; remove it with schtasks /delete /tn FieldkitTakeOwnership /f, and the allow-list
     file under ProgramData\Fieldkit
   take-drive-ownership: it changes who owns a whole drive under administrator rights; only a person can hand it back by hand
+  gh: "rerun starts jobs on GitHub, update merges main into a branch, supersede cancels a queued run, close closes a pull request (reopen it there), cache removes cache entries for good; the reads (pr, log, speed, runs, limits, docs, runners, findings) change nothing"
   ship: a push or a release leaves your computer and others may have it
-  gh-rerun: a re-run starts jobs on GitHub; they cannot be called back, only their result read (fk gh runs)
-  gh-update: main is merged into the branch on GitHub; take it back with a new commit, never a force push
-  gh-supersede: the queued run is cancelled; start it again from GitHub if it was wanted (the newer run already holds its commit)
-  gh-close: the pull request is closed on GitHub; reopen it there (gh pr reopen N), its branch is never deleted
   thermal-budget: it only keeps its own small reading history and waiting flag under the Fieldkit state folder; none of your files change
-  gh-limits: it only reads the limits file (and --collect writes the measured numbers into it); nothing on GitHub changes
-  gh-runners: it only reads files; nothing on GitHub or on a machine changes
-  gh-docs: it only reads two small files of the Fieldkit install; nothing is written and nothing on GitHub changes
   project: it only adds files that do not exist yet, in the one folder you name; nothing is overwritten, so recycle the new files to undo
-  gh-cache: a removed cache entry cannot be put back; the next main run rebuilds what a workflow still makes
   peers-send: a message sent to another session cannot be called back
   peers-type: "keys typed into a program cannot be taken back"
   peers-shot: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -178,117 +171,125 @@ own_undo:
   win-kb-fix: fk win-kb fix undo puts the earlier values back
   laptop: 'its own undo: laptop sound fix has laptop sound undo; cpu/volume/video are reversible'
 nothing_to_undo:
-  mandate-gate: it only answers allow or refuse for a push; it changes nothing
-  bh-rewind: 'it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint'
-  hdmi: fix activates the TV and, only when the driver is stuck, restarts the GPU driver; test-quick only measures; no setting is left changed, a reboot gives the
-    same state
-  hdmi-harness: it diagnoses, connects the TV and restarts a stuck GPU driver; no setting is left changed, a reboot gives the same state
-  lifecycle: it installs, upgrades and uninstalls a program for the test and reports what was left behind; the computer ends as it began
-  admit: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-compare: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  pycache-compare: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  pyliterals: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  prompt-audit: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  peers-wait: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  webtest: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  terminal: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  canary: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  code-review: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  regress: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  tool-discipline-benchmark: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  trim: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  sensors-gorilla: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  wintrace: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  shot-look: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  thermal-ensure: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  thermal-monitor: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-decode-test: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-netbench: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-post-install: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-release-check: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-weigh: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  mutate: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  models-bench: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  models-gguf: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  parity: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  parity-os: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  peers-link-find: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  peers-link-heal: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  peers-unread: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  preflight: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  once: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  orchestrate-split: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-leakgate-ci: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-leakgate-rejudge: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-about-pages: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-build-verify: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-calibrate: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-clip-check: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-build-gate: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  eta: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  gohang: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  gpudecode: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-awake: it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed
-  installer-test: it installs and removes the program for real and leaves the computer as it was
-  searchfox: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  searchfox-blast-radius: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  searchfox-deps: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  searchfox-includers: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  searchfox-map: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  searchfox-svg-keeplist: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  searchfox-symbol: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  web-fetch: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  web-search: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  teach: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  telemetry: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  testcost: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  brevity: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  roundup: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  sessions-hidden: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-report: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-replay: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  bh-set-proof: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  undo: 'it is the way back itself: what it restores is the earlier state, so there is nothing new to put back'
-  academic-brief: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  academic-check: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  academic-search: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  evidence-search: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  evidence-sources-probe: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  analytics: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  gorilla-size-profile: it reads and checks; at most it writes its own report under state/, nothing that existed is changed
-  antigravity-check: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  antigravity-doors: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  bh-herald: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  bh-probe: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  bh-profile-diff: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  bh-satellite: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  bh-ui-check: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  bh-visual: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
+  hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"
+  agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
+  mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
+  bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"
+  hdmi: "fix activates the TV and, only when the driver is stuck, restarts the GPU driver; test-quick only measures; no setting is left changed, a reboot gives the same state"
+  hdmi-harness: "it diagnoses, connects the TV and restarts a stuck GPU driver; no setting is left changed, a reboot gives the same state"
+  lifecycle: "it installs, upgrades and uninstalls a program for the test and reports what was left behind; the computer ends as it began"
+  admit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  pycache-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  pyliterals: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  prompt-audit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-wait: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  webtest: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  terminal: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  canary: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  code-review: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  regress: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  tool-discipline-benchmark: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  trim: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  sensors-gorilla: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  wintrace: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  ship-gaps: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  ship-tags: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  shot-look: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  thermal-ensure: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  thermal-monitor: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-decode-test: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-netbench: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-post-install: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-release-check: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-weigh: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  mcp-eval: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  mutate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  models-bench: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  models-gguf: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  parity: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  parity-os: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  power-audit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  power-drift: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  power-incidents: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-link-find: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-link-heal: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-unread: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  procs: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  preflight: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  once: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  orchestrate-split: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-leakgate-ci: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-leakgate-rejudge: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-about-pages: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-build-verify: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-calibrate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-clip-check: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-build-gate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  eta: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  flaky: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  gohang: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  gpudecode: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  laptop-cpu: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-awake: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  installer-test: "it installs and removes the program for real and leaves the computer as it was"
+  searchfox: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  web-fetch: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  web-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  teach: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  telemetry: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  testcost: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  brevity: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  roundup: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  sessions-hidden: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-report: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-replay: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-set-proof: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  undo: "it is the way back itself: what it restores is the earlier state, so there is nothing new to put back"
+  academic-brief: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  academic-check: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  academic-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  evidence-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  evidence-sources-probe: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  dual-track-precheck: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  analytics: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  gorilla-size-profile: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  antigravity-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  antigravity-doors: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-herald: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-profile-diff: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-satellite: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-ui-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-visual: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  core-doctor: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  goal-cost: "it shows a warning and appends one line to state/tokens/goal-cost.jsonl; --write changes only the measured numbers in goal_cost.yaml, which git restores"
+  cost-firstcall: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  drift: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  fk-aliases: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  gorilla-size-bench: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  hog-churn: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  hog-consoles: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  i18n: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  integration: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  mcp-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  nettriage: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  observe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-agents: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-startcheck: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  task-adapters: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  version-sync: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  wait: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  wifiradios: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  app: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   doctor: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  cost-firstcall: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  drift: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  fk-aliases: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  gorilla-size-bench: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  hog-churn: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  hog-consoles: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  i18n: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  integration: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  nettriage: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  observe: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  peers-link-agents: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  peers-link-probe: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  peers-link-startcheck: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  task-adapters: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  wait: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  wifiradios: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  app: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  peers-link-restart: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
-  peers-link-rescue: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
 writes_new_only:
   portable: --apply only puts in the items a stranger's home folder is missing and never overwrites one that exists; recycling what it added puts things back (fk
     size recycle)
   vision-check: it only appends hit lines to state/ideas/vision-hits.jsonl and writes a new report; it never edits an idea; recycle those files to undo (fk size recycle)
-  gh-findings: it only appends a measurement line or writes the review copy; recycle that file to undo
   harvest-discover: it only reads agent stores and writes its own discovery.json under the harvest state folder; it never edits a store; recycle that file to undo
     (fk size recycle)
   exam: it only adds a new results file and changes nothing that existed; recycling the new file puts things back (fk size recycle)
