@@ -69,6 +69,9 @@ the zip over `scp macair:` and the SHA-256 is compared there. The Air is reached
 | 9 | A new user's first click opened Windows Terminal's default font, because the profile was written only when the program first ran. | `gorilla-opencode install` writes the profile fragment before it makes the shortcut (brief `opencode-install-profile-first`); one constant for the profile name. |
 | 10 | The first request was over its token limit on the real machine and green on CI. | `TestOrder17_Part2_FirstRequestWithinLimit`; the machine's installed tools count, so the release build runs it on the L15. |
 | 11 | Two tests stalled 799 s: the polite web wait slept holding a lock and ignored cancellation. | `politehttp` Limiter waits on the request context (brief `opencode-politehttp-context-wait`). |
+| 12 | 0.1.180 publish: `SHA256SUMS-vX` was refused as 'assets missing from build evidence' (no install proof covers it). | `check_proofs` in `fieldkit/method/releasecandidate.py` skips `SHA256SUMS-*.txt`; the page table carries the hashes. Test `test_sums_file_needs_no_install_proof`. |
+| 13 | 0.1.180 publish: a CRLF `page.md` (table appended on Windows) gave 'existing release does not match the candidate page'. | `ship gh-release` creates the draft from an LF copy of the page and compares bodies with CRLF normalised. Test `test_promote_crlf_page_and_local_sums_removed`. |
+| 14 | 0.1.180 publish: `LOCAL-BUILD-SHA256SUMS.txt` left in the draft by release-inputs gave 'online asset is unexpected'. | `ship gh-release` deletes it from the draft before checking assets (same test). |
 
 Older OpenCode lessons live in `Gorilla.Opencode/Changelogs/` and `state/briefs/opencode-*.md` (git-ignored). A lesson
 found there that is not in the table is added to it in the same pull request that finds it.
