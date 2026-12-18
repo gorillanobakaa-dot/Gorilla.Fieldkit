@@ -121,9 +121,37 @@ impl LeftOut {
     }
 }
 
+/// The file in the audited folder that accepts findings by ID, one per line: `ID-or-its-start  why`.
+pub const ACCEPT: &str = ".gorilla-audit-accept";
+
+/// The lines of an accept file: (ID or its first 8+ characters, why). A line without a reason accepts nothing:
+/// a finding is never silenced without a written why. `#` starts a comment.
+pub fn accepted(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim())
+        .filter_map(|l| l.split_once(char::is_whitespace))
+        .map(|(id, why)| (id.to_string(), why.trim().to_string()))
+        .filter(|(id, why)| id.len() >= 8 && !why.is_empty())
+        .collect()
+}
+
+/// Why this finding is accepted, if a line of the accept file names it.
+pub fn accepted_why<'a>(list: &'a [(String, String)], id: &str) -> Option<&'a str> {
+    list.iter().find(|(start, _)| !id.is_empty() && id.starts_with(start.as_str())).map(|(_, why)| why.as_str())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_accept_line_needs_a_reason_and_eight_characters() {
+        let list = accepted("# comment\nabcdef1234 public client secret, documented\nabcdef99\nshort why\n\n");
+        assert_eq!(list, vec![("abcdef1234".to_string(), "public client secret, documented".to_string())]);
+        assert_eq!(accepted_why(&list, "abcdef1234ffff"), Some("public client secret, documented"));
+        assert_eq!(accepted_why(&list, "abcdef99aaaa"), None);
+        assert_eq!(accepted_why(&list, ""), None);
+    }
 
     #[test]
     fn third_party_and_changelogs_are_not_plans_but_our_plan_is() {
