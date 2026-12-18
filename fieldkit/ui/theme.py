@@ -229,14 +229,17 @@ def pick(read_key=None, out=None):
             return None
         read_key = _term_key
     while True:
-        out.write("\x1b[H\x1b[J" if enabled(out) else "")
-        out.write("\n".join(render_picker(sel, enabled(out))) + "\n")
+        # repaint in place: home, then each row ends with erase-to-end-of-line; never a full-screen clear (cookbook)
+        if enabled(out):
+            out.write("\x1b[H" + "\x1b[K\n".join(render_picker(sel, True)) + "\x1b[K\n")
+        else:
+            out.write("\n".join(render_picker(sel, False)) + "\n")
         out.flush()
         k = read_key()
         if k == "up":
-            sel = (sel - 1) % len(ids)
+            sel = max(0, sel - 1)               # stops at the top: no wrap-around (cookbook)
         elif k == "down":
-            sel = (sel + 1) % len(ids)
+            sel = min(len(ids) - 1, sel + 1)   # stops at the bottom
         elif k == "enter":
             save(ids[sel])
             return ids[sel]
@@ -276,7 +279,7 @@ def main(argv=None):
     if a[:1] in (["--help"], ["-h"], ["help"]):
         print("fieldkit theme: readable colours for every screen.\n"
               "  fk theme          open the picker (Up/Down, Enter saves, Esc keeps)\n"
-              "  fk theme list     show the themes\n  fk theme audit    check every colour pair (4.5:1)\n"
+              "  fk theme list     show the themes\n  fk theme audit    check every colour pair (4.5:1) and the screen rules\n"
               "  fk theme ID       save that theme\n  --json            print list and audit as JSON")
         return 0
     if not a:
@@ -288,8 +291,9 @@ def main(argv=None):
         print(json.dumps(rows) if as_json else "\n".join(f"{'>' if r['now'] else ' '} {r['id']}  {r['name']}" for r in rows))
         return 0
     if a[0] == "audit":
-        bad = audit_tree(Path(__file__).resolve().parents[1])
-        print(json.dumps(bad) if as_json else ("\n".join(bad) or "PASS: every colour pair is at least 4.5:1"))
+        from . import audit as screen_rules
+        bad = audit_tree(Path(__file__).resolve().parents[1]) + screen_rules.audit_tree(Path(__file__).resolve().parents[1])
+        print(json.dumps(bad) if as_json else ("\n".join(bad) or "PASS: every colour pair is at least 4.5:1; no raw colour, blink, screen wipe in a loop or missing NO_COLOR path"))
         return 3 if bad else 0
     if a[0] in themes():
         save(a[0])

@@ -1,0 +1,103 @@
+"""One shared screen layout for every Fieldkit text screen (G15.50, owner 2026-12-18, TUI Cookbook).
+
+Three stable regions: TOP (context and filter), MIDDLE (the work: one-row selectors), BOTTOM (status, 4-6 actions).
+Colour comes only from fieldkit/ui/theme.py roles; focus is a `>` marker plus a full-width band, marks are `[x]`,
+nothing blinks or moves. Pure functions: they return lines, never read a key, so a pipe, a job or CI gets the same
+text a person sees (one core, two entry points). Every key has a CLI verb in KEYS (`verb`), and --json carries it."""
+from . import theme
+
+MIN_W, MIN_H = 40, 8
+#: key, label, the CLI verb an agent runs instead (no terminal needed)
+KEYS = (("Enter", "open", "fk review --show REF [--json]"),
+        ("Space", "mark", "(screen only; name refs in one answer: fk review, then '1,3 a')"),
+        ("A", "approve marked", "owner at a terminal only: fk review (an AI never records it)"),
+        ("N", "mark none", "(screen only)"),
+        ("U", "undo last", "fk undo last"),
+        ("?", "all keys", "fk review --keys"),
+        ("Q", "leave", "(nothing to run)"))
+FOOTER = (0, 1, 2, 4, 5)       # the 5 actions shown on the bottom line; ? shows the rest
+
+def _paint(text, role, color):
+    return theme.paint(text, role, color) if color else text
+
+def band(text, width, role="row_focus", color=False):
+    """A full-width focus band: padded to the screen width so the colour covers the whole row."""
+    return _paint(text[:width].ljust(width), role, color)
+
+def selector(text, focused=False, marked=False, width=80, color=False):
+    """One row: `> [x] text`. The marker and mark carry meaning without colour."""
+    row = f"{'>' if focused else ' '} {'[x]' if marked else '[ ]'} {text}"
+    return band(row, width, "row_focus", color) if focused else _paint(row[:width], "body", color)
+
+def top(title, filters, width=80, color=False):
+    f = ("Filter: " + ", ".join(f"{k}={v}" for k, v in filters.items() if v)) if any(filters.values()) else "Filter: none"
+    return [_paint(title[:width], "masthead", color), _paint(f[:width], "muted", color)]
+
+def bottom(status, width=80, color=False, keys=KEYS):
+    shown = " | ".join(f"{keys[i][0]} {keys[i][1]}" for i in FOOTER)
+    return [_paint(status[:width], "info", color), _paint(shown[:width], "command", color)]
+
+def keymap():
+    """The `?` page: every key and the CLI verb that does the same without a terminal."""
+    return ["KEYS (each one also has a command, so a script or an agent needs no terminal)"] + [
+        f"  {k:<6} {label:<16} {verb}" for k, label, verb in KEYS]
+
+def state_page(kind, next_action):
+    """The empty, loading, error and too-small screens always say what to do next."""
+    head = {"empty": "Nothing here.", "loading": "Reading the lists, one moment.",
+            "error": "Something went wrong.", "small": f"The window is too small (need {MIN_W}x{MIN_H})."}[kind]
+    return [head, f"Next: {next_action}"]
+
+def fits(width, height):
+    return width >= MIN_W and height >= MIN_H
+
+def screen(title, filters, rows, status, width=80, height=24, color=False, focus=0, marked=()):
+    """Top + middle (selectors) + bottom; the middle is cut to what fits and says how to see the rest."""
+    if not fits(width, height):
+        return state_page("small", "make the window larger, or use fk review --list --json")
+    if not rows:
+        return top(title, filters, width, color) + state_page("empty", "nothing to do; fk review --list shows it again") \
+            + bottom(status, width, color)
+    room = max(1, height - 4)
+    body = [selector(r, i == focus, i in marked, width, color) for i, r in enumerate(rows[:room])]
+    if len(rows) > room:
+        body.append(_paint(f"... {len(rows) - room} more: fk review --project NAME or --kind JOB", "muted", color))
+    return top(title, filters, width, color) + body + bottom(status, width, color)
+
+# ---- read-only text screens: fk --help, fk man, fk what, the menus (G15.49 stage 2) ---------------------------------
+def on_screen(stream=None):
+    """True for a person at a real terminal (colour or not). A pipe, a file, a job or CI is False and gets the plain
+    body only, so a script and an agent read the same words a person sees, without the frame."""
+    import os
+    import sys
+    stream = stream or sys.stdout
+    if os.environ.get("TERM") == "dumb":
+        return False
+    try:
+        return bool(stream.isatty())
+    except (AttributeError, ValueError):
+        return False
+
+def width_of(stream=None, default=80):
+    import shutil
+    return max(MIN_W, shutil.get_terminal_size((default, 24)).columns)
+
+def frame(title, body, hint, stream=None, width=None):
+    """Wrap a text screen in the three regions: TOP (what this is), MIDDLE (the body, unchanged), BOTTOM (one key line).
+    -> lines. Off a terminal this is the body alone. `hint` is the one footer line: the next thing to press or type."""
+    if not on_screen(stream):
+        return list(body)
+    width = width or width_of(stream)
+    color = theme.enabled(stream)
+    return [_paint(title[:width].ljust(width) if color else title[:width], "masthead", color), *body,
+            _paint(hint[:width], "command", color)]
+
+def menu_rows(options, focus=0, width=80, color=False):
+    """A numbered menu as selector rows: `> 1. text` for the focus (marker plus band), the rest plain."""
+    return [band(f"> {i}. {t}", width, "row_focus", color) if i - 1 == focus else _paint(f"  {i}. {t}"[:width], "body", color)
+            for i, t in enumerate(options, 1)]
+
+def show(title, body, hint, stream=None):
+    """Print a framed text screen; -> None. The one call every read-only screen uses."""
+    import sys
+    print("\n".join(frame(title, body, hint, stream)), file=stream or sys.stdout)
