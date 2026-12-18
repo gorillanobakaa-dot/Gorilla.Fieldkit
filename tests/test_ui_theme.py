@@ -122,3 +122,39 @@ def test_the_picker_stops_at_the_ends_and_never_wipes_the_screen(tmp_path, monke
     monkeypatch.delenv("TERM", raising=False)
     theme.pick(read_key=lambda: next(keys), out=out)
     assert "\x1b[H" in out.getvalue() and "\x1b[2J" not in out.getvalue() and "\x1b[J" not in out.getvalue()
+
+
+# ---- G15.49 third run: `fk theme audit --layout` fails on a plain screen -------------------------------------------
+def test_layout_audit_fails_on_plain_screen_and_passes_on_framed():
+    import os
+    from fieldkit.ui import audit, layout
+
+    def plain(screen, env):
+        pass                                     # prints without layout: no probe record
+
+    def framed(screen, env):
+        os.environ["FK_LAYOUT_PROBE"] = env["FK_LAYOUT_PROBE"]
+        try:
+            layout.mark("x")
+        finally:
+            del os.environ["FK_LAYOUT_PROBE"]
+
+    bad = audit.audit_layout((("fk", "a"), ("fk", "b")), runner=plain)
+    assert len(bad) == 2 and "plain screen: fk a" in bad[0]
+    assert audit.audit_layout((("fk", "a"),), runner=framed) == []
+
+
+def test_layout_audit_covers_every_named_screen():
+    from fieldkit.ui import audit
+    names = {" ".join(s) for s in audit.SCREENS}
+    for want in ("fk", "fk help", "fk man inbox", "fk find inbox", "fk what inbox", "fk theme", "fk theme list",
+                 "fieldkit models menu", "fk inbox", "fk master"):
+        assert want in names
+
+
+def test_theme_audit_layout_exits_3_on_plain(monkeypatch):
+    from fieldkit.ui import audit, theme
+    monkeypatch.setattr(audit, "audit_layout", lambda: ["plain screen: fk x"])
+    assert theme.main(["audit", "--layout"]) == 3
+    monkeypatch.setattr(audit, "audit_layout", lambda: [])
+    assert theme.main(["audit", "--layout"]) == 0

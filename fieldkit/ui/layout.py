@@ -97,7 +97,27 @@ def menu_rows(options, focus=0, width=80, color=False):
     return [band(f"> {i}. {t}", width, "row_focus", color) if i - 1 == focus else _paint(f"  {i}. {t}"[:width], "body", color)
             for i, t in enumerate(options, 1)]
 
+def mark(title):
+    """Say "this screen is on the shared layout": `fk theme audit --layout` reads it from the file FK_LAYOUT_PROBE names."""
+    import os
+    probe = os.environ.get("FK_LAYOUT_PROBE")
+    if probe:
+        with open(probe, "a", encoding="utf-8") as f:
+            f.write(title + "\n")
+
+def capture(title, hint, fn, *args, **kw):
+    """Run a function that prints a plain screen and show its text on the layout instead; -> its return value.
+    Used where the text is already right and only the frame (title, key line, colours) is missing."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = fn(*args, **kw)
+    show(title, buf.getvalue().rstrip("\n").split("\n"), hint)
+    return rc
+
 def show(title, body, hint, stream=None):
     """Print a framed text screen; -> None. The one call every read-only screen uses."""
     import sys
+    mark(title)
     print("\n".join(frame(title, body, hint, stream)), file=stream or sys.stdout)
