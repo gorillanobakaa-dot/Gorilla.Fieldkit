@@ -12,6 +12,8 @@ import json
 import re
 import shlex
 import subprocess
+
+from .. import proc as fkproc
 import sys
 
 LOCAL_SUMS = "LOCAL-BUILD-SHA256SUMS.txt"
@@ -39,7 +41,7 @@ def _flag(words, *names):
     return ""
 
 
-def _gh(args, run=subprocess.run):
+def _gh(args, run=fkproc.run):
     """-> parsed JSON of a read-only gh call, or None when gh or the network cannot answer."""
     try:
         r = run(["gh", *args], capture_output=True, text=True, timeout=60)
@@ -151,7 +153,7 @@ def plan(tag, repo="", notes="", candidate="", assets=(), sums="", screens=(), h
     return steps
 
 
-def rerun(tag, repo="", gh_run=subprocess.run):
+def rerun(tag, repo="", gh_run=fkproc.run):
     """Re-run the failed release-inputs runs of the tag's commit (a hand-typed rerun is a hard line; this is the door).
     -> the run ids re-run."""
     slug = repo or (_gh(["repo", "view", "--json", "nameWithOwner"]) or {}).get("nameWithOwner", "")
@@ -166,7 +168,7 @@ def rerun(tag, repo="", gh_run=subprocess.run):
     return done
 
 
-def run_plan(steps, run=subprocess.run, gh=_gh, out=print):
+def run_plan(steps, run=fkproc.run, gh=_gh, out=print):
     """Run the steps in order; every gh command goes through `refusal` first, so a wrong order cannot happen by hand."""
     for name, argv in steps:
         line = " ".join(shlex.quote(a) for a in argv)
