@@ -628,6 +628,9 @@ def route(command, cwd="", shell=""):
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
     from . import loops
+    from ..method import releaseorder             # P59: release-inputs before the draft, LOCAL sums deleted while red
+    if order := releaseorder.refusal(cmd):
+        return order
     return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or loops.refusal(cmd))
 

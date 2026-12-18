@@ -171,3 +171,11 @@ signatures:
   source: common
   cause: "A hook refused the command because it crosses a hard line of the core rules (push, delete, credential, secret)."
   fix: "Do not retry the same command or work around the hook: use the command the rules name, or fieldkit inbox add --kind hardline if only the owner can do it."
+
+- id: release-inputs-order
+  pattern: 'release not found|LOCAL-BUILD-SHA256SUMS\.txt: No such file'
+  check: null
+  whole_log: true
+  sample: 'sha256sum: LOCAL-BUILD-SHA256SUMS.txt: No such file or directory'
+  cause: release-inputs ran before the draft release carried LOCAL-BUILD-SHA256SUMS.txt, or the asset was deleted while a run for that commit was still red (Gorilla OpenCode 0.1.184, 2026-12-18).
+  fix: Re-add LOCAL-BUILD-SHA256SUMS.txt to the draft, then fieldkit ship release-order TAG --rerun. Next time use fieldkit ship release-order TAG, which does the steps in order (fieldkit/method/releaseorder.py).
