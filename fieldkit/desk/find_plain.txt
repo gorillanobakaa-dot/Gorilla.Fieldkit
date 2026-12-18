@@ -1242,6 +1242,100 @@ command:board add|Adds a finished session's line to the project plan.|Adaugă î
 command:board check|Checks that every finished session is written in the plan.|Verifică dacă fiecare sesiune terminată e trecută în plan.
 command:board cost|Shows the cost of the work noted in the plan.|Arată costul muncii trecute în plan.
 tool:build-harness|Guided building of Firefox and the Linux kernel, with checkpoints.|Construire ghidată pentru Firefox și nucleul Linux, cu puncte de reluare.
+command:build-harness start|Plans the move of the browser to the newest version.|Planifică trecerea navigatorului la cea mai nouă versiune.
+command:build-harness approve|The owner approves the planned steps before they run.|Proprietarul aprobă pașii planificați înainte să ruleze.
+command:build-harness status|Shows how far a job is.|Arată unde a ajuns o lucrare.
+command:build-harness next|Hands out the next small job.|Dă următoarea sarcină mică.
+command:build-harness submit|Checks the current change and keeps it or undoes it.|Verifică modificarea curentă și o păstrează sau anulează.
+command:build-harness proposals|Shows changes that wait for the owner.|Arată modificările care așteaptă proprietarul.
+command:build-harness accept|The owner accepts waiting browser changes at once.|Proprietarul acceptă dintr-o dată modificările în așteptare.
+command:build-harness withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
+command:build-harness drop|Removes whole changes from a job and keeps a record.|Scoate modificări întregi dintr-o lucrare și notează.
+command:build-harness unblock|The owner unblocks a stuck step.|Proprietarul deblochează un pas oprit.
+command:build-harness rewind|Undoes a step that passed but is wrong.|Anulează un pas trecut dar greșit.
+command:build-harness describe|Explains one step of a job in full words.|Explică în cuvinte un pas al lucrării.
+command:build-harness lessons|Shows lessons from hand fixes that have no rule yet.|Arată lecțiile din reparații care încă nu au regulă.
+command:build-harness log|Shows the last events of a job.|Arată ultimele evenimente ale unei lucrări.
+command:build-harness stats|Counts builds, tries and stops of a job.|Numără construirile, încercările și opririle unei lucrări.
+command:build-harness drive|Lets a local AI model do a job step by step.|Lasă un model AI local să facă lucrarea pas cu pas.
+command:build-harness compare|Compares the result with one made by a person.|Compară rezultatul cu unul făcut de un om.
+command:build-harness watch|Shows problems of a running job as they appear.|Arată problemele unei lucrări pe măsură ce apar.
+command:build-harness report|Reports what happened in a whole AI run.|Raportează ce s-a întâmplat într-o rulare AI.
+command:build-harness audit|Checks that the build supervisor was not tampered with.|Verifică dacă supraveghetorul construirii nu a fost umblat.
+command:build-harness briefs|Shows all decisions that wait for the owner.|Arată toate deciziile care așteaptă proprietarul.
+command:build-harness brief|Shows one open decision in full.|Arată complet o decizie în așteptare.
+command:build-harness decide|The owner writes their answer to a decision.|Proprietarul își scrie răspunsul la o decizie.
+command:build-harness deferred|Shows steps that were put aside, and why.|Arată pașii puși deoparte și de ce.
+command:build-harness decisions|Checks that the owner's product decisions are really applied.|Verifică dacă deciziile proprietarului sunt chiar aplicate.
+command:build-harness claims|Compares what is promised with what the browser does.|Compară ce se promite cu ce face navigatorul.
+command:build-harness preflight|Checks the computer is ready before a long job.|Verifică dacă calculatorul e gata înaintea unei lucrări lungi.
+command:build-harness verify|Checks what the code really holds.|Verifică ce conține codul cu adevărat.
+command:build-harness creep|Finds new uses of parts that were removed on purpose.|Găsește folosiri noi ale părților scoase intenționat.
+command:build-harness repair|Repairs known errors from moving to a new version.|Repară erori cunoscute de la trecerea la versiune nouă.
+command:build-harness record|Records a change made by a person.|Înregistrează o modificare făcută de un om.
+command:build-harness check-change|Checks every change to the source code.|Verifică fiecare modificare a codului.
+command:build-harness export-hand|Saves changes made by hand as patches.|Salvează ca patch-uri modificările făcute de mână.
+command:build-harness carry|Notes that a hand change is already saved.|Notează că o modificare manuală e deja salvată.
+command:build-harness replay|Proves the public changes give exactly the built code.|Dovedește că modificările publice dau exact codul construit.
+command:build-harness rebase-set|Moves the set of changes onto a new release.|Mută setul de modificări pe o versiune nouă.
+command:build-harness set-proof|Proves the changes apply on every system.|Dovedește că modificările se aplică pe fiecare sistem.
+command:build-harness techniques|Checks that earlier fixes still work.|Verifică dacă reparațiile vechi încă țin.
+command:build-harness truthbound|Checks that every change has an explanation.|Verifică dacă fiecare modificare are o explicație.
+command:build-harness snapshot|Saves everything changed in a built source folder.|Salvează tot ce s-a schimbat într-un cod construit.
+command:build-harness fluent-check|Checks the browser's translated texts.|Verifică textele traduse ale navigatorului.
+command:build-harness companions|Finds the missing half of a change after a build error.|Găsește jumătatea lipsă a unei modificări după o eroare.
+command:build-harness archive-gap|Finds changes of the old patch set not carried over.|Găsește modificări vechi care nu au fost aduse.
+command:build-harness api-drift|Finds changes from Firefox that affect the Gorilla code.|Găsește schimbări din Firefox care afectează codul Gorilla.
+command:build-harness loss-audit|Checks that no earlier change was lost.|Verifică să nu se fi pierdut vreo modificare veche.
+command:build-harness binary-patches|Checks and restores changed pictures and icons.|Verifică și pune la loc imaginile și pictogramele modificate.
+command:build-harness whole-files|Checks that added files are all present.|Verifică dacă toate fișierele adăugate există.
+command:build-harness search-strip|Removes leftover icons of other search engines.|Scoate pictogramele rămase ale altor motoare de căutare.
+command:build-harness timebombs|Finds dates that would switch protections off later.|Găsește date care ar opri protecții mai târziu.
+command:build-harness lists-refresh|Updates the browser's built-in security lists.|Actualizează listele de securitate din navigator.
+command:build-harness platform-steps|Shows what to do on this operating system.|Arată ce ai de făcut pe acest sistem.
+command:build-harness migrate|Controls the move to a new browser version, stage by stage.|Conduce trecerea la o versiune nouă, pe etape.
+command:build-harness latest|Finds the newest Firefox or Linux core release.|Găsește cea mai nouă versiune Firefox sau nucleu Linux.
+command:build-harness vault|Looks after the untouched copies of the original code.|Păstrează copiile neatinse ale codului original.
+command:build-harness build-gate|Checks that everything is ready before building.|Verifică dacă totul e gata înainte de construire.
+command:build-harness build-verify|Checks the built browser after building.|Verifică navigatorul după construire.
+command:build-harness repro|Builds again to prove the result is the same.|Construiește din nou ca să dovedească același rezultat.
+command:build-harness install|Installs a checked browser build, with a backup first.|Instalează navigatorul verificat, după o copie de siguranță.
+command:build-harness post-install|Checks the installed browser point by point.|Verifică punct cu punct navigatorul instalat.
+command:build-harness release-check|Says if this build is ready to publish.|Spune dacă versiunea e gata de publicat.
+command:build-harness probe|Tries a question or fix in a throwaway browser copy.|Încearcă o întrebare sau reparație într-o copie de probă.
+command:build-harness probe-compare|Compares two saved browser answers.|Compară două răspunsuri salvate ale navigatorului.
+command:build-harness visual|Checks that icons are sharp and pages are aligned.|Verifică pictogramele clare și paginile aliniate.
+command:build-harness images|Counts the pictures inside the installed browser.|Numără imaginile din navigatorul instalat.
+command:build-harness weigh|Measures how much memory and processor a page uses.|Măsoară memoria și procesorul folosite de o pagină.
+command:build-harness about-pages|Opens and checks the browser's internal pages.|Deschide și verifică paginile interne ale navigatorului.
+command:build-harness about-registry|Lists the internal pages the browser can have.|Listează paginile interne posibile ale navigatorului.
+command:build-harness satellite|Tests the browser's slow connection mode.|Testează modul navigatorului pentru conexiune slabă.
+command:build-harness calibrate|Proves that the checks catch broken packages.|Dovedește că verificările prind pachetele stricate.
+command:build-harness profile-diff|Compares your browser profile with a fresh one.|Compară profilul tău cu unul nou.
+command:build-harness profile-fresh|Moves your data into a clean browser profile.|Mută datele tale într-un profil curat.
+command:build-harness profile-keep|Finds which profile holds your saved passwords.|Găsește profilul care ține parolele salvate.
+command:build-harness leakgate-scope|Shows if recent changes could affect the network.|Arată dacă schimbările recente pot atinge rețeaua.
+command:build-harness leakgate-status|Shows how far the network leak check got.|Arată unde a ajuns verificarea scurgerilor de rețea.
+command:build-harness leakgate-context|Shows where each network address appears in the browser.|Arată unde apare fiecare adresă în navigator.
+command:build-harness leakgate-summary|Explains a network check result in plain words.|Explică simplu rezultatul unei verificări de rețea.
+command:build-harness leakgate-propose|Proposes allowed addresses from the last network check.|Propune adrese permise din ultima verificare de rețea.
+command:build-harness leakgate-approve|The owner approves allowed network addresses.|Proprietarul aprobă adresele de rețea permise.
+command:build-harness leakgate-proposal|Turns reviewers' answers into a proposal to approve.|Face din răspunsurile verificatorilor o propunere de aprobat.
+command:build-harness leakgate-dispositions|The owner approves what to do about each finding.|Proprietarul aprobă ce se face cu fiecare constatare.
+command:build-harness leakgate-rejudge|Judges the saved network evidence again.|Judecă din nou dovezile de rețea păstrate.
+command:build-harness leakgate-baseline|The owner saves a good network result as the reference.|Proprietarul salvează un rezultat bun de rețea ca reper.
+command:build-harness netbench|Measures how fast the browser loads over a network.|Măsoară cât de repede încarcă navigatorul prin rețea.
+command:build-harness window|Runs a job in its own window that keeps going.|Rulează o lucrare în fereastra ei, care continuă singură.
+command:build-harness awake|Keeps the computer awake until a job ends.|Ține calculatorul treaz până se termină o lucrare.
+command:build-harness follow|Shows the progress of a running window as it happens.|Arată pe loc mersul unei lucrări din altă fereastră.
+command:build-harness herald|Says out loud what is happening in a long job.|Spune cu voce ce se întâmplă într-o lucrare lungă.
+command:build-harness symptom|Finds the ready tool for a problem you can see.|Găsește unealta pentru o problemă pe care o vezi.
+command:build-harness stops|Sorts the runs that did not pass, and why.|Sortează rulările nereușite și de ce.
+command:build-harness runbook|Runs a written list of steps.|Rulează o listă scrisă de pași.
+command:build-harness hidden-pages-doc|Explains the browser's hidden pages one by one.|Explică pe rând paginile ascunse ale navigatorului.
+command:build-harness release-cover|Checks the release page names every decision.|Verifică dacă pagina versiunii numește fiecare decizie.
+command:build-harness ui-check|Checks that screens are readable and work.|Verifică dacă ecranele se citesc și merg.
+command:build-harness release-page|Puts together the text of a release page.|Alcătuiește textul paginii unei versiuni.
 command:canary list|Lists the planted faults used to test the checks.|Arată greșelile puse intenționat pentru a testa verificările.
 command:canary run|Plants a fault and sees that the check catches it.|Pune o greșeală intenționată și vede dacă verificarea o prinde.
 command:canary witness|Compares a check with an independent reading of the result.|Compară o verificare cu o citire independentă a rezultatului.
