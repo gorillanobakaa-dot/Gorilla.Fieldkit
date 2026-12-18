@@ -274,5 +274,12 @@ def main(argv, aliases):
     from .desk import finder
     if finder.find_binary():                     # the one search; the ranking above answers where it is not built
         return finder.main(["--", *argv[1:]])
-    print("\n".join(what(shlex.join(argv[1:]), aliases)))
+    rest = [a for a in argv[1:] if a != "--json"]
+    found = what(shlex.join(rest), aliases)
+    if "--json" in argv:
+        import json
+        print(json.dumps({"query": " ".join(rest), "lines": found}))
+        return 0
+    from .ui import layout
+    layout.show("fk what: " + " ".join(rest), found, "Next: fk man NAME shows one; fk NAME runs it; --json for a script")
     return 0
