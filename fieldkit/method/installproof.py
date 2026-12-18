@@ -60,6 +60,36 @@ def runnable_installer(package, member):
         yield extracted
 
 
+def read_checks(path, kind):
+    """The install command writes {checklist id: true} to FIELDKIT_CHECKS for each thing it found in place."""
+    wanted = candidate.checklist().get(kind, {})
+    try:
+        found = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {item: True for item in wanted if isinstance(found, dict) and found.get(item) is True}
+
+
+def prove_local(repo, target, host, version, installer, checks_file, output, *, assets=(), observe=observe_host):
+    """A signed-by-seal proof of a REAL install on a household machine (a target whose policy says proof: local).
+    The install command has already run on this host and written its checks file; this records and seals the result."""
+    from .ship import git
+
+    commit = git(repo, "rev-parse", "--verify", "HEAD").stdout.strip()
+    spec = ((candidate.policy_at(repo, commit) or {}).get("targets") or {}).get(target)
+    if not spec or spec.get("proof") != "local" or spec.get("host") != host:
+        raise candidate.Refused(f"{target}: policy does not allow a local proof from host {host}")
+    system, distro, arch, os_version = observe()
+    installer = Path(installer).resolve(strict=True)
+    digests = {p.name: candidate.file_digest(p) for p in [installer, *(Path(a).resolve(strict=True) for a in assets)]}
+    proof = {"target": target, "version": version, "commit": commit, "platform": spec["platform"], "arch": arch,
+             "os_version": os_version, "installed": True, "installer": installer.name, "host": host,
+             "checks": read_checks(checks_file, spec.get("kind")), "assets": digests}
+    proof["seal"] = candidate.seal(proof)
+    Path(output).write_text(json.dumps(proof, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    return proof
+
+
 def record(repo, target, version, installer, assets, output, command, *, env=None,
            observe=observe_host, run=fkproc.run):
     """The checked-in command must install FIELDKIT_INSTALLER and verify FIELDKIT_VERSION."""
@@ -99,14 +129,16 @@ def record(repo, target, version, installer, assets, output, command, *, env=Non
             raise candidate.Refused(f"missing or empty proof asset: {name}")
     candidate.install_inputs(target, spec, paths, version)
     digests = {name: candidate.file_digest(path) for name, path in paths.items()}
-    with runnable_installer(installer, member) as runnable:
-        env.update(FIELDKIT_INSTALLER=str(runnable), FIELDKIT_VERSION=version)
+    with runnable_installer(installer, member) as runnable, tempfile.TemporaryDirectory() as scratch:
+        checks_file = Path(scratch) / "checks.json"
+        env.update(FIELDKIT_INSTALLER=str(runnable), FIELDKIT_VERSION=version, FIELDKIT_CHECKS=str(checks_file))
         run(command, cwd=repo, env=env, check=True, timeout=1800)
+        checks = read_checks(checks_file, spec.get("kind"))
     if any(candidate.file_digest(path) != digests[name] for name, path in paths.items()):
         raise candidate.Refused("candidate bytes changed during the install check")
     proof = {"target": target, "version": version, "commit": commit, "platform": spec["platform"],
              "arch": arch, "os_version": os_version, "installed": True, "installer": installer.name,
-             "assets": digests}
+             "checks": checks, "assets": digests}
     if member is not None:
         proof["installer_member"] = member
     output = Path(output)
@@ -128,9 +160,22 @@ def main():
     parser.add_argument("--asset", action="append", default=[], type=Path)
     parser.add_argument("--cover-directory", action="store_true", help="also record other files in --directory")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--local-host", help="record a LOCAL proof (policy proof: local) from this host; the install "
+                                             "command has already run here and written FIELDKIT_CHECKS' file: --checks")
+    parser.add_argument("--checks", type=Path, help="with --local-host: the JSON the install command wrote")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    if args.local_host:
+        try:
+            if not (args.installer and args.checks):
+                raise candidate.Refused("--local-host needs --installer and --checks")
+            prove_local(args.repo, args.target, args.local_host, args.version, args.installer, args.checks,
+                        args.output, assets=args.asset)
+        except (ValueError, OSError, subprocess.SubprocessError, yaml.YAMLError) as exc:
+            parser.exit(3, f"Local install proof refused: {exc}\n")
+        print(f"LOCAL INSTALL PROOF: {args.target} {args.version} on {args.local_host} -> {args.output}")
+        return
     if not command:
         parser.error("provide the install and verification command after --")
     try:
