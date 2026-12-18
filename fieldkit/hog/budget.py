@@ -6,7 +6,7 @@ Used by `fieldkit procs check` (running processes against the same file) and tes
 """
 import argparse
 import json
-import subprocess
+from fieldkit import proc as fkproc
 import sys
 import time
 from pathlib import Path
@@ -66,7 +66,7 @@ def measure(cmd, stdin=b"{}", cap=30):
     """Run cmd as a hook probe; return (peak_rss_mb, seconds) of the process."""
     import psutil
     t = time.time()
-    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = fkproc.Popen(cmd, stdin=fkproc.subprocess.PIPE, stdout=fkproc.subprocess.DEVNULL, stderr=fkproc.subprocess.DEVNULL)
     try:
         p.stdin.write(stdin)
         p.stdin.close()
