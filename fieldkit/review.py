@@ -19,6 +19,7 @@ state/REVIEW.md is rewritten on every inbox or ideas change.
 """
 from . import review_view
 import argparse
+import json
 import os
 import re
 import shutil
@@ -802,6 +803,8 @@ def main(argv=None):
     ap.add_argument("--list", action="store_true", help="print the list, change nothing")
     ap.add_argument("--project", help="only this project (with --list)")
     ap.add_argument("--kind", choices=["JOB", "DECIDE", "IDEA", "job", "decide", "idea"], help="only this kind (with --list)")
+    ap.add_argument("--json", action="store_true", help="with --list or --show: machine output, no terminal needed")
+    ap.add_argument("--keys", action="store_true", help="the key map and the command each key stands for")
     ap.add_argument("--show", metavar="REF", help="the 'if you say yes' page of one item (#12 or I-130)")
     a = ap.parse_args(argv)
     try:
@@ -813,10 +816,17 @@ def main(argv=None):
             es = [e for e in entries() if e["ref"].lstrip("#") == a.show.lstrip("#")]
             if not es:
                 raise Refused(f"nothing waiting is called {a.show}")
-            print("\n".join(review_view.impact_page(es[0])))
+            print(json.dumps({"ref": es[0]["ref"], "page": review_view.impact_page(es[0])}, ensure_ascii=False) if a.json
+                  else "\n".join(review_view.impact_page(es[0])))
+        elif a.keys:
+            from .ui import layout
+            print("\n".join(layout.keymap()))
         elif a.list or a.project or a.kind:
             write_page()
-            print("\n".join(review_view.overview(entries(), a.project, a.kind, color=sys.stdout.isatty())))
+            if a.json:
+                print(json.dumps(review_view.as_json(entries(), a.project, a.kind), ensure_ascii=False))
+            else:
+                print("\n".join(review_view.overview(entries(), a.project, a.kind, color=sys.stdout.isatty())))
         else:
             review()
         return 0

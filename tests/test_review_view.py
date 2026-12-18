@@ -50,3 +50,19 @@ def test_dry_check_fails_missing_patch(tmp_path):
 
 def test_idea_command_refused():
     assert v.dry_problem(E(7, kind="idea", cmd="rm x"))
+
+
+def test_layout_three_regions_and_states():
+    from fieldkit.ui import layout
+    out = layout.screen("T", {"project": "A"}, ["a", "b"], "2 shown", focus=1, marked=(0,))
+    assert out[0] == "T" and out[1] == "Filter: project=A" and out[2].startswith("  [x]") and out[3].startswith("> [ ]")
+    assert "Next:" in layout.screen("T", {}, [], "s")[-3] or any("Next:" in x for x in layout.screen("T", {}, [], "s"))
+    assert "too small" in layout.screen("T", {}, ["a"], "s", width=10)[0]
+    assert len(layout.keymap()) == len(layout.KEYS) + 1
+
+
+def test_agent_parity_json_without_terminal():
+    import json
+    es = [E(1, "A"), E(2, "B", kind="idea")]
+    rows = v.as_json(es)
+    assert json.dumps(rows) and {r["kind"] for r in rows} == {"JOB", "IDEA"} and rows[0]["show"].startswith("fk review --show")

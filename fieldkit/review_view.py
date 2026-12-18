@@ -50,29 +50,35 @@ def counts(es):
         c[project_of(e)] = c.get(project_of(e), 0) + 1
     return dict(sorted(c.items(), key=lambda kv: (-kv[1], kv[0].lower())))
 
-def overview(es, project=None, kind=None, limit=SCREEN_LINES, color=False):
-    """The default screen: one header with every project's count, then jobs before ideas per project. With many
-    items it shows the first screenful and says how to see the rest (--project, --kind)."""
+def overview(es, project=None, kind=None, limit=SCREEN_LINES, color=False, width=80):
+    """The default screen on the shared layout (fieldkit/ui/layout.py): top = every project's count and the filter,
+    middle = one selector row per item (jobs before ideas, one header per project), bottom = status and keys."""
+    from .ui import layout
     if not es:
-        return ["Nothing waits for you."]
+        return layout.state_page("empty", "nothing waits for you")
     head = " | ".join(f"{p} {n}" for p, n in counts(es).items())
     shown = select(es, project, kind)
-    out = [f"{len(es)} waiting.  {head}"]
-    if project or kind:
-        out.append(f"Filter: project={project or 'any'} kind={kind or 'any'}: {len(shown)} line(s).")
+    out = layout.top(f"{len(es)} waiting.  {head}", {"project": project, "kind": kind}, width, color)
     last = None
-    n = 0
+    used = 0
     for e in shown:
-        if len(out) >= limit and not project and not kind:
+        if used >= limit - 4 and not project and not kind:
             break
         if project_of(e) != last:
             last = project_of(e)
-            out.append(f"== {last} ({sum(1 for x in shown if project_of(x) == last)})")
-        out.append(row(e, es.index(e) + 1, color))
-        n += 1
-    if n < len(shown):
-        out.append(f"... {len(shown) - n} more. See one project: fk review --project NAME; only jobs: fk review --kind JOB")
-    return out
+            out.append(layout._paint(f"== {last} ({sum(1 for x in shown if project_of(x) == last)})", "section", color))
+            used += 1
+        out.append(layout.selector(row(e, None, False), used == 1, False, width, color))
+        used += 1
+    if used < len(shown) + len({project_of(x) for x in shown}):
+        out.append(layout._paint("... more. See one project: fk review --project NAME; only jobs: fk review --kind JOB",
+                                 "muted", color))
+    return out + layout.bottom(f"{len(shown)} line(s) shown. ? = all keys (fk review --keys)", width, color)
+
+def as_json(es, project=None, kind=None):
+    """The same list for an agent: every line with its kind, project, date, ref and the verb to open it."""
+    return [{"ref": e["ref"], "kind": kind_of(e), "project": project_of(e), "date": date_of(e), "title": e["title"],
+             "command": e.get("command") or "", "show": f"fk review --show {e['ref']}"} for e in select(es, project, kind)]
 
 def _measured():
     """-> {name: text} for numbers a tool can give; anything missing says NOT measured."""
