@@ -65,3 +65,30 @@ def test_next_in_any_case_is_highlighted():
         assert readable.highlight(word, False) == word
     assert readable.highlight("The next step is long", True) == "The next step is long"
     assert readable.unhighlighted_next("Next: x\n") == ["Next: x"]
+
+
+def test_stderr_next_is_coloured_at_a_terminal_and_plain_in_a_pipe():
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+    t = Tty()
+    readable.err("no kit\nNEXT: fieldkit kit list", stream=t, env={})
+    assert not readable.unhighlighted_next(t.getvalue())
+    p = io.StringIO()
+    readable.err("no kit\nNEXT: fieldkit kit list", stream=p, env={})
+    assert p.getvalue() == "no kit\nNEXT: fieldkit kit list\n"
+    n = Tty()
+    readable.err("NEXT: x", stream=n, env={"NO_COLOR": "1"})
+    assert n.getvalue() == "NEXT: x\n"
+
+
+def test_no_family_prints_a_raw_next_line_to_stderr():
+    """G15.34 stage 4: a NEXT line on stderr goes through readable.err, so it stands out like stdout's."""
+    import pathlib
+    import re
+    root = pathlib.Path(readable.__file__).parent
+    keep = {"cli.py"}      # the damaged-install message: printed when Fieldkit's own files may be missing
+    raw = re.compile(r'NEXT:[^\n]*file=sys\.stderr\)')
+    bad = [p.relative_to(root).as_posix() for p in root.rglob("*.py")
+           if p.relative_to(root).as_posix() not in keep and raw.search(p.read_text(encoding="utf-8", errors="replace"))]
+    assert bad == []
