@@ -23,8 +23,8 @@ tools:
   path: ${FIELDKIT}/fieldkit/office
   inputs:
     - {name: file, flag: null, type: str, required: false, help: "the .docx .xlsx .pptx or .pdf file (the find goal starts the check mode on it)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows, darwin: e2e-office-convert-darwin}
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
   modes:
