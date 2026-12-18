@@ -80,3 +80,5 @@ zero-long-lived-remote: {where: rules/CORE.md, token: "Zero compacts, never rota
 zero-loss-capture: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
 zero-never-idle-slots: {where: rules/CORE.md, token: "LONG HORIZON", how: rule}
 zero-reads-harness-plan: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
+design-for-4gb-ram: {where: rules/CORE.md, token: "2-4 GB", how: rule}
+spoon-feed-small-models: {where: rules/CORE.md, token: "small and large models", how: rule}
