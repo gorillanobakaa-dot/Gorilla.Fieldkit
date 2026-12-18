@@ -31,8 +31,8 @@ HARD LINES (enforced by hooks):
 - Never open, echo or commit secrets. Fieldkit is PUBLIC: run `fieldkit privacy scan`, keep identity off GitHub.
 - Cut telemetry, analytics and crash pings at the source.
 
-BUILDS. Only via `fieldkit emerge` (plan, run, status); write missing recipes; never pin versions/OS; no runtime
-compile (`fieldkit compileonce`).
+BUILDS. Only via `fieldkit emerge`; write missing recipes; never pin versions/OS; no runtime compile
+(`fk compileonce`); no release needs 1 device.
 
 TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says so. Windows heavy commands: `fieldkit guard --`.
 
