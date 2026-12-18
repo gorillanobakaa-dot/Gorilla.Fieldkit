@@ -125,6 +125,9 @@ def checklist():
 
 def validate_kind(target, spec):
     """Every target is a real installer of one kind, proven on GitHub (default) or locally on a named host."""
+    if "kind" not in spec:
+        raise Refused(f"{target}: the release policy is the old kind (no installer kind per target); "
+                      "run `fieldkit update --apply` or `fieldkit release init --repo . --app NAME` to upgrade it")
     if spec.get("kind") not in checklist():
         raise Refused(f"{target}: kind must be one of {', '.join(sorted(checklist()))}")
     mode = spec.get("proof", "github")

@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from pathlib import Path
 
 from fieldkit.method import installproof, releaseinit, releasecandidate as rc
 
@@ -52,3 +53,60 @@ def test_an_old_policy_is_migrated_with_a_backup(tmp_path):
     new = rc.validate_policy(rc.read_mapping(path))
     assert new["targets"]["win"]["kind"] == "windows" and "spool" not in new and "self_hosted" not in new["targets"]["win"]
     assert not releaseinit.migrate(tmp_path)
+
+
+def _fk(args, home, cwd):
+    import os
+    import subprocess
+    import sys
+    root = Path(releaseinit.__file__).resolve().parents[2]
+    env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home), "PYTHONPATH": str(root)}
+    return subprocess.run([sys.executable, "-m", "fieldkit", *args], cwd=cwd, env=env, capture_output=True,
+                          text=True, timeout=120)
+
+def test_fresh_install_release_init_writes_every_template(tmp_path):
+    """Empty HOME (a fresh install), a new scratch repo: release init writes the policy, workflow and all templates."""
+    home, repo = tmp_path / "home", tmp_path / "scratch"
+    home.mkdir()
+    repo.mkdir()
+    done = _fk(["release", "init", "--repo", str(repo), "--app", "demo"], home, repo)
+    assert done.returncode == 0, done.stdout + done.stderr
+    found = {p.name for p in repo.rglob("*") if p.is_file()}
+    assert {"fieldkit-release.yaml", "release-candidate.yml", "demo.iss", "demo.desktop", "macos-pkg.sh"} <= found
+    iss = next(repo.rglob("demo.iss")).read_text(encoding="utf-8")
+    assert "autoprograms" in iss and "autodesktop" in iss
+    assert ".app" in next(repo.rglob("macos-pkg.sh")).read_text(encoding="utf-8")
+    assert "Icon=demo" in next(repo.rglob("demo.desktop")).read_text(encoding="utf-8")
+    kinds = {t["kind"] for t in rc.read_mapping(repo / rc.POLICY_PATH)["targets"].values()}
+    assert kinds == {"windows", "deb", "arch", "macos"}
+
+OLD = ("schema: 1\ndistribution: installers\ntargets:\n  win:\n    platform: windows\n    arch: x86_64\n"
+       "    installer: 'a-{version}-setup\\.exe'\n    workflow: .github/workflows/r.yml\n")
+
+def test_old_policy_is_refused_with_the_fix_then_migrated_by_update_path(tmp_path):
+    path = tmp_path / rc.POLICY_PATH
+    path.parent.mkdir(parents=True)
+    path.write_text(OLD, encoding="utf-8")
+    with pytest.raises(rc.Refused) as bad:
+        rc.validate_policy(rc.read_mapping(path))
+    assert "fieldkit update --apply" in str(bad.value) and "release init" in str(bad.value)
+    assert releaseinit.migrate_enrolled([tmp_path]) == [str(tmp_path)]        # what `fk update --apply` runs
+    assert path.with_name(path.name + ".bak").read_text(encoding="utf-8") == OLD
+    assert rc.validate_policy(rc.read_mapping(path))["targets"]["win"]["kind"] == "windows"
+    assert releaseinit.migrate_enrolled([tmp_path]) == []
+
+def test_release_init_upgrades_an_old_repo_keeping_a_bak(tmp_path):
+    path = tmp_path / rc.POLICY_PATH
+    path.parent.mkdir(parents=True)
+    path.write_text(OLD, encoding="utf-8")
+    files = releaseinit.init(tmp_path, "demo", ["windows"])
+    assert any("migrated" in f for f in files) and path.with_name(path.name + ".bak").is_file()
+    assert rc.validate_policy(rc.read_mapping(path))["targets"]["win"]["kind"] == "windows"
+
+def test_checklist_says_the_owners_rule_in_plain_words():
+    import yaml
+    text = Path(rc.__file__).with_name("installer_checklist.yaml").read_text(encoding="utf-8")
+    rule = yaml.safe_load(text)["rule"]
+    for words in ("setup.exe", ".deb", "Arch package", "Mac .pkg", "Start menu, Desktop, taskbar",
+                  "app menu, dock, overview", "Launchpad, Dock, Applications"):
+        assert words in rule

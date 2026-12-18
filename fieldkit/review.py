@@ -17,7 +17,9 @@ Forget on an inbox item = done, "dismissed by the owner". An item of kind choice
 words: they ARE the answer. An item's command is never run here. Owner terminal only (task.owner_terminal()).
 state/REVIEW.md is rewritten on every inbox or ideas change.
 """
+from . import review_view
 import argparse
+import json
 import os
 import re
 import shutil
@@ -531,7 +533,7 @@ def runnable(cmd):
 
 #: a command that needs the owner's typing (passphrase, UAC, a login) or never ends: `a` prints it, never runs it
 NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|\bsudo\b|\bread-host\b|\bread -[a-z]*p\b"
-                          r"|\bssh-keygen\b|\bauth login\b|\brelease-publish\s+send\b|\bpause\b"
+                          r"|\bssh-keygen\b|\bauth login\b|\brelease-publish\s+send\b|\bpause\b|\bship\s+doctor\b.*--loosen"
                           r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b"
                           r"|^\s*(?:fk|fieldkit)\s+review\b")      # G15.31: the review never runs itself (EOFError, nested)
 
@@ -562,6 +564,25 @@ def left_to_owner(it):
     return ""
 
 
+ASKS_TERMINAL = re.compile(r"EOFError|\[y/N\]|\(y/n\)|Apply\?|Press Enter", re.I)  # a command that wanted a person
+APPROVAL = "review-approval.token"
+
+def approval_env():
+    """A one-shot token proving the approval came from fk review at the owner's terminal (read by `ship doctor --loosen
+    --yes`). Written only when stdin is a real terminal; an agent's shell has none, so it gets no token. Logged."""
+    import secrets
+    from .buildh import task
+    if not task.owner_terminal():
+        return {}
+    tok = secrets.token_hex(16)
+    p = state_root(ROOT) / "state" / APPROVAL
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(tok, encoding="utf-8")
+    except OSError:
+        return {}
+    return {"FK_REVIEW_APPROVED": tok}
+
 RUNNER = None          # tests put a recorder here; None = subprocess.run
 
 
@@ -577,16 +598,23 @@ def run_approved(raw, say=print, run=None):
     if not cmd:
         return None
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "item": raw.get("n"), "command": cmd, "ran": False, "rc": None}
-    if other_system(raw):
+    from .core import installed
+    old_code = installed.running_behind()
+    if old_code:
+        say(f"  not run: this review runs old code. {old_code} The item stays open.")
+        row["why"] = "old code"
+    elif other_system(raw):
         say(f"  not run: {other_system(raw)}. The item stays open.")
         row["why"] = "made for another system"
     elif not runnable(cmd):
         say(f"  not run: {cmd!r} is not a command a program can run; type it yourself if you meant it")
         row["why"] = "not runnable"
     else:
+        cmd = review_view.with_yes(cmd)                 # owner's ONE approve answers every question (owner 2026-12-18)
+        env = dict(os.environ, **approval_env())
         say(f"  running now: {cmd}")
         try:
-            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, cwd=str(state_root(ROOT)))
+            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, env=env, cwd=str(state_root(ROOT)))
             row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
@@ -598,7 +626,8 @@ def run_approved(raw, say=print, run=None):
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except OSError:
         pass
-    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"]}
+    return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"],
+            "ran": row["ran"], "tail": row.get("tail", "")}
 
 
 def idea_said(r):
@@ -659,16 +688,47 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"When it is done:\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            with _journal("inbox-approve", n):
-                ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
+            bad = review_view.dry_problem(e)
+            if bad:                                   # G15.50: a command that would fail is never run nor marked done
+                say(f"{e['ref']} NOT run, left open: {bad}.")
+                res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})
+                continue
             say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
-            ran = run_approved(e["raw"], say=say, run=run)
+            ran = run_approved(e["raw"], say=say, run=run)       # run FIRST; only rc 0 closes (G15.28, idea I-124)
+            rc = (ran or {}).get("rc")
+            asks = bool(ran and ran.get("ran") and ASKS_TERMINAL.search(str(ran.get("tail") or "")))
+            if ran and ran.get("ran") and rc == 0:
+                with _journal("inbox-approve", n):
+                    ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
+            elif ran is None:                            # no command: approving is the whole job
+                with _journal("inbox-approve", n):
+                    ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
+            else:
+                with _journal("inbox-keep", n):
+                    ib.keep_approved(n, answer=typed)
+                if asks:
+                    say(f"{e['ref']} APPROVED, still open: its command asks questions, so it needs your terminal.")
+                    say(f"COPY THIS (not run):\n{e['raw']['command']}")
+                elif ran.get("ran"):
+                    tail = str(ran.get("tail") or "")[-300:]
+                    say(f"{e['ref']} APPROVED, still open: it failed (exit {rc})." + (f" Last lines: {tail}" if tail else ""))
+                else:
+                    say(f"{e['ref']} APPROVED, still open: nothing ran.")
+                say(f"When it is done:\n  fk inbox done {n}")
+                res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": rc})
+                continue
         else:
             with _journal("inbox-deny", n):
                 ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)
             say(f"{e['ref']} dismissed")
         res.append({"id": e["ref"], "status": "approved" if action == "a" else "dismissed", "brief": None, "plan_id": None,
                     "ran": (ran or {}).get("status") if action == "a" else None, "rc": (ran or {}).get("rc")})
+    if action == "a" and len([e for e in chosen if e["type"] == "inbox"]) > 1:
+        said = {}
+        for r in res:
+            said[r["status"]] = said.get(r["status"], 0) + 1
+        say(f"SUMMARY: {said.get('approved', 0)} done, {said.get('approved-open', 0)} still open (failed or yours), "
+            f"{said.get('dry-check-failed', 0)} skipped by the dry check. One approve, no question in between.")
     return res
 
 
@@ -790,15 +850,34 @@ def main(argv=None):
     ap.add_argument("--open", action="store_true", help="write state/REVIEW.md and open it")
     ap.add_argument("--inbox", action="store_true", help="write state/INBOX.md (waiting items + agent ledger) and open it")
     ap.add_argument("--list", action="store_true", help="print the list, change nothing")
+    ap.add_argument("--project", help="only this project (with --list)")
+    ap.add_argument("--kind", choices=["JOB", "DECIDE", "IDEA", "job", "decide", "idea"], help="only this kind (with --list)")
+    ap.add_argument("--json", action="store_true", help="with --list or --show: machine output, no terminal needed")
+    ap.add_argument("--keys", action="store_true", help="the key map and the command each key stands for")
+    ap.add_argument("--show", metavar="REF", help="the 'if you say yes' page of one item (#12 or I-130)")
     a = ap.parse_args(argv)
     try:
         if a.inbox:
             print(f"opened {open_page(inbox=True)}")
         elif a.open:
             print(f"opened {open_page()}")
-        elif a.list:
+        elif a.show:
+            es = [e for e in entries() if e["ref"].lstrip("#") == a.show.lstrip("#")]
+            if not es:
+                raise Refused(f"nothing waiting is called {a.show}")
+            print(json.dumps({"ref": es[0]["ref"], "page": review_view.impact_page(es[0])}, ensure_ascii=False) if a.json
+                  else "\n".join(review_view.impact_page(es[0])))
+        elif a.keys:
+            from .ui import layout
+            print("\n".join(layout.keymap()))
+        elif a.list or a.project or a.kind:
             write_page()
-            print("\n".join(paint(render(entries()))))
+            if a.json:
+                print(json.dumps(review_view.as_json(entries(), a.project, a.kind), ensure_ascii=False))
+            else:
+                from .ui import layout
+                layout.mark("fk review: what waits for you")
+                print("\n".join(review_view.overview(entries(), a.project, a.kind, color=sys.stdout.isatty())))
         else:
             review()
         return 0

@@ -1176,6 +1176,8 @@ def _release_installer(a):
     from .method import installproof, releasecandidate as rc, releaseinit
     try:
         if a.action == "checklist":
+            import yaml as _y
+            print(_y.safe_load((Path(rc.__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))["rule"])
             for kind, items in rc.checklist().items():
                 print(kind + ":" + chr(10) + chr(10).join(f"  [ ] {k}: {v}" for k, v in items.items()))
             return 0
@@ -2058,14 +2060,6 @@ CARD_COMMANDS = {
     "photokit": 'Old name of rental-inventory-photos (still runs)',
     "platform-check": "Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason",
     "room": 'The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory',
-    "searchfox": "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number",
-    "searchfox-blast-radius": 'Every Firefox file that mentions a name, with how many times (impact map), from Searchfox',
-    "searchfox-deps": 'The include lines of one Firefox file, from Searchfox',
-    "searchfox-file": 'The Searchfox web address of a Firefox source file (works offline)',
-    "searchfox-includers": 'Firefox files that include a header, from Searchfox',
-    "searchfox-map": 'Where a Firefox class is defined, plus usages with nearby lines, from Searchfox',
-    "searchfox-svg-keeplist": 'Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)',
-    "searchfox-symbol": 'Where a Firefox symbol is defined and used, from Searchfox',
     "sensors-gorilla": 'Terminal dashboard of every readable hardware sensor (Linux)',
     "thermal-profile-daemon": "Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)",
     "toolrouter": "Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity",
@@ -3228,6 +3222,13 @@ def build_parser():
     bh.add_argument("--tools", action="store_true", help="drive: let the model edit with tools instead of answering in text")
     bh.add_argument("--line-ops", action="store_true", help="drive: use line operations (DELETE/CHANGE/INSERT) instead of REMOVE/KEEP questions")
     bh.set_defaults(fn=cmd_build_harness)
+    sf = sub.add_parser("searchfox", help="Search Firefox source on Mozilla's Searchfox index")
+    sf_sub = sf.add_subparsers(dest="sf_action", metavar="subcommand")
+    for sf_name, sf_help in _SEARCHFOX_SUBCOMMANDS.items():
+        p_sf = sf_sub.add_parser(sf_name, help=sf_help)
+        p_sf.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to searchfox_tools.py")
+        p_sf.set_defaults(fn=cmd_searchfox)
+    sf.set_defaults(fn=cmd_searchfox)
     dt = sub.add_parser("dual-track", help="Prepare, render, check and clean up plain-language and developer documents")
     dt_sub = dt.add_subparsers(dest="dt_action", metavar="subcommand")
     for dt_name, (_, dt_help) in _DUAL_TRACK_SUBCOMMANDS.items():
@@ -3250,6 +3251,32 @@ def cmd_build_harness(a):
         return 2
 
 
+_SEARCHFOX_SUBCOMMANDS = {
+    "search": "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number",
+    "symbol": "Where a Firefox symbol is defined and used, from Searchfox",
+    "includers": "Firefox files that include a header, from Searchfox",
+    "deps": "The include lines of one Firefox file, from Searchfox",
+    "blast-radius": "Every Firefox file that mentions a name, with how many times (impact map), from Searchfox",
+    "map": "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox",
+    "file": "The Searchfox web address of a Firefox source file (works offline)",
+    "svg-keeplist": "Is an SVG referenced anywhere in Firefox, from Searchfox",
+}
+_SEARCHFOX_ALIASES = {f"searchfox-{k}": k for k in _SEARCHFOX_SUBCOMMANDS if k != "search"}
+
+
+def cmd_searchfox(a):
+    from pathlib import Path
+    from .core import settings
+    action = getattr(a, "sf_action", None)
+    if not action:
+        print("usage: fieldkit searchfox {" + ",".join(_SEARCHFOX_SUBCOMMANDS) + "} ...", file=sys.stderr)
+        return 2
+    tool = Path(settings.expand("${FIELDKIT}")) / "toolbox" / "searchfox-tools" / "searchfox_tools.py"
+    if not tool.is_file():
+        print(f"NOT GATHERED: {tool} (run: fieldkit gather --only searchfox-tools)", file=sys.stderr)
+        return 3
+    extra = list(getattr(a, "args", None) or [])
+    r = fkproc.run([sys.executable, str(tool), action, *extra])
 _DUAL_TRACK_SUBCOMMANDS = {
     "code-prep": (["code", "prep"], "Prepare plain-language and developer documents for a source file or folder"),
     "code-render": (["code", "render"], "Turn the filled document specs into Markdown and check them"),
@@ -3440,6 +3467,12 @@ def cmd_update(a):
         return 3 if (r["behind_count"] or r["unknown_count"]) else 0
 
     plan = U.apply_plan(r)
+    try:                                        # P54: an upgrade brings every enrolled repo's release policy to the new schema
+        from .method import releaseinit
+        for moved in releaseinit.migrate_enrolled():
+            print(f"release policy upgraded (old file kept as .bak): {moved}")
+    except Exception as e:  # noqa: BLE001 - the update itself goes on
+        print(f"release policy not checked ({e}); run fieldkit release init --repo . --app NAME")
     done, refused = [], plan["needs_root"]
     for item in plan["doable"]:
         rc, out = U._run(["sh", "-c", item["command"]])
@@ -4099,6 +4132,11 @@ def main(argv=None):
     and the next step, never a traceback (E10 test 1, 2026-12-11)."""
     from .core import nowindow
     nowindow.attach_terminal()                       # fk.exe written for pythonw: take the person's window
+    if sys.stderr.isatty():                          # G15.46: say once when this runs from a checkout behind main
+        from .core import installed as _inst
+        _old = _inst.running_behind()
+        if _old:
+            print(_old, file=sys.stderr)
     try:
         return _main(argv)
     except (FileNotFoundError, ModuleNotFoundError) as e:
@@ -4518,6 +4556,10 @@ def _main(argv=None):
         return capture_cli.main(args[1:])
     if args[:1] == ["photokit"]:                      # old name of rental-inventory-photos
         args = ["rental-inventory-photos", *args[1:]]
+    if args and args[0] in _SEARCHFOX_ALIASES:        # old searchfox-* names -> searchfox <subcmd>
+        return main(["searchfox", _SEARCHFOX_ALIASES[args[0]], *args[1:]])
+    if args[:1] == ["searchfox"] and len(args) > 1 and args[1] not in _SEARCHFOX_SUBCOMMANDS and args[1] not in ("-h", "--help"):
+        return main(["searchfox", "search", *args[1:]])
     if args[:1] == ["core-doctor"]:                   # old name of doctor
         return main(["doctor", *args[1:]])
     if args[:1] == ["speaker-loudness-fix"]:          # old name -> audio loudness-fix
