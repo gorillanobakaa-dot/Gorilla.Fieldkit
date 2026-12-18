@@ -421,6 +421,9 @@ def _dur(s):
 
 def main(argv=None, prog="fieldkit hog"):
     raw = sys.argv[1:] if argv is None else list(argv)
+    if raw[:1] == ["budget"]:
+        from . import budget
+        return budget.main(raw[1:])
     if raw[:1] == ["procs"]:
         from ..core import procs
         return procs.main(raw[1:])
