@@ -233,6 +233,11 @@ def main(argv=None, prog="fieldkit procs"):
     ap.add_argument("--json", action="store_true")
     ns = ap.parse_args(argv)
     res = check()
+    try:
+        from fieldkit.hog import budget
+        res["budget"] = budget.running()
+    except Exception:  # noqa: BLE001
+        res["budget"] = []
     done = reap(res) if ns.action == "reap" else None
     if ns.json:
         print(json.dumps({**res, "done": done}, indent=1, default=str))
@@ -241,6 +246,8 @@ def main(argv=None, prog="fieldkit procs"):
         for t in res["trees"]:
             print(f"  {t['verdict']:<7} {t['kind']:<14} {t['id'][:24]:<24} pid {t['pid']}  age {t['age_s'] // 60} min  "
                   f"cpu {t['cpu_share'] * 100:.0f} %  members {t['members']}  zombies {t['zombies']}")
+        for b in res["budget"]:
+            print("  OVER BUDGET: " + b)
         for x in (done or {}).get("left", []):
             print(f"  LEFT: {x}")
         print("NEXT: " + ("fieldkit procs reap   # stops Fieldkit's own orphans" if res["findings"] and not done
