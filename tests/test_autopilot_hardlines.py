@@ -477,7 +477,7 @@ def test_every_ship_subcommand_is_classed_for_hard_line_1(nostop):
     # 2026-11-09: release-ready was added on 10-29 and nobody checked it against the 10-23 rule; a new subcommand
     # now fails here until someone decides which side it is on
     from fieldkit.method.ship import ACTIONS
-    publishing = {"push", "merge", "release", "prune", "gh-release"}
+    publishing = {"push", "merge", "release", "prune", "gh-release", "release-order"}
     reading = {"status", "plan", "sync", "commit", "audit", "tags", "gaps","release-ready", "ready", "train", "overlap", "freeze",
                "unfreeze", "ci-wait", "update", "proof", "ci-record", "ci-local",
                "preflight", "watch",            # read-only: the gates before a push, the shared CI board
