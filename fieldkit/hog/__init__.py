@@ -420,6 +420,19 @@ def _dur(s):
 
 
 def main(argv=None, prog="fieldkit hog"):
+    raw = sys.argv[1:] if argv is None else list(argv)
+    if raw[:1] == ["procs"]:
+        from ..core import procs
+        return procs.main(raw[1:])
+    if raw[:1] == ["liveness"]:
+        from ..core import liveness
+        return liveness.main(raw[1:])
+    if raw[:1] == ["hung"]:
+        from .. import hung
+        return hung.main(raw[1:])
+    if raw[:1] == ["who"]:
+        from .. import who
+        return who.main(raw[1:])
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
@@ -456,6 +469,10 @@ def main(argv=None, prog="fieldkit hog"):
     i = sub.add_parser("install", help="install the watcher schedule")
     i.add_argument("--apply", action="store_true")
     i.add_argument("--remove", action="store_true")
+    sub.add_parser("procs", add_help=False, help="every process tree Fieldkit started (same as fieldkit procs)")
+    sub.add_parser("liveness", add_help=False, help="process liveness: STALLED / ORPHAN / OK (same as fieldkit liveness)")
+    sub.add_parser("hung", add_help=False, help="programs stuck waiting for a key (same as fieldkit hung)")
+    sub.add_parser("who", add_help=False, help="who started this program, when and why (same as fieldkit who)")
     ns = ap.parse_args(argv)
     cmd = ns.cmd or "check"
 

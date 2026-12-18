@@ -2,6 +2,7 @@
 
     fk gh runners          check the switch, the threat model and every workflow that names a self-hosted runner
     fk gh runners --json   the same as data
+    fk gh runners --repo O/R   also: every self-hosted label a workflow names must be a runner GitHub lists
 
 Rules (data: fieldkit/github/runners.yaml): `enabled` may be true only when the threat model file exists with every
 required section and `threat_model_ref` names its merged PR. A job on a self-hosted runner needs the same-repo
@@ -59,7 +60,40 @@ def check_workflow(name, wf, cfg, enabled):
     return out
 
 
-def check(root=None, cfg=None):
+def _labels(job):
+    ro = job.get("runs-on")
+    ro = ro.get("labels", []) if isinstance(ro, dict) else ro
+    return [x for x in ([ro] if isinstance(ro, str) else list(ro or [])) if isinstance(x, str) and "${{" not in x]
+
+
+def check_labels(name, wf, listed):
+    """Release lesson 5 (0.1.175): runners `fieldkit-release-inputs` and `mac-bridge` never existed and blocked every
+    release two weeks. `listed` = the runner labels GitHub reports (`gh api repos/O/R/actions/runners`); a job that names
+    a self-hosted label outside it is a finding. None = not asked (offline)."""
+    if listed is None:
+        return []
+    have = {"self-hosted"} | {str(x).lower() for x in listed}
+    out = []
+    for k, j in (wf.get("jobs") or {}).items():
+        if isinstance(j, dict) and _uses_self_hosted(j):
+            bad = [x for x in _labels(j) if x.lower() not in have]
+            if bad:
+                out.append(f"{name}: job {k} names runner label(s) {', '.join(bad)} that GitHub does not list: no such runner, the job never starts")
+    return out
+
+
+def listed_labels(slug):
+    """-> the labels of the repository's registered runners (needs `gh`), or None when GitHub cannot be read."""
+    from fieldkit import proc as fkproc
+    try:
+        r = fkproc.run(["gh", "api", f"repos/{slug}/actions/runners", "--jq", "[.runners[].labels[].name]"],
+                           capture_output=True, text=True, timeout=60)
+        return json.loads(r.stdout) if r.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def check(root=None, cfg=None, listed=None):
     """-> list of plain findings; empty = fine."""
     import yaml
     root = Path(root or ROOT)
@@ -83,7 +117,10 @@ def check(root=None, cfg=None):
         except Exception as e:           # an unreadable workflow is a finding, not a crash
             out.append(f"{p.name}: cannot read ({e})")
             continue
-        out += check_workflow(p.name, wf if isinstance(wf, dict) else {}, c, enabled)
+        wf = wf if isinstance(wf, dict) else {}
+        out += check_workflow(p.name, wf, c, enabled)
+        if enabled or listed is not None:
+            out += [x for x in check_labels(p.name, wf, listed) if x not in out]
     return out
 
 
@@ -93,7 +130,8 @@ def main(argv=None):
         print(__doc__)
         return 0
     c = load()
-    f = check(cfg=c)
+    slug = a[a.index("--repo") + 1] if "--repo" in a else None
+    f = check(cfg=c, listed=listed_labels(slug) if slug else None)
     if "--json" in a:
         print(json.dumps({"enabled": bool(c.get("enabled")), "findings": f}, indent=1))
     else:

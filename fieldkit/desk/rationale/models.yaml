@@ -1,0 +1,7 @@
+problem: Model choices, client model IDs, subagent pins and local LM Studio logs were scattered across separate commands.
+without_it: Expensive models slip into helper subagents, clients send invented model IDs, or local slowdowns go undiagnosed.
+analogy: One engine dashboard that tracks fuel tier, verifies part numbers and reads the diagnostic log.
+it_term: unified model governance, catalog verification and local inference diagnostics
+protects_against: Unplanned model spend, broken client model catalogs and unexplained local model slowdowns.
+how_it_works: It tracks model blocks and quotas across devices and runs local model helpers. It includes modes modelcatalog, agent-models and lmstudio-log (old names stay aliases).
+limits: It reads local logs, agent configs and captured traces; it cannot inspect closed vendor servers directly.
