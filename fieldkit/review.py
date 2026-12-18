@@ -681,8 +681,6 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 if str(e["raw"].get("command") or "").strip():
                     say(f"COPY THIS (not run):\n{e['raw']['command']}")
                 say(f"When it is done:\n  fk inbox done {n}")
-                res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": rc})
-                continue
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
             bad = review_view.dry_problem(e)
@@ -712,6 +710,8 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 else:
                     say(f"{e['ref']} APPROVED, still open: nothing ran.")
                 say(f"When it is done:\n  fk inbox done {n}")
+                res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": rc})
+                continue
         else:
             with _journal("inbox-deny", n):
                 ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)
