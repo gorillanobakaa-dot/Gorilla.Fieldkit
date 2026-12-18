@@ -35,7 +35,7 @@ pages:
       - hung
       - --show
       out: 'hung = list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them (full command:
-        fieldkit hung)'
+        fieldkit hog hung)'
     errors:
     - when: it lists a program that is still working
       next: fk hung (run it again; only a program waiting for a key with no screen is listed)
@@ -481,7 +481,7 @@ pages:
       - queue
       - --show
       out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled
-        with no model) (full command: fieldkit queue)'
+        with no model) (full command: fieldkit plan queue)'
     errors:
     - when: 'fk queue add: needs a brief path.'
       next: fk queue add BRIEF.md
@@ -583,7 +583,7 @@ pages:
     - args:
       - flaky
       - --show
-      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit flaky
+      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit ci flaky
         list)'
     errors:
     - when: 'FLAKY: not on the list'
@@ -663,7 +663,7 @@ pages:
     - args:
       - next
       - --show
-      out: 'next = the one next thing to do (full command: fieldkit next)'
+      out: 'next = the one next thing to do (full command: fieldkit plan next)'
     errors:
     - when: 'no session: pass --session ID'
       next: fieldkit next-order --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)
@@ -762,7 +762,7 @@ pages:
     - args:
       - who
       - --show
-      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit who)'
+      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit hog who)'
     errors:
     - when: 'NAME: not running now'
       next: the history below it; fieldkit who record so the next start is on record
@@ -866,18 +866,85 @@ pages:
       - --show
       out: 'sessions-list = every open session of every agent, here and on linked computers: id, agent, model, device,
         last activity (the list view of fk send) (full command: fieldkit send --list)'
+  theme:
+    examples:
+    - args:
+      - theme
+      - --show
+      out: 'theme = pick readable screen colours (Up/Down, Enter saves, Esc keeps); fk theme list | audit | ID (full
+        command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  tema:
+    examples:
+    - args:
+      - tema
+      - --show
+      out: 'tema = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  teme:
+    examples:
+    - args:
+      - teme
+      - --show
+      out: 'teme = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  culori:
+    examples:
+    - args:
+      - culori
+      - --show
+      out: 'culori = alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza) (full command:
+        fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  colores:
+    examples:
+    - args:
+      - colores
+      - --show
+      out: 'colores = elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+        (full command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
+  tema-es:
+    examples:
+    - args:
+      - tema-es
+      - --show
+      out: 'tema-es = elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+        (full command: fieldkit theme)'
+    errors:
+    - when: Unknown theme.
+      next: fk theme list
+    see:
+    - fk theme
   send:
     examples:
     - args:
       - send
       - --show
-      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
-    errors:
-    - when: 'ERROR: no session, agent or computer called'
-      next: fk send --list
-    see:
-    - fk sessions-list
-    - fk peers
+      out: 'send = message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact,
+        tell, get in touch with, trimite lui, scrie-i lui, dile a) (full command: fieldkit send)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1117,6 +1184,42 @@ pages:
       next: fieldkit peers link doctor
     see:
     - fk peer-jobs
+  peer-type:
+    examples:
+    - args:
+      - peer-type
+      - --show
+      out: 'peer-type = type into a session window like a person, here or --on HOST (read back; Enter only if it
+        landed) (full command: fieldkit peers type)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-shot
+  peer-shot:
+    examples:
+    - args:
+      - peer-shot
+      - --show
+      out: 'peer-shot = a screenshot of this or --on HOST screen (the old mac shot keeps working) (full command:
+        fieldkit peers shot)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-type
+  peer-try:
+    examples:
+    - args:
+      - peer-try
+      - --show
+      out: 'peer-try = try a Gorilla OpenCode binary on --on HOST in a new window, shots each step (full command:
+        fieldkit peers try)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk peer-shot
   agent-adapters:
     examples:
     - args:
@@ -1310,7 +1413,8 @@ pages:
     - args:
       - sign-in
       - --show
-      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu --sign-in)'
+      out: 'sign-in = sign in to an installed coding agent with a free account (full command: fieldkit models menu
+        --sign-in)'
     see:
     - fieldkit models menu --help
   model-test:
@@ -1577,7 +1681,7 @@ pages:
       - gaps
       - --show
       out: 'gaps = what this computer has that a fresh install would not: scan, rows (a plan row per gap), install
-        (full command: fieldkit gaps)'
+        (full command: fieldkit plan gaps)'
     errors:
     - when: a gap is listed
       next: fk gaps rows
@@ -1924,8 +2028,8 @@ pages:
       - table
       - --all
       - --show
-      out: 'economy = check, apply, strip or restore agent economy settings (full command: fieldkit economy table
-        --all)'
+      out: 'economy = check, apply, strip or restore agent economy settings (full command: fieldkit cost economy
+        table --all)'
     errors:
     - when: '[FAIL] AGENT: rule'
       next: fieldkit economy apply AGENT
@@ -2105,6 +2209,23 @@ pages:
       - --show
       out: 'win11-text-input-guard-check = win11-text-input-guard --check: what is on now, read-only (old name kept)
         (full command: fieldkit win11 run text-input-guard check)'
+  mac-browser:
+    examples:
+    - args:
+      - mac-browser
+      - my-mac
+      - --show
+      out: 'mac-browser = make the Gorilla browser the Mac''s default, so sign-ins stop opening Safari (add --plan
+        to only look) (full command: fieldkit mac default-browser my-mac)'
+  mac-retire:
+    examples:
+    - args:
+      - mac-retire
+      - my-mac
+      - Safari.app
+      - --show
+      out: 'mac-retire = move an old app (Safari.app) into the Mac''s Trash folder, never deleting it (full command:
+        fieldkit mac retire-app my-mac Safari.app)'
   mac-awake:
     examples:
     - args:
@@ -3296,3 +3417,390 @@ pages:
       - searchfox-svg-keeplist
       - --show
       out: 'searchfox-svg-keeplist = Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept) (full command: fieldkit searchfox svg-keeplist)'
+  dual-track-generator:
+    examples:
+    - args:
+      - dual-track-generator
+      - --show
+      out: 'dual-track-generator = Prepare plain-language and developer documents for a source file or folder (old
+        name kept) (full command: fieldkit dual-track code-prep)'
+  dual-track-code-render:
+    examples:
+    - args:
+      - dual-track-code-render
+      - --show
+      out: 'dual-track-code-render = Turn the filled document specs into Markdown and check them (old name kept)
+        (full command: fieldkit dual-track code-render)'
+  dual-track-precheck:
+    examples:
+    - args:
+      - dual-track-precheck
+      - --show
+      out: 'dual-track-precheck = Rule check of source files or a patch for left-behind defects (old name kept)
+        (full command: fieldkit dual-track precheck)'
+  dual-track-session-prep:
+    examples:
+    - args:
+      - dual-track-session-prep
+      - --show
+      out: 'dual-track-session-prep = Prepare documents about the work done in a git folder (old name kept) (full
+        command: fieldkit dual-track session-prep)'
+  dual-track-session-render:
+    examples:
+    - args:
+      - dual-track-session-render
+      - --show
+      out: 'dual-track-session-render = Turn the filled session specs into Markdown and check them (old name kept)
+        (full command: fieldkit dual-track session-render)'
+  dual-track-release-prep:
+    examples:
+    - args:
+      - dual-track-release-prep
+      - --show
+      out: 'dual-track-release-prep = Prepare release notes from a changelog or diff file (old name kept) (full
+        command: fieldkit dual-track release-prep)'
+  dual-track-release-render:
+    examples:
+    - args:
+      - dual-track-release-render
+      - --show
+      out: 'dual-track-release-render = Turn the filled release-note specs into Markdown and check them (old name
+        kept) (full command: fieldkit dual-track release-render)'
+  dual-track-cleanup:
+    examples:
+    - args:
+      - dual-track-cleanup
+      - --show
+      out: 'dual-track-cleanup = Move the working files out of a docs folder once its Markdown is committed (old
+        name kept) (full command: fieldkit dual-track cleanup)'
+  core-doctor:
+    examples:
+    - args:
+      - core-doctor
+      - --show
+      out: 'core-doctor = What this computer still needs before Fieldkit works (old name kept) (full command: fieldkit
+        doctor)'
+  speaker-loudness-fix:
+    examples:
+    - args:
+      - speaker-loudness-fix
+      - --show
+      out: 'speaker-loudness-fix = Loudness compressor for quiet laptop speakers with undo (old name kept) (full
+        command: fieldkit audio loudness-fix)'
+  speaker-loudness-status:
+    examples:
+    - args:
+      - speaker-loudness-status
+      - --show
+      out: 'speaker-loudness-status = Is the speaker loudness compressor installed and active (old name kept) (full
+        command: fieldkit audio loudness-status)'
+  session-cost:
+    examples:
+    - args:
+      - session-cost
+      - --show
+      out: 'session-cost = What an AI coding session costs in dollars (old name kept) (full command: fieldkit cost
+        session)'
+  goal-cost:
+    examples:
+    - args:
+      - goal-cost
+      - --show
+      out: 'goal-cost = What /goal costs and its warning before you turn it on (old name kept) (full command: fieldkit
+        cost goal)'
+  costguard:
+    examples:
+    - args:
+      - costguard
+      - --show
+      out: 'costguard = No cold wakes, retire idle sessions, money brake (old name kept) (full command: fieldkit
+        cost guard)'
+  token-audit:
+    examples:
+    - args:
+      - token-audit
+      - --show
+      out: 'token-audit = Where the tokens of AI coding sessions went (old name kept) (full command: fieldkit cost
+        audit)'
+  procs:
+    examples:
+    - args:
+      - procs
+      - --show
+      out: 'procs = Every process tree Fieldkit started (old name kept) (full command: fieldkit hog procs)'
+  liveness:
+    examples:
+    - args:
+      - liveness
+      - --show
+      out: 'liveness = Process liveness: stalled, orphan or ok (old name kept) (full command: fieldkit hog liveness)'
+  board:
+    examples:
+    - args:
+      - board
+      - --show
+      out: 'board = Every finished session has its Board row in PLAN.md (old name kept) (full command: fieldkit
+        plan board)'
+  next-order:
+    examples:
+    - args:
+      - next-order
+      - --show
+      out: 'next-order = Next job order so no worker sits idle with work left (old name kept) (full command: fieldkit
+        plan next-order)'
+  pool:
+    examples:
+    - args:
+      - pool
+      - --show
+      out: 'pool = Plan Zero''s session pool: keep, recycle or archive (old name kept) (full command: fieldkit plan
+        pool)'
+  idle:
+    examples:
+    - args:
+      - idle
+      - --show
+      out: 'idle = Idle report: gaps where work was open and nothing acted (old name kept) (full command: fieldkit
+        plan idle)'
+  ci-steps:
+    examples:
+    - args:
+      - ci-steps
+      - --show
+      out: 'ci-steps = Run the CI workflow''s job for this OS (old name kept) (full command: fieldkit ci steps)'
+  ciaudit:
+    examples:
+    - args:
+      - ciaudit
+      - --show
+      out: 'ciaudit = Audit what CI really ran across runs (old name kept) (full command: fieldkit ci audit)'
+  strikes:
+    examples:
+    - args:
+      - strikes
+      - --show
+      out: 'strikes = Track branch CI strikes and parked branches (old name kept) (full command: fieldkit ci strikes)'
+  triage:
+    examples:
+    - args:
+      - triage
+      - --show
+      out: 'triage = Recognize the failure in a build or CI log file (old name kept) (full command: fieldkit ci
+        triage)'
+  triage-learn:
+    examples:
+    - args:
+      - triage-learn
+      - --show
+      out: 'triage-learn = Record a review fix as a triage signature (old name kept) (full command: fieldkit ci
+        triage-learn)'
+  release-cycle:
+    examples:
+    - args:
+      - release-cycle
+      - --show
+      out: 'release-cycle = One release, the whole cycle, each stage proven by its artefact (old name kept) (full
+        command: fieldkit release release-cycle)'
+  release-page:
+    examples:
+    - args:
+      - release-page
+      - --show
+      out: 'release-page = Compose or check a GitHub release page from notes and SHA256SUMS (old name kept) (full
+        command: fieldkit release release-page)'
+  publish:
+    examples:
+    - args:
+      - publish
+      - --show
+      out: 'publish = Push and release only after privacy checks and owner approval (old name kept) (full command:
+        fieldkit release publish)'
+  version-sync:
+    examples:
+    - args:
+      - version-sync
+      - --show
+      out: 'version-sync = Verify every place a project states its version agrees (old name kept) (full command:
+        fieldkit release version-sync)'
+  modelcatalog:
+    examples:
+    - args:
+      - modelcatalog
+      - --show
+      out: 'modelcatalog = Verify a client''s model ids, headers and catalogue against the backend reply (old name
+        kept) (full command: fieldkit models modelcatalog)'
+  agent-models:
+    examples:
+    - args:
+      - agent-models
+      - --show
+      out: 'agent-models = Keep Claude Code subagents on their pinned models (old name kept) (full command: fieldkit
+        models agent-models)'
+  lmstudio-log:
+    examples:
+    - args:
+      - lmstudio-log
+      - --show
+      out: 'lmstudio-log = Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)
+        (full command: fieldkit models lmstudio-log)'
+  programs:
+    examples:
+    - args:
+      - programs
+      - --show
+      out: 'programs = Find installed programs and write local tool cards (old name kept) (full command: fieldkit
+        software programs)'
+  mcp-probe:
+    examples:
+    - args:
+      - mcp-probe
+      - --show
+      out: 'mcp-probe = Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept)
+        (full command: fieldkit mcp mcp-probe)'
+  mcp-remote:
+    examples:
+    - args:
+      - mcp-remote
+      - --show
+      out: 'mcp-remote = Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)
+        (full command: fieldkit mcp mcp-remote)'
+  mcp-eval:
+    examples:
+    - args:
+      - mcp-eval
+      - --show
+      out: 'mcp-eval = Evaluate an MCP server with explicit opt-in model API calls (old name kept) (full command:
+        fieldkit mcp mcp-eval)'
+  agent-sessions:
+    examples:
+    - args:
+      - agent-sessions
+      - --show
+      out: 'agent-sessions = List, find, read and export coding agent sessions (old name kept) (full command: fieldkit
+        sessions agent-sessions)'
+  sessions-nested:
+    examples:
+    - args:
+      - sessions-nested
+      - --show
+      out: 'sessions-nested = Check and protect nested side sessions from archive (old name kept) (full command:
+        fieldkit sessions sessions-nested)'
+  session-review:
+    examples:
+    - args:
+      - session-review
+      - --show
+      out: 'session-review = Find and export saved agent conversations to Markdown (old name kept) (full command:
+        fieldkit sessions session-review)'
+  win11:
+    examples:
+    - args:
+      - win11
+      - --show
+      out: 'win11 = The Windows 11 tweaks framework: modules, fit, OEM check, run a module (old name kept) (full
+        command: fieldkit wintweak win11)'
+  win11-modules:
+    examples:
+    - args:
+      - win11-modules
+      - --show
+      out: 'win11-modules = The Windows 11 tweaks modules completeness check (old name kept) (full command: fieldkit
+        wintweak win11 modules)'
+  win11-fit:
+    examples:
+    - args:
+      - win11-fit
+      - --show
+      out: 'win11-fit = Check which Windows 11 tweaks fit this PC (old name kept) (full command: fieldkit wintweak
+        win11 fit)'
+  win11-oem:
+    examples:
+    - args:
+      - win11-oem
+      - --show
+      out: 'win11-oem = Check OEM apps and drivers before tweaking Windows 11 (old name kept) (full command: fieldkit
+        wintweak win11 oem)'
+  win11-explorer-dump:
+    examples:
+    - args:
+      - win11-explorer-dump
+      - --show
+      out: 'win11-explorer-dump = Save the proof when Windows Explorer next crashes (old name kept) (full command:
+        fieldkit wintweak win11 explorer-dump)'
+  win11-visual-effects:
+    examples:
+    - args:
+      - win11-visual-effects
+      - --show
+      out: 'win11-visual-effects = Turn off Windows visual animations (old name kept) (full command: fieldkit wintweak
+        win11 run visual-effects apply)'
+  win11-update-distribution:
+    examples:
+    - args:
+      - win11-update-distribution
+      - --show
+      out: 'win11-update-distribution = Stop Windows Update Delivery Optimization peering (old name kept) (full
+        command: fieldkit wintweak win11 run update-distribution apply)'
+  win11-copilot:
+    examples:
+    - args:
+      - win11-copilot
+      - --show
+      out: 'win11-copilot = Turn Copilot off on Windows 11 (old name kept) (full command: fieldkit wintweak win11
+        run copilot apply)'
+  win11-recommendations:
+    examples:
+    - args:
+      - win11-recommendations
+      - --show
+      out: 'win11-recommendations = Turn off Start menu recommendations and tips (old name kept) (full command:
+        fieldkit wintweak win11 run recommendations apply)'
+  win11-xbox-services:
+    examples:
+    - args:
+      - win11-xbox-services
+      - --show
+      out: 'win11-xbox-services = Disable Xbox background services (old name kept) (full command: fieldkit wintweak
+        win11 run xbox-services apply)'
+  win11-services:
+    examples:
+    - args:
+      - win11-services
+      - --show
+      out: 'win11-services = Disable background services by profile (old name kept) (full command: fieldkit wintweak
+        win11 run services apply)'
+  win11-update-deferral:
+    examples:
+    - args:
+      - win11-update-deferral
+      - --show
+      out: 'win11-update-deferral = Hold Windows feature updates for 3, 6 or 12 months (old name kept) (full command:
+        fieldkit wintweak win11 run update-deferral apply)'
+  win11-app-debloat:
+    examples:
+    - args:
+      - win11-app-debloat
+      - --show
+      out: 'win11-app-debloat = Remove preinstalled Windows apps by tier (old name kept) (full command: fieldkit
+        wintweak win11 run app-debloat apply)'
+  win11-onedrive:
+    examples:
+    - args:
+      - win11-onedrive
+      - --show
+      out: 'win11-onedrive = Block OneDrive on this machine (old name kept) (full command: fieldkit wintweak win11
+        run onedrive apply)'
+  win11-explorer-separate:
+    examples:
+    - args:
+      - win11-explorer-separate
+      - --show
+      out: 'win11-explorer-separate = Open folder windows in their own process (old name kept) (full command: fieldkit
+        wintweak win11 run explorer-separate apply)'
+  win11-text-input-guard:
+    examples:
+    - args:
+      - win11-text-input-guard
+      - --show
+      out: 'win11-text-input-guard = Install guard that ends a stuck TextInputHost (old name kept) (full command:
+        fieldkit wintweak win11 run text-input-guard apply)'
