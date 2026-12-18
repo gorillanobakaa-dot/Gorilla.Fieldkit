@@ -26,6 +26,9 @@ def test_each_kit_is_listed_and_lists_its_scripts(name):
     found = scriptdir.scripts(folder(name))
     assert found, name
     r = run(name)
+    if name == "agent-sandbox" and sys.platform != "win32":      # a Windows Sandbox builder: honest on Linux
+        assert r.returncode == 0 and "not-this-platform" in r.stdout
+        return
     assert r.returncode == 0 and found[0] in r.stdout
 
 
