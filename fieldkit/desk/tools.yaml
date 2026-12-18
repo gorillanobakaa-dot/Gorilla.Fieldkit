@@ -6228,6 +6228,7 @@ tools:
   notes: "CI-SPEED-PLAN C1 (2026-11-22). Every main run merges each shard's junit into the ci-durations artifact; the selection step fetches it and fails closed when it is older than 7 days or covers under 90% of the selected files (ci_tests.py --durations). No artifact yet or no whole-suite run yet = degraded split by file count, said loudly. Weekly full run in tests.yml keeps it complete. C2: `ci plan --check --github-output` sizes the shard matrix per OS from the selected work (N=0 starts no runner; budget in .github/ci.yaml); file-level split, node-level is later. C8: `ci plan --adapter` plans Go, Firefox and kernel units through the same C2 checks and C3 slot budget (fieldkit/method/ciadapters.py, docs/ci-plan-adapters.md)."
 
 - id: gh
+  aliases: [gh-pr, gh-log, gh-speed, gh-findings, gh-runs, gh-branches, gh-rerun, gh-update, gh-close, gh-supersede, gh-limits, gh-docs, gh-runners, gh-cache]
   title: "A GitHub sitrep in one screen: runners used and free per system (Linux, Windows, macOS), the queue and how long the oldest job waits, pull requests by state, the last hour (merged, failed, cancelled), one verdict line; read-only"
   harness: github
   entry: [python, -m, fieldkit, gh]
@@ -6243,68 +6244,25 @@ tools:
   safety: safe
   output: own
   exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  modes:
+    pr: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault,"
+    log: "Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the tri"
+    speed: "GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI"
+    findings: "Measured GitHub and speed faults and hidden roadblocks with their proof, cost per day and status (open, rule, "
+    runs: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cance"
+    branches: "GitHub branches left over across every repository you can push to: merged but not deleted, closed but not dele"
+    rerun: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed"
+    update: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND"
+    close: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged "
+    supersede: "Cancel a QUEUED main run that a newer main run of the same workflow already contains (mandate class superseded"
+    limits: "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, "
+    docs: "What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, re"
+    runners: "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged"
+    cache: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pul"
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
   notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Runner limits are data with ONE source (fieldkit/github/limits.yaml, `fk gh limits`). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
-
-- id: gh-pr
-  title: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault, RED: not proven, STALE n days, CONFLICTING, BEHIND MAIN, GREEN), its checks with ages, and the one next step; read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, pr]
-  path: ${FIELDKIT}/fieldkit/github/ghpr.py
-  inputs:
-    - {name: number, flag: null, type: int, required: false, help: "one pull request in detail"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the 30 s cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh pr). One GraphQL query per 50 pull requests, 30 s cache. No verdict rests on time alone: STUCK needs a check still listed as running past the job limit (fieldkit/github/ghnow.yaml). Rationale: fieldkit/desk/rationale/gh-pr.yaml."
-
-- id: gh-log
-  title: "Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the triage signatures or UNRECOGNIZED, with one plain line for unreadable or queued logs; read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, log]
-  path: ${FIELDKIT}/fieldkit/github/ghpr.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number or a run id"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the 30 s cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh log). Strips escape codes; reuses fieldkit/build/triage.py signatures. Rationale: fieldkit/desk/rationale/gh-log.yaml."
-
-- id: gh-speed
-  title: "GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI wall time, jobs at once against the runner limit, red runs by cause (own, main red, timeout, flaky); read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, speed]
-  path: ${FIELDKIT}/fieldkit/github/ghspeed.py
-  inputs:
-    - {name: since, flag: --since, type: str, required: false, help: "the window, such as 14d or 7d"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
-    - {name: max_jobs, flag: --max-jobs, type: int, required: false, help: "new runs whose jobs one call reads"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghspeed.py"]
-  notes: "Owner 2026-12-13 (2000 merges a day, step 1: measure). Through ghcore; goal and limits in ghnow.yaml speed. Rationale: fieldkit/desk/rationale/gh-speed.yaml."
 
 - id: kpi
   title: "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm"
@@ -6323,213 +6281,6 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kpi.py"]
   notes: "Owner 2026-12-13 (G12.2). Thresholds and actors: fieldkit/github/kpi.yaml; keeper rule kpi. Rationale: fieldkit/desk/rationale/kpi.yaml."
-
-- id: gh-findings
-  title: "Measured GitHub and speed faults and hidden roadblocks with their proof, cost per day and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours; --check scans a repository's workflows against the rules that catch them"
-  harness: github
-  entry: [python, -m, fieldkit, gh, findings]
-  path: ${FIELDKIT}/fieldkit/github/findings.py
-  inputs:
-    - {name: all, flag: --all, type: flag, required: false, help: "also the verified ones"}
-    - {name: review, flag: --review, type: str, required: false, help: "write the plain review copy to this file"}
-    - {name: check, flag: --check, type: str, required: false, help: "scan the workflows of this checkout (default .) against the roadblock rules; exit 3 = a rule is hit"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: verb, flag: null, type: str, required: false, help: "add TITLE --proof P --cost-per-day C --kind github|limit|timer|rule|setting|tool|repeat|idle [--owner-decision] registers any roadblock; yes ID or no ID --because WORDS answers the owner's question"}
-  effects: [reads-files, writes-files]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours, or a workflow hits a roadblock rule"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py", "${FIELDKIT}/tests/test_ghfind.py", "${FIELDKIT}/tests/test_roadblock_register.py"]
-  notes: "Owner 2026-12-13 (G12.10). Data: fieldkit/github/findings.yaml; samples: state/github/measure/. Rationale: fieldkit/desk/rationale/gh-findings.yaml."
-
-- id: gh-runs
-  title: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, runs]
-  path: ${FIELDKIT}/fieldkit/github/ghhist.py
-  inputs:
-    - {name: since, flag: --since, type: str, required: false, help: "the window, such as 24h, 100h or 7d"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh runs, also fk gh --since). Through ghcore (ETag-cached client); finished runs' jobs kept on disk. A cancel is never offered. Rationale: fieldkit/desk/rationale/gh-runs.yaml."
-
-- id: gh-branches
-  title: "GitHub branches left over across every repository you can push to: merged but not deleted, closed but not deleted, stale without a pull request; one GraphQL query per repository; lists only, deleting stays fieldkit ship prune"
-  harness: github
-  entry: [python, -m, fieldkit, gh, branches]
-  path: ${FIELDKIT}/fieldkit/github/ghhist.py
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh branches). Hard line kept: no branch delete outside ship prune. Rationale: fieldkit/desk/rationale/gh-branches.yaml."
-
-- id: gh-rerun
-  title: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason"
-  harness: github
-  entry: [python, -m, fieldkit, gh, rerun]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network, git]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh rerun). Writes through the ship train actor (train.GH.rerun_failed). LONG HORIZON: never on time alone. Rationale: fieldkit/desk/rationale/gh-rerun.yaml."
-
-- id: gh-update
-  title: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, update]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network, git]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh update). Writes through train.GH.update_branch. Rationale: fieldkit/desk/rationale/gh-update.yaml."
-
-- id: gh-close
-  title: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged in the same repository; comments first, keeps the branch; logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, close]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: why, flag: --why, type: str, required: true, help: "why it is closed, in plain words"}
-    - {name: carried_by, flag: --carried-by, type: int, required: true, help: "the pull request that carries this work"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network, git]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
-
-- id: gh-supersede
-  title: "Cancel a QUEUED main run that a newer main run of the same workflow already contains (mandate class superseded-main-run): never a running run; both run ids logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, supersede]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "the queued run id"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the cancel, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (running, not main, no newer run contains the commit)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "I-100 / P105. The only cancel fk gh offers. Rationale: fieldkit/desk/rationale/gh-supersede.yaml."
-
-- id: gh-limits
-  title: "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, what was seen live, and the working limit (85 % of it) every plan and budget uses; --measure explains the probe, --collect reads a finished probe run into the one limits file"
-  harness: github
-  entry: [python, -m, fieldkit, gh, limits]
-  path: ${FIELDKIT}/fieldkit/github/limits.py
-  inputs:
-    - {name: measure, flag: --measure, type: flag, required: false, help: "how to run the saturation probe"}
-    - {name: collect, flag: --collect, type: str, required: false, help: "OWNER/NAME RUN_ID of a finished probe run (the run id follows the repository)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the numbers as data"}
-  effects: [reads-files, writes-files, network]
-  safety: reversible
-  output: own
-  exits: {0: "shown or collected", 1: "gh is missing or not logged in (--collect)", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_limits.py"]
-  notes: "Owner 2026-12-13 (P59): sessions believed 10, 16 or 20 and nobody had measured. One file, fieldkit/github/limits.yaml, holds documented, observed and measured numbers and use_pct 85; fk gh, .github/ci.yaml slots and the dispatcher read it, and a test fails when another file types a runner count. Rationale: fieldkit/desk/rationale/gh-limits.yaml."
-
-- id: gh-docs
-  title: "What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, read from a local copy; --effects lists the cause -> effect rules the audit applies to settings together"
-  harness: github
-  entry: [python, -m, fieldkit, gh, docs]
-  path: ${FIELDKIT}/fieldkit/github/ghdocs.py
-  inputs:
-    - {name: effects, flag: --effects, type: flag, required: false, help: "the cause -> effect rules instead of the pages"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the same as data"}
-  effects: [reads-files]
-  safety: reversible
-  output: own
-  exits: {0: "shown", 2: "bad usage", 3: "nothing in the local copy matches"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_docs.py"]
-  notes: "Owner 2026-12-13 (G12.7): a session stated GitHub numbers from memory. The pages live in fieldkit/github/docs.yaml (address, date read, facts) and the effects in fieldkit/github/effects.yaml; `fieldkit github audit` applies the effects to the settings together and prints the measured merges (fk gh speed) before any ceiling. Rationale: fieldkit/desk/rationale/gh-docs.yaml."
-
-- id: gh-runners
-  title: "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged; then every self-hosted job must be same-repository only (never forks) with a timeout, and no such workflow may use pull_request_target or workflow_run"
-  harness: github
-  entry: [python, -m, fieldkit, gh, runners]
-  path: ${FIELDKIT}/fieldkit/github/runners.py
-  inputs:
-    - {name: json, flag: --json, type: flag, required: false, help: "the findings as data"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  exits: {0: "gate closed and clean, or open and every rule held", 3: "findings", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_runners.py"]
-  notes: "G12.9. Threat model docs/RUNNER-THREAT-MODEL.md; data fieldkit/github/runners.yaml (enabled: false). Rationale: fieldkit/desk/rationale/gh-runners.yaml."
-
-- id: gh-cache
-  title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, cache]
-  path: ${FIELDKIT}/fieldkit/github/ghcache.py
-  inputs:
-    - {name: verb, flag: null, type: str, required: false, choices: [prune], help: "LEAVE EMPTY to read; prune removes what no workflow makes any more"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would go, remove nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network]
-  safety: reversible
-  output: own
-  exits: {0: "read, done or dry-run", 1: "GitHub refused a removal, or gh is missing or not logged in", 2: "bad usage, or prune for a repository that is not this checkout"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghcache.py"]
-  notes: "Owner 2026-12-12 (GitHub harness overhaul part 2): 10.8 GB against the 10 GB limit, all setup-python pip caches keyed on the whole pyproject.toml and saved per pull request. .github/actions/pip-cache replaced them. Removals go through the ship train actor and state/ghnow/actions.jsonl. Rationale: fieldkit/desk/rationale/gh-cache.yaml."
 
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"

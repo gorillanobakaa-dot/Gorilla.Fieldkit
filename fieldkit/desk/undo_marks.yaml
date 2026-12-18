@@ -50,17 +50,10 @@ cannot_undo:
   take-ownership-helper: it installs an administrator scheduled task and an allow-list; remove it with schtasks /delete /tn FieldkitTakeOwnership /f, and the allow-list
     file under ProgramData\Fieldkit
   take-drive-ownership: it changes who owns a whole drive under administrator rights; only a person can hand it back by hand
+  gh: "rerun starts jobs on GitHub, update merges main into a branch, supersede cancels a queued run, close closes a pull request (reopen it there), cache removes cache entries for good; the reads (pr, log, speed, runs, limits, docs, runners, findings) change nothing"
   ship: a push or a release leaves your computer and others may have it
-  gh-rerun: a re-run starts jobs on GitHub; they cannot be called back, only their result read (fk gh runs)
-  gh-update: main is merged into the branch on GitHub; take it back with a new commit, never a force push
-  gh-supersede: the queued run is cancelled; start it again from GitHub if it was wanted (the newer run already holds its commit)
-  gh-close: the pull request is closed on GitHub; reopen it there (gh pr reopen N), its branch is never deleted
   thermal-budget: it only keeps its own small reading history and waiting flag under the Fieldkit state folder; none of your files change
-  gh-limits: it only reads the limits file (and --collect writes the measured numbers into it); nothing on GitHub changes
-  gh-runners: it only reads files; nothing on GitHub or on a machine changes
-  gh-docs: it only reads two small files of the Fieldkit install; nothing is written and nothing on GitHub changes
   project: it only adds files that do not exist yet, in the one folder you name; nothing is overwritten, so recycle the new files to undo
-  gh-cache: a removed cache entry cannot be put back; the next main run rebuilds what a workflow still makes
   peers-send: a message sent to another session cannot be called back
   peers-type: "keys typed into a program cannot be taken back"
   peers-shot: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -292,7 +285,6 @@ writes_new_only:
   portable: --apply only puts in the items a stranger's home folder is missing and never overwrites one that exists; recycling what it added puts things back (fk
     size recycle)
   vision-check: it only appends hit lines to state/ideas/vision-hits.jsonl and writes a new report; it never edits an idea; recycle those files to undo (fk size recycle)
-  gh-findings: it only appends a measurement line or writes the review copy; recycle that file to undo
   harvest-discover: it only reads agent stores and writes its own discovery.json under the harvest state folder; it never edits a store; recycle that file to undo
     (fk size recycle)
   exam: it only adds a new results file and changes nothing that existed; recycling the new file puts things back (fk size recycle)
