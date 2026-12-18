@@ -1,5 +1,7 @@
 # The harness plan (cost and friction fixes, 2026-10-27/28)
 
+**Not the plan to work from (Zero, 2026-12-18).** The one master plan is `fk master` (row files in `docs/plan/rows`). This file keeps the goal, the evidence and the history; a row's state here is old when its row file says otherwise.
+
 Why this exists: a cost audit of the Windows laptop found 75 Claude Code sessions costing $986 (API-equivalent) in
 5 days, 2026-10-23 to 2026-10-27. This file is the plan that came out of it: the goal the harness is measured
 against, the owner's wishes against what was measured, every fix item with its evidence and status, and the
