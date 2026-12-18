@@ -14,6 +14,10 @@ def kit(*args, want=0):
 
 
 for n in NAMES:
-    assert "NEXT:" in kit(n)
+    out = kit(n)
+    if n == "agent-sandbox" and sys.platform != "win32":      # a Windows Sandbox builder: honest on Linux
+        assert "not-this-platform" in out
+    else:
+        assert "NEXT:" in out
 kit("gpnh-bench", "no-such-script", want=2)
 print("PASS", len(NAMES), "kits")
