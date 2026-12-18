@@ -116,7 +116,19 @@ def _bounded(kw: dict) -> dict:
     return {**kw, "timeout": min(left, kw.get("timeout") or left)}
 
 
+def _paced(a) -> None:
+    """Every `gh` child waits on the one machine-wide GitHub pace first (fieldkit.ghpace, P59)."""
+    try:
+        from fieldkit import ghpace
+        argv = a[0] if a else None
+        if ghpace.is_gh(argv):
+            ghpace.wait(ghpace.kind(argv[1:]))
+    except Exception:
+        pass
+
+
 def run(*a, **kw):
+    _paced(a)
     return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
 
 
@@ -131,10 +143,12 @@ def _screenless(kw: dict) -> dict:
 
 
 def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
+    _paced(a)
     return subprocess.Popen(*a, **_prepare(_text(_screenless(kw)), a))
 
 
 def check_output(*a, **kw):
+    _paced(a)
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
         kw["stderr"] = subprocess.DEVNULL  # nobody can read an inherited stderr here anyway
@@ -150,10 +164,12 @@ def _has_console() -> bool:
 
 
 def check_call(*a, **kw):
+    _paced(a)
     return subprocess.check_call(*a, **_bounded(_prepare(kw, a)))
 
 
 def call(*a, **kw):
+    _paced(a)
     return subprocess.call(*a, **_bounded(_prepare(kw, a)))
 
 
