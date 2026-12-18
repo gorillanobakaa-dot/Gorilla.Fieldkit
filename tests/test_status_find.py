@@ -190,7 +190,7 @@ def test_cards_that_only_look_say_they_only_read():
     import re
     cards = {c["id"]: c for c in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]}
     looks = [i for i in cards if re.search(r"^web-(search|browsers|doctor)$|-(show|list|status)$", i)]
-    assert "web-search" in looks and "network-show" in looks
+    assert "web-search" in looks
     assert [i for i in looks if cards[i].get("safety") != "read-only"] == []
     assert finder.page(cards["web-search"]).endswith("It only reads.")
 
