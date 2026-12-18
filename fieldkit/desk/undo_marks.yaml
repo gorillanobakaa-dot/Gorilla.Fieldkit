@@ -96,8 +96,6 @@ own_undo:
   dual-track: it only adds something new (a document, spec or trash move) and changes nothing that existed
   rotate: 'journaled: fk undo puts back the instruction file as it was before the rule was added; handover and takeover only write a new plan file or an acknowledgement'
   sessions: 'journaled: fk undo puts back the instruction file as it was before the rule was added; the sweep only lists sessions'
-  academic-accessed: 'journaled: fk undo puts back the assignment''s saved state without the new web source'
-  academic-record: 'journaled: fk undo puts back the marks record as it was before the add, set or link'
   citation-fixer: 'journaled: fk undo puts back each file as it was before its citations were rewritten'
   appcapture: 'its own undo: `appcapture stop` ends the proxy by PID and starts the app again without it, `recycle` removes the captured flows'
   capture: 'its own undo: `capture off` stops recording; what was recorded is new files only'
@@ -247,9 +245,6 @@ nothing_to_undo:
   bh-replay: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-set-proof: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   undo: "it is the way back itself: what it restores is the earlier state, so there is nothing new to put back"
-  academic-brief: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
-  academic-check: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
-  academic-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   evidence-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   evidence-sources-probe: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   dual-track-precheck: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -291,6 +286,7 @@ nothing_to_undo:
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   doctor: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
 writes_new_only:
+  academic: it only adds something new (a course folder, a document, a report or a dated copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)
   portable: --apply only puts in the items a stranger's home folder is missing and never overwrites one that exists; recycling what it added puts things back (fk
     size recycle)
   vision-check: it only appends hit lines to state/ideas/vision-hits.jsonl and writes a new report; it never edits an idea; recycle those files to undo (fk size recycle)
@@ -355,16 +351,6 @@ writes_new_only:
     things back (fk size recycle)
   bh-leakgate-propose: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts
     things back (fk size recycle)
-  academic-init: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
-    back (fk size recycle)
-  academic-setup: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
-    back (fk size recycle)
-  academic-shortcut: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts
-    things back (fk size recycle)
-  academic-local: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
-    back (fk size recycle)
-  academic-extract: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts
-    things back (fk size recycle)
   compileonce: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
     back (fk size recycle)
   web-download: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
@@ -375,14 +361,6 @@ writes_new_only:
     recycle)
   release-verify: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
     recycle)
-  academic-build: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
-    recycle)
-  academic-finish: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
-    size recycle)
-  academic-portfolio: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
-    size recycle)
-  academic-template: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
-    size recycle)
   evidence-render: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
     size recycle)
   fieldkit-backup: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk

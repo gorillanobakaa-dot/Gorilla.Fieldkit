@@ -1,0 +1,9 @@
+problem: Help for school and university work was split into 27 separate tools (countries, types, init, refs, style, language, plagiarism, build, finish and so on). A student, or a small model, had to pick the right one among hundreds.
+without_it: The tool list is too long to scan, and the student gives up or picks a near copy that does the wrong thing.
+analogy: One school bag with a pocket for each subject, instead of 27 loose notebooks on the desk.
+it_term: a single command card with subcommands; the old step names stay as aliases and run the same code
+protects_against: lost tools, duplicate cards and picking the wrong near-copy; every old name keeps working
+how_it_works: 'fk academic (fieldkit academic) takes the step as its first word, for example fk academic countries or fk academic check. The old card names such as academic-check are listed as aliases on this card, so a note or script that still uses them gets the same result.'
+limits: Nothing about what a step does has changed, only where it is listed. A step still only adds new files; it never overwrites a student's own work.
+owner_words:
+- "fewer, bigger tools, one per area, with the workflows inside as subcommands (owner, 2026-12-18)"
