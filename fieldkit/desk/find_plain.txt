@@ -1241,7 +1241,7 @@ command:autopilot workspace|Makes a folder where Claude works without asking per
 command:board add|Adds a finished session's line to the project plan.|Adaugă în planul proiectului rândul unei sesiuni terminate.
 command:board check|Checks that every finished session is written in the plan.|Verifică dacă fiecare sesiune terminată e trecută în plan.
 command:board cost|Shows the cost of the work noted in the plan.|Arată costul muncii trecute în plan.
-command:build-harness|Guided building of Firefox and the Linux kernel, with checkpoints.|Construire ghidată pentru Firefox și nucleul Linux, cu puncte de reluare.
+tool:build-harness|Guided building of Firefox and the Linux kernel, with checkpoints.|Construire ghidată pentru Firefox și nucleul Linux, cu puncte de reluare.
 command:canary list|Lists the planted faults used to test the checks.|Arată greșelile puse intenționat pentru a testa verificările.
 command:canary run|Plants a fault and sees that the check catches it.|Pune o greșeală intenționată și vede dacă verificarea o prinde.
 command:canary witness|Compares a check with an independent reading of the result.|Compară o verificare cu o citire independentă a rezultatului.
@@ -1611,7 +1611,6 @@ command:bugreport new|Starts a bug report or feature request draft from a templa
 command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
 command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.
 command:bugreport file|Posts the report after your own yes.|Postează raportul după acordul tău.
-tool:build-harness|Plans, runs and checks a Firefox build, one step at a time.|Planifică, rulează și verifică o construcție Firefox, un pas pe rând.
 command:bugreport pictures|Guides adding pictures and links them to the post.|Te ghidează să adaugi poze și le leagă de postare.
 command:bugreport add|Merges more text into the one post, with a backup.|Adaugă text în aceeași postare, cu copie de siguranță.
 command:bugreport fold|Merges your own comments into the post and removes them.|Mută comentariile tale în postare și le șterge.
