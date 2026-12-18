@@ -613,3 +613,10 @@ signatures:
   source: "main red 2026-12-18 on eda2a800 (e2e-office-convert-darwin)"
   cause: "the convert step and the check ran as two steps; on macOS the check ran under another python or folder and found no conv.md."
   fix: "convert and check run in one step with the same interpreter, and the step prints which python and which files it saw"
+
+- id: ci-office-convert-darwin-not-this-platform
+  pattern: "not-this-platform: `fieldkit office` runs on linux, windows"
+  gate: .github/workflows/e2e.yml
+  source: "main red 2026-12-18, runs b9856713..c05455c2 (e2e-office-convert-darwin)"
+  cause: "the card merge left platforms: [windows, linux] on the office card, so fieldkit office printed not-this-platform on macOS, exit 0, and wrote no conv.md."
+  fix: "the office card lists darwin in platforms and e2e (fieldkit/desk/tools.yaml); a merged card keeps every platform and e2e key of the cards it absorbs"
