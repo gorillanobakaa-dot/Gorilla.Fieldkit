@@ -8,17 +8,19 @@ not imported from it, so this copy runs on its own.
     A           mark all/none   F              filter (type a word, Enter)             Enter   actions for the marked rows
     Esc or Q    leave
 
-Standard library only."""
+Standard library and fieldkit.ui.theme only."""
 from __future__ import annotations
 
 import os
 import shutil
 import sys
 
+from ..ui import theme
+
 WIN_KEYS = {"H": "up", "P": "down", "K": "left", "M": "right", "I": "pgup", "Q": "pgdn", "G": "home", "O": "end"}
 ESC_KEYS = {"[A": "up", "[B": "down", "[C": "right", "[D": "left", "[5~": "pgup", "[6~": "pgdn", "[H": "home",
             "[F": "end", "OA": "up", "OB": "down", "OC": "right", "OD": "left"}
-BAR = "\x1b[1;38;5;16;48;5;218m"
+BAR = theme.sgr("row_focus")      # the shared theme role, never a raw colour code
 OFF = "\x1b[0m"
 PAGES = (("state", "agent", "machine", "name", "project", "age"),
          ("state", "agent", "conversation", "session", "provider", "visible"))
@@ -212,7 +214,9 @@ def run(rows, load=None, perform=None, read=read_key, write=None, size=None):
     try:
         while True:
             cols, lines = size()
-            write("\x1b[H\x1b[2J" + "\r\n".join(st.render(cols, lines)))
+            frame = st.render(cols, lines)
+            frame += [""] * max(0, lines - len(frame))       # old rows are overwritten, the screen is never wiped
+            write("\x1b[H" + "".join(row + "\x1b[K\r\n" for row in frame[:lines - 1]) + (frame[lines - 1] if len(frame) >= lines else "") + "\x1b[K")
             st.key(read())
             if st.result:
                 verb, picked = st.result

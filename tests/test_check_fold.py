@@ -6,9 +6,12 @@ import yaml
 
 from fieldkit.core import settings
 
-PAIRS = ("office peers-link win11-visual-effects win11-update-distribution win11-copilot win11-recommendations "
-         "win11-xbox-services win11-services win11-update-deferral win11-app-debloat win11-onedrive "
-         "win11-explorer-separate win11-text-input-guard").split()
+PAIRS = ("office", "peers-link")
+WINTWEAK_CHECKS = (
+    "win11-visual-effects win11-update-distribution win11-copilot win11-recommendations "
+    "win11-xbox-services win11-services win11-update-deferral win11-app-debloat win11-onedrive "
+    "win11-explorer-separate win11-text-input-guard"
+).split()
 
 
 def _cards():

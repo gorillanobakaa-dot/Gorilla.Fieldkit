@@ -913,6 +913,19 @@ def rule_stale_checkout(p, cfg, st, ctx):
         ctx["wake"].append({"key": key, "state": "STALE",
                             "line": f"checkout {Path(repo).name} is {row.get('verdict')} for {int((ctx['now'] - first) // 60)} min: {row.get('why', '')}"[:300],
                             "next": f'fieldkit sync --repo "{repo}" --apply'})
+        # G15.46: behind for repair_after_min (default 60): ONE repair job, no inbox item, once per target
+        if ctx["now"] - first >= float(cfg.get("repair_after_min", 60)) * 60 and getattr(p, "start", None) \
+                and key not in done:
+            bp = _brief_dir() / f"stale-checkout-{Path(repo).name}.md"
+            bp.write_text(f"# Repair a stale checkout\n\n{repo} is {row.get('verdict')}: {row.get('why', '')}\n\n"
+                          f"1. Run: fieldkit sync --repo \"{repo}\" --apply\n"
+                          "2. If it refuses, fix the cause in the source with a test (a dirty file, CI unreadable) "
+                          "and send it through the normal PR route.\n", encoding="utf-8")
+            a = _start(p, "stale_checkout", key, bp, f"repair job for the stale checkout {Path(repo).name}", ctx,
+                       model=cfg.get("model", "sonnet"))
+            if "no free slot" not in a["what"]:
+                done[key] = ctx["now"]
+            out.append(a)
     return out
 
 def rule_dispatch(p, cfg, st, ctx):
@@ -1147,7 +1160,7 @@ def _conflict_repairs(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("died_restart", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
