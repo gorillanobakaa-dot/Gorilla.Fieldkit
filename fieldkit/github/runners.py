@@ -84,9 +84,9 @@ def check_labels(name, wf, listed):
 
 def listed_labels(slug):
     """-> the labels of the repository's registered runners (needs `gh`), or None when GitHub cannot be read."""
-    import subprocess
+    from fieldkit import proc as fkproc
     try:
-        r = subprocess.run(["gh", "api", f"repos/{slug}/actions/runners", "--jq", "[.runners[].labels[].name]"],
+        r = fkproc.run(["gh", "api", f"repos/{slug}/actions/runners", "--jq", "[.runners[].labels[].name]"],
                            capture_output=True, text=True, timeout=60)
         return json.loads(r.stdout) if r.returncode == 0 else None
     except Exception:
