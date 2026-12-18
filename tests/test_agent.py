@@ -102,14 +102,32 @@ def test_file_created_by_a_failed_run_is_removed(tmp_path):
 def test_real_card_office_scrub_preview_apply_verify_undo(tmp_path):
     doc = tmp_path / "essay.docx"
     create.create({"type": "docx", "author": "Jane Public", "blocks": [{"paragraph": "Body text."}]}, doc)
-    c = [x for x in cardmod.all_cards() if x["id"] == "office-scrub"][0]
+    c = {
+        "id": "office-scrub",
+        "title": "Remove people's names from hidden properties",
+        "entry": ["python", "-m", "fieldkit", "office", "scrub"],
+        "inputs": [{"name": "file", "flag": None, "type": "str", "required": True}],
+        "effects": ["writes-files"],
+        "safety": "reversible",
+        "scope": ["file"],
+        "modes": {
+            "preview": ["+", "--check"],
+            "verify": [
+                {"command": ["python", "-m", "fieldkit", "office", "check", "{file}"]},
+                {"command": ["python", "-m", "fieldkit", "office", "scrub", "{file}", "--check"]},
+            ],
+        },
+        "platforms": ["windows", "linux"],
+        "draft": False,
+        "reviewed": True,
+    }
     prev = agent.run("office-scrub", {"file": str(doc)}, mode="preview", cards=[c])
     assert prev["status"].startswith("PREVIEW") and "Jane Public" in prev["output"]
     assert scrub.inspect(doc, [])                                      # nothing changed by the preview
     done = agent.run("office-scrub", {"file": str(doc)}, cards=[c])
     assert done["status"] == "DONE and verified", done["answer"]
     assert scrub.inspect(doc, []) == []
-    agent.undo(done["run_id"])
+    agent.undo(done["run_id"], cards=[c])
     assert ("properties", "creator", "Jane Public") in scrub.inspect(doc, [])
 
 

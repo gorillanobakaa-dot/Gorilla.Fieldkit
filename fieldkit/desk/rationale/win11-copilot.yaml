@@ -1,7 +1,0 @@
-problem: Windows includes an AI assistant that some people do not want running.
-without_it: Data may be sent to a service the user never chose.
-analogy: Unplugging a speaker in your home that listens for commands.
-it_term: assistant disablement by policy
-protects_against: 'Unwanted AI features and the data they may send. Check mode: False belief that a feature is disabled.'
-how_it_works: It switches Copilot off in the settings and can remove the app. A preview and undo are provided by the tweak system. With --check (old name rationale\win11-copilot-check) it only reads the state and changes nothing.
-limits: 'Future Windows updates can bring it back, so check again later. Check mode: It checks the known settings, which Microsoft may rename.'
