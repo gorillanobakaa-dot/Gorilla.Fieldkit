@@ -79,6 +79,7 @@ the zip over `scp macair:` and the SHA-256 is compared there. The Air is reached
 | 15 | A tool printed nothing for 10 minutes behind an end-of-run filter. | R3: tools stream stage lines; never hide a long run's progress. |
 | 16 | Windows SilentCleanup, keeper tick and hog watch each took a core during the build. | OPEN: `fieldkit guard` stops them for a build and says so. |
 | 17 | A tool refusal or interrupt was reported as "the owner stopped me". | Memory `tool-refusal-is-not-the-owner`: a refusal is not an owner order. |
+| 18 | 0.1.175 to 0.1.179 were never published: a new GitHub build recipe shipped `/usr/bin/opencode`, version 0.0.0 and no helpers; the Linux proof script was never committed (`.gitignore *.sh`); and a release rule demanded a Mac .pkg proven on one MacBook Air. | **No release needs one device** (rules/rules.yaml BUILDS, owner 2026-12-18): every installer, the Mac .pkg included, builds the same on the Debian VAIO or the Windows L15 with `fieldkit pipeline run gorilla-opencode`; GitHub only installs and proves those files (release-inputs.yml takes them from the draft release by sha256). Compare every file with the last release before upload. The .deb stays gzip/xz, never zstd. |
 
 Older OpenCode lessons live in `Gorilla.Opencode/Changelogs/` and `state/briefs/opencode-*.md` (git-ignored). A lesson
 found there that is not in the table is added to it in the same pull request that finds it.
