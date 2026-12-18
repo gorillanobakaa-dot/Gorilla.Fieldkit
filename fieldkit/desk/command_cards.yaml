@@ -507,6 +507,18 @@ win-kb sources:
 win-kb status:
   draft: true
   title: 'status: Microsoft''s own Windows documentation, searched offline, with the learn.microsoft.com address to cite (get | find WORDS | status | sources)'
+win11 explorer-dump:
+  draft: true
+  title: wait for Windows Explorer to crash and save the proof, on this PC only
+win11 fit:
+  draft: true
+  title: service-profile entries that would be wrong on this computer (read-only)
+win11 modules:
+  draft: true
+  title: the modules and whether each is complete
+win11 oem:
+  draft: true
+  title: the maker and its hardware-button services (read-only)
 win11 run:
   draft: true
   title: 'one module: check, preview, apply or undo'
