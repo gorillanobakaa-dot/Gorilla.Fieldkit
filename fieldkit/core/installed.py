@@ -324,6 +324,8 @@ def _main_checkout(tree):
 def runtime_check(tree, run=fkproc.run):
     """What Python really imports (2026-12-18: 'PASS' while a 260-commit-old checkout and a site-packages copy ran).
     -> a list of problems, empty when the code that RUNS is the installed tree."""
+    if os.environ.get("FIELDKIT_NO_RUNTIME_CHECK") == "1":   # only the e2e: its throwaway tree is no Fieldkit checkout
+        return []
     bad = []
     got = _resolve_import(Path.home(), run)
     if got is None:
