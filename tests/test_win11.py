@@ -151,20 +151,24 @@ def test_run_refuses_off_windows(capsys):
 
 
 def test_the_cards_follow_the_module_data():
-    """Every module has its check card and its change card, whose inputs are the module's parameters, whose
-    preview is --preview and whose undo is the module's undo: the cards cannot drift from modules.yaml."""
+    """Every win11 module is aliased under the single wintweak card and keeps its apply/check aliases."""
+    import shlex
     import yaml
     from fieldkit.core import settings
     cards = {c["id"]: c for c in yaml.safe_load((settings.ROOT / "fieldkit" / "desk" / "tools.yaml")
                                                 .read_text(encoding="utf-8"))["tools"]}
+    aliases = yaml.safe_load((settings.ROOT / "fieldkit" / "desk" / "aliases.yaml")
+                             .read_text(encoding="utf-8"))["aliases"]
+    wt = cards["wintweak"]
+    wt_aliases = set(wt.get("aliases") or [])
+    assert wt["modes"]["preview"] == ["+", "--preview"] and wt["modes"]["undo"] and wt["modes"]["verify"]
+    assert "admin" in wt["effects"]
     for m in run.modules().values():
-        chg = cards[f"win11-{m['id']}"]
-        assert f"win11-{m['id']}-check" not in cards          # folded into the card's check mode (P79 wave 2)
-        assert chg["modes"]["check"][-2:] == [m["id"], "check"]
-        assert chg["check"]["safety"] == "read-only" and chg["check"]["effects"] == ["reads-files"]
-        assert chg["entry"][-2:] == [m["id"], "apply"] and chg["modes"]["preview"] == ["+", "--preview"]
-        assert chg["modes"]["undo"][-2:] == [m["id"], "undo"]
-        assert [i["name"] for i in chg.get("inputs") or []] == [p["name"] for p in m.get("params") or []]
-        assert chg["safety"] == ("irreversible" if m.get("undo_partial") else "reversible")
+        mid = f"win11-{m['id']}"
+        assert mid not in cards and f"{mid}-check" not in cards
+        assert mid in wt_aliases
+        assert shlex.split(aliases[mid]["run"])[-2:] == [m["id"], "apply"]
+        assert shlex.split(aliases[f"{mid}-check"]["run"])[-2:] == [m["id"], "check"]
+        assert m.get("title") and m.get("id")
         if m.get("admin"):
-            assert "admin" in chg["effects"]                      # so the agent door asks the owner every time
+            assert "admin" in wt["effects"]                      # so the agent door asks the owner every time

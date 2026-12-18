@@ -100,3 +100,12 @@ def test_private_check_refuses_in_public_ci(monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     assert rationalecheck.main(["--private"]) == 0
     assert "never runs in public CI" in capsys.readouterr().out
+
+
+def test_merge_target_may_be_an_alias_of_a_merged_card():
+    """Main red eda2a800: win11-services became an alias of wintweak; the rule's target must still count."""
+    from fieldkit.desk import distill
+    pub = [{"id": "wintweak", "aliases": ["win11-services"], "entry": ["python", "-m", "fieldkit", "wintweak"]}]
+    rules = [{"match": {"path_re": "Apply-ServiceProfile"}, "group": "merge", "into": "win11-services", "why": "x"}]
+    row = distill.sort([{"id": "t", "path": "/x/Apply-ServiceProfile.ps1"}], pub, rules)[0]
+    assert (row["group"], row["into"]) == ("merge", "win11-services")

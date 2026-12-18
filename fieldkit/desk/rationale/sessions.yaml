@@ -3,6 +3,7 @@ without_it: The laptop crawls because a dozen completed sessions are still runni
 analogy: A barracks check that sends home those whose duty is over and leaves those still on watch.
 it_term: agent session lifecycle and resource reclamation
 protects_against: Memory waste and archiving a session that others still depend on.
-how_it_works: It sorts sessions into finished, waiting and working, with the memory each uses. It lists which are safe
-  for the coordinator to archive.
+how_it_works: It sorts sessions into finished, waiting and working, with the memory each uses, and lists which are safe
+  for the coordinator to archive. It also runs modes agent-sessions, sessions-nested and session-review (old names stay
+  aliases).
 limits: It reports and advises; it covers Claude desktop sessions only.

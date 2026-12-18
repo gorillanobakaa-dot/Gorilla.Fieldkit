@@ -871,6 +871,15 @@ def status_report(data=None) -> dict:
 
 def main(argv=None):
     argv = list(argv or [])
+    if argv[:1] == ["modelcatalog"]:
+        from .. import modelcatalog
+        return modelcatalog.main(argv[1:])
+    if argv[:1] == ["agent-models"]:
+        from ..tokens import agent_models
+        return agent_models.main(argv[1:])
+    if argv[:1] == ["lmstudio-log"]:
+        from .. import lmstudio
+        return lmstudio.main(argv[1:])
     if argv[:1] in (["gguf"], ["bandwidth"]):        # P21: dense or MoE, active parameters, expected speed
         from . import gguf
         rc = gguf.main(argv)
@@ -947,8 +956,9 @@ def main(argv=None):
               "              models tune --record MODEL --first-word S --tps N | --report | --host\n"
               "models bench plan|run [--model KEY]: try load settings in LM Studio, measure them, keep the winner for models tune\n"
               "models preset list|show|keys|blank|check|make|load: LM Studio presets, with every setting it has\n"
-              "models bandwidth [--measure]: this machine's memory bandwidth")
-        return 2
+              "models bandwidth [--measure]: this machine's memory bandwidth\n"
+              "models modelcatalog | agent-models | lmstudio-log: merged model tools (old names stay aliases)")
+        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
     if "--roles" in argv:
         rs = role_share()
         if "--json" in argv:

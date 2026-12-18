@@ -80,6 +80,9 @@ aliases:
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
   peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}
   peer-power:   {run: "peers link power {action} --device {peer}", does: "sleep, hibernate or power off the other computer over the cable (shows the command; --apply --owner-order does it)"}
+  peer-type:    {run: "peers type", does: "type into a session window like a person, here or --on HOST (read back; Enter only if it landed)"}
+  peer-shot:    {run: "peers shot", does: "a screenshot of this or --on HOST screen (the old mac shot keeps working)"}
+  peer-try:     {run: "peers try", does: "try a Gorilla OpenCode binary on --on HOST in a new window, shots each step"}
   agent-adapters: {run: "task adapters", does: "which coding agents this computer can start and stop"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
@@ -174,7 +177,7 @@ aliases:
   dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
-  flaky:        {run: "flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
+  flaky:        {run: "ci flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
   heavy:        {run: "guard", does: "run any heavy command with the fan in Compile mode and the temperature watched"}
   wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
   retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
@@ -275,7 +278,7 @@ aliases:
   updates:      {run: "update", does: "what on this machine is behind what was published"}
   cards:        {run: "cards check", does: "do tool cards still match commands?"}
   agents:       {run: "agents", does: "ask another agent in Economy mode or check SSH readiness"}
-  economy:      {run: "economy", does: "check, apply, strip or restore agent economy settings"}
+  economy:      {run: "cost economy", does: "check, apply, strip or restore agent economy settings"}
   privacy:      {run: "privacy scan {path=.} --git", does: "anything private git would publish?"}
   symptom:      {run: "build-harness symptom {words}", does: "describe what you see; get the tool that diagnoses it"}
 
@@ -290,6 +293,8 @@ aliases:
   mac:          {run: "mac doctor {mac}", does: "can this computer reach the Mac?"}
   mac-info:     {run: "mac info {mac}", does: "what the Mac is: model, memory, macOS, disk"}
   mac-awake:    {run: "mac keep-awake {mac}", does: "keep the Mac awake for a long job (2 hours)"}
+  mac-browser:  {run: "mac default-browser {mac}", does: "make the Gorilla browser the Mac's default, so sign-ins stop opening Safari (add --plan to only look)"}
+  mac-retire:   {run: "mac retire-app {mac} {app}", does: "move an old app (Safari.app) into the Mac's Trash folder, never deleting it"}
   mac-screen:   {run: "mac shot {mac}", does: "a picture of the Mac's screen, here"}
   mac-text:     {run: "mac screen-text {mac} --tty {tty}", does: "the text in a Terminal window on the Mac"}
   # base system wave 7 (P79.7): fk build and fk ff are the front door of the build family
@@ -319,6 +324,14 @@ aliases:
   win11-app-debloat-check: {run: "win11 run app-debloat check", does: "win11-app-debloat --check: what is on now, read-only (old name kept)"}
   win11-onedrive-check: {run: "win11 run onedrive check", does: "win11-onedrive --check: what is on now, read-only (old name kept)"}
   win11-explorer-separate-check: {run: "win11 run explorer-separate check", does: "win11-explorer-separate --check: what is on now, read-only (old name kept)"}
+  # merge searchfox: the 7 searchfox-* cards are now subcommands of searchfox; old names stay
+  searchfox-symbol: {run: "searchfox symbol", does: "Where a Firefox symbol is defined and used, from Searchfox (old name kept)"}
+  searchfox-includers: {run: "searchfox includers", does: "Firefox files that include a header, from Searchfox (old name kept)"}
+  searchfox-deps: {run: "searchfox deps", does: "The include lines of one Firefox file, from Searchfox (old name kept)"}
+  searchfox-blast-radius: {run: "searchfox blast-radius", does: "Every Firefox file that mentions a name, with how many times, from Searchfox (old name kept)"}
+  searchfox-map: {run: "searchfox map", does: "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old name kept)"}
+  searchfox-file: {run: "searchfox file", does: "The Searchfox web address of a Firefox source file (old name kept)"}
+  searchfox-svg-keeplist: {run: "searchfox svg-keeplist", does: "Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept)"}
   # merge dualtrack: the 8 dual-track-* cards are now subcommands of dual-track; old names stay
   dual-track-generator: {run: "dual-track code-prep", does: "Prepare plain-language and developer documents for a source file or folder (old name kept)"}
   dual-track-code-render: {run: "dual-track code-render", does: "Turn the filled document specs into Markdown and check them (old name kept)"}
@@ -333,6 +346,22 @@ aliases:
   # merge speaker: speaker-loudness-* become aliases of audio loudness-*
   speaker-loudness-fix: {run: "audio loudness-fix", does: "Loudness compressor for quiet laptop speakers with undo (old name kept)"}
   speaker-loudness-status: {run: "audio loudness-status", does: "Is the speaker loudness compressor installed and active (old name kept)"}
+  # merge network: wifi, wlan, show, diagnose, diag, connect, join, reconnect, watchdog, net-webrtc-diag -> network
+  wifi: {run: "network", does: "Wi-Fi and network toolkit (old name kept)"}
+  wlan: {run: "network", does: "Wi-Fi and network toolkit (old name kept)"}
+  network-show: {run: "network show", does: "Show Wi-Fi and network overview (old name kept)"}
+  diagnose: {run: "network diagnose", does: "Offline diagnostic of Wi-Fi and network stack (old name kept)"}
+  diag: {run: "network diagnose", does: "Short name for network diagnose (old name kept)"}
+  network-connect: {run: "network connect", does: "Connect to a saved Wi-Fi network and verify internet (old name kept)"}
+  join: {run: "network connect", does: "Join a saved Wi-Fi network (old name kept)"}
+  reconnect: {run: "network connect", does: "Reconnect to a saved Wi-Fi network (old name kept)"}
+  watchdog: {run: "network watchdog", does: "Keep this laptop online and alert when offline (old name kept)"}
+  net-webrtc-diag: {run: "network webrtc", does: "WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept)"}
+  # merge cost: session-cost, goal-cost, costguard, token-audit, economy -> cost
+  session-cost: {run: "cost session", does: "What an AI coding session costs in dollars (old name kept)"}
+  goal-cost: {run: "cost goal", does: "What /goal costs and its warning before you turn it on (old name kept)"}
+  costguard: {run: "cost guard", does: "No cold wakes, retire idle sessions, money brake (old name kept)"}
+  token-audit: {run: "cost audit", does: "Where the tokens of AI coding sessions went (old name kept)"}
   # merge hog: procs, liveness, hung, who -> hog
   procs: {run: "hog procs", does: "Every process tree Fieldkit started (old name kept)"}
   liveness: {run: "hog liveness", does: "Process liveness: stalled, orphan or ok (old name kept)"}
@@ -341,4 +370,46 @@ aliases:
   next-order: {run: "plan next-order", does: "Next job order so no worker sits idle with work left (old name kept)"}
   pool: {run: "plan pool", does: "Plan Zero's session pool: keep, recycle or archive (old name kept)"}
   idle: {run: "plan idle", does: "Idle report: gaps where work was open and nothing acted (old name kept)"}
+  # merge ci: ci-steps, ciaudit, strikes, triage, triage-learn, flaky -> ci
+  ci-steps: {run: "ci steps", does: "Run the CI workflow's job for this OS (old name kept)"}
+  ciaudit: {run: "ci audit", does: "Audit what CI really ran across runs (old name kept)"}
+  strikes: {run: "ci strikes", does: "Track branch CI strikes and parked branches (old name kept)"}
+  triage: {run: "ci triage", does: "Recognize the failure in a build or CI log file (old name kept)"}
+  triage-learn: {run: "ci triage-learn", does: "Record a review fix as a triage signature (old name kept)"}
+  # merge release: release-cycle, release-page, publish, version-sync -> release
+  release-cycle: {run: "release release-cycle", does: "One release, the whole cycle, each stage proven by its artefact (old name kept)"}
+  release-page: {run: "release release-page", does: "Compose or check a GitHub release page from notes and SHA256SUMS (old name kept)"}
+  publish: {run: "release publish", does: "Push and release only after privacy checks and owner approval (old name kept)"}
+  version-sync: {run: "release version-sync", does: "Verify every place a project states its version agrees (old name kept)"}
+  # merge models: modelcatalog, agent-models, lmstudio-log -> models
+  modelcatalog: {run: "models modelcatalog", does: "Verify a client's model ids, headers and catalogue against the backend reply (old name kept)"}
+  agent-models: {run: "models agent-models", does: "Keep Claude Code subagents on their pinned models (old name kept)"}
+  lmstudio-log: {run: "models lmstudio-log", does: "Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)"}
+  # merge software: programs -> software
+  programs: {run: "software programs", does: "Find installed programs and write local tool cards (old name kept)"}
+  # merge sessions: agent-sessions, sessions-nested, session-review -> sessions
+  agent-sessions: {run: "sessions agent-sessions", does: "List, find, read and export coding agent sessions (old name kept)"}
+  sessions-nested: {run: "sessions sessions-nested", does: "Check and protect nested side sessions from archive (old name kept)"}
+  session-review: {run: "sessions session-review", does: "Find and export saved agent conversations to Markdown (old name kept)"}
+  # merge mcp: mcp-probe, mcp-remote, mcp-eval -> mcp
+  mcp-probe: {run: "mcp mcp-probe", does: "Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept)"}
+  mcp-remote: {run: "mcp mcp-remote", does: "Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)"}
+  mcp-eval: {run: "mcp mcp-eval", does: "Evaluate an MCP server with explicit opt-in model API calls (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
+  # merge wintweak: win11 and win11-* -> wintweak
+  win11: {run: "wintweak win11", does: "The Windows 11 tweaks framework: modules, fit, OEM check, run a module (old name kept)"}
+  win11-modules: {run: "wintweak win11 modules", does: "The Windows 11 tweaks modules completeness check (old name kept)"}
+  win11-fit: {run: "wintweak win11 fit", does: "Check which Windows 11 tweaks fit this PC (old name kept)"}
+  win11-oem: {run: "wintweak win11 oem", does: "Check OEM apps and drivers before tweaking Windows 11 (old name kept)"}
+  win11-explorer-dump: {run: "wintweak win11 explorer-dump", does: "Save the proof when Windows Explorer next crashes (old name kept)"}
+  win11-visual-effects: {run: "wintweak win11 run visual-effects apply", does: "Turn off Windows visual animations (old name kept)"}
+  win11-update-distribution: {run: "wintweak win11 run update-distribution apply", does: "Stop Windows Update Delivery Optimization peering (old name kept)"}
+  win11-copilot: {run: "wintweak win11 run copilot apply", does: "Turn Copilot off on Windows 11 (old name kept)"}
+  win11-recommendations: {run: "wintweak win11 run recommendations apply", does: "Turn off Start menu recommendations and tips (old name kept)"}
+  win11-xbox-services: {run: "wintweak win11 run xbox-services apply", does: "Disable Xbox background services (old name kept)"}
+  win11-services: {run: "wintweak win11 run services apply", does: "Disable background services by profile (old name kept)"}
+  win11-update-deferral: {run: "wintweak win11 run update-deferral apply", does: "Hold Windows feature updates for 3, 6 or 12 months (old name kept)"}
+  win11-app-debloat: {run: "wintweak win11 run app-debloat apply", does: "Remove preinstalled Windows apps by tier (old name kept)"}
+  win11-onedrive: {run: "wintweak win11 run onedrive apply", does: "Block OneDrive on this machine (old name kept)"}
+  win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}
+  win11-text-input-guard: {run: "wintweak win11 run text-input-guard apply", does: "Install guard that ends a stuck TextInputHost (old name kept)"}
