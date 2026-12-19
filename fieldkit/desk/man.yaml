@@ -3960,4 +3960,5 @@ pages:
     - args:
       - wa
       - --show
-      out: 'wa = the Windows admin menu: type a number, it runs that one command (fk wa list for the list) (full command: fieldkit winadmin)'
+      out: 'wa = the Windows admin menu: type a number, it runs that one command (fk wa list for the list) (full
+        command: fieldkit winadmin)'
