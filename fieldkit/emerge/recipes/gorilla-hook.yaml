@@ -9,7 +9,7 @@ description: >-
 baseline_minutes: 2
 vars:
   src: "${FIELDKIT}"
-  exe: ""                           # Windows: --var exe=.exe
+  exe: auto                        # .exe on Windows, nothing elsewhere; --var exe=... wins
 sources:
   - {id: src, git: "{src}", track: tree}
 config:
