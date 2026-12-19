@@ -426,7 +426,9 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
                           + (["--extra", str(notes / "extra.md")] if (notes / "extra.md").is_file() else []),
                           capture_output=True, text=True, cwd=repo)
     chk = fkproc.run([py, "-m", "fieldkit", "release-page", "check", str(page), "--layman", str(files["layman"]),
-                          "--developer", str(files["developer"])], capture_output=True, text=True, cwd=repo)
+                          "--developer", str(files["developer"])]
+                          + (["--readme", str(repo / "README.md"), "--version", tag] if (Path(repo) / "README.md").is_file() else []),
+                          capture_output=True, text=True, cwd=repo)
     committed = not git(repo, "status", "--porcelain", "--", str(page)).stdout.strip()
     if not row("page", comp.returncode == 0 and chk.returncode == 0 and committed,
                (chk.stdout or chk.stderr).strip()[-200:] + ("" if committed else "; the composed page differs from the "
