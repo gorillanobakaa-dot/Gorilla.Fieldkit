@@ -24,6 +24,9 @@ vars:
   main: "."                # the package to build
   cgo: "0"
   tests: auto              # auto (GitHub CI proof for git_ref, else all) | all | short | github-main (CI proof only)
+  ci_workflow: ci.yml
+  ci_jobs: build-test=ubuntu-,build-test-windows=windows-
+  ci_full_step: test full Go suite
   out: ""                  # empty: <src>/dist
   windows_name: gorilla-opencode.exe   # the name the releases use
   # v0.1.155 shipped without these (2026-10-27): the Windows release is `go build -tags toolbox` with the seven
