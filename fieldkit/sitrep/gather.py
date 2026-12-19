@@ -366,18 +366,18 @@ def ask_line(s, i):
     fields (if_approve, if_leave). A missing field is said so; a sentence over the word limit points at the item instead of
     being cut (owner test 1, 2026-12-19: "because g13.5 needs a person at; yes: done as asked")."""
     if not any(str(i.get(k) or "").strip() for k in ("why", "if_approve", "if_leave")):    # a bare fact: the short form
-        return s("ask_do" if i.get("do") else "ask", title=ask_title(i["title"]), n=i["n"])
+        return s("ask_do" if i.get("do") else "ask", title=short(ask_title(i["title"]), 90), n=i["n"])
     own_yes, own_no = _own_sentence(i.get("if_approve")), _own_sentence(i.get("if_leave"))
     yes, no = own_yes or s("ask_yes_missing"), own_no or s("ask_no_missing")
     key = "ask_do_full" if i.get("do") else "ask_full"
-    title = ask_title(i["title"])
+    title = short(ask_title(i["title"]), 90)
     line = s(key, title=title, n=i["n"], yes=yes[0].lower() + yes[1:], no=no[0].lower() + no[1:])
     why = _own_sentence(i.get("why"))                    # the item's own reason, whole, only when it fits and holds no code
-    short = s("ask_long" if own_yes or own_no else "ask_bare", title=title, n=i["n"])
+    brief = s("ask_long" if own_yes or own_no else "ask_bare", title=title, n=i["n"])
     tail = f"(inbox [{i['n']}])"
     if why:
         because = ", " + s("ask_because", why=why[0].lower() + why[1:])
-        for cand in (line, short):
+        for cand in (line, brief):
             marked = re.sub(re.escape(tail) + r"( ?;)", lambda m: tail + because + m.group(1), cand, count=1)
             if len(marked.split()) <= ASK_WORDS:
                 return marked
