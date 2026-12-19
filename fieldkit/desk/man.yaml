@@ -1624,6 +1624,20 @@ pages:
       next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
     see:
     - fk lesson
+  mistake:
+    examples:
+    - args:
+      - mistake
+      - release.bypassed-procedure
+      - --show
+      out: 'mistake = a mistake happened again: record it from the template, then fill every barrier (full command:
+        fieldkit lessons mistake release.bypassed-procedure)'
+    errors:
+    - when: already recorded
+      next: add today's evidence to its seen list in fieldkit/method/mistakes.yaml
+    see:
+    - fk lessons
+    - fk causes
   causes:
     examples:
     - args:
