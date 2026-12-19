@@ -108,3 +108,19 @@ def test_personal_profile_value_in_shared_file_is_caught(tmp_path):
     d = r / rp.DATA
     d.write_text(d.read_text(encoding="utf-8") + "\n# Zzyzxlandish\n", encoding="utf-8")
     assert any("Zzyzxlandish" in m for m in rp.profile_leaks(r, home))
+
+
+def test_installed_copy_must_match_the_yaml(tmp_path):
+    agent = tmp_path / ".claude" / "CLAUDE.md"
+    agent.parent.mkdir(parents=True)
+    agent.write_text("x", encoding="utf-8")
+    assert any("missing" in m for m in rp.installed_drift(tmp_path, ROOT, [agent]))
+    assert rp.install_copy(tmp_path, ROOT) == "written"
+    assert rp.installed_drift(tmp_path, ROOT, [agent]) == []
+    cp = tmp_path / ".fieldkit" / "PRINCIPLES.md"
+    cp.write_text(cp.read_text(encoding="utf-8") + "hand edit\n", encoding="utf-8")
+    assert any("not what" in m for m in rp.installed_drift(tmp_path, ROOT, [agent]))
+
+
+def test_no_agent_file_no_finding(tmp_path):
+    assert rp.installed_drift(tmp_path, ROOT, [tmp_path / "none.md"]) == []
