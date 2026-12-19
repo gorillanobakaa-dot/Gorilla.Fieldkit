@@ -361,6 +361,44 @@ def scaffold(repo, tag, base="main"):
     return made
 
 
+def precheck(tag, repo=".", base="main"):
+    """-> rows of the cheap conditions of `release`; none waits on CI or a queue: checkout, candidate policy, version,
+    notes and a free tag. The first STOP ends the list (G12.11: fail in seconds, before any admission)."""
+    from . import releasecandidate
+
+    rows = []
+
+    def row(c, ok, say):
+        rows.append({"check": c, "state": "OK" if ok else "STOP", "say": say})
+        return ok
+
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+        row("tag", False, f"{tag!r} is not vX.Y.Z")
+        return rows
+    branch = git(repo, "branch", "--show-current").stdout.strip()
+    dirty = [l for l in git(repo, "status", "--porcelain").stdout.splitlines() if l and not l.startswith("??")]
+    head, remote = _rev(repo, "HEAD"), _rev(repo, f"origin/{base}")
+    if not row("checkout", branch in (base, "") and not dirty and head == remote,
+               f"on {branch or '(detached)'}, {'dirty' if dirty else 'clean'}, "
+               f"{'equal to' if head == remote else 'NOT equal to'} origin/{base} (the notes and the version bump reach "
+               f"{base} through a pull request first)"):
+        return rows
+    blocker = releasecandidate.legacy_blocker(repo, repo_slug(repo), tag, base)
+    if blocker:
+        row("candidate", False, blocker)
+        return rows
+    v = package_version(repo)
+    if not row("version", v == tag[1:], f"package version {v}, tag {tag}"):
+        return rows
+    notes = Path(repo) / "releases" / "notes" / tag
+    missing = [str(notes / f"{n}.md") for n in ("opening", "layman", "developer") if not (notes / f"{n}.md").is_file()]
+    if not row("notes", not missing, "every note file present" if not missing else f"missing {missing}: --scaffold writes them"):
+        return rows
+    taken = _rev(repo, f"refs/tags/{tag}")
+    row("tag-free", not taken, f"{tag} {'already exists' if taken else 'is free'}")
+    return rows
+
+
 def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, sleep=time.sleep, py=sys.executable, hotfix="", gate=None):
     """-> {"ok", "rows": [...], "next"}"""
     from . import releasecandidate
@@ -381,19 +419,11 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
         row("scaffold", False, (f"wrote {', '.join(made)}: write them in full words, then run without --scaffold"
                                 if made else f"{notes} already has its files: run without --scaffold"))
         return {"ok": False, "rows": rows}
-    branch = git(repo, "branch", "--show-current").stdout.strip()
-    dirty = [l for l in git(repo, "status", "--porcelain").stdout.splitlines() if l and not l.startswith("??")]
-    head, remote = _rev(repo, "HEAD"), _rev(repo, f"origin/{base}")
-    if not row("checkout", branch in (base, "") and not dirty and head == remote,
-               f"on {branch or '(detached)'}, {'dirty' if dirty else 'clean'}, "
-               f"{'equal to' if head == remote else 'NOT equal to'} origin/{base} (the notes and the version bump reach "
-               f"{base} through a pull request first)"):
+    pre = precheck(tag, repo, base)        # every cheap condition first: a release that must stop stops in seconds
+    rows.extend(pre)
+    if any(r["state"] != "OK" for r in pre):
         return {"ok": False, "rows": rows}
-    slug = repo_slug(repo)
-    blocker = releasecandidate.legacy_blocker(repo, slug, tag, base)
-    if blocker:
-        row("candidate", False, blocker)
-        return {"ok": False, "rows": rows}
+    head, slug = _rev(repo, "HEAD"), repo_slug(repo)
     # CI starts again on the merge commit: wait while checks run and none has failed (2026-10-16: v0.4.0 was refused
     # twice for 'in_progress' right after the release PR merged)
     deadline = time.time() + wait
@@ -409,17 +439,11 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     if not row("ci", green, f"{len(runs)} check run(s) on {head[:10]}: " + (", ".join(f"{r[0]} {r[2] or r[1]}" for r in runs)
                or err[:120] or "none")):
         return {"ok": False, "rows": rows}
-    v = package_version(repo)
-    if not row("version", v == tag[1:], f"package version {v}, tag {tag}"):
-        return {"ok": False, "rows": rows}
     from . import tagguard
     parity = tagguard.parity_row(repo, head)
     if parity is not None and not row("parity", *parity):
         return {"ok": False, "rows": rows, "next": tagguard.PARITY_FIX}
     files = {n: notes / f"{n}.md" for n in ("opening", "layman", "developer")}
-    missing = [str(f) for f in files.values() if not f.is_file()]
-    if not row("notes", not missing, "every note file present" if not missing else f"missing {missing}: --scaffold writes them"):
-        return {"ok": False, "rows": rows}
     page = notes / "page.md"
     comp = fkproc.run([py, "-m", "fieldkit", "release-page", "compose", "--opening", str(files["opening"]),
                            "--layman", str(files["layman"]), "--developer", str(files["developer"]), "--out", str(page)]
@@ -438,8 +462,6 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     g = (gate or releasegate.guard)(repo_slug(repo), tag, hotfix)
     if not row("batch-window", g["ok"], g.get("error") or g["state"]):
         return {"ok": False, "rows": rows, "next": g.get("next", "")}
-    if not row("tag-free", not _rev(repo, f"refs/tags/{tag}"), f"{tag} {'already exists' if _rev(repo, f'refs/tags/{tag}') else 'is free'}"):
-        return {"ok": False, "rows": rows}
     git(repo, *_ident(repo), "tag", "-a", tag, "-m", f"Release {tag}", head, check=True)
     r = git(repo, "push", "origin", f"refs/tags/{tag}")
     if not row("push-tag", r.returncode == 0, (r.stderr or r.stdout).strip()[-200:] or f"{tag} pushed"):

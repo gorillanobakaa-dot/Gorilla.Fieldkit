@@ -97,3 +97,8 @@ findings:
    evidence: "PR 1745, 2026-12-16 00:27: 'No module named fieldkit.method.weaken'; the same push from the worktree with python -m fieldkit passed",
    cause: "preflight runs the installed code but reads preflight.yaml from the branch",
    cost: "the author must know the workaround", fix: "run a gate the installed code lacks from the branch's own code, or print the exact workaround; with a test"}
+- {id: F30, date: 2026-12-19, status: open, kind: tool, cost_per_day: 40,
+   what: "A hand-typed release waited 36 minutes in the admission queue and then stopped on a rule that the project's written release procedure shows at step one.",
+   evidence: "Gorilla.Opencode v0.1.185, 2026-12-19: 'ship release --hotfix' waited 2170 s ('build python'), then STOP candidate: publish with ship gh-release TAG -- --candidate FILE",
+   cause: "nothing forced the use of `fieldkit cookbook next PROJECT release`, and the cheap checks of a release ran after the queue and after the CI wait",
+   cost: "36 minutes and a release attempt per mistake", fix: "G12.11: precheck before admission; releasedoor refuses ship release and ship gh-release outside the procedure (CLI, guard, tool router); signature release-outside-procedure"}

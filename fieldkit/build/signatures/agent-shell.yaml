@@ -171,3 +171,11 @@ signatures:
   source: common
   cause: "A hook refused the command because it crosses a hard line of the core rules (push, delete, credential, secret)."
   fix: "Do not retry the same command or work around the hook: use the command the rules name, or fieldkit inbox add --kind hardline if only the owner can do it."
+
+- id: release-outside-procedure
+  pattern: 'release-procedure-required|STOP\s+candidate: publish with fieldkit ship gh-release|STOP\s+checkout: on \S+.*NOT equal to origin/'
+  check: null
+  whole_log: true
+  source: "G12.11, 2026-12-19: a hand-typed ship release waited 2170 s in the admission queue, then stopped at 'candidate: publish with ... --candidate FILE'"
+  cause: A release was started by typing the ship command instead of walking the project's written release procedure, so a rule the procedure shows at step one stopped it late (after a queue).
+  fix: "Run the procedure: fieldkit cookbook next PROJECT release (fk step), do the step it names, then fieldkit cookbook done PROJECT release. An owner-ordered release adds --hotfix WHY at the publish step; it skips the 24 h window, never the procedure."

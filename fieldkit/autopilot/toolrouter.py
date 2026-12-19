@@ -669,8 +669,24 @@ def route(command, cwd="", shell=""):
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
     from . import loops
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd, cwd)
+    return (unknown_verb_refusal(cmd) or release_door_refusal(cmd, cwd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or loops.refusal(cmd))
+
+
+def release_door_refusal(command, cwd=""):
+    """G12.11: a raw `fieldkit ship release|gh-release` in a project that has a written release procedure is turned
+    back unless that procedure's run is at the step that runs it; the answer is the procedure's next command."""
+    from ..method import releasedoor
+    action, _ = releasedoor.parse(command or "")
+    if not action:
+        return None
+    try:
+        r = releasedoor.refusal(cwd or ".", action)
+    except Exception:                                     # noqa: BLE001 - the router never breaks on a lookup
+        return None
+    if not r:
+        return None
+    return {"route": "release-outside-procedure", "use": r["error"] + ". Do this: " + r["next"], "example": r["next"]}
 
 
 def unknown_verb_refusal(command):

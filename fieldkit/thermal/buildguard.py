@@ -266,6 +266,12 @@ def run(cmd, cwd=None, say=None, check_fan=True):
     (core/proc.std_handles: under pythonw.exe it got none, and its output was lost)."""
     from ..core.proc import std_handles
     say = say or _sayer()
+    from ..method import releasedoor              # G12.11: a release that must stop stops here, before any queue
+    stop = releasedoor.guarded(cmd, cwd or ".")
+    if stop:
+        for line in releasedoor.lines(stop):
+            say(line)
+        return 2
     try:
         with guard(say, label=Path(cmd[0]).stem, check_fan=check_fan, slot=not is_commit(cmd)) as gov:
             env = {k: v for k, v in os.environ.items() if k != GUARD_LOG}

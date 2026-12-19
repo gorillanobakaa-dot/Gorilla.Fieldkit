@@ -1,0 +1,17 @@
+# G12.11 one door for a release: each rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/release_door_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_release_door.py
+- file: fieldkit/method/releasedoor.py
+  swap: ["    if step and f\"ship {action}\" in (step.get(\"run\") or \"\"):", "    if True:"]
+  why: "the door is open only at the step that runs that command"
+- file: fieldkit/method/releasedoor.py
+  swap: ["    if action not in ACTIONS:\n        return None", "    if True:\n        return None"]
+  why: "the refusal is not switched off"
+- file: fieldkit/method/releasedoor.py
+  swap: ["    nxt = f\"fieldkit cookbook next {pid} release\"", "    nxt = \"\""]
+  why: "the refusal prints the exact next command"
+- file: fieldkit/method/shiprelease.py
+  swap: ["    pre = precheck(tag, repo, base)", "    pre = []"]
+  why: "the cheap preconditions run before CI and the gate"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["or release_door_refusal(cmd, cwd) or heavy_refusal", "or heavy_refusal"]
+  why: "the tool router turns back a raw release"

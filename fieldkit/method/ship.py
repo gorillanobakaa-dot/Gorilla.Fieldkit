@@ -1131,11 +1131,17 @@ def main(argv=None, prog="fieldkit ship"):
         return 0 if r["ok"] else 3
     if (a.auto or a.title or a.body_file) and (a.action != "push" or a.push_tag or not a.auto):
         ap.error("--auto (with --title, --body-file) is for `ship push` of a branch, not with --tag or another action")
+    from . import releasedoor
     if a.action == "gh-release" or (a.action == "push" and a.push_tag):
         if a.action == "gh-release" and not a.tag:
             ap.error("gh-release needs a tag: fieldkit ship gh-release vX.Y.Z -- --title ... --notes-file F FILES")
         if a.add and (a.action != "gh-release" or extra):
             ap.error("--add is for `ship gh-release vX.Y.Z --add FILE...`, without `-- ARGS`")
+        door = (None if a.action != "gh-release" or a.add or extra[:1] == ["--check-candidate"]
+                else releasedoor.refusal(a.repo, "gh-release"))      # G12.11: the written procedure is the one door
+        if door:
+            emit(door, a.json, releasedoor.lines)
+            return 3
         if a.action != "gh-release":
             r = push_tag(a.repo, a.push_tag, hotfix=a.hotfix)
         else:
@@ -1184,6 +1190,10 @@ def main(argv=None, prog="fieldkit ship"):
         elif not a.tag:
             ap.error("release needs a tag: fieldkit ship release vX.Y.Z")
         else:
+            door = None if a.scaffold else releasedoor.refusal(a.repo, "release")
+            if door:
+                emit(door, a.json, releasedoor.lines)
+                return 3
             r = sr.release(a.tag, a.repo, a.base, scaffold_notes=a.scaffold, wait=a.wait, hotfix=a.hotfix)
         emit(r, a.json, lambda d: [f"SHIP {a.action.upper()} {'OK' if d['ok'] else 'NOT OK'}"] + sr.lines(d))
         return 0 if r["ok"] else 3
