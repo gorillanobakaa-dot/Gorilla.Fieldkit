@@ -69,6 +69,8 @@ def card_nic():
 
 def station_link():
     """The laptop's own wifi link to another network, if any."""
+    if sys.platform != "win32":
+        return 'none'
     try:
         out = fkproc.run(["netsh", "wlan", "show", "interfaces"], capture_output=True,
                              text=True, timeout=5).stdout
@@ -83,6 +85,8 @@ def station_link():
 
 
 def driver_facts():
+    if sys.platform != "win32":
+        return {}
     try:
         out = fkproc.run(["netsh", "wlan", "show", "drivers"], capture_output=True,
                              text=True, timeout=5).stdout

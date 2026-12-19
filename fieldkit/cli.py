@@ -2142,6 +2142,9 @@ def build_parser():
     jb.add_argument("--min-score", type=int, default=0)
     jb.set_defaults(fn=cmd_jobs)
 
+    sub.add_parser("signin", add_help=False,
+                   help="list the coding agents installed here and open one's free-account sign-in, in your language "
+                        "(fieldkit signin [NUMBER] [--lang N] [--run])").add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("kit", add_help=False,
                    help="small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
                    ).add_argument("args", nargs=argparse.REMAINDER)
@@ -4328,6 +4331,9 @@ def _main(argv=None):
     if args[:1] == ["hookd"]:                         # fieldkit/hookd/switch.py
         from .hookd import switch
         return switch.main(args[1:])
+    if args[:1] == ["signin"]:                        # the agent sign-in list (fieldkit/signin)
+        from . import signin
+        return signin.main(args[1:])
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])

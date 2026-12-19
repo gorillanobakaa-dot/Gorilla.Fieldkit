@@ -275,6 +275,9 @@ def serve(page):
 
 def stop_run(proc, image, marker):
     """Stop the launched process tree, then anything still naming our profile."""
+    if sys.platform != "win32":
+        proc.terminate()
+        return
     fkproc.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
                    capture_output=True, text=True)
     ps = ("Get-CimInstance Win32_Process -Filter \"Name='%s'\" | "

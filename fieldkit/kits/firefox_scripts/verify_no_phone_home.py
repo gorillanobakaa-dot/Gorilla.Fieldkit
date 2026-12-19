@@ -72,6 +72,8 @@ BENIGN = [
 
 
 def ps(cmd, timeout=120):
+    if sys.platform != "win32":
+        return ''
     r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd],
                        capture_output=True, text=True, timeout=timeout)
     return (r.stdout or "").strip()

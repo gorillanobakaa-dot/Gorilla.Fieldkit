@@ -105,6 +105,8 @@ def maximize_and_click(click_spec):
     maximized first so "hamburger" lands at a deterministic position rather
     than wherever the window happened to open.
     """
+    if sys.platform != "win32":
+        return ['not-this-platform']
     ps = _WIN_API
     if click_spec == "hamburger":
         ps += ("$b = [System.Windows.Forms.SystemInformation]::VirtualScreen\n"
@@ -122,6 +124,8 @@ def maximize_and_click(click_spec):
 
 def capture_screen(out):
     """Full-desktop PNG via .NET, so we see the window as the user does."""
+    if sys.platform != "win32":
+        return False
     ps = r"""
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
@@ -137,6 +141,9 @@ $g.Dispose(); $bmp.Dispose()
 
 
 def main():
+    if sys.platform != "win32":
+        print("not-this-platform: this step needs Windows")
+        return 1
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exe", default=DEFAULT_EXE)
