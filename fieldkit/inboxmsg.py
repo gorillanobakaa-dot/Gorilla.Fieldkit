@@ -8,6 +8,7 @@ Message Formats: the action first, then who/what/when/why, every term answered).
 1 WHAT TO PRESS (first two seconds)  2 HOW TO DO IT  3 WHAT IT IS  4 WHO ASKED AND WHEN  5 WHY  6 WHERE IT LIVES
 7 WORDS AND NAMED IDEAS  8 IF YOU DO IT / SKIP IT  then the key bar. Plain data in, plain lines out: no model needed.
 """
+import textwrap
 import re
 
 PRESS, HOW, HEAD, KEYS, PIN = "\x01", "\x02", "\x03", "\x04", "\x05"
@@ -95,7 +96,9 @@ def first_screen(it, here=True):
     out += ["", HEAD + "IF YOU PRESS...",
             "   a (approve): " + one("approve_effect", w["if_approve"]),
             "   f (drop): " + one("drop_effect", "It is closed as dismissed. Nothing is run."),
-            "   nothing: " + one("leave_effect", w["if_leave"])]
+            "   nothing: " + one("leave_effect", w["if_leave"]),
+            "   WORST CASE: " + one("worst_case"),
+            "   CAN IT BE UNDONE: " + one("undo")]
     out += ["", *put("DOES IT TIE YOU TO ANYTHING (device, account, money, waiting)", [one("ties_to")])]
     out += ["", *put("ZERO ADVISES", [one("recommend")])]
     for head, key in (("PROS", "pros"), ("CONS", "cons")):
@@ -111,6 +114,8 @@ def message(it, here=True, root=None):
            HOW + "2. HOW TO DO IT"]
     for k, step in enumerate(inbox.steps(it, here), 1):
         out += [HOW + f"   {k}) {step}"]
+    out += ["", HEAD + "THE STORY (who filed it, what it was doing, what it tried, why only you)",
+            *("   " + l for l in textwrap.wrap(" ".join(str(it.get("story") or NOT_VERIFIED).split()), 76))]
     out += ["", HEAD + "3. WHAT IT IS", f"   Item {n}{' [at the laptop]' if inbox.at_laptop(it) else ''}: {it['title']}", "",
             HEAD + "4. WHO ASKED AND WHEN",
             f"   Filed by an agent for you on {it.get('added', 'an unknown date')}; kind: {inbox.KINDS.get(it.get('kind'), it.get('kind'))}.",
