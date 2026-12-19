@@ -174,3 +174,35 @@ procedures:
       - {id: D4, does: "A missing-path hint never suggests a secrets file.",
          run: "go test ./internal/llm/tools/ -count=1", check: "fieldkit privacy scan . --git",
          systems: [linux, windows, macos], next: null}
+
+  - id: modern-agent
+    title: "What a 2026 coding agent does: parallel reads, rewind, streamed output, code map (P149)"
+    steps:
+      - {id: M1, does: "Read-only tool calls of one turn run at once (at most 4), results keep their order, a write tool is never parallel.",
+         run: "go test ./internal/llm/agent/ -run '^TestParallelReadsFasterAndOrdered$' -count=1",
+         check: "go test ./internal/llm/agent/ -run '^TestParallelReadsFasterAndOrdered$' -count=1",
+         systems: [linux, windows, macos], next: M2}
+      - {id: M2, does: "Before the agent writes or edits a file its old content is kept per step; /rewind N puts the files back, a file the agent created is removed.",
+         run: "go test ./internal/checkpoint/ -run '^TestRewindEditEditThenBackToFirstContent$' -count=1",
+         check: "go test ./internal/checkpoint/ -run '^TestRewindRemovesFileTheAgentCreated$' -count=1",
+         systems: [linux, windows, macos], next: M3}
+      - {id: M3, does: "The checkpoints are size-capped and the oldest are dropped first.",
+         run: "go test ./internal/checkpoint/ -run '^TestOldestDroppedFirstUnderCap$' -count=1",
+         check: "go test ./internal/checkpoint/ -run '^TestOldestDroppedFirstUnderCap$' -count=1",
+         systems: [linux, windows, macos], next: M4}
+      - {id: M4, does: "--output-format stream-json writes one valid JSON line per event and ends with a done line.",
+         run: "go test ./internal/streamjson/ -run '^TestFakeRunIsValidJSONAndEndsWithDone$' -count=1",
+         check: "go test ./internal/streamjson/ -run '^TestFakeRunIsValidJSONAndEndsWithDone$' -count=1",
+         systems: [linux, windows, macos], next: M5}
+      - {id: M5, does: "The repomap tool lists files with their functions and types.",
+         run: "go test ./internal/llm/tools/ -run '^TestRepomapListsExpectedNames$' -count=1",
+         check: "go test ./internal/llm/tools/ -run '^TestRepomapListsExpectedNames$' -count=1",
+         systems: [linux, windows, macos], next: M6}
+      - {id: M6, does: "The repomap answer stays under its token limit and its cache follows the file's modification time.",
+         run: "go test ./internal/llm/tools/ -run '^TestRepomapStaysUnderTokenLimit$' -count=1",
+         check: "go test ./internal/llm/tools/ -run '^TestRepomapCacheFollowsMtime$' -count=1",
+         systems: [linux, windows, macos], next: M7}
+      - {id: M7, does: "/rewind and its alias /undo are on /help and in docs/COMMANDS.md.",
+         run: "go test ./internal/commands/ -run '^TestRewindCommandHasUndoAliasAndWaitsForTheTurn$' -count=1",
+         check: "go test ./internal/commands/ -run '^TestRewindCommandHasUndoAliasAndWaitsForTheTurn$' -count=1",
+         systems: [linux, windows, macos], next: null}
