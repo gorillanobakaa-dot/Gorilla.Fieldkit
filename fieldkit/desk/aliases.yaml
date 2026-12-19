@@ -113,6 +113,7 @@ aliases:
   model-revoke: {run: "models policy revoke", does: "stop the signed model ladder now"}
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
+  bh:           {run: "build-harness {verb=status}", does: "the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
@@ -189,6 +190,7 @@ aliases:
   distill:      {run: "cards distill", does: "sort your own tools: publish, keep private, or merge into an existing one"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
+  signin:       {run: "signin", does: "the coding agents installed here, by number; open one's free-account sign-in (--lang N for your language)"}
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
   harvest:        {run: "harvest", does: "read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts"}

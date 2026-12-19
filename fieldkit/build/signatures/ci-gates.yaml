@@ -604,7 +604,7 @@ signatures:
 - id: ci-pattern-card-retired-by-merge
   pattern: "test_every_pattern_card_is_a_public_card"
   gate: tests/test_experience.py
-  source: "main red 2026-12-18 after PR 1950 (searchfox subcards merged into one searchfox card)"
+  source: "main red 2026-12-18 after PR 1950 (searchfox subcards merged into one searchfox card); again 2026-12-19 after PR 1954 (bh-binary-patches merged into build-harness): the merge PR's fast checks did not select tests/test_experience.py"
   cause: "a tool merge retired card ids that fieldkit/experience/patterns.yaml still listed; the merge PR did not grep patterns.yaml."
   fix: "a tool merge greps fieldkit/experience/patterns.yaml and every list of card ids for the retired ids and names the merged card instead"
 
@@ -635,3 +635,12 @@ signatures:
   source: "main red 2026-12-18 after PR 1970 (e2e-installed-linux and e2e-installed-windows)"
   cause: "installed check gained a what-RUNS check (G15.46); the e2e's throwaway tree is no Fieldkit checkout, so sync ended STALE-RUN, exit 3, not 0. The PR ran only its own tests."
   fix: "the e2e sets FIELDKIT_NO_RUNTIME_CHECK=1 (only it); a new check that changes a verdict is run through .github/e2e/installed.py before merge"
+
+- id: ci-kit-winonly-unbranched
+  pattern: "fieldkit/kits/\\S+ calls (powershell|tasklist|taskkill|netsh) with no OS branch"
+  whole_log: true
+  gate: tests/test_winonly_gate.py
+  source: "main red 2026-12-19 (run 50412190329), kits merged with PR 1852"
+  cause: A kit script called a Windows-only program (powershell, tasklist, taskkill, netsh) in a function with no sys.platform branch, and its stop function also tripped the timers inventory.
+  fix: "put an early sys.platform check that returns a not-this-platform result in each function; add a timers.yaml row for a stop function that acts only on its own process; never add the site to winonly_baseline.yaml"
+

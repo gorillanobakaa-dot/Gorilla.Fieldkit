@@ -6,6 +6,12 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  signin:
+    examples: []
+    errors:
+    - when: signin - no coding agent found
+      next: install one of the listed agents, then run fk signin again
+    see: null
   goal.cost:
     examples:
     - args:
@@ -3886,6 +3892,16 @@ pages:
       - --show
       out: 'win11-text-input-guard = Install guard that ends a stuck TextInputHost (old name kept) (full command:
         fieldkit wintweak win11 run text-input-guard apply)'
+  bh:
+    examples:
+    - args:
+      - bh
+      - --show
+      out: 'bh = the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)
+        (full command: fieldkit build-harness status)'
+    errors:
+    - when: no build task is current
+      next: fk bh start firefox
   sandbox:
     examples:
     - args:
