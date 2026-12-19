@@ -286,7 +286,8 @@ def main(argv=None):
         return 0
     if not a:
         got = pick()
-        print(f"Saved: {got}" if got else "Kept: " + current())
+        print((f"Saved: {got}" if got else "Kept: " + current()) +
+              "\nNext: fk theme (pick again)   fk (the menu)   fk what WORDS (find a command)")
         return 0
     if a[0] == "list":
         rows = [{"id": t, "name": themes()[t]["name"], "now": t == current()} for t in themes()]

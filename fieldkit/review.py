@@ -883,6 +883,7 @@ def main(argv=None):
         return 0
     except (Refused, ideas.Refused) as ex:
         say_error(f"fieldkit review: {ex}")
+        print("Next: fk inbox (read the list now)   or open your own terminal window and type: fk review")
         return 1
     except (OSError, ValueError) as ex:
         say_error(f"fieldkit review: a store could not be read or written: {ex}")
