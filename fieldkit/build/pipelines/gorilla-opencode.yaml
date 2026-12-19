@@ -47,7 +47,9 @@ vars:
   package_dir: Compiled.Builds   # where the package scripts leave their files
   mac_go: "1.26"           # the series build-darwin-legacy.sh is patched for (1.24 too); proven on the MacBook Air 2026-12-17 (P54)
   mac_zip: "<name>-<version>-mac-10.13-x86_64.zip"   # <version> without v; the published zip; the bare Mac binary is not published
-  packager: auto           # scripts where dpkg-deb + rpmbuild exist (not Windows), else nfpm
+  mac_pkg_script: scripts/packaging/build_mac_pkg.py   # the Mac .pkg, written in pure Python on this machine (no Mac); GitHub's macOS runner proves the install
+  mac_pkg: "<name>-<version>-mac-10.13-x86_64.pkg"   # published beside the zip
+  packager: auto          # scripts where dpkg-deb + rpmbuild exist (not Windows), else nfpm
   nfpm_script: scripts/build-packages-nfpm.py
   previous_deb: auto       # nfpm: the last release's .deb from GitHub (checked by its SHA256SUMS) | PATH | none
   repo: gorillanobakaa-dot/Gorilla.Opencode
