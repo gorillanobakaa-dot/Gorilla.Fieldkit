@@ -314,9 +314,16 @@ def ask_line(s, i):
     key = "ask_do_full" if i.get("do") else "ask_full"
     title = ask_title(i["title"])
     line = s(key, title=title, n=i["n"], yes=yes[0].lower() + yes[1:], no=no[0].lower() + no[1:])
-    if len(line.split()) <= ASK_WORDS:
-        return line
-    return s("ask_long" if own_yes or own_no else "ask_bare", title=title, n=i["n"])
+    why = _own_sentence(i.get("why"))                    # the item's own reason, whole, only when it fits and holds no code
+    short = s("ask_long" if own_yes or own_no else "ask_bare", title=title, n=i["n"])
+    tail = f"(inbox [{i['n']}])"
+    if why:
+        because = ", " + s("ask_because", why=why[0].lower() + why[1:])
+        for cand in (line, short):
+            marked = re.sub(re.escape(tail) + r"( ?;)", lambda m: tail + because + m.group(1), cand, count=1)
+            if len(marked.split()) <= ASK_WORDS:
+                return marked
+    return line if len(line.split()) <= ASK_WORDS else short
 
 
 def running_jobs(f):

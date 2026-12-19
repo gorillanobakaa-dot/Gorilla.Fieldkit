@@ -54,7 +54,7 @@ def test_an_ask_is_one_whole_sentence_from_the_items_own_words():
 def test_a_missing_yes_or_no_is_said_plainly_never_cut():
     text = gather.build_text(_facts(why="needs a person at the machine"))
     line = next(x for x in text.splitlines() if x.startswith("1. Decide"))
-    assert "does not say what yes does" in line and "does not say what no does" in line
+    assert ("does not say what yes does" in line and "does not say what no does" in line) or "says nothing of yes or no" in line
     assert "done as asked" not in line and "left as is" not in line
 
 
