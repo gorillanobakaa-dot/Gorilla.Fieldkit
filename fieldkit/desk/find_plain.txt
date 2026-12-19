@@ -648,7 +648,6 @@ command:win11 run recommendations|Turns off tips and suggestions in the Start me
 command:win11 run services|Turns off Windows background services you do not need.|Oprește servicii din fundal ale Windows de care nu ai nevoie.
 command:win11 run text-input-guard|Adds a guard that ends the stuck on-screen keyboard program.|Adaugă un paznic care închide programul blocat al tastaturii de pe ecran.
 command:win11 run update-deferral|Delays big Windows updates for some months, safety updates still come.|Amână actualizările mari ale Windows câteva luni, cele de siguranță vin.
-command:wintweak update-no-restart|Stops Windows Update restarting the computer by itself, updates still install.|Oprește Windows Update să repornească singur calculatorul, actualizările tot se instalează.
 command:win11 run update-distribution|Stops Windows Update sharing downloads with other computers.|Oprește Windows Update să dea descărcările altor calculatoare.
 command:win11 run visual-effects|Turns off Windows animations and see-through effects.|Oprește animațiile și efectele transparente din Windows.
 command:win11 run xbox-services|Turns off the Xbox programs that run in the background.|Oprește programele Xbox care merg în fundal.
