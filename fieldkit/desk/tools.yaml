@@ -23,8 +23,8 @@ tools:
   path: ${FIELDKIT}/fieldkit/office
   inputs:
     - {name: file, flag: null, type: str, required: false, help: "the .docx .xlsx .pptx or .pdf file (the find goal starts the check mode on it)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows, darwin: e2e-office-convert-darwin}
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
   modes:
@@ -507,8 +507,11 @@ tools:
     release-page: "Compose or check a GitHub release page from notes and SHA256SUMS"
     publish: "Push and release only after privacy checks and owner approval"
     version-sync: "Verify every place a project states its version agrees"
+    init: "Give a project the installer release rule: policy, release-candidate workflow, installer templates"
+    prove-local: "Seal the proof of a real install made on a household machine (proof: local targets)"
+    checklist: "Print the installer checklist every release must prove"
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [check, prove, table, verify, page, release-cycle, release-page, publish, version-sync], help: "check, prove, table, verify, page, or one of the merged release modes"}
+    - {name: action, flag: null, type: str, required: true, choices: [check, prove, table, verify, page, release-cycle, release-page, publish, version-sync, init, prove-local, checklist], help: "check, prove, table, verify, page, or one of the merged release modes"}
   effects: [reads-files, writes-files, processes, network, git]
   safety: irreversible
   output: own
@@ -1249,6 +1252,26 @@ tools:
   e2e: {linux: e2e-models-choice-linux, windows: e2e-models-choice-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_choice.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
   notes: "Data: fieldkit/lifecycle/choice.yaml (one source; no agent, provider or model typed in code; stale: names fail check). Measured live: agentfind on this computer, peers link probe 'choice' on the other; model lists from the agent where it can be asked with no side effect (codex models cache, `agy models`), from LM Studio / Ollama on 127.0.0.1 only, else the data file. Kiro's model list is NOT asked (`kiro-cli chat --list-models` opens a browser login). Quota: models.unavailable_agents, fed by choice.note_failure from the model guard's error patterns and by a died task's log (tasks.settle), each block ending at its reset or cooldown. The spend guard (models.check_model) and the mandate's models_allowed apply to every pick. A local LLM is shown as the private option (nothing leaves the computer). The default menu uses 127.0.0.1 and the cable for --device. With --sign-in, choosing Codex CLI or Gorilla OpenCode launches its own ChatGPT login and OpenAI receives the account sign-in. Fieldkit does not receive or collect credentials."
+
+- id: jobmodel
+  title: "P78: the ONE decision of the model a job starts on - default normal (Sonnet worker, Haiku helper, cheap); hard and extreme are chosen per job (fk hard BRIEF); a models allow grant only raises the ceiling and never selects; the coordinator's model is never read; unclear input falls to the cheaper model; every decision is one journal line"
+  harness: models
+  entry: [python, -m, fieldkit, models, jobmodel]
+  path: ${FIELDKIT}/fieldkit/lifecycle/jobmodel.py
+  inputs:
+    - {name: difficulty, flag: --difficulty, type: str, required: false, help: "normal | hard | extreme"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "claude | antigravity | codex | gorilla-opencode"}
+    - {name: model, flag: --model, type: str, required: false, help: "an explicit model to check"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {0: "done", 3: "the asked model is refused (above the ceiling, no grant)"}
+  headline: "the model, helper, price tier and one plain reason for a job, then the three levels one line each, and NEXT."
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-jobmodel-linux, windows: e2e-jobmodel-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_jobmodel.py"]
+  notes: "Owner order 2026-12-18 (P78). Data: fieldkit/lifecycle/profiles.yaml difficulty. session_choice, roles.worker_model, tasks.start and the ladder (counsel.climb) call jobmodel.decide; the journal is state/lifecycle/jobmodel.jsonl."
 
 - id: models-profile
   title: "P78: model profiles with prices (fk profile) - economy (default: Opus orchestrator, Sonnet executors, Haiku helpers that write), crunch (Opus everywhere, the owner's pick at a terminal is the approval) and budget, for Claude, Antigravity and Codex, each with its price and tier (cheap / medium / expensive / ruin); jobs start on the active mode's executor; a model above Opus 5.5 prints ONE approval command and the work degrades meanwhile; check flags stale prices and read-only helper agents"
@@ -4531,6 +4554,25 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-11-22: the laptop held 60,000 console hosts, 1,000+ new per hour, because the room hook shelled out (PowerShell for the trust-store ACL, netsh every 5 s, git per prompt; fixed in PRs 669-671). hooks probes python -m fieldkit.autopilot.room --hook per event with a temp FIELDKIT_ROOM_DIR, polling children every 10 ms; budgets in fieldkit/hog/thresholds.json churn_budget. scan: function-level AST call graph from room:hook and room:main (imports run module top levels; Thread/map/submit targets followed; __main__ blocks and name lists ignored), allow-list fieldkit/hog/churn_allow.yaml where every entry needs a reason; tests/test_hog_churn.py fails on a new hit. Read-only: it stops nothing."
 
+- id: hog-budget
+  title: "Hook and loop budget - every Fieldkit hook and background loop against its memory, time and one-copy limit (fieldkit/hog/budget.yaml, scaled down from the machine's RAM); exit 3 when anything is over"
+  harness: thermal
+  entry: [python, -m, fieldkit, hog, budget]
+  path: ${FIELDKIT}/fieldkit/hog/budget.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, choices: [check, show], help: "LEAVE EMPTY for check (live processes against the budget); show: the limits for this machine and every item"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  headline: "{summary}"
+  output: own
+  exits: {3: "a hook or loop is over its budget or runs twice", 2: "bad arguments"}
+  platforms: [windows, linux, darwin]
+  platforms_why: "psutil on every system; not run on a Mac."
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hog_budget.py"]
+  skill: skills/fieldkit-hog/SKILL.md
+  notes: "Born 2026-12-17: 85 session ears of 570 MB each (46.7 GB) on a 64 GB laptop; the cause was a wake scan reading a 127 MB net log whole. Limits per kind (hook, listener, loop) and the 300 MB total are data in budget.yaml and scale down with RAM. Read-only; fieldkit procs reap stops Fieldkit's own duplicates. Mutations: tests/hog_budget_mutations.yaml."
+
 - id: hog-consoles
   title: "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)"
   harness: thermal
@@ -7200,6 +7242,77 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_bugreport.py
+
+- id: agent-sandbox
+  title: Run an untrusted agent inside a locked-down folder (run without arguments to list the scripts)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, agent-sandbox]
+  path: ${FIELDKIT}/fieldkit/kits/agent_sandbox/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes]
+  safety: reversible
+  output: own
+  platforms: [windows]
+  platforms_why: it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows
+  e2e: {windows: e2e-kits-batch2-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: firefox-scripts
+  title: Working scripts for Firefox patch sets, call logs and privacy audits (run without arguments to list the scripts)
+  harness: firefox
+  entry: [python, -m, fieldkit, kit, firefox-scripts]
+  path: ${FIELDKIT}/fieldkit/kits/firefox_scripts/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: windows-diagnostics
+  title: Read-only Windows 11 checks and citation verification (run without arguments to list the scripts)
+  harness: windows
+  entry: [python, -m, fieldkit, kit, windows-diagnostics]
+  path: ${FIELDKIT}/fieldkit/kits/windows_diagnostics/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, processes]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: fan-installer
+  title: Build and install helpers for the ThinkPad fan controller (run without arguments to list the scripts)
+  harness: thermal
+  entry: [python, -m, fieldkit, kit, fan-installer]
+  path: ${FIELDKIT}/fieldkit/kits/fan_installer/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes, admin]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: gpnh-bench
+  title: Network hub and hotspot bench tests (run without arguments to list the scripts)
+  harness: network
+  entry: [python, -m, fieldkit, kit, gpnh-bench]
+  path: ${FIELDKIT}/fieldkit/kits/gpnh_bench/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
 
 - id: theme
   title: "Readable screen colours: nine checked themes (default Warm Archival), fk theme picks one (Up/Down, Enter saves, Esc keeps), list shows them, audit fails any colour pair under 4.5 to 1"

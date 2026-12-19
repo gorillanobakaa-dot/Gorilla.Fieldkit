@@ -61,6 +61,21 @@ cannot_undo:
   pid-guarded-stop: a stopped program loses what it had only in memory
 own_undo:
   build-harness: "journaled: fk undo puts the harness task state back, and its own step checkpoints return a working copy to an earlier step; owner decisions stay the owner's"
+  fan-installer: "the packaging folder holds its own uninstall scripts (pre_uninstall, post_uninstall) that put the fan driver back"
+  voice-hook: "a change of the agent's hook settings is recorded for `fk undo`; `fk quiet` turns the alerts off and `fk speak` on again"
+  queue: "journaled by its own verbs: `fk queue remove BRIEF` takes out a brief that `fk queue add BRIEF` put in line; a job the keeper already started from it keeps running"
+  costguard: "journaled: `retire` and `cap` put the files back (the session is no longer retired, the cap is as it was); sweep and hooks run unjournaled and stop no process"
+  next-order: "its own undo: `next-order release KEY` gives a taken lease back, and a lease frees itself when it expires"
+  office-scrub: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
+  office-deliver: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
+  board: "journaled: fk undo takes the added Board rows out again (board add), unless the Board changed since"
+  economy: "its own undo: economy restore puts back the backup every apply and strip made first"
+  dual-track-cleanup: "its own undo: the files are moved to a trash folder, not deleted; move them back"
+  strikes: "unpark is park's inverse: fieldkit strikes unpark IDENT lifts the park again"
+  network-connect: "journaled: fk undo joins the Wi-Fi network this computer was on before"
+  voice-install: "journaled: fk undo puts the speech wiring files back (the downloaded voice stays on disk and can be recycled with fk size recycle)"
+  ship-doctor: "each change takes a snapshot first: fieldkit github undo latest puts the earlier repository settings back"
+  laptop-sound: "fk laptop sound undo puts the earlier values back"
   theme: the saved choice is one small file; pick the old theme again with fk theme ID (or delete ~/.fieldkit/theme.json to get the default)
   sessions-control: pause is undone by resume (journalled with fk undo); stop, restart and clear end a conversation and are not put back, the handover file is kept
   brain: rebuild keeps the old brain.db as brain.db.bak-STAMP next to it, and write adds one new XML concept file; recycle that file and rebuild
@@ -142,6 +157,7 @@ own_undo:
   win-kb-fix: fk win-kb fix undo puts the earlier values back
   laptop: 'its own undo: laptop sound fix has laptop sound undo; cpu/volume/video are reversible'
 nothing_to_undo:
+  windows-diagnostics: "it only reads Windows settings and checks citations; it changes nothing worth putting back"
   hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"
   agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
   mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
@@ -218,6 +234,7 @@ nothing_to_undo:
   drift: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   fk-aliases: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   gorilla-size-bench: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  hog-budget: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   hog-churn: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   hog-consoles: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   i18n: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
@@ -237,6 +254,25 @@ nothing_to_undo:
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   doctor: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
 writes_new_only:
+  agent-sandbox: "it writes only inside the locked-down folder it was given; recycle that folder"
+  firefox-scripts: "each script writes only new log, report or copy files; recycle the new file"
+  gpnh-bench: "the bench scripts write only new result files; recycle them"
+  gaps: "--write only appends new plan rows for the gaps it found and changes nothing that existed; recycle or delete those rows to undo (fk size recycle)"
+  gh-findings: "it only appends a measurement line or writes the review copy; recycle that file to undo"
+  win11-explorer-dump: "it only waits for Explorer to crash and then writes the dump to a new file in a folder of its own"
+  programs: "it writes new local cards for the programs it finds; nothing existing is changed"
+  image-privacy: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
+  image-squash: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
+  agent-sessions: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  dual-track-generator: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  dual-track-release-prep: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  dual-track-session-prep: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  image-compare: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  release-page: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  session-review: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  dual-track-code-render: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  dual-track-release-render: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  dual-track-session-render: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   portable: --apply only puts in the items a stranger's home folder is missing and never overwrites one that exists; recycling what it added puts things back (fk
     size recycle)
   vision-check: it only appends hit lines to state/ideas/vision-hits.jsonl and writes a new report; it never edits an idea; recycle those files to undo (fk size recycle)

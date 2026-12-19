@@ -1701,6 +1701,11 @@ command:bugreport fold|Merges your own comments into the post and removes them.|
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
 command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
+tool:agent-sandbox|Runs an agent inside a locked-down folder.|Rulează un agent într-un dosar închis.
+tool:firefox-scripts|Small helpers for Firefox patches and privacy checks.|Ajutoare mici pentru patch-uri Firefox și verificări de confidențialitate.
+tool:windows-diagnostics|Looks at Windows settings and changes nothing.|Se uită la setările Windows și nu schimbă nimic.
+tool:fan-installer|Helpers that build and install the ThinkPad fan controller.|Ajutoare care construiesc și instalează controlul ventilatorului ThinkPad.
+tool:gpnh-bench|Tests how a small network hub and hotspot behave under load.|Testează cum se poartă un hub de rețea și un hotspot sub sarcină.
 command:connect|Connects to a saved Wi-Fi network and checks the internet.|Conectează la o rețea Wi-Fi salvată și verifică internetul.
 command:diagnose|Checks why the Wi-Fi or network is not working, offline.|Verifică de ce nu merge Wi-Fi-ul sau rețeaua, fără internet.
 command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
@@ -1773,3 +1778,6 @@ command:voice doctor|Checks speech tools and voices on Linux.|Verifică uneltele
 command:voice hook|Speaks agent stop and notification alerts.|Rostește alertele de oprire și notificare ale agenților.
 command:voice install|Installs the neural voice on Linux.|Instalează vocea neurală pe Linux.
 command:voice say|Speaks one sentence using the configured voice.|Rostește o propoziție cu vocea configurată.
+command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
+command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
+command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.

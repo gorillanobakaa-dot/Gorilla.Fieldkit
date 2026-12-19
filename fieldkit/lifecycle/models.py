@@ -902,6 +902,9 @@ def main(argv=None):
     if argv[:1] == ["scorecard"]:                    # first-try success per model and effort, from real records
         from . import scorecard
         return scorecard.main(argv[1:])
+    if argv[:1] == ["jobmodel"]:                     # P78: the one decision of a job's model (jobmodel.py)
+        from . import jobmodel
+        return jobmodel.main(argv[1:])
     if argv[:1] == ["profile"]:                      # P78: modes, roles, prices and tiers in one file (profiles.yaml)
         from . import profiles
         return profiles.main(argv[1:])
