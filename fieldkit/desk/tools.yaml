@@ -3525,6 +3525,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, build-harness]
   path: ${FIELDKIT}/fieldkit/buildh/cli.py
+  inputs: []          # subcommands: each mode (modes below) is one subcommand; no option is shared by all of them
   effects: [deletes-files, git, network, power, processes, reads-files, writes-files]
   safety: irreversible
   modes:
