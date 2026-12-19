@@ -2,6 +2,26 @@
 
 <!-- WHO-THIS-IS-FOR -->
 
+# The first AI harness built for neurodivergent people.
+
+### For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. We looked, and nothing else like it exists.
+
+Other AI "harnesses" (the layer that tells an AI agent how to work) are mostly **a rules file, a few skills and a
+connection to a paid cloud AI that bills you for every word.** The neurodivergent add-ons we found are the same
+thing: one more instructions file that changes how the AI *talks*, not what it can *do*.
+
+**Fieldkit is different in kind.** It is close to an operating system on top of your operating system:
+
+- **413 real, tested tools**, not instructions. Each one does the same thing every time and checks its own result.
+- **Built around how your brain works:** result first, one short screen, one next step, plain words, your own
+  colours, a short name for every command, and a manual that works offline.
+- **Free and offline.** It runs with a small AI model on your own laptop, or with no AI at all. No account,
+  no subscription, no bill that grows while you sleep.
+- **Made for old laptops.** If it does not run on a 2010 budget laptop with 4 GB of memory, we treat it as a bug.
+
+*Checked in December 2026 across agent harnesses, local agent apps and neurodivergent AI add-ons. If you know of
+something like it, tell us: we would rather be corrected than wrong.*
+
 ## Computers were built by engineers, for engineers. Fieldkit is for everyone they left out.
 
 AI is meant to help everybody. In practice it is built by people with deep engineering backgrounds, for people
