@@ -4,6 +4,17 @@ success:
 - 'release verify: OK'
 
 signatures:
+- id: release-outside-the-procedure
+  pattern: 'STOP\s+candidate: publish with fieldkit ship gh-release|use-the-procedure|goes only through the .* release procedure'
+  whole_log: true
+  sample: 'STOP  candidate: publish with fieldkit ship gh-release TAG -- --candidate FILE (the notes and the version bump reach main through a pull request first)'
+  cause: >-
+    A release was typed by hand instead of following the project's written release procedure (G12.11, 2026-12-19:
+    the hand-typed release of v0.1.185 waited 2170 s in the queue, then stopped at the candidate step).
+  fix: >-
+    Run `fieldkit cookbook next PROJECT release` (fk step) and do the one step it shows; publish only at the
+    publish step. --hotfix skips the 24 h window only, never the procedure.
+
 - id: rolling-upstream-url
   pattern: '404.*releases/download/(latest|nightly|rolling|continuous|edge)|rolling upstream'
   check: rolling-url

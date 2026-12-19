@@ -1,0 +1,27 @@
+# G12.11: every rule of the one release door must be CAUGHT.
+#   fieldkit mutate --plan tests/releasedoor_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_releasedoor.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '            or releasedoor.refusal_for_command(cmd, cwd) or loops.refusal(cmd))'
+  - '            or loops.refusal(cmd))'
+  why: the router turns back a hand-typed release
+- file: fieldkit/method/releasedoor.py
+  swap:
+  - '    ok = at_publish if publish else (started and step is not None)'
+  - '    ok = True'
+  why: publishing is open only at the publish step
+- file: fieldkit/method/releasedoor.py
+  swap:
+  - '    if ok and have.get("v") and have["v"].lstrip("v") != tag.lstrip("v"):'
+  - '    if False:'
+  why: the run for another version never opens the door
+- file: fieldkit/method/ship.py
+  swap:
+  - '    refused = releasedoor.door(repo, tag, publish=True)'
+  - '    refused = None'
+  why: gh-release checks the door first
+- file: fieldkit/method/shiprelease.py
+  swap:
+  - '    refused = None if scaffold_notes else releasedoor.door(repo, tag, publish=False)'
+  - '    refused = None'
+  why: ship release checks the door first
