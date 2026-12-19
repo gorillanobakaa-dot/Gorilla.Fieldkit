@@ -278,6 +278,7 @@ aliases:
   step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
   step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
+  tools.measure: {run: "tools measure", does: "how many tool cards are left to merge, and the list size in tokens"}
   sync:         {run: "sync", does: "is this computer in step with GitHub?"}
   update:       {run: "sync --apply", does: "update Fieldkit on this computer, git checkout or release folder, to the newest checked version; fk undo takes it back"}
   updates:      {run: "update", does: "what on this machine is behind what was published"}
