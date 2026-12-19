@@ -8,13 +8,8 @@ TRACE = yaml.safe_load((ROOT / "rules" / "memory_trace.yaml").read_text(encoding
 
 
 def test_every_memory_is_traced_into_source():
-<<<<<<< HEAD
     assert len(TRACE) >= 81
-    assert problems(TRACE) == []
-=======
-    assert len(TRACE) >= 79
     assert memory_trace.problems() == []
->>>>>>> origin/main
 
 
 def test_a_missing_token_is_caught(tmp_path):
