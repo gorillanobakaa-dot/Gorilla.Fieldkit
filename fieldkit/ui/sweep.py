@@ -19,6 +19,8 @@ from pathlib import Path
 
 import yaml
 
+from fieldkit import proc as fkproc
+
 from fieldkit import aliases as A
 from fieldkit.ui import plainmsg
 
@@ -56,7 +58,7 @@ def clean_env(home):
 def run_one(argv, home):
     """-> (exit code or None on timeout, output) of `fk ARGV` in an empty folder with an empty HOME."""
     try:
-        p = subprocess.run([sys.executable, "-m", "fieldkit.aliases", *argv], cwd=home, env=clean_env(home),
+        p = fkproc.run([sys.executable, "-m", "fieldkit.aliases", *argv], cwd=home, env=clean_env(home),
                            stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT)
     except subprocess.TimeoutExpired:
         return None, ""
