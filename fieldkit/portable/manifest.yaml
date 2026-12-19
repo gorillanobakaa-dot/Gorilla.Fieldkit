@@ -20,6 +20,22 @@ items:
   updated_by: fieldkit sync --apply (rules row)
   scope: home
   check: antigravity_hooks
+- id: codex-hooks
+  agent: codex
+  what: "the Zero inbox and tool-router hook in ~/.codex/hooks.json (the user's own hooks stay)"
+  template: fieldkit/zero/hooks.py (configure, EVENTS)
+  installed_by: fieldkit portable apply (also fieldkit zero-hooks); the installers run portable apply
+  updated_by: fieldkit portable apply (idempotent)
+  scope: home
+  check: codex_hooks
+- id: opencode-hooks
+  agent: gorilla-opencode
+  what: "the before_tool hook in ~/.config/gorilla-opencode/config.json (the user's own hooks stay)"
+  template: fieldkit/zero/hooks.py (configure, EVENTS)
+  installed_by: fieldkit portable apply (also fieldkit zero-hooks); the installers run portable apply
+  updated_by: fieldkit portable apply (idempotent)
+  scope: home
+  check: opencode_hooks
 - id: agent-rules
   agent: claude-code, codex, gemini, kiro, gorilla-opencode
   what: "the global rules files (CLAUDE.md, AGENTS.md, GEMINI.md, steering, opencode AGENTS.md)"
