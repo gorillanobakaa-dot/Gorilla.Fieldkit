@@ -163,6 +163,13 @@ class GH:
     sleep = staticmethod(time.sleep)
 
     def _gh(self, *args, timeout=120):
+        """P59: waiters on one repo share ONE answer per fixed interval (fieldkit.ghpace.shared_read)."""
+        from fieldkit import ghpace
+        if self.run is fkproc.run and ghpace.pollable(args):
+            return ghpace.shared_read((self.slug, *args), lambda: self._gh_call(*args, timeout=timeout))
+        return self._gh_call(*args, timeout=timeout)
+
+    def _gh_call(self, *args, timeout=120):
         cached = _snapshot_read(args)
         if cached is not None:
             return 0, cached, ""
@@ -180,7 +187,9 @@ class GH:
                 if rc and wait is None and RATE_LIMITED.search(err):
                     self.rate_spent = True
                 return rc, out, err
-            self.sleep(wait)                          # GitHub asked us to slow down: back off, then ask again
+            from fieldkit import ghpace               # P59: the shared hold is the back-off; no retry timer of our own
+            if not ghpace.hold_left():
+                self.sleep(wait)                      # GitHub asked us to slow down: back off, then ask again
 
     def _json(self, *args):
         rc, out, err = self._gh(*args)
@@ -1103,6 +1112,23 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
                 next="run ci-wait --main again in the background")
 
 
+def wait_run(gh, run_id, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
+    """`ship ci-wait --run ID --repo O/N`: wait for ONE workflow run of any repo and any workflow (a release run, a
+    run of a repo without tests.yml); one cheap read per MAIN_POLL_S. Only the waiter gives up; nothing is cancelled."""
+    end = clock() + max_wait_s
+    while True:
+        d = gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}
+        if d.get("status") == "completed" or clock() >= end:
+            break
+        sleep(max(0, min(MAIN_POLL_S, end - clock())))
+    done = d.get("status") == "completed"
+    state = ("green" if d.get("conclusion") == "success" else "red") if done else "pending"
+    return {"ok": state == "green", "state": state, "pr": run_id, "branch": d.get("head_branch", ""),
+            "head": d.get("head_sha", ""), "run": run_id, "url": d.get("html_url", ""), "log": [],
+            "why": f"run {run_id} {d.get('conclusion') or d.get('status') or 'unreadable'}",
+            "next": "go on" if state == "green" else "fk gh log " + str(run_id) + " --repo " + gh.slug}
+
+
 def run_on_main(gh, run_id, base="main"):
     """-> the head commit a workflow run tested when it is a push run on `base`, else ""."""
     d = gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}
@@ -1336,6 +1362,7 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
     ap.add_argument("pr", nargs="?", type=int, help="ready, ci-wait: the PR number (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
+    ap.add_argument("--run", type=int, help="ci-wait: wait for this workflow run id (any workflow); with --repo OWNER/NAME")
     ap.add_argument("--main", action="store_true", help="ci-wait: wait for main's own run of its head (or --sha), "
                                                          "following a run the queue replaced to the newer one")
     ap.add_argument("--sha", help="ci-wait --main: the main commit to wait for (default: main's head now)")
@@ -1370,6 +1397,13 @@ def main(argv=None, prog="fieldkit ship"):
             r = ready(a.repo, a.pr, GH(a.repo), pending=a.pending, withdraw=a.withdraw)
             emit(r, a.json, lambda d: [f"#{d['pr']} {d['branch']}: {d['state']}"]
                  + ([f"error: {d['error']}"] if d.get("error") else []))
+            return 0 if r["ok"] else 3
+        if a.action == "ci-wait" and a.run:
+            gh_ = GH("." if "/" in a.repo and not Path(a.repo).exists() else a.repo)
+            if "/" in a.repo and not Path(a.repo).exists():
+                gh_.slug = a.repo
+            r = wait_run(gh_, a.run, a.max_wait * 60)
+            emit(r, a.json, _ci_wait_lines)
             return 0 if r["ok"] else 3
         if a.action == "ci-wait":
             if not a.pr and not a.main:
