@@ -130,6 +130,8 @@ _os.environ["FIELDKIT_BLOCKED_PEERS_LOG"] = _os.path.join(_tempfile.mkdtemp(pref
 _os.environ["FIELDKIT_FAKE_CABLE"] = _os.path.join(_tempfile.mkdtemp(prefix="fieldkit-test-cable-"), "sent.jsonl")
 # The net's hook also reads what came over the cable (C2): never the real link inbox (the owner's notes) in a test.
 _os.environ["FIELDKIT_LINK_HOME"] = _tempfile.mkdtemp(prefix="fieldkit-test-link-")
+# R9: SessionStart starts the agents' room (fieldkit/hub/client.py ensure); a test that runs the hook must not leave one.
+_os.environ["FIELDKIT_HUB_NOAUTO"] = "1"
 
 
 # Tests never look a name up on the real network (2026-10-06: during the build 27 release leak test the commit hook's

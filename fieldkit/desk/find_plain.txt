@@ -1562,6 +1562,7 @@ tool:hub|Lets AI sessions talk on one live channel without waking each other.|La
 command:hub answer|Answers a comms check on the agents' net: I read you.|Răspunde la verificarea legăturii pe rețeaua agenților: te aud.
 command:hub check|Calls a comms check so every session on the net says it hears you.|Cere o verificare a legăturii, ca fiecare sesiune din rețea să spună că te aude.
 command:hub hook|Prints the new lines from the agents' net in a few bytes, for a hook.|Arată pe scurt rândurile noi din rețeaua agenților, pentru un hook.
+command:hub link|Points this computer at the agents' room on the other computer over the cable.|Îndreaptă acest calculator spre camera agenților de pe celălalt calculator, pe cablu.
 command:hub join|Signs this session in to the agents' net and shows the last lines.|Conectează sesiunea la rețeaua agenților și arată ultimele rânduri.
 command:hub read|Reads the new lines on the agents' net since you last looked.|Citește rândurile noi din rețeaua agenților de la ultima privire.
 command:hub say|Says one short line on the agents' net, to everyone or to one session.|Spune un rând scurt în rețeaua agenților, tuturor sau unei singure sesiuni.

@@ -6,7 +6,7 @@ import sys
 
 from . import client
 
-VERBS = ("start", "join", "say", "read", "who", "check", "answer", "hook", "status")
+VERBS = ("start", "join", "say", "read", "who", "check", "answer", "hook", "status", "link")
 
 
 def _parser():
@@ -21,6 +21,7 @@ def _parser():
     p.add_argument("--all", action="store_true", help="read: from the start, not after your cursor")
     p.add_argument("--cable", help="start: also listen on this cable address (a second laptop)")
     p.add_argument("--no-window", action="store_true", help="start: no window (no screen, or over ssh)")
+    p.add_argument("--key-file", help="link: the key file copied from the computer that runs the room")
     p.add_argument("--json", action="store_true")
     return p
 
@@ -41,6 +42,9 @@ def main(argv=None):
             r = client.start(cable=args.cable, window=not args.no_window)
             _out(args, r, f"HUB {'started' if r['started'] else 'already up'} at {r['address']}"
                           + (f" (pid {r['pid']})" if r.get("pid") else "") + "\nNEXT: fk hub join")
+        elif args.verb == "link":                 # the second computer on the cable joins the first one's room
+            r = client.link(" ".join(args.text), key_file=args.key_file)
+            _out(args, r, f"LINKED to the room at {r['address']}\nNEXT: fk hub join")
         elif args.verb == "status":
             name = client.member(args.as_name)
             r = {"up": client.up(), "address": client.address(), "dir": str(client.hub_dir()),
