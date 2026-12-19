@@ -1452,6 +1452,8 @@ def cmd_inbox(a):
             print("inbox add TITLE WHY [COMMAND]")
             return 2
         ex = {k: getattr(a, "x_" + k, "") or "" for k in inbox.EXPLAIN}
+        if not ex["story"]:
+            ex["story"] = inbox.auto_story(a.rest[0], a.rest[1])
         if a.kind in inbox.OWNER_KINDS and not re.search(inbox.ZERO_REASON, ex["owner_only_because"]):
             miss = inbox.explain_missing(ex)
             if miss:
@@ -1491,7 +1493,7 @@ def cmd_inbox(a):
     if a.action == "explain":
         if not a.rest:
             print("inbox explain N --project P --touches T --plain W --approve-effect W --drop-effect W --leave-effect W --ties-to W "
-                  "--recommend W --owner-only-because W")
+                  "--worst-case W --undo W --story W --recommend W --owner-only-because W")
             return 2
         it, bad = inbox.explain(a.rest[0], **{k: getattr(a, "x_" + k, "") for k in inbox.EXPLAIN})
         if bad:
@@ -2827,7 +2829,12 @@ def build_parser():
                    ("leave-effect", "what happens if left"), ("ties-to", "does it tie the owner to a device, account, money or waiting? say No plainly"),
                    ("pros", "optional: 2-3 good points of approving, ; between"), ("cons", "optional: 2-3 bad points, ; between"),
                    ("recommend", "Zero's advice with a one-line reason"),
-                   ("owner-only-because", "why only the owner can do it")):
+                   ("owner-only-because", "why only the owner can do it"),
+                   ("story", "THE STORY: who filed it (agent, job id, job title), what the job was doing, what went wrong or "
+                    "is needed, what it already tried, why a person must do it, links; name devices L15 Windows / VAIO Linux / "
+                    "Mac Air (filled from the job when the job is known)"),
+                   ("worst-case", "the worst thing that can happen if the owner presses a, and if nothing is done"),
+                   ("undo", "can it be undone: yes or no, and how")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
     ib.set_defaults(fn=cmd_inbox)
 

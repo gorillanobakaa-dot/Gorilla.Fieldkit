@@ -13,6 +13,7 @@ publish runs OUTSIDE autopilot (the credential is reachable only there): it show
 runs the privacy checks, and pushes only after the owner types yes at a real terminal.
 """
 import json
+import os
 import re
 import shutil
 import textwrap
@@ -38,7 +39,7 @@ def _refresh():
 
 #: the plain-words block every owner item carries (owner, 2026-12-13: item 450 could not be understood by a lay reader)
 EXPLAIN = ("project", "touches", "plain", "approve_effect", "drop_effect", "leave_effect", "ties_to", "recommend",
-           "owner_only_because", "pros", "cons")
+           "owner_only_because", "pros", "cons", "story", "worst_case", "undo")
 OPTIONAL = ("pros", "cons")    # only a real trade-off has them (2-3 bullets, ";" between)
 REQUIRED = tuple(k for k in EXPLAIN if k not in OPTIONAL)   # G15.50: what a, f and doing nothing do; what it ties you to
 TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
@@ -212,11 +213,45 @@ def command_problem(command, root=None):
         return ""
     return ""
 
+#: fixture texts the tests file; one reaching the owner's real inbox is a test leak (item 601, 2026-12-19)
+TEST_TITLES = ("reboot the laptop",)
+REAL_INBOX = INBOX
+
+
+def auto_story(title, why):
+    """THE STORY from the job the agent runs in (FIELDKIT_JOB_DIR, set by the harness); "" when no job is known.
+    Only facts the harness holds: the job id, the item's own title and why. The agent adds the rest with --story."""
+    d = os.environ.get("FIELDKIT_JOB_DIR")
+    if not d:
+        return ""
+    job = Path(d)
+    job = job.parent if job.name == "work" else job
+    return (f"Filed by an agent working in job {job.name} (folder state/jobs/{job.name}). It was doing this job when it hit: {title}. "
+            f"What it reported: {' '.join(str(why).split())}. What it already tried and the job's own title: "
+            f"not stated by the filer (not verified); the job folder holds its brief and log.")
+
+
+def leak_reason(title, why):
+    """-> why this call must not touch the owner's REAL inbox, or "". A pytest run, or a known fixture text, writing to
+    the real state fails closed: tests and screenshot renders use a temporary inbox (FIELDKIT_ALLOW_REAL_INBOX=1 is for
+    the owner's own check)."""
+    if INBOX != REAL_INBOX or os.environ.get("FIELDKIT_ALLOW_REAL_INBOX") == "1":
+        return ""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return "a test is running and the inbox is the owner's real one"
+    if " ".join(str(title).lower().split()) in TEST_TITLES:
+        return "the text is a known test fixture (it reached the real inbox as item 601)"
+    return ""
+
+
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
         options=(), recommend="", plain=False, explain=None, **facts):
     """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
     title, `what` and options must pass plain_problems, and it carries no command (the agent reads the answer).
     `plain`: check the title and `what` even without options (`fieldkit inbox add --kind hardline` does)."""
+    leak = leak_reason(title, why)
+    if leak:
+        raise ValueError("inbox add refused: " + leak + ". Point inbox.INBOX at a temporary folder.")
     facts.update({k: v for k, v in (explain or {}).items() if k in EXPLAIN})   # a dict: "plain" and "recommend" are also add() names
     opts, bad = parse_options(options, recommend)
     if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
@@ -358,7 +393,7 @@ def ask_explain(it):
                            "title": f"Explain owner item {cur['n']} in plain words",
                            "why": f"Item {cur['n']} ({cur.get('title')}) has no plain explanation. Fill it: "
                                   f"fk inbox explain {cur['n']} --project P --touches T --plain W --approve-effect W "
-                                  f"--drop-effect W --leave-effect W --ties-to W --recommend W --owner-only-because W",
+                                  f"--drop-effect W --leave-effect W --ties-to W --worst-case W --undo W --story W --recommend W --owner-only-because W",
                            "command": f"fieldkit inbox explain {cur['n']}", "added": time.strftime("%Y-%m-%d %H:%M:%S")})
             cur["explain_asked"] = time.strftime("%Y-%m-%d %H:%M:%S")
             p.write_text(json.dumps(cur, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -390,6 +425,7 @@ def explain_block(it):
     for label, key in (("Project", "project"), ("Touches", "touches"), ("In plain words", "plain"),
                        ("If you press a (approve)", "approve_effect"), ("If you press f (drop)", "drop_effect"),
                        ("If you do nothing", "leave_effect"), ("Does it tie you to anything", "ties_to"),
+                       ("Worst case", "worst_case"), ("Can it be undone", "undo"), ("The story", "story"),
                        ("Zero advises", "recommend"), ("Only you can, because", "owner_only_because"),
                        ("Pros", "pros"), ("Cons", "cons")):
         if it.get(key):

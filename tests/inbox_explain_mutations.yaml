@@ -51,3 +51,29 @@
   - '        while pin < len(lines) and lines[pin][:1] == inboxmsg.PIN:'
   - '        while False:'
   why: the pinned lines are drawn at row 1 on every page
+# G15.50 round 2: the story, worst case, undo, and the real-inbox guard (tests/test_inbox_explain.py, tests/test_inboxmsg.py)
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if os.environ.get("PYTEST_CURRENT_TEST"):'
+  - '    if False:'
+  why: a pytest run never writes into the owner's real inbox
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if " ".join(str(title).lower().split()) in TEST_TITLES:'
+  - '    if False:'
+  why: a known fixture title never reaches the real inbox (item 601)
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    d = os.environ.get("FIELDKIT_JOB_DIR")'
+  - '    d = ""'
+  why: the story is filled from the job when the job is known
+- file: fieldkit/inboxmsg.py
+  swap:
+  - '            "   CAN IT BE UNDONE: " + one("undo")]'
+  - '            "   CAN IT BE UNDONE: "]'
+  why: the first screen answers can it be undone
+- file: fieldkit/inboxmsg.py
+  swap:
+  - '            "   WORST CASE: " + one("worst_case"),'
+  - '            "   WORST CASE: ",'
+  why: the first screen answers the worst case
