@@ -291,3 +291,23 @@ def test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment(monkeypat
 
     monkeypatch.setattr(os, "open", lingering)
     assert d._lock("o/r", now, 480, kill=lambda pid: pytest.fail("killed a dead pid")) is not None
+
+
+def test_a_takeover_keeps_trying_for_wall_time_not_just_a_count(monkeypatch):
+    """Red main 3adbb360: a slow runner used up the retry count before Windows let go of the deleted lock."""
+    now = time.time()
+    child = _sleeper()
+    born = d._born(child.pid)
+    child.kill()
+    child.wait()
+    _lock_of(child.pid, now, born)
+    real, fails = os.open, {"n": 80}
+
+    def flaky(path, flags, *a):
+        if str(path).endswith("tick.lock") and fails["n"] > 0:
+            fails["n"] -= 1
+            raise PermissionError(path)
+        return real(path, flags, *a)
+    monkeypatch.setattr(os, "open", flaky)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    assert d._lock("o/r", now, 480) is not None
