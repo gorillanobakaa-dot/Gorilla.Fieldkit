@@ -671,7 +671,8 @@ def route(command, cwd="", shell=""):
     from . import loops
     from ..method import releasedoor
     return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd, cwd)
-            or releasedoor.refusal_for_command(cmd, cwd) or loops.refusal(cmd))
+            or releasedoor.refusal_for_command(cmd, cwd)
+            or loops.refusal(cmd))
 
 
 def unknown_verb_refusal(command):
