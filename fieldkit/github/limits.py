@@ -207,8 +207,34 @@ def record(res, path=None, today=None):
     return c
 
 
+def api_lines(r=None) -> list:
+    """fk gh-limits --api (P59): the call rate by caller and resource, the hold now, the last refusal with its headers."""
+    from fieldkit import ghpace
+    r = r or ghpace.api_report()
+    pm = r["per_minute"]
+    L = [f"GitHub calls from this computer, last hour: {pm['calls']} ({pm['writes']} writes), peak {pm['peak']} a minute, "
+         f"mean {pm['mean']} a minute; most in flight: {r['caps']['read']} reads, {r['caps']['write']} write"]
+    L += [f"  {k}: {v} a minute" for k, v in sorted(r["by_caller_per_min"].items(), key=lambda kv: -kv[1])]
+    h = r["last_hold"]
+    L.append(f"HOLD now: every gh call waits {r['hold_left_s']:.0f} s more" if r["hold_left_s"] else "no hold now")
+    if h:
+        L.append(f"last hold: refusal {h.get('n')} ({h.get('status')}), {h.get('secs')} s, caller {h.get('caller')}")
+    x = r["last_refusal"]
+    L.append("last refusal headers: " + (", ".join(f"{k}={v}" for k, v in x.items() if k.startswith(("x-", "retry")) or k == "status")
+                                         if x else "none recorded yet (headers come from the gh shim: GH_DEBUG=api)"))
+    return L
+
+
 def main(argv=None):
     a = list(argv if argv is not None else sys.argv[1:])
+    if "--api" in a:
+        if "--json" in a:
+            from fieldkit import ghpace
+            print(json.dumps(ghpace.api_report(), indent=1))
+        else:
+            print("\n".join(api_lines()))
+            print("NEXT: fk gh")
+        return 0
     if "--json" in a:
         c = load()
         print(json.dumps({"absolute": absolute(c), "working": working(c), "use_pct": use_pct(c), "measured": is_measured(c),
