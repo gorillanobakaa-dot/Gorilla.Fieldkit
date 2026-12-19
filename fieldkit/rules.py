@@ -208,6 +208,11 @@ def check(root=None, home=None, repo_only=False):
         out.append(check_hooks(home))
     if installed("gemini", home):
         out.append(check_antigravity_hooks(home, root))
+    from . import rules_principles                         # G15.38: the installed principles come from the YAML
+    pbad = rules_principles.installed_drift(h, root, files.values())
+    if pbad:
+        out.append({"path": str(h / ".fieldkit" / "PRINCIPLES.md"), "kind": "principles", "ok": False, "bytes": 0,
+                    "problems": pbad})
     same = [x for x in lint_mod.check_installed(files, root=root, home=h, profile=profile) if x["rule"] in lint_mod.BLOCKS]
     if same:
         out.append({"path": "global files", "kind": "same", "ok": False, "bytes": 0,
