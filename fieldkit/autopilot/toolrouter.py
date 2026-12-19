@@ -1393,6 +1393,18 @@ GH_READ = re.compile(r"(?:^|[;&|(`\s]|\$\()gh(?:\.exe)?\s+(?:api\b(?![^;&|\n]*-X
                      r"run\s+(?:view|list)\b|pr\s+(?:view|list|checks|status)\b)", re.I | re.M)
 
 
+AUTH_STATUS = re.compile(r"(?:^|[;&|(`\s])gh(?:\.exe)?\s+auth\s+(?:status|login)\b", re.I)
+
+
+def gh_auth_hint(call):
+    """P59: `gh auth status` says "token invalid" while GitHub holds the account for a burst; that is no sign-out."""
+    ti = call.get("tool_input") or {}
+    if (call.get("tool_name") or "").lower() not in ("bash", "powershell") or not AUTH_STATUS.search(ti.get("command", "")):
+        return ""
+    return ("TOOL ROUTER HINT: `gh auth status` reports a GitHub burst hold as \"token invalid\" (cli/cli#14053). It is NOT a "
+            "sign-out: never log in again on it. Check `fk gh-limits --api` for a hold; wait it out.")
+
+
 def gh_state_hint(call):
     """-> one plain line pointing at `fk gh` when a shell command reads GitHub state by hand; "" otherwise."""
     ti = call.get("tool_input") or {}
@@ -1459,7 +1471,7 @@ def hook(stdin=None):
             out["permissionDecisionReason"] = say.guard_line(head, call) + sep + tail
         print(json.dumps(deny))
         return 0
-    ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), eol_hint(call), keyboard_hint(call),
+    ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), gh_auth_hint(call), eol_hint(call), keyboard_hint(call),
                           _room(call)) if x)
     if ctx:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}}))
