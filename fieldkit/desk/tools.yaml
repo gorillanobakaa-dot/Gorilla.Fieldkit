@@ -3399,6 +3399,58 @@ tools:
     state: {effects: [reads-files, writes-files], safety: reversible, inputs: [verb, dir]}
   skill: skills/fieldkit-sitrep/SKILL.md
 
+- id: agent-sessions
+  title: "One reader for every coding agent's sessions (Claude Code, Codex, Gemini, Antigravity, OpenCode, Kiro, Bob, ChatGPT): list and read them the same way"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, agent-sessions]
+  path: ${FIELDKIT}/fieldkit/agentsessions/__init__.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "list | show | agents (default list)"}
+  effects: [reads-files]
+  safety: read-only
+  platforms: [linux, darwin, windows, freebsd]
+  e2e: {linux: e2e-sitrep-state-linux, windows: e2e-sitrep-state-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_sessions.py"]
+
+- id: gaps
+  title: "This computer against a fresh install: what is missing or different, offline, no model"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, gaps]
+  path: ${FIELDKIT}/fieldkit/gaps/__init__.py
+  inputs:
+    - {name: json, flag: --json, type: bool, required: false, help: "machine-readable output"}
+  effects: [reads-files]
+  safety: read-only
+  platforms: [linux, darwin, windows, freebsd]
+  e2e: {linux: e2e-sitrep-state-linux, windows: e2e-sitrep-state-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gaps.py"]
+
+- id: who
+  title: "One command per question about this computer: who is busy, what started, what answers"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, who]
+  path: ${FIELDKIT}/fieldkit/who/__init__.py
+  inputs:
+    - {name: question, flag: null, type: str, required: false, help: "busy | started | answers | record | setup"}
+  effects: [reads-files]
+  safety: read-only
+  platforms: [linux, darwin, windows, freebsd]
+  e2e: {linux: e2e-sitrep-state-linux, windows: e2e-sitrep-state-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_who.py"]
+
+- id: reports
+  title: "The report templates and checkers behind sitrep: schema, headings, fill, job state files, battle rhythm (library; run it as fieldkit sitrep)"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, sitrep, types]
+  path: ${FIELDKIT}/fieldkit/reports/__init__.py
+  inputs:
+    - {name: type, flag: --type, type: str, required: false, help: "report type: sitrep brief order state aar"}
+  effects: [reads-files]
+  safety: read-only
+  platforms: [linux, darwin, windows, freebsd]
+  e2e: {linux: e2e-sitrep-state-linux, windows: e2e-sitrep-state-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_reports.py"]
+
 - id: explain
   title: "A written explanation read from a file: no model, no tokens, no variance"
   harness: fieldkit
