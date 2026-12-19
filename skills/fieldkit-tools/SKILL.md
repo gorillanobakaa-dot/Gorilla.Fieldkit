@@ -152,6 +152,10 @@ instead of 120-300). Same hook functions and verdicts; any server fault runs the
 
 `fieldkit screen away WHY|back|status`: computer-use is refused while the owner is at the keyboard; away sets the flag (owner or Zero only), back clears it.
 
+## Agent sign-in (signin)
+
+`fieldkit signin [NUMBER] [--lang N] [--run]` (short: `fk signin`): lists the coding agents installed here by number, in English or the language number given; NUMBER shows (--run opens) that agent's own free-account sign-in.
+
 ## Machine facts
 
 `fieldkit host --json` reports the system, the distribution and the CPU count.

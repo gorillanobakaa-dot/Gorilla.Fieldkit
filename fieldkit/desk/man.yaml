@@ -6,6 +6,12 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  signin:
+    examples: []
+    errors:
+    - when: signin - no coding agent found
+      next: install one of the listed agents, then run fk signin again
+    see: null
   goal.cost:
     examples:
     - args:
