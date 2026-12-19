@@ -170,6 +170,14 @@ def act(action, row, force_zero=False, ptable=None, do=None, journal=None):
     if kind in ("app", "unsupported"):
         res["detail"] = text
         res["ok"] = kind == "app"
+        if kind == "app" and action in ("restart", "clear"):
+            # A visible session cannot be cleared from outside: leave the handover file so the app route
+            # (/clear, or stop_session + start_session) can hand the new context over by pasting it.
+            try:
+                res["handover"] = str(write_handover(row, short=action == "clear"))
+                res["detail"] = f"{text}. Handover to paste into the new context: {res['handover']}"
+            except Exception as exc:  # noqa: BLE001 - the printed route still stands
+                res["warning"] = f"handover not written: {type(exc).__name__}: {exc}"
         return res
     _, agents = adapters()
     pats = (agents.get(row["agent"]) or {}).get("proc") or []
