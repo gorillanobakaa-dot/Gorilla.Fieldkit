@@ -6365,7 +6365,7 @@ tools:
     - {name: number, flag: null, type: int, required: false, help: "the agent's number from the list (none: show the list)"}
     - {name: lang, flag: --lang, type: int, required: false, help: "language number (default 1, English)"}
     - {name: run, flag: --run, type: flag, required: false, help: "start the agent's own sign-in command"}
-  effects: [reads-files, runs-programs]
+  effects: [reads-files, processes]
   safety: reversible
   output: own
   exits: {0: "done", 2: "bad usage or agent not installed"}
