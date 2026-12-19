@@ -547,6 +547,7 @@ tools:
   harness: models
   entry: [python, -m, fieldkit, models]
   path: ${FIELDKIT}/fieldkit/lifecycle/models.py
+  packages: [modelcatalog]   # a merged card owns this package too (integration 1-card)
   modes:
     modelcatalog: "Verify a client's model ids, headers and catalogue against the backend reply"
     agent-models: "Keep Claude Code subagents on their pinned models: check, enforce, doctor, audit, savings"
@@ -3153,12 +3154,29 @@ tools:
   e2e: {windows: e2e-docs-windows, linux: e2e-docs-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py", -k, dual-track-doc-generator]
 
+# -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
+- id: winadmin
+  title: "Every Windows admin and diagnostic command in one numbered menu (rows are data)"
+  harness: windows
+  entry: [python, -m, fieldkit, winadmin]
+  path: ${FIELDKIT}/fieldkit/winadmin/cli.py
+  inputs:
+  - {name: verb, type: str, required: false, help: "menu, list, run KEY or show KEY"}
+  effects: []
+  safety: read-only
+  output: own
+  exits: {2: bad input}
+  skill: skills/fieldkit-win11/SKILL.md
+  platforms: [windows]
+  platforms_why: "it lists and starts Windows administration commands; list and show read the data on every system"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_winadmin.py"]
 - id: wintweak
-  title: "Every Windows and Windows 11 tweak as one tool: preview, apply, undo, verify, modules, fit, OEM check, Copilot, OneDrive, visual effects, services, update deferral, app debloat, recommendations, Xbox services, Explorer and TextInputHost"
-  aliases: [win11, win11-modules, win11-fit, win11-oem, win11-visual-effects, win11-update-distribution, win11-copilot, win11-recommendations, win11-xbox-services, win11-services, win11-update-deferral, win11-app-debloat, win11-onedrive, win11-explorer-separate, win11-explorer-dump, win11-text-input-guard]
+  title: "Every Windows and Windows 11 tweak as one tool: preview, apply, undo, verify, modules, fit, OEM check, Copilot, OneDrive, visual effects, services, update deferral, no automatic restart, app debloat, recommendations, Xbox services, Explorer and TextInputHost"
+  aliases: [win11, win11-modules, win11-fit, win11-oem, win11-visual-effects, win11-update-distribution, win11-copilot, win11-recommendations, win11-xbox-services, win11-services, win11-update-deferral, update-no-restart, update-no-restart-check, win11-app-debloat, win11-onedrive, win11-explorer-separate, win11-explorer-dump, win11-text-input-guard]
   harness: windows
   entry: [python, -m, fieldkit, wintweak]
   path: ${FIELDKIT}/fieldkit/wintweak/cli.py
+  packages: [win11]   # a merged card owns this package too (integration 1-card)
   inputs:
   - {name: what, type: str, required: true, help: "list, show, a tweak id or an old card id"}
   - {name: id, type: str, required: false, help: "show: the tweak or old card id"}
@@ -3359,6 +3377,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, sitrep]
   path: ${FIELDKIT}/fieldkit/sitrep/__init__.py
+  packages: [reports]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: true, help: "template | check | render | example | doctor | gather | types | state | rhythm | roundup"}
     - {name: file, flag: null, type: str, required: false, help: "the filled-in report, for check and render; state: write | refresh | check | import | list"}
@@ -3525,6 +3544,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, build-harness]
   path: ${FIELDKIT}/fieldkit/buildh/cli.py
+  packages: [briefs, migrate, netbench, visual]   # a merged card owns this package too (integration 1-card)
   inputs: []          # subcommands: each mode (modes below) is one subcommand; no option is shared by all of them
   effects: [deletes-files, git, network, power, processes, reads-files, writes-files]
   safety: irreversible
@@ -4520,6 +4540,7 @@ tools:
   harness: thermal
   entry: [python, -m, fieldkit, hog]
   path: ${FIELDKIT}/fieldkit/hog/__init__.py
+  packages: [who]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: false, choices: [check, act, watch, preflight, register, log, doctor, install], help: "LEAVE EMPTY for check (one pass, changes nothing). act/watch/preflight apply only the safe actions; install prints the schedule (add --apply)"}
     - {name: json, flag: --json, type: flag, required: false, help: "check/act: JSON"}
@@ -4801,6 +4822,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
+  packages: [gaps]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress) | master (the one plan: left, render, adopt, check, merge; fk master)"}
     - {name: write, flag: --write, type: flag, required: false, help: "next: set each PLANNED status cell a merge finished to DONE (PR #N); progress: write state/coordination/PROGRESS.md and the plan.progress_dir folder"}
@@ -5106,6 +5128,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, cost]
   path: ${FIELDKIT}/fieldkit/tokens/cost_daily.py
+  packages: [economy]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [daily, report, firstcall, reads], help: "daily: one line for one day; report: both machines per day over a window, the bill beside it; firstcall: a real headless first call, its tokens by part (its own card, cost-firstcall)"}
     - {name: date, flag: --date, type: str, required: false, help: "daily: the day, YYYY-MM-DD (default yesterday, local midnight to midnight)"}
@@ -5407,6 +5430,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, sessions]
   path: ${FIELDKIT}/fieldkit/lifecycle/__init__.py
+  packages: [agentsessions]   # a merged card owns this package too (integration 1-card)
   modes:
     agent-sessions: "List, find, read and export coding agent sessions"
     sessions-nested: "Check and protect nested side sessions from archive"
@@ -6327,6 +6351,7 @@ tools:
   skill: skills/fieldkit-network/SKILL.md
   entry: [python, -m, fieldkit, network]
   path: ${FIELDKIT}/fieldkit/network/cli.py
+  packages: [watchdog]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: false, help: "help, show, diagnose, connect, scan, channels, gui, radios, on, off, profiles, routes, prefer-route, demote, restore-route, hotspot-prefer, router, devices, events, speed-code, watch-signal, calibrate, kind, compare, antenna, upgrade, watchdog (plus human aliases)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
@@ -6355,6 +6380,24 @@ tools:
   e2e: {linux: e2e-hookd-linux, windows: e2e-hookd-windows}
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
+
+- id: signin
+  title: Sign-in screen for any coding agent - lists the installed agents by number in the user's language and opens the one chosen (free account)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, signin]
+  path: ${FIELDKIT}/fieldkit/signin/__init__.py
+  inputs:
+    - {name: number, flag: null, type: int, required: false, help: "the agent's number from the list (none: show the list)"}
+    - {name: lang, flag: --lang, type: int, required: false, help: "language number (default 1, English)"}
+    - {name: run, flag: --run, type: flag, required: false, help: "start the agent's own sign-in command"}
+  effects: [reads-files, processes]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad usage or agent not installed"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-signin-linux, windows: e2e-signin-windows}
+  notes: 'no secret is read or stored; the agents and the words are data in fieldkit/signin/*.yaml; undo with the agent own logout'
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_signin.py"]
 
 - id: screen
   title: Screen guard - computer-use takes the owner's screen, so it is refused unless the owner-away flag is set (away WHY sets it, back clears it, status shows it)
@@ -6427,6 +6470,23 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hidden.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."
+
+- id: tinymodel-dataset
+  title: "Training pairs for a tiny local model, from Fieldkit's finished jobs (brief -> report); failed jobs and anything the privacy scanner flags are held back (fk tiny.data)"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, tinymodel, dataset]
+  path: ${FIELDKIT}/fieldkit/tinymodel/dataset.py
+  inputs:
+    - {name: out, flag: --out, type: str, required: false, help: "where to write (default state/tinymodel/train.jsonl)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable output"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tinymodel_dataset.py"]
+  e2e: {linux: e2e-tinymodel-dataset-linux, windows: e2e-tinymodel-dataset-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  notes: "G15.25 stage 2 of docs/TINY-LOCAL-MODEL.md (idea I-121, owner yes 2026-12-15). The file stays in state/ and is never published."
 
 - id: sessions-control
   title: "Control your AI sessions from one table: list, stop, pause, resume, restart and clear the context of the sessions of every coding agent, on this computer and on linked computers (cable first, SSH second); a full-screen picker with the pink line for a person (fk session.control), plain verbs and --json for models; only a process proven to hold the session id is touched"

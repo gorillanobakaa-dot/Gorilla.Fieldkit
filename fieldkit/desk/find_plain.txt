@@ -292,6 +292,7 @@ tool:missing-import-fix|Finds and adds missing import lines in Python.|Găsește
 tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI după cât de sincere sunt.
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
 command:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+command:tinymodel|Makes training data for a tiny local AI model from finished jobs.|Face date de antrenare pentru un model AI local mic, din lucrările terminate.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
 tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
@@ -1692,6 +1693,10 @@ command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbeas
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
 command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.
+command:winadmin menu|Shows the numbered menu and runs the number you type.|Arată meniul numerotat și rulează numărul tastat.
+command:winadmin list|Prints the numbered menu without asking anything.|Tipărește meniul numerotat fără să întrebe nimic.
+command:winadmin run|Runs one menu entry by its key or number.|Rulează o intrare din meniu după nume sau număr.
+command:winadmin show|Shows what one menu entry runs and whether it changes the PC.|Arată ce rulează o intrare și dacă schimbă calculatorul.
 command:bugreport new|Starts a bug report or feature request draft from a template.|Începe o schiță de raport de eroare sau cerere de funcție dintr-un șablon.
 command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
 command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.

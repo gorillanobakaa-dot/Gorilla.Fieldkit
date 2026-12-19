@@ -8,7 +8,7 @@ TRACE = yaml.safe_load((ROOT / "rules" / "memory_trace.yaml").read_text(encoding
 
 
 def test_every_memory_is_traced_into_source():
-    assert len(TRACE) >= 79
+    assert len(TRACE) >= 81
     assert memory_trace.problems() == []
 
 

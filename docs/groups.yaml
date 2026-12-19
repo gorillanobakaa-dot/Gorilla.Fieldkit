@@ -53,7 +53,7 @@ groups:
     sources: [who/*.py]
   - name: lifecycle
     title: Zero friction - everything that can wait on the owner's click found on every machine, side jobs started headless instead of as session cards, and finished or idle sessions listed with the RAM they hold for archiving
-    sources: [lifecycle/*.py, lifecycle/lmbench/*.py, handoff.py, session_review.py, session_selection.py]
+    sources: [lifecycle/*.py, lifecycle/lmbench/*.py, tinymodel/*.py, handoff.py, session_review.py, session_selection.py]
   - name: zero
     title: The agent net, the military way - Zero (net control) established with a fencing epoch, a 2IC, check-ins on a lease, roll calls with a fixed sitrep, clocks, an append-only net log, and the live net on the Network Hub (fieldkit hub)
     sources: [zero/*.py, hub/*.py]
@@ -299,6 +299,10 @@ groups:
   - name: win11
     title: "The Windows 11 tweaks framework, driven safely: modules, fit to this PC, the maker's buttons, elevated runs"
     sources: ["win11/*.py"]
+
+  - name: winadmin
+    title: "Every Windows admin and diagnostic command in one numbered menu"
+    sources: ["winadmin/*.py"]
 
   - name: wintweak
     title: "Every Windows tweak as one tool: preview, apply, undo, verify from data; the old card ids as aliases"

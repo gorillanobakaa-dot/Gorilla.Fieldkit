@@ -100,15 +100,21 @@ def native(tweak, op, params, repo, registry, runner, admin):
         return 3 if missing else 0
     if op == "undo":
         if not engine.backups(tweak["id"]):
-            return None                                  # applied by the old script: its own backups undo it
+            if data.module(tweak).get("no_script"):
+                print(f"{tweak['id']}: nothing to undo (no backup: it was never applied)")
+                return 0
+            return None                                 # applied by the old script: its own backups undo it
         r = engine.undo(tweak, registry, original=bool(params.get("original")))
         print(f"restored {len(r['restored'])} value(s) from {r['backups']} backup(s)")
         for e in r["refused"]:
             print(f"REFUSED  a backup names {e['key']}\\{e['name']}, which this tweak never sets")
         return 3 if r["refused"] else 0
     must = [v for v in tweak["values"] if v["key"].startswith("HKLM") and not v.get("admin_only")]
+    if must and not is_admin and data.module(tweak).get("no_script"):
+        print(f"FAILED: {tweak['id']} writes machine policy and needs administrator: run it from an elevated terminal")
+        return 1
     if must and not is_admin:
-        return None                                      # the module's script elevates and waits
+        return None                                   # the module's script elevates and waits
     r = engine.apply(tweak, params, registry, admin=is_admin)
     for x in r["changed"]:
         print(f"set      {x['key']}\\{x['name']} = {x['data']}")

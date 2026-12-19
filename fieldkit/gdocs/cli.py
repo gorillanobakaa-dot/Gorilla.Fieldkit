@@ -11,7 +11,7 @@
     fieldkit docs release --manifest F | [PLAIN.md...] --source F... [--source-head F...] [--layman-doc F]
                           [--developer-doc F]  a release's documents against their own sources (exit 3; releasedocs.py)
     fieldkit release-page compose --opening F --layman F --developer F [--extra F] --out F
-    fieldkit release-page check PAGE [--layman F] [--developer F]   (exit 3 with every reason)
+    fieldkit release-page check PAGE [--layman F] [--developer F] [--readme F --version V]   (exit 3 with every reason)
 
 Registered in fieldkit/cli.py by `register(sub, common)`.
 """
@@ -57,6 +57,8 @@ def register(sub, common):
     r.add_argument("--developer", help="the rendered developer track")
     r.add_argument("--extra", help="compose: optional material placed between the two tracks")
     r.add_argument("--out", help="compose: where to write the page")
+    r.add_argument("--readme", help="check: the README; with --version it must show a picture from this version")
+    r.add_argument("--version", help="check: the release version the pictures must belong to")
     r.add_argument("--repo", default=".", help="compose: the repository the page is for")
     r.add_argument("--since", help="compose: refused while a capability changed since this ref is not built in "
                                    "(default: the last tag; none: everything)")
@@ -101,13 +103,14 @@ def cmd_release_page(a):
                 print("fieldkit release-page compose: needs --" + " --".join(missing))
                 return 2
             from ..integration import gate
-            ig = gate.guard(a.repo, since=a.since or gate.last_tag(a.repo))
+            since = a.since or gate.last_tag(a.repo)
+            ig = gate.guard(a.repo, since=since)
             if not ig["ok"]:
                 print("REFUSED: " + gate.refusal(ig))
                 print("\nNEXT: `fieldkit integration check --repo " + a.repo + "`, fix each gap, compose again")
                 return 3
             try:
-                tools = RP.tool_table(a.repo)
+                tools = RP.tool_table(a.repo, since=since if since and since != "none" else None)
             except ValueError as e:
                 print("REFUSED: " + str(e))
                 print("\nNEXT: fix the card in fieldkit/desk/tools.yaml, compose again")
@@ -139,7 +142,8 @@ def cmd_release_page(a):
             print("fieldkit release-page check: needs the page to check")
             return 2
         findings = RP.check(_read(a.page), _read(a.layman) if a.layman else "",
-                            _read(a.developer) if a.developer else "")
+                            _read(a.developer) if a.developer else "",
+                            readme=_read(a.readme) if a.readme else None, version=a.version or "")
         _emit({"page": a.page, "findings": findings}, a.json,
               lambda r: print("\n".join("FAIL: " + f for f in r["findings"]) if r["findings"]
                               else f"OK: {r['page']} carries both tracks in full, plain language first, with no link away"))

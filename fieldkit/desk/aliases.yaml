@@ -12,6 +12,7 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  wa: {run: "winadmin", does: "the Windows admin menu: type a number, it runs that one command (fk wa list for the list)"}
   has: {run: "software find {name}", does: "is this program installed here? one line: where, which version, which probe found it (fk has git)"}
   sw: {run: "software {verb=list}", does: "what programs are installed here: fk sw find NAME, fk sw list, fk sw audit"}
   # rental inventory for people who cannot type long text (I-81..I-83)
@@ -153,6 +154,7 @@ aliases:
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
+  tiny.data:    {run: "tinymodel dataset", does: "training pairs for a small local model, from your finished jobs, private data held back: fk tiny.data"}
   scorecard:    {run: "models scorecard", does: "what a finished job really costs per model you start it on, from your own logs: fk scorecard"}
   hard:         {run: "task start {brief} --difficulty hard", does: "start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job stays cheap"}
   profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
@@ -190,6 +192,7 @@ aliases:
   distill:      {run: "cards distill", does: "sort your own tools: publish, keep private, or merge into an existing one"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
+  signin:       {run: "signin", does: "the coding agents installed here, by number; open one's free-account sign-in (--lang N for your language)"}
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
   harvest:        {run: "harvest", does: "read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts"}
@@ -416,6 +419,8 @@ aliases:
   win11-xbox-services: {run: "wintweak win11 run xbox-services apply", does: "Disable Xbox background services (old name kept)"}
   win11-services: {run: "wintweak win11 run services apply", does: "Disable background services by profile (old name kept)"}
   win11-update-deferral: {run: "wintweak win11 run update-deferral apply", does: "Hold Windows feature updates for 3, 6 or 12 months (old name kept)"}
+  update-no-restart: {run: "wintweak update-no-restart --apply", does: "Stop Windows Update restarting this computer by itself; updates still install (needs administrator; --undo puts it back)"}
+  update-no-restart-check: {run: "wintweak update-no-restart --verify", does: "Is the no-automatic-restart policy in place? Read-only"}
   win11-app-debloat: {run: "wintweak win11 run app-debloat apply", does: "Remove preinstalled Windows apps by tier (old name kept)"}
   win11-onedrive: {run: "wintweak win11 run onedrive apply", does: "Block OneDrive on this machine (old name kept)"}
   win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}

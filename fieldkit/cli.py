@@ -271,6 +271,7 @@ def _with_session_tags(r, check=None):
 
 
 def cmd_audio(a):
+    from fieldkit import proc as fkproc
     action = getattr(a, "audio_action", None)
     if action in ("loudness-fix", "loudness-status"):
         from pathlib import Path
@@ -2142,6 +2143,9 @@ def build_parser():
     jb.add_argument("--min-score", type=int, default=0)
     jb.set_defaults(fn=cmd_jobs)
 
+    sub.add_parser("signin", add_help=False,
+                   help="list the coding agents installed here and open one's free-account sign-in, in your language "
+                        "(fieldkit signin [NUMBER] [--lang N] [--run])").add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("kit", add_help=False,
                    help="small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
                    ).add_argument("args", nargs=argparse.REMAINDER)
@@ -2268,6 +2272,10 @@ def build_parser():
                               "safely (fieldkit win11)")
     w11.add_argument("args", nargs=argparse.REMAINDER)
     w11.set_defaults(fn=lambda a: __import__("fieldkit.win11.cli", fromlist=["main"]).main(a.args))
+    wad = sub.add_parser("winadmin", add_help=False,
+                         help="every Windows admin and diagnostic command in one numbered menu (fk wa)")
+    wad.add_argument("args", nargs=argparse.REMAINDER)
+    wad.set_defaults(fn=lambda a: __import__("fieldkit.winadmin.cli", fromlist=["main"]).main(a.args))
     wtw = sub.add_parser("wintweak", add_help=False,
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
@@ -2326,7 +2334,8 @@ def build_parser():
                               "(only Fieldkit's own, by PID + creation time; fieldkit procs)")
     pr_.add_argument("args", nargs=argparse.REMAINDER)
     for _n, _h in (("appcapture", "capture a desktop app's real requests through a local proxy, tokens redacted: start, show, stop, recycle, status (fieldkit appcapture)"),
-                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)")):
+                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)"),
+                   ("tinymodel", "data for a tiny local model: dataset writes one brief-and-report pair per finished job (fieldkit tinymodel dataset)")):
         _p = sub.add_parser(_n, add_help=False, help=_h)
         _p.add_argument("args", nargs=argparse.REMAINDER)
     zr = sub.add_parser("zero", add_help=False,
@@ -3265,6 +3274,7 @@ _SEARCHFOX_ALIASES = {f"searchfox-{k}": k for k in _SEARCHFOX_SUBCOMMANDS if k !
 
 
 def cmd_searchfox(a):
+    from fieldkit import proc as fkproc
     from pathlib import Path
     from .core import settings
     action = getattr(a, "sf_action", None)
@@ -3303,6 +3313,7 @@ _DUAL_TRACK_ALIASES = {
 
 
 def cmd_dual_track(a):
+    from fieldkit import proc as fkproc
     from pathlib import Path
     from .core import settings
     action = getattr(a, "dt_action", None)
@@ -4316,6 +4327,9 @@ def _main(argv=None):
     if args[:1] == ["win11"]:                         # the Windows 11 tweaks framework (fieldkit/win11)
         from .win11 import cli as win11_cli
         return win11_cli.main(args[1:])
+    if args[:1] == ["winadmin"]:                      # the Windows admin menu (fieldkit/winadmin, I-125)
+        from .winadmin import cli as winadmin_cli
+        return winadmin_cli.main(args[1:])
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])
@@ -4328,6 +4342,9 @@ def _main(argv=None):
     if args[:1] == ["hookd"]:                         # fieldkit/hookd/switch.py
         from .hookd import switch
         return switch.main(args[1:])
+    if args[:1] == ["signin"]:                        # the agent sign-in list (fieldkit/signin)
+        from . import signin
+        return signin.main(args[1:])
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
@@ -4346,6 +4363,9 @@ def _main(argv=None):
     if args[:1] == ["appcapture"]:                    # the real client's requests, tokens redacted (fieldkit/appcapture)
         from . import appcapture
         return appcapture.main(args[1:])
+    if args[:1] == ["tinymodel"]:                     # G15.25: data for a tiny local model (fieldkit/tinymodel)
+        from .tinymodel import dataset
+        return dataset.cli(args[1:])
     if args[:1] == ["modelcatalog"]:                  # model ids checked against the backend's reply (fieldkit/modelcatalog)
         from . import modelcatalog
         return modelcatalog.main(args[1:])

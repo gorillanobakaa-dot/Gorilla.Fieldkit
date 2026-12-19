@@ -54,7 +54,7 @@ profiles:
       - root: native
         group: cache
         description: "Claude Code caches and diagnostics"
-        patterns: ["cache/*", "debug/*", "logs/*", "telemetry/*", "statsig/*", "stats-cache.json"]
+        patterns: ["cache/*", "debug/*", "logs/*", "telemetry/*", "statsig/*", "stats-cache.json"]  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
       - root: native
         group: state
         description: "Claude-generated profile backup files"

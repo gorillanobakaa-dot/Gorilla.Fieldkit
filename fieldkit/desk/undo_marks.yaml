@@ -74,6 +74,7 @@ own_undo:
   strikes: "unpark is park's inverse: fieldkit strikes unpark IDENT lifts the park again"
   network-connect: "journaled: fk undo joins the Wi-Fi network this computer was on before"
   voice-install: "journaled: fk undo puts the speech wiring files back (the downloaded voice stays on disk and can be recycled with fk size recycle)"
+  signin: "nothing changes on disk: it lists and, with --run, starts the agent's own sign-in; the agent's own logout undoes it"
   ship-doctor: "each change takes a snapshot first: fieldkit github undo latest puts the earlier repository settings back"
   laptop-sound: "fk laptop sound undo puts the earlier values back"
   theme: the saved choice is one small file; pick the old theme again with fk theme ID (or delete ~/.fieldkit/theme.json to get the default)
@@ -254,6 +255,7 @@ nothing_to_undo:
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   doctor: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
 writes_new_only:
+  tinymodel-dataset: "it only writes state/tinymodel/train.jsonl, rebuilt from the job ledger each run; recycle that file to undo"
   agent-sandbox: "it writes only inside the locked-down folder it was given; recycle that folder"
   firefox-scripts: "each script writes only new log, report or copy files; recycle the new file"
   gpnh-bench: "the bench scripts write only new result files; recycle them"
