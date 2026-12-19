@@ -523,3 +523,40 @@ def test_previous_release_deb_reads_github_with_ships_own_environment(tmp_path, 
     with pytest.raises(ValueError):
         goapp.previous_release_deb("o/r", "v1.2.3", tmp_path / "prev")
     assert seen[0] and seen[0]["GH_CONFIG_DIR"] != "HIDDEN"
+
+
+def test_the_mac_pkg_is_built_published_and_summed_beside_the_zip(tmp_path, monkeypatch):
+    src, ctx, out = _built(tmp_path, mac_go="")
+
+    def fake_run(c, cmd, s, name, env=None, timeout=0):
+        if name == "mac-build":
+            Path(cmd[-1]).write_bytes(b"\xcf\xfa\xed\xfe go1.27.0")
+        elif name == "mac-pkg":
+            d = Path(cmd[-1])
+            d.mkdir(parents=True)
+            (d / "hello-1.2.3-mac-10.13-x86_64.pkg").write_bytes(b"xar!")
+        return type("R", (), {"ok": True, "stdout": "", "stderr": "", "log": ""})()
+    monkeypatch.setattr(goapp, "_run", fake_run)
+    (src / "scripts").mkdir()
+    (src / "scripts" / "mac.sh").write_text("", encoding="utf-8")
+    (src / "scripts" / "pkg.py").write_text("", encoding="utf-8")
+    ctx.vars.update({"mac_script": "scripts/mac.sh", "mac_pkg_script": "scripts/pkg.py",
+                     "mac_pkg": "<name>-<version>-mac-10.13-x86_64.pkg", "packages": ""})
+    r = goapp.stage_mac(ctx)
+    assert r["ok"], r
+    assert [Path(x["file"]).name for x in r["package"]] == ["hello-1.2.3-mac-10.13-x86_64.pkg"]
+    goapp.stage_packages(ctx)
+    goapp.stage_checksums(ctx)
+    assert "hello-1.2.3-mac-10.13-x86_64.pkg" in relfiles.parse_sums(out / "SHA256SUMS-v1.2.3.txt")
+
+
+def test_a_named_mac_pkg_script_that_is_missing_fails_the_mac_stage(tmp_path, monkeypatch):
+    src, ctx, out = _built(tmp_path, mac_go="")
+    monkeypatch.setattr(goapp, "_run", lambda c, cmd, s, name, env=None, timeout=0: (
+        Path(cmd[-1]).write_bytes(b"\xcf\xfa\xed\xfe go1.27.0"),
+        type("R", (), {"ok": True, "stdout": "", "stderr": "", "log": ""})())[1])
+    (src / "scripts").mkdir()
+    (src / "scripts" / "mac.sh").write_text("", encoding="utf-8")
+    ctx.vars.update({"mac_script": "scripts/mac.sh", "mac_pkg_script": "scripts/missing.py", "packages": ""})
+    r = goapp.stage_mac(ctx)
+    assert not r["ok"] and "cannot be built" in r["detail"]
