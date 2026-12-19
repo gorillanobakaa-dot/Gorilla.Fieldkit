@@ -52,6 +52,14 @@ def test_auto_searches_all_sets():
     assert any(m["set"] == "debian-kernel" for m in r["matches"])
 
 
+def test_runner_cannot_reach_github_is_network_not_code():
+    # 2026-12-18 PR 1979: checkout failed with this line and triage said UNRECOGNIZED
+    line = ("fatal: unable to access 'https://github.com/o/r/': Failed to connect to github.com port 443 "
+            "after 54 ms: Could not connect to server")
+    ids = {m["id"] for m in triage.triage_text(line, "auto")["matches"]}
+    assert "ci-network-unreachable" in ids
+
+
 def test_unknown_failure_is_not_faked():
     r = triage.triage_text(NOVEL, "auto")
     assert r["verdict"] == "unrecognised" and r["matches"] == []
