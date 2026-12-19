@@ -359,7 +359,13 @@ def saved_line(now=None):
     if not res:
         return ""
     age = int(((now or time.time()) - res["at"]) // 60)
-    return "KPI: " + line(res) + (f" (read {age} min ago)" if age > 30 else "")
+    out = "KPI: " + line(res) + (f" (read {age} min ago)" if age > 30 else "")
+    try:                                                  # G16.8: the weekly traffic, from the saved days (no network)
+        from . import traffic
+        extra = traffic.saved_line(now)
+    except Exception:  # noqa: BLE001 - a broken traffic file never hides the KPIs
+        extra = ""
+    return out + (" | " + extra if extra else "")
 
 
 def send_zero(text):
@@ -449,12 +455,24 @@ def main(argv=None):
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
     ap.add_argument("--line", action="store_true", help="only the sitrep line")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--traffic", action="store_true", help="GitHub views, visitors, clones, stars, referrers: read, "
+                    "save by the day (GitHub keeps 14) and print the line")
     a = ap.parse_args(argv if argv is not None else sys.argv[1:])
+    if a.traffic:
+        from . import traffic
+        return traffic.main(["--compute"])
     res = None if a.compute else saved()
     if res is None:
         from fieldkit.core import lowprio
         lowprio.lower()
         cfg = config()
         res = run(Ports(cfg, os.environ.get("FIELDKIT_KPI_REPO") or "."), cfg)
+        if a.compute:                                     # G16.8: the keeper's pass also copies the traffic days, daily
+            try:
+                from . import traffic
+                if time.time() - (traffic.load().get("at") or 0) >= 86400:
+                    traffic.compute()
+            except Exception:  # noqa: BLE001 - a traffic failure never fails the KPI pass
+                pass
     print(json.dumps(res, default=str) if a.json else line(res) if a.line else render(res))
     return 3 if any(r["status"] == "alarm" for r in res["kpis"]) else 0
