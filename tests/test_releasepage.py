@@ -247,3 +247,14 @@ def test_hand_written_tracks_without_dual_track_are_refused():
     page_only = "\n".join(RP.check(page))
     assert "plain-language track was not rendered by dual_track.py" in page_only
     assert "developer track was not rendered by dual_track.py" in page_only
+
+
+def test_release_pictures_must_be_embedded_current_and_clean():
+    page = "## x\n![menu](https://example.com/v1.2.3-menu.png)\n"
+    ok = "![menu](https://example.com/v1.2.3-menu.png)"
+    assert RP.check_pictures(page, ok, "v1.2.3") == []
+    assert any("no embedded picture" in f for f in RP.check_pictures("text only [l](https://x.y)", ok, "v1.2.3"))
+    assert any("no picture from version" in f for f in RP.check_pictures(page, "![old](https://e.com/v1.2.2-a.png)", "v1.2.3"))
+    bad = "![user%40host](https://e.com/v1.2.3-a.png)"
+    assert any("email address" in f for f in RP.check_pictures(page, bad, "v1.2.3"))
+    assert any("account" in f for f in RP.check_pictures(page, ok + "\n![x](https://e.com/v1.2.3-account.png)", "v1.2.3"))
