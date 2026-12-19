@@ -24,6 +24,14 @@ gates:
   source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
   timeout: 10
 
+- id: identity
+  what: every commit of the branch has an author and committer email on the allow list (a placeholder is credited to a stranger)
+  fn: fieldkit.method.identity:gate
+  fix: "git config user.email ID+LOGIN@users.noreply.github.com, then git commit --amend --reset-author (`python -m fieldkit.method.identity owner` shows the address)"
+  source: "R9, 2026-12-19: 4299 commits by your-email@example.com showed the stranger renoschubert as a contributor"
+  timeout: 20
+  reads: ["fieldkit/desk/commit_identity.yaml", "fieldkit/method/identity.py"]
+
 - id: main-fix-lesson
   what: a fix of a red main (branch fix/main-* or a commit saying main was red) also changes the mistakes library
   fn: fieldkit.method.mainfix:gate
@@ -208,6 +216,7 @@ ci_steps:
 - {run: .github/ci_rate.py, exempt: "GitHub API budget meter, not a check"}
 - {run: .github/ci_tests.py, exempt: "runs the tests: TESTS ONCE, in CI (rules/CORE.md)"}
 - {run: fieldkit integration check, gate: integration}
+- {run: fieldkit.method.identity range, gate: identity}
 - {run: fieldkit pycache, exempt: "start-up time of this runner's interpreter; a number per OS, measured in CI"}
 - {run: fieldkit parity os --check, gate: parity-os}
 - {run: fieldkit cards smoke, gate: cards-smoke}
