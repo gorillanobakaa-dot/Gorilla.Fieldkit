@@ -1998,6 +1998,10 @@ pages:
       - --show
       out: 'brief = coordination brief: situation, decisions waiting for you, tasks by station, filled in from facts
         (full command: fieldkit sitrep gather --type brief)'
+  succession:
+    examples: []
+    errors: []
+    see: null
   order:
     examples:
     - args:
