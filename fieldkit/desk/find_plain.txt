@@ -533,6 +533,7 @@ command:trashmenu|Adds a move-to-trash choice to the Windows 11 right-click menu
 command:trashmenu build|Makes the package for the right-click menu choice.|Construiește pachetul pentru alegerea din meniul de clic dreapta.
 command:trashmenu install-admin|Tells Windows to trust the menu package, it needs an administrator.|Spune Windows să aibă încredere în pachetul de meniu, cere administrator.
 command:trashmenu recycle-dir|Shows what is in a folder, asks once, then moves it to the Recycle Bin.|Arată ce e într-un folder, întreabă o dată, apoi îl mută în Coșul de reciclare.
+command:trashmenu see|Opens the Recycle Bin right-click menu, reads its choices and closes it, never empties the bin.|Deschide meniul de clic dreapta al Coșului de reciclare, citește alegerile și îl închide, fără să golească coșul.
 command:trashmenu register|Adds the menu choice for your Windows account.|Adaugă alegerea în meniu pentru contul tău de Windows.
 command:trashmenu status|Says whether the menu choice is installed.|Spune dacă alegerea din meniu este instalată.
 command:web|Reads and searches web pages with a browser that shows no window.|Citește și caută pagini web cu un browser fără fereastră.
