@@ -604,7 +604,7 @@ signatures:
 - id: ci-pattern-card-retired-by-merge
   pattern: "test_every_pattern_card_is_a_public_card"
   gate: tests/test_experience.py
-  source: "main red 2026-12-18 after PR 1950 (searchfox subcards merged into one searchfox card)"
+  source: "main red 2026-12-18 after PR 1950 (searchfox subcards merged into one searchfox card); again 2026-12-19 after PR 1954 (bh-binary-patches merged into build-harness): the merge PR's fast checks did not select tests/test_experience.py"
   cause: "a tool merge retired card ids that fieldkit/experience/patterns.yaml still listed; the merge PR did not grep patterns.yaml."
   fix: "a tool merge greps fieldkit/experience/patterns.yaml and every list of card ids for the retired ids and names the merged card instead"
 
@@ -644,10 +644,3 @@ signatures:
   cause: A kit script called a Windows-only program (powershell, tasklist, taskkill, netsh) in a function with no sys.platform branch, and its stop function also tripped the timers inventory.
   fix: "put an early sys.platform check that returns a not-this-platform result in each function; add a timers.yaml row for a stop function that acts only on its own process; never add the site to winonly_baseline.yaml"
 
-- id: ci-pattern-card-merged-away
-  pattern: "test_every_pattern_card_is_a_public_card - AssertionError: \\{.*\\['[a-z0-9-]+'\\]"
-  whole_log: true
-  gate: tests/test_experience.py
-  source: "main red 2026-12-19 (run on cfbf6291), after PR 1954 merged 94 bh-* cards into build-harness"
-  cause: "a card merge turned old card ids into aliases, but fieldkit/experience/patterns.yaml still named one of them (bh-binary-patches) as a card"
-  fix: "name the merged card (build-harness) in patterns.yaml; a card merge greps patterns.yaml for the old ids before it lands"
