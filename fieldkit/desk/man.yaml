@@ -3961,3 +3961,15 @@ pages:
       - wa
       - --show
       out: 'wa = the Windows admin menu: type a number, it runs that one command (fk wa list for the list) (full command: fieldkit winadmin)'
+  deadend:
+    examples:
+    - args:
+      - deadend
+      - --show
+      out: 'deadend = walk the first-run screens; fails when one ends with no key or command to go on (full command: fieldkit
+        deadend)'
+    errors:
+    - when: A screen ends with no key and no command.
+      next: fk deadend
+    see:
+    - fk theme
