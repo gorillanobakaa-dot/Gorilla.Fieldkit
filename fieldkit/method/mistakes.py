@@ -74,7 +74,7 @@ def new(mid, path=None, today=None):
     entry = {"id": mid, "seen": [f"{day} EVIDENCE: job id, PR or log line"], "what_happened": "", "cost": "",
              "rule_that_existed": "", "why_it_was_skipped": "other", "barriers": {k: "" for k in BARRIERS},
              "every_project": ["fieldkit"], "ships_in": "", "status": "open"}
-    text = p.read_text(encoding="utf-8")
+    text = re.sub(r"^entries:\s*\[\]\s*$", "entries:", p.read_text(encoding="utf-8"), flags=re.M)
     block = yaml.safe_dump([entry], sort_keys=False, allow_unicode=True, width=120)
     block = "".join("  " + ln if ln.strip() else ln for ln in block.splitlines(True))
     p.write_text(text.rstrip("\n") + "\n" + block, encoding="utf-8", newline="\n")
