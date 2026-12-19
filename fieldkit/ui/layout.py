@@ -120,4 +120,8 @@ def show(title, body, hint, stream=None):
     """Print a framed text screen; -> None. The one call every read-only screen uses."""
     import sys
     mark(title)
-    print("\n".join(frame(title, body, hint, stream)), file=stream or sys.stdout)
+    lines = frame(title, body, hint, stream)
+    if stream is None:
+        from fieldkit import pager
+        pager.expect(lines)            # a long screen says "page 3 of 41", not only "next page"
+    print("\n".join(lines), file=stream or sys.stdout)
