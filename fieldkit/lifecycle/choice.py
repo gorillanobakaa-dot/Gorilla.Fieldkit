@@ -235,38 +235,32 @@ def until_text(ts):
 
 
 def render(rows, where="this computer"):
-    """The menu, grouped: one heading per agent, one block per provider, the usable models numbered, the refused ones on ONE
-    line (a wall of NOT NOW rows hid the numbers a person must type); the reasoning levels once when every model shares them."""
     lines = [f"WHICH CODING AGENT, PROVIDER, MODEL AND REASONING? (what works now on {where})"]
     n = 0
     for r in rows:
         state = "ready" if r["usable"] else f"NOT NOW: {r.get('why', '')}" + (f" ({until_text(r['until'])})" if r.get("until") else "")
-        lines += ["", str(r.get("title", r["agent"])).upper(), f"  [{r['agent']}] {str(r.get('version', ''))[:24]}  {state}".rstrip()]
+        lines.append(f"  {r.get('title', r['agent'])} [{r['agent']}] {str(r.get('version', ''))[:24]}  {state}")
         if not r["installed"]:
             continue
         for p in r["providers"]:
             tag = "  PRIVATE: stays on this computer" if p["private"] else ""
             pstate = "" if p["usable"] else f"  NOT NOW: {p['why']}"
-            lines.append(f"  - {p.get('title', p['provider'])}{tag}{pstate}")
+            lines.append(f"    - {p.get('title', p['provider'])}{tag}{pstate}")
             if not p["private"] and p.get("who_learns"):
-                lines.append(f"      who learns: {p['who_learns']}")
-            ok = [m for m in p["model_rows"] if p["usable"] and m["usable"]]
-            same = len({tuple(m["reasoning"]) for m in ok}) == 1
-            if ok and same:
-                lines.append(f"      reasoning: {', '.join(ok[0]['reasoning'])}   ({p.get('source', '')})")
-            for m in ok:
-                n += 1
-                lines.append(f"      {n:>2}. {_spelled(m['model'])}" + ("" if same else f"   reasoning: {', '.join(m['reasoning'])}"))
-            no = [m for m in p["model_rows"] if m not in ok]
-            if no:
-                why = sorted({(m["why"] or p["why"]).split(":")[0] for m in no})
-                lines.append(f"      not now ({'; '.join(why)}): {', '.join(m['model'] for m in no)}")
+                lines.append(f"        who learns: {p['who_learns']}")
+            for m in p["model_rows"]:
+                if p["usable"] and m["usable"]:
+                    n += 1
+                    lines.append(f"        {n:>2}. {_spelled(m['model']):<34} reasoning: {', '.join(m['reasoning'])}"
+                                 + f"   ({p.get('source', '')})" * (m is p["model_rows"][0]))
+                else:
+                    lines.append(f"            {_spelled(m['model']):<34} NOT NOW: {m['why'] or p['why']}")
     from . import modelexception
     st = modelexception.standing()
     if st:
-        lines += ["", f"STANDING CHOICE (the owner's, models allow): workers on {st['model']}, helpers on {st['helper']} "
-                      f"until {st['until']}; task start uses it without asking"]
-    lines += ["", "MODEL: any spelling works and the canonical id is recorded (claude-opus-5-5 = opus-5-5 = opus)"]
+        lines.append(f"GRANT (models allow): up to {st['model']} permitted until {st['until']}; "
+                     "default stays normal (Sonnet); `fk hard BRIEF` for a hard job")
+    lines.append("MODEL: any spelling works and the canonical id is recorded (claude-opus-5-5 = opus-5-5 = opus)")
     return "\n".join(lines)
 
 
@@ -541,6 +535,7 @@ def main(argv):
         print(json.dumps({"where": where, "agents": rows, "options": options(rows)}, indent=1))
         return 0
     layout.show("Choose the coding agent, model and reasoning", render(rows, where).split("\n"),
-                "Next: start with fieldkit task start BRIEF --agent A --model M --thinking R (a person at a terminal is asked "
-                "from this menu); headless: fieldkit models remember JOB_TYPE A P M R; --json for a script")
+                "Type the number, or: fieldkit models remember JOB_TYPE A P M R   --json for a script")
+    print("NEXT: start with fieldkit task start BRIEF --agent A --model M --thinking R (a person at a terminal is asked "
+          "from this menu); headless: fieldkit models remember JOB_TYPE A P M R")
     return 0

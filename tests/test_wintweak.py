@@ -70,7 +70,8 @@ def test_every_old_id_is_answered():
 def test_every_tweak_has_preview_apply_undo_verify():
     for tweak in data.tweaks().values():
         module = data.module(tweak)
-        assert module["apply"] and module["undo"] and module["check"], tweak["id"]
+        if not module.get("no_script"):          # a data-only tweak is done by the engine, no script behind it
+            assert module["apply"] and module["undo"] and module["check"], tweak["id"]
         assert tweak["engine"] in ("registry", "script")
         if tweak["engine"] == "registry":
             assert tweak["values"], tweak["id"]
@@ -208,3 +209,37 @@ def test_old_cards_start_the_tool():
     assert new["entry"] == ["python", "-m", "fieldkit", "wintweak", "tweaks-recommendations"]
     assert new["modes"]["undo"][-1] == "--undo" and new["path"] == "x"
     assert same is other
+
+
+WU = BS.join(["HKLM", "SOFTWARE", "Policies", "Microsoft", "Windows", "WindowsUpdate"])
+NO_RESTART = {(WU + BS + "AU", "NoAutoRebootWithLoggedOnUsers"): ("dword", 1), (WU, "SetActiveHours"): ("dword", 1),
+              (WU, "ActiveHoursStart"): ("dword", 6), (WU, "ActiveHoursEnd"): ("dword", 0)}
+
+
+def test_update_no_restart_loads_and_writes_exactly_these_values():
+    tweak = data.tweaks()["update-no-restart"]
+    reg = FakeRegistry()
+    assert len(engine.verify(tweak, {}, reg)) == 4          # all four missing on an empty registry
+    engine.apply(tweak, {}, reg)
+    assert reg.values == NO_RESTART
+    assert engine.verify(tweak, {}, reg) == []
+    assert engine.undo(tweak, reg)["refused"] == [] and not reg.values
+
+
+def test_update_no_restart_verify_can_fail():
+    tweak = data.tweaks()["update-no-restart"]
+    reg = FakeRegistry(NO_RESTART)
+    assert engine.verify(tweak, {}, reg) == []
+    reg.write(WU, "ActiveHoursEnd", "dword", 5)             # one value changed behind its back
+    assert [r["name"] for r in engine.verify(tweak, {}, reg)] == ["ActiveHoursEnd"]
+
+
+def test_update_no_restart_needs_admin_and_doctor_names_it(capsys):
+    from fieldkit.core import doctor
+    tweak = data.tweaks()["update-no-restart"]
+    reg = FakeRegistry()
+    assert cli.perform(tweak, "apply", {}, registry=reg, platform="win32", admin=False) == 1 and not reg.values
+    assert "administrator" in doctor.restart_policy_finding(reg, "win32")
+    assert doctor.restart_policy_finding(reg, "linux") is None
+    cli.perform(tweak, "apply", {}, registry=reg, platform="win32", admin=True)
+    assert doctor.restart_policy_finding(reg, "win32") is None

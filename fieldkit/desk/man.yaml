@@ -6,6 +6,12 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  signin:
+    examples: []
+    errors:
+    - when: signin - no coding agent found
+      next: install one of the listed agents, then run fk signin again
+    see: null
   goal.cost:
     examples:
     - args:
@@ -1909,6 +1915,13 @@ pages:
       - prune
       - --show
       out: 'prune = remove merged branches on GitHub (full command: fieldkit ship prune)'
+  tiny.data:
+    examples:
+    - args:
+      - tiny.data
+      - --show
+      out: 'tiny.data = training pairs for a small local model, from your finished jobs, private data held back: fk tiny.data
+        (full command: fieldkit tinymodel dataset)'
   review:
     examples:
     - args:
@@ -3816,6 +3829,20 @@ pages:
       - --show
       out: 'win11-visual-effects = Turn off Windows visual animations (old name kept) (full command: fieldkit wintweak
         win11 run visual-effects apply)'
+  update-no-restart:
+    examples:
+    - args:
+      - update-no-restart
+      - --show
+      out: 'update-no-restart = Stop Windows Update restarting this computer by itself; updates still install (needs
+        administrator; --undo puts it back) (full command: fieldkit wintweak update-no-restart --apply)'
+  update-no-restart-check:
+    examples:
+    - args:
+      - update-no-restart-check
+      - --show
+      out: 'update-no-restart-check = Is the no-automatic-restart policy in place? Read-only (full command: fieldkit
+        wintweak update-no-restart --verify)'
   win11-update-distribution:
     examples:
     - args:
@@ -3886,6 +3913,16 @@ pages:
       - --show
       out: 'win11-text-input-guard = Install guard that ends a stuck TextInputHost (old name kept) (full command:
         fieldkit wintweak win11 run text-input-guard apply)'
+  bh:
+    examples:
+    - args:
+      - bh
+      - --show
+      out: 'bh = the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)
+        (full command: fieldkit build-harness status)'
+    errors:
+    - when: no build task is current
+      next: fk bh start firefox
   sandbox:
     examples:
     - args:

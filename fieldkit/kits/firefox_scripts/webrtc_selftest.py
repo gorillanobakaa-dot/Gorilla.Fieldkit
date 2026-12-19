@@ -241,6 +241,9 @@ def stop_tree(proc, profile):
     firefox.exe whose command line names our throwaway profile is stopped too.
     The user's own browser never has that profile on its command line.
     """
+    if sys.platform != "win32":
+        proc.terminate()
+        return
     fkproc.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
                    capture_output=True, text=True)
     ps = ("Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\" | "

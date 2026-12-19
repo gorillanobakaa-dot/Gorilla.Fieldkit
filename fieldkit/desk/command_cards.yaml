@@ -456,6 +456,9 @@ thermal:
 thermal-profile-daemon:
   draft: true
   title: Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)
+tinymodel:
+  draft: true
+  title: 'data for a tiny local model: dataset writes one brief-and-report pair per finished job (fieldkit tinymodel dataset)'
 token-audit:
   draft: true
   title: 'where the tokens of Claude Code sessions went: context per call, cache reads, hook text (fieldkit token-audit)'
