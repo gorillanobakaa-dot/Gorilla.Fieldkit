@@ -3154,8 +3154,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py", -k, dual-track-doc-generator]
 
 - id: wintweak
-  title: "Every Windows and Windows 11 tweak as one tool: preview, apply, undo, verify, modules, fit, OEM check, Copilot, OneDrive, visual effects, services, update deferral, app debloat, recommendations, Xbox services, Explorer and TextInputHost"
-  aliases: [win11, win11-modules, win11-fit, win11-oem, win11-visual-effects, win11-update-distribution, win11-copilot, win11-recommendations, win11-xbox-services, win11-services, win11-update-deferral, win11-app-debloat, win11-onedrive, win11-explorer-separate, win11-explorer-dump, win11-text-input-guard]
+  title: "Every Windows and Windows 11 tweak as one tool: preview, apply, undo, verify, modules, fit, OEM check, Copilot, OneDrive, visual effects, services, update deferral, no automatic restart, app debloat, recommendations, Xbox services, Explorer and TextInputHost"
+  aliases: [win11, win11-modules, win11-fit, win11-oem, win11-visual-effects, win11-update-distribution, win11-copilot, win11-recommendations, win11-xbox-services, win11-services, win11-update-deferral, update-no-restart, update-no-restart-check, win11-app-debloat, win11-onedrive, win11-explorer-separate, win11-explorer-dump, win11-text-input-guard]
   harness: windows
   entry: [python, -m, fieldkit, wintweak]
   path: ${FIELDKIT}/fieldkit/wintweak/cli.py
