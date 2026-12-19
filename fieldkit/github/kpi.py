@@ -359,7 +359,18 @@ def saved_line(now=None):
     if not res:
         return ""
     age = int(((now or time.time()) - res["at"]) // 60)
-    return "KPI: " + line(res) + (f" (read {age} min ago)" if age > 30 else "")
+    tail = f" (read {age} min ago)" if age > 30 else ""
+    blocker = str(res.get("top_blocker") or "none")
+    if blocker == "none":
+        return "KPI: " + line(res) + tail
+    from . import findings                              # SABOTAGE: a blocker line carries its finding id (R-xxxxxx)
+    fid = f" (finding {findings.roadblock_id('kpi', blocker.split(':')[0])})"
+    words = blocker.split()
+    while True:                                         # one sentence of at most 25 words (rules.yaml sentence_words)
+        out = "KPI: " + line(dict(res, top_blocker=" ".join(words))) + fid + tail
+        if len(out.split()) <= 25 or len(words) <= 1:
+            return out
+        words.pop()
 
 
 def send_zero(text):

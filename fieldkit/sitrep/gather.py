@@ -296,11 +296,28 @@ def ask_line(s, i):
     An item with no recorded reason keeps the short form."""
     why = re.sub(r"\s+", " ", str(i.get("why") or "")).strip().replace(". ", ", ").rstrip(" .!?;:")
     why = " ".join(why.split()[:5])
+    title = ask_title(i["title"])
     if not why:
-        return s("ask_do" if i.get("do") else "ask", title=ask_title(i["title"]), n=i["n"])
+        return _fit_ask(s, "ask_do" if i.get("do") else "ask", title, i["n"])
     why = why[0].lower() + why[1:]
-    return s("ask_do_full" if i.get("do") else "ask_full", title=ask_title(i["title"]), n=i["n"], why=why,
-             yes=s("ask_yes"), no=s("ask_no"))
+    return _fit_ask(s, "ask_do_full" if i.get("do") else "ask_full", title, i["n"], why=why,
+                    yes=s("ask_yes"), no=s("ask_no"))
+
+
+ASK_WORDS = 25                                        # rules.yaml sentence_words: an owner item is ONE short sentence
+
+
+def _fit_ask(s, key, title, n, **kw):
+    """The ask sentence with the title cut word by word until the whole sentence is at most 25 words."""
+    words = title.split()
+    while True:
+        line = s(key, title=" ".join(words), n=n, **kw)
+        if len(line.split()) <= ASK_WORDS or len(words) <= 1:
+            break
+        words.pop()
+    if len(line.split()) > ASK_WORDS and key.endswith("_full"):   # boilerplate itself too long: the short form
+        return _fit_ask(s, key[:-5], title, n)
+    return line
 
 
 def running_jobs(f):
