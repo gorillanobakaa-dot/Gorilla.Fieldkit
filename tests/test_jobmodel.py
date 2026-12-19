@@ -86,7 +86,7 @@ def test_every_agent_has_hard_and_extreme_rows():
             assert r["executor"] in D["models"] and r["helper"] in D["models"], (lv, a)
 
 
-ALLOWED = {"jobmodel.py", "profiles.py", "prices.py", "modelnames.py", "modelexception.py"}  # decision + data readers
+ALLOWED = {"jobmodel.py", "profiles.py", "prices.py", "modelnames.py", "modelexception.py", "modelpolicy.py"}  # decision + data readers
 PREFIXES = ("claude-sonnet", "claude-opus", "claude-fable", "claude-haiku")
 
 

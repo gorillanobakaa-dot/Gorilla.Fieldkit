@@ -431,14 +431,14 @@ def worker_choice(now=None):
     """-> {"model", "helper", "source"}: the standing worker choice, built on modelexception.standing() (G10.5): the
     owner's live `models allow` choice when there is one, else the policy's default worker and helper (Sonnet, Haiku).
     standing() answers None without reading YAML when no exception is on file, so the hook stays YAML-free."""
-    try:                                              # P78: one decision, jobmodel.decide (a grant only raises the ceiling)
-        from . import jobmodel
-        dec = jobmodel.decide({})
-        if dec.get("model") and not dec.get("refused"):
-            return {"model": dec["model"], "helper": dec.get("helper") or "claude-haiku-5-5",
-                    "source": f"jobmodel: {dec.get('reason', 'default')}"}
+    try:
+        from . import modelexception
+        st = modelexception.standing(now)
     except Exception:
-        pass
+        st = None
+    if st and st.get("model"):                        # display/degrade text only: names what the guard accepts, picks no job's model
+        return {"model": st["model"], "helper": st.get("helper") or "claude-haiku-5-5",
+                "source": f"models allow until {st.get('until')}"}
     try:                                              # P78: the active profile (fk profile use), JSON only
         from . import profiles
         a = profiles.read_active()
