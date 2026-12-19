@@ -158,10 +158,6 @@ def lint(text, root=".", plan=None, need_question=False):
     elif not plan_id_of(text, root):
         out.append(("refuse", "the brief names no plan id (a row of docs/HARNESS-PLAN.md, e.g. O3); name the item "
                               "it serves, or pass --plan ID"))
-    if not need_question and not real_question(text):
-        # stage 1 (G15.26): a warning, so every brief writer can add the line; stage 2 turns it into a refusal
-        out.append(("warn", "the brief has no `THE REAL QUESTION: ...` line first (what the owner really asked, in one "
-                            "plain sentence, before the work)"))
     if ports_to_os(text) and not e2e_named(text):
         out.append(("refuse", "the brief ports a feature to an OS but names no end-to-end CI job: add a line "
                               "`E2E: JOB` (a job of .github/workflows/e2e.yml that runs the real entry point on that "

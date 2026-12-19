@@ -7,9 +7,10 @@ def test_real_question_found():
     assert brieflint.real_question(t).startswith("can a small model")
 
 
-def test_real_question_missing_warns(tmp_path):
-    findings = brieflint.lint("Do the work for G15.26", str(tmp_path), plan="G15.26")
-    assert any(sev == "warn" and "REAL QUESTION" in m for sev, m in findings)
+def test_real_question_missing_refused_only_when_asked(tmp_path):
+    # main's stage: `task start` / `task lint` pass need_question=True and the brief is refused; library calls stay silent
+    findings = brieflint.lint("Do the work for G15.26", str(tmp_path), plan="G15.26", need_question=True)
+    assert any(sev == "refuse" and "REAL QUESTION" in m for sev, m in findings)
 
 
 def test_real_question_present_no_warning(tmp_path):
