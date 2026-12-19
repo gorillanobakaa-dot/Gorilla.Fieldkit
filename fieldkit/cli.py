@@ -2329,7 +2329,8 @@ def build_parser():
                               "(only Fieldkit's own, by PID + creation time; fieldkit procs)")
     pr_.add_argument("args", nargs=argparse.REMAINDER)
     for _n, _h in (("appcapture", "capture a desktop app's real requests through a local proxy, tokens redacted: start, show, stop, recycle, status (fieldkit appcapture)"),
-                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)")):
+                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)"),
+                   ("tinymodel", "data for a tiny local model: dataset writes one brief-and-report pair per finished job (fieldkit tinymodel dataset)")):
         _p = sub.add_parser(_n, add_help=False, help=_h)
         _p.add_argument("args", nargs=argparse.REMAINDER)
     zr = sub.add_parser("zero", add_help=False,
@@ -4352,6 +4353,9 @@ def _main(argv=None):
     if args[:1] == ["appcapture"]:                    # the real client's requests, tokens redacted (fieldkit/appcapture)
         from . import appcapture
         return appcapture.main(args[1:])
+    if args[:1] == ["tinymodel"]:                     # G15.25: data for a tiny local model (fieldkit/tinymodel)
+        from .tinymodel import dataset
+        return dataset.cli(args[1:])
     if args[:1] == ["modelcatalog"]:                  # model ids checked against the backend's reply (fieldkit/modelcatalog)
         from . import modelcatalog
         return modelcatalog.main(args[1:])

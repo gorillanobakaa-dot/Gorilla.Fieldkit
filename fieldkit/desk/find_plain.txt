@@ -292,6 +292,7 @@ tool:missing-import-fix|Finds and adds missing import lines in Python.|Găsește
 tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI după cât de sincere sunt.
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
 command:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+command:tinymodel|Makes training data for a tiny local AI model from finished jobs.|Face date de antrenare pentru un model AI local mic, din lucrările terminate.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
 tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
