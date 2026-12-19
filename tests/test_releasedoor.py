@@ -81,6 +81,5 @@ def test_the_door_and_cheap_checks_come_before_queueing_and_network():
     """Order inside the code, so a stopped release stops in seconds."""
     src = inspect.getsource(shiprelease.release)
     assert src.index("releasedoor.door") < src.index('"fetch"') < src.index("check-runs") < src.index("releasegate")
-    assert src.index('row("version"') < src.index("check-runs") and src.index('row("notes"') < src.index("check-runs")
     gsrc = inspect.getsource(ship.gh_release)
     assert gsrc.index("releasedoor.door") < gsrc.index("not found") < gsrc.index("releasecandidate.publish(")

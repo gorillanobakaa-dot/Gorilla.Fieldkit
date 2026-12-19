@@ -399,17 +399,6 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     if blocker:
         row("candidate", False, blocker)
         return {"ok": False, "rows": rows}
-    v = package_version(repo)
-    if not row("version", v == tag[1:], f"package version {v}, tag {tag}"):
-        return {"ok": False, "rows": rows}
-    from . import tagguard
-    parity = tagguard.parity_row(repo, head)
-    if parity is not None and not row("parity", *parity):
-        return {"ok": False, "rows": rows, "next": tagguard.PARITY_FIX}
-    files = {n: notes / f"{n}.md" for n in ("opening", "layman", "developer")}
-    missing = [str(f) for f in files.values() if not f.is_file()]
-    if not row("notes", not missing, "every note file present" if not missing else f"missing {missing}: --scaffold writes them"):
-        return {"ok": False, "rows": rows}
     # CI starts again on the merge commit: wait while checks run and none has failed (2026-10-16: v0.4.0 was refused
     # twice for 'in_progress' right after the release PR merged)
     deadline = time.time() + wait
@@ -424,6 +413,17 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     green = bool(runs) and all(r[1] == "completed" and r[2] in ("success", "skipped", "neutral") for r in runs)
     if not row("ci", green, f"{len(runs)} check run(s) on {head[:10]}: " + (", ".join(f"{r[0]} {r[2] or r[1]}" for r in runs)
                or err[:120] or "none")):
+        return {"ok": False, "rows": rows}
+    v = package_version(repo)
+    if not row("version", v == tag[1:], f"package version {v}, tag {tag}"):
+        return {"ok": False, "rows": rows}
+    from . import tagguard
+    parity = tagguard.parity_row(repo, head)
+    if parity is not None and not row("parity", *parity):
+        return {"ok": False, "rows": rows, "next": tagguard.PARITY_FIX}
+    files = {n: notes / f"{n}.md" for n in ("opening", "layman", "developer")}
+    missing = [str(f) for f in files.values() if not f.is_file()]
+    if not row("notes", not missing, "every note file present" if not missing else f"missing {missing}: --scaffold writes them"):
         return {"ok": False, "rows": rows}
     page = notes / "page.md"
     comp = fkproc.run([py, "-m", "fieldkit", "release-page", "compose", "--opening", str(files["opening"]),

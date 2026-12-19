@@ -749,15 +749,15 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
             return {"ok": False, "state": "bad-input", "tag": tag, "error": str(exc)}
         if len(extra) != 2 or not slug or not re.fullmatch(r"v[0-9][a-zA-Z0-9.+-]*", tag):
             return {"ok": False, "state": "bad-input", "error": "expected a GitHub repo, version tag and one candidate file"}
-        if not Path(repo, extra[1]).is_file() and not Path(extra[1]).is_file():     # fail fast: seconds, not a queue
-            return {"ok": False, "state": "candidate-refused", "tag": tag, "error": f"candidate file {extra[1]} not found",
-                    "next": "write the candidate file named in the release procedure, then run the same command"}
         if extra[0] == "--candidate":
             verdict, why, _ = mandate("release_tag", repo_path=repo, tag=tag, single_publisher=True)
             if verdict != "allow":
-                return {"ok": False, "state": "not-mandated", "tag": tag, "error": why,
+                return {"ok": False, "state": "candidate-refused", "tag": tag, "error": why,
                         "next": "publishing a release is the owner's unless a mandate allows it"}
 
+        if not Path(repo, extra[1]).is_file() and not Path(extra[1]).is_file():     # fail fast: seconds, not a queue
+            return {"ok": False, "state": "candidate-refused", "tag": tag, "error": f"candidate file {extra[1]} not found",
+                    "next": "write the candidate file named in the release procedure, then run the same command"}
         def authorize():
             verdict, why, path = mandate("release_tag", repo_path=repo, tag=tag, single_publisher=True)
             if verdict != "allow":
