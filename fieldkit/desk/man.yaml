@@ -1468,7 +1468,7 @@ pages:
       - '2'
       - notes.txt
       out: "find = find files, or lines in a file; doing it now (full command: fieldkit size find --head 2 notes.txt)\n\
-        file  ~/project/notes.txt\n         1| first line\n         2| second line"
+        \nfile  ~/project/notes.txt\n         1| first line\n         2| second line"
     errors:
     - when: gorilla-size is not built here
       next: fieldkit size doctor --install
@@ -1920,8 +1920,8 @@ pages:
     - args:
       - tiny.data
       - --show
-      out: 'tiny.data = training pairs for a small local model, from your finished jobs, private data held back: fk tiny.data
-        (full command: fieldkit tinymodel dataset)'
+      out: 'tiny.data = training pairs for a small local model, from your finished jobs, private data held back:
+        fk tiny.data (full command: fieldkit tinymodel dataset)'
   review:
     examples:
     - args:
@@ -3918,8 +3918,8 @@ pages:
     - args:
       - bh
       - --show
-      out: 'bh = the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)
-        (full command: fieldkit build-harness status)'
+      out: 'bh = the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh
+        start) (full command: fieldkit build-harness status)'
     errors:
     - when: no build task is current
       next: fk bh start firefox
