@@ -4668,6 +4668,10 @@ def _main(argv=None):
     if args and not args[0].startswith("-"):          # a mistyped verb: one short line and the nearest names, never
         _sub = next(x for x in _p._actions if getattr(x, "dest", None) == "cmd")   # argparse's wall of 200 verbs
         if args[0] not in _sub.choices:
+            from . import aliases
+            if len(args) == 1 and aliases.picker_word(args[0]):      # "menu": the same group picker as `fk`
+                from .man import main as man
+                return man([])
             from .desk import finder
             answered = finder.spoken(args)            # "fieldkit my computer is too hot"
             if answered is not None:

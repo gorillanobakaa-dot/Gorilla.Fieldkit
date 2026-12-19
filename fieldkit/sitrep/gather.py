@@ -196,6 +196,7 @@ def builds(root=None):
 def inbox():
     from ..autopilot import inbox as I
     return [{"n": it.get("n") or it.get("id"), "title": short(it.get("title"), 90), "why": (it.get("why") or "")[:160],
+             "if_approve": it.get("if_approve") or "", "if_leave": it.get("if_leave") or "",
              "do": not (it.get("options") or it.get("if_approve"))}
             for it in I.items("open")]
 
@@ -291,16 +292,31 @@ def ask_title(title):
     return t.rstrip(" ?!.") or str(title or "")
 
 
+ROW_CODE = re.compile(r"\b[A-Za-z]{1,2}\d+(?:\.\d+)*[a-z]?\b")          # g13.5, F17, Q10: an internal code, never for the owner
+ASK_WORDS = 25                                                          # the sitrep rule: one sentence, 25 words at most
+
+
+def _own_sentence(text):
+    """The item's own first sentence, whole; "" when it has none or holds an internal code (never cut, never guessed)."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    first = re.split(r"(?<=[.!?])\s", t, maxsplit=1)[0].rstrip(" .!?;:") if t else ""
+    return "" if ROW_CODE.search(first) else first
+
+
 def ask_line(s, i):
-    """One owner item by itself, in ONE sentence: what it is, why, what yes does, what no does (owner order 2026-12-16).
-    An item with no recorded reason keeps the short form."""
-    why = re.sub(r"\s+", " ", str(i.get("why") or "")).strip().replace(". ", ", ").rstrip(" .!?;:")
-    why = " ".join(why.split()[:5])
-    if not why:
+    """One owner item by itself, in ONE whole sentence: what to do, what yes does, what no does, from the item's own plain
+    fields (if_approve, if_leave). A missing field is said so; a sentence over the word limit points at the item instead of
+    being cut (owner test 1, 2026-12-19: "because g13.5 needs a person at; yes: done as asked")."""
+    if not any(str(i.get(k) or "").strip() for k in ("why", "if_approve", "if_leave")):    # a bare fact: the short form
         return s("ask_do" if i.get("do") else "ask", title=ask_title(i["title"]), n=i["n"])
-    why = why[0].lower() + why[1:]
-    return s("ask_do_full" if i.get("do") else "ask_full", title=ask_title(i["title"]), n=i["n"], why=why,
-             yes=s("ask_yes"), no=s("ask_no"))
+    own_yes, own_no = _own_sentence(i.get("if_approve")), _own_sentence(i.get("if_leave"))
+    yes, no = own_yes or s("ask_yes_missing"), own_no or s("ask_no_missing")
+    key = "ask_do_full" if i.get("do") else "ask_full"
+    title = ask_title(i["title"])
+    line = s(key, title=title, n=i["n"], yes=yes[0].lower() + yes[1:], no=no[0].lower() + no[1:])
+    if len(line.split()) <= ASK_WORDS:
+        return line
+    return s("ask_long" if own_yes or own_no else "ask_bare", title=title, n=i["n"])
 
 
 def running_jobs(f):
