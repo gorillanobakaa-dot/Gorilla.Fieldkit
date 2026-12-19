@@ -77,7 +77,7 @@ def check_config(repo=".", patterns=None):
     email = (os.environ.get("GIT_AUTHOR_EMAIL") or _git(repo, "config", "user.email"))
     ce = os.environ.get("GIT_COMMITTER_EMAIL") or email
     for role, e in (("author", email), ("committer", ce)):
-        if not is_allowed(e, patterns):
+        if e and not is_allowed(e, patterns):      # none set: git refuses the commit itself (a CI runner, a fresh clone)
             return f"git would commit as {role} {e or '(no email set)'}"
     return ""
 
