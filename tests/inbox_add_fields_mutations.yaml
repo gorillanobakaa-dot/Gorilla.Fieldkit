@@ -1,0 +1,11 @@
+# fieldkit mutate --plan tests/inbox_add_fields_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_add_fields.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if miss:'
+  - '        if False:'
+  why: an owner item without project, plain line or effects must be refused
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '            bad = review_view.prompt_problem(command)'
+  - '            bad = ""'
+  why: a command that would stop and ask the owner must be refused
