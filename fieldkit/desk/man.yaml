@@ -118,6 +118,17 @@ pages:
     errors:
     - when: 'REFUSED: mode crunch opens'
       next: fk profile use crunch
+  hard:
+    examples:
+    - args:
+      - hard
+      - B.md
+      - --show
+      out: 'hard = start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job
+        stays cheap (full command: fieldkit task start B.md --difficulty hard)'
+    errors:
+    - when: REFUSED extreme
+      next: fieldkit models jobmodel --difficulty extreme
   vision:
     examples:
     - args:
@@ -3380,43 +3391,50 @@ pages:
     - args:
       - searchfox-symbol
       - --show
-      out: 'searchfox-symbol = Where a Firefox symbol is defined and used, from Searchfox (old name kept) (full command: fieldkit searchfox symbol)'
+      out: 'searchfox-symbol = Where a Firefox symbol is defined and used, from Searchfox (old name kept) (full
+        command: fieldkit searchfox symbol)'
   searchfox-includers:
     examples:
     - args:
       - searchfox-includers
       - --show
-      out: 'searchfox-includers = Firefox files that include a header, from Searchfox (old name kept) (full command: fieldkit searchfox includers)'
+      out: 'searchfox-includers = Firefox files that include a header, from Searchfox (old name kept) (full command:
+        fieldkit searchfox includers)'
   searchfox-deps:
     examples:
     - args:
       - searchfox-deps
       - --show
-      out: 'searchfox-deps = The include lines of one Firefox file, from Searchfox (old name kept) (full command: fieldkit searchfox deps)'
+      out: 'searchfox-deps = The include lines of one Firefox file, from Searchfox (old name kept) (full command:
+        fieldkit searchfox deps)'
   searchfox-blast-radius:
     examples:
     - args:
       - searchfox-blast-radius
       - --show
-      out: 'searchfox-blast-radius = Every Firefox file that mentions a name, with how many times, from Searchfox (old name kept) (full command: fieldkit searchfox blast-radius)'
+      out: 'searchfox-blast-radius = Every Firefox file that mentions a name, with how many times, from Searchfox
+        (old name kept) (full command: fieldkit searchfox blast-radius)'
   searchfox-map:
     examples:
     - args:
       - searchfox-map
       - --show
-      out: 'searchfox-map = Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old name kept) (full command: fieldkit searchfox map)'
+      out: 'searchfox-map = Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old
+        name kept) (full command: fieldkit searchfox map)'
   searchfox-file:
     examples:
     - args:
       - searchfox-file
       - --show
-      out: 'searchfox-file = The Searchfox web address of a Firefox source file (old name kept) (full command: fieldkit searchfox file)'
+      out: 'searchfox-file = The Searchfox web address of a Firefox source file (old name kept) (full command: fieldkit
+        searchfox file)'
   searchfox-svg-keeplist:
     examples:
     - args:
       - searchfox-svg-keeplist
       - --show
-      out: 'searchfox-svg-keeplist = Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept) (full command: fieldkit searchfox svg-keeplist)'
+      out: 'searchfox-svg-keeplist = Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept) (full
+        command: fieldkit searchfox svg-keeplist)'
   dual-track-generator:
     examples:
     - args:
@@ -3517,7 +3535,8 @@ pages:
     - args:
       - diagnose
       - --show
-      out: 'diagnose = Offline diagnostic of Wi-Fi and network stack (old name kept) (full command: fieldkit network diagnose)'
+      out: 'diagnose = Offline diagnostic of Wi-Fi and network stack (old name kept) (full command: fieldkit network
+        diagnose)'
   diag:
     examples:
     - args:
@@ -3529,7 +3548,8 @@ pages:
     - args:
       - network-connect
       - --show
-      out: 'network-connect = Connect to a saved Wi-Fi network and verify internet (old name kept) (full command: fieldkit network connect)'
+      out: 'network-connect = Connect to a saved Wi-Fi network and verify internet (old name kept) (full command:
+        fieldkit network connect)'
   join:
     examples:
     - args:
@@ -3547,13 +3567,15 @@ pages:
     - args:
       - watchdog
       - --show
-      out: 'watchdog = Keep this laptop online and alert when offline (old name kept) (full command: fieldkit network watchdog)'
+      out: 'watchdog = Keep this laptop online and alert when offline (old name kept) (full command: fieldkit network
+        watchdog)'
   net-webrtc-diag:
     examples:
     - args:
       - net-webrtc-diag
       - --show
-      out: 'net-webrtc-diag = WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept) (full command: fieldkit network webrtc)'
+      out: 'net-webrtc-diag = WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept) (full command:
+        fieldkit network webrtc)'
   session-cost:
     examples:
     - args:
@@ -3864,3 +3886,45 @@ pages:
       - --show
       out: 'win11-text-input-guard = Install guard that ends a stuck TextInputHost (old name kept) (full command:
         fieldkit wintweak win11 run text-input-guard apply)'
+  bh:
+    examples:
+    - args:
+      - bh
+      - --show
+      out: 'bh = the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)
+        (full command: fieldkit build-harness status)'
+    errors:
+    - when: no build task is current
+      next: fk bh start firefox
+  sandbox:
+    examples:
+    - args:
+      - sandbox
+      - --show
+      out: 'sandbox = run an untrusted agent inside a locked-down folder (full command: fieldkit kit agent-sandbox)'
+  ff-scripts:
+    examples:
+    - args:
+      - ff-scripts
+      - --show
+      out: 'ff-scripts = working scripts for Firefox patch sets, call logs and privacy audits (full command: fieldkit
+        kit firefox-scripts)'
+  win-checks:
+    examples:
+    - args:
+      - win-checks
+      - --show
+      out: 'win-checks = read-only Windows 11 checks and citation verification (full command: fieldkit kit windows-diagnostics)'
+  fan-install:
+    examples:
+    - args:
+      - fan-install
+      - --show
+      out: 'fan-install = build and install helpers for the ThinkPad fan controller (full command: fieldkit kit
+        fan-installer)'
+  hub-bench:
+    examples:
+    - args:
+      - hub-bench
+      - --show
+      out: 'hub-bench = network hub and hotspot bench tests (full command: fieldkit kit gpnh-bench)'

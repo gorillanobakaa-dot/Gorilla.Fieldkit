@@ -113,6 +113,7 @@ aliases:
   model-revoke: {run: "models policy revoke", does: "stop the signed model ladder now"}
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
+  bh:           {run: "build-harness {verb=status}", does: "the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
@@ -153,6 +154,7 @@ aliases:
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
   scorecard:    {run: "models scorecard", does: "what a finished job really costs per model you start it on, from your own logs: fk scorecard"}
+  hard:         {run: "task start {brief} --difficulty hard", does: "start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job stays cheap"}
   profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
   vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
@@ -396,6 +398,11 @@ aliases:
   mcp-remote: {run: "mcp mcp-remote", does: "Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)"}
   mcp-eval: {run: "mcp mcp-eval", does: "Evaluate an MCP server with explicit opt-in model API calls (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
+  sandbox: {run: "kit agent-sandbox", does: "run an untrusted agent inside a locked-down folder"}
+  ff-scripts: {run: "kit firefox-scripts", does: "working scripts for Firefox patch sets, call logs and privacy audits"}
+  win-checks: {run: "kit windows-diagnostics", does: "read-only Windows 11 checks and citation verification"}
+  fan-install: {run: "kit fan-installer", does: "build and install helpers for the ThinkPad fan controller"}
+  hub-bench: {run: "kit gpnh-bench", does: "network hub and hotspot bench tests"}
   # merge wintweak: win11 and win11-* -> wintweak
   win11: {run: "wintweak win11", does: "The Windows 11 tweaks framework: modules, fit, OEM check, run a module (old name kept)"}
   win11-modules: {run: "wintweak win11 modules", does: "The Windows 11 tweaks modules completeness check (old name kept)"}

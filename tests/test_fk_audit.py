@@ -78,4 +78,8 @@ def test_every_old_audit_card_points_at_its_fk_audit_subcommand():
         merged = [c for c in cards if full in (c.get("modes") or {}).values()]
         for card in merged:
             assert f"fk audit {sub}" in card["title"], card["id"]
-        assert hits or merged, sub
+        # a tool folded into a big tool (phase 2) is a subcommand mode of the parent card
+        parent = [] if (hits or merged) else [c for c in cards if c.get("entry") == full[:-1]]
+        for card in parent:
+            assert any(str(d).startswith(f"fk audit {sub}: ") for d in (card.get("modes") or {}).values()), card["id"]
+        assert hits or merged or parent, sub

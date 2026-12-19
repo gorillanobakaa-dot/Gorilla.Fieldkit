@@ -103,6 +103,8 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
     if facts is None:
         facts = probe.gather(cfg, keep={(e["pid"], e["ctime"]) for e in reg})
     hist = history(cfg, facts["t"]) if hist is None else hist
+    if live:
+        facts["loops"] = registry.loops()
     found = rules.evaluate(facts, hist, reg, cfg)
     if live:                        # stale scratch jobs: reported with the orphans, never deleted by the hog
         try:
@@ -450,6 +452,9 @@ def main(argv=None, prog="fieldkit hog"):
                          "(with --act: after the stop)")
     from . import churn as _churn
     _churn.add_parser(sub)
+    bg = sub.add_parser("budget", help="every hook and loop against its 4 GB memory/time budget (budget.yaml)")
+    bg.add_argument("rest", nargs="*", help="check (default) | show | measure NAME")
+    bg.add_argument("--json", action="store_true")
     co = sub.add_parser("consoles", help="console hosts by owner and visible terminal windows; exit 1 if a "
                                          "fieldkit process owns one or 20+ terminal windows are open")
     co.add_argument("--reap", action="store_true", help="stop, by PID, empty console hosts, idle orphan shells, "
@@ -494,6 +499,9 @@ def main(argv=None, prog="fieldkit hog"):
     if cmd in ("act", "watch"):
         cfg = config()
         watch_pass = {} if cmd == "watch" else None
+        if cmd == "watch":
+            from . import probe, registry as registry_
+            probe.share(True)                          # one process-table scan for the whole pass
         facts, found = check(cfg, sample=True, watch_pass=watch_pass)
         done = act(cfg, facts, found, dry=getattr(ns, "dry_run", False))
         live = _liveness(cmd == "watch", watch_pass)
@@ -505,6 +513,8 @@ def main(argv=None, prog="fieldkit hog"):
                 print(f"  {d['action']['kind']}: {d['result']} ({'OK' if d['ok'] else 'dry run' if d['ok'] is None else 'FAILED'})")
             if live:
                 print(live)
+        if cmd == "watch":
+            registry_.note_loop("hog watch")           # what this run cost: `hog check` counts it like any process
         return rules.worst(found)
     if cmd == "leaks":
         from . import leaks
@@ -536,6 +546,9 @@ def main(argv=None, prog="fieldkit hog"):
             return flash.main(ns.flash, as_json=ns.json)
         from . import consoles
         return consoles.main(ns)
+    if cmd == "budget":
+        from . import budget
+        return budget.main(list(ns.rest) + (["--json"] if ns.json else []))
     if cmd == "churn":
         from . import churn
         return churn.main(ns, config())
