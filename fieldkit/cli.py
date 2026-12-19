@@ -1483,7 +1483,7 @@ def cmd_inbox(a):
         return 0
     if a.action == "explain":
         if not a.rest:
-            print("inbox explain N --project P --touches T --plain W --approve-effect W --leave-effect W "
+            print("inbox explain N --project P --touches T --plain W --approve-effect W --drop-effect W --leave-effect W --ties-to W "
                   "--recommend W --owner-only-because W")
             return 2
         it, bad = inbox.explain(a.rest[0], **{k: getattr(a, "x_" + k, "") for k in inbox.EXPLAIN})
@@ -2816,7 +2816,9 @@ def build_parser():
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
     for _k, _h in (("project", "which project it is about"), ("touches", "one or more of: program, build and tests, "
                    "GitHub, this computer, accounts (comma between)"), ("plain", "what it is, one plain sentence"),
-                   ("approve-effect", "what changes if the owner approves"), ("leave-effect", "what happens if left"),
+                   ("approve-effect", "what changes if the owner presses a"), ("drop-effect", "what changes if the owner presses f (drop)"),
+                   ("leave-effect", "what happens if left"), ("ties-to", "does it tie the owner to a device, account, money or waiting? say No plainly"),
+                   ("pros", "optional: 2-3 good points of approving, ; between"), ("cons", "optional: 2-3 bad points, ; between"),
                    ("recommend", "Zero's advice with a one-line reason"),
                    ("owner-only-because", "why only the owner can do it")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
