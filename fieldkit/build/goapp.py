@@ -685,17 +685,29 @@ def verify_vet(ctx):
     return _fresh(ctx, "vet")
 
 
-def _opencode_ci_tests(ctx, github=None):
-    """Read full-suite results for an immutable OpenCode release commit from GitHub Actions."""
+def _ci_jobs(spec):
+    """'build-test=ubuntu-,build-test-windows=windows-' -> [(job, runner-label prefix)]; None when malformed."""
+    pairs = [tuple(x.strip() for x in item.split("=", 1)) for item in str(spec or "").split(",") if item.strip()]
+    ok = pairs and all(len(p) == 2 and p[0] and p[1] for p in pairs)
+    return pairs if ok and {"ubuntu-", "windows-"} <= {p[1] for p in pairs} else None
+
+
+def ci_tests_proof(ctx, github=None):
+    """Read full-suite results for an immutable release commit of any Go app from GitHub Actions.
+    The repo is vars.repo; the workflow, jobs (name=runner prefix, both OSes) and full-suite step are recipe vars."""
     from ..method.releasecandidate import GitHub, Refused
 
-    repo = "gorillanobakaa-dot/Gorilla.Opencode"
+    repo = ctx.vars.get("repo") or ""
+    workflow, step_name = ctx.vars.get("ci_workflow") or "", ctx.vars.get("ci_full_step") or ""
     commit = ctx.vars.get("git_ref") or ""
-    if ctx.vars.get("repo") != repo or not re.fullmatch(r"[0-9a-f]{40}", commit):
-        return {"ok": False, "detail": "GitHub test proof requires OpenCode and its full release commit SHA as git_ref"}
+    jobs_wanted = _ci_jobs(ctx.vars.get("ci_jobs"))
+    if not (re.fullmatch(r"[\w.-]+/[\w.-]+", repo) and re.fullmatch(r"[\w.-]+\.ya?ml", workflow) and step_name and jobs_wanted):
+        return {"ok": False, "detail": "no GitHub test proof set up (repo, ci_workflow, ci_jobs, ci_full_step): tests run here"}
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        return {"ok": False, "detail": "GitHub test proof requires the full release commit SHA as git_ref"}
     github = github or GitHub(repo)
     try:
-        runs = github.api(f"actions/workflows/ci.yml/runs?branch=main&event=push&head_sha={commit}").get("workflow_runs")
+        runs = github.api(f"actions/workflows/{workflow}/runs?branch=main&event=push&head_sha={commit}").get("workflow_runs")
         if not isinstance(runs, list) or len(runs) != 1:
             raise Refused("expected one main-push CI run")
         run = runs[0]
@@ -703,35 +715,35 @@ def _opencode_ci_tests(ctx, github=None):
         if (type(run_id) is not int or run_id <= 0 or type(attempt) is not int or attempt <= 0
                 or run.get("status") != "completed" or run.get("conclusion") != "success"
                 or run.get("head_branch") != "main" or run.get("event") != "push" or run.get("head_sha") != commit
-                or run.get("path") != ".github/workflows/ci.yml"
+                or run.get("path") != f".github/workflows/{workflow}"
                 or (run.get("head_repository") or {}).get("full_name", "").casefold() != repo.casefold()):
             raise Refused("the run is not a completed successful main-push CI run for this commit")
         jobs = github.api(f"actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100").get("jobs")
         if not isinstance(jobs, list):
             raise Refused("GitHub did not return job results")
-        for name, os_prefix in (("build-test", "ubuntu-"), ("build-test-windows", "windows-")):
+        for name, os_prefix in jobs_wanted:
             matches = [job for job in jobs if job.get("name") == name]
             if len(matches) != 1:
                 raise Refused(f"expected one {name} job")
             job = matches[0]
-            full = [step for step in job.get("steps") or [] if step.get("name") == "test full Go suite"]
+            full = [step for step in job.get("steps") or [] if step.get("name") == step_name]
             if (job.get("head_sha") != commit or job.get("status") != "completed" or job.get("conclusion") != "success"
                     or not any(label.startswith(os_prefix) for label in job.get("labels") or [])
                     or len(full) != 1 or full[0].get("status") != "completed" or full[0].get("conclusion") != "success"):
                 raise Refused(f"{name} lacks a successful full-suite test on this commit")
     except (AttributeError, OSError, TypeError, ValueError, subprocess.SubprocessError) as exc:
         return {"ok": False, "detail": f"GitHub CI proof for {commit[:12]} refused: {exc}"}
-    return {"ok": True, "detail": f"full Linux and Windows Go suites passed for {commit} in GitHub run {run_id}/{attempt}"}
+    return {"ok": True, "detail": f"full test suites on both systems passed for {commit} in GitHub run {run_id}/{attempt}"}
 
 
 def stage_test(ctx, mode="all"):
     if mode == "github-main":
-        return _opencode_ci_tests(ctx)
+        return ci_tests_proof(ctx)
     if mode == "auto":
         # The owner, 2026-12-17: "We should not have to rerun it again." GitHub CI already ran the full Linux and
         # Windows suites on the release commit: take that proof; only without it run the suite here.
         _src(ctx)                       # pins git_ref to a full SHA
-        proof = _opencode_ci_tests(ctx)
+        proof = ci_tests_proof(ctx)
         if proof["ok"]:
             return proof
         mode = "all"
@@ -758,9 +770,9 @@ def _clean_room_env():
 
 def verify_test(ctx, mode="all"):
     if mode == "github-main":
-        return _opencode_ci_tests(ctx)
+        return ci_tests_proof(ctx)
     if mode == "auto":
-        proof = _opencode_ci_tests(ctx)
+        proof = ci_tests_proof(ctx)
         if proof["ok"]:
             return proof
     return _fresh(ctx, "test")

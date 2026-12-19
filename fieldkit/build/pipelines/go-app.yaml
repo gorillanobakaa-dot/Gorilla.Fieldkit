@@ -13,7 +13,11 @@ vars:
   targets: "linux/amd64,windows/amd64"
   main: "."                # the package to build
   cgo: "0"
-  tests: all               # all | short
+  tests: auto              # auto (GitHub CI proof for git_ref, else run here) | all | short | github-main (proof only)
+  repo: ""                 # owner/name on GitHub: with the three ci_* vars, auto takes that repo's green CI as the test proof
+  ci_workflow: ""          # the workflow file, e.g. ci.yml
+  ci_jobs: ""              # job=runner prefix, both systems, e.g. build-test=ubuntu-,build-test-windows=windows-
+  ci_full_step: ""         # the step that runs the whole suite, e.g. test full Go suite
   out: ""                  # empty: <src>/dist
   windows_name: ""         # a fixed file name for the Windows build (e.g. the name the releases use)
   tags: ""                 # go build -tags: `os/arch=t1,t2` for one target or `t1,t2` for all; entries split by ;
