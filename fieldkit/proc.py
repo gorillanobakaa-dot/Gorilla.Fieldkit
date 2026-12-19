@@ -116,8 +116,56 @@ def _bounded(kw: dict) -> dict:
     return {**kw, "timeout": min(left, kw.get("timeout") or left)}
 
 
+def _paced(a) -> None:
+    """Every `gh` child waits on the one machine-wide GitHub pace first (fieldkit.ghpace, P59)."""
+    try:
+        from fieldkit import ghpace
+        argv = a[0] if a else None
+        if ghpace.is_gh(argv):
+            ghpace.wait_hold()
+            ghpace.wait(ghpace.kind(argv[1:]))
+    except Exception:
+        pass
+
+
+def _shimmed(a, kw: dict) -> dict:
+    """P59: a Fieldkit child that is NOT gh (an agent's shell, a job) gets the paced `gh` shim first on PATH; a gh child is
+    marked as already paced, so the shim passes it straight through. The owner's own terminal is never touched."""
+    try:
+        from fieldkit import ghpace
+        if ghpace.is_gh(a[0] if a else None):
+            return {**kw, "env": {**(kw.get("env") if kw.get("env") is not None else os.environ), "FIELDKIT_GH_PACED": "1"}}
+        if ghpace.shim_dir().exists():
+            return {**kw, "env": ghpace.with_shim(kw.get("env"))}
+    except Exception:
+        pass
+    return kw
+
+
 def run(*a, **kw):
-    return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
+    if kw.pop("nopace", False):                   # the caller (fieldkit.ghpace) has paced this call itself
+        return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
+    kw = _shimmed(a, kw)
+    argv = a[0] if a else None
+    try:
+        from fieldkit import ghpace
+        gh = ghpace.is_gh(argv)
+    except Exception:
+        gh = False
+    if not gh:
+        return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
+    what = ghpace.kind(argv[1:])                  # P59 step 2: hold, pace, then a slot kept for the WHOLE call
+    ghpace.wait_hold()
+    with ghpace.slot(what):
+        ghpace.wait(what)
+        r = subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
+    try:
+        err = (r.stderr if isinstance(r.stderr, str) else "") or ""
+        if r.returncode and ghpace.REFUSED.search(err):
+            ghpace.note_refusal(429 if "429" in err else 403, err, caller="proc")
+    except Exception:
+        pass
+    return r
 
 
 def _screenless(kw: dict) -> dict:
@@ -131,10 +179,14 @@ def _screenless(kw: dict) -> dict:
 
 
 def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
+    _paced(a)
+    kw = _shimmed(a, kw)
     return subprocess.Popen(*a, **_prepare(_text(_screenless(kw)), a))
 
 
 def check_output(*a, **kw):
+    _paced(a)
+    kw = _shimmed(a, kw)
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
         kw["stderr"] = subprocess.DEVNULL  # nobody can read an inherited stderr here anyway
@@ -150,10 +202,12 @@ def _has_console() -> bool:
 
 
 def check_call(*a, **kw):
+    _paced(a)
     return subprocess.check_call(*a, **_bounded(_prepare(kw, a)))
 
 
 def call(*a, **kw):
+    _paced(a)
     return subprocess.call(*a, **_bounded(_prepare(kw, a)))
 
 
