@@ -1,98 +1,149 @@
-# Fieldkit v0.11.0: it keeps working while you sleep, it is easier to use, and a new install gets everything
+# Fieldkit 0.11.0 — Fieldkit 0.11.0 keeps working while you sleep, is easier to use, and a new install gets every fix
 
 **Date:** 2026-12-19
-**Previous version:** v0.10.30 (3 December 2026)
+**Previous version:** 0.10.30
 
 ---
 
 ## Why this release exists
 
-For 16 days Fieldkit ran long jobs on its own, day and night, on an ordinary laptop. Every time something went wrong
-(a job stopped for no reason, the laptop overheated, Windows restarted itself, a screen was hard to read, money was
-spent on the wrong AI model) the cause was found and fixed in the code, with a test that proves the fix. This release
-hands all of those fixes to you.
-
-Think of it like a car after a long test drive: every rattle the test driver heard has been fixed at the factory, so
-your car does not have the rattle.
+If you leave Fieldkit running for hours or days, this release is for you. For 16 days Fieldkit ran long jobs on its own, day and night, on an ordinary laptop. Each time something went wrong, the cause went into the code with a test that proves the fix. Examples: a job stopped for no reason, the laptop overheated, Windows restarted itself, a screen was hard to read, or money went to the wrong AI model. This release hands all of those fixes to you. Think of a car after a long test drive: the factory fixes every rattle the test driver heard, so your car does not have the rattle.
 
 ## What you will notice
 
-**1. Long jobs are no longer stopped just because they are slow**
-- Before: a job that was quiet for a while could be treated as dead and stopped, and its work was lost.
-- After: Fieldkit stops a job only when there is proof it failed (its program is gone, or it reported an error).
-  Slow, quiet or waiting is not the same as dead. A job that cannot start now (for example because the computer is
-  hot or busy) is saved and starts by itself later. It is never thrown away.
-- Picture it as: a night nurse who checks the patient's pulse instead of guessing from silence.
-- Who it helps: anyone who leaves work running overnight or for days.
+**Long jobs**
+- Before: A job that was quiet for a while could be treated as dead and stopped, and its work was lost.
+- After:  Fieldkit stops a job only on proof that it failed: its program is gone, or it reported an error. A job that cannot start now waits in a queue and starts by itself later. Picture a night nurse who checks the pulse instead of guessing from silence.
+- Affects: Anyone who leaves work running overnight or for days
 
-**2. Your computer is protected**
-- Before: heavy work could heat the laptop until it slowed down or shut off, and Windows could restart the computer at
-  night to finish updates, which killed every running job.
-- After: new jobs wait while the processor is hot and start when it cools. A job is paused only at a real danger
-  point (90 degrees C or a fan fault). On Windows, `fk update-no-restart` stops Windows Update from restarting the
-  computer while you are logged in. Updates still install; they finish at your next restart. It needs an
-  administrator window once, and `fk update-no-restart --undo` puts it back.
-- Also: background jobs no longer open a flood of console windows.
-- Picture it as: a kitchen timer that turns the oven down before the food burns, and a "do not disturb" sign on the
-  door for the night.
+**Heat and Windows restarts**
+- Before: Heavy work could heat the laptop until it slowed down or shut off. Windows could restart the computer at night to finish updates, which killed every running job.
+- After:  New jobs wait while the processor is hot and start when it cools. A job pauses only at a real danger point (90 degrees C or a fan fault). On Windows, `fk update-no-restart` stops Windows Update from restarting the computer while you are logged in. Updates still install and finish at your next restart. `fk update-no-restart --undo` puts it back.
+- Affects: Everyone; the restart part only on Windows
 
-**3. Short, easy commands for everything**
-- Before: many tools had long names you had to remember, and some had no help page.
-- After: every command has a short name you type after `fk`, from any terminal, in any folder: `fk inbox`,
-  `fk find`, `fk status`, `fk undo`. `fk man NAME` shows a help page for each one, with a real example.
-  If you mistype, `fk` suggests the nearest names. `fk ask WORDS` finds a tool from your own words.
-- Who it helps: people who do not want to memorize paths, including people with ADHD or dyslexia.
+**Commands**
+- Before: Many tools had long names, and some had no help page.
+- After:  Every command has a short name after `fk`, from any terminal and any folder: `fk inbox`, `fk find`, `fk status`, `fk undo`. `fk man NAME` shows a help page with a real example. `fk ask WORDS` finds a tool from your own words.
+- Affects: Everyone, most of all people with ADHD or dyslexia
 
-**4. Almost every change can be undone**
-- Before: some changes Fieldkit made could not be reversed.
-- After: `fk undo` lists what was changed and puts it back. Every change ends with a line telling you the exact undo
-  command. Files are moved to the Recycle Bin or a trash folder, never deleted for good. The few actions that cannot
-  be undone say so, with the reason.
-- Picture it as: the "undo" button in a word processor, for your whole computer setup.
+**Undo**
+- Before: Some changes Fieldkit made could not be reversed.
+- After:  `fk undo` lists what changed and puts it back. Every change ends with the exact undo command. Files go to the Recycle Bin or a trash folder, never deleted for good.
+- Affects: Everyone
 
-**5. Decisions are asked in plain words**
-- Before: some questions used technical words, or asked you to type an answer back.
-- After: a decision is a short numbered list. Pressing Enter picks the recommended choice. Every choice says what
-  happens if you say yes and what happens if you leave it. Reports come from fill-in templates in English, Romanian,
-  German, Spanish, Italian, Portuguese and French, and a checker refuses jargon and walls of text.
+**Decisions and reports**
+- Before: Some questions used technical words or asked you to type an answer back.
+- After:  A decision is a short numbered list, and Enter picks the recommended choice. Each choice says what happens if you say yes and what happens if you leave it. Reports come from fill-in templates in seven languages.
+- Affects: Everyone
 
-**6. AI assistants cost less**
-- Before: a long-lasting permission for the strongest (most expensive) AI model was sometimes read as the everyday
-  default, so ordinary jobs ran on the most expensive model.
-- After: each job has a difficulty: normal, hard or extreme. A normal job always runs on the cheaper standard model.
-  A stronger model is used only when you mark a job as hard (`fk hard BRIEF`). A permission can only raise the limit;
-  it never changes the default. `fk scorecard` shows what each finished job really cost, in dollars.
-- Picture it as: taking the bus every day and a taxi only when you are really late.
-- Who it helps: everyone who pays for AI, and most of all people for whom a few dollars matter.
+**AI cost**
+- Before: A long-lasting permission for the most expensive AI model was sometimes read as the everyday default.
+- After:  Each job has a difficulty: normal, hard or extreme. A normal job always runs on the cheaper standard model. You mark a job as hard with `fk hard BRIEF`. `fk scorecard` shows what each finished job cost in dollars. Picture taking the bus every day and a taxi only when you are late.
+- Affects: Everyone who pays for AI
 
-**7. It works with the assistant you already have**
-- After: the same commands and safety checks work with Claude Code, Google Antigravity, Gemini, OpenAI Codex and
-  Gorilla OpenCode. At first install Fieldkit notes which assistants are on your computer, and a sign-in screen lists
-  them in your language.
+**Assistants**
+- Before: Some checks worked with one AI assistant only.
+- After:  The same commands and safety checks work with Claude Code, Google Antigravity, Gemini, OpenAI Codex and Gorilla OpenCode.
+- Affects: Everyone who uses an AI assistant
 
-**8. A new install is complete**
-- Before: many safety checks and helpers lived only on the maintainer's laptop. A new user could get the program
-  without them.
-- After: `fk portable` checks that a fresh install has every safety check, helper, rule file and timer, and installs
-  what is missing. A test on clean Windows, Linux and macOS machines proves it on every change. `fk sync` keeps your
-  copy level with the newest tested version, and `fk` keeps working from any terminal.
-- Picture it as: buying a car with the keys, the mirrors and the seat belts included, not sold separately.
+**New install**
+- Before: Many safety checks and helpers lived only on the maintainer's laptop, so a new user could get the program without them.
+- After:  `fk portable` checks that a fresh install has every safety check, helper, rule file and timer, and installs what is missing. A test on clean Windows, Linux and macOS machines proves it on every change. Picture a car sold with the keys, mirrors and seat belts included.
+- Affects: Every new user
 
-**9. Faster, safer publishing for programmers**
-- After: when a programmer sends a change to GitHub, only the tests that change can affect run first, so it is checked
-  faster. The full test suite still runs after the change is accepted, and again every night. If the main version
-  breaks, a repair job starts by itself, and the broken change is the only one held back. `fk gh` shows the state of
-  every project on one screen.
+**Publishing checks**
+- Before: Every change waited for the full test suite, and a missing command card could slip through when two tools merged into one.
+- After:  A change first runs only the tests it can affect; the full suite runs after it is accepted and every night. The pre-publish check now also catches a command that lost its card when two tools merged.
+- Affects: Programmers who send changes
 
 ## Deliberately not done
 
-- Fieldkit does not turn off Windows Update or security updates. It only stops the automatic restart.
-- Fieldkit does not choose an expensive AI model by itself. You decide when a job is hard.
-- Some work is still open and will come in a later release. Examples: plug-ins for Gorilla OpenCode in the portable
-  install, and native hooks for Codex.
+- **Turning off Windows Update or security updates** — Updates protect you. Fieldkit stops only the automatic restart.
+- **Choosing an expensive AI model by itself** — You decide when a job is hard, so you control the cost.
+- **Plug-ins for Gorilla OpenCode in the portable install, and native hooks for Codex** — The work is still open and comes in a later release.
 
-## What to do
+## Privacy and security
 
-1. Install or update Fieldkit as the README explains.
-2. Type `fk` in any terminal to see the menu, or `fk status` to see where things stand.
-3. On Windows, if you leave the computer working at night, run `fk update-no-restart` once in an administrator window.
+No telemetry, analytics or crash reports are added. Fieldkit sends nothing about you anywhere. `fk update-no-restart` changes Windows Update restart settings only after you run it as administrator, and `--undo` restores them.
+
+## How to install
+
+**Before you start:**
+- Windows 10 or 11, Linux, or macOS
+- Python 3.11 or newer
+- Git, or the zip from the GitHub release page
+
+**Step 1:** Open a terminal and download Fieldkit, or update the copy you have.
+```
+git clone https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit.git Fieldkit
+```
+✓ A folder named `Fieldkit` exists. If you already have Fieldkit, run `fk update` instead.
+
+**Step 2:** Move into the folder and pick this version.
+```
+cd Fieldkit && git fetch --tags origin && git checkout v0.11.0
+```
+✓ Git says `HEAD` is now at `v0.11.0`.
+
+**Step 3:** Check the version.
+```
+python -m fieldkit --version
+```
+✓ It prints `0.11.0`.
+
+**Step 4:** Check that the install is complete and add anything missing.
+```
+fk portable
+```
+✓ It lists every safety check, helper and timer as present.
+
+**To go back:** Run `git checkout v0.10.30` inside your `Fieldkit` folder, or `fk undo` after `fk update`.
+
+## If something goes wrong
+
+**`fk` is not recognized in a new terminal window**
+The folder with the `fk` launcher is not on your PATH yet, or an update replaced the launcher while the window was open.
+What to do: Open a new terminal, or run `python -m fieldkit` with the same words.
+Status: investigating
+
+**`fk update-no-restart` says it needs an administrator**
+Changing Windows Update settings needs administrator rights.
+What to do: Open PowerShell as administrator once and run the same command.
+Status: Expected behavior
+
+## Common questions
+
+**Q: Will this turn off my Windows updates?**
+A: No. Updates still download and install. Only the automatic restart while you are logged in stops.
+
+**Q: Do I need an AI assistant to use it?**
+A: No. Every command works at a terminal with no AI and no internet. With an assistant, the commands are the same.
+
+**Q: How do I go back if something breaks?**
+A: Run `fk undo`. It lists what changed and puts it back.
+
+## Bottom line
+
+Version 0.11.0 collects 16 days of fixes from running Fieldkit unattended. Long jobs survive being slow, the laptop stays cool, and Windows no longer restarts in the night when you ask it not to. Commands are short, almost everything can be undone, and decisions come in plain words. A new install now brings every safety check with it. Some work, such as OpenCode plug-ins in the portable install and native Codex hooks, waits for a later release.
+
+## Claim sources
+
+| Claim | Basis | Evidence |
+|-------|-------|----------|
+| This release hands every fix from 16 days of unattended running to users | 📄 stated in input | 16 days of fixes (about 880 changes since v0.10.30 |
+| Long jobs are stopped only on proof of failure | 📄 stated in input | never kill ... on time alone, only on proof |
+| A normal job always runs on the cheaper standard model | 📄 stated in input | one jobmodel.decide |
+| The pre-publish check now catches a command that lost its card in a merge | 📄 stated in input | packages_lost_card |
+| Users with ADHD or dyslexia benefit most from short commands | 🤖 model inference | *(none — model judgment)* |
+| The fan and heat changes keep the laptop from shutting off | 🤖 model inference | *(none — model judgment)* |
+
+
+---
+**How to verify this document:**
+`📄 stated in input` — the model's phrasing of something your source text said.
+Find the matching line in the original to verify.
+`🤖 model inference` — the model's own judgment or synthesis. Treat as opinion,
+not measurement. Re-run on the same input and check whether specific numbers
+stay consistent between runs.
+
+*Auto-generated plain-language release notes.*
