@@ -309,3 +309,29 @@ def test_review_says_why_and_still_shows_the_list_when_the_full_screen_fails(bot
     assert review.review(root=both, ask=lambda p: "", say=said.append) == []
     shown = "\n".join(said)
     assert "New reboot" in shown and "no full-screen view: it failed (OSError: no screen)" in shown
+
+
+# ---- G15.50: highlight only the words, never edge to edge ------------------------------------------------------
+def _painted(frame):
+    """-> visible length of every run painted with a background colour (SGR 48)."""
+    import re
+    return [len(m.group(1)) for m in re.finditer(r"\x1b\[[0-9;]*48;[0-9;]*m([^\x1b]*)\x1b\[", frame)]
+
+
+def test_no_painted_run_reaches_the_screen_edge_at_width_160(box, monkeypatch):
+    monkeypatch.setattr("fieldkit.ui.theme.enabled", lambda *a, **k: True)
+    for keys in (["q"], ["enter", "q", "q"]):
+        ix, out = _index(box, keys, size=(160, 30))
+        ix.loop()
+        frame = out.getvalue()
+        assert "\x1b[K" not in frame
+        runs = _painted(frame)
+        assert runs and max(runs) <= 80
+
+
+def test_a_heading_paints_its_words_plus_one_space_each_side(box, monkeypatch):
+    import re
+    monkeypatch.setattr("fieldkit.ui.theme.enabled", lambda *a, **k: True)
+    ix, out = _index(box, ["enter", "q", "q"], size=(160, 30))
+    ix.loop()
+    assert re.search(r"48;[0-9;]*m 3. WHAT IT IS \x1b\[", out.getvalue())
