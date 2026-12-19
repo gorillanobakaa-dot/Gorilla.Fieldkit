@@ -644,3 +644,10 @@ signatures:
   cause: A kit script called a Windows-only program (powershell, tasklist, taskkill, netsh) in a function with no sys.platform branch, and its stop function also tripped the timers inventory.
   fix: "put an early sys.platform check that returns a not-this-platform result in each function; add a timers.yaml row for a stop function that acts only on its own process; never add the site to winonly_baseline.yaml"
 
+
+- id: ci-many-scratch-name-collision
+  pattern: "scratch\\.Refused: job many-\\d{8}-\\d{6}-\\d+ already exists"
+  gate: tests/test_many.py
+  source: "main red 2026-12-19 (run 50473359395, shard ubuntu 8, tests/test_who.py)"
+  cause: fieldkit many named its scratch output folder from the second and the process id only, so two runs in one process within one second asked for the same folder.
+  fix: "the folder name carries a random part (secrets.token_hex); test_two_output_folders_in_one_second_never_collide proves it"

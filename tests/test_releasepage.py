@@ -292,3 +292,54 @@ def test_a_page_over_githubs_body_limit_is_refused_before_the_tag():
     assert any("GitHub's release body limit" in f for f in RP.check(page, LAYMAN, big))
     assert not any("GitHub's release body limit" in f for f in RP.check(RP.compose(OPENING, LAYMAN, DEVELOPER),
                                                                          LAYMAN, DEVELOPER))
+
+
+def test_the_limit_is_read_from_the_github_corpus_not_written_in_the_code():
+    from fieldkit.github import ghdocs
+    assert RP.GITHUB_BODY_MAX == ghdocs.value("release_body_max_chars")
+    with pytest.raises(KeyError):
+        ghdocs.value("release_body_max_chars", data={"entries": [{"id": "x"}]})
+
+
+def _cards_repo(tmp_path, n):
+    cards = tmp_path / "fieldkit" / "desk" / "tools.yaml"
+    cards.parent.mkdir(parents=True)
+    cards.write_text("tools:\n" + "".join(
+        f"- {{id: t{i:04d}, title: '{'w' * 200}', entry: [python, -m, fieldkit, t{i:04d}], platforms: [linux]}}\n"
+        for i in range(n)), encoding="utf-8")
+    return tmp_path
+
+
+def test_compose_steps_the_tool_list_down_until_the_page_fits_and_never_cuts_a_track(tmp_path, monkeypatch):
+    repo = _cards_repo(tmp_path, 40)
+    at = lambda lv: RP.tool_table(repo, level=lv)
+    page, tools, level = RP.fit(OPENING, LAYMAN, DEVELOPER, tools_at=at)
+    assert level == "full" and len(page) <= RP.GITHUB_BODY_MAX
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", len(RP.compose(OPENING, LAYMAN, DEVELOPER, tools=at("names"))) + 10)
+    page, tools, level = RP.fit(OPENING, LAYMAN, DEVELOPER, tools_at=at)
+    assert level == "names" and "## Every tool by name (40)" in page and "`fieldkit t0039`" in page
+    assert "shortened to fit GitHub's release page limit" in page
+    assert RP.check(page, LAYMAN, DEVELOPER, tools=tools) == []
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", 100)
+    with pytest.raises(ValueError, match="shorten the developer track"):
+        RP.fit(OPENING, LAYMAN, DEVELOPER, tools_at=at)
+
+
+def test_budget_warns_before_the_limit_and_fails_only_when_nothing_fits(tmp_path, monkeypatch):
+    repo = _cards_repo(tmp_path, 40)
+    b = RP.budget(repo)
+    assert b["level"] == "full" and not b["warn"] and not b["fails"] and b["chars"] > 8000
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", int(b["chars"] / 0.9))
+    b = RP.budget(repo)
+    assert b["warn"] and not b["fails"]
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", 100)
+    assert RP.budget(repo)["fails"]
+
+
+def test_this_repositorys_next_release_page_fits_github():
+    """The early warning, on every pull request: a tool or a reason that would push the next page past GitHub's limit
+    fails here, weeks before a release, not after the tag (v0.11.0, 2026-12-19)."""
+    from fieldkit.integration import gate
+    root = Path(__file__).resolve().parent.parent
+    b = RP.budget(root, since=gate.last_tag(root))
+    assert not b["fails"], b
