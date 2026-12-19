@@ -144,6 +144,21 @@ def create_task(digest, user, run=fkproc.run):
     return run(cmd, capture_output=True, text=True).returncode
 
 
+def sudoers_rule(user, digest, python=None):
+    """Linux set-up-once step (G13.5): the one sudoers line letting `user` run only the pinned queue runner as root.
+
+    A person installs it once (checked with `visudo -cf` first); later requests need no password.
+    """
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", str(user)):
+        raise ValueError(f"Not a safe user name: {user}")
+    if not re.fullmatch(r"[0-9a-f]{64}", str(digest)):
+        raise ValueError("The pin must be a SHA-256 hex digest")
+    exe = str(python or sys.executable)
+    if re.search(r"[\s,:=\\!*?]", exe):
+        raise ValueError(f"Not a plain python path for sudoers: {exe}")
+    return f"{user} ALL=(root) NOPASSWD: {exe} -I -m fieldkit ownership run-queue --pin {digest}\n"
+
+
 def trigger(run=fkproc.run):
     if sys.platform != "win32":                 # no helper task off Windows: the request stays queued
         return False
