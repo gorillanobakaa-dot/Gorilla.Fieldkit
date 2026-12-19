@@ -1,4 +1,13 @@
 rows:
+  # publish batch 1 (G11.36)
+  agent-sandbox: {status: NATIVE-ONLY, reason: "it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows"}
+  # ---- Windows-only cards: what Linux gets -----------------------------------------------------------------------
+  # ---- Linux-only cards: what Windows gets -----------------------------------------------------------------------
+
+# ---- everything else single-system (owner spec 2026-11-12): key = kind:name, found by `fieldkit parity os` scanners
+# (stage = pipeline/recipe, skill, workflow step, hook, module = a sys.platform guard that returns nothing on one side).
+# status MISSING|PARTIAL|INCOMPATIBLE need action (CREATE|PORT|ADAPT|WRAP|DOCUMENT), target, mechanism, effort S|M|L,
+# proof, order (DOCUMENT needs only target); NATIVE-ONLY needs a reason.
   nettriage:
     status: EQUIVALENT
     counterpart: fieldkit network
@@ -86,7 +95,6 @@ rows:
   fieldkit-gtk-theme-check:
     status: NATIVE-ONLY
     reason: GTK and libadwaita user stylesheets exist only on a Linux desktop
-  wifi:
     status: EQUIVALENT
     counterpart: fieldkit network show
   net-route:
@@ -152,6 +160,9 @@ items:
     status: NATIVE-ONLY
   module:fieldkit/kits/hdmi_harness/win/wifi.py:
     reason: it reads the Windows netsh wlan reports of the display adapter; the harness drives Windows only
+    status: NATIVE-ONLY
+  module:fieldkit/kits/agent_sandbox/agent_sandbox.py:
+    reason: it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows
     status: NATIVE-ONLY
   module:fieldkit/kits/nettriage.py:
     reason: it reads Windows network adapters through PowerShell; Linux triage is fieldkit network

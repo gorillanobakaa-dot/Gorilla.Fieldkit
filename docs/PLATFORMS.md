@@ -21,6 +21,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `install-ps1` | Install Fieldkit on Windows without git (GitHub zip, private .venv, lean set, d… | EQUIVALENT |  | install-sh |
 | `nettriage` | Why is the internet not working? Adapters, routes, DNS and the router, with the… | EQUIVALENT |  | fieldkit network |
 | `thermal-sensors` | Every hardware sensor on one screen on Windows: CPU (with its source), fan, ACP… | EQUIVALENT |  | sensors-gorilla |
+| `agent-sandbox` | Run an untrusted agent inside a locked-down folder (run without arguments to li… | NATIVE-ONLY |  | it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows |
 | `elevate` | Run an admin script with one Yes from the person; the result is read from a log | NATIVE-ONLY |  | drives the Windows UAC prompt; on Linux pkexec and sudo already ask the person once |
 | `hdmi-harness` | Diagnose, repair and connect an HDMI TV (doctor, status, diag, test, connect) | NATIVE-ONLY |  | it drives Windows display configuration, driver restarts and netsh; Linux has none of these interfaces |
 | `profilefix` | Windows profile repair + program purge: registry still pointing at a renamed pr… | NATIVE-ONLY |  | repairs registry and Windows uninstall entries left by a renamed profile; Linux has neither (usermod -d -m mo… |
@@ -44,10 +45,10 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `bh-release-roundtrip` | Remove the installed browser, download the published .deb from GitHub, check, i… | PORT | 6 | published .exe: download, check, silent setup, verify, uninstall (installer-test pieces) |
 | `bh-release-shots` | The release page's pictures from the real screen, the installed build in a visi… | PORT | 6 | Windows screen capture (PrintWindow) in place of gnome-screenshot |
 | `fieldkit-audio` | Linux sound chain - every stage the sound passes through, what is done twice, a… | EQUIVALENT |  | laptop-sound |
+| `fieldkit-gtk-theme-check` | A GTK theme that changes when a window loses focus, is scrambled after a login,… | EQUIVALENT |  | fieldkit network show |
 | `install-sh` | Install Fieldkit on a macOS or Linux computer WITHOUT git, Homebrew or admin ri… | EQUIVALENT |  | install-ps1 |
 | `net-route` | Which interface the internet actually goes out of, before you measure anything | EQUIVALENT |  | fieldkit network routes |
 | `sensors-gorilla` | Terminal dashboard of every readable hardware sensor (Linux) | EQUIVALENT |  | fieldkit hog |
-| `wifi` | Why the wifi is slow, answered from the hardware rather than from guesses | EQUIVALENT |  | fieldkit network show |
 | `wifi-card` | What this machine's radio can really tune, read from the card not guessed | EQUIVALENT |  | fieldkit network radios |
 | `wifi-doctor` | The link, the card's real limits, and which layer is the bottleneck | EQUIVALENT |  | fieldkit network diagnose |
 | `wifi-scan` | Every network in range, with the band named honestly rather than from the SSID | EQUIVALENT |  | fieldkit network scan |
@@ -55,14 +56,13 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `black-gorilla-theme` | A pure black, high-contrast GTK desktop theme (--check, --revert) | NATIVE-ONLY |  | writes GTK stylesheets; Windows has no GTK desktop to style |
 | `debian-kernel-project` | Kernel patches, audited config change-set, patch tooling, self-test (data for t… | NATIVE-ONLY |  | patch data and config change-set for the Debian kernel; there is no Windows kernel to build |
 | `fieldkit-firmware-check` | A device plugged in that does not work because its firmware is missing (USB Wi-… | NATIVE-ONLY |  | reads the Linux kernel log and /lib/modules for missing firmware blobs; Windows drivers carry firmware inside… |
-| `fieldkit-gtk-theme-check` | A GTK theme that changes when a window loses focus, is scrambled after a login,… | NATIVE-ONLY |  | GTK and libadwaita user stylesheets exist only on a Linux desktop |
 | `fieldkit-leftovers` | Leftovers on a Linux desktop (removed-not-purged packages, duplicate or dead lo… | NATIVE-ONLY |  | XDG autostart, desktop menu entries, systemd user units and dpkg exist only on a Linux desktop (Windows twin:… |
 | `fieldkit-macair` | Gorilla for the MacBook Air (old Intel Macs, macOS 10.13): status, preflight of… | NATIVE-ONLY |  | the old-Mac browser is cross-built with a Linux toolchain; Windows reaches the Mac only over SSH (`fieldkit m… |
 | `thermal-profile-daemon` | Step the Sony VAIO's firmware fan profile (silent, balanced, performance, force… | NATIVE-ONLY |  | drives the Sony VAIO embedded-controller fan profile through Linux sysfs; ThinkPad fans have TPFanControl (se… |
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-52 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 35 native-only.
+53 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 36 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -93,6 +93,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/desk/saferemove.py` | windows | linux | NATIVE-ONLY | CREATE | only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts… | M |  | fieldkit/desk/saferemove.py:186 |
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py:57 |
 | `module:fieldkit/hog/flash.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows gives a program without a console a new window on the screen; on Linux a chi… | M |  | fieldkit/hog/flash.py:32 |
+| `module:fieldkit/kits/agent_sandbox/agent_sandbox.py` | windows | linux | NATIVE-ONLY | CREATE | it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows | M |  | fieldkit/kits/agent_sandbox/agent_sandbox.py:205 |
 | `module:fieldkit/kits/hdmi_harness/win/system.py` | windows | linux | NATIVE-ONLY | CREATE | PCIe power management and device restarts are Windows power plan and driver settings | M |  | fieldkit/kits/hdmi_harness/win/system.py:147 |
 | `module:fieldkit/kits/hdmi_harness/win/wifi.py` | windows | linux | NATIVE-ONLY | CREATE | it reads the Windows netsh wlan reports of the display adapter; the harness drives Window… | M |  | fieldkit/kits/hdmi_harness/win/wifi.py:20 |
 | `module:fieldkit/kits/nettriage.py` | windows | linux | NATIVE-ONLY | CREATE | it reads Windows network adapters through PowerShell; Linux triage is fieldkit network | M |  | fieldkit/kits/nettriage.py:170 |
@@ -116,8 +117,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `stage:kernel-7.0.9-unleashed` | linux | windows | NATIVE-ONLY | CREATE | the Linux kernel is built only on Linux; Windows has no kernel to build | M |  | fieldkit/emerge/recipes/kernel-7.0.9-unleashed.yaml:37 |
 | `stage:windows-11-tweaks` | windows | linux | NATIVE-ONLY | CREATE | the Windows 11 tweaks framework changes Windows-only settings (registry, services, AppX) | M |  | fieldkit/emerge/recipes/windows-11-tweaks.yaml:40 |
 | `workflow:release.yml:desktop-file-validate for fieldkit ins…` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/release.yml:106 |
-| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:185 |
-| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:281 |
+| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:171 |
+| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:267 |
 
 ## How each single-system command is routed (core/crossos.py)
 
@@ -135,6 +136,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `firmware check` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | reads /sys, the kernel log and /lib/modules: a Linux kernel |
 | `gtk-theme check` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | GTK user stylesheets and libraries exist only on a Linux desktop |
 | `hdmi` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the HDMI Harness drives this Windows PC's display stack |
+| `kit agent-sandbox` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows |
 | `kit black-gorilla-theme` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | writes GTK stylesheets: there is no GTK desktop to style on Windows |
 | `kit elevate` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed |
 | `kit hdmi-harness` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | drives Windows display and Wi-Fi settings; the Linux readers are not written yet |
@@ -148,7 +150,6 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `recyclebin` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the Recycle Bin viewer reads the Windows Recycle Bin ($Recycle.Bin and the shell folder) |
 | `thermal sensors` | windows | REFUSED (exit 2) | runs the equivalent here (linux: fieldkit thermal status) | on Linux the sensors-gorilla dashboard is the source; thermal status reads it (vaio.snapshot) |
 | `update` | linux | REFUSED (exit 2) | runs the equivalent here (windows: fieldkit sync) | the Linux survey reads apt and dpkg; on Windows the thing that goes stale is Fieldkit itself, and sync reports it (a release folder or a git checkout; `fk update` applies it, P59) |
-| `wifi` | linux | REFUSED (exit 2) | runs the equivalent here (windows: fieldkit network; macos: fieldkit network) | the cross-platform Wi-Fi toolkit is `fieldkit network` (same verbs: help, channels, devices, rate, watch, gui; no verb = the overview) |
 | `wifi card` | linux | REFUSED (exit 2) | runs the equivalent here (windows: fieldkit network radios; macos: fieldkit network radios) | the cross-platform Wi-Fi card & chipset inventory is `fieldkit network radios` |
 | `wifi doctor` | linux | REFUSED (exit 2) | runs the equivalent here (windows: fieldkit network diagnose; macos: fieldkit network diagnose) | the cross-platform offline Wi-Fi & connection diagnostic is `fieldkit network diagnose` |
 | `wifi scan` | linux | REFUSED (exit 2) | runs the equivalent here (windows: fieldkit network scan; macos: fieldkit network scan) | the cross-platform Wi-Fi scan is `fieldkit network scan` |

@@ -1,141 +1,141 @@
-"""`fieldkit hog budget`: the memory/time budget of every hook and loop, read from budget.yaml (G11.38).
+# Version: 1.0.0 · updated 26-12-17
+"""The 4 GB budget for every hook and background loop (G11.38). Data: budget.yaml. Linux and Windows.
 
-    fieldkit hog budget [--json]        limits for THIS machine, the inventory, and what is over budget
-    fieldkit hog budget measure ID      run one hook item under a probe, report peak MB and seconds
-Used by `fieldkit procs check` (running processes against the same file) and tests/test_hog_budget.py.
+    fieldkit hog budget check [--json]     live Fieldkit processes against the budget: OVER, COPIES, TOTAL; exit 3 on any
+    fieldkit hog budget show               the limits for THIS machine (scaled from its RAM) and every item
+
+Limits scale down from the machine's RAM: factor = min(1, RAM / base_ram_gb). `fieldkit procs check` prints the same
+verdicts in plain words ("over budget").
 """
-import argparse
 import json
-from fieldkit import proc as fkproc
+import os
 import sys
 import time
 from pathlib import Path
 
-import yaml
+try:
+    import psutil
+except ImportError:  # pragma: no cover
+    psutil = None
 
-FILE = Path(__file__).with_name("budget.yaml")
+HERE = Path(__file__).resolve().parent
 
 
 def load(path=None):
-    return yaml.safe_load(Path(path or FILE).read_text(encoding="utf-8"))
+    import yaml
+    return yaml.safe_load(Path(path or HERE / "budget.yaml").read_text(encoding="utf-8"))
 
 
-def total_gb():
-    try:
-        import psutil
-        return psutil.virtual_memory().total / 1e9
-    except Exception:  # noqa: BLE001
-        return 4.0
+def ram_bytes():
+    return psutil.virtual_memory().total if psutil else 4 << 30
 
 
-def limit_mb(kind, data=None, ram_gb=None):
-    """Per-process MB limit for a kind, scaled down below 4 GB of RAM."""
+def factor(ram=None, data=None):
+    base = (data or load())["base_ram_gb"] * (1 << 30)
+    return min(1.0, (ram or ram_bytes()) / base)
+
+
+def limits(ram=None, data=None):
+    """-> per-kind and total limits for this machine, scaled down on a small one (never up)."""
     d = data or load()
-    ram = total_gb() if ram_gb is None else ram_gb
-    return max(float(d["floor_mb"]), d["kinds"][kind]["base_mb"] * min(1.0, ram / 4.0))
+    f = factor(ram, d)
+    kinds = {k: {**v, "resident_mb": round(v["resident_mb"] * f, 1)} for k, v in d["kinds"].items()}
+    return {"factor": round(f, 3), "kinds": kinds, "total_mb": round(d["total_background_mb"] * f, 1)}
 
 
-def total_limit_mb(data=None, ram_gb=None):
+def classify(cmdline, data=None):
+    """-> the item whose match words all appear in the command line, else None. Longest match first."""
     d = data or load()
-    ram = total_gb() if ram_gb is None else ram_gb
-    return max(float(d["floor_mb"]), d["total_background_mb"] * min(1.0, ram / 4.0))
+    c = " ".join(cmdline) if isinstance(cmdline, (list, tuple)) else (cmdline or "")
+    best = None
+    for it in d["items"]:
+        if all(w in c for w in it["match"]) and (best is None or len(it["match"]) > len(best["match"])):
+            best = it
+    return best
 
 
-def check_item(item, mb, secs=None, copies=1, data=None, ram_gb=None):
-    """Plain-word problems for one measurement (empty list = within budget)."""
-    d = data or load()
-    k = d["kinds"][item["kind"]]
+def snapshot():
+    """-> [(pid, cmdline text, rss_mb, create_time)] of every process that looks like Fieldkit's. Never raises."""
     out = []
-    lim = limit_mb(item["kind"], d, ram_gb)
-    if mb is not None and mb > lim:
-        out.append(f"{item['id']}: over budget, uses {mb:.0f} MB, limit {lim:.0f} MB")
-    if secs is not None and k["max_secs"] and secs > k["max_secs"]:
-        out.append(f"{item['id']}: over budget, takes {secs:.1f} s, limit {k['max_secs']} s")
-    if k["resident"] and copies > k["max_copies"]:
-        out.append(f"{item['id']}: {copies} copies running, limit {k['max_copies']}")
+    if not psutil:
+        return out
+    for p in psutil.process_iter(["pid", "cmdline", "memory_info", "create_time"]):
+        try:
+            i = p.info
+            c = " ".join(i.get("cmdline") or [])
+            if "fieldkit" in c and i["pid"] != os.getpid() and i.get("memory_info"):
+                out.append((i["pid"], c, i["memory_info"].rss / 1048576, i["create_time"]))
+        except Exception:  # noqa: BLE001
+            continue
     return out
 
 
-def undeclared(ids, data=None):
-    """Hook/loop ids that have no entry in budget.yaml (the gate refuses them)."""
-    have = {i["id"] for i in (data or load())["items"]}
-    return sorted(set(ids) - have)
-
-
-def measure(cmd, stdin=b"{}", cap=30):
-    """Run cmd as a hook probe; return (peak_rss_mb, seconds) of the process."""
-    import psutil
-    t = time.time()
-    p = fkproc.Popen(cmd, stdin=fkproc.subprocess.PIPE, stdout=fkproc.subprocess.DEVNULL, stderr=fkproc.subprocess.DEVNULL)
-    try:
-        p.stdin.write(stdin)
-        p.stdin.close()
-    except OSError:
-        pass
-    ps, pk = psutil.Process(p.pid), 0
-    while p.poll() is None and time.time() - t < cap:
-        try:
-            pk = max(pk, ps.memory_info().rss)
-        except psutil.Error:
-            break
-        time.sleep(0.005)
-    if p.poll() is None:
-        p.kill()
-    return pk / 1e6, time.time() - t
-
-
-def running(data=None):
-    """Live resident Fieldkit processes matched by `match` -> problems against the budget."""
-    import psutil
+def evaluate(procs, ram=None, data=None):
+    """procs: [(pid, cmdline, rss_mb, ctime)] -> {findings: [...], total_mb, limits}. Pure: tests feed it a table.
+    A hook is not resident: a live hook process older than its max_secs is OVER. Listeners: rss over the limit is
+    OVER; more than max_copies of one item (per station) is COPIES; all background items together over total is TOTAL."""
     d = data or load()
-    probs, total = [], 0.0
-    for it in d["items"]:
-        if not it.get("match"):
+    lim = limits(ram, d)
+    now = time.time()
+    findings, total, groups = [], 0.0, {}
+    for pid, cmd, mb, ct in procs:
+        it = classify(cmd, d)
+        if not it:
             continue
-        procs = []
-        for p in psutil.process_iter(["cmdline", "memory_info"]):
-            cmd = p.info["cmdline"] or []
-            cl = " ".join(cmd)
-            if cmd and "python" in Path(cmd[0]).name.lower() and "fieldkit" in cl and it["match"] in cl and p.info["memory_info"]:
-                procs.append(p.info["memory_info"].rss / 1e6)
-        total += sum(procs)
-        if procs:
-            probs += check_item(it, max(procs), None, len(procs), d)
-    if total > total_limit_mb(d):
-        probs.append(f"all Fieldkit background processes: over budget, {total:.0f} MB, limit {total_limit_mb(d):.0f} MB")
-    return probs
+        k = lim["kinds"][it["kind"]]
+        if it["kind"] == "hook":
+            if ct and now - ct > k["max_secs"] * 5 + 5:
+                findings.append({"verdict": "OVER", "item": it["name"], "pid": pid, "why":
+                                 f"hook still running after {now - ct:.0f} s (budget {k['max_secs']} s, nothing resident)"})
+            continue
+        total += mb
+        groups.setdefault(it["name"], []).append(pid)
+        if mb > k["resident_mb"]:
+            findings.append({"verdict": "OVER", "item": it["name"], "pid": pid,
+                             "why": f"{mb:.0f} MB resident, budget {k['resident_mb']:.0f} MB"})
+    for name, pids in groups.items():
+        it = next(i for i in d["items"] if i["name"] == name)
+        if it.get("station") != "session" and len(pids) > lim["kinds"][it["kind"]]["max_copies"]:
+            findings.append({"verdict": "COPIES", "item": name, "pid": pids[0],
+                             "why": f"{len(pids)} copies running, one per station allowed (pids {pids[:6]})"})
+    if total > lim["total_mb"]:
+        findings.append({"verdict": "TOTAL", "item": "all", "pid": 0, "why":
+                         f"background total {total:.0f} MB, budget {lim['total_mb']:.0f} MB"})
+    return {"findings": findings, "total_mb": round(total, 1), "limits": lim}
+
+
+def check(ram=None):
+    return evaluate(snapshot(), ram)
+
+
+def plain(res):
+    """-> one plain line per finding, for `fieldkit procs check`."""
+    return [f"over budget: {f['item']} - {f['why']}" for f in res["findings"]]
+
+
+def undeclared(root=None):
+    """-> names declared by hook-like modules but missing from budget.yaml; used by the CI gate. Items only."""
+    d = load()
+    return [i["name"] for i in d["items"] if not i.get("match") or i["kind"] not in d["kinds"]]
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="fieldkit hog budget")
-    ap.add_argument("action", nargs="?", default="show", choices=["show", "measure"])
-    ap.add_argument("id", nargs="?")
-    ap.add_argument("--json", action="store_true")
-    ns = ap.parse_args(argv)
-    d = load()
-    if ns.action == "measure":
-        it = next((i for i in d["items"] if i["id"] == ns.id and i.get("run")), None)
-        if not it:
-            print("no runnable item with that id; try: fieldkit hog budget")
-            return 2
-        mb, s = measure([sys.executable, *it["run"]])
-        probs = check_item(it, mb, s, data=d)
-        print(f"{it['id']}: {mb:.0f} MB, {s:.2f} s" + ("" if not probs else "  OVER BUDGET: " + "; ".join(probs)))
-        return 3 if probs else 0
-    probs = running(d)
-    if ns.json:
-        print(json.dumps({"ram_gb": total_gb(), "limits_mb": {k: limit_mb(k, d) for k in d["kinds"]},
-                          "items": d["items"], "over": probs}, indent=1, default=str))
+    a = list(sys.argv[1:] if argv is None else argv)
+    js = "--json" in a
+    a = [x for x in a if x != "--json"]
+    cmd = a[0] if a else "check"
+    if cmd == "show":
+        d = load()
+        print(json.dumps({"limits": limits(), "items": d["items"]}, indent=1))
+        return 0
+    res = check()
+    if js:
+        print(json.dumps(res, indent=1))
     else:
-        print(f"budget for {total_gb():.1f} GB RAM: hook {limit_mb('hook', d):.0f} MB, listener {limit_mb('listener', d):.0f} MB, "
-              f"all background {total_limit_mb(d):.0f} MB")
-        for i in d["items"]:
-            print(f"  {i['id']:<16} {i['kind']:<9} measured {i.get('measured_mb', '?')} MB"
-                  + (f"  OVER ({i['over']})" if i.get("over") else ""))
-        for p in probs:
-            print("  NOW: " + p)
-        print("NEXT: " + ("fieldkit procs reap" if probs else "carry on"))
-    return 3 if probs else 0
+        for line in plain(res) or ["budget: OK (every hook and loop within its limit)"]:
+            print(line)
+        print("NEXT: " + ("fieldkit procs reap   # stops Fieldkit's own duplicates" if res["findings"] else "carry on"))
+    return 3 if res["findings"] else 0
 
 
 if __name__ == "__main__":

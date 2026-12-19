@@ -23,8 +23,8 @@ tools:
   path: ${FIELDKIT}/fieldkit/office
   inputs:
     - {name: file, flag: null, type: str, required: false, help: "the .docx .xlsx .pptx or .pdf file (the find goal starts the check mode on it)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows, darwin: e2e-office-convert-darwin}
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
   modes:
@@ -507,8 +507,11 @@ tools:
     release-page: "Compose or check a GitHub release page from notes and SHA256SUMS"
     publish: "Push and release only after privacy checks and owner approval"
     version-sync: "Verify every place a project states its version agrees"
+    init: "Give a project the installer release rule: policy, release-candidate workflow, installer templates"
+    prove-local: "Seal the proof of a real install made on a household machine (proof: local targets)"
+    checklist: "Print the installer checklist every release must prove"
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [check, prove, table, verify, page, release-cycle, release-page, publish, version-sync], help: "check, prove, table, verify, page, or one of the merged release modes"}
+    - {name: action, flag: null, type: str, required: true, choices: [check, prove, table, verify, page, release-cycle, release-page, publish, version-sync, init, prove-local, checklist], help: "check, prove, table, verify, page, or one of the merged release modes"}
   effects: [reads-files, writes-files, processes, network, git]
   safety: irreversible
   output: own
@@ -1249,6 +1252,26 @@ tools:
   e2e: {linux: e2e-models-choice-linux, windows: e2e-models-choice-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_choice.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
   notes: "Data: fieldkit/lifecycle/choice.yaml (one source; no agent, provider or model typed in code; stale: names fail check). Measured live: agentfind on this computer, peers link probe 'choice' on the other; model lists from the agent where it can be asked with no side effect (codex models cache, `agy models`), from LM Studio / Ollama on 127.0.0.1 only, else the data file. Kiro's model list is NOT asked (`kiro-cli chat --list-models` opens a browser login). Quota: models.unavailable_agents, fed by choice.note_failure from the model guard's error patterns and by a died task's log (tasks.settle), each block ending at its reset or cooldown. The spend guard (models.check_model) and the mandate's models_allowed apply to every pick. A local LLM is shown as the private option (nothing leaves the computer). The default menu uses 127.0.0.1 and the cable for --device. With --sign-in, choosing Codex CLI or Gorilla OpenCode launches its own ChatGPT login and OpenAI receives the account sign-in. Fieldkit does not receive or collect credentials."
+
+- id: jobmodel
+  title: "P78: the ONE decision of the model a job starts on - default normal (Sonnet worker, Haiku helper, cheap); hard and extreme are chosen per job (fk hard BRIEF); a models allow grant only raises the ceiling and never selects; the coordinator's model is never read; unclear input falls to the cheaper model; every decision is one journal line"
+  harness: models
+  entry: [python, -m, fieldkit, models, jobmodel]
+  path: ${FIELDKIT}/fieldkit/lifecycle/jobmodel.py
+  inputs:
+    - {name: difficulty, flag: --difficulty, type: str, required: false, help: "normal | hard | extreme"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "claude | antigravity | codex | gorilla-opencode"}
+    - {name: model, flag: --model, type: str, required: false, help: "an explicit model to check"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {0: "done", 3: "the asked model is refused (above the ceiling, no grant)"}
+  headline: "the model, helper, price tier and one plain reason for a job, then the three levels one line each, and NEXT."
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-jobmodel-linux, windows: e2e-jobmodel-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_jobmodel.py"]
+  notes: "Owner order 2026-12-18 (P78). Data: fieldkit/lifecycle/profiles.yaml difficulty. session_choice, roles.worker_model, tasks.start and the ladder (counsel.climb) call jobmodel.decide; the journal is state/lifecycle/jobmodel.jsonl."
 
 - id: models-profile
   title: "P78: model profiles with prices (fk profile) - economy (default: Opus orchestrator, Sonnet executors, Haiku helpers that write), crunch (Opus everywhere, the owner's pick at a terminal is the approval) and budget, for Claude, Antigravity and Codex, each with its price and tier (cheap / medium / expensive / ruin); jobs start on the active mode's executor; a model above Opus 5.5 prints ONE approval command and the work degrades meanwhile; check flags stale prices and read-only helper agents"
@@ -2947,6 +2970,7 @@ tools:
 # -- the owner's other tools, reviewed against their code (2026-10-11) --------------------------------------
 - id: searchfox
   title: "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number"
+  aliases: [searchfox-symbol, searchfox-includers, searchfox-deps, searchfox-blast-radius, searchfox-map, searchfox-file, searchfox-svg-keeplist]
   harness: firefox
   entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", search]
   path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
@@ -2961,111 +2985,15 @@ tools:
   output: third-party
   answer_lines: 40
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-symbol
-  title: "Where a Firefox symbol is defined and used, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", symbol]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: name, flag: null, type: str, required: true, help: "the symbol, e.g. AudioStream"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 40
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-includers
-  title: "Firefox files that include a header, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", includers]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: header, flag: null, type: str, required: true, help: "the header file name, e.g. AudioStream.h"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 40
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-deps
-  title: "The include lines of one Firefox file, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", deps]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: path, flag: null, type: str, required: true, help: "the file's path in the tree, e.g. dom/media/AudioStream.cpp"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 30
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-blast-radius
-  title: "Every Firefox file that mentions a name, with how many times (impact map), from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", blast-radius]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: name, flag: null, type: str, required: true, help: "a symbol or file name; a .h name also counts its includers"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 40
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-map
-  title: "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", map]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: symbol, flag: null, type: str, required: true, help: "the class or symbol"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 60
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-file
-  title: "The Searchfox web address of a Firefox source file (works offline)"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", file]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: path, flag: null, type: str, required: true, help: "the file's path in the tree"}
-  effects: []
-  safety: read-only
-  output: own
-  answer_lines: 1
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
-
-- id: searchfox-svg-keeplist
-  title: "Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)"
-  harness: firefox
-  entry: [python, "${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py", svg-keeplist]
-  path: ${FIELDKIT}/toolbox/searchfox-tools/searchfox_tools.py
-  repo: gorillanobakaa-dot/searchfox-tools
-  inputs:
-    - {name: svg, flag: null, type: str, required: true, help: "the SVG file name, e.g. arrow-down.svg"}
-  effects: [network, writes-files]
-  safety: reversible
-  output: third-party
-  answer_lines: 20
-  platforms: [windows, linux]
+  modes:
+    search: [python, -m, fieldkit, searchfox, search]
+    symbol: [python, -m, fieldkit, searchfox, symbol]
+    includers: [python, -m, fieldkit, searchfox, includers]
+    deps: [python, -m, fieldkit, searchfox, deps]
+    blast-radius: [python, -m, fieldkit, searchfox, blast-radius]
+    map: [python, -m, fieldkit, searchfox, map]
+    file: [python, -m, fieldkit, searchfox, file]
+    svg-keeplist: [python, -m, fieldkit, searchfox, svg-keeplist]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_searchfox.py"]
 
 - id: code-review
@@ -3370,39 +3298,6 @@ tools:
   e2e: {linux: e2e-voice-hook-linux, windows: e2e-voice-hook-windows, darwin: e2e-voice-hook-darwin}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
   skill: skills/fieldkit-voice/SKILL.md
-
-- id: watchdog
-  title: Keep this laptop online, or say so out loud when it cannot
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog]
-  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
-  effects: [network, processes, hardware]   # from the title and path (2026-10-19); confirm on adoption
-  path: ${FIELDKIT}/fieldkit/watchdog
-  platforms: [windows, linux]
-  changes: true
-  modes:
-    status: [python, -m, fieldkit, watchdog, status]
-    test: [python, -m, fieldkit, watchdog, test]
-    pause: [python, -m, fieldkit, watchdog, pause]
-    install: [python, -m, fieldkit, watchdog, install]
-  # folded in (P79 wave 5): the four old watchdog-* cards are modes here; each keeps its safety and inputs
-  folded:
-    status: {effects: [reads-files], safety: read-only}
-    test: {effects: [hardware], safety: read-only}
-    pause: {effects: [writes-files], safety: changes-things, inputs: [minutes]}
-    install: {effects: [writes-files], safety: changes-things, platforms: [linux], platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: wifi
-  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
-  title: Why the wifi is slow, answered from the hardware rather than from guesses
-  harness: network
-  entry: [python, -m, fieldkit, wifi]
-  effects: [reads-files, hardware, network]   # from the title and path (2026-10-19); confirm on adoption
-  path: ${FIELDKIT}/fieldkit/wifi
-  platforms: [linux]
-  changes: false
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi.py"]
 
 - id: net-antenna
   title: What antenna the cellular bands in use actually require, with the loss budget
@@ -6087,6 +5982,25 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-11-22: the laptop held 60,000 console hosts, 1,000+ new per hour, because the room hook shelled out (PowerShell for the trust-store ACL, netsh every 5 s, git per prompt; fixed in PRs 669-671). hooks probes python -m fieldkit.autopilot.room --hook per event with a temp FIELDKIT_ROOM_DIR, polling children every 10 ms; budgets in fieldkit/hog/thresholds.json churn_budget. scan: function-level AST call graph from room:hook and room:main (imports run module top levels; Thread/map/submit targets followed; __main__ blocks and name lists ignored), allow-list fieldkit/hog/churn_allow.yaml where every entry needs a reason; tests/test_hog_churn.py fails on a new hit. Read-only: it stops nothing."
 
+- id: hog-budget
+  title: "Hook and loop budget - every Fieldkit hook and background loop against its memory, time and one-copy limit (fieldkit/hog/budget.yaml, scaled down from the machine's RAM); exit 3 when anything is over"
+  harness: thermal
+  entry: [python, -m, fieldkit, hog, budget]
+  path: ${FIELDKIT}/fieldkit/hog/budget.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, choices: [check, show], help: "LEAVE EMPTY for check (live processes against the budget); show: the limits for this machine and every item"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  headline: "{summary}"
+  output: own
+  exits: {3: "a hook or loop is over its budget or runs twice", 2: "bad arguments"}
+  platforms: [windows, linux, darwin]
+  platforms_why: "psutil on every system; not run on a Mac."
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hog_budget.py"]
+  skill: skills/fieldkit-hog/SKILL.md
+  notes: "Born 2026-12-17: 85 session ears of 570 MB each (46.7 GB) on a 64 GB laptop; the cause was a wake scan reading a 127 MB net log whole. Limits per kind (hook, listener, loop) and the 300 MB total are data in budget.yaml and scale down with RAM. Read-only; fieldkit procs reap stops Fieldkit's own duplicates. Mutations: tests/hog_budget_mutations.yaml."
+
 - id: hog-consoles
   title: "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)"
   harness: thermal
@@ -6228,6 +6142,7 @@ tools:
   notes: "CI-SPEED-PLAN C1 (2026-11-22). Every main run merges each shard's junit into the ci-durations artifact; the selection step fetches it and fails closed when it is older than 7 days or covers under 90% of the selected files (ci_tests.py --durations). No artifact yet or no whole-suite run yet = degraded split by file count, said loudly. Weekly full run in tests.yml keeps it complete. C2: `ci plan --check --github-output` sizes the shard matrix per OS from the selected work (N=0 starts no runner; budget in .github/ci.yaml); file-level split, node-level is later. C8: `ci plan --adapter` plans Go, Firefox and kernel units through the same C2 checks and C3 slot budget (fieldkit/method/ciadapters.py, docs/ci-plan-adapters.md)."
 
 - id: gh
+  aliases: [gh-pr, gh-log, gh-speed, gh-findings, gh-runs, gh-branches, gh-rerun, gh-update, gh-close, gh-supersede, gh-limits, gh-docs, gh-runners, gh-cache]
   title: "A GitHub sitrep in one screen: runners used and free per system (Linux, Windows, macOS), the queue and how long the oldest job waits, pull requests by state, the last hour (merged, failed, cancelled), one verdict line; read-only"
   harness: github
   entry: [python, -m, fieldkit, gh]
@@ -6243,68 +6158,25 @@ tools:
   safety: safe
   output: own
   exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  modes:
+    pr: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault,"
+    log: "Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the tri"
+    speed: "GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI"
+    findings: "Measured GitHub and speed faults and hidden roadblocks with their proof, cost per day and status (open, rule, "
+    runs: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cance"
+    branches: "GitHub branches left over across every repository you can push to: merged but not deleted, closed but not dele"
+    rerun: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed"
+    update: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND"
+    close: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged "
+    supersede: "Cancel a QUEUED main run that a newer main run of the same workflow already contains (mandate class superseded"
+    limits: "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, "
+    docs: "What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, re"
+    runners: "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged"
+    cache: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pul"
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
   notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Runner limits are data with ONE source (fieldkit/github/limits.yaml, `fk gh limits`). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
-
-- id: gh-pr
-  title: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault, RED: not proven, STALE n days, CONFLICTING, BEHIND MAIN, GREEN), its checks with ages, and the one next step; read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, pr]
-  path: ${FIELDKIT}/fieldkit/github/ghpr.py
-  inputs:
-    - {name: number, flag: null, type: int, required: false, help: "one pull request in detail"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the 30 s cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh pr). One GraphQL query per 50 pull requests, 30 s cache. No verdict rests on time alone: STUCK needs a check still listed as running past the job limit (fieldkit/github/ghnow.yaml). Rationale: fieldkit/desk/rationale/gh-pr.yaml."
-
-- id: gh-log
-  title: "Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the triage signatures or UNRECOGNIZED, with one plain line for unreadable or queued logs; read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, log]
-  path: ${FIELDKIT}/fieldkit/github/ghpr.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number or a run id"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the 30 s cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh log). Strips escape codes; reuses fieldkit/build/triage.py signatures. Rationale: fieldkit/desk/rationale/gh-log.yaml."
-
-- id: gh-speed
-  title: "GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI wall time, jobs at once against the runner limit, red runs by cause (own, main red, timeout, flaky); read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, speed]
-  path: ${FIELDKIT}/fieldkit/github/ghspeed.py
-  inputs:
-    - {name: since, flag: --since, type: str, required: false, help: "the window, such as 14d or 7d"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
-    - {name: max_jobs, flag: --max-jobs, type: int, required: false, help: "new runs whose jobs one call reads"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghspeed.py"]
-  notes: "Owner 2026-12-13 (2000 merges a day, step 1: measure). Through ghcore; goal and limits in ghnow.yaml speed. Rationale: fieldkit/desk/rationale/gh-speed.yaml."
 
 - id: kpi
   title: "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm"
@@ -6323,213 +6195,6 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kpi.py"]
   notes: "Owner 2026-12-13 (G12.2). Thresholds and actors: fieldkit/github/kpi.yaml; keeper rule kpi. Rationale: fieldkit/desk/rationale/kpi.yaml."
-
-- id: gh-findings
-  title: "Measured GitHub and speed faults and hidden roadblocks with their proof, cost per day and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours; --check scans a repository's workflows against the rules that catch them"
-  harness: github
-  entry: [python, -m, fieldkit, gh, findings]
-  path: ${FIELDKIT}/fieldkit/github/findings.py
-  inputs:
-    - {name: all, flag: --all, type: flag, required: false, help: "also the verified ones"}
-    - {name: review, flag: --review, type: str, required: false, help: "write the plain review copy to this file"}
-    - {name: check, flag: --check, type: str, required: false, help: "scan the workflows of this checkout (default .) against the roadblock rules; exit 3 = a rule is hit"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: verb, flag: null, type: str, required: false, help: "add TITLE --proof P --cost-per-day C --kind github|limit|timer|rule|setting|tool|repeat|idle [--owner-decision] registers any roadblock; yes ID or no ID --because WORDS answers the owner's question"}
-  effects: [reads-files, writes-files]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours, or a workflow hits a roadblock rule"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py", "${FIELDKIT}/tests/test_ghfind.py", "${FIELDKIT}/tests/test_roadblock_register.py"]
-  notes: "Owner 2026-12-13 (G12.10). Data: fieldkit/github/findings.yaml; samples: state/github/measure/. Rationale: fieldkit/desk/rationale/gh-findings.yaml."
-
-- id: gh-runs
-  title: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only"
-  harness: github
-  entry: [python, -m, fieldkit, gh, runs]
-  path: ${FIELDKIT}/fieldkit/github/ghhist.py
-  inputs:
-    - {name: since, flag: --since, type: str, required: false, help: "the window, such as 24h, 100h or 7d"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh runs, also fk gh --since). Through ghcore (ETag-cached client); finished runs' jobs kept on disk. A cancel is never offered. Rationale: fieldkit/desk/rationale/gh-runs.yaml."
-
-- id: gh-branches
-  title: "GitHub branches left over across every repository you can push to: merged but not deleted, closed but not deleted, stale without a pull request; one GraphQL query per repository; lists only, deleting stays fieldkit ship prune"
-  harness: github
-  entry: [python, -m, fieldkit, gh, branches]
-  path: ${FIELDKIT}/fieldkit/github/ghhist.py
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
-    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
-    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the cache"}
-  effects: [network]
-  safety: safe
-  output: own
-  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh branches). Hard line kept: no branch delete outside ship prune. Rationale: fieldkit/desk/rationale/gh-branches.yaml."
-
-- id: gh-rerun
-  title: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason"
-  harness: github
-  entry: [python, -m, fieldkit, gh, rerun]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network, git]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh rerun). Writes through the ship train actor (train.GH.rerun_failed). LONG HORIZON: never on time alone. Rationale: fieldkit/desk/rationale/gh-rerun.yaml."
-
-- id: gh-update
-  title: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, update]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network, git]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh update). Writes through train.GH.update_branch. Rationale: fieldkit/desk/rationale/gh-update.yaml."
-
-- id: gh-close
-  title: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged in the same repository; comments first, keeps the branch; logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, close]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: why, flag: --why, type: str, required: true, help: "why it is closed, in plain words"}
-    - {name: carried_by, flag: --carried-by, type: int, required: true, help: "the pull request that carries this work"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network, git]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
-
-- id: gh-supersede
-  title: "Cancel a QUEUED main run that a newer main run of the same workflow already contains (mandate class superseded-main-run): never a running run; both run ids logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, supersede]
-  path: ${FIELDKIT}/fieldkit/github/ghact.py
-  inputs:
-    - {name: target, flag: null, type: int, required: true, help: "the queued run id"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network]
-  safety: reversible
-  output: own
-  exits: {0: "done or dry-run", 1: "GitHub refused the cancel, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (running, not main, no newer run contains the commit)"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
-  notes: "I-100 / P105. The only cancel fk gh offers. Rationale: fieldkit/desk/rationale/gh-supersede.yaml."
-
-- id: gh-limits
-  title: "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, what was seen live, and the working limit (85 % of it) every plan and budget uses; --measure explains the probe, --collect reads a finished probe run into the one limits file"
-  harness: github
-  entry: [python, -m, fieldkit, gh, limits]
-  path: ${FIELDKIT}/fieldkit/github/limits.py
-  inputs:
-    - {name: measure, flag: --measure, type: flag, required: false, help: "how to run the saturation probe"}
-    - {name: collect, flag: --collect, type: str, required: false, help: "OWNER/NAME RUN_ID of a finished probe run (the run id follows the repository)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the numbers as data"}
-  effects: [reads-files, writes-files, network]
-  safety: reversible
-  output: own
-  exits: {0: "shown or collected", 1: "gh is missing or not logged in (--collect)", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_limits.py"]
-  notes: "Owner 2026-12-13 (P59): sessions believed 10, 16 or 20 and nobody had measured. One file, fieldkit/github/limits.yaml, holds documented, observed and measured numbers and use_pct 85; fk gh, .github/ci.yaml slots and the dispatcher read it, and a test fails when another file types a runner count. Rationale: fieldkit/desk/rationale/gh-limits.yaml."
-
-- id: gh-docs
-  title: "What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, read from a local copy; --effects lists the cause -> effect rules the audit applies to settings together"
-  harness: github
-  entry: [python, -m, fieldkit, gh, docs]
-  path: ${FIELDKIT}/fieldkit/github/ghdocs.py
-  inputs:
-    - {name: effects, flag: --effects, type: flag, required: false, help: "the cause -> effect rules instead of the pages"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the same as data"}
-  effects: [reads-files]
-  safety: reversible
-  output: own
-  exits: {0: "shown", 2: "bad usage", 3: "nothing in the local copy matches"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_docs.py"]
-  notes: "Owner 2026-12-13 (G12.7): a session stated GitHub numbers from memory. The pages live in fieldkit/github/docs.yaml (address, date read, facts) and the effects in fieldkit/github/effects.yaml; `fieldkit github audit` applies the effects to the settings together and prints the measured merges (fk gh speed) before any ceiling. Rationale: fieldkit/desk/rationale/gh-docs.yaml."
-
-- id: gh-runners
-  title: "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged; then every self-hosted job must be same-repository only (never forks) with a timeout, and no such workflow may use pull_request_target or workflow_run"
-  harness: github
-  entry: [python, -m, fieldkit, gh, runners]
-  path: ${FIELDKIT}/fieldkit/github/runners.py
-  inputs:
-    - {name: json, flag: --json, type: flag, required: false, help: "the findings as data"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  exits: {0: "gate closed and clean, or open and every rule held", 3: "findings", 2: "bad usage"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_runners.py"]
-  notes: "G12.9. Threat model docs/RUNNER-THREAT-MODEL.md; data fieldkit/github/runners.yaml (enabled: false). Rationale: fieldkit/desk/rationale/gh-runners.yaml."
-
-- id: gh-cache
-  title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
-  harness: github
-  entry: [python, -m, fieldkit, gh, cache]
-  path: ${FIELDKIT}/fieldkit/github/ghcache.py
-  inputs:
-    - {name: verb, flag: null, type: str, required: false, choices: [prune], help: "LEAVE EMPTY to read; prune removes what no workflow makes any more"}
-    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would go, remove nothing"}
-    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
-  effects: [network]
-  safety: reversible
-  output: own
-  exits: {0: "read, done or dry-run", 1: "GitHub refused a removal, or gh is missing or not logged in", 2: "bad usage, or prune for a repository that is not this checkout"}
-  platforms: [windows, linux]
-  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghcache.py"]
-  notes: "Owner 2026-12-12 (GitHub harness overhaul part 2): 10.8 GB against the 10 GB limit, all setup-python pip caches keyed on the whole pyproject.toml and saved per pull request. .github/actions/pip-cache replaced them. Removals go through the ship train actor and state/ghnow/actions.jsonl. Rationale: fieldkit/desk/rationale/gh-cache.yaml."
 
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"
@@ -8077,6 +7742,13 @@ tools:
   notes: "--list and --dry-run are read-only (a dry run keeps no card). Without --dry-run a redacted card is written under ~/.agent-handoff/cards. A remote launch needs --approve, typed by the owner and deliberately not a card input; it sends the card to the selected provider, which is why the card is irreversible."
 
 - id: network
+  aliases: [wifi, wlan, show, diagnose, diag, connect, join, reconnect, watchdog, net-webrtc-diag]
+  modes:
+    show: [python, -m, fieldkit, network, show]
+    diagnose: [python, -m, fieldkit, network, diagnose]
+    connect: [python, -m, fieldkit, network, connect]
+    watchdog: [python, -m, fieldkit, network, watchdog]
+    webrtc: [python, -m, fieldkit, network, webrtc]
   title: "Unified Wi-Fi, routing, router, LAN, and offline-watchdog toolkit with human aliases and examples (Windows, Linux, macOS)"
   harness: network
   skill: skills/fieldkit-network/SKILL.md
@@ -8092,61 +7764,6 @@ tools:
   e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
   notes: "Unifies the WifiRadios and NetTriage kits, fieldkit wifi, fieldkit net and fieldkit watchdog into one cross-platform CLI with human aliases (wlan, status, diag, join, cards, nearby, saved, ifaces, gateway, lan, guard) and `fieldkit network help` usage examples. Wi-Fi passwords and keys are never read. Offline: no internet and no model needed for diagnose, scan, radio on/off, profile repair or reconnect."
-
-- id: network-show
-  title: "Show Wi-Fi radios, active network, routes, profiles, LAN devices, router, events, and watchdog status at a glance (Windows, Linux, macOS)"
-  harness: network
-  skill: skills/fieldkit-network/SKILL.md
-  entry: [python, -m, fieldkit, show]
-  path: ${FIELDKIT}/fieldkit/network/cli.py
-  inputs:
-    - {name: area, flag: null, type: str, required: false, choices: [all, radios, routes, networks, profiles, devices, router, events, watchdog, help], help: "area to inspect (default: all)"}
-    - {name: fast, flag: --fast, type: flag, required: false, help: "skip live outbound TCP/DNS socket probes"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, network]
-  safety: read-only
-  output: own
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
-
-- id: network-diagnose
-  title: "Offline Wi-Fi and network diagnostic across radios, air scan, saved profile mode, OS connection logs, DHCP, NCSI, and routing (Windows, Linux, macOS)"
-  harness: network
-  skill: skills/fieldkit-network/SKILL.md
-  entry: [python, -m, fieldkit, diagnose]
-  path: ${FIELDKIT}/fieldkit/network/diagnose.py
-  inputs:
-    - {name: ssid, flag: --ssid, type: str, required: false, help: "optional Wi-Fi SSID to diagnose (exact name, punctuation included)"}
-    - {name: hours, flag: --hours, type: str, required: false, help: "hours of OS connection events to read (default 12)"}
-    - {name: fix_auto, flag: --fix-auto, type: flag, required: false, help: "restore automatic reconnection if the OS demoted the saved profile to manual"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, processes]
-  safety: safe
-  output: own
-  exits: {0: "healthy", 2: "bad usage or nothing to read", 3: "root cause found"}
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
-
-- id: network-connect
-  title: "Switch Wi-Fi radio on if needed, connect to a saved network or the strongest saved SSID in range, and verify internet and default route (Windows, Linux, macOS)"
-  harness: network
-  skill: skills/fieldkit-network/SKILL.md
-  entry: [python, -m, fieldkit, connect]
-  path: ${FIELDKIT}/fieldkit/network/radios.py
-  inputs:
-    - {name: ssid, flag: --ssid, type: str, required: false, help: "saved Wi-Fi SSID (omit to join the strongest saved network in range)"}
-    - {name: radio, flag: --radio, type: str, required: false, help: "Wi-Fi adapter name (Wi-Fi, wlan0, en0)"}
-    - {name: expect_gateway_mac, flag: --expect-gateway-mac, type: str, required: false, help: "expected router MAC prefix for the route check"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, writes-files, processes, network, hardware]
-  safety: reversible
-  output: own
-  exits: {0: "connected with internet", 2: "no radio or profile", 3: "connect or internet failed"}
-  platforms: [windows, linux, darwin]
-  e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
 
 - id: hookd
   title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; "rust" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's
@@ -8358,28 +7975,6 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
   notes: "G9.15, from SECOND.BRAIN Kernel.Lessons. The log-side lessons are triage signatures in build/signatures/debian-kernel.yaml (fixdep-race, deb-double-version, patched-file-skipped, lto-needs-clang)."
-
-- id: net-webrtc-diag
-  title: WebRTC diagnosis for a Firefox-based browser - CPU per process role (tab, decoder, socket, GPU) and the UDP sockets held over a call, or a tshark capture summarised as packets, bytes, spacing and jitter
-  harness: network
-  entry: [python, -m, fieldkit, net-webrtc-diag]
-  path: ${FIELDKIT}/fieldkit/network/webrtc_diag.py
-  inputs:
-    - {name: command, flag: null, type: str, required: true, choices: [monitor, packets], help: "monitor = processes and sockets with psutil, packets = a tshark capture"}
-    - {name: name, flag: --name, type: str, required: false, help: "monitor: part of the process name (default firefox)"}
-    - {name: duration, flag: --duration, type: int, required: false, help: "seconds (default 60)"}
-    - {name: interval, flag: --interval, type: int, required: false, help: "monitor: seconds between samples (default 5)"}
-    - {name: interface, flag: --interface, type: str, required: false, help: "packets: the capture interface"}
-    - {name: out, flag: --out, type: str, required: false, help: "also write the JSON report to this file"}
-  effects: [reads-files, network]
-  safety: read-only
-  output: own
-  exits: {1: "no such process, or tshark is not installed", 2: "bad usage"}
-  platforms: [windows, linux]
-  changes: false
-  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
-  notes: "G9.15, from SECOND.BRAIN Scripts/analysis webrtc_diagnostic.py and webrtc_wireshark.py (Linux only, pgrep/ss/intel_gpu_top, a fixed report path). packets needs Wireshark's tshark."
 
 - id: size-dupfuncs
   title: Python functions defined under the same name in more than one file of a folder (copy-paste drift, dead twins), found with ast
@@ -9075,6 +8670,77 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_bugreport.py
+
+- id: agent-sandbox
+  title: Run an untrusted agent inside a locked-down folder (run without arguments to list the scripts)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, agent-sandbox]
+  path: ${FIELDKIT}/fieldkit/kits/agent_sandbox/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes]
+  safety: reversible
+  output: own
+  platforms: [windows]
+  platforms_why: it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows
+  e2e: {windows: e2e-kits-batch2-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: firefox-scripts
+  title: Working scripts for Firefox patch sets, call logs and privacy audits (run without arguments to list the scripts)
+  harness: firefox
+  entry: [python, -m, fieldkit, kit, firefox-scripts]
+  path: ${FIELDKIT}/fieldkit/kits/firefox_scripts/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: windows-diagnostics
+  title: Read-only Windows 11 checks and citation verification (run without arguments to list the scripts)
+  harness: windows
+  entry: [python, -m, fieldkit, kit, windows-diagnostics]
+  path: ${FIELDKIT}/fieldkit/kits/windows_diagnostics/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, processes]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: fan-installer
+  title: Build and install helpers for the ThinkPad fan controller (run without arguments to list the scripts)
+  harness: thermal
+  entry: [python, -m, fieldkit, kit, fan-installer]
+  path: ${FIELDKIT}/fieldkit/kits/fan_installer/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes, admin]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
+
+- id: gpnh-bench
+  title: Network hub and hotspot bench tests (run without arguments to list the scripts)
+  harness: network
+  entry: [python, -m, fieldkit, kit, gpnh-bench]
+  path: ${FIELDKIT}/fieldkit/kits/gpnh_bench/__main__.py
+  inputs:
+  - {name: script, flag: null, type: str, required: false, help: 'a script name from the list'}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch2-windows, linux: e2e-kits-batch2-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
 
 - id: theme
   title: "Readable screen colours: nine checked themes (default Warm Archival), fk theme picks one (Up/Down, Enter saves, Esc keeps), list shows them, audit fails any colour pair under 4.5 to 1"

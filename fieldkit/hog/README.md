@@ -35,10 +35,3 @@ limits section), mutations in `tests/hog_mutations.yaml`.
 ## hog consoles (consoles.py) and fieldkit/proc.py
 
 `fieldkit hog consoles [--reap] [--scan-repo REPO] [--json]` groups every conhost/OpenConsole by its parent process, detects orphaned/idle non-interactive `powershell`/`pwsh`/`cmd` shells (dead creator, no children, >= 60 s old), and exits 1 when a Python process running `fieldkit` owns a console host. `--reap` stops empty hosts, idle orphan shells, and terminal floods (20+ visible windows with no live children, >= 60 s old) by PID; `hog watch` reaps floods and orphan shells every 5 minutes. `--scan-repo` runs `fieldkit.no_console` across Python, Rust, and Go sources. The prevention is `fieldkit/proc.py` (DETACHED_PROCESS plus redirected streams), Rust `#[cfg(windows)]` creation_flags helpers, Go `SysProcAttr` helpers, and the CI gate `tests/test_no_console_spawn.py` (allowlist `fieldkit/proc_allow.yaml`, one reason per entry).
-
-## hog budget (budget.py, budget.yaml) - G11.38
-
-`fieldkit hog budget [measure ID]` reads `budget.yaml`: a hook finishes in under 1 s and keeps nothing resident; a listener
-or loop stays under 50 MB, one copy per station; all background processes under 300 MB on 4 GB. Limits scale down with the
-machine's RAM. `fieldkit procs check` reports running processes against the same file ("over budget"). A new hook or
-loop declares its budget there or it is refused (`tests/test_hog_budget.py`; CI job `budget-4gb` runs it memory-capped).

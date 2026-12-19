@@ -1,0 +1,7 @@
+problem: "One 30-day permission for the big model turned every job into a big-model job, because six places each chose the model. For a person whose whole month is twenty dollars a wrong default is ruin."
+without_it: "A grant meant for one hard job quietly makes every worker expensive, and a coordinator on a big model hands that choice to its helpers."
+analogy: "Like a car whose key lets you use the sport gear: the key does not make you drive in sport gear, you press the button for the one hill that needs it."
+it_term: "single model decision function with difficulty levels, a ceiling that only grants raise, and a fail-cheap default"
+protects_against: "A surprise bill from a grant used as a default, an unattended job that waits on a question, and a broken file that silently picks a dearer model."
+how_it_works: "One function (jobmodel.decide) takes the flags, the job's level, the owner's mode and the live grants, and returns the model, helper, price tier and one plain reason. Nothing said means normal, the cheap row; only the level or the ladder selects a stronger model, a grant only raises the ceiling, and the coordinator's own model is never read. Every decision is one line in the job journal, and `fk hard BRIEF` raises one job."
+limits: "The levels are rows in profiles.yaml that a person keeps current; the spend guard and the owner's allow command above the ceiling are unchanged."
