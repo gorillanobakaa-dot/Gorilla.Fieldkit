@@ -25,7 +25,7 @@ signatures:
   fix: Re-run the failed jobs; tests.yml and release.yml install desktop-file-utils from a pinned package in .github/vendor and only fall back to apt.
 
 - id: ci-network-unreachable
-  pattern: "Network is unreachable|Connection timed out after \\d+ milliseconds|Failed to connect to \\S+ port \\d+.*(?:Connection refused|Timed out)|The remote server returned an error: \\(50[234]\\)"
+  pattern: "Network is unreachable|Connection timed out after \\d+ milliseconds|Failed to connect to \\S+ port \\d+.*(?:Connection refused|Timed out|Could not connect to server)|The remote server returned an error: \\(50[234]\\)"
   check: null
   whole_log: true
   source: "the runner's network class of PR 461's outage (same step, same cause)"
