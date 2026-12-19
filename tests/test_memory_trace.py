@@ -1,15 +1,20 @@
-"""G15.3: each memory note traced in rules/memory_trace.yaml still has its enforcer in the source."""
+"""G15.3: every memory slug is traced to a repo file that really holds its token."""
+import yaml
+
 from fieldkit import memory_trace
+from fieldkit.memory_trace import ROOT
+
+TRACE = yaml.safe_load((ROOT / "rules" / "memory_trace.yaml").read_text(encoding="utf-8"))
 
 
-def test_every_traced_memory_has_its_enforcer():
+def test_every_memory_is_traced_into_source():
+    assert len(TRACE) >= 79
     assert memory_trace.problems() == []
 
 
-def test_a_missing_enforcer_is_found(tmp_path):
-    (tmp_path / "rules").mkdir()
-    (tmp_path / "rules" / "principles.yaml").write_text("- id: a\n", encoding="utf-8")
-    (tmp_path / "rules" / "memory_trace.yaml").write_text(
-        "x: {principle: b}\ny: {file: nope.py, needle: z}\nz: {}\nok: {principle: a}\n", encoding="utf-8")
-    got = memory_trace.problems(tmp_path)
-    assert len(got) == 3 and not any(g.startswith("ok") for g in got)
+def test_a_missing_token_is_caught(tmp_path):
+    (tmp_path / "f.md").write_text("hello", encoding="utf-8")
+    assert memory_trace.problems(tmp_path, {"a": {"where": "f.md", "token": "nope"}})
+    assert memory_trace.problems(tmp_path, {"a": {"where": "g.md", "token": "x"}})
+    assert memory_trace.problems(tmp_path, {"a": {}})
+    assert not memory_trace.problems(tmp_path, {"a": {"where": "f.md", "token": "HELLO"}})

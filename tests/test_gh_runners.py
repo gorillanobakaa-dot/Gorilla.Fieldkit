@@ -79,3 +79,11 @@ def test_real_workflow_is_caught_when_the_switch_is_off(tmp_path):
 
 def test_cli_exit_code_is_zero_when_clean():
     assert runners.main([]) == 0
+
+
+def test_a_label_github_does_not_list_is_a_finding():
+    wf = {"jobs": {"a": {"runs-on": ["self-hosted", "fieldkit-release-inputs"]}, "b": {"runs-on": "ubuntu-latest"}}}
+    f = runners.check_labels("r.yml", wf, ["l15", "Linux"])
+    assert len(f) == 1 and "fieldkit-release-inputs" in f[0]
+    assert runners.check_labels("r.yml", wf, ["fieldkit-release-inputs"]) == []
+    assert runners.check_labels("r.yml", wf, None) == []

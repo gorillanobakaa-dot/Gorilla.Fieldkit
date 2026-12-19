@@ -3,5 +3,5 @@ without_it: An important approval is missed because it sat in a list nobody open
 analogy: One tray on the desk with every paper needing a signature, each explained.
 it_term: consolidated owner decision queue
 protects_against: Forgotten decisions and repeated interruptions.
-how_it_works: It shows parked ideas and open inbox items together, in plain language. The owner answers them in one sitting.
+how_it_works: It shows parked ideas and open inbox items together. Each message gives the answer keys first, explains unfamiliar terms, and points to the records a reader can open. Each line reads KIND (JOB, DECIDE, IDEA), project, date, title; the list is grouped by project with counts (--project, --kind), --show REF prints the plain 'if you say yes' page, and approve-all checks every command first and never marks a failed one done.
 limits: Only the owner can answer; until then the items wait.

@@ -220,7 +220,7 @@ def start(*args, **kw):
 
 def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
-          park=None, agent=None, thinking=None, require_choice=False, by=None):
+          park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False, difficulty=None):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive
     one, Parked when it names a parked branch or PR (strikes), BriefRefused when it names no plan id
     (HARNESS-PLAN O3; `plan` gives one from outside), AlreadyStarted when the same brief is still started somewhere
@@ -238,7 +238,7 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     if hits:
         raise Parked(strikes.refusal(hits))
     from . import brieflint
-    findings = brieflint.lint(text, cwd or os.getcwd(), plan)
+    findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
     if any(sev == "refuse" for sev, _ in findings):
         raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
     plain, found = jobcard.plain_title(text, title)
@@ -312,6 +312,17 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
         if waits:
             routing.log({"id": tid, "action": "deferred", "why": waits})
             raise routing.ModeRefused(waits)             # nothing is dropped: the brief stays, the keeper asks again in 5 min
+    from . import jobmodel                               # P78: the ONE decision; a grant is permission, never a choice
+    if not difficulty:
+        mm = re.search(r"^difficulty:\s*(normal|hard|extreme)\s*$", "\n".join(text.splitlines()[:40]), re.M | re.I)
+        difficulty = mm.group(1).lower() if mm else None
+    dec = jobmodel.decide({"agent": agent, "model": model, "thinking": thinking, "difficulty": difficulty}, log=True)
+    if dec["refused"]:
+        raise ValueError(dec["reason"])
+    if difficulty and not model:
+        model = dec["model"]
+        thinking = thinking or dec["thinking"]
+        pin = True                                       # the level is the owner's pick: the router does not go below it
     if model and not pin:                                # the owner's ceiling passes the cost guard BEFORE the router
         from . import models as _models, roles as _roles
         _models.require(_roles.worker_model(model, allow_expensive=allow_expensive), "worker", "task start")
@@ -712,11 +723,44 @@ def settle(tasks, alive=None, merged=None):
                              "note": note, "source": "merged-pr", "reported": t["reported"]})
                     out.append(t["id"])
                     continue
+                if _checkpoint_done(t):                  # keeper item 4: CHECKPOINT.json status done = done, never "died"
+                    note = "CHECKPOINT.json says done; the process ended before its report"
+                    t.update(status="done", note=note, source="checkpoint", reported=time.strftime("%Y-%m-%d %H:%M:%S"))
+                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": t.get("pr", ""),
+                             "note": note, "source": "checkpoint", "reported": t["reported"]})
+                    out.append(t["id"])
+                    continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+def _checkpoint_done(t):
+    """True when the job's work/CHECKPOINT.json (next to its worktree record) has status done."""
+    try:
+        from ..autopilot import checkpoint
+        from ..core import settings
+        if checkpoint.load(settings.state_root() / "state" / "jobs" / t["id"] / "work").get("status") != "done":
+            return False
+    except Exception:  # noqa: BLE001 - unreadable is not proof
+        return False
+    return not _worktree_dirty(t.get("worktree"))   # done with uncommitted work is NOT done: died_restart resumes it
+
+
+def _worktree_dirty(path):
+    """True when the job's worktree holds uncommitted work (job 679d1e, 2026-12-16: CHECKPOINT said done while the
+    whole fix sat staged and uncommitted). Unknown is treated as dirty, so work is never dropped as finished."""
+    import os
+    if not path or not os.path.isdir(str(path)):
+        return False
+    from .. import proc
+    try:
+        r = proc.run(["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True, timeout=30)
+    except Exception:  # noqa: BLE001 - cannot tell: keep the work
+        return True
+    return r.returncode != 0 or bool(r.stdout.strip())
 
 
 def pr_is_merged(url):

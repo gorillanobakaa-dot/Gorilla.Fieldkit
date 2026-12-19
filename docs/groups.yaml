@@ -66,6 +66,9 @@ groups:
   - name: antigravity
     title: Antigravity - agent config checks (hooks, MCP doors, plugins, workflow migration) run by the Rust agy-tools binary built from source, and the session bridge (list, send, stream, a station on Zero's net; loopback and cable only)
     sources: [antigravity/*.py]
+  - name: send
+    title: One send command for every agent and link - fk send TARGET text finds the session, agent or computer, picks the route (same computer, cable, ssh) and lists every open session (G15.48)
+    sources: [send/*.py]
   - name: skills
     title: Agent Skills - every agentskills.io rule checked, network doors in adopted skills, the same skills installed on every machine, and the adopted Anthropic skills' scripts as commands
     sources: [skills/*.py]
@@ -194,6 +197,7 @@ groups:
       - proc.py
       - readable.py
       - review_verdict.py
+      - review_view.py
       - rules.py
       - rules_lint.py
       - rules_principles.py
@@ -414,3 +418,6 @@ groups:
   - name: kits
     title: Small stand-alone tools run by `fieldkit kit NAME` - file checks, instruction cost, network, wifi and TV triage (G11.36)
     sources: ["kits/*.py", "kits/*/*.py", "kits/*/*/*.py"]
+  - name: ui
+    title: Readable terminal colours - nine checked themes, the picker (fk theme) and the contrast audit
+    sources: [ui/*.py]
