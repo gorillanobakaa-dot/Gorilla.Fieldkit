@@ -1,0 +1,41 @@
+# P59 step 2: each guard of ghpace broken once; all CAUGHT.
+#   python -m fieldkit mutate --plan tests/ghpace_gaps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghpace_gaps.py
+- file: fieldkit/ghpace.py
+  swap: ["return {\"read\": max(1, READ_SLOTS // 2) if peer else READ_SLOTS", "return {\"read\": READ_SLOTS if peer else READ_SLOTS"]
+  why: "a peer on the same account halves this machine's slots"
+- file: fieldkit/ghpace.py
+  swap: ["READ_SLOTS = 2 ", "READ_SLOTS = 20 "]
+  why: "the in-flight cap holds for ten parallel callers"
+- file: fieldkit/ghpace.py
+  swap: ["    return s in (403, 429) and bool(REFUSED.search(body or \"\"))", "    return s in (403, 429)"]
+  why: "a 403 is a rate limit only when its BODY says so"
+- file: fieldkit/ghpace.py
+  swap: ["        if float(cur.get(\"until\", 0)) > now:", "        if False:"]
+  why: "a running hold is not rewritten or logged again"
+- file: fieldkit/ghpace.py
+  swap: ["secs = min(HOLD_MAX_S, HOLD_BASE_S * (2 ** (n - 1)))", "secs = HOLD_BASE_S"]
+  why: "each repeat doubles the hold"
+- file: fieldkit/ghpace.py
+  swap: ["    while left > 0:\n        sleep(min(left, 5.0))", "    while False:\n        sleep(min(left, 5.0))"]
+  why: "every caller waits for the shared hold"
+- file: fieldkit/ghpace.py
+  swap: ["    if owner != os.getpid() and not _alive(owner):", "    if owner != os.getpid():"]
+  why: "a slot is freed only when its process is gone"
+- file: fieldkit/ghpace.py
+  swap: ["return _TOKEN.sub(", "return text or \"\"; _TOKEN.sub("]
+  why: "tokens never reach the log"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    if (call.get(\"tool_name\") or \"\").lower() not in (\"bash\", \"powershell\") or not AUTH_STATUS.search(", "    if (call.get(\"tool_name\") or \"\").lower() not in (\"bash\", \"powershell\") or False and not AUTH_STATUS.search("]
+  why: "an auth status read always gets the no-sign-out hint"
+- file: fieldkit/proc.py
+  swap: ["            ghpace.note_refusal(429 if \"429\" in err else 403, err, caller=\"proc\")", "            pass"]
+  why: "a refusal seen by fieldkit.proc starts the shared hold"
+- file: fieldkit/proc.py
+  swap: ["            return {**kw, \"env\": ghpace.with_shim(kw.get(\"env\"))}", "            return kw"]
+  why: "other children get the shim first on PATH"
+- file: fieldkit/method/train.py
+  swap: ["    while True:\n        d = gh._json(\"api\", f\"repos/{gh.slug}/actions/runs/{run_id}\") or {}\n        if d.get(\"status\") == \"completed\" or clock() >= end:", "    while True:\n        d = gh._json(\"api\", f\"repos/{gh.slug}/actions/runs/{run_id}\") or {}\n        if True:"]
+  why: "ci-wait --run waits for the run to complete"
+- file: fieldkit/github/limits.py
+  swap: ["\"HOLD now: every gh call waits", "\"no hold: every gh call waits"]
+  why: "fk gh-limits --api shows the hold now"
