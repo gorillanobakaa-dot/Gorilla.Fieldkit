@@ -3928,3 +3928,9 @@ pages:
       - hub-bench
       - --show
       out: 'hub-bench = network hub and hotspot bench tests (full command: fieldkit kit gpnh-bench)'
+  wa:
+    examples:
+    - args:
+      - wa
+      - --show
+      out: 'wa = the Windows admin menu: type a number, it runs that one command (fk wa list for the list) (full command: fieldkit winadmin)'
