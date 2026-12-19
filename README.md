@@ -68,7 +68,7 @@ fk what my laptop is too hot    # say what you want; Fieldkit finds the tool
 fk inbox                        # everything that waits for you, in one list
 ```
 
-The full story, with the numbers: [who it is for and why](docs/VISION.md) and [the philosophy in one page](PHILOSOPHY.md).
+The full story, with the numbers: [who it is for and why](docs/VISION.md), [the philosophy in one page](PHILOSOPHY.md), and [why Fieldkit exists: the research behind each design choice](docs/research/WHY-FIELDKIT-EXISTS.md).
 
 <!-- /WHO-THIS-IS-FOR -->
 
