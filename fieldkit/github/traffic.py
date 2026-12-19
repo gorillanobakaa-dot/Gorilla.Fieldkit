@@ -36,9 +36,9 @@ def repo_name(cwd="."):
     """OWNER/NAME of origin, from the environment or the git remote; '' when unknown."""
     if os.environ.get("FIELDKIT_TRAFFIC_REPO"):
         return os.environ["FIELDKIT_TRAFFIC_REPO"]
-    import subprocess
+    from fieldkit import proc as fkproc
     try:
-        url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=cwd, capture_output=True, text=True,
+        url = fkproc.run(["git", "remote", "get-url", "origin"], cwd=cwd, capture_output=True, text=True,
                              timeout=20).stdout.strip()
     except Exception:  # noqa: BLE001
         return ""
