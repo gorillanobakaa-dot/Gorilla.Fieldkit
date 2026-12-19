@@ -59,3 +59,14 @@ bare body, so a model reads the same words a person sees. Every key has a comman
 
 `fk man`, `fk --help`: one print, no loop, no timer, no new process; RAM is the Python start-up already paid by `fk`
 (measured on the L15: `fk man` peaks at 45 MB and finishes in about 0.6 s, far under the 4 GB budget). The picker repaints only on a key.
+
+## The audit measures what a person sees (G15.49, fourth run)
+
+`fk theme audit --layout` RUNS each screen (NO_COLOR, width 100, one page 30 lines) and fails it when:
+**too-long** (over 30 lines and not paged), **wide-line** (over 100 characters; wrap with a hanging indent), **no-title**,
+**no-sections** (over 12 list lines with no capital-letter heading), **no-gap** (a heading with no blank line before it),
+**no-keybox** (the screen does not end with a rule line and `Next: ...`). Each rule has a mutation test
+(tests/test_ui_measure.py) and the old `fk help` wall (tests/fixtures/fk_help_wall.txt) must fail it.
+The 30 and 100 are the handbook's; the "list over 12 items is grouped" limit is Zero's brief, not the handbook's.
+`fk help` shows 12 groups (fieldkit/desk/help_groups.yaml: data, one line each); `fk help GROUP` one group; `fk help --all`
+every command, grouped; each has `--json`. `fk man NAME`: NAME, WHAT IT DOES, HOW, OPTIONS, WHY, ERRORS, SEE ALSO.

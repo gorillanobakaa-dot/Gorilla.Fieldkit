@@ -253,7 +253,8 @@ def _entry(argv, run):
 
         def listing():
             with pager.budget(argv):
-                print("\n".join(front.menu(load_all()[0])))
+                from .man import main as man
+                man([])                              # the same grouped first screen as `fk help`
 
         done = front.first(listing)                  # before the pager: a person's first screen is one screen
         if done is not None:
@@ -295,6 +296,7 @@ def _framed(title, hint, fn, *args, quiet=False):
     from fieldkit.ui import layout
     return layout.capture(title, hint, fn, *args)
 
+FRAMED_NAMES = {"inbox", "master", "find", "theme", "review"}     # their screen shows the echo line itself
 SCREEN_NAMES = {"inbox": "fk inbox: what only you can do", "master": "fk master: the one plan", "find": "fk find: files and lines"}   # read-only screens
 
 def _main(argv, run):
@@ -328,19 +330,11 @@ def _main(argv, run):
     if argv and argv[0] in FRONT:
         from . import front
         return front.main(argv, aliases)
-    if not argv:
-        from . import front
-        from fieldkit.ui import layout
-        layout.show("fk: what do you want to do?", front.menu(aliases), "Type: fk NAME     fk what WORDS     fk man NAME")
-        return 0
-    if argv[0] in ("-h", "--help", "list", "--all"):
+    if not argv or argv[0] in ("-h", "--help", "list", "--all"):
+        from .man import main as man
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json
-        shown = aliases if argv[:1] == ["--all"] else load()[0]
-        from fieldkit.ui import layout
-        more = [f"", f"  {len(aliases) - len(shown)} more names, one for every command: fk --all"] if shown is not aliases else []
-        layout.show("fk: every short name", listing(shown) + more, "Type: fk NAME     fk man NAME     fk what WORDS     fk --json")
-        return 0
+        return man(["--all"] if argv[:1] == ["--all"] else [])
     if argv[0] == "--json":
         print(json.dumps({n: {"run": "fieldkit " + e["run"], "does": e.get("does", "")} for n, e in aliases.items()},
                          indent=1))
@@ -371,15 +365,20 @@ def _main(argv, run):
               f"or set it once in {LOCAL} under defaults:")
         return 2
     does = aliases[name].get("does", "").rstrip(".")
-    print(f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})", flush=True)
+    echo = f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})"
+    captured = name in SCREEN_NAMES and not show and "--json" not in rest and (not rest or name == "find")
+    if name in FRAMED_NAMES and not show and not captured and "--json" not in rest:
+        os.environ["FK_ECHO"] = echo               # the screen shows it under its title (layout.show), not above it
+    elif not captured:
+        print(echo, flush=True)
     if show:
         return 0
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
-    if name in SCREEN_NAMES and not show and "--json" not in rest and (not rest or name == "find"):
+    if captured:
         r = fkproc.run([sys.executable, "-m", "fieldkit", *words], capture_output=True, text=True, encoding="utf-8",
                            errors="replace", stdin=subprocess.DEVNULL)
         from fieldkit.ui import layout
-        layout.show(SCREEN_NAMES[name], (r.stdout + r.stderr).rstrip("\n").split("\n"),
+        layout.show(SCREEN_NAMES[name], [echo, ""] + (r.stdout + r.stderr).rstrip("\n").split("\n"),
                     "Next: fk man " + name + " shows every option; --json for a script")
         return r.returncode
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}

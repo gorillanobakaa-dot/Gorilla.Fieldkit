@@ -184,7 +184,7 @@ def registry_gate(root):
     else:
         for name in names:
             text = NL + man.page(name, data, names) + NL
-            gone = [s for s in ("NAME", "SYNOPSIS", "FOLDER", "EXAMPLES", "ERRORS", "SEE ALSO") if NL + s + NL not in text]
+            gone = [s for s in ("NAME", "WHAT IT DOES", "HOW", "ERRORS", "SEE ALSO") if NL + s + NL not in text]
             if gone:
                 found.append(f"fk man {name}: no {', '.join(gone)}")
     doc = (Path(root) / "docs" / "METHODS.md").read_text(encoding="utf-8")

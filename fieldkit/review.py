@@ -876,8 +876,7 @@ def main(argv=None):
                 print(json.dumps(review_view.as_json(entries(), a.project, a.kind), ensure_ascii=False))
             else:
                 from .ui import layout
-                layout.mark("fk review: what waits for you")
-                print("\n".join(review_view.overview(entries(), a.project, a.kind, color=sys.stdout.isatty())))
+                layout.show(*review_view.parts(entries(), a.project, a.kind))
         else:
             review()
         return 0
