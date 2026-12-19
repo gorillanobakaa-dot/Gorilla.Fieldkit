@@ -49,7 +49,8 @@ def main(argv=None):
         print("NEXT: fieldkit kit NAME --help")
         return 0
     if argv[0] not in KITS:
-        print(f"no kit named {argv[0]}\nNEXT: fieldkit kit list", file=sys.stderr)
+        from fieldkit.readable import err as _err
+        _err(f"no kit named {argv[0]}\nNEXT: fieldkit kit list")
         return 2
     # in this process: a second process would lose a captured console on Windows and costs a start
     old = sys.argv
