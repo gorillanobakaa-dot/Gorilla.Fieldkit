@@ -4,7 +4,7 @@
 
 # The first AI harness built for neurodivergent people.
 
-### For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. We looked, and nothing else like it exists.
+### For people with ADHD, autism, dyslexia or bipolar disorder, people with no IT background, and people with no money. We looked, and nothing else like it exists.
 
 Other AI "harnesses" (the layer that tells an AI agent how to work) are mostly **a rules file, a few skills and a
 connection to a paid cloud AI that bills you for every word.** The neurodivergent add-ons we found are the same
@@ -38,6 +38,9 @@ with tested scripts, so you (or a small AI on your own laptop) only have to pick
   then the one next step. Nothing to keep in your head.
 - **You are autistic or dyslexic.** Literal words, no idioms, short sentences, the same layout on every screen,
   and colour themes you choose yourself (`fk theme`), each checked for readable contrast.
+- **You live with bipolar disorder.** Your mind sees connections others miss, and an open question can keep it
+  running all night. We are building it so every decision Fieldkit asks of you comes with its story, what happens if you say yes or no,
+  the worst case and whether it can be undone, so nothing is left hanging.
 - **You never studied IT.** Nobody here tells you "you should already know this". Say what you want in your own
   words, `fk what my laptop is too hot`, and it finds the tool. Every short command prints the full command
   before it runs, so you learn as you go.
