@@ -334,4 +334,4 @@ def test_a_heading_paints_its_words_plus_one_space_each_side(box, monkeypatch):
     monkeypatch.setattr("fieldkit.ui.theme.enabled", lambda *a, **k: True)
     ix, out = _index(box, ["enter", "q", "q"], size=(160, 30))
     ix.loop()
-    assert re.search(r"48;[0-9;]*m WHAT TO PRESS \x1b\[", out.getvalue())
+    assert re.search(r"48;[0-9;]*m 3. WHAT IT IS \x1b\[", out.getvalue())
