@@ -156,4 +156,8 @@ def show(title, body, hint, stream=None):
     echo = os.environ.pop("FK_ECHO", "")             # "NAME = what it does (full command: ...)": the line fk shows before it runs
     if echo:
         body = [echo, ""] + list(body)
-    print("\n".join(frame(title, body, hint, stream)), file=stream or sys.stdout)
+    lines = frame(title, body, hint, stream)
+    if stream is None:
+        from fieldkit import pager
+        pager.expect(lines)            # a long screen says "page 3 of 41", not only "next page"
+    print("\n".join(lines), file=stream or sys.stdout)

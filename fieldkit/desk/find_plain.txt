@@ -1470,6 +1470,7 @@ command:regress record|Runs tests and keeps which passed and failed.|Rulează te
 command:regress show|Shows a saved test result.|Arată un rezultat de teste salvat.
 command:release prove|Proves a release's claims with measurements.|Dovedește prin măsurători ce afirmă o versiune.
 command:release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
+command:release-page budget|Says if the next version's page still fits on GitHub.|Spune dacă pagina următoarei versiuni încă încape pe GitHub.
 command:release-page check|Checks the page of a new version.|Verifică pagina unei versiuni noi.
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
@@ -1693,6 +1694,10 @@ command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbeas
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
 command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.
+command:winadmin menu|Shows the numbered menu and runs the number you type.|Arată meniul numerotat și rulează numărul tastat.
+command:winadmin list|Prints the numbered menu without asking anything.|Tipărește meniul numerotat fără să întrebe nimic.
+command:winadmin run|Runs one menu entry by its key or number.|Rulează o intrare din meniu după nume sau număr.
+command:winadmin show|Shows what one menu entry runs and whether it changes the PC.|Arată ce rulează o intrare și dacă schimbă calculatorul.
 command:bugreport new|Starts a bug report or feature request draft from a template.|Începe o schiță de raport de eroare sau cerere de funcție dintr-un șablon.
 command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
 command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.

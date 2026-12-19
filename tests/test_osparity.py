@@ -175,3 +175,17 @@ def test_since_limits_records_to_touched_evidence(monkeypatch):
     monkeypatch.setattr("subprocess.run", lambda *a, **k: R)
     got = osparity.since("origin/main", osparity.records())
     assert got and all(r["evidence"].startswith("fieldkit/power/drift.py") for r in got)
+
+
+def test_index_is_built_from_the_cards_when_the_generated_file_is_absent(tmp_path):
+    """platform_index.json is git-ignored: the release gate checks a clean tree of the commit, which has none
+    (v0.11.0 release-ready: 'cannot check OS parity ... No such file or directory', 2026-12-19)."""
+    import json
+    from pathlib import Path
+    from fieldkit.core import platform_gate
+    from fieldkit.desk import osparity
+    desk = Path(osparity.__file__).resolve().parent
+    cards = desk / "tools.yaml"
+    built = osparity._platform_index(tmp_path, cards)
+    assert built == platform_gate.build_index(platform_gate.public_tools())
+    assert not (tmp_path / "platform_index.json").exists()

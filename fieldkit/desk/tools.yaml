@@ -504,7 +504,7 @@ tools:
   path: ${FIELDKIT}/fieldkit/release.py
   modes:
     release-cycle: "One release, the whole cycle, each stage proven by its artefact"
-    release-page: "Compose or check a GitHub release page from notes and SHA256SUMS"
+    release-page: "Compose or check a GitHub release page from notes and SHA256SUMS; budget: the next page against GitHub's size limit"
     publish: "Push and release only after privacy checks and owner approval"
     version-sync: "Verify every place a project states its version agrees"
     init: "Give a project the installer release rule: policy, release-candidate workflow, installer templates"
@@ -547,6 +547,7 @@ tools:
   harness: models
   entry: [python, -m, fieldkit, models]
   path: ${FIELDKIT}/fieldkit/lifecycle/models.py
+  packages: [modelcatalog]   # a merged card owns this package too (integration 1-card)
   modes:
     modelcatalog: "Verify a client's model ids, headers and catalogue against the backend reply"
     agent-models: "Keep Claude Code subagents on their pinned models: check, enforce, doctor, audit, savings"
@@ -3153,12 +3154,29 @@ tools:
   e2e: {windows: e2e-docs-windows, linux: e2e-docs-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py", -k, dual-track-doc-generator]
 
+# -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
+- id: winadmin
+  title: "Every Windows admin and diagnostic command in one numbered menu (rows are data)"
+  harness: windows
+  entry: [python, -m, fieldkit, winadmin]
+  path: ${FIELDKIT}/fieldkit/winadmin/cli.py
+  inputs:
+  - {name: verb, type: str, required: false, help: "menu, list, run KEY or show KEY"}
+  effects: []
+  safety: read-only
+  output: own
+  exits: {2: bad input}
+  skill: skills/fieldkit-win11/SKILL.md
+  platforms: [windows]
+  platforms_why: "it lists and starts Windows administration commands; list and show read the data on every system"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_winadmin.py"]
 - id: wintweak
   title: "Every Windows and Windows 11 tweak as one tool: preview, apply, undo, verify, modules, fit, OEM check, Copilot, OneDrive, visual effects, services, update deferral, no automatic restart, app debloat, recommendations, Xbox services, Explorer and TextInputHost"
   aliases: [win11, win11-modules, win11-fit, win11-oem, win11-visual-effects, win11-update-distribution, win11-copilot, win11-recommendations, win11-xbox-services, win11-services, win11-update-deferral, update-no-restart, update-no-restart-check, win11-app-debloat, win11-onedrive, win11-explorer-separate, win11-explorer-dump, win11-text-input-guard]
   harness: windows
   entry: [python, -m, fieldkit, wintweak]
   path: ${FIELDKIT}/fieldkit/wintweak/cli.py
+  packages: [win11]   # a merged card owns this package too (integration 1-card)
   inputs:
   - {name: what, type: str, required: true, help: "list, show, a tweak id or an old card id"}
   - {name: id, type: str, required: false, help: "show: the tweak or old card id"}
@@ -3359,6 +3377,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, sitrep]
   path: ${FIELDKIT}/fieldkit/sitrep/__init__.py
+  packages: [reports]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: true, help: "template | check | render | example | doctor | gather | types | state | rhythm | roundup"}
     - {name: file, flag: null, type: str, required: false, help: "the filled-in report, for check and render; state: write | refresh | check | import | list"}
@@ -3525,6 +3544,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, build-harness]
   path: ${FIELDKIT}/fieldkit/buildh/cli.py
+  packages: [briefs, migrate, netbench, visual]   # a merged card owns this package too (integration 1-card)
   inputs: []          # subcommands: each mode (modes below) is one subcommand; no option is shared by all of them
   effects: [deletes-files, git, network, power, processes, reads-files, writes-files]
   safety: irreversible
@@ -4520,6 +4540,7 @@ tools:
   harness: thermal
   entry: [python, -m, fieldkit, hog]
   path: ${FIELDKIT}/fieldkit/hog/__init__.py
+  packages: [who]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: false, choices: [check, act, watch, preflight, register, log, doctor, install], help: "LEAVE EMPTY for check (one pass, changes nothing). act/watch/preflight apply only the safe actions; install prints the schedule (add --apply)"}
     - {name: json, flag: --json, type: flag, required: false, help: "check/act: JSON"}
@@ -4801,6 +4822,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
+  packages: [gaps]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress) | master (the one plan: left, render, adopt, check, merge; fk master)"}
     - {name: write, flag: --write, type: flag, required: false, help: "next: set each PLANNED status cell a merge finished to DONE (PR #N); progress: write state/coordination/PROGRESS.md and the plan.progress_dir folder"}
@@ -5106,6 +5128,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, cost]
   path: ${FIELDKIT}/fieldkit/tokens/cost_daily.py
+  packages: [economy]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [daily, report, firstcall, reads], help: "daily: one line for one day; report: both machines per day over a window, the bill beside it; firstcall: a real headless first call, its tokens by part (its own card, cost-firstcall)"}
     - {name: date, flag: --date, type: str, required: false, help: "daily: the day, YYYY-MM-DD (default yesterday, local midnight to midnight)"}
@@ -5407,6 +5430,7 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, sessions]
   path: ${FIELDKIT}/fieldkit/lifecycle/__init__.py
+  packages: [agentsessions]   # a merged card owns this package too (integration 1-card)
   modes:
     agent-sessions: "List, find, read and export coding agent sessions"
     sessions-nested: "Check and protect nested side sessions from archive"
@@ -6327,6 +6351,7 @@ tools:
   skill: skills/fieldkit-network/SKILL.md
   entry: [python, -m, fieldkit, network]
   path: ${FIELDKIT}/fieldkit/network/cli.py
+  packages: [watchdog]   # a merged card owns this package too (integration 1-card)
   inputs:
     - {name: action, flag: null, type: str, required: false, help: "help, show, diagnose, connect, scan, channels, gui, radios, on, off, profiles, routes, prefer-route, demote, restore-route, hotspot-prefer, router, devices, events, speed-code, watch-signal, calibrate, kind, compare, antenna, upgrade, watchdog (plus human aliases)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}

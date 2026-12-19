@@ -12,6 +12,7 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  wa: {run: "winadmin", does: "the Windows admin menu: type a number, it runs that one command (fk wa list for the list)"}
   has: {run: "software find {name}", does: "is this program installed here? one line: where, which version, which probe found it (fk has git)"}
   sw: {run: "software {verb=list}", does: "what programs are installed here: fk sw find NAME, fk sw list, fk sw audit"}
   # rental inventory for people who cannot type long text (I-81..I-83)
