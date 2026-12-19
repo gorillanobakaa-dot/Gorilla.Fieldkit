@@ -72,6 +72,7 @@ def _why(tool, tool_input, cwd):
 ])
 def test_a_missing_file_is_named_as_missing_with_the_close_paths(tmp_path, tool, key, value):
     (tmp_path / "Gorilla.Web").mkdir()
+    (tmp_path / ".git").mkdir()                          # one project: the parent folder may be searched
     (tmp_path / "Gorilla.Web_Implementation_Plan.md").write_text("x", encoding="utf-8")
     out = _why(tool, {key: value}, tmp_path)
     why = out["permissionDecisionReason"]
@@ -84,6 +85,22 @@ def test_a_missing_credential_path_gets_no_listing(tmp_path):
     (tmp_path / "server.pem").write_text("x", encoding="utf-8")
     why = say.missing("server.txt", str(tmp_path))       # close enough in name to be listed, were it not filtered
     assert "does not exist" in why and "server.pem" not in why
+
+
+def test_a_missing_file_never_suggests_account_data(tmp_path):
+    home = tmp_path / "home"
+    (home / ".gorilla-opencode").mkdir(parents=True)
+    (home / ".claude.json").write_text("{}", encoding="utf-8")
+    (home / ".gorilla-opencode" / "gemini-models.json").write_text("{}", encoding="utf-8")
+    why = say.missing(str(home / ".gorilla-opencode" / "opencode.json"), str(tmp_path))
+    assert "does not exist" in why and ".claude.json" not in why
+    assert "gemini-models.json" in why
+
+
+def test_a_folder_outside_a_project_is_not_searched_upward(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "plan_notes.md").write_text("x", encoding="utf-8")
+    assert "plan_notes.md" not in say.missing(str(tmp_path / "a" / "plan_note.md"), str(tmp_path))
 
 
 F = "fieldkit size find "
@@ -154,3 +171,10 @@ def test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command(c
         assert (new or why.splitlines()[1].strip()) == call["gives"]
     else:
         assert "Do this:" in why and "Copy this" not in why
+
+
+def test_a_near_name_never_pulls_in_claude_account_data(tmp_path):
+    (tmp_path / ".claude.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "notes.json").write_text("{}", encoding="utf-8")
+    why = say.missing(str(tmp_path / "claude.json"), str(tmp_path))
+    assert "does not exist" in why and ".claude.json" not in why
