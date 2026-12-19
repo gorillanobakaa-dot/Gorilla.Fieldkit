@@ -238,3 +238,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit update` `fieldkit version-sync` `fieldkit videokit` `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
 
 `fieldkit send TARGET "text" [--file F] [--image PNG] [--attach FILE]` (card send, `fk send`): ONE command to message any open session of any agent (claude, antigravity, codex, opencode, gorilla-opencode) or a linked computer (vaio, macbook, l15); the route is picked for you. `fk send --list` (alias `fk sessions-list`) shows every open session; no arguments asks step by step. Use it instead of `peers send`, `zero send`, `peers link send` or `antigravity send`.
+
+## Hand a tester only commands that pass
+
+`fieldkit tester-path "fk next" ...` runs each command from an empty home folder and prints HAND OVER only when no message leaves a reader with an open question; `--sweep` runs every `fk` short name. A message you write yourself is built with `fieldkit/ui/message.py` say(): what happened, why, is anything lost, what to do next.

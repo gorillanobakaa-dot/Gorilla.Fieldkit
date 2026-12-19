@@ -1,0 +1,9 @@
+# Short names the tester-path sweep does not run, each with the reason. They act on real state even with no
+# arguments (they push, build, start jobs or move files), so a sweep from a fresh home folder must not start them.
+# Their no-argument message is checked where the command's own test lives. Adding a name here needs a reason.
+verbs:
+  ship: "pushes and releases"
+  emerge: "starts builds"
+  guard: "runs heavy commands"
+  task: "starts side jobs"
+  sync: "moves both machines against GitHub"

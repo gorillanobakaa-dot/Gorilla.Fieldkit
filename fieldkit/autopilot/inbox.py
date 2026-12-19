@@ -244,6 +244,22 @@ def leak_reason(title, why):
     return ""
 
 
+PLACE_WORD = re.compile(r"\bsettings?\b", re.I)
+PLACE_GIVEN = re.compile(r"https?://\S+|ms-settings:\S+|\bsettings?\s*(>|->|\u203a|\u2192)\s*\S+", re.I)
+
+
+def place_problem(*texts):
+    """-> why an owner item that names "settings" gives no place, or "". The reader needs the direct link (for example
+    https://github.com/settings/emails) or the exact Windows path (Settings > Privacy > General), and each tick's
+    exact label (owner 2026-12-19: "two ticks in GitHub settings" sent an autistic reader into nested menus)."""
+    text = " ".join(str(t or "") for t in texts)
+    if PLACE_WORD.search(text) and not PLACE_GIVEN.search(text):
+        return ("the text names 'settings' but gives no place: add the direct link (for example "
+                "https://github.com/settings/emails) or the exact path (Settings > Privacy > General), "
+                "and the exact label of each tick, word for word")
+    return ""
+
+
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
         options=(), recommend="", plain=False, explain=None, **facts):
     """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
@@ -256,6 +272,8 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     opts, bad = parse_options(options, recommend)
     if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
         return _route_to_zero(title, why, command, facts)
+    if not bad and kind in OWNER_KINDS:
+        bad = place_problem(title, why, what, if_approve, if_leave, command, *(o["label"] + " " + o["result"] for o in opts))
     if not bad and opts and command:
         bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
     if not bad and (opts or (plain and kind in OWNER_KINDS)):
