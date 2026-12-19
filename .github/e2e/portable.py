@@ -38,7 +38,24 @@ def finish(home):
     sh([sys.executable, "-m", "fieldkit", "portable", "prove", "--home", str(home)], home)
     sh([sys.executable, "-m", "fieldkit", "gaps", "scan", "--home", str(home), "--home-only"], home)   # G11.45: no gap in a fresh home
     assert (home / ".claude" / "settings.json").is_file() and (home / ".claude" / "skills" / "fieldkit-ship").is_dir()
+    assert_installed(home)
 
+
+def assert_installed(home):
+    """G11.32d: what a stranger must have after the install, read back from disk and from a NEW shell."""
+    r = subprocess.run("fk --version", shell=True, capture_output=True, text=True, env={**os.environ, "HOME": str(home)})
+    print("$ fk --version (new shell) ->", r.returncode, (r.stdout + r.stderr)[-200:])
+    assert r.returncode == 0, "fk does not resolve in a new shell"
+    rules = [home / ".claude" / "CLAUDE.md", home / ".codex" / "AGENTS.md", home / ".gemini" / "GEMINI.md"]
+    assert all(p.is_file() and p.stat().st_size > 200 for p in rules), [str(p) for p in rules if not p.is_file()]
+    hooks = (home / ".claude" / "settings.json").read_text(encoding="utf-8")
+    for mod in ("toolrouter", "autopilot.room", "zero.anchor", "autopilot.ownercmd", "tokens.trim"):
+        assert mod in hooks, f"hook {mod} missing from settings.json"
+    assert (home / ".codex" / "hooks.json").is_file(), "Codex native hook missing"
+    code = ("from fieldkit.lifecycle import keeper; s = keeper._plan(); print(len(s)); "
+            "raise SystemExit(0 if s else 3)")
+    k = sh([sys.executable, "-c", code], home, ok=(0, 3))
+    assert k.returncode == 0 or sys.platform not in ("win32", "linux", "darwin"), "the keeper timer is not offered on this system"
 
 def stranger():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # a job worktree under the test home may still be written as it is removed
