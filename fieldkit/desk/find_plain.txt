@@ -64,7 +64,7 @@ skill:fieldkit-career|Helps with your CV and looking for a job.|Ajută la CV și
 skill:fieldkit-emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
 skill:fieldkit-evidence|Collects research sources that can be checked.|Strânge surse de cercetare care se pot verifica.
 skill:fieldkit-find-skills|Finds the right instructions before a job.|Găsește instrucțiunile potrivite înaintea unei lucrări.
-skill:fieldkit-fan-control-test|Tests a new build of the ThinkPad fan control program and puts the old one back if it fails.|Testează o versiune nouă a programului de control al ventilatorului ThinkPad și o pune pe cea veche la loc dacă eșuează.
+skill:fieldkit-fan-control-test|Tests a new build of the ThinkPad fan control program and puts the old one back if it fails.|Testează o versiune nouă a controlului de ventilator ThinkPad și pune la loc versiunea veche dacă eșuează.
 skill:fieldkit-github|Sets up GitHub step by step and checks it.|Configurează GitHub pas cu pas și verifică.
 skill:fieldkit-gpudecode|Checks if your browser plays video on the graphics chip.|Verifică dacă navigatorul redă video pe placa grafică.
 skill:fieldkit-hog|Finds what eats memory, processor or disk and frees it safely.|Găsește ce consumă memorie, procesor sau disc și eliberează sigur.
