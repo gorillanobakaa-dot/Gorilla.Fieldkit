@@ -424,6 +424,17 @@ def markdown(inv, recs=None, routes=None):
     return "\n".join(lines)
 
 
+def _platform_index(desk, cards_file):
+    """-> the platform index. platform_index.json is generated and git-ignored, so a clean tree of a commit (the
+    release gate, tagguard.parity_row) has none: build it from that tree's own cards (v0.11.0 release, 2026-12-19)."""
+    f = desk / "platform_index.json"
+    if f.is_file():
+        return json.loads(f.read_text(encoding="utf-8"))
+    from ..core import platform_gate
+    data = yaml.safe_load(cards_file.read_text(encoding="utf-8")) or {}
+    return platform_gate.build_index(data.get("tools", []) if isinstance(data, dict) else data)
+
+
 def check(root=None):
     """Check the public inventory and generated document in the same source tree."""
     from . import platformcheck
@@ -439,7 +450,7 @@ def check(root=None):
     cards = platformcheck.cards([cards_file])
     rows, items, found = load(data), load_items(data), scan_all(root)
     findings = problems(cards, rows) + item_problems(items, found)
-    routes = crossos.table(json.loads((desk / "platform_index.json").read_text(encoding="utf-8")),
+    routes = crossos.table(_platform_index(desk, cards_file),
                            crossos.load(root / "fieldkit" / "core" / "crossos.yaml"))
     expected = markdown(inventory(cards, rows), records([], rows, items, found), routes)
     if not doc.is_file() or doc.read_text(encoding="utf-8").rstrip("\n") != expected.rstrip("\n"):

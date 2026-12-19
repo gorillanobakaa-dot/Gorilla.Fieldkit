@@ -271,6 +271,7 @@ def _with_session_tags(r, check=None):
 
 
 def cmd_audio(a):
+    from fieldkit import proc as fkproc
     action = getattr(a, "audio_action", None)
     if action in ("loudness-fix", "loudness-status"):
         from pathlib import Path
@@ -3273,6 +3274,7 @@ _SEARCHFOX_ALIASES = {f"searchfox-{k}": k for k in _SEARCHFOX_SUBCOMMANDS if k !
 
 
 def cmd_searchfox(a):
+    from fieldkit import proc as fkproc
     from pathlib import Path
     from .core import settings
     action = getattr(a, "sf_action", None)
@@ -3311,6 +3313,7 @@ _DUAL_TRACK_ALIASES = {
 
 
 def cmd_dual_track(a):
+    from fieldkit import proc as fkproc
     from pathlib import Path
     from .core import settings
     action = getattr(a, "dt_action", None)
