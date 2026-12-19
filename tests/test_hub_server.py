@@ -126,6 +126,7 @@ def test_the_cable_address_must_be_private_and_link_points_at_the_other_computer
     src.write_text("ab" * 32)
     r = client.link("10.77.0.1:8099", key_file=str(src))
     assert client.address() == "10.77.0.1:8099" and r["address"] == "10.77.0.1:8099"
+    monkeypatch.setattr(client, "up", lambda *a, **k: False)     # never touch the real cable in a test
     monkeypatch.setattr(client, "start", lambda **k: pytest.fail("a linked computer must not start its own room"))
     assert client.ensure() is False
 
