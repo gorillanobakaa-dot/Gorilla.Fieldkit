@@ -86,7 +86,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `stage:sensors-gorilla` | linux | windows | INCOMPATIBLE | DOCUMENT | gorilla-tpfancontrol and fieldkit hog read the sensors on Windows | M |  | fieldkit/emerge/recipes/sensors-gorilla.yaml:43 |
 | `module:fieldkit/build/kernel.py` | linux | windows | NATIVE-ONLY | CREATE | a Linux kernel is built only on Linux (POSIX date shim, make, dpkg-buildpackage); Windows… | M |  | fieldkit/build/kernel.py:398 |
 | `module:fieldkit/buildh/task.py` | windows | linux | NATIVE-ONLY | CREATE | UAC elevation (the _elevated check) exists only on Windows; a root action on Linux goes t… | M |  | fieldkit/buildh/task.py:984 |
-| `module:fieldkit/core/editable.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows refuses to overwrite a running .exe (a sharing violation); Linux replaces a… | M |  | fieldkit/core/editable.py:215 |
+| `module:fieldkit/core/editable.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows refuses to overwrite a running .exe (a sharing violation); Linux replaces a… | M |  | fieldkit/core/editable.py:219 |
 | `module:fieldkit/core/longpath.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows 260-character path limit and its registry switch have no Linux twin; Linux PA… | M |  | fieldkit/core/longpath.py:233 |
 | `module:fieldkit/core/nowindow.py` | windows | linux | NATIVE-ONLY | CREATE | pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux… | M |  | fieldkit/core/nowindow.py:58 |
 | `module:fieldkit/desk/ownership_helper.py` | linux | windows | NATIVE-ONLY | CREATE | UAC and the Windows Task Scheduler exist only on Windows; the Linux follow-up is polkit o… | M |  | fieldkit/desk/ownership_helper.py:37 |
