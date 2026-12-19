@@ -35,10 +35,9 @@ def test_the_owner_noreply_and_named_bots_pass(tmp_path):
 def test_config_check_follows_the_email_a_commit_would_carry(tmp_path, monkeypatch):
     monkeypatch.delenv("GIT_AUTHOR_EMAIL", raising=False)
     monkeypatch.delenv("GIT_COMMITTER_EMAIL", raising=False)
-    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")        # a GitHub clone, without touching any remote
-    monkeypatch.setenv("GIT_CONFIG_KEY_0", "remote.origin.url")
-    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/x/y.git")
     r = _repo(tmp_path, OWNER)
+    with open(r / ".git" / "config", "a", encoding="utf-8") as f:       # a GitHub clone
+        f.write('[remote "origin"]\n\turl = https://github.com/x/y.git\n')
     subprocess.run(["git", "-C", str(r), "config", "user.email", "your-email@example.com"], check=True)
     assert "your-email@example.com" in identity.check_config(r)
     subprocess.run(["git", "-C", str(r), "config", "user.email", OWNER], check=True)
