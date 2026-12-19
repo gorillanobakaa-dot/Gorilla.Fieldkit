@@ -3822,6 +3822,20 @@ pages:
       - --show
       out: 'win11-visual-effects = Turn off Windows visual animations (old name kept) (full command: fieldkit wintweak
         win11 run visual-effects apply)'
+  update-no-restart:
+    examples:
+    - args:
+      - update-no-restart
+      - --show
+      out: 'update-no-restart = Stop Windows Update restarting this computer by itself; updates still install (needs
+        administrator; --undo puts it back) (full command: fieldkit wintweak update-no-restart --apply)'
+  update-no-restart-check:
+    examples:
+    - args:
+      - update-no-restart-check
+      - --show
+      out: 'update-no-restart-check = Is the no-automatic-restart policy in place? Read-only (full command: fieldkit
+        wintweak update-no-restart --verify)'
   win11-update-distribution:
     examples:
     - args:
