@@ -515,8 +515,9 @@ def main(argv=None):
               f"{'  (default: nobody answered)' if sm.get('default') else ''}")
         from . import modelexception
         st = modelexception.standing()
-        if st:                               # G10.5: the owner's standing choice; task start uses it, nobody asks
-            print(f"STANDING  workers on {st['model']}, helpers on {st['helper']} until {st['until']} (models allow)")
+        if st:                               # P78: a grant only raises the ceiling; jobmodel.decide picks the model
+            print(f"GRANT (models allow): up to {st['model']} permitted until {st['until']}; "
+                  "default stays normal (Sonnet); `fk hard BRIEF` for a hard job")
         from . import models
         for line in models.unavailable_lines() or ["MODELS  every model is available"]:
             print(line)

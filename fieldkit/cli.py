@@ -271,6 +271,7 @@ def _with_session_tags(r, check=None):
 
 
 def cmd_audio(a):
+    from fieldkit import proc as fkproc
     action = getattr(a, "audio_action", None)
     if action in ("loudness-fix", "loudness-status"):
         from pathlib import Path
@@ -1155,6 +1156,8 @@ def cmd_release(a):
         print(f"{a.out}: {len(page):,} chars" + chr(10) + f"NEXT: fieldkit ship gh-release {a.spec} -- --title ... "
               f"--notes-file {a.out} FILES...")
         return 0
+    if a.action in ("init", "prove-local", "checklist"):
+        return _release_installer(a)
     if a.action in ("table", "verify"):
         return _release_files(a)
     if a.action == "prove":
@@ -1167,6 +1170,33 @@ def cmd_release(a):
     r = release.before_publish(a.spec) if a.before_publish else release.check(a.spec)
     _emit(r, a.json, lambda r: print(chr(10).join(release.lines(r))))
     return 0 if r["clear"] else 3
+
+
+def _release_installer(a):
+    from pathlib import Path
+    from .method import installproof, releasecandidate as rc, releaseinit
+    try:
+        if a.action == "checklist":
+            import yaml as _y
+            print(_y.safe_load((Path(rc.__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))["rule"])
+            for kind, items in rc.checklist().items():
+                print(kind + ":" + chr(10) + chr(10).join(f"  [ ] {k}: {v}" for k, v in items.items()))
+            return 0
+        if a.action == "init":
+            local = dict(x.split("=", 1) for x in a.local)
+            files = releaseinit.init(a.repo or ".", a.app, a.kinds.split(",") if a.kinds else None, local_hosts=local)
+            print(chr(10).join(f"wrote {f}" for f in files) or "nothing to write: the files exist")
+            print("NEXT: fieldkit ship release-ready vX.Y.Z")
+            return 0
+        if not (a.spec and a.host and a.installer and a.checks and a.version and a.out):
+            print("REFUSED: prove-local needs TARGET --host H --installer F --checks F --version V --out F")
+            return 2
+        installproof.prove_local(Path(a.repo or "."), a.spec, a.host, a.version, a.installer, a.checks, a.out)
+        print(f"local proof written: {a.out}" + chr(10) + "NEXT: add it to the candidate (local_proofs) and ship gh-release")
+        return 0
+    except (ValueError, OSError) as e:
+        print(f"REFUSED: {e}")
+        return 3
 
 
 def _release_files(a):
@@ -2031,14 +2061,6 @@ CARD_COMMANDS = {
     "photokit": 'Old name of rental-inventory-photos (still runs)',
     "platform-check": "Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason",
     "room": 'The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory',
-    "searchfox": "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number",
-    "searchfox-blast-radius": 'Every Firefox file that mentions a name, with how many times (impact map), from Searchfox',
-    "searchfox-deps": 'The include lines of one Firefox file, from Searchfox',
-    "searchfox-file": 'The Searchfox web address of a Firefox source file (works offline)',
-    "searchfox-includers": 'Firefox files that include a header, from Searchfox',
-    "searchfox-map": 'Where a Firefox class is defined, plus usages with nearby lines, from Searchfox',
-    "searchfox-svg-keeplist": 'Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)',
-    "searchfox-symbol": 'Where a Firefox symbol is defined and used, from Searchfox',
     "sensors-gorilla": 'Terminal dashboard of every readable hardware sensor (Linux)',
     "thermal-profile-daemon": "Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)",
     "toolrouter": "Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity",
@@ -2121,6 +2143,9 @@ def build_parser():
     jb.add_argument("--min-score", type=int, default=0)
     jb.set_defaults(fn=cmd_jobs)
 
+    sub.add_parser("signin", add_help=False,
+                   help="list the coding agents installed here and open one's free-account sign-in, in your language "
+                        "(fieldkit signin [NUMBER] [--lang N] [--run])").add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("kit", add_help=False,
                    help="small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
                    ).add_argument("args", nargs=argparse.REMAINDER)
@@ -2247,6 +2272,10 @@ def build_parser():
                               "safely (fieldkit win11)")
     w11.add_argument("args", nargs=argparse.REMAINDER)
     w11.set_defaults(fn=lambda a: __import__("fieldkit.win11.cli", fromlist=["main"]).main(a.args))
+    wad = sub.add_parser("winadmin", add_help=False,
+                         help="every Windows admin and diagnostic command in one numbered menu (fk wa)")
+    wad.add_argument("args", nargs=argparse.REMAINDER)
+    wad.set_defaults(fn=lambda a: __import__("fieldkit.winadmin.cli", fromlist=["main"]).main(a.args))
     wtw = sub.add_parser("wintweak", add_help=False,
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
@@ -2305,7 +2334,8 @@ def build_parser():
                               "(only Fieldkit's own, by PID + creation time; fieldkit procs)")
     pr_.add_argument("args", nargs=argparse.REMAINDER)
     for _n, _h in (("appcapture", "capture a desktop app's real requests through a local proxy, tokens redacted: start, show, stop, recycle, status (fieldkit appcapture)"),
-                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)")):
+                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)"),
+                   ("tinymodel", "data for a tiny local model: dataset writes one brief-and-report pair per finished job (fieldkit tinymodel dataset)")):
         _p = sub.add_parser(_n, add_help=False, help=_h)
         _p.add_argument("args", nargs=argparse.REMAINDER)
     zr = sub.add_parser("zero", add_help=False,
@@ -2679,12 +2709,21 @@ def build_parser():
     ag.set_defaults(fn=cmd_agent)
 
     rl = sub.add_parser("release", parents=[common], help="build and publish release material")
-    rl.add_argument("action", choices=["check", "prove", "table", "verify", "page", "release-cycle", "release-page", "publish", "version-sync"],
+    rl.add_argument("action", choices=["check", "prove", "table", "verify", "page", "release-cycle", "release-page", "publish", "version-sync",
+                             "init", "prove-local", "checklist"],
                     help="table: the page's File|Bytes|SHA-256 table measured from SHA256SUMS; verify: download a "
                          "published tag, check it, run linux-install.yml (fieldkit/build/relfiles.py); page: the "
                          "whole release page from the notes + the measured table (fieldkit/build/relpage.py)")
-    rl.add_argument("spec", help="check/prove: release spec YAML (see fieldkit/release.py); table: a SHA256SUMS "
+    rl.add_argument("spec", nargs="?", default="", help="prove-local: the target name; check/prove: release spec YAML (see fieldkit/release.py); table: a SHA256SUMS "
                                  "file; verify, page: the tag, e.g. v0.1.152")
+    rl.add_argument("--app", help="init: the program's lowercase name")
+    rl.add_argument("--kinds", help="init: comma list of windows,deb,arch,macos (default all)")
+    rl.add_argument("--local", action="append", default=[], metavar="KIND=HOST",
+                    help="init: this kind is proven locally on that household host, e.g. macos=macair")
+    rl.add_argument("--host", help="prove-local: the household host that installed it, e.g. macair")
+    rl.add_argument("--installer", help="prove-local: the installer file that was installed")
+    rl.add_argument("--checks", help="prove-local: the JSON the install command wrote (FIELDKIT_CHECKS)")
+    rl.add_argument("--version", help="prove-local: the product version, no v")
     rl.add_argument("--src", help="page: the repository (holds ReleaseNotes/openings and Changelogs)")
     rl.add_argument("--commit", default="", help="page: the commit every file was built from, for the table line")
     rl.add_argument("--out", help="page: write the page here (default: print it)")
@@ -3192,6 +3231,13 @@ def build_parser():
     bh.add_argument("--tools", action="store_true", help="drive: let the model edit with tools instead of answering in text")
     bh.add_argument("--line-ops", action="store_true", help="drive: use line operations (DELETE/CHANGE/INSERT) instead of REMOVE/KEEP questions")
     bh.set_defaults(fn=cmd_build_harness)
+    sf = sub.add_parser("searchfox", help="Search Firefox source on Mozilla's Searchfox index")
+    sf_sub = sf.add_subparsers(dest="sf_action", metavar="subcommand")
+    for sf_name, sf_help in _SEARCHFOX_SUBCOMMANDS.items():
+        p_sf = sf_sub.add_parser(sf_name, help=sf_help)
+        p_sf.add_argument("args", nargs=argparse.REMAINDER, help="arguments passed to searchfox_tools.py")
+        p_sf.set_defaults(fn=cmd_searchfox)
+    sf.set_defaults(fn=cmd_searchfox)
     dt = sub.add_parser("dual-track", help="Prepare, render, check and clean up plain-language and developer documents")
     dt_sub = dt.add_subparsers(dest="dt_action", metavar="subcommand")
     for dt_name, (_, dt_help) in _DUAL_TRACK_SUBCOMMANDS.items():
@@ -3212,6 +3258,36 @@ def cmd_build_harness(a):
     except task.Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
+
+
+_SEARCHFOX_SUBCOMMANDS = {
+    "search": "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number",
+    "symbol": "Where a Firefox symbol is defined and used, from Searchfox",
+    "includers": "Firefox files that include a header, from Searchfox",
+    "deps": "The include lines of one Firefox file, from Searchfox",
+    "blast-radius": "Every Firefox file that mentions a name, with how many times (impact map), from Searchfox",
+    "map": "Where a Firefox class is defined, plus usages with nearby lines, from Searchfox",
+    "file": "The Searchfox web address of a Firefox source file (works offline)",
+    "svg-keeplist": "Is an SVG referenced anywhere in Firefox, from Searchfox",
+}
+_SEARCHFOX_ALIASES = {f"searchfox-{k}": k for k in _SEARCHFOX_SUBCOMMANDS if k != "search"}
+
+
+def cmd_searchfox(a):
+    from fieldkit import proc as fkproc
+    from pathlib import Path
+    from .core import settings
+    action = getattr(a, "sf_action", None)
+    if not action:
+        print("usage: fieldkit searchfox {" + ",".join(_SEARCHFOX_SUBCOMMANDS) + "} ...", file=sys.stderr)
+        return 2
+    tool = Path(settings.expand("${FIELDKIT}")) / "toolbox" / "searchfox-tools" / "searchfox_tools.py"
+    if not tool.is_file():
+        print(f"NOT GATHERED: {tool} (run: fieldkit gather --only searchfox-tools)", file=sys.stderr)
+        return 3
+    extra = list(getattr(a, "args", None) or [])
+    r = fkproc.run([sys.executable, str(tool), action, *extra])
+    return r.returncode
 
 
 _DUAL_TRACK_SUBCOMMANDS = {
@@ -3237,6 +3313,7 @@ _DUAL_TRACK_ALIASES = {
 
 
 def cmd_dual_track(a):
+    from fieldkit import proc as fkproc
     from pathlib import Path
     from .core import settings
     action = getattr(a, "dt_action", None)
@@ -3404,6 +3481,12 @@ def cmd_update(a):
         return 3 if (r["behind_count"] or r["unknown_count"]) else 0
 
     plan = U.apply_plan(r)
+    try:                                        # P54: an upgrade brings every enrolled repo's release policy to the new schema
+        from .method import releaseinit
+        for moved in releaseinit.migrate_enrolled():
+            print(f"release policy upgraded (old file kept as .bak): {moved}")
+    except Exception as e:  # noqa: BLE001 - the update itself goes on
+        print(f"release policy not checked ({e}); run fieldkit release init --repo . --app NAME")
     done, refused = [], plan["needs_root"]
     for item in plan["doable"]:
         rc, out = U._run(["sh", "-c", item["command"]])
@@ -4063,6 +4146,11 @@ def main(argv=None):
     and the next step, never a traceback (E10 test 1, 2026-12-11)."""
     from .core import nowindow
     nowindow.attach_terminal()                       # fk.exe written for pythonw: take the person's window
+    if sys.stderr.isatty():                          # G15.46: say once when this runs from a checkout behind main
+        from .core import installed as _inst
+        _old = _inst.running_behind()
+        if _old:
+            print(_old, file=sys.stderr)
     try:
         return _main(argv)
     except (FileNotFoundError, ModuleNotFoundError) as e:
@@ -4239,6 +4327,9 @@ def _main(argv=None):
     if args[:1] == ["win11"]:                         # the Windows 11 tweaks framework (fieldkit/win11)
         from .win11 import cli as win11_cli
         return win11_cli.main(args[1:])
+    if args[:1] == ["winadmin"]:                      # the Windows admin menu (fieldkit/winadmin, I-125)
+        from .winadmin import cli as winadmin_cli
+        return winadmin_cli.main(args[1:])
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])
@@ -4251,6 +4342,9 @@ def _main(argv=None):
     if args[:1] == ["hookd"]:                         # fieldkit/hookd/switch.py
         from .hookd import switch
         return switch.main(args[1:])
+    if args[:1] == ["signin"]:                        # the agent sign-in list (fieldkit/signin)
+        from . import signin
+        return signin.main(args[1:])
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
@@ -4269,6 +4363,9 @@ def _main(argv=None):
     if args[:1] == ["appcapture"]:                    # the real client's requests, tokens redacted (fieldkit/appcapture)
         from . import appcapture
         return appcapture.main(args[1:])
+    if args[:1] == ["tinymodel"]:                     # G15.25: data for a tiny local model (fieldkit/tinymodel)
+        from .tinymodel import dataset
+        return dataset.cli(args[1:])
     if args[:1] == ["modelcatalog"]:                  # model ids checked against the backend's reply (fieldkit/modelcatalog)
         from . import modelcatalog
         return modelcatalog.main(args[1:])
@@ -4482,6 +4579,10 @@ def _main(argv=None):
         return capture_cli.main(args[1:])
     if args[:1] == ["photokit"]:                      # old name of rental-inventory-photos
         args = ["rental-inventory-photos", *args[1:]]
+    if args and args[0] in _SEARCHFOX_ALIASES:        # old searchfox-* names -> searchfox <subcmd>
+        return main(["searchfox", _SEARCHFOX_ALIASES[args[0]], *args[1:]])
+    if args[:1] == ["searchfox"] and len(args) > 1 and args[1] not in _SEARCHFOX_SUBCOMMANDS and args[1] not in ("-h", "--help"):
+        return main(["searchfox", "search", *args[1:]])
     if args[:1] == ["core-doctor"]:                   # old name of doctor
         return main(["doctor", *args[1:]])
     if args[:1] == ["speaker-loudness-fix"]:          # old name -> audio loudness-fix

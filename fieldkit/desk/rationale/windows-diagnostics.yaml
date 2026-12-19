@@ -1,0 +1,7 @@
+problem: Windows settings change quietly and nobody can see why it slowed down.
+without_it: Guessing which service or setting is to blame.
+analogy: A health check where the nurse only looks.
+it_term: read-only system probes
+protects_against: Changing a setting before knowing the cause.
+how_it_works: Each script reads one part of the system (power, Defender, services, updates) and prints it.
+limits: Powershell scripts report not-this-platform off Windows.

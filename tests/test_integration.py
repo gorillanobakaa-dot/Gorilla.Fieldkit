@@ -175,3 +175,32 @@ def test_a_skill_may_name_a_module_tool_by_the_way_it_is_run(tmp_path):
     card = {"id": "preflight", "entry": ["python", "-m", "fieldkit.core.preflight"]}
     assert core.check_rule(repo, {}, rule, "preflight", card) is None
     assert core.check_rule(repo, {}, rule, "other", {"id": "other", "entry": ["python"]}) == "no skill names it"
+
+
+def test_a_package_whose_card_is_merged_away_is_checked_again(tmp_path):
+    # 765b4c507 folded the gaps card into plan: no package was added, so only packages_lost_card sees it.
+    tools = tmp_path / "fieldkit/desk/tools.yaml"
+    tools.parent.mkdir(parents=True)
+    (tmp_path / "fieldkit/foo").mkdir()
+    (tmp_path / "fieldkit/foo/__init__.py").write_text("", encoding="utf-8")
+    tools.write_text("tools:\n- id: foo\n  path: ${FIELDKIT}/fieldkit/foo/__init__.py\n"
+                     "- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n", encoding="utf-8")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "base")
+    cap = RULES["fieldkit"]["capabilities"]["package"]
+    assert "foo" not in core.changed_names(core.Repo(tmp_path), "HEAD", cap)
+    tools.write_text("tools:\n- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n  aliases: [foo]\n", encoding="utf-8")
+    _git(tmp_path, "commit", "-qam", "merge foo into bar")
+    assert "foo" in core.changed_names(core.Repo(tmp_path), "HEAD~1", cap)
+
+
+def test_a_merged_card_may_own_the_folded_package(tmp_path):
+    tools = tmp_path / "fieldkit/desk/tools.yaml"
+    tools.parent.mkdir(parents=True)
+    rule = {"what": "package has no card"}
+    tools.write_text("tools:\n- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n  aliases: [foo]\n", encoding="utf-8")
+    assert core.check_package_card(core.Repo(tmp_path), {}, rule, "foo") == "package has no card"
+    tools.write_text("tools:\n- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n  aliases: [foo]\n  packages: [foo]\n",
+                     encoding="utf-8")
+    assert core.check_package_card(core.Repo(tmp_path), {}, rule, "foo") is None

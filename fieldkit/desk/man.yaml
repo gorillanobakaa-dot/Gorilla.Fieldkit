@@ -6,6 +6,12 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  signin:
+    examples: []
+    errors:
+    - when: signin - no coding agent found
+      next: install one of the listed agents, then run fk signin again
+    see: null
   goal.cost:
     examples:
     - args:
@@ -118,6 +124,17 @@ pages:
     errors:
     - when: 'REFUSED: mode crunch opens'
       next: fk profile use crunch
+  hard:
+    examples:
+    - args:
+      - hard
+      - B.md
+      - --show
+      out: 'hard = start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job
+        stays cheap (full command: fieldkit task start B.md --difficulty hard)'
+    errors:
+    - when: REFUSED extreme
+      next: fieldkit models jobmodel --difficulty extreme
   vision:
     examples:
     - args:
@@ -1898,6 +1915,13 @@ pages:
       - prune
       - --show
       out: 'prune = remove merged branches on GitHub (full command: fieldkit ship prune)'
+  tiny.data:
+    examples:
+    - args:
+      - tiny.data
+      - --show
+      out: 'tiny.data = training pairs for a small local model, from your finished jobs, private data held back: fk tiny.data
+        (full command: fieldkit tinymodel dataset)'
   review:
     examples:
     - args:
@@ -3375,6 +3399,55 @@ pages:
       next: fk project draft, then confirm it
     see:
     - fk new
+  searchfox-symbol:
+    examples:
+    - args:
+      - searchfox-symbol
+      - --show
+      out: 'searchfox-symbol = Where a Firefox symbol is defined and used, from Searchfox (old name kept) (full
+        command: fieldkit searchfox symbol)'
+  searchfox-includers:
+    examples:
+    - args:
+      - searchfox-includers
+      - --show
+      out: 'searchfox-includers = Firefox files that include a header, from Searchfox (old name kept) (full command:
+        fieldkit searchfox includers)'
+  searchfox-deps:
+    examples:
+    - args:
+      - searchfox-deps
+      - --show
+      out: 'searchfox-deps = The include lines of one Firefox file, from Searchfox (old name kept) (full command:
+        fieldkit searchfox deps)'
+  searchfox-blast-radius:
+    examples:
+    - args:
+      - searchfox-blast-radius
+      - --show
+      out: 'searchfox-blast-radius = Every Firefox file that mentions a name, with how many times, from Searchfox
+        (old name kept) (full command: fieldkit searchfox blast-radius)'
+  searchfox-map:
+    examples:
+    - args:
+      - searchfox-map
+      - --show
+      out: 'searchfox-map = Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old
+        name kept) (full command: fieldkit searchfox map)'
+  searchfox-file:
+    examples:
+    - args:
+      - searchfox-file
+      - --show
+      out: 'searchfox-file = The Searchfox web address of a Firefox source file (old name kept) (full command: fieldkit
+        searchfox file)'
+  searchfox-svg-keeplist:
+    examples:
+    - args:
+      - searchfox-svg-keeplist
+      - --show
+      out: 'searchfox-svg-keeplist = Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept) (full
+        command: fieldkit searchfox svg-keeplist)'
   dual-track-generator:
     examples:
     - args:
@@ -3452,6 +3525,70 @@ pages:
       - --show
       out: 'speaker-loudness-status = Is the speaker loudness compressor installed and active (old name kept) (full
         command: fieldkit audio loudness-status)'
+  wifi:
+    examples:
+    - args:
+      - wifi
+      - --show
+      out: 'wifi = Wi-Fi and network toolkit (old name kept) (full command: fieldkit network)'
+  wlan:
+    examples:
+    - args:
+      - wlan
+      - --show
+      out: 'wlan = Wi-Fi and network toolkit (old name kept) (full command: fieldkit network)'
+  network-show:
+    examples:
+    - args:
+      - network-show
+      - --show
+      out: 'network-show = Show Wi-Fi and network overview (old name kept) (full command: fieldkit network show)'
+  diagnose:
+    examples:
+    - args:
+      - diagnose
+      - --show
+      out: 'diagnose = Offline diagnostic of Wi-Fi and network stack (old name kept) (full command: fieldkit network
+        diagnose)'
+  diag:
+    examples:
+    - args:
+      - diag
+      - --show
+      out: 'diag = Short name for network diagnose (old name kept) (full command: fieldkit network diagnose)'
+  network-connect:
+    examples:
+    - args:
+      - network-connect
+      - --show
+      out: 'network-connect = Connect to a saved Wi-Fi network and verify internet (old name kept) (full command:
+        fieldkit network connect)'
+  join:
+    examples:
+    - args:
+      - join
+      - --show
+      out: 'join = Join a saved Wi-Fi network (old name kept) (full command: fieldkit network connect)'
+  reconnect:
+    examples:
+    - args:
+      - reconnect
+      - --show
+      out: 'reconnect = Reconnect to a saved Wi-Fi network (old name kept) (full command: fieldkit network connect)'
+  watchdog:
+    examples:
+    - args:
+      - watchdog
+      - --show
+      out: 'watchdog = Keep this laptop online and alert when offline (old name kept) (full command: fieldkit network
+        watchdog)'
+  net-webrtc-diag:
+    examples:
+    - args:
+      - net-webrtc-diag
+      - --show
+      out: 'net-webrtc-diag = WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept) (full command:
+        fieldkit network webrtc)'
   session-cost:
     examples:
     - args:
@@ -3692,6 +3829,20 @@ pages:
       - --show
       out: 'win11-visual-effects = Turn off Windows visual animations (old name kept) (full command: fieldkit wintweak
         win11 run visual-effects apply)'
+  update-no-restart:
+    examples:
+    - args:
+      - update-no-restart
+      - --show
+      out: 'update-no-restart = Stop Windows Update restarting this computer by itself; updates still install (needs
+        administrator; --undo puts it back) (full command: fieldkit wintweak update-no-restart --apply)'
+  update-no-restart-check:
+    examples:
+    - args:
+      - update-no-restart-check
+      - --show
+      out: 'update-no-restart-check = Is the no-automatic-restart policy in place? Read-only (full command: fieldkit
+        wintweak update-no-restart --verify)'
   win11-update-distribution:
     examples:
     - args:
@@ -3762,3 +3913,51 @@ pages:
       - --show
       out: 'win11-text-input-guard = Install guard that ends a stuck TextInputHost (old name kept) (full command:
         fieldkit wintweak win11 run text-input-guard apply)'
+  bh:
+    examples:
+    - args:
+      - bh
+      - --show
+      out: 'bh = the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)
+        (full command: fieldkit build-harness status)'
+    errors:
+    - when: no build task is current
+      next: fk bh start firefox
+  sandbox:
+    examples:
+    - args:
+      - sandbox
+      - --show
+      out: 'sandbox = run an untrusted agent inside a locked-down folder (full command: fieldkit kit agent-sandbox)'
+  ff-scripts:
+    examples:
+    - args:
+      - ff-scripts
+      - --show
+      out: 'ff-scripts = working scripts for Firefox patch sets, call logs and privacy audits (full command: fieldkit
+        kit firefox-scripts)'
+  win-checks:
+    examples:
+    - args:
+      - win-checks
+      - --show
+      out: 'win-checks = read-only Windows 11 checks and citation verification (full command: fieldkit kit windows-diagnostics)'
+  fan-install:
+    examples:
+    - args:
+      - fan-install
+      - --show
+      out: 'fan-install = build and install helpers for the ThinkPad fan controller (full command: fieldkit kit
+        fan-installer)'
+  hub-bench:
+    examples:
+    - args:
+      - hub-bench
+      - --show
+      out: 'hub-bench = network hub and hotspot bench tests (full command: fieldkit kit gpnh-bench)'
+  wa:
+    examples:
+    - args:
+      - wa
+      - --show
+      out: 'wa = the Windows admin menu: type a number, it runs that one command (fk wa list for the list) (full command: fieldkit winadmin)'

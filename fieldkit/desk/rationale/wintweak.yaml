@@ -5,4 +5,6 @@ it_term: declarative system tweak engine with undo and verify
 protects_against: Irreversible and unverifiable system changes.
 how_it_works: It previews, applies, undoes and checks every tweak through one command. The values are kept as data, not
   hidden in scripts.
-limits: Some changes need administrator rights or a restart to take effect.
+limits: Some changes need administrator rights or a restart to take effect. update-no-restart (Windows Update never restarts
+  the computer by itself, so a months-long run survives Patch Tuesday; updates still install; active hours 6:00-24:00) may be
+  ignored by Windows Home for some policies; check after apply with fieldkit wintweak update-no-restart --verify; undo with --undo.

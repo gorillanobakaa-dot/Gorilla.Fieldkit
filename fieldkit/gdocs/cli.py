@@ -103,13 +103,14 @@ def cmd_release_page(a):
                 print("fieldkit release-page compose: needs --" + " --".join(missing))
                 return 2
             from ..integration import gate
-            ig = gate.guard(a.repo, since=a.since or gate.last_tag(a.repo))
+            since = a.since or gate.last_tag(a.repo)
+            ig = gate.guard(a.repo, since=since)
             if not ig["ok"]:
                 print("REFUSED: " + gate.refusal(ig))
                 print("\nNEXT: `fieldkit integration check --repo " + a.repo + "`, fix each gap, compose again")
                 return 3
             try:
-                tools = RP.tool_table(a.repo)
+                tools = RP.tool_table(a.repo, since=since if since and since != "none" else None)
             except ValueError as e:
                 print("REFUSED: " + str(e))
                 print("\nNEXT: fix the card in fieldkit/desk/tools.yaml, compose again")
