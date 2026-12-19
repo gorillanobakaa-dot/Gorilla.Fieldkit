@@ -35,8 +35,8 @@ def test_ear_scan_skips_the_history_by_offset(monkeypatch):
     assert 0 < off < net.log_size()
     parsed = sum(1 for _ in net.iter_entries(off))
     assert parsed < 2500, f"read {parsed} entries; the budget reads only the last day"   # fails if the whole log is read
-    first = next(net.iter_entries(off))[1]
-    assert float(first["ts"]) >= now - 86400 - 7200      # nothing newer than the window was skipped
+    fresh = [e["id"] for _, e in net.iter_entries(off) if float(e["ts"]) >= now - 86400]
+    assert len(fresh) == 50                                # nothing newer than the window was skipped
 
 
 def test_offset_since_is_zero_for_a_small_or_missing_log():
