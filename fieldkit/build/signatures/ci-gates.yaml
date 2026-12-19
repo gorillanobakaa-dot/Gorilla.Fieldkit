@@ -643,3 +643,11 @@ signatures:
   source: "main red 2026-12-19 (run 50412190329), kits merged with PR 1852"
   cause: A kit script called a Windows-only program (powershell, tasklist, taskkill, netsh) in a function with no sys.platform branch, and its stop function also tripped the timers inventory.
   fix: "put an early sys.platform check that returns a not-this-platform result in each function; add a timers.yaml row for a stop function that acts only on its own process; never add the site to winonly_baseline.yaml"
+
+- id: ci-pattern-card-merged-away
+  pattern: "test_every_pattern_card_is_a_public_card - AssertionError: \\{.*\\['[a-z0-9-]+'\\]"
+  whole_log: true
+  gate: tests/test_experience.py
+  source: "main red 2026-12-19 (run on cfbf6291), after PR 1954 merged 94 bh-* cards into build-harness"
+  cause: "a card merge turned old card ids into aliases, but fieldkit/experience/patterns.yaml still named one of them (bh-binary-patches) as a card"
+  fix: "name the merged card (build-harness) in patterns.yaml; a card merge greps patterns.yaml for the old ids before it lands"
