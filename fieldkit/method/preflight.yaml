@@ -129,8 +129,8 @@ gates:
   what: every changed file is covered by some test (else CI runs the whole suite for it)
   cmd: [python, -m, fieldkit, testcost, unmapped]
   # no `when` (G12.11): CI runs `unmapped --all`, which also judges site/*.html and every other tracked file (PR 2017)
-  fix: "add a test that imports or runs the file the finding names, then push"
-  source: "I-57 analytics: coverage job 'Every tracked file has covering tests' (13 red runs, 2026-11-26..12-10)"
+  fix: "add a test that imports or runs the file the finding names, or map it in tests/testmap.yaml, then push"
+  source: "I-57 analytics: coverage job 'Every tracked file has covering tests' (13 red runs, 2026-11-26..12-10); runs on every push since 2026-12-19: PR 2017 added site/*.html, the .py-only filter let it through and CI went red"
   timeout: 120
 
 - id: crossos

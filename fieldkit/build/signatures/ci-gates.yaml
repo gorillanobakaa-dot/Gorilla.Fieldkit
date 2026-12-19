@@ -197,7 +197,7 @@ signatures:
   pattern: "test_doc_is_generated_from_the_inventory|fieldkit parity os --write|OS parity inventory and generated documentation"
   whole_log: true
   gate: parity-os
-  source: "analytics clusters tests/test_osparity.py (14 jobs, 8 runs) and the shard-1 parity step (6 jobs, 3 runs)"
+  source: "analytics clusters tests/test_osparity.py (14 jobs, 8 runs) and the shard-1 parity step (6 jobs, 3 runs); PR 2019 (2026-12-19): a 4-line comment moved a module line number in the doc. Fixed at the root: the doc names files, never lines, and the parity-os gate wakes on every file the doc reads"
   cause: The OS parity inventory or its generated document was not rewritten after a card change.
   fix: "python -m fieldkit parity os --write, commit, push"
 

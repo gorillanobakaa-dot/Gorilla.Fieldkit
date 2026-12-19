@@ -100,6 +100,13 @@ def test_release_check_refuses_missing_records_and_stale_docs(tmp_path):
     doc.write_text(osparity.markdown([], recs, []), encoding="utf-8")
     assert osparity.check(tmp_path) == []
 
+    # 2026-12-19 (PR 2019): a comment added above the guard moved its line, and the doc went stale on both systems.
+    # A line that moves is not a platform change: the doc names the file, never the line.
+    (core / "example.py").write_text(
+        '"""a new comment\nof four\nlines\n"""\ndef operation():\n    if os.name != "nt":\n        return None\n'
+        '    return 1\n', encoding="utf-8")
+    assert osparity.check(tmp_path) == [], "a moved line made the generated doc stale"
+
 
 def test_release_check_exit_status_and_no_write(monkeypatch, capsys):
     monkeypatch.setattr(osparity, "check", lambda: ["missing row"])
