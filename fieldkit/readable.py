@@ -33,7 +33,7 @@ def highlight(line: str, color: bool) -> str:
     """-> the line, with `NEXT:` and its action in bold green when `color`; unchanged otherwise."""
     m = NEXT.match(line)
     if color and not m and HEADING.match(line):
-        return heading_words(line, True)         # an ALL-CAPS heading line
+        return f"{CYAN}{line}{RESET}"           # an ALL-CAPS heading line
     a = ACTION.match(line) if color and not m else None
     if a:
         return f"{a.group(1)}{_theme.sgr('press')}{a.group(2)}{a.group(3)}{RESET}{line[a.end():]}"
