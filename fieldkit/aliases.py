@@ -295,6 +295,12 @@ def _framed(title, hint, fn, *args, quiet=False):
     from fieldkit.ui import layout
     return layout.capture(title, hint, fn, *args)
 
+def person_at_console():
+    """True when a person (not an agent, not a pipe, not NUL) sits at this console and can press keys."""
+    from fieldkit import pager
+    from fieldkit.buildh import task
+    return bool(pager.is_terminal(sys.__stdin__) and pager.is_terminal(sys.__stdout__) and task.owner_terminal())
+
 SCREEN_NAMES = {"inbox": "fk inbox: what only you can do", "master": "fk master: the one plan", "find": "fk find: files and lines"}   # read-only screens
 
 def _main(argv, run):
@@ -374,13 +380,21 @@ def _main(argv, run):
     print(f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})", flush=True)
     if show:
         return 0
+    hint = "Next: fk man " + name + " shows every option; --json for a script"
+    # A person at a real console typed `fk inbox`: open the inbox itself (arrows, Enter, answer keys), never a captured
+    # list with no way in (owner 2026-12-19: "once you type fk inbox you are already in the inbox").
+    if name == "inbox" and not rest and person_at_console():
+        from fieldkit.ui import layout
+        streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
+        rc = run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
+        print("\n".join(layout.frame(SCREEN_NAMES[name], [], hint) or [hint]))     # the manual line stays
+        return rc
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
     if name in SCREEN_NAMES and not show and "--json" not in rest and (not rest or name == "find"):
         r = fkproc.run([sys.executable, "-m", "fieldkit", *words], capture_output=True, text=True, encoding="utf-8",
                            errors="replace", stdin=subprocess.DEVNULL)
         from fieldkit.ui import layout
-        layout.show(SCREEN_NAMES[name], (r.stdout + r.stderr).rstrip("\n").split("\n"),
-                    "Next: fk man " + name + " shows every option; --json for a script")
+        layout.show(SCREEN_NAMES[name], (r.stdout + r.stderr).rstrip("\n").split("\n"), hint)
         return r.returncode
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
     os.environ["FIELDKIT_PLAIN_USAGE"] = "1"                  # a person typed it: examples, not argparse text

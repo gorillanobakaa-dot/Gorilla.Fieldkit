@@ -23,7 +23,9 @@ COPY = re.compile(r"^\s*(Copy this|COPY THIS)")
 #: words in the arguments after which the output is read by a machine, or must appear while the command still runs
 WHOLE = {"--json", "--hook", "--stop-hook", "hook", "completion", "merge-driver", "mcp", "serve", "primer", "trim",
          "watch", "ci-wait", "wait", "slate"}
-MORE = "-- Enter/Space = next page, b = back, q = stop --"
+MORE = "-- page {} (more to come) · Enter/Space = next page, b = back, q = stop --"
+END_PATIENCE = 20                # Enter pressed 20 times at THE END: the reader means to leave
+END = "-- THE END: page {} of {} · b = back, q = leave --"
 FOOT = "-- page {}/{}: Enter next · b back · q stop · or type your answer (a, f, 1,3 a) --"
 
 
@@ -164,6 +166,8 @@ class Budget:
         self.stopped = False
         self.starts_json = None
         self.run = 0                     # lines since the last blank one, at a terminal (G15.34)
+        self.paused = False              # a page break was shown: the end waits for q, never drops back silently
+        self.total = None                # the page count, when the whole text is known before it is printed
 
     def __getattr__(self, name):
         return getattr(self.stream, name)
@@ -196,15 +200,31 @@ class Budget:
         else:
             self.held.append(line)
 
-    def _pause(self):
-        """Wait at the end of a page; b shows the pages before it again."""
-        seen = split("\n".join(self.all[:-1]))
+    def _pause(self, end=False):
+        """Wait at the end of a page; b shows the pages before it again. The page number is always said (owner
+        2026-12-19: "it does not tell you how many pages you have been through"). `end`: the last page of a paged
+        output waits for q, so Enter pressed fast never throws the reader back to the prompt with no way back."""
+        self.paused = True
+        seen = split("\n".join(self.all if end else self.all[:-1]))
         i = len(seen) - 1
+        idle = 0                         # keys at THE END that are neither b nor q: a stuck key never loops forever
         while True:
-            self.stream.write(MORE)
+            line = END.format(i + 1, len(seen)) if end else MORE.format(i + 1)
+            if not end and self.total:
+                line = f"-- page {i + 1} of {self.total} · Enter/Space = next page, b = back, q = stop --"
+            if end and i < len(seen) - 1:
+                line = f"-- page {i + 1} of {len(seen)} · Enter/Space = next page, b = back, q = leave --"
+            self.stream.write(line)
             self.stream.flush()
             k = _waiting(self.key).lower()
-            self.stream.write("\r" + " " * len(MORE) + "\r")
+            self.stream.write("\r" + " " * len(line) + "\r")
+            if end and k in ("q", "\x03"):
+                return
+            if end and k != "b" and i == len(seen) - 1:
+                idle += 1
+                if idle >= END_PATIENCE:
+                    return
+                continue
             if k == "q":
                 self.stopped = True
                 return
@@ -225,10 +245,16 @@ class Budget:
             self.part = ""
         self.stream.flush()
 
-    def close_page(self):
+    def close_page(self, final=True):
+        """`final`: the command is over, so a paged output waits on its last page; a page closed before a question
+        (fresh_page) goes straight on to the question."""
         if self.part:
             self._line(self.part)
             self.part = ""
+        if final and self.tty and self.paused and not self.stopped:
+            self.stream.flush()
+            self._pause(end=True)
+            self.stopped = True
         if self.held:
             if len(self.held) <= SLACK:
                 self.stream.write("\n".join(self.held) + "\n")
@@ -305,7 +331,14 @@ def limited(main):
     return run
 
 
+def expect(lines):
+    """The whole text is known before it is printed (a framed screen, `fk man`): the page line says "page 3 of 41"."""
+    out = sys.stdout
+    if isinstance(out, Budget) and out.tty:
+        out.total = len(split("\n".join([*out.all, out.part, *lines]))) if (out.all or out.part) else len(split("\n".join(lines)))
+
+
 def fresh_page():
     if isinstance(sys.stdout, Budget):
-        sys.stdout.close_page()
+        sys.stdout.close_page(final=False)
         sys.stdout.reset()
