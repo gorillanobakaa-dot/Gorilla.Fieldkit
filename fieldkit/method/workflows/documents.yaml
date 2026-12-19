@@ -71,7 +71,7 @@ steps:
   check: The scan reports zero findings, or every finding listed is fixed before you commit.
 - id: git-add
   family: git add
-  command: git add -a
+  command: git add -A
   support: 5
   of: 9
   succeeded: 6
