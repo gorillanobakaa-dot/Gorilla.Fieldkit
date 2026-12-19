@@ -114,7 +114,16 @@ def main(argv=None):
                              yaml.safe_dump(found, allow_unicode=True, sort_keys=True, width=120), encoding="utf-8")
         print(f"wrote {len(found)} offenders of {ran} names run ({len(left)} skipped)")
         return 0
-    new = sorted(set(found) - set(known)) if not a.only else sorted(set(found) - set(known))
+    if not OFFENDERS.is_file() and not a.only:
+        # The first run on the CI machines lists every offender (E10): report-only until that list is committed.
+        Path("sweep-report.yaml").write_text(yaml.safe_dump(found, allow_unicode=True, sort_keys=True, width=120), encoding="utf-8")
+        for n in sorted(found):
+            print(f"OFFENDER fk {n}: " + "; ".join(found[n]["problems"]))
+        print(f"sweep: {ran} names run, {len(left)} skipped, {len(found)} offenders listed in sweep-report.yaml. "
+              "No baseline file yet, so this run only reports. Nothing is lost. Next: commit the report as "
+              "fieldkit/ui/plainmsg_offenders.yaml, then the sweep enforces.")
+        return 0
+    new = sorted(set(found) - set(known))
     fixed = [] if a.only else sorted(set(known) - set(found) - set(left))
     print(f"sweep: {ran} names run, {len(left)} skipped (they change things when run bare), {len(found)} offenders, "
           f"{len(known)} known")
