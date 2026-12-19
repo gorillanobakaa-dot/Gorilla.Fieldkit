@@ -164,6 +164,7 @@ groups:
       - compileonce.py
       - completion.py
       - front.py
+      - ghpace.py
       - hung.py
       - once.py
       - ideas.py
