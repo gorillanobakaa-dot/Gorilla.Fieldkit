@@ -110,3 +110,13 @@ Never `git merge origin/main` by hand on a PR branch when `ship update` can do i
 **How a PR merges.** `fieldkit ship push --auto`. In a train repository (`fieldkit/method/batch.yaml` `train.repos`, Fieldkit is one) it labels the PR `train` and the merge train merges it with the other green PRs; elsewhere it turns on GitHub's native auto-merge. Do not update a branch that merely is behind main: "up to date" is not required. The old merge dispatcher is off (`dispatch.yaml live_repos: []`, docs/DISPATCH.md).
 
 **Repository settings (card ship-doctor).** `fieldkit ship doctor` (`fk gh-doctor`) compares the repository with `fieldkit/desk/github-settings.yaml`; it runs after `ship push` and daily. It applies what only adds protection; what removes one becomes an owner inbox item (`--loosen`, owner terminal only). Never apply that yourself. `fieldkit ship numbers` (`fk gh-numbers`) measures merges per day, green-to-merged minutes, CI minutes per PR and conflicts.
+
+## GitHub burst limit: DO / DO NOT (P59, 2026-12-18)
+
+Sources: docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api and .../best-practices-for-using-the-rest-api; third-party reports (not GitHub docs): cli/cli#14053, trusty-tools#10550.
+- DO make GitHub calls one after another: on this computer every `gh` goes through `fieldkit.ghpace` (at most 2 reads and 1 write in flight, 0.25 s / 1.5 s apart; docs: "make requests serially", 1 s between writes). Agent shells get the `gh` shim first on PATH (`python -m fieldkit.ghpace install-shim`; `fieldkit doctor` checks it).
+- DO read the response, not the status: a 403/429 whose BODY says "rate limit" or "abuse" starts ONE shared hold (Retry-After, else 60 s, doubling). Every caller waits it; see it with `fk gh-limits --api`.
+- DO NOT retry on your own during a hold (retry storms keep the block alive), and never judge a limit by `gh api rate_limit` (it cannot see the secondary limit).
+- DO NOT sign in again on `gh auth status` "token invalid" during a hold: it is the block, not a sign-out.
+- DO poll on a fixed schedule, honour `x-poll-interval`; waiters share one answer (`ghpace.shared_read`). `fieldkit ship ci-wait --run ID --repo O/N` waits one run of any repo.
+- DO NOT claim "clone instead of the Contents API" or "403 means missing scope" as GitHub rules: neither is in the docs.
