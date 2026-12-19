@@ -267,9 +267,16 @@ def defaults_section(repo=".") -> str:
                       "# Defaults: for developers", "", *dev, DEFAULTS_END])
 
 
+HEADLINE = "The first AI harness built for neurodivergent people"
+WHO_FOR = ("For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. "
+           "Free, offline, made for old laptops.")
+WHO_BLOCK = f"# {HEADLINE}\n\n{WHO_FOR}\n"   # G16.3: every release page opens with this, before anything else
+
+
 def compose(opening: str, layman_md: str, developer_md: str, extra: str = "", tools: str = "") -> str:
     """Build the page. The order is the point and is not configurable."""
     parts = [
+        WHO_BLOCK,
         opening.replace("\r\n", "\n").strip(),
         # The blank line is load-bearing. A rule directly under a line of text is
         # SETEXT syntax, so GitHub rendered the opening's last sentence as a
@@ -416,6 +423,8 @@ def check(page: str, layman_md: str = "", developer_md: str = "", tools: str = "
     for alt, target in _IMAGE.findall(page):
         if not target.startswith("https://"):
             findings.append(f"image ({target}) is relative: it does not show on a release page")
+    if HEADLINE not in page[:600] or "ADHD" not in page[:900]:
+        findings.append(f'the page does not open with the headline "{HEADLINE}" and who it is for (G16.3)')
     if re.search(r"(?im)^#{1,3} +full notes\b", page):
         findings.append('the page has a "Full notes" section: that is the closed door. The notes go on the page')
 
