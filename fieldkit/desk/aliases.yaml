@@ -194,6 +194,8 @@ aliases:
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   signin:       {run: "signin", does: "the coding agents installed here, by number; open one's free-account sign-in (--lang N for your language)"}
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
+  site-build:   {run: "pages build", does: "write the public site (site/) and llms.txt from README.md"}
+  site-check:   {run: "pages check", does: "fail if the site drifted from README.md or has a tracker, cookie, font or script"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
   harvest:        {run: "harvest", does: "read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts"}
   sessions-find:  {run: "agent-sessions find {words}", does: "find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project"}

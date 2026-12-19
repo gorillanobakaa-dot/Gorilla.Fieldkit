@@ -5048,6 +5048,23 @@ tools:
   skill: skills/fieldkit-scratch/SKILL.md
   notes: "Owner decision 2026-10-26, verbatim: \"Defender exclusion folder for scratch. Go.\" (chosen over Dev Drive and a plain folder). Why: about a million test files through the Recycle Bin with Defender scanning took half an hour (\"imagine a petabyte\"), and two transfer test copies (956,000 files, 8.3 GB) could not go to the bin at all (paths over 259 characters inside it). DELIBERATE EXCEPTION TO THE RECYCLE RULE, inside the marked scratch root only: clean deletes permanently, never through the Recycle Bin, and only a direct child of the root that carries a valid marker (.fk-scratch.json: schema 1, job = folder name, root = this root) AND is the caller's (same owning session process, pid + creation time) or stale (owner gone AND older than stale_hours, default 24, AND not --keep) or named with --claim (owner gone, or kind link = transfer hand-over). Root and job must be real folders (no junction/symlink/reparse point); links inside a job are removed as links, never followed; \\\\?\\ long paths; read-only files made writable; parallel threads; marker re-read right before and deleted last; every delete one line in state/scratch/clean.jsonl. Unmarked folders: reported, never deleted. Wired in: the run guard (fieldkit/core/preflight.py STEPS: stale and unmarked reported, never a stop) and fieldkit hog check (a finding, no action); the cable receiver (peers link put-stream) lands each transfer in its own job link-<tid> (kind link, keep). The delete is the platform's standard method through fieldkit/core/longpath.py (card longpath): Windows DeleteFileW/RemoveDirectoryW on \\\\?\\ extended-length paths, what rmdir /s /q does (Microsoft Learn, Maximum Path Length Limitation); POSIX shutil.rmtree = openat/unlinkat, symlinks unlinked never followed, plus the rm --one-file-system check. The Defender exclusion is a security setting, never set by a session on its own: it is the machine prerequisite scratch-defender-exclusion of the mandate (fieldkit/mandate/owner-wide.prereqs.yaml, owner approves ONCE with fieldkit mandate renew --from; then fieldkit mandate start applies it, one UAC click the first time); the same script by hand: fieldkit scratch owner-script -> state/proposed/scratch-exclusion-2026-10-26/apply|verify|undo.ps1. The script: Add-MpPreference -ExclusionPath for the root only, no process or extension exclusions, verified, undo included. COST THE OWNER ACCEPTED: nothing inside the scratch root is scanned, so nothing is ever executed from there, and transfers verify their sha256. doctor reads the exclusion with Get-MpPreference (lists only for an administrator) else the owner script's proof state/scratch/exclusion.json. Measured 2026-10-26 on the ThinkPad (i7-1255U, NVMe), WITHOUT the Defender exclusion (not applied yet), fieldkit scratch bench --files 100000 --recycle, 100 folders x 1,000 files of 64 bytes: make 9.7-12.0 s; clean 4.4-4.5 s (two runs); single-thread shutil.rmtree on the same shape 8.6 s; fieldkit size recycle --whole-folder + apply its plan 12.3 s to MOVE them into the bin (emptying the bin is a second pass, not timed: the half-hour per million the owner saw). Re-measure with the exclusion applied: the same bench. Mutations: tests/scratch_mutations.yaml."
 
+- id: pages
+  title: "The public site (site/ and llms.txt) built from README.md - build writes it, check fails on drift from the README, a tracker, cookie, web font, script, a picture without alt text, or a page over 400 words"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, pages]
+  path: ${FIELDKIT}/fieldkit/pages/__init__.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [build, check], help: "build writes site/ and llms.txt; check compares them with a fresh build"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "check: the site drifted or a page breaks a rule"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-pages-linux, windows: e2e-pages-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pages_site.py"]
+  notes: "G16.4 (owner yes 2026-12-19): found by search with no accounts. Published by .github/workflows/pages.yml with GitHub Pages; if the repository setting is off, the owner enables it once."
+
 - id: longpath
   title: "Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct delete with links never followed, and the machine's long-path state (LongPathsEnabled, git core.longpaths)"
   harness: fieldkit
