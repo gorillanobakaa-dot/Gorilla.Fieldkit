@@ -351,6 +351,14 @@ def main(argv=None):
                 print(installed.plain_line(row))
         except Exception:  # noqa: BLE001 - informational, never fails the doctor
             pass
+        try:                                          # P59: the paced `gh` shim must come first for Fieldkit sessions
+            from fieldkit import ghpace
+            if ghpace.shim_dir().exists() and not ghpace.shim_first():
+                print("gh shim: installed but not first on PATH here (Fieldkit sessions and jobs get it first by themselves)")
+            elif not ghpace.shim_dir().exists():
+                print("gh shim: not installed, raw gh runs unpaced: python -m fieldkit.ghpace install-shim")
+        except Exception:  # noqa: BLE001
+            pass
     return 0 if r["ok"] else 3
 
 
