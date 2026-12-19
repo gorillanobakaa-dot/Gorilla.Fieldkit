@@ -112,6 +112,8 @@ def scan(now=None):
         ears = {sid: link_relay.ear_state(sid) for sid in st if net.machine_of(sid) in (None, "", machine)}
         st = {s: r for s, r in st.items() if s in ears}
         since = min([int(e["heard"]) for e in ears.values() if e.get("heard") is not None] or [0])
+        # notes older than MAX_AGE_S never wake: skip them by byte offset instead of parsing the whole history
+        since = max(since, net.offset_since(now - MAX_AGE_S))
         rows = net.iter_entries(min(since, net.log_size()), max_bytes=TAIL_BYTES)
         return zero, waiting(st, ears, rows, zero, now, load_woken())
     except Exception:  # noqa: BLE001

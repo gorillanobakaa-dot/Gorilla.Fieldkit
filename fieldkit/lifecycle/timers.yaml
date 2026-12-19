@@ -515,3 +515,27 @@ timers:
   basis: report
   reason: Acts only on PIDs named in an explicit stop request, never on idleness; the grace seconds are a wait before the
     forced kill of what the polite stop did not end, and the result lists what is left.
+- where: fieldkit/kits/firefox_scripts/compare_browsers_media.py:stop_run
+  acts_on: a browser this script launched and waits for, stopped by PID at its own run end
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs
+- where: fieldkit/kits/firefox_scripts/profile_prefs.py:stop_firefox
+  acts_on: the Firefox the owner asked this script to close (graceful close first, force only after it did not exit in 15 s)
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs
+- where: fieldkit/kits/firefox_scripts/webrtc_selftest.py:stop_tree
+  acts_on: a browser this test launched, stopped by PID and by its own throwaway profile
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs
+- where: fieldkit/kits/gpnh_bench/transfer-watch.py:main
+  acts_on: the transfer watcher this script started, stopped at its own run end
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs

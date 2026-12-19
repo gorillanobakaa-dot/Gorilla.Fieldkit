@@ -91,6 +91,8 @@ BANNER = """
 
 
 def running_firefox():
+    if sys.platform != "win32":
+        return []
     try:
         r = fkproc.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe",
                             "/FO", "CSV", "/NH"],
