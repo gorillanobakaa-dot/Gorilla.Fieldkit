@@ -155,3 +155,12 @@ def test_a_privacy_refusal_scans_once_and_prints_that_result(tmp_path):
     rc, out = _run(r, env)
     assert rc == 1 and "privacy findings" in out, out
     assert log.read_text().count("x") == 1, out
+
+
+@pytest.mark.skipif(not SH, reason="no sh")
+def test_a_placeholder_author_email_refuses_the_commit(tmp_path):
+    """R9 (2026-12-19): a commit by your-email@example.com is credited to a stranger on GitHub; refused before it exists."""
+    r, env = _repo(tmp_path, "def test_ok():\n    pass\n")
+    subprocess.run(["git", "config", "user.email", "your-email@example.com"], cwd=r, check=True, env=env)
+    rc, out = _run(r, env)
+    assert rc == 2 and "stranger" in out and "your-email@example.com" in out, out

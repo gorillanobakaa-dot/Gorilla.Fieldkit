@@ -594,6 +594,13 @@ def push_check(repo, rng, terms=None):
         if hits:
             report[rel] = hits
     report.update(push_history(repo, rng, terms, seen=report))
+    try:                                   # R9: a placeholder or personal email on a commit being pushed is credited to a stranger
+        from fieldkit.method import identity
+        bad = identity.check_range(repo, rng)
+    except Exception:  # noqa: BLE001 - an unreadable allow list must not hide the other findings
+        bad = []
+    if bad:
+        report["(commit identity)"] = [{"line": 0, "kind": "commit-identity", "excerpt": b[:100]} for b in bad[:20]]
     profile = [p for p, h in report.items() if any(x["kind"] in PROFILE_KINDS for x in h)]
     return {"files": len(files), "report": report, "profile": profile}
 
