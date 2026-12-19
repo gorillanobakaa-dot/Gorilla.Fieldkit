@@ -545,8 +545,16 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if not ok:
             return fail("gh pr edit --add-label", err)
         _gh(run, repo, "pr", "merge", number, "--disable-auto")            # an earlier push may have left it on
-        nxt = (f"the merge train takes {pr['url']} once its checks pass on {sha[:12]} (with the other green PRs); "
-               "nothing more to do")
+        from . import train as _train
+        try:                                       # P54: pushing with --auto IS the declaration of "final"
+            _train.record_pushed(repo, branch, sha)
+            d = _train.declare(repo, pr["number"], _train.GH(repo, run=run), sha, {})
+        except Exception as e:  # noqa: BLE001
+            d = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        if not d.get("ok"):
+            return fail("declare final", d.get("error", "refused"))
+        nxt = (f"declared final ({sha[:12]}); the merge train takes {pr['url']} once its checks pass "
+               "(with the other green PRs); nothing more to do")
     else:
         ok, out, err = _gh(run, repo, "pr", "merge", str(pr["number"]), "--auto", "--merge", "--match-head-commit", sha)
         if not ok:

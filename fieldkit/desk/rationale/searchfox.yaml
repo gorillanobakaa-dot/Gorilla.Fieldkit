@@ -3,6 +3,6 @@ without_it: Time is lost downloading gigabytes just to find one line.
 analogy: Asking a library's central catalog instead of walking every aisle.
 it_term: remote source code search
 protects_against: Slow guesswork about where code lives.
-how_it_works: It searches Mozilla's public index and returns matching lines with file and line number. No local copy is
-  needed.
+how_it_works: 'It searches Mozilla''s public index and returns matching lines with file and line number. No local copy is
+  needed. Modes: search, symbol, includers, deps, blast-radius, map, file, and svg-keeplist (old searchfox-* names stay aliases).'
 limits: Your search words are sent to Mozilla's server, and the index may differ from your version.

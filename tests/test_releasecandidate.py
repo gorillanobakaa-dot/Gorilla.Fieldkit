@@ -221,7 +221,8 @@ def test_independent_repo_uses_its_tagged_policy_in_cli_and_ci(tmp_path, monkeyp
         def proof(self, target, run_id, workflow, sha):
             assert (target, run_id, workflow, sha) == ("linux-amd64", 42, ".github/workflows/install.yml", commit)
             return {"target": target, "installer": name, "version": "2.0", "commit": sha, "installed": True,
-                    "platform": "linux", "arch": "amd64", "assets": {name: digest}}
+                    "platform": "linux", "arch": "amd64", "assets": {name: digest},
+                    "checks": dict.fromkeys(rc.checklist()["deb"], True)}
 
     def unexpected(*args, **kwargs):
         pytest.fail("an enrolled repo must not use legacy publication, the pilot registry or a write mandate for CI")
@@ -287,3 +288,41 @@ def test_promote_retries_draft_confirmation_on_github_eventual_consistency(tmp_p
     assert gh.created and gh.promoted
     assert waits == [2, 2]
     assert out.endswith("/v1.0")
+
+
+def test_promote_crlf_page_and_local_sums_removed(tmp_path):
+    (tmp_path / "page.md").write_bytes(b"Line one\r\nLine two\r\n")
+    made, deleted = [], []
+    state = {"created": False}
+
+    class GH:
+        slug = "owner/repo"
+
+        def release(self, tag):
+            return {"id": 7, "draft": True} if state["created"] else None
+
+        def gh(self, *args):
+            if args[:2] == ("release", "create"):
+                made.append(open(args[args.index("--notes-file") + 1], "rb").read())
+                state["created"] = True
+            return ""
+
+        def api(self, endpoint, *args):
+            if endpoint == "releases/assets/5":
+                deleted.append(args)
+                state["clean"] = True
+                return {}
+            if endpoint == "releases/7":
+                if "-X" in args:
+                    state["done"] = True
+                    return {}
+                extra = [] if state.get("clean") else [{"id": 5, "name": "LOCAL-BUILD-SHA256SUMS.txt"}]
+                return {"id": 7, "tag_name": "v1.0", "name": "R", "body": "Line one\r\nLine two",
+                        "draft": not state.get("done"), "prerelease": False, "assets": extra}
+            if endpoint == "releases/latest":
+                return {"id": 7, "tag_name": "v1.0", "html_url": "https://x/v1.0", "assets": []}
+            raise AssertionError(endpoint)
+
+    out = rc.promote(GH(), "v1.0", {"title": "R", "notes": "page.md"}, tmp_path, {}, lambda: None,
+                     gate=lambda slug, tag, hotfix: {"ok": True, "hotfix": hotfix, "systems": []})
+    assert made == [b"Line one\nLine two"] and deleted and out.endswith("/v1.0")

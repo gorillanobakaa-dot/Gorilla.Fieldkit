@@ -455,7 +455,7 @@ class Index:
         def say(message):
             parts = [clean(p) for p in str(message).split("\n")]
             if not said:
-                self.out.write("\x1b[H\x1b[2J\x1b[?7h")
+                self.out.write("\x1b[?7h\n" + "-" * 40 + "\n")     # a rule, never a screen wipe
             said.extend(parts)
             self.out.write(self.text("\n".join(parts)) + "\n")      # shown at once: a command may take minutes
             self.out.flush()
