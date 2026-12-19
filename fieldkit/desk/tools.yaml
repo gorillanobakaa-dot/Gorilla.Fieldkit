@@ -3441,7 +3441,7 @@ tools:
 - id: reports
   title: "The report templates and checkers behind sitrep: schema, headings, fill, job state files, battle rhythm (library; run it as fieldkit sitrep)"
   harness: fieldkit
-  entry: [python, -m, fieldkit, sitrep, types]
+  entry: [python, -m, fieldkit, sitrep, --type, sitrep]
   path: ${FIELDKIT}/fieldkit/reports/__init__.py
   inputs:
     - {name: type, flag: --type, type: str, required: false, help: "report type: sitrep brief order state aar"}

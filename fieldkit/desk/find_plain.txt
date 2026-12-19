@@ -471,7 +471,7 @@ command:agent-sessions export-all|Saves every past conversation as text files wi
 command:agent-sessions find|Finds past conversations of any AI coding program by title or words.|Găsește conversații vechi ale oricărui program AI de cod după titlu sau cuvinte.
 command:agent-sessions list|Lists past conversations of every AI coding program, newest first.|Arată conversațiile vechi ale tuturor programelor AI de cod, cele noi întâi.
 command:agent-sessions read|Shows one past conversation of any AI coding program.|Arată o conversație veche a oricărui program AI de cod.
-command:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
+tool:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:win-kb|Searches Microsoft's own Windows documentation offline.|Caută offline în documentația Microsoft pentru Windows.
 command:win-kb build|Makes the downloadable pack of the Microsoft documentation index.|Face pachetul descărcabil cu indexul documentației Microsoft.
 command:win-kb fix apply|Applies one documented Windows fix and checks it.|Aplică o reparație Windows documentată și o verifică.
@@ -1632,7 +1632,7 @@ command:costguard retire|Write a session handover and never wake it again|Scrie 
 command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
 command:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
-command:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
+tool:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
 command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
 command:who busy|Says what is using the processor and the disk now, and which AI session it is.|Spune ce folosește procesorul și discul acum și a cărei sesiuni AI este.
 command:who crashed|Says why a program crashed, from crash records and dumps.|Spune de ce s-a blocat sau a căzut un program, din înregistrări și copii de memorie.
@@ -1735,7 +1735,7 @@ command:plan queue|Lists or adds briefs waiting in the job queue.|Arată sau ada
 command:plan pool|Manages Zero's session pool: keep, recycle or archive.|Administrează rezerva de sesiuni a lui Zero: păstrează, reciclează sau arhivează.
 command:plan gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
 command:plan idle|Reports times when work was open and nothing acted.|Raportează momentele când exista muncă deschisă și nu a acționat nimic.
-command:gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
+tool:gaps|Compares this computer against a fresh install and lists gaps.|Compară acest calculator cu o instalare curată și arată lipsurile.
 command:next-order|Gives the next job order so no worker sits idle.|Dă următoarea comandă de lucru ca niciun lucrător să nu stea degeaba.
 command:queue|Lists or adds briefs waiting in the job queue.|Arată sau adaugă lucrări care așteaptă în coadă.
 command:ci steps|Runs the CI workflow steps for this operating system.|Rulează pașii de verificare CI pentru acest sistem de operare.
@@ -1787,4 +1787,4 @@ command:voice say|Speaks one sentence using the configured voice.|Rostește o pr
 command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
-command:reports|Report templates and checks behind the status report.|Șabloanele și verificările din spatele raportului de stare.
+tool:reports|Report templates and checks behind the status report.|Șabloanele și verificările din spatele raportului de stare.
