@@ -15,3 +15,23 @@ def test_power_control_card_and_rationale():
     r = yaml.safe_load((ROOT / "fieldkit/desk/rationale/power-control.yaml").read_text(encoding="utf-8"))
     for k in ("problem", "analogy", "it_term", "protects_against", "limits"):
         assert r.get(k)
+
+
+def test_agent_discover_fna_offers_power_control_on_a_mac(tmp_path):
+    """Main was red on macOS (e2e-fieldkit-find-darwin): `agent discover fna` (a typo of "fan") found nothing, because
+    the one search ranked another card ahead of power-control, the only heat tool that runs on a Mac. Runs on every OS."""
+    from unittest import mock
+
+    import pytest
+
+    from fieldkit import agent
+    from fieldkit.desk import finder
+
+    if finder.find_binary() is None:
+        pytest.skip("the fieldkit-find program is not built here")
+    with mock.patch("platform.system", return_value="Darwin"), \
+            mock.patch("fieldkit.desk.findstart.system", return_value="darwin"), \
+            mock.patch("fieldkit.desk.finder.home", return_value=tmp_path):
+        offered = [r["tool"] for r in agent.discover("fna")]
+    assert "power-control" in offered, offered
+    assert "thermal-monitor" not in offered, offered          # it does not run on a Mac, so it is never offered there
