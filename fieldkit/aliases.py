@@ -319,8 +319,10 @@ def _spoken_screen(name, rest, sentence):
     with contextlib.redirect_stdout(buf):
         rc = finder.spoken(words)
     body = buf.getvalue().rstrip("\n").split("\n")
-    if rc is None or not any(x.strip() for x in body):
+    if rc is None:
         return None
+    if not any(x.strip() for x in body):
+        return rc
     from fieldkit.ui import layout
     layout.show("fk " + name, body, "Next: fk man NAME shows one; fk NAME runs it")
     return rc
