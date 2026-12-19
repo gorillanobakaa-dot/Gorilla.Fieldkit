@@ -4,6 +4,11 @@
 
 # The first AI harness built for neurodivergent people.
 
+## The safety net under your AI.
+
+It runs quietly under any AI agent and makes it work the same careful way every time: it checks results, undoes
+mistakes and asks before anything risky. You can also use every tool yourself from the terminal, with no AI at all.
+
 ### For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. We looked, and nothing else like it exists.
 
 Other AI "harnesses" (the layer that tells an AI agent how to work) are mostly **a rules file, a few skills and a
