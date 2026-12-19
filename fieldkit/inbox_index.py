@@ -323,8 +323,8 @@ class Index:
                 return ""
             if r == "press":                  # the key letter sits in its own high-contrast box
                 s = re.sub(r"\[ ([^\]]+) \]", lambda k: theme.sgr("key") + f" {k.group(1)} " + theme.sgr("press"), s, count=1)
-            if r == "body":
-                return MARGIN + s
+            if r in ("body", "muted"):         # plain words: colour covers the words only
+                return f"{MARGIN}{theme.sgr(r)}{s}\x1b[0m"
             return f"{MARGIN}{theme.sgr(r)} {s.ljust(pad)} \x1b[0m"
         lines = [label(s, role.get(lit, "body"), col - 4 if lit is True else 0) for s, _, lit in body]
         lines += [""] * gap
@@ -338,7 +338,7 @@ class Index:
 
     def draw_list(self):
         width, height = self.size()
-        foot = self.footer(self.view.keys, width)
+        foot = self.footer(self.view.keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
             foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
@@ -362,7 +362,7 @@ class Index:
     def page(self, lines, top, keys, dim=()):
         """Draw `lines` from `top`. -> how many lines fit."""
         width, height = self.size()
-        foot = self.footer(keys, width)
+        foot = self.footer(keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
             foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
