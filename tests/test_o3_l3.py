@@ -40,7 +40,7 @@ def test_a_row_file_in_docs_plan_rows_is_a_plan_row(root):
 
 
 def test_a_long_brief_is_a_warning_not_a_refusal(root):
-    found = brieflint.lint("O3 " + "word " * 2000, root)
+    found = brieflint.lint("O3 REAL QUESTION: keep the work short.\n" + "word " * 2000, root)
     assert [sev for sev, _ in found] == ["warn"] and "tokens" in found[0][1]
 
 
