@@ -98,8 +98,9 @@ def _offenders(root, extra=None):
             continue
         tree = ast.parse(f.read_text(encoding="utf-8"))
         uses = f.name in ("session_choice.py", "roles.py") or any(
-            getattr(n, "id", getattr(n, "attr", None)) in ("standing", "worker_model")
-            for n in ast.walk(tree) if isinstance(n, (ast.Name, ast.Attribute)))
+            (n.name if isinstance(n, ast.alias) else getattr(n, "id", getattr(n, "attr", None)))
+            in ("standing", "worker_model")
+            for n in ast.walk(tree) if isinstance(n, (ast.Name, ast.Attribute, ast.alias)))
         if not uses:
             continue
         for n in ast.walk(tree):
