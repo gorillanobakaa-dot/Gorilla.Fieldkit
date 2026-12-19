@@ -9,7 +9,7 @@ description: >-
   SHA256SUMS), with modules, vet and tests keyed by what they read.
 baseline_minutes: 10
 toolchain_pins:                     # a toolchain floor, not the product's version (emerge lint reads the reason)
-  mac_go: "go 1.24 is the last Go that still targets macOS 10.13 (the MacBook Air); the product version is not pinned"
+  mac_go: "the Mac script patches go1.26 (SecTrustCopyCertificateChain, minimum OS 10.13) and checks every import on the MacBook Air list; go.mod is on 1.26; the product version is not pinned"
 vars:
   src: "${DOCUMENTS}/Gorilla.Opencode"
   # the Windows working tree is checked out with CRLF (core.autocrlf=true) although .gitattributes says LF, so the
