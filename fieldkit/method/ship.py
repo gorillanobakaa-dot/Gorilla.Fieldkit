@@ -652,6 +652,10 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
     rg = gate(slug, tag, hotfix) if gate else releasegate.guard(slug, tag, hotfix, published_only=True)
     if not rg["ok"]:
         return rg
+    from . import mustinclude
+    mi = mustinclude.check(repo, slug, tag)
+    if not mi["ok"]:
+        return mi
     from . import tagguard
     # CI is read with gh: inside an autopilot run only ship's own environment has the credential back (#145, "ship only")
     g = (guard or (lambda r, t: tagguard.check(r, t, run=lambda *a, **k: fkproc.run(
@@ -786,6 +790,10 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
     g = (gate or releasegate.guard)(slug, tag, hotfix)
     if not g["ok"]:
         return g
+    from . import mustinclude
+    mi = mustinclude.check(repo, slug, tag)
+    if not mi["ok"]:
+        return mi
     empty = release_is_empty(repo, extra, tag=tag)
     if empty:          # v0.1.164 (2026-11-16) was created with no files and no page: its own install checks failed
         return {"ok": False, "state": "bad-input", "tag": tag, "error": empty,

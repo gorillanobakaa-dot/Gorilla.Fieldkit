@@ -412,6 +412,10 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     v = package_version(repo)
     if not row("version", v == tag[1:], f"package version {v}, tag {tag}"):
         return {"ok": False, "rows": rows}
+    from . import mustinclude
+    mi = mustinclude.check(repo, slug, head)
+    if not row("must-include", mi["ok"], mi.get("say") or mi["error"]):
+        return {"ok": False, "rows": rows, "next": mi["next"]}
     from . import tagguard
     parity = tagguard.parity_row(repo, head)
     if parity is not None and not row("parity", *parity):
