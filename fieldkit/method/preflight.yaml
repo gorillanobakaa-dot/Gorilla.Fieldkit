@@ -179,7 +179,7 @@ gates:
 
 - id: preflight-audit
   what: every CI step has a gate that wakes on every file it reads, and every signature names a real gate
-  fn: fieldkit.method.preflightaudit:gate
+  cmd: [python, -m, fieldkit.method.preflightaudit]   # a command, not fn: runs in the branch's own tree whatever launcher started preflight
   timeout: 30
   fix: "run `fk preflight-audit`; fix each GAP line (a gate, a `when` pattern, a ci_steps row or a signature `gate:`)"
   source: "G12.11 (owner 2026-12-19): PRs 2017 and 2019 went red on gates that slept or did not exist"
