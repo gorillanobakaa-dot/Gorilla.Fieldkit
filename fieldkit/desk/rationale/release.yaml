@@ -1,0 +1,9 @@
+problem: A release has many stages (version check, page, checksums, publish) and it is easy to skip one or mismatch versions.
+without_it: A release page goes out without checksums or with mismatched version numbers because steps were scattered.
+analogy: A relay race where each baton must be seen in the next runner's hand before crossing the finish line.
+it_term: artifact-verified release pipeline and release page composition
+protects_against: Skipped release stages, version mismatches, and unverified public releases.
+how_it_works: It checks, builds and composes release material and verifies published files against checksums. It includes modes release-cycle, release-page, publish and version-sync (old names stay aliases). `release init` gives a project the installer policy and templates; a release of a program is refused unless every installer target proves the whole checklist (installer_checklist.yaml) by a real install, on a GitHub runner or sealed locally by a named household host.
+limits: It checks artefacts, versions and gates; it cannot judge whether the product itself is good enough. A proof says only what the install command looked at; the seal on a local proof detects edits, it is not a secret signature. Windows 11 forbids self-pinning to the taskbar, so the installer only tells the user how.
+owner_words:
+- "P54, 2026-12-17: every published release carries a real installer that does everything a normal installer of that system does, for every project and every user."

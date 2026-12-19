@@ -1,0 +1,31 @@
+# fieldkit mutate --plan tests/ui_theme_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ui_theme.py
+- file: fieldkit/ui/theme.py
+  swap:
+  - '        if p and contrast(*p) < minimum:'
+  - '        if False:'
+  why: the screen audit must catch a low-contrast pair
+- file: fieldkit/ui/theme.py
+  swap:
+  - '            fg = _BASIC[n - 30 + (8 if bold else 0)]'
+  - '            fg = _BASIC[n - 30]'
+  why: bold black is drawn grey, the audit must know it
+- file: fieldkit/ui/theme.py
+  swap:
+  - '        if r < 4.5:'
+  - '        if False:'
+  why: a theme with unreadable text must fail the audit
+- file: fieldkit/ui/theme.py
+  swap:
+  - '    if os.environ.get("NO_COLOR") is not None or os.environ.get("TERM") == "dumb":'
+  - '    if False:'
+  why: NO_COLOR must give plain text
+- file: fieldkit/ui/audit.py
+  swap:
+  - '            if not os.path.exists(probe):'
+  - '            if False:'
+  why: a screen that prints plain text must fail fk theme audit --layout
+- file: fieldkit/ui/layout.py
+  swap:
+  - '    probe = os.environ.get("FK_LAYOUT_PROBE")'
+  - '    probe = None'
+  why: a screen on the layout must be seen by the layout audit

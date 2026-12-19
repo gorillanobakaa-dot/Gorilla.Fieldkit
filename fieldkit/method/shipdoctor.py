@@ -254,8 +254,26 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
     return dict(rep, ok=not left, state="differs" if left else "fixed")
 
 
-def loosen(slug, ask=input, out=print, owner=None, setter=set_one, pol=None):
-    """The owner's door: apply what removes protection, one yes each, at a real terminal only."""
+def review_approved():
+    """True when fk review passed its one-shot approval token (written only at the owner's terminal, used once)."""
+    import os
+    from ..core.settings import state_root
+    tok = os.environ.get("FK_REVIEW_APPROVED", "")
+    p = state_root() / "state" / "review-approval.token"
+    try:
+        ok = bool(tok) and p.read_text(encoding="utf-8").strip() == tok
+        if ok:
+            p.unlink()
+        return ok
+    except OSError:
+        return False
+
+
+def loosen(slug, ask=input, out=print, owner=None, setter=set_one, pol=None, yes=False):
+    """The owner's door: apply what removes protection, one yes each, at a real terminal only. `yes` (fk review's
+    --yes) answers every question with the owner's ONE approve, and only with fk review's token (owner 2026-12-18)."""
+    if yes and review_approved():
+        ask, owner = (lambda *_: "y"), (lambda: True)
     if owner is None:
         from ..buildh import task
         owner = task.owner_terminal
@@ -437,6 +455,7 @@ def main(argv=None, prog="fieldkit ship doctor"):
     ap.add_argument("--install", action="store_true", help="doctor: the installer's call: read only, never exit non-zero")
     ap.add_argument("--loosen", action="store_true", help="doctor: the owner removes a protection, at a terminal")
     ap.add_argument("--days", type=int, default=7, help="numbers: how far back")
+    ap.add_argument("--yes", action="store_true", help="loosen: the owner approved in fk review (needs its token)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     slug = a.slug
@@ -456,7 +475,7 @@ def main(argv=None, prog="fieldkit ship doctor"):
         if a.loosen:
             if a.all or a.check:
                 ap.error("--loosen takes one repository")
-            return loosen(slug)
+            return loosen(slug, yes=a.yes)
         slugs = all_slugs() if a.all else [slug]
         change = not (a.check or a.install)
         reps = [doctor(s, change=change) for s in slugs]

@@ -95,7 +95,7 @@ def save_sample(facts, hist, cfg):
     os.replace(tmp, p)
 
 
-def check(cfg=None, facts=None, hist=None, reg=None, sample=False):
+def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=None):
     from . import probe, registry
     cfg = cfg or config()
     reg = registry.load() if reg is None else reg
@@ -117,12 +117,18 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False):
             pass
         try:                        # process leaks (P28): console hosts, duplicate singletons, orphans, zombies
             from . import leaks
-            found += leaks.sweep(act=False, cfg=cfg)["findings"]
+            result = leaks.sweep(act=False, cfg=cfg)
+            found += result["findings"]
+            if watch_pass is not None:
+                watch_pass["leaks"] = result
         except Exception:
             pass
         try:                        # P28 A: deaf stations with a waiting note
             from ..peers import ear_wake
-            found += ear_wake.hog_findings()
+            zero, waiting = ear_wake.scan()
+            found += ear_wake.hog_findings(waiting)
+            if watch_pass is not None and zero:
+                watch_pass["waiting"] = bool(waiting)
         except Exception:
             pass
     if sample:
@@ -263,7 +269,18 @@ def act(cfg=None, facts=None, found=None, dry=False, settle=3.0, do=None):
     return done
 
 
-def _liveness(watch):
+def _watch_leaks(watch_pass):
+    """Reuse an empty action set. Fetch fresh process identities and socket owners before any action."""
+    from . import leaks
+    result = (watch_pass or {}).get("leaks")
+    if result is not None:
+        k = result["k"]
+        if not k["console_hosts"]["empty"] and not any(d["spare"] for d in k["duplicates"].values()):
+            return result
+    return leaks.sweep(act=True, cfg=config())
+
+
+def _liveness(watch, watch_pass=None):
     """The scheduled pass also runs `fieldkit liveness check --act`: the harness's own orphans and overdue steps
     (registered in liveness beacons, by PID + creation time) are stopped here, headless. -> its summary line."""
     if not watch:
@@ -272,17 +289,20 @@ def _liveness(watch):
         from ..core import liveness, procs
         from . import consoles, leaks
         return (liveness.summary(liveness.check(act=True)) + " | " + procs.pass_line(act=True)
-                + " | " + leaks.line(leaks.sweep(act=True, cfg=config()))
+                + " | " + leaks.line(_watch_leaks(watch_pass))
                 + " | " + consoles.flood_line(consoles.reap_floods(act=True))
-                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake())
+                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake(watch_pass))
     except Exception as e:  # noqa: BLE001 - the hog's own pass never fails on it
         return f"liveness: error {type(e).__name__}: {e}"
 
 
-def _ear_wake():
+def _ear_wake(watch_pass=None):
     """P28 A: the 5-minute watch also runs the ear supervisor (notes waiting on a deaf station -> WAKE to Zero), so
     a wake goes out even when no ear runs anywhere. -> ' | ears: N wake(s) sent' or ''."""
     try:
+        # No candidate means no action this round. Revalidate positive or failed scans before sending.
+        if (watch_pass or {}).get("waiting") is False:
+            return ""
         from ..peers import ear_wake
         n = len(ear_wake.run())
         return f" | ears: {n} wake(s) sent to Zero" if n else ""
@@ -400,6 +420,19 @@ def _dur(s):
 
 
 def main(argv=None, prog="fieldkit hog"):
+    raw = sys.argv[1:] if argv is None else list(argv)
+    if raw[:1] == ["procs"]:
+        from ..core import procs
+        return procs.main(raw[1:])
+    if raw[:1] == ["liveness"]:
+        from ..core import liveness
+        return liveness.main(raw[1:])
+    if raw[:1] == ["hung"]:
+        from .. import hung
+        return hung.main(raw[1:])
+    if raw[:1] == ["who"]:
+        from .. import who
+        return who.main(raw[1:])
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
@@ -417,6 +450,9 @@ def main(argv=None, prog="fieldkit hog"):
                          "(with --act: after the stop)")
     from . import churn as _churn
     _churn.add_parser(sub)
+    bg = sub.add_parser("budget", help="every hook and loop against its 4 GB memory/time budget (budget.yaml)")
+    bg.add_argument("rest", nargs="*", help="check (default) | show | measure NAME")
+    bg.add_argument("--json", action="store_true")
     co = sub.add_parser("consoles", help="console hosts by owner and visible terminal windows; exit 1 if a "
                                          "fieldkit process owns one or 20+ terminal windows are open")
     co.add_argument("--reap", action="store_true", help="stop, by PID, empty console hosts, idle orphan shells, "
@@ -436,6 +472,10 @@ def main(argv=None, prog="fieldkit hog"):
     i = sub.add_parser("install", help="install the watcher schedule")
     i.add_argument("--apply", action="store_true")
     i.add_argument("--remove", action="store_true")
+    sub.add_parser("procs", add_help=False, help="every process tree Fieldkit started (same as fieldkit procs)")
+    sub.add_parser("liveness", add_help=False, help="process liveness: STALLED / ORPHAN / OK (same as fieldkit liveness)")
+    sub.add_parser("hung", add_help=False, help="programs stuck waiting for a key (same as fieldkit hung)")
+    sub.add_parser("who", add_help=False, help="who started this program, when and why (same as fieldkit who)")
     ns = ap.parse_args(argv)
     cmd = ns.cmd or "check"
 
@@ -456,9 +496,10 @@ def main(argv=None, prog="fieldkit hog"):
         return rules.worst(found)
     if cmd in ("act", "watch"):
         cfg = config()
-        facts, found = check(cfg, sample=True)
+        watch_pass = {} if cmd == "watch" else None
+        facts, found = check(cfg, sample=True, watch_pass=watch_pass)
         done = act(cfg, facts, found, dry=getattr(ns, "dry_run", False))
-        live = _liveness(cmd == "watch")
+        live = _liveness(cmd == "watch", watch_pass)
         if getattr(ns, "json", False):
             print(json.dumps({"summary": rules.summary(found), "actions": done, "liveness": live}, indent=1))
         else:
@@ -498,6 +539,9 @@ def main(argv=None, prog="fieldkit hog"):
             return flash.main(ns.flash, as_json=ns.json)
         from . import consoles
         return consoles.main(ns)
+    if cmd == "budget":
+        from . import budget
+        return budget.main(list(ns.rest) + (["--json"] if ns.json else []))
     if cmd == "churn":
         from . import churn
         return churn.main(ns, config())

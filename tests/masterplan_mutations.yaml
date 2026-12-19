@@ -75,3 +75,8 @@
   - '"text": r["text"] or table_text,'
   - '"text": r["text"],'
   why: a row file that only changes the state keeps the title the plan table gives it
+- file: fieldkit/masterplan.py
+  swap:
+  - '        if kind(rows[i]["state"]) != "open":'
+  - '        if kind(rows[i]["state"]) == "never":'
+  why: the owner's copy lists only the rows left (owner 2026-12-18)
