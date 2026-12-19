@@ -217,6 +217,7 @@ ci_steps:
 - {run: .github/ci_tests.py, exempt: "runs the tests: TESTS ONCE, in CI (rules/CORE.md)"}
 - {run: fieldkit integration check, gate: integration}
 - {run: fieldkit.method.identity range, gate: identity}
+- {run: fieldkit.ui.sweep, exempt: "1,300 bare runs of fk names on each OS: too slow for a push, so its own workflow job (plain-messages.yml); the check itself has tests and a mutation plan"}
 - {run: fieldkit pycache, exempt: "start-up time of this runner's interpreter; a number per OS, measured in CI"}
 - {run: fieldkit parity os --check, gate: parity-os}
 - {run: fieldkit cards smoke, gate: cards-smoke}

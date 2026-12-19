@@ -427,3 +427,4 @@ aliases:
   win11-onedrive: {run: "wintweak win11 run onedrive apply", does: "Block OneDrive on this machine (old name kept)"}
   win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}
   win11-text-input-guard: {run: "wintweak win11 run text-input-guard apply", does: "Install guard that ends a stuck TextInputHost (old name kept)"}
+  tester-path:  {run: "tester-path", does: "before a tester gets a command: run it from an empty home folder and refuse it if it leaves a reader wondering (fk tester-path 'next' 'sitrep')"}

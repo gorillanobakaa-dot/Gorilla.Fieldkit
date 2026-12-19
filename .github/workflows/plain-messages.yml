@@ -1,0 +1,24 @@
+name: plain messages
+# E10: every short name in fk, run bare from an empty HOME, must leave a reader with no open question.
+# Its own job per OS so the 1,300 short runs never slow the test shards.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  sweep:
+    name: sweep (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: Every short name answers in plain words (python -m fieldkit.ui.sweep)
+        run: python -m fieldkit.ui.sweep --jobs 4
