@@ -25,3 +25,29 @@
   - '    out = [*explain_block(it), f"ITEM'
   - '    out = [f"ITEM'
   why: the explanation block comes first
+# G15.50: the card's consequences and the pinned line (tests/test_inboxmsg.py, tests/test_inbox_explain.py)
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - 'for k in REQUIRED if not str(fields.get(k)'
+  - 'for k in () if not str(fields.get(k)'
+  why: an owner item without drop-effect and ties-to is refused
+- file: fieldkit/inboxmsg.py
+  swap:
+  - '    out = pinned(it, here) if here else []'
+  - '    out = []'
+  why: the card starts with the pinned Item N line and the keys
+- file: fieldkit/inboxmsg.py
+  swap:
+  - '    out += ["", *put("DOES IT TIE YOU TO ANYTHING (device, account, money, waiting)", [one("ties_to")])]'
+  - '    out += []'
+  why: the first screen says what the item ties you to
+- file: fieldkit/inboxmsg.py
+  swap:
+  - '            "   f (drop): " + one("drop_effect", "It is closed as dismissed. Nothing is run."),'
+  - '            "   f (drop): ",'
+  why: the first screen says what f does
+- file: fieldkit/inbox_index.py
+  swap:
+  - '        while pin < len(lines) and lines[pin][:1] == inboxmsg.PIN:'
+  - '        while False:'
+  why: the pinned lines are drawn at row 1 on every page

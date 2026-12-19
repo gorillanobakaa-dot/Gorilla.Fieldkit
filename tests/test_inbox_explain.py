@@ -10,7 +10,8 @@ from fieldkit.autopilot import inbox
 from test_review import env  # noqa: F401
 
 FIELDS = dict(project="Fieldkit", touches="GitHub, accounts", plain="A new key is needed for the release.",
-              approve_effect="The release goes out today.", leave_effect="The release waits.",
+              approve_effect="The release goes out today.", drop_effect="The release is cancelled.",
+              ties_to="No: nothing tied to a device or money.", leave_effect="The release waits.",
               recommend="Approve: the tests are green.", owner_only_because="Only you hold the account key.")
 
 
@@ -33,8 +34,10 @@ def _args(**kw):
 def test_add_without_fields_exits_2_and_names_them(capsys):
     assert cli.cmd_inbox(_args()) == 2
     out = capsys.readouterr().out
-    for k in inbox.EXPLAIN:
+    for k in inbox.REQUIRED:
         assert "--" + k.replace("_", "-") + " is missing" in out
+    assert "--ties-to is missing" in out and "--drop-effect is missing" in out
+    assert "--pros is missing" not in out                 # a trade-off is optional
     assert inbox.items(None) == []
 
 
@@ -47,7 +50,7 @@ def test_add_with_fields_stored_and_shown_first():
     it = inbox.add("Open the account", "why", kind="hardline", explain=FIELDS)
     text = "\n".join(inbox.detail(it))
     assert text.startswith("WHAT THIS IS ABOUT")
-    assert "Project: Fieldkit" in text and "Zero advises: Approve" in text and "If you leave it: The release waits." in text
+    assert "Project: Fieldkit" in text and "Zero advises: Approve" in text and "If you do nothing: The release waits." in text
     assert text.index("WHAT THIS IS ABOUT") < text.index("ITEM ")
 
 

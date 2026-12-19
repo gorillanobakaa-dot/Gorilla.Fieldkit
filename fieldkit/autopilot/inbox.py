@@ -37,7 +37,10 @@ def _refresh():
 
 
 #: the plain-words block every owner item carries (owner, 2026-12-13: item 450 could not be understood by a lay reader)
-EXPLAIN = ("project", "touches", "plain", "approve_effect", "leave_effect", "recommend", "owner_only_because")
+EXPLAIN = ("project", "touches", "plain", "approve_effect", "drop_effect", "leave_effect", "ties_to", "recommend",
+           "owner_only_because", "pros", "cons")
+OPTIONAL = ("pros", "cons")    # only a real trade-off has them (2-3 bullets, ";" between)
+REQUIRED = tuple(k for k in EXPLAIN if k not in OPTIONAL)   # G15.50: what a, f and doing nothing do; what it ties you to
 TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
 ZERO_REASON = r"(?i)no github login|not logged in to github|mandate (?:refused|refusal)|refused by the mandate"
@@ -299,7 +302,7 @@ def words_for(it):
 
 def explain_missing(fields):
     """-> the EXPLAIN fields `fields` (a dict) lacks or fills wrongly, each with what is wrong. [] = explained."""
-    out = [f"--{k.replace('_', '-')} is missing" for k in EXPLAIN if not str(fields.get(k) or "").strip()]
+    out = [f"--{k.replace('_', '-')} is missing" for k in REQUIRED if not str(fields.get(k) or "").strip()]
     bad = [t for t in re.split(r"\s*,\s*", str(fields.get("touches") or "")) if t and t.lower() not in
            {x.lower() for x in TOUCHES}]
     if bad:
@@ -355,7 +358,7 @@ def ask_explain(it):
                            "title": f"Explain owner item {cur['n']} in plain words",
                            "why": f"Item {cur['n']} ({cur.get('title')}) has no plain explanation. Fill it: "
                                   f"fk inbox explain {cur['n']} --project P --touches T --plain W --approve-effect W "
-                                  f"--leave-effect W --recommend W --owner-only-because W",
+                                  f"--drop-effect W --leave-effect W --ties-to W --recommend W --owner-only-because W",
                            "command": f"fieldkit inbox explain {cur['n']}", "added": time.strftime("%Y-%m-%d %H:%M:%S")})
             cur["explain_asked"] = time.strftime("%Y-%m-%d %H:%M:%S")
             p.write_text(json.dumps(cur, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -385,9 +388,12 @@ def explain_block(it):
     if not explained(it):
         return out + ["  Not explained yet.", "  Zero was asked to explain it in plain words; ask Zero again if it stays so.", ""]
     for label, key in (("Project", "project"), ("Touches", "touches"), ("In plain words", "plain"),
-                       ("If you approve", "approve_effect"), ("If you leave it", "leave_effect"),
-                       ("Zero advises", "recommend"), ("Only you can, because", "owner_only_because")):
-        out += _wrap(f"{label}: {it[key]}", "  ", "    ")
+                       ("If you press a (approve)", "approve_effect"), ("If you press f (drop)", "drop_effect"),
+                       ("If you do nothing", "leave_effect"), ("Does it tie you to anything", "ties_to"),
+                       ("Zero advises", "recommend"), ("Only you can, because", "owner_only_because"),
+                       ("Pros", "pros"), ("Cons", "cons")):
+        if it.get(key):
+            out += _wrap(f"{label}: {it[key]}", "  ", "    ")
     return out + [""]
 
 
