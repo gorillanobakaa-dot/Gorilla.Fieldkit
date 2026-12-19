@@ -14,6 +14,14 @@ model_table:
     avg_time_per_task_min: 1.5
     min_plan: "Free"
     role: "High-volume, simple or latency-sensitive work: searches, edits, formatting, mechanical steps."
+  gemini-helium-low:
+    display_name: "Gemini Helium (Low)"
+    input_per_1m_usd: 1.50
+    output_per_1m_usd: 7.50
+    cached_input_per_1m_usd: 0.075
+    released: "2026-12-18"
+    source: "https://cloud.google.com/model-garden/pricing"
+    role: "Same price as Hydrogen Low; Google says it matches Hydrogen's top score with over 40% fewer output tokens."
   gemini-4-neon-low:
     display_name: "Gemini 4 Neon (Low)"
     input_per_1m_usd: 3.00
