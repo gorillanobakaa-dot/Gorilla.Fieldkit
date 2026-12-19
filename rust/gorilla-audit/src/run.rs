@@ -833,8 +833,15 @@ fn resolve(c: &Ctx) -> Out {
             }
         }
     }
+    // Findings the audited folder accepts, each with a written reason: left out, counted and named, never unseen.
+    let accept = crate::noise::accepted(&fs::read_to_string(c.scope.path.join(crate::noise::ACCEPT)).unwrap_or_default());
+    let mut left = crate::noise::LeftOut::default();
     let mut all: BTreeMap<(u8, String, String, String), Json> = BTreeMap::new();
     for f in c.before.iter().flat_map(|stage| stage.get("findings").arr()) {
+        if let Some(why) = crate::noise::accepted_why(&accept, f.get("id").s()) {
+            left.add(&format!("it was accepted in {} ({why})", crate::noise::ACCEPT), f.get("id").s());
+            continue;
+        }
         let mut f = f.clone();
         if f.get("rule").s() == "unpublished" && merged.contains_key(f.get("evidence").s()) {
             if let Json::Obj(cells) = &mut f {
@@ -851,7 +858,7 @@ fn resolve(c: &Ctx) -> Out {
         let cell = |k: &str| f.get(k).s().to_string();
         all.insert((f.get("priority").num().unwrap_or(9.0) as u8, cell("rule"), cell("project"), cell("id")), f);
     }
-    Out::done(format!("{{\"model_calls\":0,\"findings\":{}}}", list(all.values(), Json::dump)))
+    Out::done(format!("{{\"model_calls\":0,\"left_out\":{},\"findings\":{}}}", left.json(), list(all.values(), Json::dump)))
 }
 
 fn write_report(c: &Ctx) -> Out {
