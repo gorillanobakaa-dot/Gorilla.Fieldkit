@@ -68,6 +68,22 @@ def antigravity_hooks(item, home):
     return _row(item, not bad, "; ".join(bad) or "every hook present")
 
 
+def _native_row(item, home, agent, folder):
+    from ..zero import hooks
+    if not (home / folder).is_dir():
+        return _row(item, True, f"{agent} is not here (no ~/{folder}): nothing to wire")
+    r = hooks.configure(agent, apply=False, home=home, env={})
+    return _row(item, r["configured"], "native hook present" if r["configured"] else f"native hook missing in {r['path']}")
+
+
+def codex_hooks(item, home):
+    return _native_row(item, home, "codex", ".codex")
+
+
+def opencode_hooks(item, home):
+    return _native_row(item, home, "opencode", ".config/gorilla-opencode")
+
+
 def agent_rules(item, home):
     from .. import rules
     rows = [x for x in rules.check(ROOT, home) if x.get("kind") != "hooks" and (not x.get("missing") or not x.get("ok"))]   # an agent here with no rules file is a failure, not skipped
@@ -130,6 +146,15 @@ def apply(home=None, profile=None, machine=False):
     steps = [("skills", [str(ROOT / "install_skills.py")]),
              ("rules and hooks", ["-m", "fieldkit", "rules", "install", "--home", str(home)] + (["--profile", profile] if profile else [])),
              ("agent models", ["-m", "fieldkit", "agent-models", "doctor", "--install"])]
+    from ..zero import hooks as zhooks
+    native = []
+    for agent, folder in (("codex", ".codex"), ("opencode", ".config/gorilla-opencode")):
+        if (home / folder).is_dir():                     # only an agent that is here; the user's own entries stay
+            try:
+                zhooks.configure(agent, apply=True, home=home, env={})
+                native.append((f"{agent} native hook", 0, "Zero inbox hook written"))
+            except (OSError, ValueError) as e:
+                native.append((f"{agent} native hook", 1, str(e)[:140]))
     if machine:                                          # the hog timer changes this computer, not the home folder
         steps.append(("hog timer", ["-m", "fieldkit", "hog", "install", "--apply"]))
     out = []
@@ -137,7 +162,7 @@ def apply(home=None, profile=None, machine=False):
         r = _run(args, home)
         tail = ((r.stdout or r.stderr).strip().splitlines() or [""])[-1][:140]
         out.append((name, r.returncode, tail))
-    return out
+    return out + native
 
 
 def _hook_commands(home):
