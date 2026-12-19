@@ -93,7 +93,14 @@ def _cell(v) -> str:
     return re.sub(r"\s+", " ", str(v or "")).replace("|", "\\|").strip()
 
 
-GITHUB_BODY_MAX = 125000   # GitHub refuses a release body over this many characters (HTTP 422, v0.11.0 2026-12-19)
+def _body_max():
+    from ..github import ghdocs     # the number is data (fieldkit/github/docs.yaml, entry release-body-limit)
+    return int(ghdocs.value("release_body_max_chars"))
+
+
+GITHUB_BODY_MAX = _body_max()   # GitHub refuses a longer release body (HTTP 422), only after the tag is pushed
+WARN_SHARE = 0.8                # `release-page budget` warns at this share of the limit, weeks before a release
+LEVELS = ("full", "rows", "names")   # tool section, longest first; compose steps down until the page fits
 ROW_FIELDS = ("title", "platforms", "entry")   # what a row shows: a card whose row would read the same is "unchanged"
 
 
@@ -112,14 +119,19 @@ def _cards_at(repo, ref):
     return {str(c["id"]): c for c in data.get("tools") or [] if isinstance(c, dict) and c.get("id")}
 
 
-def tool_table(repo=".", since=None) -> str:
+def tool_table(repo=".", since=None, level="full") -> str:
     """-> the "every tool" section built from the repository's cards (tools.yaml), or "" when it has none. Each card
     is one row: the command, what it does, the systems it runs on. Generated, so a tool added to the cards is on the
     next release page without anyone remembering it (docs/INTEGRATION.md point 4).
 
     With SINCE (the previous release tag): a tool that is new, or whose row would read differently, keeps its row and
     its "why"; every other tool is still named, in one line of commands. With 413 tools the full form came to 180,000
-    characters, over GitHub's release body limit (v0.11.0, 2026-12-19); the release-to-release form stays bounded."""
+    characters, over GitHub's release body limit (v0.11.0, 2026-12-19); the release-to-release form stays bounded.
+
+    LEVEL (one of LEVELS) is how much each listed tool says when even that does not fit: "full" a row and its why,
+    "rows" the row only, "names" every tool by name only. Each tool is on the page at every level."""
+    if level not in LEVELS:
+        raise ValueError(f"level {level!r}: one of {', '.join(LEVELS)}")
     import yaml
     f = Path(repo) / CARDS
     if not f.is_file():
@@ -136,12 +148,12 @@ def tool_table(repo=".", since=None) -> str:
         entry = c.get("entry") or []
         cmd = " ".join(str(x) for x in entry[2:]) if list(entry[:2]) == ["python", "-m"] else str(c["id"])
         old = before.get(str(c["id"])) if before is not None else None
-        if old is not None and all(old.get(k) == c.get(k) for k in ROW_FIELDS):
+        if level == "names" or (old is not None and all(old.get(k) == c.get(k) for k in ROW_FIELDS)):
             same.append(f"`{_cell(cmd)}`")
             continue
         rows.append(f"| `{_cell(cmd)}` | {_cell(c.get('title'))} | {_cell(', '.join(c.get('platforms') or []))} |")
         r = rc.rationale(c, Path(repo) / "fieldkit" / "desk" / "rationale")
-        if r and r.get("problem"):
+        if level == "full" and r and r.get("problem"):
             why.append(f"- **`{_cell(cmd)}`**: {_cell(r['problem'])} It protects against: "
                        f"{_cell(r.get('protects_against'))}")
     if not rows and not same:
@@ -160,9 +172,56 @@ def tool_table(repo=".", since=None) -> str:
                 "it does, and the systems it runs on. This list is made from the tool cards, so nothing the release "
                 "carries is left off it. The tools that did not change follow the table by name; `fieldkit explain "
                 "TOOL` explains any of them."]
-    same_part = ["", f"## Unchanged since {since} ({len(same)})", "", " · ".join(same)] if same else []
+    if level != "full":   # said on the page, so a shorter list never looks like a forgotten one
+        head += ["", f"This list is shortened to fit GitHub's release page limit of {GITHUB_BODY_MAX:,} characters: "
+                 + ("each tool is named only." if level == "names" else "the reason for each tool is left out.")
+                 + " `fieldkit explain TOOL` gives the full explanation of any tool."]
+    same_title = f"Every tool by name ({len(same)})" if level == "names" else f"Unchanged since {since} ({len(same)})"
+    same_part = ["", f"## {same_title}", "", " · ".join(same)] if same else []
     table = ["", "| command | what it does | runs on |", "|---|---|---|", *rows] if rows else []
     return "\n".join([TOOLS_BEGIN, *head, *table, *same_part, *why_part, TOOLS_END])
+
+
+def fit(opening, layman_md, developer_md, extra="", tools_at=None):
+    """-> (page, tools, level): the page at the longest tool LEVEL that fits GitHub's limit. tools_at(level) builds
+    the tool section. The two tracks are never cut: when even every tool by name does not fit, ValueError names the
+    sizes, so the developer track is shortened by a person or dual_track.py, before any tag."""
+    sizes = {}
+    for level in LEVELS:
+        tools = tools_at(level) if tools_at else ""
+        page = compose(opening, layman_md, developer_md, extra, tools=tools)
+        sizes[level] = len(page)
+        if len(page) <= GITHUB_BODY_MAX:
+            return page, tools, level
+        if not tools_at:
+            break
+    raise ValueError(f"the page does not fit GitHub's release body limit of {GITHUB_BODY_MAX} characters at any tool "
+                     f"level ({', '.join(f'{k} {v}' for k, v in sizes.items())}; plain-language track "
+                     f"{len(layman_md)}, developer track {len(developer_md)}): shorten the developer track")
+
+
+def budget(repo=".", since=None):
+    """How close the NEXT release page is to GitHub's limit, measured on every change, weeks before a release.
+    The tool section is built from the cards since SINCE (the last tag); the two tracks are not written yet, so the
+    last release's own tracks stand in for them (releases/notes/SINCE/). -> {chars, max, share, level, warn, fails}."""
+    base = Path(repo) / "releases" / "notes"
+    notes = base / str(since or "")
+    if not (since and (notes / "developer.md").is_file()):   # an unpublished tag has no notes: the newest that has
+        def _ver(p):
+            return tuple(int(x) if x.isdigit() else 0 for x in re.findall(r"\d+", p.name))
+        have = sorted((p for p in base.glob("v*") if (p / "developer.md").is_file()), key=_ver) if base.is_dir() else []
+        notes = have[-1] if have else notes
+    read = lambda n: (notes / n).read_text(encoding="utf-8") if (notes / n).is_file() else ""
+    opening, lay, dev = read("opening.md"), read("layman.md"), read("developer.md")
+    full = len(compose(opening, lay, dev, tools=tool_table(repo, since=since, level="full")))
+    try:
+        _, _, level = fit(opening, lay, dev, tools_at=lambda lv: tool_table(repo, since=since, level=lv))
+    except ValueError:
+        level = None
+    share = full / GITHUB_BODY_MAX
+    return {"chars": full, "max": GITHUB_BODY_MAX, "share": round(share, 3), "since": since, "level": level,
+            "warn": share >= WARN_SHARE, "fails": level is None,
+            "tracks_from": str(notes) if (notes / "developer.md").is_file() else None}
 
 
 DEFAULTS_DIR = Path("docs") / "release" / "defaults"   # one YAML per default chosen for the release (plan G15.16)
