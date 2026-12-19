@@ -136,18 +136,9 @@ def snapshot():
     rows, listening = [], set()
     try:
         import psutil
-        ppids = _ppids(psutil)
-        want = ["pid", "name", "cmdline", "create_time"]
-        if ppids is None:
-            want.append("ppid")
-        if sys.platform != "win32":
-            want.append("status")                      # only for zombies, which Windows does not have (0.9 s there)
-        for p in psutil.process_iter(want):
+        from .probe import table_iter                  # one shared scan for the whole watch pass (ppid map included)
+        for p in table_iter(["pid", "name", "cmdline", "create_time", "ppid", "status"]):
             i = p.info
-            if ppids is not None:
-                if i["pid"] not in ppids:              # started after the map was read: its creator is not known
-                    continue
-                i["ppid"] = ppids[i["pid"]]
             try:
                 cmd = " ".join(i["cmdline"] or [])
             except Exception:  # noqa: BLE001

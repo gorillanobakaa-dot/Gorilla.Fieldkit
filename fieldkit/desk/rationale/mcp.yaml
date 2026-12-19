@@ -1,0 +1,7 @@
+problem: Serving, probing, calling remote MCP servers and evaluating them were spread across separate commands.
+without_it: Users and agents must remember multiple MCP tools to inspect a server, test a call, or run Fieldkit over MCP.
+analogy: One universal plug adapter that serves your tools, checks a cable connection, and tests a remote outlet.
+it_term: Model Context Protocol (MCP) server, client probe, remote caller and evaluator
+protects_against: Broken MCP handshakes, oversized tool schemas, and installing untrusted remote MCP servers permanently.
+how_it_works: It serves Fieldkit tools over stdio MCP. It also includes modes mcp-probe, mcp-remote and mcp-eval (old names stay aliases).
+limits: Calling a tool on an external MCP server runs whatever that server implements; mcp-eval requires explicit opt-in API credentials.

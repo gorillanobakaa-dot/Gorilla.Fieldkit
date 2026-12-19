@@ -121,18 +121,26 @@ def new_tool_without_overlaps(text):
     return bool(NEW_TOOL.search(text)) and not OVERLAPS.search(text)
 
 
-REAL_Q = re.compile(r"^\s*[#*>\- ]*REAL QUESTION\b\s*[:\-]?\s*\S", re.I | re.M)
-REAL_Q_MIN_CHARS = 300      # a one-line note needs no bridge; a real brief does
+QUESTION = re.compile(r"^\W*(?:THE\s+)?REAL\s+QUESTION\b", re.I)
+QUESTION_WITHIN = 12      # non-empty lines from the top: the question comes before the work
 
+def has_real_question(text):
+    """G15.26 intent bridge: the brief states THE REAL QUESTION the owner asked, near the top, with words after it."""
+    lines = [l.strip() for l in text.splitlines() if l.strip()][:QUESTION_WITHIN]
+    for i, l in enumerate(lines):
+        m = QUESTION.match(l)
+        if m and (len(l[m.end():].strip(" :*-_").split()) >= 2 or i + 1 < len(lines)):
+            return True
+    return False
 
-def lacks_real_question(text):
-    """G15.26 intent bridge (owner idea I-122): a brief of any size must start by writing THE REAL QUESTION."""
-    return len(text or "") >= REAL_Q_MIN_CHARS and not REAL_Q.search(text)
-
-
-def lint(text, root=".", plan=None):
-    """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text."""
+def lint(text, root=".", plan=None, need_question=False):
+    """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text.
+    `need_question`: the brief must open with THE REAL QUESTION (the `task start` / `task lint` commands ask for it;
+    briefs the harness itself writes from a plan row start through the library without it)."""
     out = []
+    if need_question and not has_real_question(text):
+        out.append(("refuse", "the brief has no `THE REAL QUESTION:` line near the top: write, in one sentence, what the "
+                              "owner actually asked, then the work (intent bridge, G15.26)"))
     ids, src = plan_ids(root)
     if plan:
         if ids and plan not in ids:
@@ -140,10 +148,6 @@ def lint(text, root=".", plan=None):
     elif not plan_id_of(text, root):
         out.append(("refuse", "the brief names no plan id (a row of docs/HARNESS-PLAN.md, e.g. O3); name the item "
                               "it serves, or pass --plan ID"))
-    if lacks_real_question(text):
-        out.append(("refuse", "the brief does not begin with THE REAL QUESTION the owner asked: add a line "
-                              "`REAL QUESTION: <what the owner really wants, in one sentence>` before the work "
-                              "(fieldkit rules show bridge-the-owner-intent)"))
     if ports_to_os(text) and not e2e_named(text):
         out.append(("refuse", "the brief ports a feature to an OS but names no end-to-end CI job: add a line "
                               "`E2E: JOB` (a job of .github/workflows/e2e.yml that runs the real entry point on that "

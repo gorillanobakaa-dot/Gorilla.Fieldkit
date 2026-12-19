@@ -220,7 +220,7 @@ def start(*args, **kw):
 
 def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
-          park=None, agent=None, thinking=None, require_choice=False, by=None):
+          park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False, difficulty=None):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive
     one, Parked when it names a parked branch or PR (strikes), BriefRefused when it names no plan id
     (HARNESS-PLAN O3; `plan` gives one from outside), AlreadyStarted when the same brief is still started somewhere
@@ -238,7 +238,7 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     if hits:
         raise Parked(strikes.refusal(hits))
     from . import brieflint
-    findings = brieflint.lint(text, cwd or os.getcwd(), plan)
+    findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
     if any(sev == "refuse" for sev, _ in findings):
         raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
     plain, found = jobcard.plain_title(text, title)
@@ -312,6 +312,17 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
         if waits:
             routing.log({"id": tid, "action": "deferred", "why": waits})
             raise routing.ModeRefused(waits)             # nothing is dropped: the brief stays, the keeper asks again in 5 min
+    from . import jobmodel                               # P78: the ONE decision; a grant is permission, never a choice
+    if not difficulty:
+        mm = re.search(r"^difficulty:\s*(normal|hard|extreme)\s*$", "\n".join(text.splitlines()[:40]), re.M | re.I)
+        difficulty = mm.group(1).lower() if mm else None
+    dec = jobmodel.decide({"agent": agent, "model": model, "thinking": thinking, "difficulty": difficulty}, log=True)
+    if dec["refused"]:
+        raise ValueError(dec["reason"])
+    if difficulty and not model:
+        model = dec["model"]
+        thinking = thinking or dec["thinking"]
+        pin = True                                       # the level is the owner's pick: the router does not go below it
     if model and not pin:                                # the owner's ceiling passes the cost guard BEFORE the router
         from . import models as _models, roles as _roles
         _models.require(_roles.worker_model(model, allow_expensive=allow_expensive), "worker", "task start")

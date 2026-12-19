@@ -88,10 +88,11 @@ def validate_policy(data):
         if not isinstance(target, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", target):
             raise Refused(f"invalid target: {target!r}")
         spec = mapping(spec)
-        for field in ("platform", "arch", "installer", "workflow"):
+        local = spec.get("proof") == "local"
+        for field in ("platform", "arch", "installer") + (() if local else ("workflow",)):
             if not isinstance(spec.get(field), str) or not spec[field].strip():
                 raise Refused(f"{target}: expected {field}")
-        if not WORKFLOW.fullmatch(spec["workflow"]):
+        if not local and not WORKFLOW.fullmatch(spec["workflow"]):
             raise Refused(f"{target}: workflow must name a GitHub Actions workflow")
         if "{version}" not in spec["installer"]:
             raise Refused(f"{target}: installer pattern must include {{version}}")
@@ -112,7 +113,56 @@ def validate_policy(data):
             raise Refused(f"{target}: minimum_os must be a quoted OS version")
         if "installer_member" in spec:
             installer_member(spec["installer_member"])
+        validate_kind(target, spec)
     return policy
+
+
+def checklist():
+    """The one installer checklist (installer_checklist.yaml): kind -> {item id: plain sentence}."""
+    data = yaml.safe_load((Path(__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))
+    return {kind: {item["id"]: item["text"] for item in items} for kind, items in data["kinds"].items()}
+
+
+def validate_kind(target, spec):
+    """Every target is a real installer of one kind, proven on GitHub (default) or locally on a named host."""
+    if "kind" not in spec:
+        raise Refused(f"{target}: the release policy is the old kind (no installer kind per target); "
+                      "run `fieldkit update --apply` or `fieldkit release init --repo . --app NAME` to upgrade it")
+    if spec.get("kind") not in checklist():
+        raise Refused(f"{target}: kind must be one of {', '.join(sorted(checklist()))}")
+    mode = spec.get("proof", "github")
+    if mode not in ("github", "local"):
+        raise Refused(f"{target}: proof must be github or local")
+    if mode == "local" and not (isinstance(spec.get("host"), str) and spec["host"].strip()):
+        raise Refused(f"{target}: a local proof names the host that installs it")
+    if mode == "github" and "host" in spec:
+        raise Refused(f"{target}: host belongs to proof: local only")
+
+
+def seal(proof):
+    """The digest a local proof carries over everything else in it (tamper evidence for the evidence file)."""
+    body = {k: v for k, v in proof.items() if k != "seal"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def local_proof(spec, target, directory, candidate):
+    names = mapping(candidate.get("local_proofs", {}))
+    path = Path(directory) / filename(names.get(target, ""))
+    if not path.is_file():
+        raise Refused(f"{target}: the local install proof file is missing")
+    proof = mapping(json.loads(path.read_text(encoding="utf-8")))
+    if proof.get("seal") != seal(proof) or proof.get("host") != spec["host"]:
+        raise Refused(f"{target}: the local install proof is not sealed by host {spec['host']}")
+    return proof
+
+
+def check_items(target, spec, proof):
+    """A missing checklist item, or one not true, refuses the release."""
+    done = proof.get("checks")
+    done = done if isinstance(done, dict) else {}
+    missing = [item for item in checklist()[spec["kind"]] if done.get(item) is not True]
+    if missing:
+        raise Refused(f"{target}: install proof lacks checklist items: {', '.join(missing)}")
 
 
 def legacy_blocker(repo, slug, tag, base=None):
@@ -312,14 +362,22 @@ def install_inputs(target, spec, assets, version):
     return inputs
 
 
-def check_proofs(gh, policy, candidate, commit, assets, installers):
+def check_proofs(gh, policy, candidate, commit, assets, installers, directory=None):
     runs = mapping(candidate.get("runs", {}))
-    if set(runs) != set(installers):
-        raise Refused("provide one trusted install run for every target")
+    local = {t for t in installers if policy["targets"][t].get("proof", "github") == "local"}
+    if set(runs) != set(installers) - local:
+        raise Refused("provide one trusted install run for every GitHub-proven target (and none for a local one)")
+    if local and directory is None:
+        raise Refused("a local proof needs the candidate directory")
     covered = set()
     for target, installer in installers.items():
         spec = policy["targets"][target]
-        proof = gh.proof(target, runs[target], spec["workflow"], commit)
+        if target in local:
+            proof = local_proof(spec, target, directory, candidate)
+        else:
+            proof = gh.proof(target, runs[target], spec["workflow"], commit)
+        if "kind" in spec:
+            check_items(target, spec, proof)
         required = {"target": target, "installer": installer, "version": candidate["version"],
                     "commit": commit, "installed": True, "platform": spec["platform"], "arch": spec["arch"]}
         if spec.get("installer_member"):
@@ -336,8 +394,17 @@ def check_proofs(gh, policy, candidate, commit, assets, installers):
         covered.update(name for name, digest in assets.items() if observed.get(name) == digest)
     if policy.get("source_archive") and not installers:
         return                        # a source archive is proven by the source run's artifact (source_proof)
-    if covered != set(assets):
-        raise Refused("assets missing from build evidence: " + ", ".join(sorted(set(assets) - covered)))
+    # SHA256SUMS-vX files are no install input: the page table carries the hashes, no install proof covers them
+    needed = {name for name in assets if not re.fullmatch(r"SHA256SUMS-.*\.txt", name)}
+    if not needed <= covered:
+        raise Refused("assets missing from build evidence: " + ", ".join(sorted(needed - covered)))
+
+
+LOCAL_SUMS = "LOCAL-BUILD-SHA256SUMS.txt"
+
+
+def _lf(text):
+    return (text or "").replace("\r\n", "\n").strip()
 
 
 def online_assets(row, assets):
@@ -356,7 +423,7 @@ def check_page(candidate, directory, assets, source_archive=False):
 
     title = candidate["title"]
     notes_path = directory / filename(candidate["notes"])
-    notes = notes_path.read_text(encoding="utf-8").strip()
+    notes = notes_path.read_bytes().decode("utf-8").replace("\r\n", "\n").strip()
     if not isinstance(title, str) or not title.strip() or not notes:
         raise Refused("a title and release page are required")
     if assets and not source_archive:      # the page is committed before the archive is built: it cannot hold its hash
@@ -381,8 +448,11 @@ def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, not
 
     row = gh.release(tag)
     if row is None:
-        gh.gh("release", "create", tag, "-R", gh.slug, "--draft", "--verify-tag", "--latest=false",
-              "--title", title, "--notes-file", str(notes_path))
+        with tempfile.TemporaryDirectory(prefix="fieldkit-release-page-") as folder:   # LF only, equal to the page
+            lf_page = Path(folder) / "page.md"
+            lf_page.write_bytes(notes.encode("utf-8"))
+            gh.gh("release", "create", tag, "-R", gh.slug, "--draft", "--verify-tag", "--latest=false",
+                  "--title", title, "--notes-file", str(lf_page))
         pause = getattr(gh, "pause", time.sleep)
         for attempt in range(4):
             row = gh.release(tag)
@@ -394,7 +464,12 @@ def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, not
             raise Refused("the new draft could not be confirmed")
     release_id = row["id"]
     row = gh.api(f"releases/{release_id}")
-    if row["tag_name"] != tag or row["name"] != title or (row.get("body") or "").strip() != notes:
+    if row["draft"]:                   # release-inputs leaves its local sums file in the draft: it is no asset
+        for asset in row["assets"]:
+            if asset["name"] == LOCAL_SUMS and LOCAL_SUMS not in assets:
+                gh.api(f"releases/assets/{asset['id']}", "-X", "DELETE")
+        row = gh.api(f"releases/{release_id}")
+    if row["tag_name"] != tag or row["name"] != title or _lf(row.get("body")) != notes:
         raise Refused(f"existing release {tag} does not match the candidate page")
     present = online_assets(row, assets)
     if row["draft"]:
@@ -405,7 +480,7 @@ def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, not
             gh.gh("release", "upload", tag, str(path), "-R", gh.slug)
         row = gh.api(f"releases/{release_id}")
         if (online_assets(row, assets) != assets or not row["draft"] or row["name"] != title
-                or (row.get("body") or "").strip() != notes or row["tag_name"] != tag or row["prerelease"]):
+                or _lf(row.get("body")) != notes or row["tag_name"] != tag or row["prerelease"]):
             raise Refused("the draft is incomplete or changed during upload")
         authorize()
         check = gate or partial(releasegate.guard, platforms=platforms, published_only=True)
@@ -446,7 +521,7 @@ def verify(repo, gh, tag, path):
     policy = effective_policy(repo, commit, gh.slug)
     candidate = read_mapping(path)
     assets, installers = check_assets(policy, candidate, path.parent, tag)
-    check_proofs(gh, policy, candidate, commit, assets, installers)
+    check_proofs(gh, policy, candidate, commit, assets, installers, path.parent)
     check_page(candidate, path.parent, assets, bool(policy.get("source_archive")))
     if policy.get("distribution") == "source" and policy.get("source_workflow"):
         gh.source_proof(candidate, path.parent, policy["source_workflow"], commit, assets)

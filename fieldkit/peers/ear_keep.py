@@ -106,14 +106,33 @@ def one_round(now=None, ingest=None, sync=None, escalate=None):
     return res
 
 
-def run(once=False, sleep=time.sleep, rounds=None):
-    n = 0
-    while True:
-        one_round()
-        n += 1
-        if once or (rounds and n >= rounds):
-            return 0
-        sleep(ROUND_S)
+def run(once=False, sleep=time.sleep, rounds=None, seconds=None):
+    """The service manager and explicit check-in fallback share one nonblocking lifetime lock."""
+    from . import ear_hub, link_relay
+    slot = ear_hub.admission.try_take(1, kind="ear", label="machine reader", root=ear_hub.root())
+    if slot is None:
+        return 2
+    reader = ear_hub.Reader()
+    end = None if seconds is None else time.monotonic() + seconds
+    n, due = 0, 0
+    try:
+        while True:
+            if time.monotonic() >= due:
+                one_round()
+                n += 1
+                due = time.monotonic() + ROUND_S
+            try:
+                reader.tick()
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f"ear delivery pending: {type(exc).__name__}", file=sys.stderr, flush=True)
+            if once or (rounds and n >= rounds) or (end is not None and time.monotonic() >= end):
+                return 0
+            sleep(link_relay.POLL)
+    finally:
+        try:
+            reader.close()
+        finally:
+            slot.release()
 
 
 # ---------------------------------------------------------------- service managers
@@ -239,9 +258,10 @@ def main(argv=None, out=print):
     ap.add_argument("dir", nargs="?", help="units: the directory to write the unit into")
     ap.add_argument("--once", action="store_true", help="run: one round, then exit")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--seconds", type=float, help="bounded fallback lifetime for an explicit check-in")
     a = ap.parse_args(argv)
     if a.action == "run":
-        return run(once=a.once)
+        return run(once=a.once, seconds=a.seconds)
     if a.action == "units":
         if not a.dir:
             ap.error("units DIR")
