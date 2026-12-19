@@ -13,6 +13,15 @@ BLOCK_LIMIT = 12                 # longest run of lines without a blank line bef
 from .ui import theme as _theme
 
 GREEN, CYAN, RESET = _theme.sgr("success"), _theme.sgr("info"), "\x1b[0m"   # readable pairs of the one theme (G15.49)
+#: the word that tells the reader what to do with a line, in every report language: painted on its own words only
+ACTION = re.compile(r"^(\s*(?:\d+\.\s+|-\s+)?)(Decide|Do|De făcut|Entscheide|Zu tun|Hacer|Decidi|Fare|Fazer|Decide)(:)(?=\s)")
+
+def heading_words(line: str, color: bool) -> str:
+    """-> the heading with its words (not the indent) in the heading colour; unchanged without colour."""
+    if not color or not line.strip():
+        return line
+    body = line.strip()
+    return f"{line[:len(line) - len(line.lstrip())]}{_theme.sgr('head')}{body}{RESET}"
 
 
 def color_wanted(tty: bool, env=None) -> bool:
@@ -24,7 +33,10 @@ def highlight(line: str, color: bool) -> str:
     """-> the line, with `NEXT:` and its action in bold green when `color`; unchanged otherwise."""
     m = NEXT.match(line)
     if color and not m and HEADING.match(line):
-        return f"{CYAN}{line}{RESET}"           # an ALL-CAPS heading line
+        return heading_words(line, True)         # an ALL-CAPS heading line
+    a = ACTION.match(line) if color and not m else None
+    if a:
+        return f"{a.group(1)}{_theme.sgr('press')}{a.group(2)}{a.group(3)}{RESET}{line[a.end():]}"
     if not color or not m:
         return line
     return f"{m.group(1)}{GREEN}{m.group(2)}{m.group(3)}{RESET}"

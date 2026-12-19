@@ -41,6 +41,23 @@ NAMES = {"tasks": "jobs", "prs": "GitHub pull requests", "merged": "GitHub merge
          "net": "the Zero net", "tidy": "repositories", "progress": "the plan"}
 
 
+_LAST = [0]
+
+
+def step(text):
+    """The one progress line, replaced in place (owner test 2: 13 "reading..." lines before the report was noise)."""
+    if SAY_STEPS:
+        print("\r" + text.ljust(max(_LAST[0], len(text))), end="", file=sys.stderr, flush=True)
+        _LAST[0] = len(text)
+
+
+def step_done():
+    """Wipe the progress line: nothing of it stays above the report."""
+    if SAY_STEPS and _LAST[0]:
+        print("\r" + " " * _LAST[0] + "\r", end="", file=sys.stderr, flush=True)
+        _LAST[0] = 0
+
+
 def source_seconds():
     try:
         return float(os.environ.get("FIELDKIT_SOURCE_S") or SOURCE_S)
@@ -51,8 +68,7 @@ def source_seconds():
 def _try(fn, *a, **k):
     """One source, on its own: its value, or {"error": ...} when it failed or took longer than `source_seconds()`."""
     name = NAMES.get(fn.__name__, fn.__name__)
-    if SAY_STEPS:
-        print(f"reading {name}...", file=sys.stderr, flush=True)
+    step(f"reading {name}...")
     box = {}
 
     def work():
@@ -64,8 +80,7 @@ def _try(fn, *a, **k):
     t.start()
     t.join(source_seconds())
     if t.is_alive():
-        if SAY_STEPS:
-            print(f"  {name}: no answer after {source_seconds():g} s, left out", file=sys.stderr, flush=True)
+        step(f"{name}: no answer after {source_seconds():g} s, left out")
         return {"error": f"timed out after {source_seconds():g} s ({name})"}
     return box["v"]
 
@@ -79,10 +94,23 @@ def plain(text):
     return re.sub(r"\s{2,}", " ", text).strip(" :-")
 
 
+CLAUSE = re.compile(r"(?<=[:;,])\s+|\s+[-\u2013\u2014]\s+|\s+(?=\()")
+
+
 def short(title, n=70):
+    """A title in whole words: when it is long it ends at a clause (never "gener..." or "br..."); the renderer wraps it.
+    The first clause is always kept whole, however long (owner test 2: a cut word is a question the reader cannot answer)."""
     t = TAG.sub("", (title or "").strip().splitlines()[0] if (title or "").strip() else "")
     t = plain(t) or t
-    return (t[:n - 3].rstrip() + "...") if len(t) > n else t
+    if len(t) <= n:
+        return t
+    out = ""
+    for part in CLAUSE.split(t):
+        nxt = (out + " " + part).strip() if out else part
+        if out and len(nxt) > (n if len(out) >= n // 2 else n + 40):     # too little said so far: one more clause
+            break
+        out = nxt
+    return out.rstrip(" ,;:-") or t
 
 
 def _age_h(at, now):
