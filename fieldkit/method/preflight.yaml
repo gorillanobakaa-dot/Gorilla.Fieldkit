@@ -115,16 +115,17 @@ gates:
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]
   timeout: 240          # owner 2026-12-16 20:45: the 60 s default timed out on a loaded laptop
-  when: ["fieldkit/**/tools.yaml", "fieldkit/desk/os_parity.yaml", "docs/*PARITY*"]
+  # every file the doc reads: code (module guards), cards, recipes, pipelines, skills, workflows, hooks (2026-12-19:
+  # PR 2019 changed only a .py file and the doc went stale; the old filter named only the YAML inputs)
+  when: ["*.py", "**/*.py", "fieldkit/**/*.yaml", "skills/**", ".github/workflows/*", "hooks/**", "docs/PLATFORMS.md", "docs/*PARITY*"]
   fix: "python -m fieldkit parity os --write (or the command the finding names), then commit"
   source: "tests.yml shard 1 'OS parity inventory and generated documentation' (6 red runs)"
 
 - id: unmapped
   what: every changed file is covered by some test (else CI runs the whole suite for it)
   cmd: [python, -m, fieldkit, testcost, unmapped]
-  when: ["*.py", "**/*.py", "tests/**"]
-  fix: "add a test that imports or runs the file the finding names, then push"
-  source: "I-57 analytics: coverage job 'Every tracked file has covering tests' (13 red runs, 2026-11-26..12-10)"
+  fix: "add a test that imports or runs the file the finding names, or map it in tests/testmap.yaml, then push"
+  source: "I-57 analytics: coverage job 'Every tracked file has covering tests' (13 red runs, 2026-11-26..12-10); runs on every push since 2026-12-19: PR 2017 added site/*.html, the .py-only filter let it through and CI went red"
   timeout: 120
 
 - id: crossos
