@@ -182,6 +182,7 @@ class Budget:
         *whole, self.part = (self.part + text).split("\n")
         for line in whole:
             self._line(line)
+        self._write_pending()                  # a heading and the dashes under it arrive in one write; a lone line is shown now
         return len(text)
 
     def _write_pending(self, next_line=None):
