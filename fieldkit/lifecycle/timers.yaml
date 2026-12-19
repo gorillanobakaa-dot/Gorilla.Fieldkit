@@ -236,6 +236,12 @@ timers:
   basis: fixed
   reason: 'Was time only: cancelled every queued run, which read as red behind 20 PRs. PR 1151 (fix/keeper-stuck-queued) never
     cancels a queued run; an in-progress run only after 90 min. Slow is not stuck.'
+- where: fieldkit/lifecycle/keeper.py:ghost_jobs
+  acts_on: a CI run of a waiting PR head (rerun_run only; the keeper never cancels)
+  trigger: a job GitHub itself still lists as in_progress past GitHub's own per-job limit (360 min)
+  basis: proof
+  reason: GitHub ends every job at its 360 min limit, so a job still listed as running past it cannot be running; that
+    listing is the proof (2026-12-15, PR 1711 held 416 min). A slow or queued run is never touched.
 - where: fieldkit/lifecycle/lmbench/benchmark.py:cancel_loader
   acts_on: a process this code started
   trigger: its own timeout or an explicit stop
@@ -503,3 +509,33 @@ timers:
   basis: proof
   reason: Cancels only on proof read from GitHub (queued, push on main, a newer same-workflow run contains the commit); the
     run's age is only used to tell which run is newer, never as the reason; running or finished runs are never touched.
+- where: fieldkit/sessioncontrol/procs.py:stop
+  acts_on: processes named by PID in an explicit stop request
+  trigger: an explicit stop request; the grace wait only delays the forced kill after the polite stop
+  basis: report
+  reason: Acts only on PIDs named in an explicit stop request, never on idleness; the grace seconds are a wait before the
+    forced kill of what the polite stop did not end, and the result lists what is left.
+- where: fieldkit/kits/firefox_scripts/compare_browsers_media.py:stop_run
+  acts_on: a browser this script launched and waits for, stopped by PID at its own run end
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs
+- where: fieldkit/kits/firefox_scripts/profile_prefs.py:stop_firefox
+  acts_on: the Firefox the owner asked this script to close (graceful close first, force only after it did not exit in 15 s)
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs
+- where: fieldkit/kits/firefox_scripts/webrtc_selftest.py:stop_tree
+  acts_on: a browser this test launched, stopped by PID and by its own throwaway profile
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs
+- where: fieldkit/kits/gpnh_bench/transfer-watch.py:main
+  acts_on: the transfer watcher this script started, stopped at its own run end
+  trigger: its own timeout or an explicit stop
+  basis: runtime
+  reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
+    counts only while it runs

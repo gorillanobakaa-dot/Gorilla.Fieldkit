@@ -572,6 +572,57 @@ def _rec_ts(rec: dict) -> float:
         return 0.0
 
 
+def _iso_ts(text) -> float:
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def live_session_ok(agent: str, since: float, data=None, home=None) -> float:
+    """G14.34: a session on this computer that got a real reply from the account after `since` is proof the account
+    works: -> the newest such reply's epoch, 0.0 when none. The places to look are data (models.yaml
+    agent_availability.accounts.NAME.live_transcripts, globs under the home folder); an API error the agent wrote
+    into its own transcript (isApiErrorMessage, a limit text) is not a reply. Reads only files changed after `since`."""
+    globs = _account_cfg(agent, data).get("live_transcripts") or []
+    if not globs or not since:
+        return 0.0
+    base = Path(home or Path.home())
+    files = []
+    for g in globs:
+        for f in base.glob(str(g)):
+            try:
+                m = f.stat().st_mtime
+            except OSError:
+                continue
+            if m > since:
+                files.append((m, f))
+    best = 0.0
+    for _, f in sorted(files, reverse=True)[:5]:
+        try:
+            with open(f, "rb") as fh:
+                fh.seek(0, 2)
+                fh.seek(max(0, fh.tell() - 262144))
+                tail = fh.read().decode("utf-8", "replace").splitlines()
+        except OSError:
+            continue
+        for line in reversed(tail):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict) or e.get("type") != "assistant":
+                continue
+            if e.get("isApiErrorMessage") or e.get("error"):
+                continue
+            t = _iso_ts(e.get("timestamp"))
+            if t > since:
+                best = max(best, t)
+            break
+    return best
+
+
 def unavailable_agents(now=None, data=None) -> dict:
     """Return {agent: {"reason", "until", "source"}} for coding agents currently blocked by quota or owner pin."""
     now = time.time() if now is None else now
@@ -594,7 +645,7 @@ def unavailable_agents(now=None, data=None) -> dict:
             continue
         if rec.get("source") != "owner":                 # the account answered after this hold was written: stale
             last_ok = float((accts.get(account_of(k, d)[0]) or {}).get("last_ok") or 0)
-            if last_ok > _rec_ts(rec):
+            if last_ok > _rec_ts(rec) or live_session_ok(k, _rec_ts(rec), d) > _rec_ts(rec):
                 continue
         end = float(rec.get("until") or 0)
         if end > now and (k.lower() not in out or end > out[k.lower()]["until"]):
@@ -767,6 +818,11 @@ def validate_agent_choice(
     if t not in acfg["thinking_levels"]:
         return {"ok": False, "verdict": "invalid-thinking", "prompt": CHOICE_PROMPT,
                 "why": f"REFUSED: reasoning {t!r} is not one of {a}'s: {', '.join(acfg['thinking_levels'])}"}
+    try:                                                  # G13.11: a model of the roles table, in the agent's own spelling
+        from . import profiles
+        m = profiles.start_name(a, m)
+    except Exception:  # noqa: BLE001 - the name stays as given
+        pass
     known = [x.lower() for x in acfg["models"]]
     # G10.5: any spelling of a model the agent offers is the same model (claude-opus-5-5 = opus-5-5 = opus); the
     # canonical id is what is recorded, checked and passed on
@@ -815,6 +871,15 @@ def status_report(data=None) -> dict:
 
 def main(argv=None):
     argv = list(argv or [])
+    if argv[:1] == ["modelcatalog"]:
+        from .. import modelcatalog
+        return modelcatalog.main(argv[1:])
+    if argv[:1] == ["agent-models"]:
+        from ..tokens import agent_models
+        return agent_models.main(argv[1:])
+    if argv[:1] == ["lmstudio-log"]:
+        from .. import lmstudio
+        return lmstudio.main(argv[1:])
     if argv[:1] in (["gguf"], ["bandwidth"]):        # P21: dense or MoE, active parameters, expected speed
         from . import gguf
         rc = gguf.main(argv)
@@ -837,6 +902,9 @@ def main(argv=None):
     if argv[:1] == ["scorecard"]:                    # first-try success per model and effort, from real records
         from . import scorecard
         return scorecard.main(argv[1:])
+    if argv[:1] == ["jobmodel"]:                     # P78: the one decision of a job's model (jobmodel.py)
+        from . import jobmodel
+        return jobmodel.main(argv[1:])
     if argv[:1] == ["profile"]:                      # P78: modes, roles, prices and tiers in one file (profiles.yaml)
         from . import profiles
         return profiles.main(argv[1:])
@@ -891,8 +959,9 @@ def main(argv=None):
               "              models tune --record MODEL --first-word S --tps N | --report | --host\n"
               "models bench plan|run [--model KEY]: try load settings in LM Studio, measure them, keep the winner for models tune\n"
               "models preset list|show|keys|blank|check|make|load: LM Studio presets, with every setting it has\n"
-              "models bandwidth [--measure]: this machine's memory bandwidth")
-        return 2
+              "models bandwidth [--measure]: this machine's memory bandwidth\n"
+              "models modelcatalog | agent-models | lmstudio-log: merged model tools (old names stay aliases)")
+        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
     if "--roles" in argv:
         rs = role_share()
         if "--json" in argv:

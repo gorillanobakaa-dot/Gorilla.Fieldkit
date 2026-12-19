@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.4.0"
+GUARD_VERSION = "2.4.1"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
@@ -556,6 +556,15 @@ READ_ONLY = {
     "checkpoint", "ephemeral_message", "error_message", "findings",
 }
 EXTERNAL = {"search_web", "read_url_content"}
+# Antigravity's own bookkeeping and orchestration tools (Orchestrator, Turbo, /goal). They change no file on
+# disk and reach no website, so an unattended run must not stop on them (owner 2026-12-16: a long-horizon /goal
+# run hit a popup on each one, because an unknown tool falls through to "ask"). Their arguments still pass the
+# protected-path check first, and the context gate still applies; new unknown tools still ask.
+AGENT_INTERNAL = {
+    "update_steps", "update_focus", "enter_plan_mode", "exit_plan_mode",
+    "manage_task", "manage_subagents", "define_subagent", "send_message", "schedule",
+    "list_plugin_accounts", "search_marketplace",
+}
 EDIT_TOOLS = {
     "edit_file",
     "code_action", "file_change", "write_blob", "write_to_file",
@@ -614,6 +623,22 @@ def strings(obj):
     elif isinstance(obj, (list, tuple)):
         for v in obj:
             yield from strings(v)
+
+
+CONTENT_KEYS = {"codecontent", "content", "replacementcontent", "targetcontent", "replacementchunks",
+                "instruction", "description", "text", "code", "newstring", "oldstring", "new_string", "old_string"}
+
+
+def _edit_targets(name, args, joined):
+    """For a file-writing tool, the guard judges WHERE it writes, never WHAT the text says.
+
+    Owner 2026-12-17: a report that only mentioned core/preflight.py in its text was refused as
+    "a pre-build check may not be changed". Every non-content argument (the path, the target)
+    is still checked; other tools keep checking all their text.
+    """
+    if name not in EDIT_TOOLS:
+        return joined
+    return "\n".join(t for k, v in args.items() if k.lower() not in CONTENT_KEYS for t in strings(v))
 
 
 def protected_hit(text):
@@ -761,7 +786,7 @@ def decide(payload, state_path=None, ctx_state_path=None):
         "click_browser_pixel", "execute_browser_javascript", "capture_browser_screenshot"
     }:
         return "force_ask", "External access (web or browser) needs the owner's explicit approval every time."
-    what = protected_hit(joined)
+    what = protected_hit(_edit_targets(name, args, joined))
     if what:
         return "deny", "BLOCKED by the owner's guard: %s may not be changed by a model. Report the need and ask the owner." % what
     if name == "delete_directory":
@@ -771,6 +796,8 @@ def decide(payload, state_path=None, ctx_state_path=None):
         return ctx_gate
     if name in EDIT_TOOLS:
         return "allow", "edit outside protected paths"
+    if name in AGENT_INTERNAL:
+        return "allow", "Antigravity bookkeeping tool, no file or web access"
     return "ask", "unknown tool: Antigravity's own settings decide"
 
 
@@ -803,7 +830,7 @@ def selftest():
         ("run_workflow", {"Script": "x"}, "deny"),
         ("swarm", {"action": "add", "name": "w", "brief": "x"}, "deny"),
         ("swarm", {"action": "status"}, "ask"),
-        ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"}, "deny"),
+        ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model claude-fable-5-2 --thinking medium --brief b.md"}, "deny"),
         ("run_command", {"CommandLine": "Get-ChildItem C:\\ -Recurse -Filter vctip.exe"}, "deny"),
         ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "allow"),   # unhobbling 2: a plain read is the answer
         ("run_command", {"CommandLine": "cargo test"}, "deny"),

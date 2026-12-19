@@ -210,11 +210,36 @@ def scrub(text):
 
 from .speakable import name_for_speech as speakable   # ONE rule for every spoken name, every agent (finding 4)
 
+GENERIC = {"session", "sessions", "conversation", "chat", "job", "task", "the"}
+
+def half_name(text, data_=None):
+    """Spoken name: generic words dropped, then about half the words (rounded up, 3 at most); Zero is just Zero."""
+    words = [w for w in text.split() if w.lower() not in GENERIC]
+    if words and words[0].lower() == "zero":
+        return "Zero"
+    return " ".join(words[:min(3, (len(words) + 1) // 2)])
+
+def machine_words(title, d=None):
+    """-> 'L15 Linux' when the title's leading tag names ANOTHER machine than this one, else ''."""
+    m = re.match(r"\s*\[([^\]]+)\]", title or "")
+    if not m:
+        return ""
+    tag = m.group(1).strip().upper()
+    try:
+        from ..peers import machine
+        mine = (machine.current() or "").strip("[]").upper()
+    except Exception:  # noqa: BLE001
+        mine = ""
+    if not mine or mine == tag:
+        return ""
+    return str(((d or data()).get("machines") or {}).get(tag, ""))
+
 def short_title(title, limit):
     title = scrub(title)
     t = re.sub(r"^(\s*\[[^\]]*\])+\s*", "", title or "").strip()
     head = re.split(r":\s|\s[-–—(]\s?", t)[0].strip()
     t = speakable(head if len(head) >= 6 else t)
+    t = t if t.lower().startswith("a background job") else half_name(t)   # the folder fallback stays whole
     if len(t) <= limit:
         return t
     return t[:limit + 1].rsplit(" ", 1)[0]
@@ -317,6 +342,7 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None, chain=No
     if any(str(m).lower() in title.lower() or str(m) == session for m in cfg["mute"] or []):
         return None, f"muted: {title}"
     return {"kind": "needs" if event == "notification" else "done", "session": session,
+            "where": machine_words(title, d),
             "title": short_title(title, int(cfg["title_chars"]))}, ""
 
 
@@ -325,16 +351,29 @@ def scrub_line(line):
     """The last guard: nothing that is an id or a long number reaches the speaker."""
     return scrub(line) if _ID.search(_PR.sub("", line)) else line
 
+def fit(phrase, name, machine, cfg, _n=0):
+    """One session's phrase, machine first when remote; words leave the name first until the line fits."""
+    from .speakable import SPOKEN_LIMIT
+    words = name.split()
+    while True:
+        label = ", ".join(x for x in (machine, " ".join(words)) if x)
+        line = phrase.format(title=label)
+        if len(f"{cfg['name']}. {line}.") <= SPOKEN_LIMIT or not words:
+            return line
+        words.pop()
+
 def compose(entries, cfg, phrases):
     said, parts = set(), []
     needs = {e["session"]: e["title"] for e in entries if e["kind"] == "needs"}
     done = {e["session"]: e["title"] for e in entries if e["kind"] == "done" and e["session"] not in needs}
+    where = {e["session"]: e.get("where") or "" for e in entries}
     for kind, group in (("needs", needs), ("done", done)):
         titles = [t for t in group.values() if (kind, t) not in said and not said.add((kind, t))]
         if not titles:
             continue
         if len(titles) == 1:
-            parts.append(phrases[kind].format(title=titles[0]))
+            sess = next(k for k, v in group.items() if v == titles[0])
+            parts.append(fit(phrases[kind], titles[0], where.get(sess, ""), cfg, len(parts)))
             continue
         cap = int(cfg["max_titles"])
         shown = ", ".join(titles[:cap])

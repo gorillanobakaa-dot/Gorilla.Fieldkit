@@ -1,0 +1,12 @@
+# G11.38 hook audit: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/precommit_privacy_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k privacy
+- file: hooks/pre-commit
+  swap:
+  - 'printf ''%s\n'' "$PRIV_OUT"; exit 1'
+  - '"$PY" -m fieldkit privacy scan . --git; exit 1'
+  why: a privacy refusal prints the first scan's result; it never scans a second time just to print it
+- file: hooks/pre-commit
+  swap:
+  - 'if [ "$PRIV_RC" -ne 0 ]; then'
+  - 'if [ "$PRIV_RC" -eq 99 ]; then'
+  why: a failed privacy scan still refuses the commit

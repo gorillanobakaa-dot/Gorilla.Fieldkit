@@ -1,6 +1,6 @@
 """Run every static gate CI runs, in seconds, before the push (lessons-loop G11.23 a).
 
-    fieldkit ship preflight [--repo .] [--base main] [--all] [--json]
+    fieldkit ship preflight [--repo .] [--base main] [--all] [--only ID] [--json]
     fk preflight
 
 The gates are data: fieldkit/method/preflight.yaml (a command or a function each, the files that wake it, the exact
@@ -86,6 +86,17 @@ def _run_fn(gate, repo):
     return ok, str(said)[-1200:], round(time.monotonic() - t0, 1)
 
 
+def worker_limit():
+    """Respect local admission and the physical machine limit even with a higher configured slot count."""
+    from .. import admission
+    try:
+        # With two cores or 4 GiB this is one. Do not multiply heavy scans on an unprobed host.
+        return min(WORKERS, admission.base_slots(local={}), admission.base_slots())
+    except Exception:  # noqa: BLE001 - loss of telemetry serializes checks, it cannot waive a check
+        return 1
+
+
+
 def preflight(repo=".", base="main", everything=False, gates=None, files=None, run=fkproc.run):
     """-> {"ok", "ran": [...], "failed": [...], "skipped": [ids], "files": n}"""
     if gates is None:
@@ -98,7 +109,7 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
     def one(g):
         ok, said, secs = _run_fn(g, repo) if g.get("fn") else _run_cmd(g, repo, run)
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
-    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+    with ThreadPoolExecutor(max_workers=worker_limit()) as ex:
         ran = list(ex.map(one, todo))
     failed = [r for r in ran if not r["ok"]]
     return {"ok": not failed, "ran": ran, "failed": failed, "skipped": skipped, "files": len(files)}
@@ -203,9 +214,17 @@ def main(argv=None, prog="fieldkit ship preflight"):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--base", default="main")
     ap.add_argument("--all", action="store_true", help="every gate, not only those whose files changed")
+    ap.add_argument("--only", metavar="ID", help="run this one gate, whatever changed (e.g. weaken: fk weaken)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    rep = preflight(a.repo, a.base, everything=a.all)
+    gates = None
+    if a.only:
+        spec = spec_for(a.repo)
+        gates = [g for g in (load(spec) if spec else []) if g["id"] == a.only]
+        if not gates:
+            print(f"no gate named {a.only!r} in this repository's preflight list")
+            return 2
+    rep = preflight(a.repo, a.base, everything=a.all or bool(a.only), gates=gates)
     print(json.dumps(rep, indent=1) if a.json else "\n".join(lines(rep)))
     return 0 if rep["ok"] else 3
 

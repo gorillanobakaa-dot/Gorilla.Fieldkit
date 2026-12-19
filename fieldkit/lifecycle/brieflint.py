@@ -43,12 +43,28 @@ def tokens(text):
     return -(-len(text) // CHARS_PER_TOKEN)
 
 
+def upstream_rows(root):
+    """-> row ids on origin/main that this checkout lacks. A checkout held behind (main red, sync refused) must not
+    refuse a job for a row that was merged on GitHub (Zero 2026-12-15: G15.36/38/39 refused). Reads the last
+    fetched origin/main, no network; none when git or the ref is missing."""
+    import subprocess
+
+    from fieldkit import proc
+    try:
+        out = proc.run(["git", "-C", str(root), "ls-tree", "--name-only", "origin/main", "docs/plan/rows/"],
+                             capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {Path(n).stem for n in out.split() if n.endswith(".md") and Path(n).stem != "README"}
+
+
 def plan_ids(root):
     """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root, the row files of
     docs/plan/rows and the dotted rows of the master plans; none when none is there."""
     p = Path(root) / "docs" / "HARNESS-PLAN.md"
     # G4: a row is one file docs/plan/rows/<ID>.md, and a file wins over the table; its id is a row too
     rows = {f.stem for f in (Path(root) / "docs" / "plan" / "rows").glob("*.md") if f.stem != "README"}
+    rows |= upstream_rows(root)
     try:
         return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root) | rows, str(p)
     except OSError:
@@ -106,9 +122,35 @@ def real_question(text):
     return text[m.end() - 1:m.end() + 300].strip() if m else ""
 
 
-def lint(text, root=".", plan=None):
-    """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text."""
+NEW_TOOL = re.compile(r"\b(?:new|create|add|build|write)\b[^.\n]{0,30}\b(?:tool|verb|subcommand)\b", re.I)
+OVERLAPS = re.compile(r"tools find|overlap", re.I)
+
+
+def new_tool_without_overlaps(text):
+    """G15.38 merge-the-parts: a brief that makes a new tool must show what `fieldkit tools find` already has."""
+    return bool(NEW_TOOL.search(text)) and not OVERLAPS.search(text)
+
+
+QUESTION = re.compile(r"^\W*(?:THE\s+)?REAL\s+QUESTION\b", re.I)
+QUESTION_WITHIN = 12      # non-empty lines from the top: the question comes before the work
+
+def has_real_question(text):
+    """G15.26 intent bridge: the brief states THE REAL QUESTION the owner asked, near the top, with words after it."""
+    lines = [l.strip() for l in text.splitlines() if l.strip()][:QUESTION_WITHIN]
+    for i, l in enumerate(lines):
+        m = QUESTION.match(l)
+        if m and (len(l[m.end():].strip(" :*-_").split()) >= 2 or i + 1 < len(lines)):
+            return True
+    return False
+
+def lint(text, root=".", plan=None, need_question=False):
+    """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text.
+    `need_question`: the brief must open with THE REAL QUESTION (the `task start` / `task lint` commands ask for it;
+    briefs the harness itself writes from a plan row start through the library without it)."""
     out = []
+    if need_question and not has_real_question(text):
+        out.append(("refuse", "the brief has no `THE REAL QUESTION:` line near the top: write, in one sentence, what the "
+                              "owner actually asked, then the work (intent bridge, G15.26)"))
     ids, src = plan_ids(root)
     if plan:
         if ids and plan not in ids:
@@ -116,7 +158,7 @@ def lint(text, root=".", plan=None):
     elif not plan_id_of(text, root):
         out.append(("refuse", "the brief names no plan id (a row of docs/HARNESS-PLAN.md, e.g. O3); name the item "
                               "it serves, or pass --plan ID"))
-    if not real_question(text):
+    if not need_question and not real_question(text):
         # stage 1 (G15.26): a warning, so every brief writer can add the line; stage 2 turns it into a refusal
         out.append(("warn", "the brief has no `THE REAL QUESTION: ...` line first (what the owner really asked, in one "
                             "plain sentence, before the work)"))
@@ -133,6 +175,10 @@ def lint(text, root=".", plan=None):
                         + cmdtree.describe(f)))
     except Exception:  # noqa: BLE001
         pass
+    if new_tool_without_overlaps(text):
+        out.append(("warn", "the brief creates a new tool but lists no `fieldkit tools find` overlaps: run it, name the "
+                            "tools that already cover part of it, and merge them into ONE tool with the old names as "
+                            "aliases (principle merge-the-parts: fieldkit rules show merge-the-parts)"))
     n = tokens(text)
     if n > MAX_TOKENS:
         out.append(("warn", f"the brief is about {n} tokens (over {MAX_TOKENS}): point at files and plan rows "

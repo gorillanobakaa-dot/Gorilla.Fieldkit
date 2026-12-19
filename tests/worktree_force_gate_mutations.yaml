@@ -1,0 +1,22 @@
+# G14.62: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/worktree_force_gate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_worktree_force_gate.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '("proof-tamper", _proof_tamper), ("worktree-force", _worktree_force), ("hold", _hold)'
+  - '("proof-tamper", _proof_tamper), ("hold", _hold)'
+  why: the gate must be asked
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '(--force\b|-f+\b)'
+  - '(--force\b)'
+  why: the short -f flag is refused too
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - 'remove\b[^\n;&|]*\s(--force'
+  - 'remove\b[^\n]*\s(--force'
+  why: a --force in a later statement is not this removal
+- file: fieldkit/autopilot/gates.yaml
+  swap:
+  - '{id: worktree-force, class: hardline,'
+  - '{id: worktree-force, class: workflow,'
+  why: a model may never pass it

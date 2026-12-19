@@ -1,99 +1,192 @@
-# The OS parity inventory (owner, 2026-11-12: "the same capabilities on Linux as on Windows").
-# One row per tool card limited to ONE system (platforms: [windows] or [linux]). `fieldkit parity os` checks it
-# against the cards; docs/PLATFORMS.md is generated from it (`fieldkit parity os --write`).
-#   status EQUIVALENT  -> `counterpart`: the card id or `fieldkit ...` command that does the job on the other system
-#   status PORT        -> `mechanism`: the other system's way to do it; `order`: 1 = port first (most used)
-#   status NATIVE-ONLY -> `reason`: a hardware or OS feature that truly does not exist on the other system
-# A port deletes its row in the same commit that widens the card's `platforms`. A NEW single-system card with no row
-# fails CI (fieldkit/desk/platformcheck.py).
 rows:
-  win11-explorer-separate: {status: NATIVE-ONLY, reason: "Windows Explorer exists only on Windows; Linux file managers need no such setting"}
-  win11-explorer-dump: {status: NATIVE-ONLY, reason: "Windows Explorer exists only on Windows; Linux file managers need no such setting"}
   # publish batch 1 (G11.36)
-  nettriage: {status: EQUIVALENT, counterpart: fieldkit network}
-  elevate: {status: NATIVE-ONLY, reason: "drives the Windows UAC prompt; on Linux pkexec and sudo already ask the person once"}
-  hdmi-harness: {status: NATIVE-ONLY, reason: "it drives Windows display configuration, driver restarts and netsh; Linux has none of these interfaces"}
-  black-gorilla-theme: {status: NATIVE-ONLY, reason: "writes GTK stylesheets; Windows has no GTK desktop to style"}
+  agent-sandbox: {status: NATIVE-ONLY, reason: "it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows"}
   # ---- Windows-only cards: what Linux gets -----------------------------------------------------------------------
-  install-ps1: {status: EQUIVALENT, counterpart: install-sh}
-  thermal-sensors: {status: EQUIVALENT, counterpart: sensors-gorilla}
-  trashmenu: {status: NATIVE-ONLY, reason: "the Windows 11 first right-click menu (sparse MSIX + IExplorerCommand) exists only on Windows; Linux file managers take a plain .desktop action"}
-  recycle-bin-viewer: {status: NATIVE-ONLY, reason: "the Windows Recycle Bin ($Recycle.Bin, Shell namespace 10) and its Explorer menu exist only on Windows; Linux trash is a plain folder (~/.local/share/Trash) any file manager browses"}
-  take-ownership: {status: NATIVE-ONLY, reason: "interactive Windows ownership recovery uses Explorer, UAC and Windows security descriptors"}
-  take-drive-ownership: {status: NATIVE-ONLY, reason: "recursive Windows drive recovery uses Explorer, UAC and Windows security descriptors"}
-  laptop-sound: {status: EQUIVALENT, counterpart: fieldkit-audio}
-  laptop-video: {status: NATIVE-ONLY, reason: "the missing NVIDIA Control Panel is a Microsoft Store (DCH) packaging problem; on Linux nvidia-settings ships in the distro driver package"}
-  power-drift: {status: PORT, order: 3, mechanism: "journalctl -u systemd-logind and systemd-sleep for sleep events plus /sys/power; Lenovo ibmpmsvc has no Linux twin, the sleep-during-work proof does"}
-  power-audit: {status: PORT, order: 3, mechanism: "auditd execve rules (ausearch -k) or journalctl _AUDIT_TYPE=EXECVE for who ran a program"}
-  hdmi: {status: PORT, order: 4, mechanism: "drm sysfs + xrandr/wlr-randr + edid-decode + journalctl -k; fix and test-quick through xrandr --output HDMI-n --mode/--auto with the same undo record"}
-  hdmi-tv-wake: {status: PORT, order: 4, mechanism: "HDMI-CEC: cec-ctl --tv --image-view-on, or xrandr --output off/auto"}
-  wintweak: {status: NATIVE-ONLY, reason: "changes Windows registry values, services and apps; list, show and preview read the same data on Linux, apply answers not-this-platform"}
-  win11-fit: {status: NATIVE-ONLY, reason: "judges Windows 11 service-profile entries (SIM, WSL, shares, printers); no Windows services exist on Linux"}
-  win11-oem: {status: NATIVE-ONLY, reason: "reads the Windows 11 OEM pre-load state; Linux has no OEM image layer"}
-  win11-visual-effects: {status: NATIVE-ONLY, reason: "sets Windows registry UI-effect keys (DWM animations); Linux desktops keep these in a theme, not in OS policy"}
-  win11-update-distribution: {status: NATIVE-ONLY, reason: "Windows Update delivery optimization; apt and dnf have no peer-distribution feature to turn off"}
-  win11-copilot: {status: NATIVE-ONLY, reason: "turns off the Windows Copilot component, which does not exist on Linux"}
-  win11-recommendations: {status: NATIVE-ONLY, reason: "Start-menu and Settings ad recommendations of Windows 11 only"}
-  win11-xbox-services: {status: NATIVE-ONLY, reason: "the Xbox Windows services only"}
-  win11-services: {status: NATIVE-ONLY, reason: "Windows service profiles (light, moderate, super); the Linux counterpart is `fieldkit leftovers` (dead and unwanted user units)"}
-  win11-update-deferral: {status: NATIVE-ONLY, reason: "Windows Update deferral policy; Linux updates are pulled by the owner (apt) with no forced channel"}
-  win11-app-debloat: {status: NATIVE-ONLY, reason: "removes Microsoft Store (AppX) apps pre-loaded by Windows"}
-  win11-onedrive: {status: NATIVE-ONLY, reason: "OneDrive integration is a Windows shell component"}
-  win11-text-input-guard: {status: NATIVE-ONLY, reason: "Windows text-input service (CTF/TSF) telemetry guard"}
-  profilefix: {status: NATIVE-ONLY, reason: "repairs registry and Windows uninstall entries left by a renamed profile; Linux has neither (usermod -d -m moves a home)"}
-  wintrace: {status: PORT, order: 2, mechanism: "read-only intrusion triage: ss -tupn, systemctl list-units, journalctl, /proc walk, debsums for modified binaries, auditd"}
-  bh-build-run: {status: PORT, order: 2, mechanism: "the Linux build runs through fieldkit emerge; port the power/governor proof as /sys/devices/system/cpu/*/cpufreq plus cpupower in place of powercfg"}
   # ---- Linux-only cards: what Windows gets -----------------------------------------------------------------------
-  update-check: {status: PORT, order: 5, mechanism: "not tied to Linux: compare installed versions with what was published; widen once the package-manager probe skips apt on Windows"}
-  debian-kernel-project: {status: NATIVE-ONLY, reason: "patch data and config change-set for the Debian kernel; there is no Windows kernel to build"}
-  sensors-gorilla: {status: EQUIVALENT, counterpart: "fieldkit hog"}
-  thermal-profile-daemon: {status: NATIVE-ONLY, reason: "drives the Sony VAIO embedded-controller fan profile through Linux sysfs; ThinkPad fans have TPFanControl (see fieldkit repair)"}
-  fieldkit-audio: {status: EQUIVALENT, counterpart: laptop-sound}
-  fieldkit-macair: {status: NATIVE-ONLY, reason: "the old-Mac browser is cross-built with a Linux toolchain; Windows reaches the Mac only over SSH (`fieldkit mac`)"}
-  install-sh: {status: EQUIVALENT, counterpart: install-ps1}
-  fieldkit-firmware-check: {status: NATIVE-ONLY, reason: "reads the Linux kernel log and /lib/modules for missing firmware blobs; Windows drivers carry firmware inside the driver package"}
-  fieldkit-leftovers: {status: NATIVE-ONLY, reason: "XDG autostart, desktop menu entries, systemd user units and dpkg exist only on a Linux desktop (Windows twin: profilefix)"}
-  fieldkit-gtk-theme-check: {status: NATIVE-ONLY, reason: "GTK and libadwaita user stylesheets exist only on a Linux desktop"}
-  speaker-loudness-fix: {status: PORT, order: 6, mechanism: "Windows Loudness Equalization enhancement (APO registry flag) in place of a PipeWire filter, with the same undo"}
-  speaker-loudness-status: {status: PORT, order: 6, mechanism: "read the Windows Loudness Equalization flag of the render endpoint"}
-  dual-track-cleanup: {status: PORT, order: 5, mechanism: "pure file moves after git checks; nothing Linux-specific, widen once the tests run on Windows"}
-  voice-doctor: {status: PORT, order: 5, mechanism: "list SAPI/OneCore voices and the Piper runtime"}
-  voice-install: {status: PORT, order: 5, mechanism: "fetch Piper for Windows into the user profile"}
-  voice-say: {status: PORT, order: 5, mechanism: "Piper or System.Speech through PowerShell"}
-  voice-clean: {status: PORT, order: 5, mechanism: "remove unused voice model files (same logic)"}
-  wifi: {status: EQUIVALENT, counterpart: "fieldkit network show"}
-  net-route: {status: EQUIVALENT, counterpart: "fieldkit network routes"}
-  wifi-card: {status: EQUIVALENT, counterpart: "fieldkit network radios"}
-  wifi-doctor: {status: EQUIVALENT, counterpart: "fieldkit network diagnose"}
-  wifi-scan: {status: EQUIVALENT, counterpart: "fieldkit network scan"}
-  wifi-upgrade: {status: PORT, order: 5, mechanism: "Get-PnpDevice for the card; the replaceability facts are data"}
-  bh-clip-check: {status: PORT, order: 6, mechanism: "same screenshots and stock-Firefox control with the Windows stock zip"}
-  bh-profile-check: {status: PORT, order: 6, mechanism: "%APPDATA%\\Mozilla profiles.ini and Start-menu .lnk launchers"}
-  bh-leakgate-selftest: {status: NATIVE-ONLY, reason: "checks root, network namespaces and nftables, which the Linux runner needs; the Windows gate has its own preflight (leak gate job, do not touch)"}
-  bh-decode-test: {status: PORT, order: 6, mechanism: "wpr/GPU engine counters (fieldkit-gpudecode) in place of intel_gpu_top"}
-  bh-pref-bisect: {status: PORT, order: 6, mechanism: "same halving over the Windows decode-test"}
-  bh-release-roundtrip: {status: PORT, order: 6, mechanism: "published .exe: download, check, silent setup, verify, uninstall (installer-test pieces)"}
-  bh-release-shots: {status: PORT, order: 6, mechanism: "Windows screen capture (PrintWindow) in place of gnome-screenshot"}
 
 # ---- everything else single-system (owner spec 2026-11-12): key = kind:name, found by `fieldkit parity os` scanners
 # (stage = pipeline/recipe, skill, workflow step, hook, module = a sys.platform guard that returns nothing on one side).
 # status MISSING|PARTIAL|INCOMPATIBLE need action (CREATE|PORT|ADAPT|WRAP|DOCUMENT), target, mechanism, effort S|M|L,
 # proof, order (DOCUMENT needs only target); NATIVE-ONLY needs a reason.
+  nettriage:
+    status: EQUIVALENT
+    counterpart: fieldkit network
+  elevate:
+    status: NATIVE-ONLY
+    reason: drives the Windows UAC prompt; on Linux pkexec and sudo already ask the person once
+  hdmi-harness:
+    status: NATIVE-ONLY
+    reason: it drives Windows display configuration, driver restarts and netsh; Linux has none of these interfaces
+  black-gorilla-theme:
+    status: NATIVE-ONLY
+    reason: writes GTK stylesheets; Windows has no GTK desktop to style
+  install-ps1:
+    status: EQUIVALENT
+    counterpart: install-sh
+  thermal-sensors:
+    status: EQUIVALENT
+    counterpart: sensors-gorilla
+  trashmenu:
+    status: NATIVE-ONLY
+    reason: the Windows 11 first right-click menu (sparse MSIX + IExplorerCommand) exists only on Windows; Linux file managers take a plain .desktop action
+  recycle-bin-viewer:
+    status: NATIVE-ONLY
+    reason: the Windows Recycle Bin ($Recycle.Bin, Shell namespace 10) and its Explorer menu exist only on Windows; Linux trash is a plain folder (~/.local/share/Trash)
+      any file manager browses
+  take-ownership:
+    status: NATIVE-ONLY
+    reason: interactive Windows ownership recovery uses Explorer, UAC and Windows security descriptors
+  take-drive-ownership:
+    status: NATIVE-ONLY
+    reason: recursive Windows drive recovery uses Explorer, UAC and Windows security descriptors
+  take-ownership-helper:
+    status: NATIVE-ONLY
+    reason: UAC and the Windows Task Scheduler exist only on Windows; Linux follow-up is polkit or a sudoers rule set up once
+  hdmi:
+    status: PORT
+    order: 4
+    mechanism: drm sysfs + xrandr/wlr-randr + edid-decode + journalctl -k; fix and test-quick through xrandr --output HDMI-n --mode/--auto with the same undo record
+  hdmi-tv-wake:
+    status: PORT
+    order: 4
+    mechanism: 'HDMI-CEC: cec-ctl --tv --image-view-on, or xrandr --output off/auto'
+  wintweak:
+    status: NATIVE-ONLY
+    reason: changes Windows registry values, services and apps; list, show and preview read the same data on Linux, apply answers not-this-platform
+  profilefix:
+    status: NATIVE-ONLY
+    reason: repairs registry and Windows uninstall entries left by a renamed profile; Linux has neither (usermod -d -m moves a home)
+  wintrace:
+    status: PORT
+    order: 2
+    mechanism: 'read-only intrusion triage: ss -tupn, systemctl list-units, journalctl, /proc walk, debsums for modified binaries, auditd'
+  bh-build-run:
+    status: PORT
+    order: 2
+    mechanism: the Linux build runs through fieldkit emerge; port the power/governor proof as /sys/devices/system/cpu/*/cpufreq plus cpupower in place of powercfg
+  update-check:
+    status: PORT
+    order: 5
+    mechanism: 'not tied to Linux: compare installed versions with what was published; widen once the package-manager probe skips apt on Windows'
+  debian-kernel-project:
+    status: NATIVE-ONLY
+    reason: patch data and config change-set for the Debian kernel; there is no Windows kernel to build
+  sensors-gorilla:
+    status: EQUIVALENT
+    counterpart: fieldkit hog
+  thermal-profile-daemon:
+    status: NATIVE-ONLY
+    reason: drives the Sony VAIO embedded-controller fan profile through Linux sysfs; ThinkPad fans have TPFanControl (see fieldkit repair)
+  fieldkit-audio:
+    status: EQUIVALENT
+    counterpart: laptop-sound
+  fieldkit-macair:
+    status: NATIVE-ONLY
+    reason: the old-Mac browser is cross-built with a Linux toolchain; Windows reaches the Mac only over SSH (`fieldkit mac`)
+  install-sh:
+    status: EQUIVALENT
+    counterpart: install-ps1
+  fieldkit-firmware-check:
+    status: NATIVE-ONLY
+    reason: reads the Linux kernel log and /lib/modules for missing firmware blobs; Windows drivers carry firmware inside the driver package
+  fieldkit-leftovers:
+    status: NATIVE-ONLY
+    reason: 'XDG autostart, desktop menu entries, systemd user units and dpkg exist only on a Linux desktop (Windows twin: profilefix)'
+  fieldkit-gtk-theme-check:
+    status: NATIVE-ONLY
+    reason: GTK and libadwaita user stylesheets exist only on a Linux desktop
+    status: EQUIVALENT
+    counterpart: fieldkit network show
+  net-route:
+    status: EQUIVALENT
+    counterpart: fieldkit network routes
+  wifi-card:
+    status: EQUIVALENT
+    counterpart: fieldkit network radios
+  wifi-doctor:
+    status: EQUIVALENT
+    counterpart: fieldkit network diagnose
+  wifi-scan:
+    status: EQUIVALENT
+    counterpart: fieldkit network scan
+  wifi-upgrade:
+    status: PORT
+    order: 5
+    mechanism: Get-PnpDevice for the card; the replaceability facts are data
+  bh-clip-check:
+    status: PORT
+    order: 6
+    mechanism: same screenshots and stock-Firefox control with the Windows stock zip
+  bh-profile-check:
+    status: PORT
+    order: 6
+    mechanism: '%APPDATA%\Mozilla profiles.ini and Start-menu .lnk launchers'
+  bh-leakgate-selftest:
+    status: NATIVE-ONLY
+    reason: checks root, network namespaces and nftables, which the Linux runner needs; the Windows gate has its own preflight (leak gate job, do not touch)
+  bh-decode-test:
+    status: PORT
+    order: 6
+    mechanism: wpr/GPU engine counters (fieldkit-gpudecode) in place of intel_gpu_top
+  bh-pref-bisect:
+    status: PORT
+    order: 6
+    mechanism: same halving over the Windows decode-test
+  bh-release-roundtrip:
+    status: PORT
+    order: 6
+    mechanism: 'published .exe: download, check, silent setup, verify, uninstall (installer-test pieces)'
+  bh-release-shots:
+    status: PORT
+    order: 6
+    mechanism: Windows screen capture (PrintWindow) in place of gnome-screenshot
 items:
+  module:fieldkit/desk/ownership_helper.py:
+    reason: UAC and the Windows Task Scheduler exist only on Windows; the Linux follow-up is polkit or a sudoers rule set up once
+    status: NATIVE-ONLY
   module:fieldkit/method/restrace.py:
-    reason: counts Windows desktop-heap objects (USER/GDI) and the system handle table, the suspected cause of the frozen Windows shards (0xC0000142); Linux has no desktop heap and its shards do not freeze
+    reason: counts Windows desktop-heap objects (USER/GDI) and the system handle table, the suspected cause of the frozen Windows shards (0xC0000142); Linux has no
+      desktop heap and its shards do not freeze
     status: NATIVE-ONLY
   module:fieldkit/thermal/fanmode.py:
     reason: Gorilla TPFanControl and its shared section exist only on the ThinkPad under Windows; Linux builds are cooled by the kernel thermald and the keeper governor
     status: NATIVE-ONLY
   module:fieldkit/desk/saferemove.py:
-    reason: only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts under a file removal); the delete, the conditions and the one-at-a-time lock run on both
+    reason: only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts under a file removal); the delete, the conditions and the one-at-a-time
+      lock run on both
     status: NATIVE-ONLY
   module:fieldkit/kits/hdmi_harness/win/system.py:
     reason: PCIe power management and device restarts are Windows power plan and driver settings
     status: NATIVE-ONLY
   module:fieldkit/kits/hdmi_harness/win/wifi.py:
     reason: it reads the Windows netsh wlan reports of the display adapter; the harness drives Windows only
+    status: NATIVE-ONLY
+  module:fieldkit/kits/agent_sandbox/agent_sandbox.py:
+    reason: it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/audit_privacy_claims.py:
+    reason: finds the Windows Gorilla Unleashed install through its Desktop shortcut (WScript.Shell); the Linux build is checked by the Debian package path
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/capture_call_log.py:
+    reason: reads the Windows process list (tasklist) of the Windows browser build under test; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/capture_chrome.py:
+    reason: captures the Windows browser window through PowerShell; Linux screenshots use fieldkit screen tools instead
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/make_decode_profile.py:
+    reason: drives the Windows browser build through PowerShell to make a decode profile; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/profile_prefs.py:
+    reason: stops and lists the Windows browser process (tasklist, taskkill) before editing prefs; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/verify_address_bar.py:
+    reason: checks the Windows browser window through PowerShell UI automation; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/verify_builtin_extension.py:
+    reason: reads the Windows install and window through PowerShell; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/gpnh_bench/transfer-watch-windows.py:
+    reason: reads Windows netsh interface counters during a transfer benchmark (the file is the Windows half of the bench); elsewhere it returns not-this-platform
     status: NATIVE-ONLY
   module:fieldkit/kits/nettriage.py:
     reason: it reads Windows network adapters through PowerShell; Linux triage is fieldkit network
@@ -103,13 +196,16 @@ items:
     status: PARTIAL
     target: git hooks run under Git Bash on Windows; this .sh helper needs no PowerShell twin
   module:fieldkit/who/answers.py:
-    reason: only the license check reads the Windows registry (Sysinternals records an accepted EULA there); Linux admin tools have no such key, so the check returns "no license" there and every question has a Linux reader (journald, coredumpctl, /proc, psutil)
+    reason: only the license check reads the Windows registry (Sysinternals records an accepted EULA there); Linux admin tools have no such key, so the check returns
+      "no license" there and every question has a Linux reader (journald, coredumpctl, /proc, psutil)
     status: NATIVE-ONLY
   module:fieldkit/who/setup.py:
-    reason: it sizes the Windows Security event log (where process-start event 4688 lives) with wevtutil; Linux keeps process starts in journald already, so there it says not-this-platform
+    reason: it sizes the Windows Security event log (where process-start event 4688 lives) with wevtutil; Linux keeps process starts in journald already, so there
+      it says not-this-platform
     status: NATIVE-ONLY
   module:fieldkit/winkb/fixes.py:
-    reason: the fix recipes change Windows registry values and Windows service start types, which Linux does not have; search, get, fix list and fix preview run on both, apply, undo and verify say not-this-platform
+    reason: the fix recipes change Windows registry values and Windows service start types, which Linux does not have; search, get, fix list and fix preview run on
+      both, apply, undo and verify say not-this-platform
     status: NATIVE-ONLY
   module:fieldkit/desk/recyclebin.py:
     reason: the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linux trash is a plain folder any file manager browses
@@ -127,6 +223,10 @@ items:
   module:fieldkit/core/nowindow.py:
     reason: pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux a program typed in a terminal always has its streams
     status: NATIVE-ONLY
+  module:fieldkit/core/editable.py:
+    reason: only Windows refuses to overwrite a running .exe (a sharing violation); Linux replaces a running launcher script with no lock, so there is nothing to
+      move aside
+    status: NATIVE-ONLY
   module:fieldkit/core/longpath.py:
     reason: the Windows 260-character path limit and its registry switch have no Linux twin; Linux PATH_MAX is 4096 with no setting to turn on
     status: NATIVE-ONLY
@@ -139,10 +239,12 @@ items:
     status: PARTIAL
     target: adopt._ps gets a POSIX twin so tool adoption reads installed programs on Linux
   module:fieldkit/hog/consoles.py:
-    reason: console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exist only on Windows; a Linux terminal emulator is an ordinary process the hog's process and RAM rules already see
+    reason: console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exist only on Windows; a Linux terminal emulator is an ordinary
+      process the hog's process and RAM rules already see
     status: NATIVE-ONLY
   module:fieldkit/hog/flash.py:
-    reason: only Windows gives a program without a console a new window on the screen; on Linux a child process never opens a terminal window by itself, so there is nothing to watch
+    reason: only Windows gives a program without a console a new window on the screen; on Linux a child process never opens a terminal window by itself, so there
+      is nothing to watch
     status: NATIVE-ONLY
   module:fieldkit/leakgate/sensors.py:
     action: ADAPT
@@ -161,7 +263,8 @@ items:
     status: PARTIAL
     target: nested.records_glob finds the Claude desktop session records on Linux
   module:fieldkit/peers/link.py:
-    reason: _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windows; resolve_put_folder handles Linux (~/.config/user-dirs.dirs) and macOS (~/Desktop) directly
+    reason: _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windows; resolve_put_folder handles Linux (~/.config/user-dirs.dirs)
+      and macOS (~/Desktop) directly
     status: NATIVE-ONLY
   module:fieldkit/power/drift.py:
     action: PORT
@@ -172,7 +275,8 @@ items:
     status: PARTIAL
     target: power.drift.read_settings returns {alias:{ac,dc}} on Linux from the cpufreq governor and power-profiles daemon
   module:fieldkit/thermal/pdh.py:
-    reason: reads Windows performance counters through pdh.dll in-process (no PowerShell, no console host); Linux reads the same temperatures and load from /sys hwmon and /proc, which start no process either
+    reason: reads Windows performance counters through pdh.dll in-process (no PowerShell, no console host); Linux reads the same temperatures and load from /sys hwmon
+      and /proc, which start no process either
     status: NATIVE-ONLY
   module:fieldkit/thermal/sensors.py:
     reason: reads the window of TPFanControl, a ThinkPad fan program for Windows; Linux reads hwmon directly (sensors-gorilla), there is no such window

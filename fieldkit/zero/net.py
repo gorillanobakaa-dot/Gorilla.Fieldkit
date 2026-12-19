@@ -409,22 +409,68 @@ def append(kind, frm, to="*", text="", ref=None, data=None, want_ack=False, eid=
     return dict(e, _off=off)
 
 
-def entries(since_off=0):
-    """[(offset_after_line, entry)] from a byte offset on; a torn or foreign line is skipped, never fatal."""
+def iter_entries(since_off=0, max_bytes=None):
+    """Stream (offset_after_line, entry) without retaining the decoded history; torn lines are skipped.
+    max_bytes (G11.38, 4 GB budget): read at most the last max_bytes of the log, from a whole line. A 127 MB log read
+    whole made every ear 570 MB; a caller that only wants recent notes passes a cap."""
     p = log_path()
     if not p.is_file():
-        return []
-    out = []
+        return
     with open(p, "rb") as f:
+        skip_partial = False
+        if max_bytes:
+            size = p.stat().st_size
+            if size - max_bytes > since_off:
+                since_off, skip_partial = size - max_bytes, True
         f.seek(since_off)
         pos = since_off
+        if skip_partial:                                  # a cut mid-line: drop the half line
+            pos += len(f.readline())
         for raw in f:
             pos += len(raw)
             try:
-                out.append((pos, json.loads(raw)))
+                entry = json.loads(raw)
             except ValueError:
                 continue
-    return out
+            yield pos, entry
+
+
+def entries(since_off=0, max_bytes=None):
+    """[(offset_after_line, entry)] from a byte offset on. Skip torn or foreign lines."""
+    return list(iter_entries(since_off, max_bytes))
+
+
+def offset_since(ts, slack=3600.0):
+    """Byte offset of a line boundary at or before the first entry newer than `ts - slack` (the log is appended in time
+    order, so a binary search over bytes replaces reading the whole history). 0 when unsure."""
+    p = log_path()
+    try:
+        size = p.stat().st_size
+        with open(p, "rb") as f:
+            def ts_at(pos):
+                f.seek(pos)
+                if pos:
+                    f.readline()                       # drop the partial line
+                for _ in range(50):
+                    raw = f.readline()
+                    if not raw:
+                        return None
+                    try:
+                        return float(json.loads(raw).get("ts"))
+                    except (ValueError, TypeError, AttributeError):
+                        continue
+                return None
+            lo, hi = 0, size
+            while hi - lo > 65536:
+                mid = (lo + hi) // 2
+                t = ts_at(mid)
+                if t is None or t >= ts - slack:
+                    hi = mid
+                else:
+                    lo = mid
+            return lo
+    except OSError:
+        return 0
 
 
 def log_size():
@@ -811,7 +857,7 @@ def _auto_update(start=None):
 
 
 def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=None, ingest=True, cable=None,
-            relieve=None):
+            relieve=None, start_ear=False):
     now = time.time() if now is None else now
     if ingest:
         ingest_cable()
@@ -830,6 +876,10 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
         rec = renew(st, me, net, now, off=off, sitrep=clean, sitrep_ref=ref if clean else None,
                     sitrep_at=now if clean else None, tag=tag_of(me), **_env_info(env))
         items = pending_for(me, rec, net, now)
+        if off:
+            rec.pop("ear_since", None)
+        elif start_ear and os.environ.get("FIELDKIT_EAR_START") != "off":
+            rec.setdefault("ear_since", log_size())
         save_stations(st)
     order = (rec.get("order") or {}).get("id") if not (rec.get("order") or {}).get("closed") else None
     e = append("checkin", me, to=zero_of(net), ref=ref,
@@ -844,11 +894,11 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
     if machine_of(me) != (net.get("zero") or {}).get("machine"):  # Zero is on the other computer: tell it there
         remote = (cable or ch.Cable()).push(e, net)
     return {"net": net, "me": me, "established": True, "entry": e, "pending": [x for _, x in items],
-            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off),
+            "acked": acked, "remote": remote, "rec": rec, "relieved": relieved, "ear": ear_at_checkin(me, off, start=True if start_ear and os.environ.get("FIELDKIT_EAR_START") != "off" else None),
             "effort_warning": _effort_warning(env)}
 
 
-def ear_at_checkin(me, off=False, state=None, line=None):
+def ear_at_checkin(me, off=False, state=None, line=None, start=None):
     """G14.27 (I-27, owner 2026-11-10: "Fieldkit was supposed to talk in real time with another session"): every
     check-in, from any agent, answers whether this station's ear (`relay listen --as STATION`) runs, and when it does
     not, gives the exact line to start it as a background command. Zero sees the same station as deaf (deaf()).
@@ -860,7 +910,15 @@ def ear_at_checkin(me, off=False, state=None, line=None):
         st = (state or link_relay.ear_state)(me)["state"]
         if st == "running":
             return None
-        return {"state": st, "start": (line or link_relay.ear_line)(me)}
+        r = {"state": st, "start": (line or link_relay.ear_line)(me)}
+        try:
+            from ..peers import ear_hub
+            got = (ear_hub.ensure if start is True else start)(me) if start else None
+        except Exception:  # noqa: BLE001
+            got = None
+        if got:
+            r.update(state="started", pid=got["pid"], log=got["log"])
+        return r
     except Exception:  # noqa: BLE001
         return None
 
@@ -1273,6 +1331,8 @@ def ear_label(rec, state):
     return f"NOT RUNNING ({int(ear.get('unheard') or 0)} unheard)"
 
 
+EAR_RESTART_S = 300   # a live session's hook starts a deaf ear again at most this often (G14.27)
+
 def deaf(rows):
     """Stations that are up and whose ear is not running: a finding of the comms check, not noise (I-27)."""
     return sorted(r["station"] for r in rows if str(r.get("ear") or "").startswith("NOT RUNNING")
@@ -1647,7 +1707,9 @@ def _wake_idle_zero(me, net, zrec, now):
         return []
     waiting = [e for _, e in entries(min(int(seen), log_size())) if e.get("to") == zero and e.get("kind") == "msg"
                and not str(e.get("from")).startswith("net-wake@") and now - float(e.get("ts") or now) >= ZERO_WAKE_AGE_S]
-    waiting = [e for e in waiting if e["id"] not in _acked({e["id"] for e in waiting}, zero)]
+    if waiting:
+        done = _acked({e["id"] for e in waiting}, zero)
+        waiting = [e for e in waiting if e["id"] not in done]
     if not waiting or not _once("zero_wake", f"{zero}|{seen}"):
         return []
     text = (f"WAKE: {len(waiting)} message(s) for you unread over {ZERO_WAKE_AGE_S // 60} min. Read them: "
@@ -1666,6 +1728,9 @@ def _net_line(call, event, now=None):
     shown its unseen net traffic (acked), told once who Zero is. Zero is told which stations went quiet, once per
     change. Nothing when no net is open (net discipline: silence). Never raises."""
     try:
+        from . import switch
+        if not switch.enabled():                      # G13.11 part 10: Zero is off, the hook says nothing about it
+            return ""
         now = time.time() if now is None else now
         sid = call.get("session_id")
         if not sid:
@@ -1704,6 +1769,18 @@ def _net_line(call, event, now=None):
             elif rec.get("seen_off") is None:
                 rec["seen_off"] = end
             ear_now = (rec.get("ear") or {}).get("state")
+            if ear_now == "deaf" and now - float(rec.get("ear_start_at") or 0) >= EAR_RESTART_S:
+                rec["ear_start_at"] = now
+                try:
+                    from ..peers import ear_hub
+                    if os.environ.get("FIELDKIT_EAR_START") != "off":
+                        rec.setdefault("ear_since", end)
+                    # Hooks register interest. Only an explicit check-in can bootstrap a service.
+                    if ear_at_checkin(me, start=ear_hub.owner):
+                        rec["ear"] = _ear_of(me) or rec.get("ear")
+                        ear_now = (rec.get("ear") or {}).get("state")
+                except Exception:  # noqa: BLE001 - a hook never fails on the ear
+                    pass
             tell_far = far and (new or now - float(rec.get("cable_at") or 0) >= float(cfg(net, "interval_min")) * 60
                                 or (ear_now and ear_now != rec.get("ear_told")))   # I-27: Zero hears a deaf ear soon
             if tell_far:
@@ -1847,6 +1924,9 @@ def status_lines(r, now=None):
         if x.get("sitrep"):
             line += f"  {x['sitrep']['state']}: {x['sitrep']['job']}"
         out.append(line)
+    dd = deaf(r["rows"])
+    if dd:                                            # G14.27: the roll call names every deaf station, not one by one
+        out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}: notes reach them only at their next call")
     if net.get("handover_pending"):
         out.append(f"  HANDOVER PENDING from {net['handover_pending']['from']}: its relief runs fieldkit zero handover --take")
     return out
@@ -1880,6 +1960,9 @@ def roll_lines(r):
         elif x["status"] in ("LATE", "PENDING", "MISSING") and x.get("kind") == "claude":
             out.append(f"      last heard {_when(x.get('last'))}; an idle Desktop session runs no hook: nudge it"
                        + (f" (send_message to {x['host_session']})" if x.get("host_session") else ""))
+    dd = deaf(r["rows"])
+    if dd:                                            # G14.27: Zero sees every deaf station in one line
+        out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}")
     out += unanswered_lines(r.get("unanswered") or [])
     return out
 
@@ -2055,7 +2138,7 @@ def main(argv=None, prog="fieldkit zero"):
             sit = {k: getattr(a, k) for k, _ in SITREP}
             sit.update({k: getattr(a, "sr_" + k) for k, _ in SITREP4})
             sit = sit if any(sit.values()) else None
-            r = checkin(me, sit, a.ref, a.off, relieve=a.relieve)
+            r = checkin(me, sit, a.ref, a.off, relieve=a.relieve, start_ear=True)
             if not r["established"]:
                 _emit(a, r, status_lines(status()))
                 return NONET
@@ -2075,7 +2158,10 @@ def main(argv=None, prog="fieldkit zero"):
                 lines += ["  LINK note: " + x.strip() for x in link_inbox.checkin_lines(me)]
             except Exception:  # noqa: BLE001
                 pass
-            if r.get("ear"):                          # G14.27: a deaf station is told at check-in, every agent
+            if (r.get("ear") or {}).get("state") == "started":   # G14.27 stage 2: started for you
+                lines.append(f"  EAR STARTED in the background (PID {r['ear']['pid']}): notes for you are written to "
+                             f"{r['ear']['log']}; watch that file (Monitor: tail -f) to be woken")
+            elif r.get("ear"):                        # G14.27: a deaf station is told at check-in, every agent
                 lines.append(f"  EAR NOT RUNNING ({r['ear']['state']}): start it now as a BACKGROUND command, it ends "
                              f"when a note for you arrives and wakes you: {r['ear']['start']}")
             if r["acked"]:

@@ -31,7 +31,7 @@ def test_handshake_list_and_call_over_stdio():
             "build_harness_status", "build_harness_next", "build_harness_submit", "build_harness_briefs",
             "antigravity_start_session"} == names
     text = out[2]["result"]["content"][0]["text"]
-    assert "office-scrub" in text and text.rstrip().splitlines()[-1].startswith("NEXT:")
+    assert "office" in text and text.rstrip().splitlines()[-1].startswith("NEXT:")
     assert out[3]["error"]["code"] == -32601
 
 
@@ -56,8 +56,8 @@ def test_the_count_is_measured_and_the_way_to_it_is_named():
 
 
 def test_describe_a_real_card():
-    text, err = mcp.call_tool("describe", {"tool": "office-scrub"})
-    assert not err and "safety: reversible" in text and "file (str, required)" in text
+    text, err = mcp.call_tool("describe", {"tool": "gorilla-size-recycle"})
+    assert not err and "safety: reversible" in text and "paths (list, required)" in text
     assert text.splitlines()[-1] == "NEXT: run it with mode=preview first."
 
 

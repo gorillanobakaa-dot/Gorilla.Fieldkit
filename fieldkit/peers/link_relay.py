@@ -330,6 +330,43 @@ def ear_line(station):
     return f"{fieldkit_command()} peers link relay listen --as {station} --since {off} --follow"
 
 
+EAR_LIFE_S = 12 * 3600   # a background ear started at check-in ends on its own after this; every check-in of a live
+                         # session starts it again, so a session that died leaves no ear running for months
+
+
+def ear_log(station):
+    return link.home() / "ears" / f"{_safe(station)}.log"
+
+
+def start_ear(station, spawn=None, seconds=EAR_LIFE_S, shared=False):
+    """Start the bounded machine fallback or an explicitly requested station monitor."""
+    import subprocess
+    from ..zero import net
+    off = ear_read(station).get("off")
+    if off is None:
+        off = net.log_size()
+    log = ear_log(station)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [sys.executable, "-P", "-m", "fieldkit", "peers", "link", "relay", "listen", "--as", station,
+           "--since", str(off), "--follow", "--seconds", f"{seconds:g}"]
+    if shared:
+        cmd = [sys.executable, "-P", "-m", "fieldkit", "peers", "ear", "run", "--seconds", f"{seconds:g}"]
+    fh = open(log, "a", encoding="utf-8")
+    try:
+        kwargs = {"cwd": str(ROOT), "stdin": subprocess.DEVNULL, "stdout": fh, "stderr": subprocess.STDOUT}
+        kwargs["creationflags" if os.name == "nt" else "start_new_session"] = 0x00000208 if os.name == "nt" else True
+        from fieldkit import proc as fkproc
+        p = (spawn or fkproc.Popen)(cmd, **kwargs)
+    finally:
+        fh.close()
+    pid = getattr(p, "pid", None)
+    if not pid:
+        return None
+    from ..core import procs
+    procs.record(pid, "ear", "shared check-in reader" if shared else f"the ear of {station}, started at check-in (G14.27)")
+    return {"pid": pid, "log": str(log)}
+
+
 def _hold_relay(alive):
     """Take the plain relay's duty when no relay runs. -> True when this process holds it."""
     if other_listener(alive):
@@ -369,6 +406,30 @@ def listen_station(station, since=None, seconds=None, now=time.time, sleep=time.
                    ingest=ingest_net, net=None):
     """-> (code, net_entries, plain_notes). 0 traffic for this station arrived (or, holding the relay's duty, a plain
     cable note), 1 none within `seconds`, 2 this station's ear already runs in another process."""
+    return _with_owner(station, lambda: _listen_owned(station, since, seconds, now, sleep, alive, ingest, net),
+                       (2, [], []))
+
+
+def _with_owner(station, run, refused):
+    """Keep the kernel claim until output, supervision and PID cleanup have all finished."""
+    from .. import admission
+    slot = admission.try_take(1, kind="ear", label=station, root=link.home() / "ears" / "owners" / _safe(station))
+    if slot is None:
+        return refused
+    try:
+        return run()
+    finally:
+        try:
+            d = ear_read(station)
+            if d.get("pid") == os.getpid():
+                d.pop("pid", None)
+                _ear_write(station, d)
+        finally:
+            slot.release()
+
+
+def _listen_owned(station, since=None, seconds=None, now=time.time, sleep=time.sleep, alive=local_peers.pid_alive,
+                  ingest=ingest_net, net=None):
     if net is None:
         from ..zero import net
     link.home().mkdir(parents=True, exist_ok=True)
@@ -381,7 +442,8 @@ def listen_station(station, since=None, seconds=None, now=time.time, sleep=time.
         off = net.log_size()
     off = min(int(off), net.log_size())
     d.update(station=station, pid=os.getpid(), off=off, started=time.strftime("%Y-%m-%d %H:%M:%S"))
-    _ear_write(station, d)
+    if not _ear_write(station, d):
+        raise OSError("could not publish ear ownership")
     held = False
     try:
         end = None if seconds is None else now() + seconds
@@ -407,10 +469,6 @@ def listen_station(station, since=None, seconds=None, now=time.time, sleep=time.
                 return 1, [], []
             sleep(POLL)
     finally:
-        d = ear_read(station)
-        if d.get("pid") == os.getpid():
-            d.pop("pid", None)
-            _ear_write(station, d)
         if held:
             try:
                 if pid_path().read_text().strip() == str(os.getpid()):
@@ -423,9 +481,19 @@ def station_follow(a, out=print, listen=None, wake=None):
     """`relay listen --as STATION --follow` (P28 A, the default ear): never ends on a batch; prints one line per note
     (run it under the Monitor tool: each line wakes the session) and every WAKE_EVERY_S runs the ear supervisor, so
     a note waiting on a deaf station reaches Zero as a WAKE line. -> 2 when this station's ear already runs."""
+    if listen is not None:
+        return _follow_batches(a, out, listen, wake)
+    code = _with_owner(a.as_station, lambda: _follow_batches(a, out, _listen_owned, wake), None)
+    if code is None:
+        out(f"REFUSED: the ear of {a.as_station} already runs (PID {ear_read(a.as_station).get('pid')}); one is "
+            "enough")
+        return 2
+    return code
+
+
+def _follow_batches(a, out, listen, wake):
     from ..zero import channels, net
     from . import ear_wake
-    listen = listen or listen_station
     wake = wake or ear_wake.run
     since, end = a.since, None if a.seconds is None else time.time() + a.seconds
     while True:

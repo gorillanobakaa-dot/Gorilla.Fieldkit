@@ -7,6 +7,12 @@ import pytest
 from fieldkit.core import installed as inst
 
 
+@pytest.fixture(autouse=True)
+def _no_real_runtime_probe(monkeypatch):
+    """G15.46: sync probes what Python imports; these tests use fake runners and temp trees (tests/test_installed_runtime.py)."""
+    monkeypatch.setattr(inst, "runtime_check", lambda tree, run=None: [])
+
+
 def git(cwd, *a):
     return subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *a],
                           capture_output=True, text=True, check=True).stdout.strip()
@@ -262,3 +268,14 @@ def test_locate_finds_sibling_installed_without_env(tmp_path):
     def run(cmd, **kw):
         return subprocess.CompletedProcess(cmd, 0, str(site / "__init__.py") + "\n", "")
     assert inst.locate({"HOME": str(home)}, run) == tree
+
+
+def test_locate_finds_sibling_installed_when_fieldkit_not_importable(tmp_path):
+    """G15.27: a clean `python -I` that cannot import fieldkit still finds the Fieldkit-installed tree."""
+    tree = tmp_path / "Documents" / "Scripts" / "Fieldkit-installed"
+    (tree / ".git").mkdir(parents=True)
+    (tree / "fieldkit").mkdir()
+
+    def run(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, "\n", "")
+    assert inst.locate({"HOME": str(tmp_path)}, run) == tree

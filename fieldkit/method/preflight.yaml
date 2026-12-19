@@ -29,6 +29,14 @@ gates:
   source: "P23, 2026-12-13: five causes made main red 01:05-08:45; only one fix left a signature; repeat-failure rate 70 percent"
   timeout: 20
 
+- id: weaken
+  what: the branch does not quietly weaken its tests (asserts or test functions removed, skip/xfail/deselect added)
+  fn: fieldkit.method.weaken:gate
+  when: ["tests/*", "*conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", ".github/ci_tests.py"]
+  fix: "put the check back; if the test is really obsolete or replaced, add a commit line `Weakens-tests: WHY`"
+  source: "owner 2026-12-15, docs/MANIFESTO.md (sabotage: a green light that no longer tests anything)"
+  timeout: 20
+
 - id: main-red
   what: main's CI is green (a red main WARNS with the red run and the fix of main; it never refuses, inbox 433)
   fn: fieldkit.method.ciwatch:main_red_gate
@@ -75,7 +83,7 @@ gates:
 - id: no-console
   what: no program opens a console window (raw subprocess without the hidden-window flags)
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
-  timeout: 240          # the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
+  timeout: 600          # owner 2026-12-16 20:45: 240 s timed out on a loaded laptop (5 failed pushes); the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
   when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
   source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"
@@ -84,6 +92,7 @@ gates:
   what: no new loop starts a program per item
   cmd: [python, -m, fieldkit.loop_gate]
   when: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
+  timeout: 600          # owner 2026-12-16 20:45: 240 s still timed out under load; timed out at 60 s on a loaded laptop three times (2026-12-16): a slow scan is not a finding
   fix: "batch the items into one call (fieldkit many), or add a reasoned entry to fieldkit/loop_allow.yaml"
   source: "tests.yml coverage job 'No new loop starts a program per item' (4 red runs, 2026-12-07..10)"
 
@@ -91,6 +100,7 @@ gates:
   what: the session hook starts no new program
   cmd: [python, -m, fieldkit, hog, churn, scan]
   when: ["fieldkit/autopilot/*.py", "fieldkit/hookd/*.py", "fieldkit/tokens/*.py", "hooks/**"]
+  timeout: 600          # owner 2026-12-16 20:45: 240 s still timed out under load; 46 s alone, over 60 s on a loaded laptop (2026-12-16)
   fix: "move the new program start out of the hook path; the finding names it"
   source: "tests.yml coverage job 'The session hook starts no new program'"
 
@@ -104,6 +114,7 @@ gates:
 - id: parity-os
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]
+  timeout: 240          # owner 2026-12-16 20:45: the 60 s default timed out on a loaded laptop
   when: ["fieldkit/**/tools.yaml", "fieldkit/desk/os_parity.yaml", "docs/*PARITY*"]
   fix: "python -m fieldkit parity os --write (or the command the finding names), then commit"
   source: "tests.yml shard 1 'OS parity inventory and generated documentation' (6 red runs)"

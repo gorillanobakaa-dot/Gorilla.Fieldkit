@@ -1,0 +1,43 @@
+# Plain words that ask for a report, in seven languages (G15.47). A request that holds one of these phrases gets the exact
+# command to run, so the model runs it instead of writing free text. Matching ignores case, accents and small typos
+# (raporteaza = raportează). Add a phrase here, never in the code. A phrase of one word matches a whole word only.
+aar:
+  command: "fieldkit sitrep gather --type aar   (short name: fk aar)"
+  phrases:
+    en: ["after action report", "after-action review", "after action review", "aar", "debrief me", "debrief", "what did you do", "what have you done", "report back"]
+    ro: ["ce ai facut", "raporteaza", "raport dupa actiune", "ce ai lucrat", "fa un raport"]
+    es: ["que hiciste", "informe posterior a la accion", "que has hecho"]
+    it: ["cosa hai fatto", "rapporto dopo l'azione", "che cosa hai fatto"]
+    de: ["was hast du gemacht", "einsatzbericht", "nachbesprechung"]
+    fr: ["qu'as-tu fait", "qu as tu fait", "compte rendu d'action", "retour d'experience"]
+    pt: ["o que fizeste", "o que voce fez", "relatorio pos acao"]
+brief:
+  command: "fieldkit sitrep gather --type brief   (short name: fk brief)"
+  phrases:
+    en: ["brief me", "give me a brief", "coordination brief"]
+    ro: ["explica-mi", "explica mi", "fa-mi un briefing"]
+    es: ["dame un informe breve", "ponme al dia"]
+    it: ["fammi un briefing", "aggiornami"]
+    de: ["gib mir ein briefing", "kurzbriefing"]
+    fr: ["fais-moi un point", "fais moi un point", "briefe-moi"]
+    pt: ["da-me um briefing", "poe-me ao corrente"]
+sitrep:
+  command: "fieldkit sitrep gather --type sitrep   (short name: fk sitrep)"
+  phrases:
+    en: ["sitrep", "sit rep", "situation report", "what's going on", "whats going on", "status", "where are we"]
+    ro: ["unde suntem", "care e situatia", "situatia"]
+    es: ["donde estamos", "informe de situacion", "como vamos"]
+    it: ["a che punto siamo", "rapporto di situazione", "dove siamo"]
+    de: ["lagebericht", "wo stehen wir", "wie ist der stand"]
+    fr: ["ou en sommes-nous", "ou en est-on", "point de situation"]
+    pt: ["onde estamos", "relatorio de situacao"]
+order:
+  command: "fieldkit sitrep gather --type order   (short name: fk order)"
+  phrases:
+    en: ["job order", "write an order", "order"]
+    ro: ["ordin", "da un ordin"]
+    es: ["orden de trabajo", "da una orden"]
+    it: ["ordine di lavoro", "dai un ordine"]
+    de: ["arbeitsauftrag", "auftrag schreiben"]
+    fr: ["ordre de travail", "donne un ordre"]
+    pt: ["ordem de trabalho", "da uma ordem"]

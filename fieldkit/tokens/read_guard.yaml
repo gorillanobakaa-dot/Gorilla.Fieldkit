@@ -1,0 +1,35 @@
+# The ONE rule file of the read guard (G13.4 part 1). Every agent reads these limits; an agent differs only in the names
+# its read tool uses. A new agent = a new block under `agents`, no code.
+limits:
+  limit: 8000        # characters one read may bring into the context (about 2,000 tokens)
+  paged: 16000       # characters of one file in one session before the session is told, once
+  few_lines: 20      # a read this short always passes (very long lines cannot be split by a line range)
+  max_file: 5000000  # a larger file is not opened by the hook
+agents:
+  claude:            # Claude Code: Read{file_path, offset (first line), limit (line count)}
+    tools: [read]
+    path: [file_path]
+    start: [offset]
+    count: [limit]
+  antigravity:       # Read{path|AbsolutePath, StartLine, EndLine}
+    tools: [read_file, view_file]
+    path: [path, absolutepath, file_path]
+    start: [startline, start_line]
+    end: [endline, end_line]
+  gemini-cli:        # read_file{absolute_path, offset (0-based first line), limit (line count)}
+    tools: [read_file, read_many_files]
+    path: [absolute_path, file_path, path]
+    start: [offset]
+    count: [limit]
+    start_zero_based: true
+  opencode:          # read{filePath, offset, limit}
+    tools: [read]
+    path: [filepath, file_path, path]
+    start: [offset]
+    count: [limit]
+  codex:             # a shell read (sed/cat) has no read tool; the guard sees `read_file` where the build has one
+    tools: [read_file]
+    path: [path, file_path]
+    start: [offset, start_line]
+    end: [end_line]
+    count: [limit]

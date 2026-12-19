@@ -364,6 +364,9 @@ def install_all(home=None, root=None, backup_dir=None, profile=None):
         out.append({"path": str(p), "bytes": len(after),
                     "done": "created (the agent is installed here)" if created else
                     "already current" if after == before else f"updated (backup {b})" if new != before else "updated"})
+    from . import rules_principles                         # G15.38: the principles reach every install and update
+    out.append({"path": str(h / ".fieldkit" / "PRINCIPLES.md"),
+                "done": "principles: " + rules_principles.install_copy(h, root)})
     if installed("claude-code", home):                     # G11.32: every profile gets the guards, not the text alone
         from .autopilot import room
         code, lines = room.apply(_settings(home), keep_dir=bdir / "claude-settings")
@@ -381,9 +384,11 @@ def build(root=None):
     """Write rules/CORE.md from rules/rules.yaml. -> "same" | "written"."""
     root = Path(root or ROOT)
     p = root / CORE
+    from . import rules_principles
+    pr = rules_principles.build(root)
     want = lint_mod.generate_core(lint_mod.load(root))
     if p.is_file() and p.read_text(encoding="utf-8").replace("\r\n", "\n") == want:
-        return "same"
+        return pr
     p.write_bytes(want.encode("utf-8"))
     return "written"
 
@@ -405,6 +410,9 @@ def main(argv=None):
             argv[:1] == ["lint"] and "--files" in argv):          # P37: the song sheet (rules_song.py)
         from . import rules_song
         return rules_song.main(argv)
+    if argv[:1] in (["show"], ["profile"]):                       # G15.38: the principles, offline
+        from . import rules_principles
+        return rules_principles.main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit rules", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["check", "install", "uninstall", "lint", "build", "prove", "inventory", "sync", "hooks"])

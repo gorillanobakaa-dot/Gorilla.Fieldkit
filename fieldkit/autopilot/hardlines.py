@@ -191,7 +191,22 @@ def plan_item(transcript):
         st = plan.items(planrows.plan_text(plan.PLAN, plan.ROOT))
     except (OSError, ValueError, TypeError, AttributeError):
         return None
-    return next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)
+    hit = next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)
+    return hit or _master_row(text)
+
+
+MASTER_ID = re.compile(r"\b[A-Z]{1,2}\d+(?:\.\d+)+[a-z]?\b")
+
+
+def _master_row(text):
+    """-> an open master-plan row id (G13.3) named in the brief that has its own file in docs/plan/rows, or None
+    (owner yes, inbox 513, 2026-12-15). An id with no row file is still refused."""
+    try:
+        from .. import plan, planrows
+        found = planrows.load(plan.ROOT)
+        return next((i for i in MASTER_ID.findall(text) if i in found and not plan.is_done(found[i]["state"])), None)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return None
 
 
 def _plan_guard_only(text):
@@ -296,8 +311,15 @@ CD_PUSH = re.compile(r"^\s*" + FIELDKIT + r"\s+ship\s+push\b(?![^\n]*--tag)", re
 #: B1 live proof (VAIO, 2026-10-31): a model runs `fieldkit ship push --auto 2>&1 | tail -20`; the pipe made it two
 #: statements and the mandate's door stayed shut. Only stderr joined to stdout and ONE trailing `| tail N` / `| head N`
 #: (they print, write nothing) are read away; `| tee log`, `| sh` and anything else still keep the door shut.
+#: G15.46 (inbox 527): the quoted text of `git commit -m "..."` (also `-m "$(cat <<'EOF' ... EOF)"`) is a note, not a command
+COMMIT_MSG = re.compile(r"(\bgit\b[^\n;&|]*?\bcommit\b[^\n;&|]*?\s(?:-\w*m|--message)[ =]\s*)"
+                        r"(\"\$\(\s*cat\s*<<-?\s*(['\"]?)(\w+)\3[^\n]*\n.*?^[ \t]*\4[ \t]*\n?[ \t]*\)\"|\"[^\"]*\"|'[^']*')",
+                        re.S | re.M)
 VIEW_TAIL = re.compile(r"(?:\s+2>&1)?(?:\s*\|\s*(?:tail|head)(?:\s+-n)?(?:\s+-?\d+)?)?\s*$")
-INBOX_NOTE = re.compile(r"^\s*(?:python[\d.]*(?:\.exe)?\s+-m\s+)?fieldkit(?:\.exe)?\s+inbox\s+add\s", re.I)
+#: A note records words; its quoted text may name a ship command without running it. 2026-12-15: a worker's
+#: `fieldkit task report ... --note "...fieldkit ship release..."` was refused, so the keeper never got the result.
+INBOX_NOTE = re.compile(r"^\s*(?:python[\d.]*(?:\.exe)?\s+-m\s+)?fieldkit(?:\.exe)?\s+"
+                        r"(?:inbox\s+add|task\s+report|ideas\s+add|peers\s+link\s+send)\s", re.I)
 #: Row 13 (owner, 2026-11-30): asking a ship command for its help publishes nothing. Exactly ONE statement,
 #: full match, no chaining, redirection, substitution or newline; anything else stays HARD LINE 1.
 SHIP_HELP = re.compile(r"\s*" + FIELDKIT + r"\s+ship\s+(?:push|merge|release|prune|gh-release)\s+(?:--help|-h)\s*", re.I)
@@ -491,6 +513,7 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
         # one plain `fieldkit inbox add "..."` is a note, whatever its quoted text names (it was refused for saying
         # "fieldkit ship" while asking the owner to publish)
         cmd = cmd[:VIEW_TAIL.search(cmd).start()] or cmd     # how the output is shown is not the action
+        cmd = COMMIT_MSG.sub(lambda m: m.group(1) + '""', cmd)    # a commit note is text, not a command
         cd = CD_THEN.match(cmd)
         if cd and _one_statement(cd.group(2)) and CD_PUSH.match(cd.group(2)):    # a branch push only, judged in REPO
             cwd, cmd = cd.group(1).strip("\"'"), cd.group(2)

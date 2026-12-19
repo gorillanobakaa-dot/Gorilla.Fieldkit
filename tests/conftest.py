@@ -67,6 +67,7 @@ _os.environ["GIT_CONFIG_GLOBAL"] = _os.path.join(_tempfile.mkdtemp(prefix="field
 open(_os.environ["GIT_CONFIG_GLOBAL"], "w").close()
 _os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
 _os.environ["FIELDKIT_AUTO_UPDATE"] = "off"   # I-45: no room-hook test may start a real update
+_os.environ["FIELDKIT_EAR_START"] = "off"   # G14.27: no check-in test may start a real background ear
 _os.environ["FIELDKIT_MODE_ASK"] = "off"   # the once-per-session mode question would prefix every room-hook text; its own tests turn it on
 # 2026-10-26: tests that run the real pre-commit hook on a temporary repo must not write their pass/refused rows
 # into the real state/testcost log (fieldkit testcost report would count fake refusals as caught bugs).
@@ -175,6 +176,14 @@ def _refused_size():
         return _os.path.getsize(_REFUSED_LOG)
     except OSError:
         return 0
+
+
+@pytest.fixture(autouse=True)
+def _zero_switch_on(monkeypatch, tmp_path_factory):
+    """G13.11 part 10: a new install has Zero OFF; the suite tests the net, so the switch is ON unless a test sets its own."""
+    f = tmp_path_factory.mktemp("zeroswitch") / "switch.json"
+    f.write_text('{"enabled": true, "offered": true}', encoding="utf-8")
+    monkeypatch.setenv("FIELDKIT_ZERO_SWITCH", str(f))
 
 
 @pytest.fixture(autouse=True)
@@ -691,3 +700,22 @@ def _goal_worker_pool_closed():
     if pool is not None:
         pool.shutdown(wait=False, cancel_futures=True)
         mod._POOL = None
+
+
+# 2026-12-16: the ship journal (G15.42) defaulted to the checkout's state/ship-journal.jsonl, so one ship test's
+# unfinished "pr-send" record made the next test skip `gh pr create` (main red, windows shard 9, test_ship_auto). Every
+# test gets its own journal; a test of the default path deletes this variable itself.
+@pytest.fixture(autouse=True)
+def _own_ship_journal(tmp_path_factory, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_SHIP_JOURNAL", str(tmp_path_factory.mktemp("shipjournal") / "ship-journal.jsonl"))
+
+
+
+@pytest.fixture(autouse=True)
+def _code_counts_as_current(request, monkeypatch):
+    """Test trees are no real checkout, so fieldkit.core.installed.running_behind would call every test's code "old"
+    and fk review would refuse to run approved commands. The check itself is tested in test_installed*.py."""
+    if request.module.__name__.rsplit(".", 1)[-1].startswith("test_installed"):
+        return
+    from fieldkit.core import installed
+    monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "")

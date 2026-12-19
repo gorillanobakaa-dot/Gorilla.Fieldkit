@@ -261,6 +261,17 @@ def default_ci(slug):
     return ci_green
 
 
+ROW_DIR = "docs/plan/rows/"
+
+
+def _rows_only(repo):
+    """G15.46: `fk row` and the keeper edit plan-row files in the main checkout; those edits alone must not block a
+    fast-forward for days (2026-12-18: 50 hours, 260 commits). git carries them across and refuses on a real conflict."""
+    paths = [ln.split(None, 1)[1].strip().strip('"') for ln in
+             _git(repo, "status", "--porcelain", "--untracked-files=no").splitlines() if ln.strip()]
+    return bool(paths) and all(p.replace("\\", "/").startswith(ROW_DIR) for p in paths)
+
+
 def apply(row, ci=None):
     """Fast-forward a BEHIND row when the tree is clean, to the newest upstream first-parent commit CI proved green.
     The walk goes from the tip down, however deep (I-76: with ~70 merges a day a 40-commit window held no green
@@ -269,7 +280,7 @@ def apply(row, ci=None):
     takes the rest)."""
     if row.get("verdict") != "BEHIND":
         return row
-    if row["dirty"]:
+    if row["dirty"] and not _rows_only(row["repo"]):
         row["why"] += "; refused: uncommitted changes in the tree"
         return row
     slug = _slug(row["repo"])
@@ -376,7 +387,9 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     """pip install --no-deps -e, only when packaging changed old..new and the command is installed from `repo`.
     -> (ok, text); text is "" when nothing had to run."""
     if not _git(repo, "diff", "--name-only", old, new, "--", *PACKAGING):
-        return True, ""
+        from . import installed as _inst               # 2026-12-15: a wheel copy runs old code until it is rebuilt
+        txt = _inst._wheel_level(run, tree=repo)
+        return ("FAILED" not in txt), txt.lstrip("; ")
     from . import installed
     tree = installed_from if installed_from is not None else installed.locate()
     if not tree or Path(tree).resolve() != Path(repo).resolve():

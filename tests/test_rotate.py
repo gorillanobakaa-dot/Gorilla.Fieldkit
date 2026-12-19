@@ -144,6 +144,17 @@ def test_hook_rotate_at_every_prompt_and_once_mid_turn(tmp_path):
     assert len(log) == 1                                           # logged when the level changed, not every time
 
 
+def test_hook_rotates_on_dollars_alone_with_a_small_context(tmp_path):
+    """E9: the automatic start at the dollar limit. 4 calls of 1M output on Opus 5.5 = 4 x $20 = $80 >= $75, context 1k."""
+    rows = [line("user", message={"content": "Build the rotation tool."})]
+    rows += [line(mid=f"d{i}", read=1_000, out=1_000_000) for i in range(4)]
+    p = write(tmp_path / "projects" / "proj" / "sess-dollars.jsonl", rows)
+    got = rotate.hook_line(call(p, "UserPromptSubmit"), "UserPromptSubmit")
+    assert got.startswith("SESSION ROTATION") and "session dollars" in got and "ROTATE" in got
+    assert "context per call" not in got                           # the dollars alone made the verdict
+    assert "$80.00" in got
+
+
 def test_hook_warn_once_and_quiet_when_ok(tmp_path):
     p = monster(tmp_path, read=130_000)
     assert rotate.hook_line(call(p, "UserPromptSubmit"), "UserPromptSubmit").startswith("session rotation: WARN")
@@ -400,6 +411,21 @@ def test_scoped_launch_is_dispatched_once(tmp_path):
     assert rotate.takeover("launch-once", result["note"], "successor")["ci_runs"] == [546]
 
 
+def test_the_self_path_leaves_the_launch_to_start_session(tmp_path):
+    """Antigravity 4bc0670a, 2026-12-17: `rotate successor` reserved the launch and then told the session to run
+    `antigravity start-session --brief`, whose own reservation failed: ALREADY LAUNCHED, no sidebar tab, locked."""
+    from fieldkit.tokens import budget as token_budget
+
+    plan = tmp_path / "approved.md"
+    plan.write_text("# Fieldkit only\n", encoding="utf-8")
+    result = rotate.handover(monster(tmp_path), "scope", "follow CI", "changes pushed",
+                             job_id="self-path", plan_file=plan)
+    told = token_budget.start_successor(result["launch_brief"], "scope", "user")
+    assert told["step"] == "self"
+    assert rotate.reserve_launch("self-path", result["note"]) is True     # the real launcher can still reserve
+    assert rotate.reserve_launch("self-path", result["note"]) is False    # and only once
+
+
 # ---------------------------------------------------------------- finished side sessions
 
 def test_finished_needs_end_turn_idle_and_no_open_pr(tmp_path):
@@ -530,14 +556,14 @@ def test_a_moved_local_kit_card_is_superseded_not_a_duplicate(tmp_path, monkeypa
     from fieldkit.desk import registry
     local = tmp_path / "tools.yaml"
     local.write_text("tools:\n"
-                     "- {id: session-cost, title: old, path: '${FIELDKIT}/local/kits/TokenAudit/session_cost.py'}\n"
+                     "- {id: trim, title: old, path: '${FIELDKIT}/local/kits/TokenAudit/trim.py'}\n"
                      "- {id: my-own, title: mine, path: '${FIELDKIT}/local/kits/Mine/mine.py'}\n", encoding="utf-8")
     monkeypatch.setattr(registry, "LOCAL_REGISTRY", local)
     monkeypatch.setattr(registry, "SUPERSEDED", set())
     tools = registry.load()
-    paths = [str(t["path"]).replace("\\", "/") for t in tools if t["id"] == "session-cost"]
-    assert len(paths) == 1 and paths[0].endswith("fieldkit/tokens/session_cost.py")
-    assert registry.SUPERSEDED == {"session-cost"} and any(t["id"] == "my-own" for t in tools)
+    paths = [str(t["path"]).replace("\\", "/") for t in tools if t["id"] == "trim"]
+    assert len(paths) == 1 and paths[0].endswith("fieldkit/tokens/trim.py")
+    assert registry.SUPERSEDED == {"trim"} and any(t["id"] == "my-own" for t in tools)
     local.write_text("tools:\n- {id: rotate, title: clash, path: '${FIELDKIT}/elsewhere/rotate.py'}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="duplicate"):
         registry.load()                                            # anything else is still a duplicate

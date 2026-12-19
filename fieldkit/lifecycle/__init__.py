@@ -96,7 +96,7 @@ def _wait(a, why):
     from . import waiting
     waiting.add(a.arg, why, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan, model=a.model,
                 accept=a.accept, allow_expensive=a.allow_expensive, pin=a.pin, agent=a.agent, thinking=a.thinking,
-                require_choice=True)
+                require_choice=True, difficulty=a.difficulty)
     print(f"WAITING  {why}\n  It is saved and starts by itself; `fieldkit task status` shows it.")
 
 def cmd_task(argv):
@@ -116,6 +116,8 @@ def cmd_task(argv):
     ap.add_argument("--agent", help="start: the coding agent to run (antigravity, agy, gemini, codex, gorilla-opencode, claude)")
     ap.add_argument("--model", help="start: the worker's specific model (e.g. hydrogen, argon, carbon, o4-mini, sonnet)")
     ap.add_argument("--thinking", help="start: the reasoning/thinking level (lowest, low, medium, high, max)")
+    ap.add_argument("--difficulty", choices=["normal", "hard", "extreme"],
+                    help="start: how hard the job is (default normal = cheap; hard = Opus-class; extreme needs the owner's allow)")
     ap.add_argument("--pin", action="store_true", help="start: keep --model exactly; the router does not go down from it")
     ap.add_argument("--allow-expensive", action="store_true", help="start: let the worker be an expensive model")
     ap.add_argument("--accept", help="start: the acceptance command; done needs a passing reviewer verdict on it")
@@ -179,7 +181,7 @@ def cmd_task(argv):
         except (OSError, TypeError):
             print("task lint BRIEF.md [--plan ID]")
             return 2
-        found = brieflint.lint(text, a.cwd or os.getcwd(), a.plan)
+        found = brieflint.lint(text, a.cwd or os.getcwd(), a.plan, need_question=True)
         print("\n".join(f"{sev.upper()}  {m}" for sev, m in found) or f"OK  plan id and length (~{brieflint.tokens(text)} tokens)")
         return 3 if found else 0
     if a.action == "start":
@@ -194,7 +196,8 @@ def cmd_task(argv):
         try:
             rec = tasks.start(a.arg, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
-                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True)
+                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True, need_question=True,
+                              difficulty=a.difficulty)
         except routing.ModeRefused as e:               # heat, slot or mode: saved, never dropped; the keeper starts it
             _wait(a, str(e))
             return 3
@@ -211,6 +214,13 @@ def cmd_task(argv):
             from .. import refusals
             refusals.record("task", f"not started: {e}")
             return 2
+        try:                                           # G13.11 part 10: once per machine, when Zero is off
+            from ..zero import switch
+            tip = switch.tip()
+            if tip:
+                print(tip)
+        except Exception:  # noqa: BLE001
+            pass
         if rec["status"] == "not-started" and str(rec.get("answer", "")).startswith("no worktree"):
             _wait(a, rec["answer"])
             return 3
@@ -328,6 +338,15 @@ def main(argv=None, prog="fieldkit sessions"):
     if argv[:1] == ["tag"]:                       # session titles carry their machine's tag (peers/machine.py)
         from ..peers import machine
         return machine.sessions_main(argv[1:])
+    if argv[:1] == ["agent-sessions"]:            # merge sessions: agent-sessions -> sessions
+        from ..agentsessions import cli as agentsessions_cli
+        return agentsessions_cli.main(argv[1:])
+    if argv[:1] == ["sessions-nested"]:           # merge sessions: sessions-nested -> sessions
+        from . import nested
+        return nested.main(argv[1:])
+    if argv[:1] == ["session-review"]:            # merge sessions: session-review -> sessions
+        from .. import session_review
+        return session_review.main(argv[1:])
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
@@ -344,6 +363,9 @@ def main(argv=None, prog="fieldkit sessions"):
     r.add_argument("--install", nargs="*", metavar="PATH")
     r.add_argument("--all", action="store_true", help="install into every agent's global file that exists")
     sub.add_parser("doctor", help="check rule files, session store and ledger")
+    sub.add_parser("agent-sessions", add_help=False, help="list, find, read and export coding agent sessions")
+    sub.add_parser("sessions-nested", add_help=False, help="check and protect nested side sessions from archive")
+    sub.add_parser("session-review", add_help=False, help="find and export saved agent conversations to Markdown")
     a = ap.parse_args(argv)
     cmd = a.cmd or "sweep"
     if cmd == "sweep":

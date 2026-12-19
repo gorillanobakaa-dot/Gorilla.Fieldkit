@@ -133,9 +133,13 @@ def render(root=None):
             f"{c['left']} left, {c['done']} done, {c['dropped']} dropped, {c['total']} rows"
             f" ({c['private']} private rows from this computer).", "",
             "One list. Change a row with `fk row ID --state S`, never in this file: a hand edit is merged back as a row "
-            "by `fk master adopt`.", ""]
+            "by `fk master adopt`.", "",
+            "Only the rows left are listed: a done or dropped row is taken off this copy (owner 2026-12-18); "
+            "`fk row ID` still shows it.", ""]
     stage = None
     for i in sorted(rows, key=planrows.natural):
+        if kind(rows[i]["state"]) != "open":
+            continue
         s = re.match(r"[A-Z]+", i).group(0)
         if s != stage:
             stage = s
@@ -221,6 +225,21 @@ def _base_rows(root, path, stamp):
     if bstamp != stamp or hashlib.sha256(body.encode("utf-8")).hexdigest() != stamp:
         return None
     return {i: (re.sub(r"\s*\(also known as [^)]*\)$", "", w), s) for i, (w, s) in table_entries(body).items()}
+
+
+def refresh_copy(root=None, path=None):
+    """-> {written, path, sha}: the copy is written only when the rendered rows differ from it; None when no copy
+    path is set. For the keeper (rule master_copy)."""
+    import hashlib
+    p = copy_path(root, path)
+    if not p:
+        return None
+    text = render(root)
+    sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    if p.is_file() and p.read_text(encoding="utf-8", errors="replace") == text:
+        return {"written": False, "path": str(p), "sha": sha}
+    write_copy(root, p)
+    return {"written": True, "path": str(p), "sha": sha}
 
 
 def adopt(root=None, path=None, public=None):

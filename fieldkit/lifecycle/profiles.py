@@ -70,6 +70,10 @@ def roles_of(agent="claude", data=None):
     return dict(d["modes"][(a or {}).get("mode") or default_mode(d)][agent])
 
 
+def start_name(agent, model, data=None):
+    """-> the spelling `agent` accepts for a table model (profiles.yaml agents.NAME.start_names), else `model` itself."""
+    return ((data or load())["agents"].get(agent) or {}).get("start_names", {}).get(model, model)
+
 def worker_default(agent="claude"):
     """-> the model a job starts on when nobody names one: the active mode's executor. Reads JSON when a mode was chosen
     (no YAML on that path); None when none was chosen, so the caller's own default (roles.yaml: Sonnet = economy) holds."""
@@ -100,7 +104,10 @@ def price_row(key, today=None, prices=None):
 def model_price(model, data=None, fast=False, today=None):
     """-> {"in", "out", "cache", "fast"} dollars per 1M for a profile model, or None when no price is known."""
     d = data or load()
-    key = (d["models"].get(model) or {}).get("price") or model
+    info = d["models"].get(model) or {}
+    if info.get("local"):                       # a local GGUF runs on this computer: no price row, 0 dollars
+        return {"in": 0.0, "out": 0.0, "cache": None, "fast": None}
+    key = info.get("price") or model
     row, _ = price_row(key, today)
     if not row:
         return None
@@ -152,6 +159,11 @@ def menu(data=None):
         for ag in d["agents"]:
             r = m[ag]
             out.append(f"      {ag:<11} {_pair_line([r['orchestrator'], r['executor']], d)}")
+    try:
+        from . import jobmodel
+        out.append(jobmodel.levels_text(d))
+    except Exception:  # noqa: BLE001 - the menu still shows the modes
+        pass
     out.append("")
     out.append("TASK PROFILES (fk profile cost TASK), per agent")
     for n, t in d["tasks"].items():
@@ -299,6 +311,8 @@ def check_prices(data=None, today=None):
     out = []
     seen = set()
     for m, info in d["models"].items():
+        if info.get("local"):
+            continue
         row, prov = price_row(info.get("price") or m, today)
         if not row:
             out.append(f"{m}: no price in tokens/prices.json")

@@ -56,7 +56,10 @@ def test_plain_sentence_shown_first():
     e = {"ref": "inbox 1", "plan": "", "title": "T", "what": "w", "if_approve": "a", "if_leave": "l", "words": False,
          "command": "", "raw": {"plain": "Press A and the key is made."}}
     lines = review._item_lines(1, e, {})
-    assert lines[2].endswith("Press A and the key is made.")   # lines[0] is the blank spacer, [1] the title
+    plain = review.paint(lines, False)   # G15.30: press and how come first, then the plain sentence under WHAT IT IS
+    assert plain[2].lstrip().startswith("1. WHAT TO PRESS")
+    i = next(n for n, ln in enumerate(plain) if ln.strip().startswith("3. WHAT IT IS"))
+    assert plain[i + 1].endswith("Press A and the key is made.")
 
 
 @pytest.mark.parametrize("cmd", ["fieldkit zero check", "fk zero check", "fieldkit status", "fieldkit show 3", "fieldkit list"])

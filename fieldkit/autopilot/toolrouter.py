@@ -129,8 +129,13 @@ OVERRIDE = re.compile(r"#\s*toolrouter-ok:\s*\S", re.I)
 # -- 2026-10-26 (owner: "fa permanent"): a session pushes a repository the owner-wide mandate covers ONLY through
 #    fieldkit ship push (the gate, the log, fast-forward only), never by a hand-typed git push. The owner's own manual
 #    path (GORILLA_OWNER_APPROVED in the owner's PowerShell) never passes through this router and stays the owner's.
-GIT_PUSH = re.compile(r"(^|[;&|(]\s*|\bthen\s+|\bdo\s+)(?:[\w]+=\S*\s+)*(?:[\"'][^\"']*[\\/]|[^\s\"';&|]*[\\/])?"
-                      r"git(\.exe)?[\"']?"
+#: G15.46 (inbox 554 + 560): a push behind a wrapper word (nohup, timeout, env, xargs, start...), a shell or
+#: `cmd /c "..."` string, a brace group, a quoted `"git"` or a script file slipped past the router
+_WRAP = (r"(?:(?:nohup|command|sudo|time|exec|setsid|call|builtin|xargs|env|start(?:\s+/\w+)*|nice(?:\s+-n\s*\d+)?|"
+         r"timeout\s+\d+\S*|[!{])\s+)*")
+GIT_PUSH = re.compile(r"(^|[;&|(]\s*|\bthen\s+|\bdo\s+|\s(?:-c|-Command|/c)\s+[\"']\s*)" + _WRAP +
+                      r"(?:[\w]+=\S*\s+)*(?:[\"'][^\"']*[\\/]|[^\s\"';&|]*[\\/])?"
+                      r"[\"']?git(\.exe)?[\"']?"
                       r"((?:\s+-C\s+(\"[^\"]+\"|'[^']+'|\S+)|\s+-c\s+\S+|\s+--[\w-]+(=\S+)?)*)\s+push\b", re.I | re.M)
 CD = re.compile(r"(?:^|[;&|]\s*)(?:cd|Set-Location|pushd)\s+(\"[^\"]+\"|'[^']+'|[^\s;&|]+)", re.I | re.M)
 SHIP_PUSH = {"route": "git-push-by-hand",
@@ -157,12 +162,48 @@ def covered_names():
         return set()
 
 
+SCRIPT_REF = re.compile(r"(?:^|[\s;&|(\"'])((?:[\w.:~/\\-]*[\\/])?[\w.-]+\.(?:sh|bash|ps1|py|bat|cmd))(?=$|[\s;&|)\"'])", re.I)
+PY_PUSH = re.compile(r"[\"']git(?:\.exe)?[\"']\s*,\s*(?:[\"'][^\"']*[\"']\s*,\s*)*[\"']push[\"']")
+SCRIPT_MAX = 200_000
+#: text that is DATA, not a command (G15.46): the quoted note of a commit, an inbox note, echo/printf, a PR/issue body
+TEXT_ARG = re.compile(r"(\bgit\b[^\n;&|]*?\bcommit\b[^\n;&|]*?\s(?:-\w*m|--message)[ =]\s*"
+                      r"|\b(?:fieldkit|fk)(?:\.exe)?\s+inbox\s+add\b[^\n;&|]*?\s"
+                      r"|\b(?:echo|printf|Write-Host|Write-Output)\s+(?:-\w+\s+)*"
+                      r"|\s(?:--body|--title|--note|--why|--message)[ =]\s*)"
+                      r"(\"[^\"\n]*\"|'[^'\n]*')", re.I)
+
+
+def _text_out(command):
+    """-> the command with the quoted text of a note blanked, so words inside it are never read as a command."""
+    return TEXT_ARG.sub(lambda m: m.group(1) + '""', command)
+
+
+def script_push_folder(command, cwd=""):
+    """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
+    in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes."""
+    import os
+    where = cwd or os.getcwd()
+    for ref in SCRIPT_REF.finditer(command or ""):
+        f = os.path.join(_folder(command, ref.start(), where), os.path.expanduser(_unquote(ref.group(1))))
+        try:
+            if not os.path.isfile(f):
+                continue
+            with open(f, "r", encoding="utf-8", errors="replace") as fh:
+                text = fh.read(SCRIPT_MAX)
+        except OSError:
+            continue
+        if GIT_PUSH.search(text) or PY_PUSH.search(text):
+            return _folder(command, ref.start(), where)
+    return None
+
+
 def push_repo(command, cwd=""):
     """-> the folder a hand-typed `git push` in the command pushes from, or None when there is no git push."""
     import os
-    m = GIT_PUSH.search(command or "")
+    command = _text_out(command or "")
+    m = GIT_PUSH.search(command)
     if not m:
-        return None
+        return script_push_folder(command, cwd)
     dash_c = re.findall(r"-C\s+(\"[^\"]+\"|'[^']+'|\S+)", m.group(3) or "")
     cds = [x for x in CD.finditer(command) if x.start() < m.start()]
     where = cwd or os.getcwd()
@@ -922,6 +963,23 @@ def _proof_tamper(call):
     return None
 
 
+#: G14.62 (job W3, 2026-12-11): a hand-typed `git worktree remove --force` destroys a dirty or unpushed worktree, and
+#: hardlines DELETE did not match it. `fieldkit size recycle` (fk rm) checks the worktree is safe on GitHub first.
+WORKTREE_FORCE = re.compile(r"\bgit\b[^\n;&|]*\bworktree\s+remove\b[^\n;&|]*\s(--force\b|-f+\b)", re.I)
+
+
+def _worktree_force(call):
+    """A shell command that force-removes a git worktree is refused; the safe path is named."""
+    tool = str(call.get("tool_name") or "").lower()
+    if tool not in ("bash", "powershell", "run_shell_command"):
+        return None
+    if WORKTREE_FORCE.search(str((call.get("tool_input") or {}).get("command") or "")):
+        return ("LOCAL DELETES (rules/CORE.md HARD LINES): git worktree remove --force can destroy uncommitted or "
+                "unpushed work. Use fieldkit size recycle PATH (fk rm): it removes a worktree only when it is safe "
+                "on GitHub.")
+    return None
+
+
 #: rules/CORE.md SIDE JOBS: "no own_initiative card". A card waits for the owner's click; on an event turn the app
 #: refuses start_session and a model fell back to a card, so the job sat idle until the owner found it (2026-11-15:
 #: an Opencode successor; owner: "If I was not here to press, what would have happened? MAKE SURE THIS NEVER HAPPENS
@@ -1030,6 +1088,16 @@ def _model_guard(call):
         from ..lifecycle import modelpolicy
         if modelpolicy.decide(ti)["grant"]:
             return None
+        # G14.77: the guard accepts what its own DEGRADE line names: the standing worker choice (models allow, or the
+        # owner's active profile). Otherwise a refusal told the agent to pass the very model it had just refused.
+        try:
+            w = modelpolicy.worker_choice()["model"]
+            # A Sonnet/Haiku standing choice can never equal the premium name refused above: compare names (which
+            # reads YAML) only when the standing choice is itself premium, so the default refusal stays YAML-free.
+            if not MODEL_OK.search(str(w)) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model")):
+                return None
+        except Exception:  # noqa: BLE001 - unreadable: the refusal stands
+            pass
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
     if _REVIEW.search(text) or (_REPAIR.search(text) and _PARKED.search(text)):
         return None
@@ -1162,7 +1230,7 @@ def _chain(call):
 
 #: the gates in the order they are asked; each id is its row in fieldkit/autopilot/gates.yaml (workflow or hardline)
 GATES = (("worker-ask", _worker_ask), ("screen-guard", _screen), ("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
-         ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
+         ("proof-tamper", _proof_tamper), ("worktree-force", _worktree_force), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
          ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
          ("rotate-stop", _rotate_stop), ("breaker", _breaker))

@@ -10,7 +10,7 @@ The merges themselves belong to other rows.
 |---|---|---|
 | `rules`, `rules-song` | keep both | one command, two jobs: the core rules as data, and the check across every project's instruction files |
 | `shot`, `shot-look` | keep both | reading numbers off a screenshot and comparing two screenshots are different questions |
-| `antigravity-harness`, `antigravity-bridge` | `antigravity-harness` stays; `antigravity-bridge` should become its old name | same command and the same product, two cards only split the verb list. Merge row: P51 |
+| `antigravity-harness`, `antigravity-bridge` | `antigravity-harness` stays; `antigravity-bridge` is its old name (retired card, `merged_into`) | merged 2026-12-15 (P52): one command, one card |
 
 ## Cards with near-identical titles
 
