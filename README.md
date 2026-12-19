@@ -139,6 +139,12 @@ fk man NAME        # the manual page for a command, offline
 
 `fk` always prints the full command before it runs it, so you learn as you go.
 
+### Talk to us
+
+Questions, ideas, something that did not work, or just to say hello:
+[GitHub Discussions](https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/discussions). Plain words are welcome;
+there are no silly questions.
+
 ### Read more
 
 - Where it is going: [docs/VISION.md](docs/VISION.md)
