@@ -13,6 +13,8 @@
 #   fix     the exact command or step that fixes it
 #   source  the runs or PRs that made this gate (a lesson keeps the case that made it)
 #   timeout seconds (default 60)
+#   reads   path globs of every file class the CI step this gate mirrors reads; `fk preflight-audit` fails when `when` misses one
+#           (a gate with no `when` always runs and needs none)
 # Add a gate when `fieldkit triage` sees a failure class the 2nd time (the lesson loop, fieldkit/method/lessons.py).
 gates:
 - id: hold
@@ -62,7 +64,8 @@ gates:
   what: the command tree builds from the live parsers (the generated files are not committed)
   cmd: [python, -m, fieldkit.core.generated, build]
   timeout: 600
-  when: ["fieldkit/*.py", "fieldkit/**/*.py"]
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*.yaml", "fieldkit/core/*.yaml"]
+  reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*.yaml", "fieldkit/core/*.yaml"]
   fix: "python -m fieldkit.core.generated build"
   source: "PRs 994, 998, 995 (2026-12-09/10): cmdtree.json stale"
 
@@ -85,6 +88,7 @@ gates:
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
   timeout: 600          # owner 2026-12-16 20:45: 240 s timed out on a loaded laptop (5 failed pushes); the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
   when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
+  reads: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
   source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"
 
@@ -92,6 +96,7 @@ gates:
   what: no new loop starts a program per item
   cmd: [python, -m, fieldkit.loop_gate]
   when: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
+  reads: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
   timeout: 600          # owner 2026-12-16 20:45: 240 s still timed out under load; timed out at 60 s on a loaded laptop three times (2026-12-16): a slow scan is not a finding
   fix: "batch the items into one call (fieldkit many), or add a reasoned entry to fieldkit/loop_allow.yaml"
   source: "tests.yml coverage job 'No new loop starts a program per item' (4 red runs, 2026-12-07..10)"
@@ -99,7 +104,8 @@ gates:
 - id: churn
   what: the session hook starts no new program
   cmd: [python, -m, fieldkit, hog, churn, scan]
-  when: ["fieldkit/autopilot/*.py", "fieldkit/hookd/*.py", "fieldkit/tokens/*.py", "hooks/**"]
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/hog/churn_allow.yaml", "hooks/**"]
+  reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/hog/churn_allow.yaml"]
   timeout: 600          # owner 2026-12-16 20:45: 240 s still timed out under load; 46 s alone, over 60 s on a loaded laptop (2026-12-16)
   fix: "move the new program start out of the hook path; the finding names it"
   source: "tests.yml coverage job 'The session hook starts no new program'"
@@ -115,15 +121,14 @@ gates:
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]
   timeout: 240          # owner 2026-12-16 20:45: the 60 s default timed out on a loaded laptop
-  # every file the doc reads: code (module guards), cards, recipes, pipelines, skills, workflows, hooks (2026-12-19:
-  # PR 2019 changed only a .py file and the doc went stale; the old filter named only the YAML inputs)
-  when: ["*.py", "**/*.py", "fieldkit/**/*.yaml", "skills/**", ".github/workflows/*", "hooks/**", "docs/PLATFORMS.md", "docs/*PARITY*"]
+  # no `when` (G12.11): the inventory reads every .py and the docs it writes (PR 2019: PLATFORMS.md went stale)
   fix: "python -m fieldkit parity os --write (or the command the finding names), then commit"
   source: "tests.yml shard 1 'OS parity inventory and generated documentation' (6 red runs)"
 
 - id: unmapped
   what: every changed file is covered by some test (else CI runs the whole suite for it)
   cmd: [python, -m, fieldkit, testcost, unmapped]
+  # no `when` (G12.11): CI runs `unmapped --all`, which also judges site/*.html and every other tracked file (PR 2017)
   fix: "add a test that imports or runs the file the finding names, or map it in tests/testmap.yaml, then push"
   source: "I-57 analytics: coverage job 'Every tracked file has covering tests' (13 red runs, 2026-11-26..12-10); runs on every push since 2026-12-19: PR 2017 added site/*.html, the .py-only filter let it through and CI went red"
   timeout: 120
@@ -142,9 +147,70 @@ gates:
   fix: "name the recipe under its project in fieldkit/emerge/inventory.yaml (or remove the stale name)"
   source: "I-57 analytics: tests/test_emerge.py inventory/recipes (11 jobs in 6 red runs)"
 
+- id: plan-rows
+  what: a plan row is its own file; no edit inside a shared plan table
+  cmd: [python, -m, fieldkit, plan, rows, --check, origin/main]
+  timeout: 60
+  fix: "move the edited table line into docs/plan/rows/ (python -m fieldkit plan rows --move origin/main), commit"
+  source: "tests.yml 'A plan row is one file' (G4, G12.11 gap hunt: it had no local gate)"
+
+- id: plan-master
+  what: one master plan only; no second list and no id that means two rows
+  cmd: [python, -m, fieldkit, plan, master, check]
+  timeout: 60
+  fix: "merge the second list into the master plan (fieldkit plan master merge FILE) or resolve the id (plan master resolve)"
+  source: "tests.yml 'One master plan, no second list' (P77, G12.11 gap hunt: it had no local gate)"
+
+- id: generated-untracked
+  what: generated files (cmdtree.json and the others in fieldkit/method/generated.yaml) are built, never committed
+  cmd: [python, -m, fieldkit, ci, generated, check]
+  timeout: 60
+  fix: "git rm --cached the generated file the finding names; CI builds it"
+  source: "tests.yml 'Generated files are built, never committed' (G4, G12.11 gap hunt: it had no local gate)"
+
+- id: cards-smoke
+  what: every public tool card can start and parse (a card whose command no longer runs fails)
+  cmd: [python, -m, fieldkit, cards, smoke, --scope, public]
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*.yaml"]
+  reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*.yaml"]
+  timeout: 240          # 17 s measured on the L15 (G12.11)
+  fix: "fix the card or command the finding names (fieldkit/desk/tools.yaml)"
+  source: "tests.yml 'smoke check of every public card' (G9.4, G12.11 gap hunt: it had no local gate)"
+
+- id: preflight-audit
+  what: every CI step has a gate that wakes on every file it reads, and every signature names a real gate
+  cmd: [python, -m, fieldkit.method.preflightaudit]   # a command, not fn: runs in the branch's own tree whatever launcher started preflight
+  timeout: 30
+  fix: "run `fk preflight-audit`; fix each GAP line (a gate, a `when` pattern, a ci_steps row or a signature `gate:`)"
+  source: "G12.11 (owner 2026-12-19): PRs 2017 and 2019 went red on gates that slept or did not exist"
+
 # privacy is not repeated here: the pre-push hook runs `fieldkit privacy push-check` on exactly what is pushed.
 
 # The main-red gate stops the line only for a red a branch would inherit. These jobs run only on a push to main and
 # test nothing (durations merges shard timings; 2026-12-10 its gh call hit the hourly limit and main went "red").
 main_red:
   advisory_jobs: [durations]
+
+# The CI steps that can fail a PR and the gate that mirrors each (`fk preflight-audit` reads this). `run` is a piece of the
+# workflow command; `gate` its preflight gate; `exempt` the reason a step cannot run here (never "no time").
+ci_workflows: [.github/workflows/tests.yml]   # e2e.yml / e2e-l15.yml: gap named in plan row G12.11 (second PR)
+ci_steps:
+- {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
+- {run: fieldkit ci generated check, gate: generated-untracked}
+- {run: fieldkit ci generated build, gate: cmdtree}
+- {run: fieldkit plan rows --check, gate: plan-rows}
+- {run: fieldkit plan master check, gate: plan-master}
+- {run: fieldkit testcost unmapped, gate: unmapped}
+- {run: fieldkit.loop_gate, gate: loop-gate}
+- {run: fieldkit hog consoles, gate: no-console}
+- {run: fieldkit hog churn, gate: churn}
+- {run: fieldkit ci plan, exempt: "plans the shards from the selection artifact CI builds for the run; the planner has its own tests"}
+- {run: .github/ci_rate.py, exempt: "GitHub API budget meter, not a check"}
+- {run: .github/ci_tests.py, exempt: "runs the tests: TESTS ONCE, in CI (rules/CORE.md)"}
+- {run: fieldkit integration check, gate: integration}
+- {run: fieldkit pycache, exempt: "start-up time of this runner's interpreter; a number per OS, measured in CI"}
+- {run: fieldkit parity os --check, gate: parity-os}
+- {run: fieldkit cards smoke, gate: cards-smoke}
+- {run: fieldkit ship preflight --audit, gate: preflight-audit}
+- {run: .github/ci_e2e.py, exempt: "picks which end-to-end jobs the change needs; the jobs themselves are the e2e workflows"}
+- {run: fieldkit ci durations, exempt: "fetches and merges recorded test timings from GitHub artifacts; a missing one only degrades the shard split"}
