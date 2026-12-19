@@ -90,3 +90,17 @@ def test_a_function_gate_judges_the_branch_tree_not_the_installed_one(tmp_path):
 def test_the_cli_flag_fails_with_3_on_a_gap(tmp_path, capsys):
     assert pa.main(["--repo", str(repo(tmp_path))]) == 3
     assert "PREFLIGHT AUDIT FAIL" in capsys.readouterr().out
+
+
+def test_the_e2e_workflows_are_audited():
+    from fieldkit.core import settings
+    data = settings.read_file(ROOT / "fieldkit/method/preflight.yaml")
+    assert {".github/workflows/e2e.yml", ".github/workflows/e2e-l15.yml"} <= set(data["ci_workflows"])
+
+
+def test_e2e_smoke_gate_names_the_command_that_fails(tmp_path):
+    from fieldkit.method import e2esmoke
+    r = repo(tmp_path, spec=SPEC + "e2e_smoke:\n- no-such-verb-xyz\n")
+    found = e2esmoke.gate(r)
+    assert found and "no-such-verb-xyz" in found
+    assert e2esmoke.gate(repo(tmp_path / "ok", spec=SPEC)) is None
