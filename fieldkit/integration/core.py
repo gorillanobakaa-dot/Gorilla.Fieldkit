@@ -197,6 +197,7 @@ def changed_names(repo, base, cap):
                     m = re.match(r"fieldkit/([^/.]+)(?:/|\.py$|$)", _expand(str(c.get("path", ""))))
                     if m:
                         out.add(m.group(1))
+                    out |= {str(x) for x in (c.get("packages") or [])}
                 return out
             before = _pkgs(c for c in (yaml.load(old, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
                                        or {}).get("tools", []) if isinstance(c, dict))
@@ -483,6 +484,8 @@ def check_package_card(repo, cfg, rule, name):
     for card in load_cards(repo, "fieldkit/desk/tools.yaml").values():
         p = _expand(str(card.get("path", "")))
         if p == f"fieldkit/{name}" or p.startswith(f"fieldkit/{name}/") or p == f"fieldkit/{name}.py":
+            return None
+        if name in (card.get("packages") or []):     # a merged card owns the folded package (aliases stay)
             return None
     return rule.get("what")
 

@@ -193,3 +193,14 @@ def test_a_package_whose_card_is_merged_away_is_checked_again(tmp_path):
     tools.write_text("tools:\n- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n  aliases: [foo]\n", encoding="utf-8")
     _git(tmp_path, "commit", "-qam", "merge foo into bar")
     assert "foo" in core.changed_names(core.Repo(tmp_path), "HEAD~1", cap)
+
+
+def test_a_merged_card_may_own_the_folded_package(tmp_path):
+    tools = tmp_path / "fieldkit/desk/tools.yaml"
+    tools.parent.mkdir(parents=True)
+    rule = {"what": "package has no card"}
+    tools.write_text("tools:\n- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n  aliases: [foo]\n", encoding="utf-8")
+    assert core.check_package_card(core.Repo(tmp_path), {}, rule, "foo") == "package has no card"
+    tools.write_text("tools:\n- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n  aliases: [foo]\n  packages: [foo]\n",
+                     encoding="utf-8")
+    assert core.check_package_card(core.Repo(tmp_path), {}, rule, "foo") is None
