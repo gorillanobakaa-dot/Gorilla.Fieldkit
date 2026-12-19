@@ -582,3 +582,26 @@ def test_guard_accepts_the_model_its_degrade_line_names(monkeypatch, tmp_path):
     monkeypatch.setattr(modelpolicy, "worker_choice", lambda now=None: {"model": "claude-opus-5-5", "helper": "claude-haiku-5-5", "source": "t"})
     assert tr._model_guard(_start(title="x", prompt="y", model="claude-opus-5-5", effort="low")) is None
     assert tr._model_guard(_start(title="x", prompt="y", model="fable", effort="low")) == tr.MODEL_WHY
+
+
+def test_g1546_push_behind_a_wrapper_is_found(tmp_path):
+    """G15.46 (554/560): a raw push behind nohup/env/xargs/a shell string/a script file is still a hand-typed push."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    for cmd in (f"nohup git {w} origin x &", f"env A=1 git {w}", f"echo x | xargs git {w}", f"timeout 60 git {w}",
+                f'bash -c "git {w} origin x"', f'cmd /c "git {w}"', f'"git" {w}'):
+        assert tr.push_repo(cmd, str(tmp_path)) is not None, cmd
+    (tmp_path / "go.sh").write_text(f"#!/bin/sh\ngit {w} origin x\n")
+    assert tr.push_repo("nohup sh go.sh &", str(tmp_path)) is not None
+
+
+def test_g1546_quoted_text_and_ordinary_commands_are_not_pushes(tmp_path):
+    """G15.46: a note that merely names a push, and the ordinary commands, are not hand-typed pushes."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    (tmp_path / "ok.sh").write_text("echo hello\n")
+    for cmd in (f'git commit -m "never git {w} by hand"', f"fieldkit inbox add T \"bash -c 'git {w}'\"",
+                f'echo "nohup git {w}"', "fieldkit guard -- git commit -m 'x'", f"fieldkit ship {w} --auto",
+                "fieldkit many LIST", "sh ok.sh", "git status"):
+        assert tr.push_repo(cmd, str(tmp_path)) is None, cmd
+    assert tr.route(f"cat > b.md <<'EOF'\ngit {w} origin x\nEOF", str(tmp_path)) is None

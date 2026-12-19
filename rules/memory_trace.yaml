@@ -1,0 +1,84 @@
+# G15.3 (owner 2026-12-14): every memory file is enforced in the source, not only on one machine.
+# slug: where (repo file) + token (text that must be in that file) + how (rule text, check, or hook).
+# tests/test_memory_trace.py fails when the file or the token is gone. Slugs mirror the owner's memory index.
+agent-profile-detection: {where: rules/CORE.md, token: "every agent and provider", how: rule}
+antigravity-rotate-400k-no-carbon: {where: fieldkit/sitrep/rules.yaml, token: "antigravity carbon", how: sitrep check}
+ask-add-to-git: {where: rules/CORE.md, token: "Keep state/ untracked", how: rule}
+ask-the-session-before-objecting: {where: rules/CORE.md, token: "ASK FIRST", how: rule}
+autonomy-first-principle: {where: rules/CORE.md, token: "WORK UNATTENDED", how: rule}
+bridge-the-owner-intent: {where: rules/principles.yaml, token: "real question", how: brief lint}
+built-in-means-integrated: {where: AGENTS.md, token: "docs/INTEGRATION.md", how: rule plus integration check}
+cheapest-antigravity-model: {where: fieldkit/sitrep/rules.yaml, token: "gemini-4-hydrogen-low", how: sitrep check}
+check-fieldkit-before-building: {where: rules/CORE.md, token: "fieldkit tools find", how: rule}
+cleanup-exact-list-only: {where: rules/CORE.md, token: "CLEAN UP", how: rule}
+coordinator-check-before-telling: {where: rules/CORE.md, token: "HONESTY", how: rule}
+cpu-thermal-limits: {where: rules/CORE.md, token: "heat", how: rule}
+design-for-extreme-scale: {where: fieldkit/core/scalecurve.py, token: "scale", how: measured scaling curve}
+dual-use-human-and-model: {where: rules/CORE.md, token: "dual use", how: rule}
+economy-default-model-profiles: {where: rules/CORE.md, token: "Workers on Sonnet", how: rule}
+emergency-repair-all-projects: {where: AGENTS.md, token: "emerge repair", how: rule}
+explain-adhd-layman: {where: rules/CORE.md, token: "ADHD", how: rule}
+explain-in-romanian: {where: fieldkit/academic/languages.yaml, token: "romanian", how: rule}
+fan-failsafe-max: {where: rules/CORE.md, token: "Windows heavy commands", how: rule guard}
+five-tests-vision: {where: rules/CORE.md, token: "VISION", how: rule}
+fk-alias-every-command: {where: rules/CORE.md, token: "short alias", how: rule}
+full-release-cycle: {where: rules/CORE.md, token: "next public release", how: rule}
+github-runner-limits-measure: {where: rules/CORE.md, token: "fk gh limits", how: rule}
+goal-2000-merges-kpi: {where: rules/CORE.md, token: "fk master", how: rule}
+harvest-tool-stays-on-desktop: {where: rules/CORE.md, token: "ONLY one", how: rule}
+hotfix-release-no-wait: {where: rules/CORE.md, token: "--hotfix", how: rule}
+household-device-specs: {where: rules/CORE.md, token: "DEVICES", how: rule}
+household-devices: {where: docs/HARNESS-PLAN.md, token: "VAIO", how: rule}
+improvements-consolidated-requests-stays: {where: rules/CORE.md, token: "ONE SOURCE OF TRUTH", how: rule}
+improvements-folder-cleanup: {where: rules/CORE.md, token: "CLEAN UP", how: rule}
+improvements-publish-when-all-done: {where: rules/CORE.md, token: "DONE", how: rule}
+improvements-scope-only: {where: rules/CORE.md, token: "ONE SOURCE OF TRUTH", how: rule}
+inbox-items-auditor-readable: {where: fieldkit/sitrep/rules.yaml, token: "fk review", how: sitrep check}
+long-horizon-idle-not-dead: {where: rules/CORE.md, token: "LONG HORIZON", how: rule}
+macbook-air-ssh-only: {where: docs/FIREFOX-COOKBOOK.md, token: "MacBook Air", how: rule}
+merge-the-parts: {where: rules/principles.yaml, token: "merge", how: principle}
+milestone-aar-unprompted: {where: rules/CORE.md, token: "aar", how: rule}
+never-archive-parent-of-zero: {where: rules/CORE.md, token: "Zero compacts, never rotates", how: rule}
+never-claude-centric: {where: rules/CORE.md, token: "every agent and provider", how: rule}
+next-release-must-include: {where: rules/CORE.md, token: "next public release", how: rule}
+no-internal-codes-to-owner: {where: fieldkit/sitrep/rules.yaml, token: "plan codes", how: sitrep check}
+no-onedrive-windows-dislike: {where: fieldkit/sitrep/rules.yaml, token: "onedrive", how: sitrep check}
+no-parking-on-mandate: {where: docs/AGENTS-REFERENCE.md, token: "push --auto", how: rule}
+no-self-imposed-small-limits: {where: rules/CORE.md, token: "IMPROVE", how: rule}
+one-console-batch-processes: {where: rules/CORE.md, token: "MANY COMMANDS", how: rule}
+one-list-only: {where: rules/CORE.md, token: "ONE SOURCE OF TRUTH", how: rule}
+own-browser-direct-search: {where: fieldkit/sitrep/rules.yaml, token: "webview", how: sitrep check}
+owner-facing-labels-plain: {where: rules/CORE.md, token: "THE OWNER", how: rule}
+owner-not-the-bottleneck: {where: rules/CORE.md, token: "WORK UNATTENDED", how: rule}
+owner-questions-via-linux-session: {where: rules/CORE.md, token: "questions go up to Zero", how: rule}
+owner-steps-via-zero-inbox: {where: rules/CORE.md, token: "--kind hardline", how: rule}
+pip-under-pythonw-breaks-fk: {where: rules/CORE.md, token: "Windows heavy commands", how: rule}
+portage-standard-emerge: {where: rules/CORE.md, token: "fieldkit emerge", how: rule}
+repair-sessions-are-sanctioned: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
+roadblock-repair-long-horizon: {where: rules/CORE.md, token: "SABOTAGE", how: rule}
+row-jobs-headless: {where: rules/rules.yaml, token: "headless", how: rule}
+rsi-research-base: {where: rules/CORE.md, token: "fixes become scripts", how: rule}
+save-money-and-tokens: {where: rules/CORE.md, token: "spend guard", how: rule}
+session-0-permanent-zero: {where: rules/CORE.md, token: "ZERO FAILOVER", how: rule}
+stage-g-qwen4-plan: {where: rules/CORE.md, token: "ONE SOURCE OF TRUTH", how: rule}
+talk-to-zero: {where: rules/CORE.md, token: "questions go up to Zero", how: rule}
+test-owner-commands-before-showing: {where: rules/CORE.md, token: "checked against the command tree", how: rule}
+tool-refusal-is-not-the-owner: {where: rules/CORE.md, token: "HONESTY", how: rule}
+tool-three-conditions: {where: rules/CORE.md, token: "FOUND, TESTED, ONLY one", how: rule}
+toolbox-read-only-backup: {where: rules/CORE.md, token: "Never weaken a guard", how: rule}
+two-ci-failures-set-aside: {where: rules/CORE.md, token: "TWO STRIKES", how: rule}
+use-offered-override-on-owner-order: {where: rules/CORE.md, token: "--hotfix", how: rule}
+w10-final-goal-not-now: {where: fieldkit/sitrep/rules.yaml, token: "bake into opencode", how: sitrep check}
+whole-history-not-today: {where: rules/CORE.md, token: "Every fix, lesson and workflow since the", how: rule}
+windows-linux-parity: {where: AGENTS.md, token: "Windows and Linux", how: rule plus platform gate}
+windowsappruntime-decision: {where: fieldkit/sitrep/rules.yaml, token: "windowsappruntime", how: sitrep check}
+work-on-l15-only: {where: fieldkit/sitrep/rules.yaml, token: "--on peer", how: sitrep check}
+zero-checks-inbox-every-turn: {where: rules/CORE.md, token: "UNREAD", how: rule}
+zero-commands-and-verifies: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
+zero-does-the-work-never-asks-sessions: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
+zero-long-lived-remote: {where: rules/CORE.md, token: "Zero compacts, never rotates", how: rule}
+zero-loss-capture: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
+zero-never-idle-slots: {where: rules/CORE.md, token: "LONG HORIZON", how: rule}
+zero-reads-harness-plan: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
+design-for-4gb-ram: {where: rules/CORE.md, token: "2-4 GB", how: rule}
+spoon-feed-small-models: {where: rules/CORE.md, token: "small and large models", how: rule}

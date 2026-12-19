@@ -187,6 +187,7 @@ def test_a_model_already_loaded_is_never_loaded_twice(tmp_path):
 
 def test_apply_without_lms_says_so(monkeypatch):
     monkeypatch.setattr(t, "find_lms", lambda: None)
+    monkeypatch.setattr(t, "find_llama_server", lambda: None)
     ok, lines = t.apply("m/k", {}, R)
     assert not ok and "lms" in lines[0]
 
@@ -351,6 +352,35 @@ def test_a_setting_lm_studio_did_not_take_is_named():
     assert gaps == ["cpuThreadPoolSize asked 10, loaded 4", "contextLength asked 4096, loaded not reported"]
 
 
+@pytest.mark.parametrize("matches_request", [True, False])
+def test_sdk_reports_gpu_flash_attention_and_mtp_readback(matches_request):
+    settings = dict(t.decide(host(), info(mtp_tensors=2))["settings"], gpu=0.5, flash_attention=True)
+    gpu = "llm.load.llama.acceleration.offloadRatio"
+    flash = "llm.load.llama.flashAttention"
+    mtp = "llm.load.speculativeDecoding.draftMtp"
+    loaded = False
+
+    def sdk(_identifier, _key, fields, _ttl):
+        nonlocal loaded
+        loaded = True
+        requested = {f["key"]: f["value"] for f in fields}
+        assert (requested[gpu], requested[flash], requested[mtp]) == (0.5, True, True)
+        if not matches_request:
+            requested.update({gpu: "off", flash: False})
+            requested.pop(mtp)
+        return requested, None
+
+    def run(argv):
+        return "m/k" if loaded and argv[1] == "ps" else ""
+
+    ok, lines = t.apply("m/k", settings, R, lms="fake-lms", run=run, sdk=sdk)
+    assert ok is matches_request
+    if not matches_request:
+        assert any("offloadRatio asked 0.5, loaded off" in line and
+                   "flashAttention asked True, loaded False" in line and
+                   "draftMtp asked True, loaded not reported" in line for line in lines)
+
+
 @pytest.mark.skipif(not hasattr(__import__("os"), "fork"), reason="shell stub")
 def test_sdk_load_is_verified_against_what_was_asked_and_lms_ps(tmp_path):
     s = t.decide(host(), info())["settings"]
@@ -415,3 +445,58 @@ def test_llama_server_fallback_argv():
     s.update(gpu=1.0, kv_cache="f16", flash_attention=False)
     b = t.build_llama_server("m.gguf", s)
     assert b[b.index("-ngl") + 1] == "999" and "--cache-type-k" not in b and "-fa" not in b
+
+
+def test_fallback_uses_the_resolved_model_and_its_layer_count(tmp_path, monkeypatch):
+    model = tmp_path / "model with spaces.gguf"
+    server = str(tmp_path / "llama server")
+    monkeypatch.setattr(t, "find_lms", lambda: None)
+    monkeypatch.setattr(t, "find_llama_server", lambda: server)
+    settings = dict(t.decide(host(), info(layers=40, mtp_tensors=2))["settings"], gpu=0.35)
+    ok, lines = t.apply("m/k", settings, R, gguf_path=model)
+    assert not ok and "NOT STARTED" in lines[0]
+    assert server in lines[1] and str(model) in lines[1]
+    assert "-ngl 14" in lines[1] and "-fa on" in lines[1] and "--spec-type draft-mtp" in lines[1]
+    with pytest.raises(ValueError, match="layer count"):
+        t.build_llama_server(model, dict(settings, layers=0))
+
+
+# ---- plan_checks: one check each for GPU layers, flash attention, MTP/draft, the lms -> llama-server fallback ----
+
+def _s(**kw):
+    s = {"context": 8192, "threads": 6, "gpu": 0.0, "layers": 40, "kv_cache": "f16", "flash_attention": True, "mtp": False,
+         "fits_ram": True}
+    s.update(kw)
+    return s
+
+def _res(checks):
+    return {c["check"]: c for c in checks}
+
+DGPU = [{"name": "RTX", "vendor": "nvidia", "vram_gb": 8.0, "free_gb": 8.0, "shared": False}]
+
+def test_check_gpu_layers_refuses_offload_without_a_discrete_gpu():
+    assert not _res(t.plan_checks(host(), info(), _s(gpu=1.0), "lms"))["gpu_layers"]["ok"]
+    assert _res(t.plan_checks(host(gpus=DGPU), info(), _s(gpu=1.0), "lms"))["gpu_layers"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(gpu=0.0), "lms"))["gpu_layers"]["ok"]
+
+def test_check_gpu_layers_partial_offload_needs_a_layer_count():
+    bad = t.plan_checks(host(gpus=DGPU), info(), _s(gpu=0.5, layers=0), "lms")
+    assert not _res(bad)["gpu_layers"]["ok"] and "layer count" in _res(bad)["gpu_layers"]["detail"]
+    assert "20 layers" in _res(t.plan_checks(host(gpus=DGPU), info(), _s(gpu=0.5), "lms"))["gpu_layers"]["detail"]
+
+def test_check_flash_attention_is_needed_for_a_quantized_kv_cache():
+    assert not _res(t.plan_checks(host(), info(), _s(kv_cache="q8_0", flash_attention=False), "lms"))["flash_attention"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(kv_cache="q8_0"), "lms"))["flash_attention"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(flash_attention=False), "lms"))["flash_attention"]["ok"]
+
+def test_check_mtp_needs_tensors_in_the_file_and_ram():
+    assert not _res(t.plan_checks(host(), info(mtp_tensors=0), _s(mtp=True), "lms"))["mtp_draft"]["ok"]
+    assert not _res(t.plan_checks(host(), info(mtp_tensors=2), _s(mtp=True, fits_ram=False), "lms"))["mtp_draft"]["ok"]
+    assert _res(t.plan_checks(host(), info(mtp_tensors=2), _s(mtp=True), "lms"))["mtp_draft"]["ok"]
+    assert _res(t.plan_checks(host(), info(), _s(mtp=False), "lms"))["mtp_draft"]["ok"]
+
+def test_check_runner_falls_back_from_lms_to_llama_server():
+    assert "lms at" in _res(t.plan_checks(host(), info(), _s(), "lms", "llama-server"))["runner"]["detail"]
+    fb = _res(t.plan_checks(host(), info(), _s(), None, "/x/llama-server"))["runner"]
+    assert fb["ok"] and "falls back to llama-server" in fb["detail"]
+    assert not _res(t.plan_checks(host(), info(), _s(), None, None))["runner"]["ok"]

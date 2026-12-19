@@ -77,3 +77,28 @@ def test_hog_findings_warns_on_deaf_station():
     f = ew.hog_findings(items)
     assert f and f[0]["severity"] == "warn"
     assert ew.hog_findings([]) == []
+
+
+def test_wake_single_pass_preserves_priority_and_first_occurrence():
+    a, b = "claude:a@H", "claude:b@H"
+    stations = {b: {"session": "B"}, a: {"host_session": "A"}, "0": {}}
+    rows = [(10, entry(a, NOW - 30, "read")), (20, entry(b, NOW - 30, "shared")),
+            (30, entry(b, NOW - 30, "b")), (40, entry(a, NOW - 30, "z")),
+            (50, entry(a, NOW - 30, "shared")), (60, dict(entry(a, NOW - 30, "z"), at="later"))]
+    got = run(iter(rows), stations=stations, ears={a: {"heard": 10}})
+    assert [(w["host_session"], w["id"], w["at"]) for w in got] == [
+        ("A", "z", "t"), ("A", "shared", "t"), ("B", "b", "t")]
+
+
+def test_stream_preserves_byte_offsets_and_list_api(tmp_path, monkeypatch):
+    from fieldkit.zero import net
+
+    p = tmp_path / "traffic"
+    monkeypatch.setattr(net, "log_path", lambda: p)
+    assert list(net.iter_entries()) == []
+    first = '{"text":"café"}\n'.encode()
+    tail = b'bad\n{"id":"b"}\n'
+    p.write_bytes(first + tail + b'{"id":')
+    rows = [(len(first), {"text": "café"}), (len(first + tail), {"id": "b"})]
+    assert net.entries() == rows
+    assert list(net.iter_entries(len(first))) == rows[1:]

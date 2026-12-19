@@ -246,6 +246,26 @@ def cpu_pinned(facts, history, cfg):
     return out
 
 
+def loop_cost(facts, cfg):
+    """Fieldkit's own loops (hog watch, keeper tick) count like any other process: the mean of a loop's last runs over
+    loop_cpu_s CPU-seconds or loop_mb MB is reported (2026-12-17: 175 s and 602 MB per run, half a core all day, and
+    the pinned-CPU rule never saw it because each run is a new short process). Report only."""
+    by = {}
+    for r in (facts.get("loops") or [])[-60:]:
+        by.setdefault(r.get("name", "?"), []).append(r)
+    out = []
+    for name, rs in sorted(by.items()):
+        rs = rs[-cfg["loop_runs"]:]
+        if len(rs) < 3:
+            continue
+        cpu = sum(r["cpu_s"] for r in rs) / len(rs)
+        mb = sum(r["mb"] for r in rs) / len(rs)
+        if cpu > cfg["loop_cpu_s"] or mb > cfg["loop_mb"]:
+            out.append(_f("loop_cost", "warn", f"{name}: {cpu:.0f} CPU-s and {mb:.0f} MB per run (budget "
+                          f"{cfg['loop_cpu_s']} s, {cfg['loop_mb']} MB)", {"name": name, "cpu_s": round(cpu, 1), "mb": round(mb)}))
+    return out
+
+
 def temp(facts, cfg):
     t = (facts.get("temp") or {}).get("c")
     if t is None:
@@ -394,7 +414,7 @@ def evaluate(facts, history, registry, cfg, now=None):
     crit = critical(facts, cfg)
     return (ram(facts, cfg) + commit(facts, cfg) + limits(facts, cfg) + lms_models(facts, cfg, now, crit)
             + ollama_models(facts, history, cfg, now, crit) + leaks(facts, history, cfg)
-            + cpu_pinned(facts, history, cfg) + temp(facts, cfg) + disk(facts, cfg)
+            + cpu_pinned(facts, history, cfg) + loop_cost(facts, cfg) + temp(facts, cfg) + disk(facts, cfg)
             + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg)
             + scattered_consoles(facts, cfg))
 
