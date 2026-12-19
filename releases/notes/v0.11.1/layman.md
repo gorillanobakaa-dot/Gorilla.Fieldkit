@@ -1,4 +1,4 @@
-# Fieldkit 0.11.0 — Fieldkit 0.11.0 keeps working while you sleep, is easier to use, and a new install gets every fix
+# Fieldkit 0.11.1 — Fieldkit 0.11.1 keeps working while you sleep, is easier to use, and a new install gets every fix
 
 **Date:** 2026-12-19
 **Previous version:** 0.10.30
@@ -81,15 +81,15 @@ git clone https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit.git Fieldkit
 
 **Step 2:** Move into the folder and pick this version.
 ```
-cd Fieldkit && git fetch --tags origin && git checkout v0.11.0
+cd Fieldkit && git fetch --tags origin && git checkout v0.11.1
 ```
-✓ Git says `HEAD` is now at `v0.11.0`.
+✓ Git says `HEAD` is now at `v0.11.1`.
 
 **Step 3:** Check the version.
 ```
 python -m fieldkit --version
 ```
-✓ It prints `0.11.0`.
+✓ It prints `0.11.1`.
 
 **Step 4:** Check that the install is complete and add anything missing.
 ```
@@ -122,9 +122,12 @@ A: No. Every command works at a terminal with no AI and no internet. With an ass
 **Q: How do I go back if something breaks?**
 A: Run `fk undo`. It lists what changed and puts it back.
 
+**Q: Where is version 0.11.0?**
+A: It was never published. Its release page was too long for GitHub, so the same release comes out as 0.11.1 with a shorter page.
+
 ## Bottom line
 
-Version 0.11.0 collects 16 days of fixes from running Fieldkit unattended. Long jobs survive being slow, the laptop stays cool, and Windows no longer restarts in the night when you ask it not to. Commands are short, almost everything can be undone, and decisions come in plain words. A new install now brings every safety check with it. Some work, such as OpenCode plug-ins in the portable install and native Codex hooks, waits for a later release.
+Version 0.11.1 collects 16 days of fixes from running Fieldkit unattended. Long jobs survive being slow, the laptop stays cool, and Windows no longer restarts in the night when you ask it not to. Commands are short, almost everything can be undone, and decisions come in plain words. A new install now brings every safety check with it. Some work, such as OpenCode plug-ins in the portable install and native Codex hooks, waits for a later release.
 
 ## Claim sources
 

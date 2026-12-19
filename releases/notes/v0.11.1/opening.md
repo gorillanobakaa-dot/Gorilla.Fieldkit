@@ -4,7 +4,7 @@ Fieldkit is a free toolbox that runs on your own computer. It does the boring, r
 
 ## Should you download it?
 
-Yes, if you use Fieldkit today: version `v0.11.0` collects 16 days of fixes (about 880 changes since `v0.10.30` on 3 December 2026). Yes, if you are new: a first install now brings every safety check and helper with it, not an empty shell.
+Yes, if you use Fieldkit today: version `v0.11.1` collects 16 days of fixes (about 880 changes since `v0.10.30` on 3 December 2026). Yes, if you are new: a first install now brings every safety check and helper with it, not an empty shell.
 
 ## Why this matters
 
