@@ -324,3 +324,10 @@ def test_every_adapter_command_has_its_placeholder():
             assert any("{prompt}" in a for a in entry["fresh"]), f"{name}: fresh has no {{prompt}}"
         if entry.get("reopen") and (entry.get("proof") or defaults.get("proof")) == "sid":
             assert any("{sid}" in a for a in entry["reopen"]), f"{name}: reopen has no {{sid}}"
+
+def test_visible_clear_leaves_a_handover_for_the_app_route():
+    """G15.39: a visible session is not cleared from outside, but the person still gets the handover file."""
+    res = engine.act("clear", dict(row(), visible=True), ptable=[])
+    assert res["how"] == "app" and res["ok"] and "/clear" in res["detail"]
+    assert res["handover"] and res["handover"] in res["detail"]
+    assert "handover" not in engine.act("pause", dict(row(), visible=True), ptable=[])
