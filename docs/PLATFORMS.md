@@ -62,7 +62,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-53 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 36 native-only.
+61 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 44 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -94,6 +94,14 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py:57 |
 | `module:fieldkit/hog/flash.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows gives a program without a console a new window on the screen; on Linux a chi… | M |  | fieldkit/hog/flash.py:32 |
 | `module:fieldkit/kits/agent_sandbox/agent_sandbox.py` | windows | linux | NATIVE-ONLY | CREATE | it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows | M |  | fieldkit/kits/agent_sandbox/agent_sandbox.py:205 |
+| `module:fieldkit/kits/firefox_scripts/audit_privacy_claims.py` | windows | linux | NATIVE-ONLY | CREATE | finds the Windows Gorilla Unleashed install through its Desktop shortcut (WScript.Shell);… | M |  | fieldkit/kits/firefox_scripts/audit_privacy_claims.py:143 |
+| `module:fieldkit/kits/firefox_scripts/capture_call_log.py` | windows | linux | NATIVE-ONLY | CREATE | reads the Windows process list (tasklist) of the Windows browser build under test; elsewh… | M |  | fieldkit/kits/firefox_scripts/capture_call_log.py:94 |
+| `module:fieldkit/kits/firefox_scripts/capture_chrome.py` | windows | linux | NATIVE-ONLY | CREATE | captures the Windows browser window through PowerShell; Linux screenshots use fieldkit sc… | M |  | fieldkit/kits/firefox_scripts/capture_chrome.py:127 |
+| `module:fieldkit/kits/firefox_scripts/make_decode_profile.py` | windows | linux | NATIVE-ONLY | CREATE | drives the Windows browser build through PowerShell to make a decode profile; elsewhere i… | M |  | fieldkit/kits/firefox_scripts/make_decode_profile.py:324 |
+| `module:fieldkit/kits/firefox_scripts/profile_prefs.py` | windows | linux | NATIVE-ONLY | CREATE | stops and lists the Windows browser process (tasklist, taskkill) before editing prefs; el… | M |  | fieldkit/kits/firefox_scripts/profile_prefs.py:141 |
+| `module:fieldkit/kits/firefox_scripts/verify_address_bar.py` | windows | linux | NATIVE-ONLY | CREATE | checks the Windows browser window through PowerShell UI automation; elsewhere it returns… | M |  | fieldkit/kits/firefox_scripts/verify_address_bar.py:130 |
+| `module:fieldkit/kits/firefox_scripts/verify_builtin_extensi…` | windows | linux | NATIVE-ONLY | CREATE | reads the Windows install and window through PowerShell; elsewhere it returns not-this-pl… | M |  | fieldkit/kits/firefox_scripts/verify_builtin_extension.py:75 |
+| `module:fieldkit/kits/gpnh_bench/transfer-watch-windows.py` | windows | linux | NATIVE-ONLY | CREATE | reads Windows netsh interface counters during a transfer benchmark (the file is the Windo… | M |  | fieldkit/kits/gpnh_bench/transfer-watch-windows.py:88 |
 | `module:fieldkit/kits/hdmi_harness/win/system.py` | windows | linux | NATIVE-ONLY | CREATE | PCIe power management and device restarts are Windows power plan and driver settings | M |  | fieldkit/kits/hdmi_harness/win/system.py:147 |
 | `module:fieldkit/kits/hdmi_harness/win/wifi.py` | windows | linux | NATIVE-ONLY | CREATE | it reads the Windows netsh wlan reports of the display adapter; the harness drives Window… | M |  | fieldkit/kits/hdmi_harness/win/wifi.py:20 |
 | `module:fieldkit/kits/nettriage.py` | windows | linux | NATIVE-ONLY | CREATE | it reads Windows network adapters through PowerShell; Linux triage is fieldkit network | M |  | fieldkit/kits/nettriage.py:170 |
