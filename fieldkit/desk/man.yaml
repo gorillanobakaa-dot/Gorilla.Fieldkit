@@ -1500,6 +1500,20 @@ pages:
     see:
     - fk preflight
     - docs/MANIFESTO.md
+  preflight-audit:
+    folder: the worktree of the branch you want to send
+    examples:
+    - args:
+      - preflight-audit
+      - --show
+      out: 'preflight-audit = does every CI check have a quick check here that wakes on every file it reads? (full
+        command: fieldkit ship preflight --audit)'
+    errors:
+    - when: a CI step has no quick check here, or one that sleeps on a file it reads
+      next: 'add the gate in fieldkit/method/preflight.yaml (no `when` if it reads every file), then fk preflight-audit again'
+    see:
+    - fk preflight
+    - fk weaken
   gh-doctor:
     folder: any clone of the repository
     examples:
