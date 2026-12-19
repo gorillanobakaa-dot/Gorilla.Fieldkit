@@ -348,11 +348,6 @@ tool:hookd|Keeps one helper running so checks are faster.|Ține un ajutor pornit
 tool:i18n|Checks that translations are complete.|Verifică dacă traducerile sunt complete.
 tool:ideas|Writes down an idea for later.|Notează o idee pentru mai târziu.
 tool:idle-report|Shows when work waited and nobody acted.|Arată când munca a așteptat și nimeni nu a făcut nimic.
-tool:image-accept|Checks the picture reading tools really work.|Verifică dacă uneltele de citit imagini chiar merg.
-tool:image-compare|Shows the differences between two pictures.|Arată diferențele dintre două poze.
-tool:image-doctor|Shows which picture tools are installed.|Arată ce unelte de imagini sunt instalate.
-tool:image-privacy|Finds and hides personal text in pictures.|Găsește și ascunde text personal din poze.
-tool:image-squash|Makes pictures smaller.|Micșorează pozele.
 tool:inbox|Shows what only the owner can do.|Arată ce poate face doar proprietarul.
 tool:install-preflight|Checks that an install can start safely.|Verifică dacă o instalare poate începe sigur.
 tool:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
@@ -364,11 +359,7 @@ tool:integration|Checks that a new feature is fully built in.|Verifică dacă o 
 tool:inventory|Counts what is in each project folder.|Numără ce se află în fiecare dosar de proiect.
 tool:keep-both|Settles a clash in a log by keeping both sides.|Rezolvă un conflict într-un jurnal păstrând ambele părți.
 tool:keeper-tick|Nudges waiting work forward on a timer.|Împinge lucrările în așteptare, la intervale.
-tool:laptop-alerts-say|Plays the three spoken warnings.|Redă cele trei avertismente vorbite.
-tool:laptop-cpu|Checks if the processor is stuck slow.|Verifică dacă procesorul e blocat lent.
 tool:laptop-rules|Keeps the AI rule files identical.|Ține identice fișierele de reguli AI.
-tool:laptop-video|Restores the NVIDIA settings program.|Readuce programul de setări NVIDIA.
-tool:laptop-volume|Reads or sets the sound volume.|Arată sau schimbă volumul sunetului.
 tool:leakgate-runs|Lists saved network checks.|Listează verificările de rețea păstrate.
 tool:lifecycle|Installs a program, removes it and finds what stayed.|Instalează, șterge și caută ce a rămas.
 tool:linkcheck|Sets up and checks a cable between two computers.|Pregătește și verifică un cablu între două calculatoare.
@@ -403,14 +394,10 @@ tool:net-antenna|Shows which antenna your mobile signal needs.|Arată de ce ante
 tool:net-route|Shows which connection the internet really uses.|Arată pe ce legătură merge de fapt internetul.
 tool:nettriage|Finds why the internet is not working.|Află de ce nu merge internetul.
 tool:network|Helps with Wi-Fi, router and home network.|Ajută cu Wi-Fi, router și rețeaua de acasă.
-tool:network-connect|Turns Wi-Fi on and connects to a known network.|Pornește Wi-Fi și se conectează la o rețea știută.
-tool:network-diagnose|Finds why the Wi-Fi or network does not work.|Găsește de ce nu merge Wi-Fi sau rețeaua.
-tool:network-show|Shows your Wi-Fi, router and devices.|Arată Wi-Fi, routerul și dispozitivele.
 tool:next-step|Shows the one next thing to do in a build.|Arată următorul pas dintr-o construire.
 tool:night-pack|Prepares the owner's steps before a night run.|Pregătește pașii proprietarului înaintea nopții.
 tool:observe|Shows which program is holding a file or port.|Arată ce program ține un fișier sau un port.
 tool:office|Reads, makes, checks and cleans office files.|Citește, face, verifică și curăță fișiere de birou.
-tool:office-scrub|Removes names hidden inside a document.|Scoate numele ascunse într-un document.
 tool:once|Skips a command that already succeeded.|Sare peste o comandă care a reușit deja.
 tool:onestart|Asks the owner everything at the start of a long job.|Cere totul proprietarului la începutul unei lucrări lungi.
 tool:orchestrate|Shows your computers and what each is doing.|Arată calculatoarele tale și ce face fiecare.
@@ -458,9 +445,6 @@ tool:plan|Shows where the project plan stands.|Arată unde a ajuns planul proiec
 tool:plan-row-insert|Adds one row to a table in a text file.|Adaugă un rând într-un tabel dintr-un fișier.
 tool:platform-check|Checks each tool says honestly where it works.|Verifică dacă fiecare unealtă spune corect unde merge.
 tool:pool-plan|Decides which AI sessions to keep or reuse.|Hotărăște ce sesiuni AI se păstrează sau refolosesc.
-tool:power-audit|Checks the computer can record who started a program.|Verifică dacă se poate afla cine a pornit un program.
-tool:power-drift|Checks the laptop did not fall asleep during work.|Verifică dacă laptopul nu a adormit în timpul lucrului.
-tool:power-incidents|Shows why the computer shut down or slept.|Arată de ce s-a închis sau a adormit calculatorul.
 tool:pptx-chart-check|Finds broken charts in a PowerPoint file.|Găsește grafice stricate într-un PowerPoint.
 tool:pptx-master-check|Finds a design fault in a PowerPoint file.|Găsește o problemă de design într-un PowerPoint.
 tool:pptx-schema-verdict|Says whether a PowerPoint error is serious.|Spune dacă o eroare PowerPoint e gravă.
@@ -502,27 +486,20 @@ tool:rules-song|Checks all projects give AI the same instructions.|Verifică dac
 tool:runbook|Runs a written procedure step by step.|Rulează o procedură scrisă pas cu pas.
 tool:scratch|Makes and cleans a throwaway test folder.|Face și curăță un dosar de probă.
 tool:searchfox|Searches the Firefox source code online.|Caută online în codul sursă Firefox.
-tool:searchfox-blast-radius|Shows which Firefox files mention a name.|Arată ce fișiere Firefox pomenesc un nume.
-tool:searchfox-deps|Shows what one Firefox file depends on.|Arată de ce depinde un fișier Firefox.
-tool:searchfox-file|Gives the web address of a Firefox file.|Dă adresa web a unui fișier Firefox.
-tool:searchfox-includers|Shows which Firefox files use a header.|Arată ce fișiere Firefox folosesc un antet.
-tool:searchfox-map|Shows where a Firefox class is made and used.|Arată unde e definită și folosită o clasă Firefox.
-tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
-tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
+command:searchfox search|Searches the Firefox source code online.|Caută online în codul sursă Firefox.
+command:searchfox blast-radius|Shows which Firefox files mention a name.|Arată ce fișiere Firefox pomenesc un nume.
+command:searchfox deps|Shows what one Firefox file depends on.|Arată de ce depinde un fișier Firefox.
+command:searchfox file|Gives the web address of a Firefox file.|Dă adresa web a unui fișier Firefox.
+command:searchfox includers|Shows which Firefox files use a header.|Arată ce fișiere Firefox folosesc un antet.
+command:searchfox map|Shows where a Firefox class is made and used.|Arată unde e definită și folosită o clasă Firefox.
+command:searchfox svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
+command:searchfox symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
 tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
 command:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
 command:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
 tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
 tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
 tool:sessions-tag|Checks each session title says which computer.|Verifică dacă titlul spune pe ce calculator e sesiunea.
-tool:ship-batch-build|Joins several changes into one.|Unește mai multe modificări într-una.
-tool:ship-batch-collect|Finds changes that can be merged together.|Găsește modificările care pot fi unite.
-tool:ship-batch-run|Merges many finished changes in one go.|Integrează multe modificări gata dintr-o dată.
-tool:ship-batch-select|Chooses the tests for joined changes.|Alege testele pentru modificările unite.
-tool:ship-batch-status|Shows how the joined merge is going.|Arată cum merge integrarea în grup.
-tool:ship-gh-release|Publishes a release on GitHub, fully checked.|Publică o versiune pe GitHub, complet verificată.
-tool:ship-push-tag|Sends one new version mark to GitHub.|Trimite pe GitHub un marcaj de versiune nou.
-tool:ship-tags|Sorts the version marks of a project.|Sortează marcajele de versiune ale unui proiect.
 tool:shot|Reads numbers from a screen picture.|Citește numere dintr-o poză de ecran.
 tool:shot-look|Compares two screen pictures like a person would.|Compară două poze de ecran ca un om.
 tool:shot-speedtest|Reads the internet speed from a picture.|Citește viteza internetului dintr-o poză.
@@ -566,34 +543,14 @@ tool:validate-json|Checks that settings files are not broken.|Verifică dacă fi
 tool:validate-pwsh|Checks PowerShell scripts for typing mistakes.|Caută greșeli de scriere în scripturi PowerShell.
 command:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 tool:voice|Turns the spoken alerts on or off, and on Linux gives a pleasant voice.|Pornește sau oprește alertele vocale, iar pe Linux dă o voce plăcută.
-tool:voice-hook|Speaks only when there is something new for you, and says where.|Vorbește doar când ai ceva nou de văzut și spune unde.
-tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
-tool:voice-doctor|Checks what speech needs on this computer.|Verifică ce îi trebuie vorbirii pe acest calculator.
-tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
-tool:voice-say|Says one sentence out loud.|Rostește o propoziție cu voce tare.
 tool:wait|Waits until something happens.|Așteaptă până se întâmplă ceva.
-tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.
 tool:web-doctor|Shows which browsers cannot be controlled and why.|Arată ce navigatoare nu pot fi controlate și de ce.
 tool:webtest|Starts a local website and tests it.|Pornește un site local și îl testează.
-tool:wifi|Finds why the Wi-Fi is slow.|Găsește de ce e lent Wi-Fi.
 tool:wifi-card|Shows what your Wi-Fi card can really do.|Arată ce poate de fapt placa ta Wi-Fi.
 tool:wifi-channels|Finds the least crowded Wi-Fi channel.|Găsește cel mai liber canal Wi-Fi.
 tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi din jur.
 tool:wifi-upgrade|Says if the Wi-Fi card can be replaced.|Spune dacă placa Wi-Fi se poate înlocui.
 tool:wifiradios|Shows which wifi adapters you really have.|Arată ce plăci wifi ai cu adevărat.
-tool:win11-app-debloat|Removes apps that came with Windows.|Șterge aplicațiile venite cu Windows.
-tool:win11-copilot|Turns Copilot off.|Oprește Copilot.
-tool:win11-fit|Shows which service changes are wrong for this computer.|Arată ce schimbări de servicii nu se potrivesc aici.
-tool:win11-modules|Checks the Windows improvement parts are complete.|Verifică dacă modulele pentru Windows sunt complete.
-tool:win11-oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
-tool:win11-onedrive|Blocks OneDrive.|Blochează OneDrive.
-tool:win11-recommendations|Turns off Start menu ads and tips.|Oprește reclamele și sfaturile din meniul Start.
-tool:win11-services|Turns off background services you do not need.|Oprește servicii de fundal inutile.
-tool:win11-text-input-guard|Stops the stuck touch keyboard that eats the processor.|Oprește tastatura tactilă blocată care consumă procesorul.
-tool:win11-update-deferral|Delays big Windows updates for some months.|Amână câteva luni actualizările mari Windows.
-tool:win11-update-distribution|Stops sharing updates with other computers.|Oprește partajarea actualizărilor cu alte calculatoare.
-tool:win11-visual-effects|Turns off animations and see-through effects.|Oprește animațiile și efectele transparente.
-tool:win11-xbox-services|Turns off the Xbox background services.|Oprește serviciile Xbox din fundal.
 tool:wintrace|Looks for signs that someone broke into this computer.|Caută semne că cineva a intrat în calculator.
 tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
@@ -628,9 +585,9 @@ command:hog log|Shows what the slow-computer guard did lately.|Arată ce a făcu
 command:hog preflight|Checks that this computer is ready before a heavy job.|Verifică dacă acest calculator e pregătit înainte de o treabă grea.
 command:hog register|Notes a program Fieldkit started, so it can be stopped if left behind.|Notează un program pornit de Fieldkit, ca să fie oprit dacă rămâne uitat.
 command:hog watch|Checks, unloads and stops what is safe, and writes it down, as scheduled.|Verifică, descarcă și oprește ce e sigur și notează, ca la program.
-command:image|Works with pictures on this computer, without internet.|Lucrează cu imagini pe acest calculator, fără internet.
+tool:image|Works with pictures on this computer, without internet.|Lucrează cu imagini pe acest calculator, fără internet.
 command:image fetch|Downloads the picture tools, only the exact ones on the list, and checks them.|Descarcă uneltele pentru imagini, doar cele din listă, și le verifică.
-command:laptop|Everyday repairs for a laptop: sound, volume, screen, processor.|Reparații de zi cu zi pentru laptop: sunet, volum, ecran, procesor.
+tool:laptop|Everyday repairs for a laptop: sound, volume, screen, processor.|Reparații de zi cu zi pentru laptop: sunet, volum, ecran, procesor.
 command:laptop alerts|Speaks aloud when an AI assistant has finished or needs you.|Spune cu voce când un asistent AI a terminat sau are nevoie de tine.
 command:laptop wallpaper|Draws the desktop picture again without restarting Windows Explorer.|Redesenează imaginea de pe ecran fără să repornească Explorer.
 command:net|Shows which connection your internet really uses and what kind it is.|Arată pe ce legătură merge de fapt internetul și de ce fel este.
@@ -678,6 +635,10 @@ command:wifi help|Explains the Wi-Fi checks.|Explică verificările pentru Wi-Fi
 command:wifi rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
 command:wifi watch|Follows one Wi-Fi network and shows how its signal changes.|Urmărește o rețea Wi-Fi și arată cum i se schimbă semnalul.
 command:win11|Changes Windows 11 settings, each with a check and an undo.|Schimbă setări din Windows 11, fiecare cu verificare și anulare.
+command:win11 explorer-dump|Saves the proof when Windows Explorer next crashes.|Salvează dovada la următorul blocaj Windows Explorer.
+command:win11 fit|Shows which service changes fit this computer.|Arată ce schimbări de servicii se potrivesc acestui calculator.
+command:win11 modules|Checks the Windows 11 tweak modules are complete.|Verifică dacă modulele Windows 11 sunt complete.
+command:win11 oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
 command:win11 run|Runs one Windows 11 change, or only shows what is on now.|Rulează o schimbare în Windows 11 sau doar arată ce e activ acum.
 command:win11 run app-debloat|Removes apps that came with Windows.|Scoate aplicațiile venite odată cu Windows.
 command:win11 run copilot|Turns Copilot off.|Oprește Copilot.
@@ -835,6 +796,7 @@ command:network use-interface|Makes the internet go through the connection you c
 command:network watch|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
 command:network watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
 command:network watchdog|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:network webrtc|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
 command:network watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
 command:network watchdog pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:network watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
@@ -1581,7 +1543,6 @@ command:lessons causes|Names the three mistakes that came back most this week an
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
-tool:ship-watch|Shows main and every open change with its checks, from one look at GitHub.|Arată main și fiecare modificare deschisă cu verificările ei, dintr-o singură privire pe GitHub.
 tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.
 command:lessons|Learns from failed checks: counts known mistakes and says which need a stop.|Învață din verificările picate: numără greșelile cunoscute și spune care au nevoie de o oprire.
 command:ship batch|Joins the PRs waiting with green checks into one branch and one merge.|Unește cererile care așteaptă, cu verificări verzi, într-o singură ramură și o singură îmbinare.
@@ -1646,13 +1607,6 @@ command:photokit|Old name of rental-inventory-photos.|Numele vechi al lui rental
 command:platform-check|Says which tools run on this kind of computer.|Spune ce unelte merg pe acest fel de computer.
 command:room|Shows what the other sessions did.|Arată ce au făcut celelalte sesiuni.
 command:searchfox|Searches the Firefox source code.|Caută în codul sursă Firefox.
-command:searchfox-blast-radius|Shows what a Firefox change would touch.|Arată ce ar atinge o modificare în Firefox.
-command:searchfox-deps|Shows what a Firefox file depends on.|Arată de ce depinde un fișier Firefox.
-command:searchfox-file|Shows one Firefox source file.|Arată un fișier din codul Firefox.
-command:searchfox-includers|Shows which Firefox files use a given file.|Arată ce fișiere Firefox folosesc un anumit fișier.
-command:searchfox-map|Draws a map of part of the Firefox code.|Face harta unei părți din codul Firefox.
-command:searchfox-svg-keeplist|Lists the Firefox pictures that must stay.|Arată imaginile Firefox care trebuie păstrate.
-command:searchfox-symbol|Finds where a name is defined in Firefox.|Găsește unde este definit un nume în Firefox.
 command:sensors-gorilla|Reads the temperatures of the computer.|Citește temperaturile computerului.
 command:thermal-profile-daemon|Keeps the computer from getting too hot.|Ține computerul să nu se încingă.
 command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă riscantă la unealta sigură.
@@ -1747,6 +1701,18 @@ command:bugreport fold|Merges your own comments into the post and removes them.|
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
 command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
+tool:agent-sandbox|Runs an agent inside a locked-down folder.|Rulează un agent într-un dosar închis.
+tool:firefox-scripts|Small helpers for Firefox patches and privacy checks.|Ajutoare mici pentru patch-uri Firefox și verificări de confidențialitate.
+tool:windows-diagnostics|Looks at Windows settings and changes nothing.|Se uită la setările Windows și nu schimbă nimic.
+tool:fan-installer|Helpers that build and install the ThinkPad fan controller.|Ajutoare care construiesc și instalează controlul ventilatorului ThinkPad.
+tool:gpnh-bench|Tests how a small network hub and hotspot behave under load.|Testează cum se poartă un hub de rețea și un hotspot sub sarcină.
+command:connect|Connects to a saved Wi-Fi network and checks the internet.|Conectează la o rețea Wi-Fi salvată și verifică internetul.
+command:diagnose|Checks why the Wi-Fi or network is not working, offline.|Verifică de ce nu merge Wi-Fi-ul sau rețeaua, fără internet.
+command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
+command:show|Shows an overview of the Wi-Fi and network state.|Arată starea generală a Wi-Fi-ului și a rețelei.
+command:watchdog|Watches the internet connection and alerts when it drops.|Supraveghează conexiunea la internet și anunță când cade.
+command:wifi|Checks why the Wi-Fi is slow on Linux.|Verifică de ce merge încet Wi-Fi-ul pe Linux.
+command:wlan webrtc|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
 command:cost goal|Shows what /goal costs and warns before turning it on.|Arată cât costă /goal și avertizează înainte să îl pornești.
 command:cost guard|Stops idle AI sessions and guards the spend limit.|Oprește sesiunile AI inactive și păzește limita de cheltuieli.
 command:cost audit|Shows where the tokens of AI sessions went.|Arată unde s-au dus jetoanele sesiunilor AI.
@@ -1784,3 +1750,34 @@ command:software programs|Lists and cards installed programs on this computer.|A
 command:sessions agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:sessions sessions-nested|Protects side sessions from being archived by mistake.|Ferește sesiunile secundare de arhivare din greșeală.
 command:sessions session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
+command:image accept|Checks that Tesseract and ImageMagick work on a test picture.|Verifică dacă Tesseract și ImageMagick merg pe o poză de test.
+command:image compare|Compares two pictures and highlights the differences.|Compară două poze și evidențiază diferențele.
+command:image doctor|Shows which picture tools are installed and which are missing.|Arată ce unelte pentru poze sunt instalate și ce lipsește.
+command:image ocr|Reads the text inside a picture offline.|Citește textul dintr-o poză fără internet.
+command:image privacy|Finds personal details inside pictures and can black them out.|Găsește date personale în poze și le poate acoperi.
+command:image squash|Makes pictures smaller while keeping them sharp.|Micșorează pozele păstrându-le clare.
+command:laptop cpu|Checks whether firmware is holding the processor slow.|Verifică dacă firmware-ul ține procesorul încetinit.
+command:laptop sound|Checks and fixes quiet laptop speakers on Windows.|Verifică și repară sunetul încet al laptopului pe Windows.
+command:laptop video|Checks whether the NVIDIA control app is missing on Windows.|Verifică dacă lipsește aplicația de control NVIDIA pe Windows.
+command:laptop volume|Reads or sets the speaker volume.|Citește sau reglează volumul difuzoarelor.
+command:office convert|Converts documents, PDFs and archives into Markdown offline.|Transformă documente, PDF-uri și arhive în Markdown fără internet.
+command:office deliver|Checks, scrubs names and scans a document so it is safe to send.|Verifică, curăță numele și scanează un document înainte să îl trimiți.
+command:office read|Reads a Word, Excel, PowerPoint or PDF file as plain text.|Citește un fișier Word, Excel, PowerPoint sau PDF ca text simplu.
+command:office scrub|Removes people's names from hidden properties of an Office file.|Șterge numele persoanelor din proprietățile ascunse ale unui fișier Office.
+command:power audit|Checks Windows process-creation auditing and who started a program.|Verifică jurnalul de pornire a programelor pe Windows.
+command:power drift|Checks whether the Lenovo power service put the laptop to sleep.|Verifică dacă serviciul de alimentare Lenovo a adormit laptopul.
+command:power incidents|Lists unexpected shutdowns and sleeps with their causes.|Arată opririle și adormirile neașteptate și cauzele lor.
+command:power investigate|Investigates an unexplained shutdown or restart with ranked suspects.|Investighează o oprire sau repornire neexplicată și arată cauzele probabile.
+command:ship doctor|Checks GitHub repository settings and branch protection.|Verifică setările repozitoriului GitHub și protecția ramurilor.
+command:ship gaps|Shows which repositories have commits not yet in a release.|Arată ce proiecte au modificări nepublicate într-o versiune.
+command:ship gh-release|Publishes a verified GitHub release under the mandate.|Publică o versiune verificată pe GitHub conform mandatului.
+command:ship tags|Lists and checks git tags across repositories.|Arată și verifică etichetele git din proiecte.
+command:ship watch|Watches CI status for main and open pull requests.|Urmărește starea CI pentru ramura principală și cererile deschise.
+command:voice clean|Removes unused voice models on Linux.|Șterge modelele vocale nefolosite pe Linux.
+command:voice doctor|Checks speech tools and voices on Linux.|Verifică uneltele și vocile disponibile pe Linux.
+command:voice hook|Speaks agent stop and notification alerts.|Rostește alertele de oprire și notificare ale agenților.
+command:voice install|Installs the neural voice on Linux.|Instalează vocea neurală pe Linux.
+command:voice say|Speaks one sentence using the configured voice.|Rostește o propoziție cu vocea configurată.
+command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
+command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
+command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
