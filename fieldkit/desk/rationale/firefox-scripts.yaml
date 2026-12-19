@@ -1,0 +1,7 @@
+problem: A Firefox patch set needs many small checks that live in nobody's memory.
+without_it: Each check is rewritten from scratch every time.
+analogy: A drawer of labelled screwdrivers.
+it_term: build-support scripts
+protects_against: Privacy claims that nobody ever tested.
+how_it_works: It lists the scripts; naming one runs it with your arguments.
+limits: Some scripts need a Firefox source tree or a profile.

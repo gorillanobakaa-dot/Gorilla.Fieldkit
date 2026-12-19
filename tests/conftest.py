@@ -708,3 +708,14 @@ def _goal_worker_pool_closed():
 @pytest.fixture(autouse=True)
 def _own_ship_journal(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("FIELDKIT_SHIP_JOURNAL", str(tmp_path_factory.mktemp("shipjournal") / "ship-journal.jsonl"))
+
+
+
+@pytest.fixture(autouse=True)
+def _code_counts_as_current(request, monkeypatch):
+    """Test trees are no real checkout, so fieldkit.core.installed.running_behind would call every test's code "old"
+    and fk review would refuse to run approved commands. The check itself is tested in test_installed*.py."""
+    if request.module.__name__.rsplit(".", 1)[-1].startswith("test_installed"):
+        return
+    from fieldkit.core import installed
+    monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "")

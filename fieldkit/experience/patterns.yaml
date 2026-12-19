@@ -33,7 +33,7 @@ patterns:
       - {exists: ["~/.mozbuild"], weight: 1}
       - {which: [hg, mach], weight: 1}
     cards: [fieldkit-firefox, harness-firefox, ci, ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight,
-            searchfox, searchfox-symbol, searchfox-includers, searchfox-blast-radius, bh-binary-patches]
+            searchfox, bh-binary-patches]
     setup:
       - {say: "the lessons a Firefox patch set needs before a build", cmd: "fieldkit tools find firefox", run: true}
       - {say: "read the Firefox build harness card", cmd: "fieldkit cards show harness-firefox", run: true}

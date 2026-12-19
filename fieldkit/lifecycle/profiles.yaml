@@ -98,6 +98,33 @@ modes:
     gorilla-opencode: {orchestrator: qwen4-35b-a3b-q4_k_m, executor: qwen4-35b-a3b-q4_k_m, helper: qwen4-35b-a3b-q4_k_m}
     approves: []
 
+# Job difficulty (plan P78, owner 2026-12-18): "up the ante" is a choice for ONE hard job, never the default. The level
+# selects the model; a `models allow` grant only RAISES the ceiling (permission, not a choice). Read ONLY by
+# fieldkit/lifecycle/jobmodel.py (the one place that decides a job's model). Unclear input falls to `normal`.
+difficulty:
+  default: normal
+  thinking: {normal: medium, hard: high, extreme: high}
+  about:
+    normal:  "everyday job: Sonnet-class worker, Haiku-class helper. Cheap. This is what you get when you say nothing."
+    hard:    "stubborn or risky job: Opus-class worker, Sonnet-class helper. Costs more; pick it on purpose (fk hard BRIEF)."
+    extreme: "last resort: top model. Needs the owner's `models allow` above the ceiling, else it is refused."
+  levels:
+    normal:
+      claude:           {executor: claude-sonnet-5-5, helper: claude-haiku-5-5}
+      antigravity:      {executor: gemini-4-hydrogen, helper: gemini-4-hydrogen}
+      codex:            {executor: gpt-6.1-terra, helper: gpt-6-luna}
+      gorilla-opencode: {executor: claude-sonnet-5-5, helper: qwen4-35b-a3b-q4_k_m}
+    hard:
+      claude:           {executor: claude-opus-5-5, helper: claude-sonnet-5-5}
+      antigravity:      {executor: gemini-4-neon, helper: gemini-4-hydrogen}
+      codex:            {executor: gpt-6.2-sol, helper: gpt-6.1-terra}
+      gorilla-opencode: {executor: claude-opus-5-5, helper: claude-sonnet-5-5}
+    extreme:
+      claude:           {executor: claude-fable-5-2, helper: claude-opus-5-5}
+      antigravity:      {executor: gemini-4-carbon, helper: gemini-4-neon}
+      codex:            {executor: gpt-6.3-astra, helper: gpt-6.2-sol}
+      gorilla-opencode: {executor: claude-opus-5-5, helper: claude-opus-5-5}
+
 # Above the ceiling: an extraordinary measure. Nothing climbs there without the owner's one approval command; until it is
 # run the job degrades to the highest allowed model and goes on (it never stops).
 extraordinary:
