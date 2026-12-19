@@ -118,6 +118,12 @@ def main(args):
     from ..lifecycle import antigravity_harness as harness
     if cmd in harness.HARNESS_VERBS:
         return harness.main(cmd, rest)
+    if cmd == "send":                                  # G15.48: --help, positional text, --file
+        from . import sendargs
+        rest, stop = sendargs.normalize(rest)
+        if stop is not None:
+            print(stop, file=sys.stderr if stop.startswith("ERROR") else sys.stdout)
+            return 2 if stop.startswith("ERROR") else 0
     if cmd in BRIDGE_VERBS:
         return run_bridge(cmd, rest)
     print(f"unknown antigravity command: {cmd}", file=sys.stderr)

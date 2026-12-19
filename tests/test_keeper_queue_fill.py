@@ -1,0 +1,77 @@
+"""G11.38: a queued brief starts whenever a slot is free, and the keeper says WHY when it does not."""
+from pathlib import Path
+
+import pytest
+from test_lifecycle_keeper import NOW, Fake, ledger_row
+
+from fieldkit.lifecycle import keeper, routing
+
+CFG = {"every_min": 5, "hours": 24, "model_jobs_per_day": 400, "rules": {"queue_start": {"enabled": True, "file": "q"}}}
+
+
+class QFake(Fake):
+    cap = 4
+
+    def admit(self, led, on=None):
+        n = sum(1 for t in led.values() if t.get("status") == "started")
+        return (n < self.cap, f"multi mode, {n} of {self.cap} running")
+
+    def start(self, brief, **kw):
+        if not self.admit(self.led)[0]:
+            raise routing.ModeRefused("full")
+        tid = f"T-{len(self.started) + 1}"
+        self.started.append((Path(brief), kw))
+        self.led[tid] = ledger_row(tid, "started", brief, "w")
+        return {"id": tid, "status": "started"}
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "_pause", lambda: None)
+    return QFake(tmp_path)
+
+
+def test_a_start_that_left_no_job_is_retried_not_skipped_forever(env):
+    env.queue_items = ["state/briefs/push-1450/repair2.md"]
+    st = keeper.load_state()
+    st["queue"]["queue:state/briefs/push-1450/repair2.md"] = "2026-11-12 11:00:00"   # remembered, but no job exists
+    keeper.save_state(st)
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["repair2.md"]
+
+
+def test_a_skipped_brief_says_why(env):
+    env.queue_items = ["state/briefs/row-G1.md"]
+    env.led["T-9"] = ledger_row("T-9", "started", "state/briefs/other.md", "w", title="row G1 work")
+    r = keeper.tick(env, CFG, NOW)
+    assert not env.started and any("row-G1.md" in w and "G1 already runs" in w for w in r["why"]), r["why"]
+
+
+def test_a_refused_brief_is_said_every_tick_with_the_reason_but_not_started_again(env):
+    env.queue_items = ["state/briefs/bad.md"]
+    real = env.start
+    env.start = lambda b, **kw: (_ for _ in ()).throw(ValueError("BriefRefused: no plan item"))
+    keeper.tick(env, CFG, NOW)
+    env.start = real
+    r = keeper.tick(env, CFG, NOW + 300)
+    assert not env.started and any("bad.md" in w and "refused" in w for w in r["why"]), r["why"]
+
+
+def test_soak_a_day_never_leaves_a_slot_empty_while_the_queue_has_work(env):
+    env.queue_items = [f"state/briefs/b{i}.md" for i in range(40)]
+    now = NOW
+    for tick in range(288):                                   # one day, a tick every 5 minutes
+        for t in list(env.led.values()):                      # every job lasts three ticks
+            if t["status"] == "started" and tick % 3 == 0:
+                t["status"] = "done"
+        now += 300
+        for _ in range(env.cap):                              # one brief starts per rule pass
+            keeper.tick(env, CFG, now)
+        busy = sum(1 for t in env.led.values() if t["status"] == "started")
+        left = len(env.queue_items) - len(env.started)
+        assert busy == env.cap or left == 0, f"tick {tick}: {busy} busy, {left} queued"
+        if left == 0:
+            break
+    assert len(env.started) == 40

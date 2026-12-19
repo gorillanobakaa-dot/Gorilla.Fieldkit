@@ -1,0 +1,7 @@
+problem: Screens that are a grey wall of text are hard to read and hard to focus on, most of all for people with ADHD, autism, dyslexia, photosensitivity or epilepsy.
+without_it: A reader loses the place, misses the one thing to press, or is hurt by flashing and low-contrast colours.
+analogy: A well-set page in a large-print book - a heading on top, one clear line to read, one line at the bottom saying what to do next.
+it_term: shared screen layout, theme roles and a screen-rule audit
+protects_against: Unreadable colour pairs, blinking, screens wiped on every key, colour with no plain-text path, and a model that cannot drive a menu without a terminal.
+how_it_works: Every text screen has three regions (title, body, one key line); the picked row has a > marker and a full-width band; colours come only from nine checked themes. fk theme audit reads the source tree and fails on a colour pair under 4.5 to 1, a hand-written colour code, blink, a screen wipe inside a loop, or colour with no NO_COLOR path. With no terminal (a pipe, a job, NO_COLOR, TERM=dumb) every screen prints the same words as plain text, and every menu action has a command with --json.
+limits: It checks the Python sources and the nine palettes, not how a particular terminal draws them; the owner still judges comfort by eye.

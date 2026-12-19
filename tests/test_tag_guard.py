@@ -32,6 +32,7 @@ def repo(tmp_path):
     _g(w, "checkout", "-q", "-b", "main")
     _write(w, "pyproject.toml", '[project]\nname = "x"\nversion = "0.8.0"\n')
     _write(w, "x/__init__.py", '__version__ = "0.8.0"\n')
+    _write(w, ".github/fieldkit-release.yaml", "schema: 1\ndistribution: source\n")
     for n in tagguard.NOTES:
         _write(w, f"releases/notes/{TAG}/{n}.md", f"{n}\n")
     _g(w, "add", "-A")
@@ -51,7 +52,7 @@ def rows(r):
 def test_a_ready_tag_passes_every_row(repo):
     r = tagguard.check(repo, TAG, dry_run=True, ci=GREEN, page=PAGE_OK, ci_os=[])
     assert r["ok"], r
-    assert [x["check"] for x in r["rows"]] == ["tag-free", "version", "notes", "page", "ci"]
+    assert [x["check"] for x in r["rows"]] == ["tag-free", "version", "notes", "page", "installers", "ci"]
 
 
 def test_missing_release_notes_refuse_with_the_fix_command(repo):
@@ -197,3 +198,11 @@ def test_push_tag_reads_ci_with_ships_own_environment(repo, monkeypatch):
     assert r["state"] == "not-release-ready", r
     runs[0](["gh", "api", "x"], capture_output=True)
     assert seen[-1]["GH_CONFIG_DIR"] != "HIDDEN"
+
+
+def test_a_tree_without_the_installer_policy_refuses_with_the_init_command(repo):
+    _g(repo, "rm", "-q", ".github/fieldkit-release.yaml")
+    _g(repo, "commit", "-qm", "drop policy")
+    r = tagguard.check(repo, TAG, dry_run=True, ci=GREEN, page=PAGE_OK, ci_os=[])
+    bad = rows(r)["installers"]
+    assert not r["ok"] and not bad["ok"] and "release init" in bad["run"]

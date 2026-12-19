@@ -18,6 +18,7 @@
 commands:
   kit black-gorilla-theme: {route: none, why: "writes GTK stylesheets: there is no GTK desktop to style on Windows"}
   kit elevate: {route: none, why: "drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed"}
+  kit agent-sandbox: {route: none, why: "builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows"}
   kit hdmi-harness: {route: none, why: "drives Windows display and Wi-Fi settings; the Linux readers are not written yet"}
   kit nettriage: {route: none, port: true, why: "reads Windows routes and event log with PowerShell; fieldkit network covers Linux"}
   build-harness build-run:
