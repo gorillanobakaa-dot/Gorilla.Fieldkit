@@ -1,0 +1,7 @@
+problem: "Report shapes (sitrep, brief, order, state, after-action) must be the same everywhere and checkable."
+without_it: "Each helper writes its own shape and missing parts go unnoticed."
+analogy: "A printed form with fixed boxes that a clerk checks before accepting it."
+it_term: "report schema, templates and linting library"
+protects_against: "Missing or vague reports and stale job state files."
+how_it_works: "One schema file defines each type; fill, check, job state and rhythm code live here and are used through fieldkit sitrep."
+limits: "It is a library: run it as fieldkit sitrep. It checks shape and evidence, not whether the content is complete."

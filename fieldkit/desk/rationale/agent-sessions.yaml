@@ -1,0 +1,7 @@
+problem: "Each coding agent keeps its sessions in its own place and format, so finding or reading an old session means knowing every agent's layout."
+without_it: "You hunt through folders of several programs by hand, and a session of one agent is invisible to the others."
+analogy: "One librarian who knows every shelf in the building and answers with the same card for every book."
+it_term: "multi-agent session log reader with per-agent adapters"
+protects_against: "Lost sessions, and tools that only work for one vendor's agent."
+how_it_works: "Each agent has a small adapter described in data; the command lists and reads sessions through them, offline, no model."
+limits: "It reads what the agents leave on disk; an agent that stores nothing locally cannot be listed."

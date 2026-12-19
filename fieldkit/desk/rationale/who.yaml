@@ -1,0 +1,7 @@
+problem: "Questions like who is busy, what started and what answers need different commands to find out."
+without_it: "You open several tools and guess, or ask a model, to learn what the computer is doing."
+analogy: "A reception desk where one question gets one clear answer."
+it_term: "process and session status queries behind one command"
+protects_against: "Starting a second copy of something already running, and waiting on something already dead."
+how_it_works: "One command per question reads the local records and live processes and answers in plain lines, offline."
+limits: "It shows the state now; it never stops or changes anything."

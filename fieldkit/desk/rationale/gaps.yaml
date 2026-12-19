@@ -1,0 +1,7 @@
+problem: "A computer can drift from what a fresh Fieldkit install would have, and nobody sees what is missing."
+without_it: "Things quietly stop working and the cause is a missing piece nobody listed."
+analogy: "A packing checklist compared against the suitcase before the trip."
+it_term: "installation drift audit against a fresh-install baseline"
+protects_against: "Silent missing files, tools or settings on an old or repaired machine."
+how_it_works: "It compares this computer with the list of what a fresh install holds and prints each difference, with no model and no network."
+limits: "It only knows what the baseline list names; it does not repair, it reports."
