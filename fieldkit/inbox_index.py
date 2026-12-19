@@ -251,6 +251,9 @@ class ReviewView(InboxView):
         return f"Approve all {len(entries)}? {running} command(s) run, {rows} idea(s) become plan rows. Press y or A = YES, any other key = cancel"
 
 
+COL_W, MARGIN = 80, "  "
+
+
 class Index:
     def __init__(self, key, out, root=None, size=None, flush=None, run=None, view=None):
         self.key, self.out, self.root, self.run = key, out, root, run
@@ -301,37 +304,52 @@ class Index:
                 rows.append(k)
         return rows
 
+    @staticmethod
+    def col(width):
+        """The content column: at most 80 cells, never the whole terminal (G15.50)."""
+        return min(width, COL_W)
+
     def draw(self, body, foot, wrap=False):
         _, height = self.size()
         gap = max(0, height - len(foot) - sum(rows for _, rows, _ in body))
         from .ui import theme
         role = {True: "row_focus", "dim": "muted", **inboxmsg.PAINT.ROLE}
 
-        def band(s, r):                       # full-width: the colour runs to the edge of the screen (K before the reset)
+        col = self.col(self.size()[0])
+
+        def label(s, r, pad=0):               # highlight only the words: one space each side, never to the screen edge
             s = self.text(s)
-            if r == "press":                  # the key letter sits in a high-contrast box
+            if not s:
+                return ""
+            if r == "press":                  # the key letter sits in its own high-contrast box
                 s = re.sub(r"\[ ([^\]]+) \]", lambda k: theme.sgr("key") + f" {k.group(1)} " + theme.sgr("press"), s, count=1)
-            return f"{theme.sgr(r)}{s}\x1b[K\x1b[0m"
-        lines = [band(s, role.get(lit, "body")) for s, _, lit in body]
-        lines += [band("", "body")] * gap + [band(f, "footer") for f in foot]
+            if r in ("body", "muted"):         # plain words: colour covers the words only
+                return f"{MARGIN}{theme.sgr(r)}{s}\x1b[0m"
+            return f"{MARGIN}{theme.sgr(r)} {s.ljust(pad)} \x1b[0m"
+        lines = [label(s, role.get(lit, "body"), col - 4 if lit is True else 0) for s, _, lit in body]
+        lines += [""] * gap
+        if foot:
+            lines.append(MARGIN + theme.sgr("muted") + "-" * (col - 2) + "\x1b[0m")
+        lines += [label(f, "footer") for f in foot]
+        lines = [ln + "\x1b[0m" if ln else ln for ln in lines]
         # autowrap only where a long command must stay one logical line, so that it copies whole
-        self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + theme.sgr("body") + "\x1b[J\x1b[0m")
+        self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[0m\n" + "\x1b[J")
         self.out.flush()
 
     def draw_list(self):
         width, height = self.size()
-        foot = self.footer(self.view.keys, width)
+        foot = self.footer(self.view.keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
             foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
         room = max(1, height - len(foot) - 2)
         self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
         head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
-        body = [(head[:width - 1], 1, False), ("", 1, False)]
+        body = [(head[:self.col(width) - 3], 1, False), ("", 1, False)]
         for i in range(self.top, min(self.top + room, len(self.items))):
             e = self.items[i]
             row = f"{'>' if i == self.sel else ' '}{'*' if e['ref'] in self.marked else ' '} {self.view.row(e)}"
-            body.append((row[:width - 1], 1, i == self.sel))
+            body.append((row[:self.col(width) - 3], 1, i == self.sel))
         if not self.items:
             body.append(("Nothing waits for you. Press q.", 1, False))
         self.draw(body, foot)
@@ -344,13 +362,13 @@ class Index:
     def page(self, lines, top, keys, dim=()):
         """Draw `lines` from `top`. -> how many lines fit."""
         width, height = self.size()
-        foot = self.footer(keys, width)
+        foot = self.footer(keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
             foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
         room, body, used = height - len(foot) - 1, [], 0
         for line in lines[top:]:
-            rows = self.rows_of(inboxmsg.strip(line)[1], width)
+            rows = self.rows_of(inboxmsg.strip(line)[1], self.col(width) - 3)
             if body and used + rows > room:
                 break
             style, text = inboxmsg.strip(line)
@@ -364,7 +382,7 @@ class Index:
 
     def wrapped(self, lines, keep=()):
         """Prose is wrapped at words; a line in `keep` (a command to copy) is left whole."""
-        width = max(20, self.size()[0] - 1)
+        width = max(20, self.col(self.size()[0]) - 3)
         out = []
         for line in lines:
             mark = line[:1] if line[:1] in inboxmsg.MARKS else ""
