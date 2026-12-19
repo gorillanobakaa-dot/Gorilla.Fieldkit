@@ -239,12 +239,41 @@ def check_dual_track(page: str = "", layman_md: str = "", developer_md: str = ""
     return findings
 
 
+# Owner order 2026-12-18 (P59): each release puts its screenshots IN the page and in the README gallery.
+# A picture whose name or caption shows an email address, an account or swearing is never used.
+_PIC_BLOCK = re.compile(r"(?i)@|%40|\b(?:e-?mail|account|inbox|login|log-?in|sign-?in|password|username|"
+                        r"fuck\w*|shit\w*|cunt|bitch\w*|asshole)\b|(?:email|account|inbox|password|fuck|shit|cunt)")
+
+
+def check_pictures(page: str, readme: str, version: str) -> list:
+    """Every reason the pictures of a release are not right: the page embeds none (a link is not a picture), the
+    README gallery has none from this version (its address or caption holds the version), or a picture's name or
+    caption shows an email address, an account or swearing. Judging the pixels is not possible here: the name and
+    caption are the contract, so name pictures for what they show."""
+    findings = []
+    v = version.lstrip("vV")
+    pg = _IMAGE.findall(page.replace("\r\n", "\n"))
+    rd = _IMAGE.findall(readme.replace("\r\n", "\n"))
+    if not pg:
+        findings.append("the release page has no embedded picture: put the new screenshots in it as ![caption](https://...)")
+    if not any(v and v in (alt + url) for alt, url in rd):
+        findings.append(f"the README gallery has no picture from version {v}: replace the old pictures with current "
+                        f"ones whose address or caption holds {v}")
+    for where, imgs in (("page", pg), ("README", rd)):
+        for alt, url in imgs:
+            if _PIC_BLOCK.search(alt + " " + url):
+                findings.append(f"a picture on the {where} ({url}) names an email address, account or swearing: leave it out")
+    return findings
+
+
 def check(page: str, layman_md: str = "", developer_md: str = "", tools: str = "",
-          require_dual_track: bool = True) -> list:
+          require_dual_track: bool = True, readme: str = None, version: str = "") -> list:
     """Every reason the page must not be published. Empty means none found. `tools`: the generated table that must
     be on the page whole (a hand-edited or missing row is refused)."""
     page = page.replace("\r\n", "\n")
     findings = []
+    if readme is not None:
+        findings.extend(check_pictures(page, readme, version))
     if tools.strip() and _norm(tools) not in _norm(page):
         findings.append("the tool table generated from the cards is not on the page whole: compose it again")
     if require_dual_track:
