@@ -138,6 +138,8 @@ def overrides(install, profile, prefixes=WATCH):
 
 
 def running_firefox():
+    if sys.platform != "win32":
+        return False
     r = fkproc.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe", "/NH"],
                        capture_output=True, text=True)
     return "firefox.exe" in (r.stdout or "").lower()
@@ -145,6 +147,8 @@ def running_firefox():
 
 def stop_firefox(say=print):
     """Graceful close first (so logs and prefs flush), force after 15 s."""
+    if sys.platform != "win32":
+        return
     if not running_firefox():
         return
     say("stopping Firefox...")
