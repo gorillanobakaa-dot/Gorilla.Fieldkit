@@ -20,5 +20,5 @@ def test_zero_stale_model_names_in_menu_and_tier_data_and_check_can_fail(tmp_pat
     # mutation: a stale name in an agent's list must be reported
     claude = data["agents"]["claude"]
     bad = {**data, "agents": {**data["agents"],
-                              "claude": {**claude, "models": list(claude["models"]) + [sorted(stale)[0]]}}}
+                              "claude": {**claude, "models": list(claude.get("models") or []) + [sorted(stale)[0]]}}}
     assert any("stale model" in f for f in choice.check(bad))
