@@ -5,6 +5,8 @@ to type (fk NAME, fieldkit NAME). Exit 0 fine, 3 a dead end. --json prints the t
 import json
 import re
 import subprocess
+
+from fieldkit import proc
 import sys
 
 TAIL = 8                                   # the last visible lines a reader sees
@@ -26,7 +28,7 @@ def has_way_on(text: str) -> bool:
 
 
 def run_screen(args, timeout=90) -> str:
-    done = subprocess.run([sys.executable, "-m", "fieldkit.aliases", *args], stdin=subprocess.DEVNULL,
+    done = proc.run([sys.executable, "-m", "fieldkit.aliases", *args], stdin=subprocess.DEVNULL,
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     return (done.stdout or "") + (done.stderr or "")
 
