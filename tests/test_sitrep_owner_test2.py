@@ -42,7 +42,7 @@ def test_unread_github_says_not_read_never_a_question_mark():    # finding 5
 def test_one_number_for_merges():
     f = facts(merged_n=40, merged=[])
     text = gather.build_text(f)
-    assert "40 pull requests merged" in text and "0 pull requests merged" not in text
+    assert "40 pull requests merged" in text and not re.search(r"(?<!\d)0 pull requests merged", text)
     assert "merged" not in gather.build_text(facts()).split("Where we started")[1].split("What happened")[0]
 
 
