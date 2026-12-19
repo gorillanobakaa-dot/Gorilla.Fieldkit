@@ -47,10 +47,15 @@ def _tier(model, names):
     return any(n in m for n in names)
 
 
-def worker_model(explicit=None, data=None, allow_expensive=False):
+def worker_model(explicit=None, data=None, allow_expensive=False, difficulty=None):
     """-> the model id the worker runs on. Raises ValueError for a worker on an expensive model."""
     d = data or load()
     w = d["worker"]
+    if not explicit and difficulty:                    # P78: jobmodel.decide is the one place a level picks a model
+        from . import jobmodel, modelnames
+        dec = jobmodel.decide({"difficulty": difficulty})
+        if not dec["refused"]:
+            return modelnames.canonical(dec["model"])
     if not explicit:                                   # P78: the active profile's executor, else roles.yaml's default
         try:
             from . import profiles

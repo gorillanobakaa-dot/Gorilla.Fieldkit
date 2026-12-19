@@ -3,6 +3,8 @@
 # that now stops the mistake. A correction that matches no kind is UNGATED: it still needs a gate.
 # Data first: add a kind here, then the gate it names. Patterns are case-insensitive regular expressions.
 marker: '\b(don''t|do not|never|stop|again|i told you|i said|wrong|why did you|not what i|instead)\b'
+# Not owner corrections: a job title or step an agent wrote, a hook echo, a plain approval.
+ignore: '^\s*("|(stop hook feedback|your response above|check|read|inspect|find|ask|withdraw|start|build|use|apply|handle|test|fix the|give|commit|register|restart|brief:|p\d+:|g\d+[.\d]*)\b)|^\s*(yes|ok|okay|go ahead)\b|wrong button'
 kinds:
   - name: ask-question
     pattern: '\b(ask(ing)? me|question|approv|permission|confirm)'
@@ -37,3 +39,30 @@ kinds:
   - name: pin-version
     pattern: '\b(pin|pinned|pinning)\b'
     gate: emerge (no pins check)
+  - name: offload-to-peer
+    pattern: '\b(vaio|linux laptop|other computer|delegat)'
+    gate: rules CORE.md DEVICES + task start (no --on peer while the owner works on the L15)
+  - name: sabotage-stall
+    pattern: '\b(sabotag|stall|get over with|piece of|ridiculous|kidding me)'
+    gate: rules CORE.md SABOTAGE (fk gh-findings logs each roadblock; docs/MANIFESTO.md)
+  - name: inbox-misuse
+    pattern: '\b(inbox)'
+    gate: rules CORE.md WORK UNATTENDED (inbox only for hard lines; inbox add --kind hardline)
+  - name: not-installed
+    pattern: '(not|never|n''t) (see|installed|used|updated|built in)|actually been updated|why was this never'
+    gate: integration check (docs/INTEGRATION.md six conditions)
+  - name: skipped-part
+    pattern: '\b(skip|forgot|forget|missing|did not do)'
+    gate: row file DONE only with merged PR (plan rows gate)
+  - name: remember-context
+    pattern: '\b(remember|memory|saved|forgetting|rationale|philosophy)'
+    gate: rules CORE.md IDEAS and memory notes (rules sync into every agent)
+  - name: session-visibility
+    pattern: '\b(headless|new session|on the bar|orphan|duplicate job|clashing)'
+    gate: rules CORE.md SIDE JOBS (visible start_session) and sessions-hidden
+  - name: stopped-run
+    pattern: '\b(stopped|triggered a stop|it stopped|dropped|unstable|keeps failing|battery)'
+    gate: keeper loop and rotate handover (a stopped run is resumed, never left)
+  - name: hardware-setup
+    pattern: '\b(hotspot|network hub|uac|wrong command|python --version|macbook|fan|dictation|nvidia|phone)'
+    gate: device specs in local/devices/DEVICES.md and owner-step inbox (hardline) with a tested command

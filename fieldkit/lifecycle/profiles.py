@@ -159,6 +159,11 @@ def menu(data=None):
         for ag in d["agents"]:
             r = m[ag]
             out.append(f"      {ag:<11} {_pair_line([r['orchestrator'], r['executor']], d)}")
+    try:
+        from . import jobmodel
+        out.append(jobmodel.levels_text(d))
+    except Exception:  # noqa: BLE001 - the menu still shows the modes
+        pass
     out.append("")
     out.append("TASK PROFILES (fk profile cost TASK), per agent")
     for n, t in d["tasks"].items():

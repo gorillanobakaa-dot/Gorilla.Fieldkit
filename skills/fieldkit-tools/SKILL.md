@@ -223,17 +223,14 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 ## Tools by command (written by `fk integrate`)
 
 `fieldkit audio` `fieldkit bugreport` `fieldkit catchup` `fieldkit code-review` `fieldkit code-review-doctor`
-`fieldkit core-doctor` `fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track-cleanup`
-`fieldkit dual-track-code-render` `fieldkit dual-track-generator` `fieldkit dual-track-precheck`
-`fieldkit dual-track-release-prep` `fieldkit dual-track-release-render` `fieldkit dual-track-session-prep`
-`fieldkit dual-track-session-render` `fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gaps`
+`fieldkit doctor` `fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track` `fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gaps`
 `fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi` `fieldkit hdmi-tv-wake` `fieldkit heal-round`
 `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh` `fieldkit inventory` `fieldkit kit` `fieldkit laptop`
 `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath` `fieldkit metrics` `fieldkit model-eval`
 `fieldkit model-eval-grade` `fieldkit platform-check` `fieldkit portable` `fieldkit project` `fieldkit refcheck`
-`fieldkit release-cycle` `fieldkit rental-inventory-photos` `fieldkit repro` `fieldkit searchfox`
-`fieldkit searchfox-blast-radius` `fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers`
-`fieldkit searchfox-map` `fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla`
-`fieldkit snapshot` `fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach`
+`fieldkit release-cycle` `fieldkit rental-inventory-photos` `fieldkit repro` `fieldkit searchfox` `fieldkit sensors-gorilla`
+`fieldkit snapshot` `fieldkit teach`
 `fieldkit terminal` `fieldkit thermal-profile-daemon` `fieldkit timers` `fieldkit toolrouter` `fieldkit undo`
 `fieldkit update` `fieldkit version-sync` `fieldkit videokit` `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
+
+`fieldkit send TARGET "text" [--file F] [--image PNG] [--attach FILE]` (card send, `fk send`): ONE command to message any open session of any agent (claude, antigravity, codex, opencode, gorilla-opencode) or a linked computer (vaio, macbook, l15); the route is picked for you. `fk send --list` (alias `fk sessions-list`) shows every open session; no arguments asks step by step. Use it instead of `peers send`, `zero send`, `peers link send` or `antigravity send`.

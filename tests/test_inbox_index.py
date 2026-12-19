@@ -10,6 +10,8 @@ from fieldkit.autopilot import inbox
 
 from test_review import PLAN, RAN, env  # noqa: F401
 
+
+
 CMD = "fieldkit ship gh-release v1"
 
 
@@ -178,6 +180,23 @@ def test_review_reads_an_idea_and_p_and_d_change_nothing(both):
     assert _idea(both) == "parked" and set(_states().values()) == {("open", None)} and not RAN.calls
 
 
+def test_review_decision_puts_keys_first_and_explains_terms(env):
+    from fieldkit import inboxmsg
+
+    item = {
+        "n": 7, "kind": "decision", "title": "Keep the receipt", "why": "Keep evidence from CI.",
+        "options": [{"key": "1", "label": "Save the receipt", "result": "Keep proof from PR 123.", "recommended": True},
+                    {"key": "2", "label": "Defer", "result": "Ask again later.", "recommended": False}],
+    }
+    lines = inbox_index.ReviewView(env).detail({"type": "inbox", "raw": item})
+    style, first = inboxmsg.strip(lines[0])
+    assert style == "press" and "Press 1 or 2" in first and "Enter = 1" in first
+    text = "\n".join(review.paint(lines, False))
+    assert text.count("Press 1 or 2") == 1 and "Save the receipt" in text
+    assert "CI = the automatic tests on GitHub" in text and "PR = a proposed code change on GitHub" in text
+    assert "Source record: fk inbox show 7" in text
+
+
 def test_review_a_accepts_an_idea_and_shows_the_next_command(both):
     ix, _ = _review(both, ["j", "a", "q", "q"])
     ix.loop()
@@ -243,7 +262,11 @@ def test_an_approved_idea_is_said_in_words_with_the_brief_dimmed():
     out = io.StringIO()
     ix = inbox_index.Index(lambda: "enter", out, size=lambda: (80, 24), view=_NoItems())
     ix.show_result(said, {said[1]}, {said[1]})
-    assert "\x1b[2mbrief: b/P51.md" in out.getvalue() and "Enter back to the list" in out.getvalue()
+    import re  # G15.49: dim is the theme's muted colour now, a different colour from the body text
+    text = out.getvalue()
+    body = re.search(r"(\x1b\[[0-9;]*m)Approved: I-43", text)
+    brief = re.search(r"(\x1b\[[0-9;]*m)brief: b/P51\.md", text)
+    assert body and brief and brief.group(1) != body.group(1) and "Enter back to the list" in text
 
 
 def test_only_an_explicit_claim_closes_an_idea_a_mention_is_partly_built():

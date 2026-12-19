@@ -10,7 +10,9 @@ import re
 NEXT = re.compile(r"^(\s*)((?i:next):)(.*)$")      # NEXT:, Next: and next: all stand out (stage 4)
 HEADING = re.compile(r"^[A-Z][A-Z0-9 /'-]{2,40}:?$")
 BLOCK_LIMIT = 12                 # longest run of lines without a blank line before the eye gets lost
-GREEN, CYAN, RESET = "\x1b[1;32m", "\x1b[1;36m", "\x1b[0m"
+from .ui import theme as _theme
+
+GREEN, CYAN, RESET = _theme.sgr("success"), _theme.sgr("info"), "\x1b[0m"   # readable pairs of the one theme (G15.49)
 
 
 def color_wanted(tty: bool, env=None) -> bool:

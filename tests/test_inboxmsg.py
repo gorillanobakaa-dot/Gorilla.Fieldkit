@@ -48,3 +48,21 @@ def test_review_item_is_numbered_message_with_press_first():
     assert "1. WHAT TO PRESS" in plain[2] and "2. HOW TO DO IT" in plain[4]
     assert all(c not in "".join(plain) for c in "\x01\x02\x03\x04")
     assert "\x1b[" in "".join(review.paint(lines, True))
+
+
+def test_review_explains_terms_and_points_to_the_source(tmp_path, monkeypatch):
+    from fieldkit import ideas, review
+
+    monkeypatch.setattr(ideas, "_load", lambda root: {"ideas": [
+        {"id": "I-07", "title": "Keep a receipt", "what": "Save the result.\nKeep its date."},
+    ]})
+    raw = {"n": 7, "added": "2026-12-15", "files": ["docs/X.md"], "why": "CI needs a receipt for I-07."}
+    entry = {"type": "inbox", "ref": "#7", "plan": "P53", "title": "Save proof", "what": "Save the receipt.",
+             "if_approve": "The receipt is saved.", "if_leave": "It waits.", "words": False, "command": "", "raw": raw}
+    text = "\n".join(review.paint(review._item_lines(2, entry, {"P53": "Readable approvals"}, tmp_path), False))
+    assert "1. WHAT TO PRESS:  2 a" in text
+    assert "Filed by an agent on 2026-12-15" in text and "fk inbox show 7" in text
+    assert "P53 - Readable approvals" in text and "docs/HARNESS-PLAN.md" in text and "docs/X.md" in text
+    assert "CI = the automatic tests on GitHub" in text
+    assert "I-07: Keep a receipt - Save the result. Keep its date." in text
+    assert "state/ideas/ideas.json" in text and "docs/GLOSSARY-PLAIN.md" in text

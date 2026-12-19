@@ -95,6 +95,17 @@ def test_the_plan_maps_a_module_to_the_tests_that_import_it(repo):
     assert [Path(t).name for t in pl["tests"]] == ["test_other.py"] and pl["unmapped"] == []
 
 
+def test_hook_computes_tree_key_only_for_local_suite_modes():
+    hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
+    guard = 'if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then'
+    key = "-m fieldkit.testcost key"
+    assert hook.count(key) == 1
+    assert key in hook.split(guard, 1)[1].split("\nfi", 1)[0]
+    assert hook.index(key) < hook.index("fieldkit.testcost seen full-suite")
+    assert "fieldkit.testcost staged" in hook
+    assert "fieldkit privacy scan . --git" in hook
+
+
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 def test_the_hook_does_not_run_the_suite_twice_on_the_same_tree(repo, tmp_path):
     """The case the cache exists for: a commit refused AFTER the suite (privacy scan, a message typo) is tried again on
