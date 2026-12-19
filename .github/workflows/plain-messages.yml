@@ -5,6 +5,9 @@ on:
   pull_request:
   push:
     branches: [main]
+concurrency:                 # C3: a new push to a pull request cancels its old run; every other run has its own group (a main run is never replaced)
+  group: plain-messages-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   sweep:
     name: sweep (${{ matrix.os }})
