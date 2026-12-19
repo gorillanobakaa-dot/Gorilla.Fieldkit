@@ -1510,7 +1510,8 @@ pages:
         command: fieldkit ship preflight --audit)'
     errors:
     - when: a CI step has no quick check here, or one that sleeps on a file it reads
-      next: 'add the gate in fieldkit/method/preflight.yaml (no `when` if it reads every file), then fk preflight-audit again'
+      next: add the gate in fieldkit/method/preflight.yaml (no `when` if it reads every file), then fk preflight-audit
+        again
     see:
     - fk preflight
     - fk weaken
@@ -3976,3 +3977,29 @@ pages:
       - --show
       out: 'wa = the Windows admin menu: type a number, it runs that one command (fk wa list for the list) (full
         command: fieldkit winadmin)'
+  site-build:
+    folder: the worktree of the repository (the one with README.md)
+    examples:
+    - args:
+      - site-build
+      - --show
+      out: 'site-build = write the public site (site/) and llms.txt from README.md (full command: fieldkit pages
+        build)'
+    errors:
+    - when: README.md is missing or the page text cannot be read
+      next: run it from the repository folder, then fk site-build again
+    see:
+    - fk site-check
+  site-check:
+    folder: the worktree of the repository (the one with README.md)
+    examples:
+    - args:
+      - site-check
+      - --show
+      out: 'site-check = fail if the site drifted from README.md or has a tracker, cookie, font or script (full
+        command: fieldkit pages check)'
+    errors:
+    - when: the site differs from what README.md builds, or a page loads a tracker, cookie, font or script
+      next: run fk site-build, then fk site-check again
+    see:
+    - fk site-build
