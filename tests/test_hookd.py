@@ -118,3 +118,21 @@ def test_the_switch_changes_only_the_two_hooks_and_undoes_itself(tmp_path):
     assert switch.apply(f, True) == 0
     assert switch.apply(f, False) == 2
     assert now() == cmds
+
+
+def test_hookd_ceiling_equals_the_listener_budget_and_drops_strangers():
+    """R9: hookd ran at 165 MB against a 50 MB listener budget. The ceiling in the server is the budget in budget.yaml,
+    the server ends over it, and modules a hook pulled in on its own are dropped after every call."""
+    import sys
+
+    import yaml
+
+    from fieldkit.hookd import server
+    from pathlib import Path
+    data = yaml.safe_load((Path(__file__).resolve().parent.parent / "fieldkit" / "hog" / "budget.yaml").read_text(encoding="utf-8"))
+    assert server.CEILING_MB == data["kinds"]["listener"]["resident_mb"]
+    base = set(sys.modules)
+    import colorsys                                   # a pure-Python stranger
+    assert "colorsys" in sys.modules
+    server.drop_strangers(base)
+    assert "colorsys" not in sys.modules
