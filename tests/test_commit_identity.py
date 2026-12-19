@@ -1,5 +1,7 @@
 """R9: a commit whose author or committer email is not on the allow list is refused (it would be credited to a stranger)."""
 import subprocess
+import sys
+from pathlib import Path
 
 from fieldkit.method import identity
 
@@ -33,6 +35,9 @@ def test_the_owner_noreply_and_named_bots_pass(tmp_path):
 def test_config_check_follows_the_email_a_commit_would_carry(tmp_path, monkeypatch):
     monkeypatch.delenv("GIT_AUTHOR_EMAIL", raising=False)
     monkeypatch.delenv("GIT_COMMITTER_EMAIL", raising=False)
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")        # a GitHub clone, without touching any remote
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "remote.origin.url")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/x/y.git")
     r = _repo(tmp_path, OWNER)
     subprocess.run(["git", "-C", str(r), "config", "user.email", "your-email@example.com"], check=True)
     assert "your-email@example.com" in identity.check_config(r)
@@ -49,9 +54,9 @@ def test_the_gate_refuses_a_branch_with_a_stranger_commit(tmp_path):
 
 
 def test_push_check_reports_a_stranger_commit(tmp_path):
-    from fieldkit.core import privacy
     r = _repo(tmp_path, "your-email@example.com")
     subprocess.run(["git", "-C", str(r), "-c", "user.name=x", "-c", "user.email=your-email@example.com",
                     "commit", "--allow-empty", "-q", "-m", "b"], check=True, capture_output=True)
-    out = privacy.push_check(r, "HEAD~1..HEAD")
-    assert "(commit identity)" in out["report"]
+    p = subprocess.run([sys.executable, "-m", "fieldkit", "privacy", "push-check", str(r), "--range", "HEAD~1..HEAD"],
+                       capture_output=True, text=True, cwd=str(Path(__file__).resolve().parents[1]))
+    assert p.returncode == 3 and "(commit identity)" in p.stdout, p.stdout + p.stderr

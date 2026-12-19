@@ -162,5 +162,6 @@ def test_a_placeholder_author_email_refuses_the_commit(tmp_path):
     """R9 (2026-12-19): a commit by your-email@example.com is credited to a stranger on GitHub; refused before it exists."""
     r, env = _repo(tmp_path, "def test_ok():\n    pass\n")
     subprocess.run(["git", "config", "user.email", "your-email@example.com"], cwd=r, check=True, env=env)
+    env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="remote.origin.url", GIT_CONFIG_VALUE_0="https://github.com/x/y.git")
     rc, out = _run(r, env)
     assert rc == 2 and "stranger" in out and "your-email@example.com" in out, out

@@ -74,6 +74,8 @@ def check_range(repo, rng, patterns=None):
 
 def check_config(repo=".", patterns=None):
     """-> '' when the email a commit made now would carry is allowed, else the finding."""
+    if "github.com" not in _git(repo, "remote", "get-url", "origin"):
+        return ""                                  # not a GitHub clone: nothing there is credited (push-check and preflight still look)
     email = (os.environ.get("GIT_AUTHOR_EMAIL") or _git(repo, "config", "user.email"))
     ce = os.environ.get("GIT_COMMITTER_EMAIL") or email
     for role, e in (("author", email), ("committer", ce)):
