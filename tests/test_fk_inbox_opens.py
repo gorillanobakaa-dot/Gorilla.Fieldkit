@@ -41,7 +41,7 @@ def test_the_last_page_waits_for_q_and_says_the_end():
     text = out.getvalue()
     assert list(keys) == []                                  # two Enters at the end did not leave; q did
     assert "THE END: page 3 of 3" in text and "line 69\n" in text
-    assert "page 1 (more to come)" in text
+    assert "page 1 ·" in text and "more to come" not in text    # owner test 2: no uncertainty on a page line
 
 
 def test_back_works_from_the_end():

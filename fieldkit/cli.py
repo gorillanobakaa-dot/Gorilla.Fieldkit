@@ -984,6 +984,13 @@ def cmd_privacy(a):
             print("push-check needs --range A..B (the pre-push hook passes it)")
             return 2
         r = privacy.push_check(a.paths[0], a.range)
+        try:                       # R9: a placeholder or personal email on a commit being pushed is credited to a stranger
+            from .method import identity
+            bad = identity.check_range(a.paths[0], a.range)
+        except Exception:  # noqa: BLE001 - an unreadable allow list must not hide the other findings
+            bad = []
+        if bad:
+            r["report"]["(commit identity)"] = [{"line": 0, "kind": "commit-identity", "excerpt": b[:100]} for b in bad[:20]]
         for f, hits in r["report"].items():
             print(f)
             for h in hits[:20]:
@@ -1445,6 +1452,8 @@ def cmd_inbox(a):
             print("inbox add TITLE WHY [COMMAND]")
             return 2
         ex = {k: getattr(a, "x_" + k, "") or "" for k in inbox.EXPLAIN}
+        if not ex["story"]:
+            ex["story"] = inbox.auto_story(a.rest[0], a.rest[1])
         if a.kind in inbox.OWNER_KINDS and not re.search(inbox.ZERO_REASON, ex["owner_only_because"]):
             miss = inbox.explain_missing(ex)
             if miss:
@@ -1484,7 +1493,7 @@ def cmd_inbox(a):
     if a.action == "explain":
         if not a.rest:
             print("inbox explain N --project P --touches T --plain W --approve-effect W --drop-effect W --leave-effect W --ties-to W "
-                  "--recommend W --owner-only-because W")
+                  "--worst-case W --undo W --story W --recommend W --owner-only-because W")
             return 2
         it, bad = inbox.explain(a.rest[0], **{k: getattr(a, "x_" + k, "") for k in inbox.EXPLAIN})
         if bad:
@@ -2820,7 +2829,12 @@ def build_parser():
                    ("leave-effect", "what happens if left"), ("ties-to", "does it tie the owner to a device, account, money or waiting? say No plainly"),
                    ("pros", "optional: 2-3 good points of approving, ; between"), ("cons", "optional: 2-3 bad points, ; between"),
                    ("recommend", "Zero's advice with a one-line reason"),
-                   ("owner-only-because", "why only the owner can do it")):
+                   ("owner-only-because", "why only the owner can do it"),
+                   ("story", "THE STORY: who filed it (agent, job id, job title), what the job was doing, what went wrong or "
+                    "is needed, what it already tried, why a person must do it, links; name devices L15 Windows / VAIO Linux / "
+                    "Mac Air (filled from the job when the job is known)"),
+                   ("worst-case", "the worst thing that can happen if the owner presses a, and if nothing is done"),
+                   ("undo", "can it be undone: yes or no, and how")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
     ib.set_defaults(fn=cmd_inbox)
 
@@ -3099,7 +3113,7 @@ def build_parser():
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
     st.add_argument("action", nargs="?", default="gather", choices=["template", "check", "render", "example", "doctor", "gather", "types",
-                                       "state", "rhythm", "roundup", "open"])
+                                       "state", "rhythm", "roundup", "open", "numbers"])
     st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
                                             "import|list")
     st.add_argument("target", nargs="?", help="state: the job folder")
@@ -3686,6 +3700,9 @@ def cmd_sitrep(a):
             [f"  languages: {', '.join(x['languages'])}"] + [f"  {p}" for p in x["problems"]] +
             ["  OK: sitrep can run here" if x["ok"] else "  NEXT: fix the lines above"])))
         return 0 if d["ok"] else 3
+    if a.action == "numbers":
+        from .sitrep import gather
+        return gather.numbers()
     if a.action == "gather" and (a.rtype or not (a.render or a.words or a.json)):
         return _sitrep_draft(a)                       # fk aar|brief|order|sitrep: the pre-filled, checked draft
     if a.action == "gather":
@@ -4661,6 +4678,10 @@ def _main(argv=None):
     if args and not args[0].startswith("-"):          # a mistyped verb: one short line and the nearest names, never
         _sub = next(x for x in _p._actions if getattr(x, "dest", None) == "cmd")   # argparse's wall of 200 verbs
         if args[0] not in _sub.choices:
+            from . import aliases
+            if len(args) == 1 and aliases.picker_word(args[0]):      # "menu": the same group picker as `fk`
+                from .man import main as man
+                return man([])
             from .desk import finder
             answered = finder.spoken(args)            # "fieldkit my computer is too hot"
             if answered is not None:

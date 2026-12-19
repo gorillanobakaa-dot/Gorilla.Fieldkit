@@ -17,6 +17,14 @@ signatures:
   cause: A test fails that did not change the failing code. An EARLIER test in the same worker left a timer, a child process, an environment variable, the folder or a signal handler behind, and it killed or changed this test's child.
   fix: "Find the test before it: the leak guard (tests/conftest.py) names the leaking test and what it left (`LEAK:` line). Fix the leak at the source (cancel the timer, monkeypatch the env, kill only what you started). Never rerun."
 
+- id: commit-credited-to-stranger
+  pattern: "identity REFUSED|your-email@example\\.com|commit-identity"
+  whole_log: true
+  gate: identity
+  source: "R9, 2026-12-19: 4299 commits by your-email@example.com credited to renoschubert, 1 by a made-up noreply address to the account noreply, 35 by the Claude bot address to the account claude"
+  cause: A commit's author or committer email belongs to a GitHub account that is not the owner's, so the Contributors box shows a stranger.
+  fix: "git config user.email ID+LOGIN@users.noreply.github.com, then git commit --amend --reset-author; never rewrite published history"
+
 - id: ci-hook-process-loads-yaml
   pattern: "test_a_refused_premium_start_in_the_hook_process_loads_no_yaml"
   whole_log: true
