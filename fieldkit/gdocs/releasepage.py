@@ -93,39 +93,76 @@ def _cell(v) -> str:
     return re.sub(r"\s+", " ", str(v or "")).replace("|", "\\|").strip()
 
 
-def tool_table(repo=".") -> str:
+GITHUB_BODY_MAX = 125000   # GitHub refuses a release body over this many characters (HTTP 422, v0.11.0 2026-12-19)
+ROW_FIELDS = ("title", "platforms", "entry")   # what a row shows: a card whose row would read the same is "unchanged"
+
+
+def _cards_at(repo, ref):
+    """-> {id: card} of the cards at git REF, or None when REF has no cards file (or git cannot read it)."""
+    import yaml
+    from .. import proc as fkproc
+    try:
+        r = fkproc.run(["git", "-C", str(repo), "show", f"{ref}:{CARDS.as_posix()}"], capture_output=True,
+                       text=True, encoding="utf-8", timeout=60)
+    except (OSError, ValueError):
+        return None
+    if r.returncode != 0:
+        return None
+    data = yaml.load(r.stdout, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+    return {str(c["id"]): c for c in data.get("tools") or [] if isinstance(c, dict) and c.get("id")}
+
+
+def tool_table(repo=".", since=None) -> str:
     """-> the "every tool" section built from the repository's cards (tools.yaml), or "" when it has none. Each card
     is one row: the command, what it does, the systems it runs on. Generated, so a tool added to the cards is on the
-    next release page without anyone remembering it (docs/INTEGRATION.md point 4)."""
+    next release page without anyone remembering it (docs/INTEGRATION.md point 4).
+
+    With SINCE (the previous release tag): a tool that is new, or whose row would read differently, keeps its row and
+    its "why"; every other tool is still named, in one line of commands. With 413 tools the full form came to 180,000
+    characters, over GitHub's release body limit (v0.11.0, 2026-12-19); the release-to-release form stays bounded."""
     import yaml
     f = Path(repo) / CARDS
     if not f.is_file():
         return ""
     cards = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("tools") or []
+    before = _cards_at(repo, since) if since else None
     bad = [str(c.get("id") if isinstance(c, dict) else c)[:40] for c in cards
            if not (isinstance(c, dict) and c.get("id") and c.get("title") and c.get("platforms"))]
     if bad:   # a card with no id, title or platforms would silently have no row
         raise ValueError(f"{len(bad)} card(s) in {CARDS} lack an id, title or platforms: {', '.join(bad[:5])}")
     from ..desk import rationalecheck as rc
-    rows, why = [], []
+    rows, why, same = [], [], []
     for c in sorted(cards, key=lambda c: str(c["id"])):
         entry = c.get("entry") or []
         cmd = " ".join(str(x) for x in entry[2:]) if list(entry[:2]) == ["python", "-m"] else str(c["id"])
+        old = before.get(str(c["id"])) if before is not None else None
+        if old is not None and all(old.get(k) == c.get(k) for k in ROW_FIELDS):
+            same.append(f"`{_cell(cmd)}`")
+            continue
         rows.append(f"| `{_cell(cmd)}` | {_cell(c.get('title'))} | {_cell(', '.join(c.get('platforms') or []))} |")
         r = rc.rationale(c, Path(repo) / "fieldkit" / "desk" / "rationale")
         if r and r.get("problem"):
             why.append(f"- **`{_cell(cmd)}`**: {_cell(r['problem'])} It protects against: "
                        f"{_cell(r.get('protects_against'))}")
-    if not rows:
+    if not rows and not same:
         return ""
     # owner order 2026-12-10: a reader must see WHY each tool exists, not only what it does (fieldkit explain TOOL)
     why_part = ["", f"## Why these tools exist ({len(why)} of {len(rows)} explained so far)", "",
                 "The problem each tool solves and the danger it covers, in plain words. The full explanation of any "
                 "tool: `fieldkit explain TOOL`.", "", *why] if why else []
-    return "\n".join([TOOLS_BEGIN, f"# Every tool in this release ({len(rows)})", "",
-                      "Each line is one tool: the command you type, what it does, and the systems it runs on. "
-                      "This list is made from the tool cards, so nothing the release carries is left off it.", "",
-                      "| command | what it does | runs on |", "|---|---|---|", *rows, *why_part, TOOLS_END])
+    if before is None:
+        head = [f"# Every tool in this release ({len(rows)})", "",
+                "Each line is one tool: the command you type, what it does, and the systems it runs on. "
+                "This list is made from the tool cards, so nothing the release carries is left off it."]
+    else:
+        head = [f"# Every tool in this release ({len(rows) + len(same)})", "",
+                f"Each line is one tool that is new or changed since {since} ({len(rows)}): the command you type, what "
+                "it does, and the systems it runs on. This list is made from the tool cards, so nothing the release "
+                "carries is left off it. The tools that did not change follow the table by name; `fieldkit explain "
+                "TOOL` explains any of them."]
+    same_part = ["", f"## Unchanged since {since} ({len(same)})", "", " · ".join(same)] if same else []
+    table = ["", "| command | what it does | runs on |", "|---|---|---|", *rows] if rows else []
+    return "\n".join([TOOLS_BEGIN, *head, *table, *same_part, *why_part, TOOLS_END])
 
 
 DEFAULTS_DIR = Path("docs") / "release" / "defaults"   # one YAML per default chosen for the release (plan G15.16)
@@ -245,6 +282,9 @@ def check(page: str, layman_md: str = "", developer_md: str = "", tools: str = "
     be on the page whole (a hand-edited or missing row is refused)."""
     page = page.replace("\r\n", "\n")
     findings = []
+    if len(page) > GITHUB_BODY_MAX:   # GitHub would refuse it only after the tag is pushed
+        findings.append(f"the page is {len(page)} characters, over GitHub's release body limit of {GITHUB_BODY_MAX}: "
+                        "compose with --since the previous tag, or shorten the developer track")
     if tools.strip() and _norm(tools) not in _norm(page):
         findings.append("the tool table generated from the cards is not on the page whole: compose it again")
     if require_dual_track:
