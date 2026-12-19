@@ -31,6 +31,7 @@ HEAD, origin/main and the index are unchanged and it is under 6 hours old. Anyth
 """
 import argparse
 import json
+import contextlib
 import os
 import subprocess
 from fieldkit import proc as fkproc
@@ -345,11 +346,14 @@ def runtime_check(tree, run=fkproc.run):
 
 def runtime_repair(tree, run=fkproc.run):
     """Reinstall the installed tree as editable and recycle a stale site-packages copy. -> one line."""
+    from . import launcher_guard as lg
     out = []
-    for c in _site_copies():
-        r = run([sys.executable, "-m", "fieldkit", "size", "recycle", str(c)], capture_output=True, text=True, timeout=120)
-        out.append(f"recycled {c.name}" if r.returncode == 0 else f"could not recycle {c}")
-    r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True, text=True, timeout=600)
+    with lg.repair_lock():
+        for c in _site_copies():
+            r = run([sys.executable, "-m", "fieldkit", "size", "recycle", str(c)], capture_output=True, text=True, timeout=120)
+            out.append(f"recycled {c.name}" if r.returncode == 0 else f"could not recycle {c}")
+        with (lg.keep_launchers() if run is fkproc.run else contextlib.nullcontext()):
+            r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True, text=True, timeout=600)
     out.append("editable install ok" if r.returncode == 0 else f"editable install FAILED: {(r.stderr or '').strip()[-100:]}")
     return "; ".join(out)
 
