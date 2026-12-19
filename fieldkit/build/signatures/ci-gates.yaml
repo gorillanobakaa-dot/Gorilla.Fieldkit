@@ -644,6 +644,14 @@ signatures:
   cause: A kit script called a Windows-only program (powershell, tasklist, taskkill, netsh) in a function with no sys.platform branch, and its stop function also tripped the timers inventory.
   fix: "put an early sys.platform check that returns a not-this-platform result in each function; add a timers.yaml row for a stop function that acts only on its own process; never add the site to winonly_baseline.yaml"
 
+- id: ci-find-darwin-discover-fna
+  pattern: "no reviewed tool fits; try other words or --include-drafts"
+  whole_log: true
+  gate: tests/test_power_control_card.py
+  source: "main red 2026-12-19, run 50438829655 at 5521e924 (e2e-fieldkit-find-darwin)"
+  cause: "`fieldkit agent discover fna` on macOS offers only the one search's hits that run on a Mac; the card merges had put another card (bh-preflight) in power-control's place in that list, so nothing was offered. Only the Mac e2e saw it."
+  fix: "a test on every OS patches the system to darwin and asserts discover fna offers power-control; the e2e pins stay unchanged"
+
 
 - id: ci-many-scratch-name-collision
   pattern: "scratch\\.Refused: job many-\\d{8}-\\d{6}-\\d+ already exists"
