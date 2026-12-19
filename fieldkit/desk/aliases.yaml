@@ -418,6 +418,8 @@ aliases:
   win11-xbox-services: {run: "wintweak win11 run xbox-services apply", does: "Disable Xbox background services (old name kept)"}
   win11-services: {run: "wintweak win11 run services apply", does: "Disable background services by profile (old name kept)"}
   win11-update-deferral: {run: "wintweak win11 run update-deferral apply", does: "Hold Windows feature updates for 3, 6 or 12 months (old name kept)"}
+  update-no-restart: {run: "wintweak update-no-restart --apply", does: "Stop Windows Update restarting this computer by itself; updates still install (needs administrator; --undo puts it back)"}
+  update-no-restart-check: {run: "wintweak update-no-restart --verify", does: "Is the no-automatic-restart policy in place? Read-only"}
   win11-app-debloat: {run: "wintweak win11 run app-debloat apply", does: "Remove preinstalled Windows apps by tier (old name kept)"}
   win11-onedrive: {run: "wintweak win11 run onedrive apply", does: "Block OneDrive on this machine (old name kept)"}
   win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}
