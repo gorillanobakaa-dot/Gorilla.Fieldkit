@@ -62,6 +62,8 @@ jobs:
       - name: The session hook starts no new program
         if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit hog churn scan
+      - name: Every CI step has a local gate that wakes on every file it reads (G12.11; fk preflight-audit)
+        run: python -m fieldkit ship preflight --audit
 
   selection:
     runs-on: ubuntu-latest
