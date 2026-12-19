@@ -83,7 +83,7 @@ def sweep(only="", jobs=None):
         why = skipped(n, al[n], skip)
         (left.__setitem__(n, why) if why else todo.append(n))
     found = {}
-    with tempfile.TemporaryDirectory(prefix="fk-sweep-") as home:      # one empty HOME, outside any repository
+    with tempfile.TemporaryDirectory(prefix="fk-sweep-", ignore_cleanup_errors=True) as home:      # one empty HOME, outside any repository
         with cf.ThreadPoolExecutor(jobs or min(4, os.cpu_count() or 2)) as ex:
             for n, (probs, out) in zip(todo, ex.map(lambda n: judge([n], home), todo)):
                 if probs:
@@ -100,7 +100,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.rest[:1] == ["commands"]:
         bad = 0
-        with tempfile.TemporaryDirectory(prefix="fk-sweep-") as home:
+        with tempfile.TemporaryDirectory(prefix="fk-sweep-", ignore_cleanup_errors=True) as home:
             for c in a.rest[1:]:
                 probs, out = judge(c.split(), home)
                 if probs:
