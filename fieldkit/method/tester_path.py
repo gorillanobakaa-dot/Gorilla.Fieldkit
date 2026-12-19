@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import subprocess
+from fieldkit import proc as fkproc
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -51,7 +52,7 @@ def run_fresh(command, timeout=60):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
         env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1")
         try:
-            r = subprocess.run(argv_for(command), cwd=home, env=env, capture_output=True, text=True,
+            r = fkproc.run(argv_for(command), cwd=home, env=env, capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=timeout, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return 124, "timed out after %d s with no output a reader can use" % timeout

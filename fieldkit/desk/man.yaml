@@ -6,6 +6,16 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  tester-path:
+    examples:
+    - args:
+      - tester-path
+      - --show
+      out: 'tester-path = run what a tester is given from an empty home folder (full command: fieldkit tester-path)'
+    errors:
+    - when: Nothing was run. Nothing is lost.
+      next: fieldkit tester-path "fk next"
+    see: null
   signin:
     examples: []
     errors:
