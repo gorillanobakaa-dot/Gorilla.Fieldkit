@@ -1470,6 +1470,7 @@ command:regress record|Runs tests and keeps which passed and failed.|Rulează te
 command:regress show|Shows a saved test result.|Arată un rezultat de teste salvat.
 command:release prove|Proves a release's claims with measurements.|Dovedește prin măsurători ce afirmă o versiune.
 command:release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
+command:release-page budget|Says if the next version's page still fits on GitHub.|Spune dacă pagina următoarei versiuni încă încape pe GitHub.
 command:release-page check|Checks the page of a new version.|Verifică pagina unei versiuni noi.
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.

@@ -504,7 +504,7 @@ tools:
   path: ${FIELDKIT}/fieldkit/release.py
   modes:
     release-cycle: "One release, the whole cycle, each stage proven by its artefact"
-    release-page: "Compose or check a GitHub release page from notes and SHA256SUMS"
+    release-page: "Compose or check a GitHub release page from notes and SHA256SUMS; budget: the next page against GitHub's size limit"
     publish: "Push and release only after privacy checks and owner approval"
     version-sync: "Verify every place a project states its version agrees"
     init: "Give a project the installer release rule: policy, release-candidate workflow, installer templates"
