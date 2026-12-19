@@ -348,7 +348,40 @@ REGISTRY_INTEGRITY = {
     REGISTRY_CLI: ("tests/test_core.py", "tests/test_methods_help.py", "tests/test_registry_cli.py",
                    "tests/test_integration.py", "tests/test_tools_find.py"),
 }
+# Files that define or rename card ids: whatever changed in them, every test that reads card ids runs (G11.44: PR 1950
+# and PR 1954 retired cards while patterns.yaml still named them, and main went red because no selected test read it).
+CARD_ID_FILES = ("fieldkit/desk/tools.yaml", "fieldkit/desk/aliases.yaml", "fieldkit/desk/aliases_generated.yaml",
+                 "fieldkit/desk/command_cards.yaml")
+CARD_ID_READERS = ("tests/test_experience.py", "tests/test_rationale.py", "tests/test_main_red_causes.py",
+                   "tests/test_aliases.py", "tests/test_command_cards.py", "tests/test_merge_subcards.py")
+# Lists of card ids kept outside tools.yaml; a retired id left in one is refused by `retired_card_refs`.
+CARD_ID_LISTS = ("fieldkit/experience/patterns.yaml",)
 _NAME = re.compile(r"^[a-z][a-z0-9_-]{3,}$")
+
+
+def retired_card_refs(repo, base=None, new_ref=None):
+    """{list file: [retired ids it still names]}: ids in tools.yaml at `base` (default HEAD) that are gone now and
+    that a card-id list (CARD_ID_LISTS) still names as a whole word. Empty = nothing left behind."""
+    import yaml
+    repo = Path(repo)
+    old_text = _show(repo, base or "HEAD", REGISTRY_TOOLS)
+    p = repo / REGISTRY_TOOLS
+    new_text = _show(repo, new_ref, REGISTRY_TOOLS) if new_ref else (p.read_text(encoding="utf-8") if p.is_file() else None)
+    if old_text is None or new_text is None:
+        return {}
+    try:
+        ids = lambda t: {e["id"] for e in (yaml.safe_load(t) or {}).get("tools", []) if isinstance(e, dict) and "id" in e}
+        gone = ids(old_text) - ids(new_text)
+    except yaml.YAMLError:
+        return {}
+    out = {}
+    for f in CARD_ID_LISTS:
+        fp = repo / f
+        text = fp.read_text(encoding="utf-8", errors="replace") if fp.is_file() else ""
+        left = sorted(i for i in gone if re.search(r"(?<![\w-])" + re.escape(i) + r"(?![\w-])", text))
+        if left:
+            out[f] = left
+    return out
 
 
 def _show(repo, ref, path):
@@ -458,6 +491,8 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
         if Path(q).suffix.lower() in DOC_SUFFIXES and not q.startswith(CODE_TREES):
             continue
         extra = {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
+        if q in CARD_ID_FILES:                         # every test that reads card ids, whatever else is selected
+            extra |= {str(repo / t) for t in CARD_ID_READERS if (repo / t).is_file()}
         chosen |= extra                                # `also: true` rows add their tests and selection goes on
         direct |= extra
         rows = [ts for g, ts in tmap if _glob_match(q, g)]
