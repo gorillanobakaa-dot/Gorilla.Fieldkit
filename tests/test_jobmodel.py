@@ -86,12 +86,42 @@ def test_every_agent_has_hard_and_extreme_rows():
             assert r["executor"] in D["models"] and r["helper"] in D["models"], (lv, a)
 
 
-def test_no_other_module_picks_a_worker_model():
-    """Fails when decision code outside jobmodel.py names a worker model id as a string literal in a comparison or default."""
-    root = Path(__file__).resolve().parents[1] / "fieldkit" / "lifecycle"
-    for f in ("session_choice.py", "roles.py"):
-        tree = ast.parse((root / f).read_text(encoding="utf-8"))
+ALLOWED = {"jobmodel.py", "profiles.py", "prices.py", "modelnames.py", "modelexception.py"}  # decision + data readers
+PREFIXES = ("claude-sonnet", "claude-opus", "claude-fable", "claude-haiku")
+
+
+def _offenders(root, extra=None):
+    """Modules in lifecycle/ that call standing() or worker_model (or are named) and hold a model id literal."""
+    bad = []
+    for f in sorted(root.glob("*.py")):
+        if f.name in ALLOWED:
+            continue
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        uses = f.name in ("session_choice.py", "roles.py") or any(
+            getattr(n, "id", getattr(n, "attr", None)) in ("standing", "worker_model")
+            for n in ast.walk(tree) if isinstance(n, (ast.Name, ast.Attribute)))
+        if not uses:
+            continue
         for n in ast.walk(tree):
-            if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value.startswith(
-                    ("claude-sonnet", "claude-opus", "claude-fable", "claude-haiku")):
-                raise AssertionError(f"{f} names a model id {n.value!r}: ask jobmodel.decide")
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value.startswith(PREFIXES):
+                bad.append((f.name, n.value))
+    return bad
+
+
+def test_no_other_module_picks_a_worker_model():
+    """Fails when any lifecycle module that calls standing()/worker_model names a worker model id as a literal."""
+    root = Path(__file__).resolve().parents[1] / "fieldkit" / "lifecycle"
+    assert not _offenders(root), f"ask jobmodel.decide instead: {_offenders(root)}"
+
+
+def test_scan_can_fail(tmp_path):
+    (tmp_path / "x.py").write_text("from a import standing\nm = 'claude-opus-5-5'\n", encoding="utf-8")
+    assert _offenders(tmp_path) == [("x.py", "claude-opus-5-5")]
+
+
+def test_menu_text_no_longer_says_task_start_uses_it():
+    root = Path(__file__).resolve().parents[1] / "fieldkit" / "lifecycle"
+    for f in ("choice.py", "routing.py"):
+        txt = (root / f).read_text(encoding="utf-8")
+        assert "task start uses it" not in txt and "nobody asks" not in txt, f
+        assert "GRANT (models allow)" in txt, f
