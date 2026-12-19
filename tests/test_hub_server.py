@@ -23,14 +23,18 @@ def room(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_HUB_ADDR", f"127.0.0.1:{port}")
     monkeypatch.setenv("FIELDKIT_HUB_STATE", str(tmp_path / "state"))
     monkeypatch.setattr(client, "_zero_station", lambda: "claude:zzzz0000@L15")
-    t = threading.Thread(target=server.serve, args=(d, port), daemon=True)
+    srvs = []
+    t = threading.Thread(target=server.serve, args=(d, port), kwargs={"started": srvs}, daemon=True)
     t.start()
     for _ in range(50):
         if client.up():
             break
         time.sleep(0.05)
     assert client.up()
-    return d
+    yield d
+    for s in srvs:                                           # stop exactly the room this test started
+        s.shutdown()
+    t.join(5)
 
 
 def test_the_key_is_made_on_first_use_and_kept(tmp_path):

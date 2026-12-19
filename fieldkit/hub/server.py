@@ -214,7 +214,7 @@ def check_cable(ip):
     return str(a)
 
 
-def serve(d, port=8099, cable=None, host="127.0.0.1"):
+def serve(d, port=8099, cable=None, host="127.0.0.1", started=None):
     key = ensure_key(d)
     room = Room(key)
     H = make_handler(room)
@@ -231,7 +231,13 @@ def serve(d, port=8099, cable=None, host="127.0.0.1"):
         pass
     for s in srvs[1:]:
         threading.Thread(target=s.serve_forever, daemon=True).start()
-    srvs[0].serve_forever()
+    if started is not None:
+        started.extend(srvs)                                 # the caller can shutdown() exactly these
+    try:
+        srvs[0].serve_forever()
+    finally:
+        for s in srvs:
+            s.server_close()
 
 
 def main(argv=None):
