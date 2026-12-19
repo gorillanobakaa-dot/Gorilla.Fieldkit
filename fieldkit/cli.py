@@ -3106,7 +3106,7 @@ def build_parser():
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
     st.add_argument("action", nargs="?", default="gather", choices=["template", "check", "render", "example", "doctor", "gather", "types",
-                                       "state", "rhythm", "roundup", "open"])
+                                       "state", "rhythm", "roundup", "open", "numbers"])
     st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
                                             "import|list")
     st.add_argument("target", nargs="?", help="state: the job folder")
@@ -3693,6 +3693,9 @@ def cmd_sitrep(a):
             [f"  languages: {', '.join(x['languages'])}"] + [f"  {p}" for p in x["problems"]] +
             ["  OK: sitrep can run here" if x["ok"] else "  NEXT: fix the lines above"])))
         return 0 if d["ok"] else 3
+    if a.action == "numbers":
+        from .sitrep import gather
+        return gather.numbers()
     if a.action == "gather" and (a.rtype or not (a.render or a.words or a.json)):
         return _sitrep_draft(a)                       # fk aar|brief|order|sitrep: the pre-filled, checked draft
     if a.action == "gather":

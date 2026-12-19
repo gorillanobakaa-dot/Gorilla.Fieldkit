@@ -277,7 +277,7 @@ def sitrep_words(rest):
         return ["gather", "--render"]
     if words[0] == "sessions":
         return ["roundup", *words[1:]]
-    if words[0] in ("gather", "roundup", "state", "check", "render", "template", "example", "doctor", "types", "rhythm"):
+    if words[0] in ("gather", "roundup", "state", "check", "render", "template", "example", "doctor", "types", "rhythm", "numbers"):
         return words
     text = " ".join(words).lower()
     m = re.fullmatch(r"(?:last\s+|in the last\s+)?(\d+)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|d|day|days)", text)

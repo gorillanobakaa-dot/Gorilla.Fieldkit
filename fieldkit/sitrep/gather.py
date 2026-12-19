@@ -94,6 +94,7 @@ def plain(text):
     return re.sub(r"\s{2,}", " ", text).strip(" :-")
 
 
+WORDS_MAX = 18                                          # whole words only; a sentence holding a title stays under 25
 CLAUSE = re.compile(r"(?<=[:;,])\s+|\s+[-\u2013\u2014]\s+|\s+(?=\()")
 
 
@@ -110,7 +111,8 @@ def short(title, n=70):
         if out and len(nxt) > (n if len(out) >= n // 2 else n + 40):     # too little said so far: one more clause
             break
         out = nxt
-    return out.rstrip(" ,;:-") or t
+    out = out.rstrip(" ,;:-") or t
+    return " ".join(out.split()[:WORDS_MAX])           # a title is a few words, not a sentence of its own
 
 
 def _age_h(at, now):
@@ -236,7 +238,20 @@ def ideas():
 
 def defects():
     from .. import refusals
-    return {"open": refusals.open_count()}
+    today = time.strftime("%Y-%m-%d")
+    live = [d for d in refusals.defects().values() if d.get("status") == "open"]
+    return {"open": refusals.open_count(), "new_today": sum(1 for d in live if str(d.get("opened", "")).startswith(today)),
+            "blocking": sum(1 for d in live if d.get("blocks"))}
+
+
+def merged_today():
+    """The one merges-today number: the KPI pass's own (no second count that could disagree). None when never read."""
+    from ..github import kpi
+    try:
+        v = (kpi.saved() or {}).get("merged_today")
+    except Exception:  # noqa: BLE001
+        return None
+    return v if isinstance(v, int) else None
 
 
 def watchers():
@@ -279,23 +294,38 @@ def github(now=None):
     from ..github import ghnow
     res = ghnow.cached("@me", None, now) or ghnow.snapshot(now=now)
     ghnow.save(res, "@me", None)
+    p = res.get("prs") or {}
+    ci = {"red": "failing", "conflicting": "failing", "running": "pending", "waiting": "pending", "green": "passing",
+          "no_ci": "none"}
     return {"verdict": res["verdict"], "runners": {k: [v["busy"], v["limit"], v["waiting"]]
-                                                   for k, v in res["runners"].items()}}
+                                                   for k, v in res["runners"].items()},
+            "prs": {"open": p.get("open", 0), **{k: p.get(k, 0) for k in ci}},
+            "pr_items": [{"number": x["number"], "title": short(x["title"]), "branch": "", "ci": ci.get(x["state"], "none")}
+                         for x in p.get("items", [])]}
 
 
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
+    real = bool(kw.get("github"))              # only the real sitrep reads GitHub; injected facts never do
     out = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "hours": hours,
-            "tasks": _try(tasks, now, hours, **{k: kw[k] for k in ("alive", "ledger", "plan_file") if k in kw}),
-            "prs": _try(prs, *([kw["run"]] if "run" in kw else [])),
-            "merged": _try(merged, kw.get("run", fkproc.run), now, hours),
-            "sessions": _try(sessions, now, hours, kw.get("session_rows")), "builds": _try(builds, kw.get("builds_root")),
-            "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
-            "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now), "tidy": _try(tidy, kw.get("tidy_repo"))}
-    if kw.get("github"):                              # only the real sitrep reads GitHub; injected facts never do
+           "tasks": _try(tasks, now, hours, **{k: kw[k] for k in ("alive", "ledger", "plan_file") if k in kw})}
+    if real:                                   # from any folder: GitHub is read once, by the same door as `fk gh`
         out["github"] = _try(github, now)
+        g = out["github"]
+        ok = isinstance(g, dict) and "prs" in g
+        out["prs"] = g["pr_items"] if ok else (g if isinstance(g, dict) else {"error": "GitHub was not read"})
+        out["prs_counts"] = g["prs"] if ok else None
+        out["merged"] = []
+        out["merged_n"] = merged_today()
+    else:
+        out["prs"] = _try(prs, *([kw["run"]] if "run" in kw else []))
+        out["merged"] = _try(merged, kw.get("run", fkproc.run), now, hours)
+    out.update({"sessions": _try(sessions, now, hours, kw.get("session_rows")), "builds": _try(builds, kw.get("builds_root")),
+                "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
+                "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now),
+                "tidy": _try(tidy, kw.get("tidy_repo"))})
+    step_done()
     return out
-
 
 
 # ---- render: the facts into the sitrep shape, no model --------------------------------------------------------------
@@ -316,7 +346,7 @@ def _n(x, key=None):
 
 def ask_title(title):
     """An inbox title as the object of "Decide: ...": no second "Decide:", no question mark that splits the sentence."""
-    t = re.sub(r"^\s*(decide|de decis)\s*:\s*", "", str(title or ""), flags=re.I)
+    t = re.sub(r"^\s*((decide|de decis)\s*:\s*)+((choose|alege)\s*:\s*)?|^\s*(choose|alege)\s*:\s*", "", str(title or ""), flags=re.I)
     return t.rstrip(" ?!.") or str(title or "")
 
 
@@ -354,6 +384,24 @@ def running_jobs(f):
     return [hidden.job_row(x) for x in t.get("running", [])] if isinstance(t, dict) and "error" not in t else []
 
 
+def one_line(s, f, t, bad, prs_, inbox_):
+    """The ONE line: every number the report shows later, in plain words, so nothing alarming first appears on the last page
+    (owner test 2, finding 4). A number GitHub could not give is said "not read", never "?". Under the 25-word rule."""
+    d = f["defects"] if isinstance(f.get("defects"), dict) else None
+    c = f.get("prs_counts")
+    n_prs = c["open"] if isinstance(c, dict) else (len(prs_) if isinstance(f["prs"], list) else None)
+    ideas_ = len(f["ideas"]) if isinstance(f.get("ideas"), list) else 0
+    kw = dict(run=len(t["running"]), bad=bad, prs=s("not_read") if n_prs is None else n_prs, inbox=len(inbox_), ideas=ideas_,
+              defects=d["open"] if d else s("not_read"), new=d.get("new_today", 0) if d else 0,
+              block=d.get("blocking", 0) if d else 0)
+    n_merged = f["merged_n"] if isinstance(f.get("merged_n"), int) else None
+    if n_merged is not None:
+        line = s("one_line_merged", n=n_merged, **kw)
+        if len(line.split()) <= 25:
+            return line
+    return s("one_line", **kw)
+
+
 def build_text(f, lang="en", order="ask-first"):
     """-> the markdown report (the seven headings, any language) for the facts `f`."""
     from . import heading, ORDER_ASK_FIRST, ORDER_CLASSIC
@@ -367,11 +415,12 @@ def build_text(f, lang="en", order="ask-first"):
     merged_ = f.get("merged") if isinstance(f.get("merged"), list) else []
     sess = f.get("sessions") if isinstance(f.get("sessions"), list) else []
     sec = {}
-    sec["One line"] = [s("one_line", run=len(t["running"]), bad=bad, prs=len(prs_) if isinstance(f["prs"], list) else "?", inbox=len(inbox_))]
+    sec["One line"] = [one_line(s, f, t, bad, prs_, inbox_)]
     sec["What I need from you"] = ([ask_line(s, i) for i in inbox_[:3]] or [s("ask_none")])
     sec["Where we started"] = [s("window", n=len(t["done"]) + bad + len(t["running"]), h=f["hours"])]
-    if merged_ or sess:
-        sec["Where we started"].append(s("window_more", prs=len(merged_), sessions=len(sess), h=f["hours"]))
+    n_merged = f["merged_n"] if isinstance(f.get("merged_n"), int) else (len(merged_) if merged_ else None)
+    if n_merged is not None and (n_merged or sess):         # one number for merges, the KPI pass's own
+        sec["Where we started"].append(s("window_more", prs=n_merged, sessions=len(sess), h=f["hours"]))
     happened = [s("t_" + k, title=x["title"], id=x["id"][-6:]) for k in ("done", "failed", "died", "blocked")
                 for x in t[k]][:7]
     p = f.get("progress")
@@ -388,7 +437,11 @@ def build_text(f, lang="en", order="ask-first"):
         sec["What was achieved"].append(s("merged_more", n=len(merged_) - 5))
     sec["What was achieved"] = sec["What was achieved"] or [s("nothing")]
     now_ = [s("t_running", title=x["title"], id=x["id"][-6:]) for x in t["running"]][:4]
-    now_ += [s("pr_" + p["ci"], n=p["number"], title=p["title"][:40]) for p in prs_[:5]]
+    c = f.get("prs_counts")
+    if isinstance(c, dict):
+        now_.append(s("prs_counts", **c))
+    else:
+        now_ += [s("pr_" + p["ci"], n=p["number"], title=p["title"][:40]) for p in prs_[:5]]
     now_ += [s("session", title=x["title"][:40], age=x["age_min"]) for x in sess[:4]]
     # GitHub could not be read: said once, never as a 0 (E10 test 2, finding 10)
     failed = next((x for x in (f["prs"], f.get("merged")) if isinstance(x, dict) and "error" in x), None)
@@ -406,13 +459,19 @@ def build_text(f, lang="en", order="ask-first"):
     if isinstance(f.get("tidy"), dict) and "verdict" in f["tidy"]:
         now_.append(s("tidy", verdict=f["tidy"]["verdict"]))
     from ..github import kpi                          # G12.2: the KPI line of the last pass, no network
-    if kpi.saved_line():
-        now_.append(kpi.saved_line())
-    sec["Where we are now"] = now_ or [s("nothing")]
+    res = kpi.saved()
+    if res:                                           # short sentences, never one 44-word line (owner test 2, finding 8)
+        q = lambda v: s("not_read") if v is None else v     # noqa: E731
+        now_.append(s("kpi_goal", n=q(res.get("merged_today")), goal=res.get("goal")))
+        now_.append(s("kpi_machines", n=q(res.get("busy")), limit=res.get("limit")))
+        now_.append(s("kpi_red", n=q(res.get("main_red_min"))))
+        if res.get("top_blocker"):
+            now_.append(s("kpi_blocker", why=short(re.split(r"\s*\(", str(res["top_blocker"]), 1)[0], 80)))
+    sec["Where we are now"] = [s("numbers_key")] + (now_ or [s("nothing")])
+    dd = f["defects"] if isinstance(f["defects"], dict) else {}
     left = [s("ideas", n=len(f["ideas"]))] if isinstance(f["ideas"], list) and f["ideas"] else []
-    d = f["defects"].get("open") if isinstance(f["defects"], dict) else 0
-    if d:
-        left.append(s("defects", n=d))
+    if dd.get("open"):
+        left.append(s("defects", n=dd["open"], new=dd.get("new_today", 0), block=dd.get("blocking", 0)))
     left += [s("t_died_left", title=x["title"]) for x in t["died"]][:3]
     sec["What is left"] = left or [s("nothing")]
     run_ = running_jobs(f)
@@ -437,10 +496,46 @@ def render(f, lang="en", order="ask-first", md=False):
     return ((r.get("text") if isinstance(r, dict) else r) or text), check(text, jobs=running_jobs(f))
 
 
+def show(f, text, a):
+    """The report on screen. At a person's console the asks come first with their keys, then the rest, paged "page N of M"
+    from page 1; with no screen the exact fk inbox command stands under each ask."""
+    from . import asks, heading
+    from .. import pager
+    items = (f.get("inbox") if isinstance(f.get("inbox"), list) else [])[:3]
+    screen = False
+    if items:
+        try:
+            from ..cli import person_at_console
+            screen = bool(person_at_console())
+        except Exception:  # noqa: BLE001 - no console to ask at: print the commands
+            screen = False
+    cut = text.find(heading("Where we started", a.lang))
+    if screen and cut > 0:
+        print(text[:cut].rstrip("\n"))
+        print("\n" + asks.KEYS)
+        asks.answer(items)
+        text = text[cut:]
+    pager.expect(text.rstrip("\n").split("\n"))
+    print(text.rstrip("\n"))
+    if items and not screen:
+        print("\n".join(["", *asks.commands(items)]))
+
+
+def numbers():
+    """`fk sitrep numbers`: every number of the ONE LINE, what it is, which part it touches, what it does, its list."""
+    data = yaml.safe_load((HERE / "numbers.yaml").read_text(encoding="utf-8"))
+    for d in data:
+        print(f"{d['name'].upper()}\n  What: {d['what']}.\n  Part of Fieldkit: {d['part']}.\n  What it does: {d['effect']}.\n"
+              f"  List them: {d['list']}\n")
+    return 0
+
+
 def main(a):
     """cmd_sitrep's gather action: a is the argparse namespace."""
     global SAY_STEPS
     SAY_STEPS = bool(sys.stderr.isatty() or os.environ.get("FIELDKIT_STEPS")) and not getattr(a, "json", False)
+    if getattr(a, "action", "") == "numbers":
+        return numbers()
     f = collect(hours=getattr(a, "hours", 24), github=True)
     if getattr(a, "words", False):
         text = build_text(f, a.lang, a.order)
@@ -453,14 +548,17 @@ def main(a):
         text, chk = render(f, a.lang, a.order, a.md)
         if a.json:
             print(json.dumps({"text": text, "check": chk, "facts": f}, indent=1, ensure_ascii=False))
+        elif not chk.get("ok"):                       # never shown raw: a gathered report passes its own check or says why
+            print("The report failed its own check, so it is not shown:")
+            print("\n".join("  " + p for p in chk.get("problems", [])[:8]))
+            print("NEXT: fix the gatherer in fieldkit/sitrep/gather.py; never relax the check")
         elif getattr(a, "out", None):                 # the whole report in a file, never paged: the archive gate checks it
             with open(a.out, "w", encoding="utf-8") as fh:
                 fh.write(text.rstrip("\n") + "\n")
             print(f"  wrote {a.out}\nNEXT: python -m fieldkit sitrep check {a.out}")
         else:
-            print(text)
-            print("NEXT: " + ("none, the report passed its check" if chk.get("ok") else
-                              "a sentence failed `fieldkit sitrep check`: " + "; ".join(chk.get("problems", [])[:2])))
+            show(f, text, a)
+            print("NEXT: none, the report passed its check")
         return 0 if chk.get("ok") else 3
     print(json.dumps(f, indent=1, ensure_ascii=False))
     return 0
