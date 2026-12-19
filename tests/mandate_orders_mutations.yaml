@@ -1,0 +1,23 @@
+# G11.3 owner-key orders: every refusal broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/mandate_orders_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mandate_orders.py
+- file: fieldkit/mandate/orders.py
+  swap: ["        if now >= float(o[\"expires\"]):", "        if False:"]
+  why: "an expired order is refused"
+- file: fieldkit/mandate/orders.py
+  swap: ["        if int(o[\"epoch\"]) < led[\"epoch\"]:", "        if False:"]
+  why: "an older epoch is refused"
+- file: fieldkit/mandate/orders.py
+  swap: ["        if o[\"nonce\"] in led[\"nonces\"]:", "        if False:"]
+  why: "a used nonce is refused (replay)"
+- file: fieldkit/mandate/orders.py
+  swap: ["        if raw is None:", "        if False:"]
+  why: "a key not pinned here is refused"
+- file: fieldkit/mandate/orders.py
+  swap: ["        except InvalidSignature:\n            return False,", "        except InvalidSignature:\n            pass; return True,"]
+  why: "a forged or tampered order is refused"
+- file: fieldkit/mandate/orders.py
+  swap: ["\"recovery\" if o[\"role\"] == \"recovery\" else \"trusted\"", "\"trusted\""]
+  why: "the recovery key is pinned in its own store"
+- file: fieldkit/mandate/orders.py
+  swap: ["    if not _tty():", "    if False:"]
+  why: "the passphrase is typed only at a terminal"

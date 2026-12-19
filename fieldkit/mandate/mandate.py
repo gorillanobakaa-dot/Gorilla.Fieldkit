@@ -872,6 +872,9 @@ def _job_cli(r, argv):
 
 def main(argv=None):
     import argparse
+    if list(argv or sys.argv[1:])[:1] == ["order"]:      # the owner-key succession orders (orders.py, G11.3)
+        from . import orders
+        return orders.main(list(argv or sys.argv[1:])[1:])
     if list(argv or sys.argv[1:])[:1] == ["inbox"]:     # the inbox door has its own verbs and flags (inboxauto.py)
         from . import inboxauto
         return inboxauto.main(list(argv or sys.argv[1:])[1:])

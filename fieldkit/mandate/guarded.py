@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 HEXLINE = re.compile(r"[0-9a-f]{64}( [^\n]{0,200})?")
-NAME = re.compile(r"(trusted|reviewers)/[0-9a-f]{4}(-[0-9a-f]{4}){3}\.pub|stopped\.txt")
+NAME = re.compile(r"(trusted|reviewers|recovery)/[0-9a-f]{4}(-[0-9a-f]{4}){3}\.pub|stopped\.txt")
 
 
 LINUX_ROOT = "/etc/fieldkit/mandate-trust"
