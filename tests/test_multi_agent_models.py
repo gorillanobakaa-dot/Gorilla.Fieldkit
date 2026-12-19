@@ -183,6 +183,36 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
     assert "thinking: high" in runbook
 
 
+def test_headless_task_start_runs_the_owners_recorded_choice_for_its_job_type(tmp_path: Path, monkeypatch):
+    """P39 proof: a headless `task start` with no agent given starts on the agent the owner recorded for the job type,
+    never a hidden default; a job type with no record still stops with an inbox item."""
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
+    monkeypatch.setenv("FIELDKIT_ROOT", str(tmp_path))
+    from fieldkit.lifecycle import choice, counsel
+    from fieldkit.autopilot import inbox as ib
+    rows = [{"agent": "agy", "installed": True, "usable": True, "providers": [
+        {"provider": "google", "usable": True, "private": False, "model_rows": [
+            {"model": "claude-sonnet-5-5-medium", "usable": True, "reasoning": ["high"]}]}]}]
+    asked = []
+    monkeypatch.setattr(choice, "menu", lambda **kw: rows)
+    monkeypatch.setattr(choice, "_tty", lambda: False)
+    monkeypatch.setattr(ib, "add", lambda *a, **k: asked.append(a))
+    monkeypatch.setattr(counsel, "work_kind", lambda text, data=None: {"kind": "report", "why": "test"})
+    choice.remember("report", "agy", "google", "claude-sonnet-5-5-medium", "high")
+    brief = tmp_path / "brief.md"
+    brief.write_text("# Delta echo foxtrot\nTest task.\n", encoding="utf-8")
+    r = tasks.start(brief, title="Headless with a recorded choice", plan="O3", require_choice=True,
+                    worktree=lambda r, i: (None, "test"), launch=lambda cmd: {"pid": 1234, "log": "test.log"})
+    assert (r["agent"], r["model"], r["thinking"]) == ("agy", "claude-sonnet-5-5-medium", "high") and not asked
+    monkeypatch.setattr(counsel, "work_kind", lambda text, data=None: {"kind": "design", "why": "test"})
+    brief2 = tmp_path / "brief2.md"
+    brief2.write_text("# Golf hotel india\nAnother task.\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        tasks.start(brief2, title="Headless with no record", plan="O3", require_choice=True,
+                    worktree=lambda r, i: (None, "test"), launch=lambda cmd: {"pid": 1234, "log": "test.log"})
+    assert asked and "design" in asked[-1][0]
+
+
 def test_agent_run_builds_valid_cli_args_for_agy_antigravity_and_gemini(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
     monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(tmp_path / "ap"))
