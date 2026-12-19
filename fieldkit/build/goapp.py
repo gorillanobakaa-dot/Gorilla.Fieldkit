@@ -1214,6 +1214,25 @@ def stage_mac(ctx):
         rec["detail"] += "; package: " + ", ".join(Path(x["file"]).name for x in rec["package"])
     elif pkg:
         rec["detail"] += f"; no Mac package: {pkg} is not in this checkout"
+    # the .pkg installer (owner 2026-12-18: no release needs a Mac): written here by the project's pure-Python builder
+    # (it refuses a binary whose Mach-O minimum macOS is above 10.13); GitHub's macOS machine proves it installs.
+    pkgs = (v.get("mac_pkg_script") or "").strip()
+    if pkgs and (src / pkgs).is_file():
+        pdir = out / "mac-pkg"
+        shutil.rmtree(pdir, ignore_errors=True)
+        r = _run(ctx, [sys.executable, str(src / pkgs), str(src), str(f), _plain(version), str(pdir)], src,
+                 "mac-pkg", timeout=1800)
+        pkgfiles = sorted(pdir.glob("*.pkg")) if pdir.is_dir() else []
+        if not r.ok or len(pkgfiles) != 1:
+            last = [l for l in (r.stderr + r.stdout).splitlines() if l.strip()][-4:]
+            return {"ok": False, "detail": f"{pkgs} failed: " + " | ".join(last)[:300], "log": r.log}
+        name = (v.get("mac_pkg") or "").replace("<name>", v.get("name") or "app").replace("<version>", _plain(version))
+        dst = out / (name or pkgfiles[0].name)
+        shutil.copy2(pkgfiles[0], dst)
+        rec["package"].append({"file": str(dst), "sha256": _sha(dst), "bytes": dst.stat().st_size})
+        rec["detail"] += f"; installer: {dst.name}"
+    elif pkgs:
+        return {"ok": False, "detail": f"mac_pkg_script {pkgs} is not in {src}: the Mac .pkg cannot be built"}
     return _save(ctx, src, "mac", rec)
 
 
