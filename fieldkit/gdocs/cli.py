@@ -12,6 +12,7 @@
                           [--developer-doc F]  a release's documents against their own sources (exit 3; releasedocs.py)
     fieldkit release-page compose --opening F --layman F --developer F [--extra F] --out F
     fieldkit release-page check PAGE [--layman F] [--developer F]   (exit 3 with every reason)
+    fieldkit release-page budget [--since TAG]   the next page's size against GitHub's limit (WARN at 80%, exit 3 when it cannot fit)
 
 Registered in fieldkit/cli.py by `register(sub, common)`.
 """
@@ -50,7 +51,8 @@ def register(sub, common):
     # See releasepage.py.
     r = sub.add_parser("release-page", parents=[common],
                        help="build or check a release page: both tracks in full on the page, plain language first")
-    r.add_argument("action", choices=["compose", "check"])
+    r.add_argument("action", choices=["compose", "check", "budget"],
+                   help="budget: how close the next release page is to GitHub's size limit (exit 3 when it cannot fit)")
     r.add_argument("page", nargs="?", help="check: the page to check")
     r.add_argument("--opening", help="compose: the opening (what it is, should you download it, why it matters)")
     r.add_argument("--layman", help="the rendered plain-language track")
@@ -107,8 +109,9 @@ def cmd_release_page(a):
                 print("REFUSED: " + gate.refusal(ig))
                 print("\nNEXT: `fieldkit integration check --repo " + a.repo + "`, fix each gap, compose again")
                 return 3
+            ref = since if since and since != "none" else None
             try:
-                tools = RP.tool_table(a.repo, since=since if since and since != "none" else None)
+                RP.tool_table(a.repo, since=ref)     # a bad card is refused here, before any size step-down
             except ValueError as e:
                 print("REFUSED: " + str(e))
                 print("\nNEXT: fix the card in fieldkit/desk/tools.yaml, compose again")
@@ -119,9 +122,16 @@ def cmd_release_page(a):
                 print("REFUSED: " + str(e))
                 print("\nNEXT: fill the default in docs/release/defaults/ and its rationale card, compose again")
                 return 3
-            page = RP.compose(_read(a.opening), _read(a.layman), _read(a.developer),
-                              "\n\n".join(x for x in (defaults, _read(a.extra) if a.extra else "") if x),
-                              tools=tools)
+            try:   # the longest tool section that fits GitHub's limit; the two tracks are never cut
+                page, tools, level = RP.fit(_read(a.opening), _read(a.layman), _read(a.developer),
+                                            "\n\n".join(x for x in (defaults, _read(a.extra) if a.extra else "") if x),
+                                            tools_at=lambda lv: RP.tool_table(a.repo, since=ref, level=lv))
+            except ValueError as e:
+                print("REFUSED: " + str(e))
+                print("\nNEXT: shorten the developer track (dual_track.py release render), compose again")
+                return 3
+            if level != "full":
+                print(f"NOTE: the tool list is shortened to level '{level}' to fit GitHub's release page limit")
             findings = RP.check(page, _read(a.layman), _read(a.developer), tools=tools)
             if findings:
                 # Nothing is written: a page that fails is not left lying about
@@ -136,6 +146,22 @@ def cmd_release_page(a):
                   lambda r: print(f"wrote {r['written']} ({r['bytes']} bytes): both tracks in full, plain language first\n"
                                   f"NEXT: fieldkit release-page check {r['written']} --layman {a.layman} --developer {a.developer}"))
             return 0
+        if a.action == "budget":
+            from ..integration import gate
+            since = a.since or gate.last_tag(a.repo)
+            b = RP.budget(a.repo, since=since if since and since != "none" else None)
+            verdict = ("FAIL" if b["fails"] else "WARN" if b["warn"] else "OK")
+
+            def _human(b):
+                print(f"{verdict}: the next release page would be {b['chars']:,} of {b['max']:,} characters "
+                      f"({b['share']:.0%}), tool list since {b['since'] or 'the start'}; it fits at level "
+                      f"'{b['level'] or 'none'}' (tracks measured from {b['tracks_from'] or 'nothing'})")
+                if b["fails"]:
+                    print("NEXT: even every tool by name does not fit: shorten the developer track, or release sooner")
+                elif b["warn"]:
+                    print("NEXT: release soon, or the tool reasons will be left off the page (`fieldkit explain` keeps them)")
+            _emit({**b, "verdict": verdict}, a.json, _human)
+            return 3 if b["fails"] else 0
         if not a.page:
             print("fieldkit release-page check: needs the page to check")
             return 2
