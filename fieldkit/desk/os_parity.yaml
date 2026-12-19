@@ -164,6 +164,30 @@ items:
   module:fieldkit/kits/agent_sandbox/agent_sandbox.py:
     reason: it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows
     status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/audit_privacy_claims.py:
+    reason: finds the Windows Gorilla Unleashed install through its Desktop shortcut (WScript.Shell); the Linux build is checked by the Debian package path
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/capture_call_log.py:
+    reason: reads the Windows process list (tasklist) of the Windows browser build under test; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/capture_chrome.py:
+    reason: captures the Windows browser window through PowerShell; Linux screenshots use fieldkit screen tools instead
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/make_decode_profile.py:
+    reason: drives the Windows browser build through PowerShell to make a decode profile; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/profile_prefs.py:
+    reason: stops and lists the Windows browser process (tasklist, taskkill) before editing prefs; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/verify_address_bar.py:
+    reason: checks the Windows browser window through PowerShell UI automation; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/verify_builtin_extension.py:
+    reason: reads the Windows install and window through PowerShell; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/gpnh_bench/transfer-watch-windows.py:
+    reason: reads Windows netsh interface counters during a transfer benchmark (the file is the Windows half of the bench); elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
   module:fieldkit/kits/nettriage.py:
     reason: it reads Windows network adapters through PowerShell; Linux triage is fieldkit network
     status: NATIVE-ONLY

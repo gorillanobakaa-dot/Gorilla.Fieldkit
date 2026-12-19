@@ -635,3 +635,11 @@ signatures:
   source: "main red 2026-12-18 after PR 1970 (e2e-installed-linux and e2e-installed-windows)"
   cause: "installed check gained a what-RUNS check (G15.46); the e2e's throwaway tree is no Fieldkit checkout, so sync ended STALE-RUN, exit 3, not 0. The PR ran only its own tests."
   fix: "the e2e sets FIELDKIT_NO_RUNTIME_CHECK=1 (only it); a new check that changes a verdict is run through .github/e2e/installed.py before merge"
+
+- id: ci-kit-winonly-unbranched
+  pattern: "fieldkit/kits/\\S+ calls (powershell|tasklist|taskkill|netsh) with no OS branch"
+  whole_log: true
+  gate: tests/test_winonly_gate.py
+  source: "main red 2026-12-19 (run 50412190329), kits merged with PR 1852"
+  cause: A kit script called a Windows-only program (powershell, tasklist, taskkill, netsh) in a function with no sys.platform branch, and its stop function also tripped the timers inventory.
+  fix: "put an early sys.platform check that returns a not-this-platform result in each function; add a timers.yaml row for a stop function that acts only on its own process; never add the site to winonly_baseline.yaml"
