@@ -276,7 +276,8 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     from . import modelexception as _mx                  # G10.5: the owner's standing worker choice (models allow)
     st = _mx.standing(now)
     if st and not model and agent in (None, st["agent"]):
-        model = st["model"]
+        from . import jobmodel as _jm                    # P78: a grant never picks the model; jobmodel.decide does
+        model = _jm.decide({"agent": agent or st["agent"]})["model"]
         if require_choice:
             agent, thinking = agent or st["agent"], thinking or st["thinking"]
     if require_choice or agent is not None or thinking is not None:
