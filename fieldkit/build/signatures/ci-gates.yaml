@@ -700,3 +700,19 @@ signatures:
   source: "main red 2026-12-20, run 50621094733 at 0df55663 (e2e-override-linux)"
   cause: "Every check of the script had passed; a background child of the hook still wrote in the temporary home while Python removed it."
   fix: "the script opens its temporary folder with ignore_cleanup_errors=True, as find_new_computer.py does; the checks stay the same"
+
+- id: ci-workflow-runs-fieldkit-uninstalled
+  pattern: "Run python -m fieldkit pages check[\\s\\S]*ModuleNotFoundError: No module named 'yaml'"
+  whole_log: true
+  gate: tests/test_pages_workflow.py
+  source: "main red 2026-12-20, run 50633155169 at b4dfae23 (pages)"
+  cause: "The pages workflow runs only on main, so no PR ever ran it; it started Fieldkit without installing it, and PyYAML was missing."
+  fix: "the workflow runs `python -m pip install -e .` before the first `python -m fieldkit`"
+
+- id: ci-workflow-shared-concurrency-group
+  pattern: "\\.yml: a main, tag or schedule run must get its own group"
+  whole_log: true
+  gate: tests/test_ci_slots.py
+  source: "main red 2026-12-20, run 50633386536 (pages.yml, merged without this test being selected)"
+  cause: "A new workflow used one fixed concurrency group, so GitHub would cancel a waiting main run when a newer one came."
+  fix: "group: NAME-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress only for pull_request"
