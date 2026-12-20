@@ -363,3 +363,70 @@ entries:
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/acceptline.py, fieldkit/lifecycle/tasks.py, tests/test_acceptline.py]
     ships_in: "G15.4 (this PR)"
+  - id: done.ended-turn-unsaved-work
+    seen:
+      - "2026-12-06 to 2026-12-20: the end-of-turn check fired 779 times for uncommitted files and 341 times for unpushed commits (one job had 93 commits unpushed on 12-12)"
+      - "2026-12-20 the owner counted 'done' said while the PR was red or unpushed"
+    what_happened: "A session said it was finished while its work was uncommitted, unpushed, or in a red PR."
+    cost: "work at risk on a disk, 1,100 extra turns, owner trust"
+    rule_that_existed: "DONE PROTOCOL in CLAUDE.md; ENDCHECK PERMANENCE hook"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "pending: task report --status done refuses while the branch has no PR or the PR is red (plan row)"
+      hook: "ENDCHECK PERMANENCE stop hook (exists, fires after the fact)"
+      fail_fast: "pending: ship push --auto commits and pushes in one step so there is no gap (plan row)"
+      ci_test: "pending: plan row"
+      mutation: "pending: plan row"
+      signature: "ENDCHECK: PERMANENCE: UNPUSHED -> fieldkit ship push --auto"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: open
+  - id: tool.fix-without-tool-update
+    seen:
+      - "2026-12-14 the owner: a job fixed the cost number, recorded the lesson, forgot to update the tool"
+      - "2026-12-16 the owner: sessions keep forgetting the jobs from the original plan and look only at recent ones"
+    what_happened: "A fix was done once and left out of the tool or the older plan rows that needed it."
+    cost: "the job redone; old plan rows stalled"
+    rule_that_existed: "DONE in CLAUDE.md: every fix goes into the source with a test"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "pending: task report --status done lists plan rows older than 7 days and refuses if none was touched when the job was a drain (plan row)"
+      hook: "pending: plan row"
+      fail_fast: "n/a: one list read"
+      ci_test: "pending: plan row"
+      mutation: "pending: plan row"
+      signature: "pending: plan row"
+    every_project: [fieldkit]
+    status: open
+  - id: worker.asks-owner
+    seen:
+      - "2026-12-14 to 2026-12-19: the worker-session hook fired 43 times; the owner said 16 times 'do not ask me'"
+    what_happened: "A worker ended a turn on a question for the owner instead of deciding or sending it to Zero."
+    cost: "stalled jobs, owner interruptions"
+    rule_that_existed: "WORK UNATTENDED in CLAUDE.md"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "n/a: a question is free text; only the hook can see it"
+      hook: "WORKER SESSION stop hook (exists, 43 fires)"
+      fail_fast: "n/a: runs at turn end"
+      ci_test: "existing hook tests"
+      mutation: "n/a: covered by the hook's own mutation entry"
+      signature: "WORKER SESSION -> fieldkit zero send --to ZERO"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: open
+  - id: sessions.left-idle-unarchived
+    seen:
+      - "2026-12-10 16 or 17 open sessions, some hidden, the owner could not tell which worked"
+      - "2026-12-12 sessions idle for 4 to 7 hours, not archived"
+    what_happened: "Finished sessions stayed open for hours, using memory and hiding what is live."
+    cost: "RAM on a 4 GB class laptop, owner confusion"
+    rule_that_existed: "DONE step 6: self-archive; fieldkit sessions"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "fieldkit sessions lists finished sessions and the one lawful way to close each (exists)"
+      hook: "n/a: closing on time alone is forbidden by LONG HORIZON; only on proof the job is done"
+      fail_fast: "n/a"
+      ci_test: "existing sessions tests"
+      mutation: "n/a: covered elsewhere"
+      signature: "pending: plan row"
+    every_project: [fieldkit]
+    status: open
