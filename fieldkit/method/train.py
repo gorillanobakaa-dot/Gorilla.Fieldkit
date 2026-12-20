@@ -1119,7 +1119,10 @@ RUN_POLL_S = 30           # one read of the run per interval, through the same g
 
 def newest_pr_number(gh):
     """-> the highest pull request number of the repository (any state), 0 when unreadable."""
-    rows = gh._json("pr", "list", "-R", gh.slug, "--state", "all", "--limit", "1", "--json", "number") or []
+    try:
+        rows = gh._json("pr", "list", "-R", gh.slug, "--state", "all", "--limit", "1", "--json", "number") or []
+    except (AttributeError, OSError, RuntimeError, ValueError):     # a reader without the list: unreadable, 0
+        return 0
     return max([int(r.get("number") or 0) for r in rows] or [0])
 
 
