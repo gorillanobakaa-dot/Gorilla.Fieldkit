@@ -607,9 +607,10 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
     verdict = {}
     if status == "done" and task.get("accept") and source != "verdict":
         from . import acceptline                      # G15.4: the command runs here, never taken on the worker's word
-        # a shell command is run by the gate below (reviewer, then fixer, per roles.yaml); only `file PATH exists` is ours
-        ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) \
-            if acceptline.FILE.match(task["accept"].strip()) else (True, "")
+        from . import roles                           # a first failure is a plain send_back, no model; from the second the
+        need = int(roles.load()["verdict"]["worker_failures_before_fix"])      # gate below lets reviewer and fixer act
+        early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
+        ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"
             rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": note[:600], "source": source,
