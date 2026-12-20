@@ -1999,7 +1999,6 @@ ZERO_VERBS = ("status", "open", "establish", "rollcall", "sitrep", "checkin", "c
 # docs/METHODS.md: how the work gets done, as tools. name -> (module in fieldkit/method, one line)
 METHODS = {
     "wait": ("wait", "wait on a condition, never on a clock (--until CMD --matches RE --timeout S)"),
-    "tester-path": ("tester_path", "run what a tester is given from an empty home folder; hand it over only when no message leaves a question (--sweep: every fk name)"),
     "mutate": ("mutate", "prove a test can fail: break a rule, run the test, restore the file (FILE --swap A B -- TEST)"),
     "regress": ("regress", "test failures by name before and after a change (record LABEL -- CMD; compare A B)"),
     "drift": ("drift", "does a committed generated file still match its generator? reports, never rewrites"),
