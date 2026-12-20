@@ -94,7 +94,8 @@ def test_merges_of_one_repo_wait_for_each_other_and_a_moved_base_is_retried(tmp_
     import pytest
     mp = pytest.MonkeyPatch()
     mp.setattr(train, "wait_required", lambda *a, **k: ("ok", ""))
-    mp.setattr(train, "merge_lock", lambda slug, sleep=None, root=None: _L(slug))
+    real_lock = train.merge_lock                  # the patched name must not call itself
+    mp.setattr(train, "merge_lock", lambda slug, sleep=None, root=None: _L(real_lock, slug))
     try:
         ok, _ = train.merge_when_registered(GH(), 1, "h", "main", 1, sleep=lambda s: None)
     finally:
@@ -102,7 +103,6 @@ def test_merges_of_one_repo_wait_for_each_other_and_a_moved_base_is_retried(tmp_
     assert ok is True and GH.calls == 2
 
 
-def _L(slug):
-    from fieldkit.method import train
+def _L(real_lock, slug):
     import tempfile
-    return train.merge_lock(slug, root=tempfile.gettempdir())
+    return real_lock(slug, root=tempfile.gettempdir())
