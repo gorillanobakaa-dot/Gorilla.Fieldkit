@@ -34,6 +34,22 @@ template:
 # - a barrier may say "pending: WHO BUILDS IT" only while status is open; "n/a: WHY" is a written reason
 
 entries:
+  - id: procedure.hollow-check
+    seen:
+      - "2026-12-20 OpenCode 0.1.186: installers-proof failed on release PR 371 (windows exit 1, debian install failed, arch deps) yet R5 passed and the PR merged; R8 ran a command GitHub refuses (HTTP 422) and checked main's CI; R9 checked emerge status with nothing built"
+    what_happened: "Three release steps had checks that pass whether or not the step did its job, so a broken installer reached a tag."
+    cost: "tag v0.1.186 pushed on installers nobody proved; a version bump and a day of release work"
+    rule_that_existed: "cookbook schema: every step names ONE check (text only: nothing said the check must read what the step makes)"
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: "fieldkit cookbook proof workflow NAME --pr N|--tag vX (the newest run of that commit must have succeeded; no run is a failure) and cookbook proof assets V (every installer once, with its real checksum)"
+      hook: "n/a: the proofs run inside fieldkit cookbook done, the one release walker"
+      fail_fast: "cookbook audit flags a check identical to another step's, one that reads only main's CI, or a PR-number wait that a merge satisfies"
+      ci_test: "tests/test_cookbook_proof.py"
+      mutation: "tests/cookbook_proof_mutations.yaml"
+      signature: "installers-proof red on a release PR -> fieldkit cookbook proof workflow installers-proof.yml --pr N"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: barrier-built
   - id: release.single-device-step
     seen:
       - "2026-12-20 05:35 OpenCode 0.1.186: R10 (Mac build on the Air over SSH) failed, ssh could not resolve gos-macbook-air.local; the procedure had no path for an off device"
@@ -99,6 +115,23 @@ entries:
       signature: "pending: a plan job builds it (G15.4 follow-up)"
     every_project: [fieldkit]
     status: open
+  - id: job.done-not-merged
+    seen:
+      - "2026-12-20 07:40 Zero measured: 71 jobs said done since 2026-12-19 10:00; 30 PR merged, 15 PR still open, 1 closed, 25 with no PR at all"
+    what_happened: "A job's own 'done' report was counted as done although its work never reached main."
+    cost: "40 jobs counted finished whose PR was open or missing; sitreps and plan counts overstated progress"
+    rule_that_existed: "DONE protocol step 2-3 (text only: nothing read GitHub after the job reported)"
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: "fieldkit task truth (fk truth) reads every PR of each done job in every repo it names, prints merged/open/closed/no PR/acceptance failed, writes the full list, exits 3 on a done job that is not merged and has no passing acceptance"
+      hook: "n/a: the keeper rule job_truth runs it each tick; there is no hook path to forget"
+      fail_fast: "the keeper acts only after 1 h, once per PR head: green -> ship ci-wait --merge, red -> repair job, no PR -> one restart with --again; an unreadable GitHub is skipped, never counted as no PR"
+      ci_test: "tests/test_job_truth.py"
+      mutation: "tests/job_truth_mutations.yaml"
+      signature: "sitrep shows a raw done count -> fieldkit/lifecycle/jobtruth.py last_line (fk progress prints it)"
+    every_project: [fieldkit, gorilla-opencode]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/jobtruth.py, tests/test_job_truth.py]
   - id: report.count-without-list
     seen:
       - "2026-12-19 22:25 release job reported '315 findings in 107 files' with no saved list; the owner asked to see them and nothing could be shown without a new 10-minute scan"
@@ -108,13 +141,33 @@ entries:
     why_it_was_skipped: tool-missing
     barriers:
       in_command: "privacy scan (and every scan that prints a count) always writes its full findings to a file under state/ and prints that path next to the count"
-      hook: "task report refuses a count of findings with no file path"
-      fail_fast: "pending: a plan job builds it (G15.4 follow-up)"
-      ci_test: "privacy scan test asserts the findings file exists and matches the printed count"
-      mutation: "pending: a plan job builds it (G15.4 follow-up)"
-      signature: "pending: a plan job builds it (G15.4 follow-up)"
+      hook: "n/a: the list is written inside the scan command itself (fieldkit/core/scanlist.py), there is no second path to forget"
+      fail_fast: "the file is written before the count line is printed; if it cannot be written the line says so instead of a path"
+      ci_test: "tests/test_g154_barriers.py (privacy scan prints the path; the file holds all findings, not the first 20)"
+      mutation: "tests/g154_barriers_mutations.yaml"
+      signature: "a count line with no 'Full list of N finding(s): PATH' line -> fieldkit/core/scanlist.py count_line (other scans: wrap their count the same way)"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
+    enforced_by: [fieldkit/core/scanlist.py, tests/test_g154_barriers.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+
+  - id: train.serial-throughput
+    seen:
+      - "2026-12-20 07:20 22 green PRs took about 7 hours: the train merged 2 in 48 minutes (PR 2071 06:54, 2072 07:13); earlier 5 merges in about 2 hours"
+    what_happened: "Finished, tested PRs merged one at a time, each waiting about 20 minutes for its own CI, while most of the 34 runner slots sat idle."
+    cost: "2-3 merges an hour instead of dozens; hours of owner waiting"
+    rule_that_existed: "merge train: update, test, merge, one PR at a time (never merge untested)"
+    why_it_was_skipped: other
+    barriers:
+      in_command: "fieldkit ship train: when the base has a merge queue it enqueues every ready green PR at once (auto-merge into the queue); same refusals for red, undeclared and conflicting PRs"
+      hook: "none: this is a repository setting, not a command a hook could stop"
+      fail_fast: "fieldkit ship doctor turns the merge_queue rule on only when a workflow on main has the merge_group trigger; groups are sized from fk gh limits"
+      ci_test: "tests/test_train_queue.py"
+      mutation: "tests/train_queue_mutations.yaml"
+      signature: "train line: 'MERGE TRAIN QUEUED: N queued' (GitHub merges each when its group is green)"
+    every_project: [fieldkit, opencode]
+    status: barrier-built
+    enforced_by: [fieldkit/method/train.py, fieldkit/github/engine.py, .github/workflows/tests.yml]
 
   - id: train.never-started
     seen:
@@ -172,11 +225,121 @@ entries:
     rule_that_existed: "rules/CORE.md WAITING (run task watch or ship ci-wait in background)"
     why_it_was_skipped: rule-only-in-text
     barriers:
-      in_command: "task start prints the exact `fieldkit task watch ID` as its NEXT line; task watch takes several ids"
+      in_command: "task start starts its own detached `fieldkit task watch ID` (watchguard.start_watcher, G15.4) and prints the exact `fieldkit task watch ID` as its NEXT line; task watch takes several ids"
       hook: "Stop hook (tokens/rotate.py, Zero included) refuses the turn once while a job this session started has no live watcher; a second stop passes"
       fail_fast: "n/a: the check reads two small files and the ledger, no network"
       ci_test: "tests/test_watchguard.py"
-      mutation: "pending: a plan job adds the mutation entry for watchguard.check"
+      mutation: "tests/g154_barriers_mutations.yaml (task start no longer starts its watcher)"
       signature: "WATCHGUARD: job T-... is still running and nothing watches it -> fieldkit task watch T-..."
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
-    status: open
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/watchguard.py, tests/test_g154_barriers.py, tests/test_watchguard.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: zero.stuck-command-as-watcher
+    seen:
+      - "2026-12-20 09:30-10:05 Zero ran `fieldkit guard -- git commit ... ; git merge` in the background; the pre-commit hook hung 30+ min, the Stop hook took the stuck command for a watcher, the owner found Zero idle"
+    what_happened: "Zero ended its turn with only a hung background command running, so nothing could wake it for half an hour."
+    cost: "35 minutes idle, owner noticed"
+    rule_that_existed: "rules/CORE.md WAITING and the G12.2 Stop hook (it counted any running command)"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "guard -- CMD prints which child step it is in every 60 s (buildguard.start_heartbeat); never kills"
+      hook: "Stop hook (tokens/rotate.py) refuses the turn end when only plain work runs and its output is older than 10 minutes; one NEXT: python -m fieldkit wait --until ... --timeout 900 line"
+      fail_fast: "n/a: reads the transcript and one file time"
+      ci_test: "tests/test_stuck_watcher.py"
+      mutation: "tests/stuck_watcher_mutations.yaml"
+      signature: "WATCHGUARD: only plain work runs in the background"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/watchguard.py, tests/test_stuck_watcher.py]
+  - id: report.said-done-unpushed
+    seen:
+      - "2026-12-06 to 2026-12-20: 1,120 end-of-turn hook stops (779 + 341) for 'said done with work uncommitted or unpushed'"
+    what_happened: "A job reported done while its work was unpushed, had no pull request, or its pull request was red."
+    cost: "1,120 hook stops in two weeks; finished-looking work that nobody could merge"
+    rule_that_existed: "the end-of-turn check (it ran after the claim, not at the report)"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "fieldkit task report --status done checks git and GitHub first (fieldkit/lifecycle/donegate.py): unpushed commits, no pull request or a red one is NOT REPORTED, with what is missing and the next command; GitHub unreachable is refused as NOT verified"
+      hook: "n/a: the check is inside the report command, the one way a job says done"
+      fail_fast: "the git check needs no network and runs first; gh is asked only when the branch is pushed"
+      ci_test: "tests/test_g154_barriers.py"
+      mutation: "tests/g154_barriers_mutations.yaml"
+      signature: "NOT REPORTED  branch X has N commit(s) not on GitHub -> the push command it prints"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: zero.idle-with-free-slots
+    seen:
+      - "2026-12-11 to 2026-12-20: 29 notes and 127 next-order stops for 'Zero idle, free slots, rows waiting'"
+    what_happened: "Job slots stood free while open master-plan rows waited, because only a model turn started work."
+    cost: "hours of idle slots with open rows (2026-12-12: all 3 slots empty for 6 h with 79 rows open)"
+    rule_that_existed: "memory zero-never-idle-slots (text only)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "keeper rule slot_fill (fieldkit/lifecycle/slotfill.py) starts the oldest open master-plan rows in every free slot, no model"
+      hook: "n/a: the keeper timer (plain Python, every agent) is the hook"
+      fail_fast: "routing.admit (slot cap, quota window) and the heat gate in task start (thermal/budget.yaml) run before any start; a hot computer saves the job as waiting, never drops it"
+      ci_test: "tests/test_slotfill.py (oldest first, one start per free slot, full pool starts none), tests/test_waiting.py (a hot computer saves the job)"
+      mutation: "tests/slotfill_mutations.yaml"
+      signature: "keeper line: 'free slot: started row ROW'"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/slotfill.py, tests/test_slotfill.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072 (the barrier shipped earlier; G15.4 checked it against the five-point list and marked it)"
+  - id: fix.old-rows-forgotten
+    seen:
+      - "2026-12-06 to 2026-12-18: 15 owner complaints that a fix was done once while the tool or older plan rows around it were forgotten"
+    what_happened: "A job finished its own change and said done, while older open plan rows about the same files stayed open."
+    cost: "owner time: the same gap found again and again"
+    rule_that_existed: "memory whole-history-not-today (text only)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "fieldkit task report --status done prints each plan row open more than 7 days whose text names a file the change touched, then NEXT: fk master (donegate.old_rows_lines)"
+      hook: "n/a: the list is part of the done report itself"
+      fail_fast: "reads docs/plan/rows and git history only; no network, no model"
+      ci_test: "tests/test_g154_barriers.py"
+      mutation: "tests/g154_barriers_mutations.yaml"
+      signature: "OLD PLAN ROWS this change touched, open more than 7 days -> fk master"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: worker.gh-login-blocked
+    seen:
+      - "2026-12-20 T-20261220-083606-77f32e: push worked, then `gh pr list` in ship push --auto said 'gh auth login'; the worker filed an inbox item and stopped"
+      - "2026-12-20 T-20261220-075522-cc0862: 'tag push blocked' the same way; Zero ran the same push and it worked"
+    what_happened: "A headless worker stopped at 'gh has no login' and asked the owner, though the owner already allowed ship to use the login in a run."
+    cost: "two jobs stopped, owner inbox items, Zero re-ran the push by hand"
+    rule_that_existed: "inbox #145 (2026-10-28, 'Yes, ship only'): ship_env restores gh's folder inside a run"
+    why_it_was_skipped: other
+    barriers:
+      in_command: "ship._real_gh_config never takes the hidden no-credentials folder as the real one (a run started inside a run recorded it); ship push prints `ship whoami: VERDICT -> NEXT` when gh says no login"
+      hook: "n/a: ship's own environment, for every agent"
+      fail_fast: "`fieldkit ship whoami` prints which gh, which folder, autopilot yes/no and gh auth status exit, never a token"
+      ci_test: "tests/test_worker_ship_gh.py"
+      mutation: "tests/worker_ship_gh_mutations.yaml"
+      signature: "To get started with GitHub CLI, please run: gh auth login -> run `fieldkit ship whoami`"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/method/ship.py, fieldkit/method/shipwho.py, tests/test_worker_ship_gh.py]
+    ships_in: "G12.2 (this PR)"
+  - id: job.brief-without-acceptance
+    seen:
+      - "2026-12-19 to 2026-12-20: Zero started about 25 jobs and used --accept on none; release jobs ended 'before its report' and still said done"
+    what_happened: "A job started from a brief alone, so nothing forced the worker to finish it; it reported done with half the brief undone."
+    cost: "owner time and a release that never happened, found only afterwards"
+    rule_that_existed: "task start --accept CMD existed, but nothing required it (text only)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "fieldkit task start refuses a brief with no --accept CMD and no ACCEPT: line, and says what, why and an example; task report --status done runs the command itself and records done only on exit 0 (fieldkit/lifecycle/acceptline.py)"
+      hook: "n/a: the refusal is in the command every agent and the keeper use"
+      fail_fast: "the brief is read before any worktree, queue or model; a research job may write 'ACCEPT: file PATH exists'"
+      ci_test: "tests/test_acceptline.py"
+      mutation: "tests/acceptline_mutations.yaml"
+      signature: "task start: 'the brief has no acceptance command'; report: 'NOT DONE: acceptance ... failed'; the keeper restarts a failed-acceptance job once with the output"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/acceptline.py, fieldkit/lifecycle/tasks.py, tests/test_acceptline.py]
+    ships_in: "G15.4 (this PR)"

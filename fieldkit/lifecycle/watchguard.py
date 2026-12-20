@@ -75,3 +75,93 @@ def check(session, led, alive=None):
     open_ids = [t for t in dict.fromkeys(mine) if (led.get(t) or {}).get("status") == "started" and t not in covered]
     return [f"job {t} is still running and nothing watches it: a headless job never wakes this session, so its end "
             f"would go unseen (lost: hours). Start in the background: fieldkit task watch {t}" for t in open_ids]
+
+
+def start_watcher(tid):
+    """G15.4: `task start` starts its own background `task watch TID` (detached, no console, no model), so the end-of-turn
+    check finds a live watcher with nobody typing it. -> the pid, or 0 when it could not start (the check then still
+    names the command). The watcher only waits; it kills nothing."""
+    import contextlib
+    import subprocess
+    import sys
+
+    from .. import proc as fkproc
+    try:
+        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+              "env": {**os.environ, "FIELDKIT_BUDGET": "off", "FIELDKIT_AUTOWATCH": "off"}}
+        if os.name == "nt":
+            kw["creationflags"] = fkproc.BACKGROUND
+        else:
+            kw["start_new_session"] = True
+        pid = fkproc.Popen([sys.executable, "-m", "fieldkit", "task", "watch", tid], **kw).pid
+    except Exception:  # noqa: BLE001 - no watcher is never a reason to stop a job
+        return 0
+    with contextlib.suppress(Exception):
+        from ..core import procs
+        procs.record(pid, "task-watch", f"fieldkit task watch {tid} started by task start (G15.4)")
+    return pid
+
+
+# --- G15.4 (zero.stuck-command-as-watcher): a stuck command is work, not a watcher ---------------------------------
+WAITERS = (r"fieldkit\s+task\s+watch", r"fieldkit\s+ship\s+ci-wait", r"fieldkit\s+wait\s", r"\bfk\s+wait\s",
+           r"fieldkit\s+(?:--\S+\s+)*wait\b", r"-m\s+fieldkit\s+(?:task\s+watch|ship\s+ci-wait|wait)\b")
+FRESH_SECONDS = 600
+
+
+def is_waiter(cmd):
+    """True for a real waiter (it gives up by itself and wakes the session), false for plain work."""
+    return any(re.search(w, cmd or "") for w in WAITERS)
+
+
+def counts_as_watcher(cmd, out_mtime, now):
+    """A background command is a watcher if it is a real waiter, or its output file changed in the last 10 minutes."""
+    if is_waiter(cmd):
+        return True
+    return out_mtime is not None and now - out_mtime <= FRESH_SECONDS
+
+
+def check_commands(entries, now=None):
+    """entries: [(command, output_file_mtime_or_None)] of background commands still running. -> [reason]: empty when
+    nothing runs, or any entry is a watcher; else the one NEXT line. Nothing is killed (rule LONG HORIZON)."""
+    import time
+    now = now if now is not None else time.time()
+    if not entries or any(counts_as_watcher(c, m, now) for c, m in entries):
+        return []
+    cmd = entries[0][0].strip().splitlines()[0][:60] if entries[0][0].strip() else "the command"
+    return [f"only plain work runs in the background ({cmd}), and its output has been still for 10 minutes: a stuck "
+            f"command never wakes this session. NEXT: python -m fieldkit wait --until \"<a check that the work "
+            f"finished>\" --timeout 900"]
+
+
+def background_commands(transcript_path):
+    """Read the Claude transcript: -> [(command, output_file_mtime)] for each background Bash call with no finish note.
+    Unreadable transcript -> [] (no refusal on a state it cannot see)."""
+    import os as _os
+    try:
+        lines = Path(transcript_path).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    cmds, outs, text = {}, {}, "\n".join(lines)
+    for ln in lines:
+        try:
+            msg = json.loads(ln).get("message") or {}
+        except ValueError:
+            continue
+        content = msg.get("content")
+        for b in (content if isinstance(content, list) else []):
+            if b.get("type") == "tool_use" and (b.get("input") or {}).get("run_in_background"):
+                cmds[b["id"]] = str(b["input"].get("command", ""))
+            elif b.get("type") == "tool_result" and b.get("tool_use_id") in cmds:
+                m = re.search(r"ID: (\w+).*?written to: (\S+)", json.dumps(b.get("content")).replace("\\n", " "))
+                if m:
+                    outs[b["tool_use_id"]] = (m.group(1), m.group(2).rstrip('"\\.'))
+    res = []
+    for tid, (bid, path) in outs.items():
+        if re.search(rf"<task-id>{bid}</task-id>.*?<status>(completed|failed|killed)", text, re.S):
+            continue
+        try:
+            mt = _os.path.getmtime(path)
+        except OSError:
+            mt = None
+        res.append((cmds[tid], mt))
+    return res

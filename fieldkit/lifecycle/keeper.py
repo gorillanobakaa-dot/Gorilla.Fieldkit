@@ -21,6 +21,7 @@ of each one:
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
                     after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
+    job_truth       a job said done, its PR not merged after after_min: green -> ci-wait --merge, red -> repair job, no PR -> --again
     combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
     clean_merge     PR CLEAN, auto-merge on, CI green, still open after after_min -> `fieldkit ship ci-wait N --merge` (P59)
@@ -664,6 +665,8 @@ class Ports(HookPorts):
     def progress(self):
         from .. import masterplan, plan_progress
         line = plan_progress.refresh(self.repo)
+        from . import jobtruth                            # G15.4: done jobs that reached main, never the raw "done" count
+        line = "\n".join(x for x in (line, jobtruth.last_line()) if x)
         try:                       # P77: a second list in the project is said once per tick, never acted on
             rc, lines = masterplan.check(self.repo)
             return line if rc == 0 else f"{line}\n{lines[0]}"
@@ -1020,6 +1023,53 @@ def rule_throughput(p, cfg, st, ctx):
     return out
 
 
+def rule_job_truth(p, cfg, st, ctx):
+    """G15.4: a job that said done and whose PR is not merged after after_min: green PR -> `ship ci-wait N --merge`; red or
+    conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
+    job; nothing is killed, nothing repeats, an unreadable GitHub is skipped (unknown is not 'no PR')."""
+    from . import jobtruth
+    after, out = float(cfg.get("after_min", 60)) * 60, []
+    find = getattr(p, "truth_lookup", None) or jobtruth.lookup
+    for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE)):
+        if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) < after:
+            continue
+        if t.get("on") not in (None, "here"):
+            continue
+        prs = find(t)
+        if prs is None:
+            continue
+        kind, ok = jobtruth.classify(t, prs)
+        if ok or kind in ("merged", "acceptance failed"):
+            continue
+        if kind == "no PR":
+            key = f"truth:{t['id']}:nopr"
+            if key in st["done"] or not t.get("brief"):
+                continue
+            st["done"][key] = ctx["stamp"]
+            why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
+            out.append(_start(p, "job_truth", key, t["brief"], why, ctx, again=why))
+            continue
+        for pr in prs:
+            if pr["state"] != "OPEN":
+                continue
+            key = f"truth:{pr['url']}:{pr.get('head') or ''}"
+            if key in st["done"]:
+                continue
+            st["done"][key] = ctx["stamp"]
+            green = ctx["ci"](pr.get("head") or "")[0] == "green"
+            if green and getattr(p, "merge_start", None):
+                r = p.merge_start(pr["number"]) or {}
+                out.append(_act("job_truth", key, f"{t['id']} said done, PR {pr['number']} still open and green: ci-wait --merge "
+                                + (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started: {r.get('error')}"), r.get("ok", False)))
+            else:
+                bp = _brief_dir() / f"truthfix-{t['id']}.md"
+                bp.write_text(f"# Repair the PR of job {t['id']} so it merges\n\nPR {pr['url']} is open, CI red or conflicting "
+                              f"(head {(pr.get('head') or '')[:10]}). Fix only that, never weaken a test, "
+                              "then push with the ship command.\n\nPLAN ITEM: G15.4\n", encoding="utf-8")
+                out.append(_start(p, "job_truth", key, bp, f"repair job for {pr['url']} ({t['id']} said done)", ctx,
+                                  again=f"repair of the PR of {t['id']}"))
+    return out
+
 def rule_retire_idle(p, cfg, st, ctx):
     """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
     sweep = getattr(p, "retire_idle", None)
@@ -1210,7 +1260,7 @@ def _conflict_repairs(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("died_restart", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -1301,7 +1351,8 @@ def job_checkpoint_done(p, t):
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
-        if t.get("status") not in ("died", "blocked") or t.get("on") != "here" or watch.closed(t):
+        if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
+                or t.get("on") != "here" or watch.closed(t):
             continue
         ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
         if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
@@ -1345,6 +1396,8 @@ def rule_died_restart(p, cfg, st, ctx):
         note = (f"\n\nRESUME (keeper, {ctx['stamp']}): task {t['id']} {t['status']} before it finished. Its worktree {t['worktree']} "
                 f"still holds its work ({why}). Read " + (f"{h}" if h else "its git log and status") +
                 " first, carry on from there in that worktree, do not start over, commit what passes.")
+        if t.get("accept_failed"):                       # G15.4: said done, its acceptance command failed: once more, with the output
+            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{(t.get('note') or '')[:600]}"
         plan = t.get("plan") or ""
         if plan and "PLAN ITEM" not in text:
             note += f"\nPLAN ITEM: {plan}"
@@ -1736,7 +1789,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,

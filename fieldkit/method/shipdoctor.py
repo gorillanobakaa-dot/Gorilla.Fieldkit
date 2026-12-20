@@ -31,6 +31,9 @@ from fieldkit import proc as fkproc
 from ..github import engine
 
 DATA = Path(__file__).resolve().parents[1] / "desk" / "github-settings.yaml"
+QUEUE_NA = ("not-available (personal account): GitHub refused it on a repository owned by a user "
+            "(HTTP 422); see https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/"
+            "configuring-pull-request-merges/managing-a-merge-queue")
 TAG_RULESET = "Fieldkit tags"
 TAG_RULES = ("deletion", "update")
 ON_MEANS_PROTECTED = ("checks_up_to_date", "block_deletion", "block_force_push", "linear_history", "pr_required",
@@ -38,7 +41,7 @@ ON_MEANS_PROTECTED = ("checks_up_to_date", "block_deletion", "block_force_push",
                       "last_push_approval", "code_owner_review")
 # required checks first: auto-merge is switched on only once something must be green
 ORDER = ("required_checks", "block_deletion", "block_force_push", "tag_protection", "checks_up_to_date",
-         "delete_branch_on_merge", "auto_merge")
+         "delete_branch_on_merge", "auto_merge", "merge_queue")
 
 
 def policy(path=None):
@@ -95,6 +98,23 @@ def tag_protected(st):
     return "deletion" in have and bool(have & {"update", "non_fast_forward"})
 
 
+def merge_group_ready(repo, branch="main", api=None):
+    """True when a workflow file on the default branch runs on `merge_group`: only then may the merge queue be on, because
+    the queue waits for the required checks to run on its own group (G12.2)."""
+    api = api or engine.api
+    try:
+        files = api("GET", f"repos/{repo}/contents/.github/workflows?ref={branch}")
+        for f in files if isinstance(files, list) else []:
+            if str(f.get("name", "")).endswith((".yml", ".yaml")):
+                raw = api("GET", f"repos/{repo}/contents/{f['path']}?ref={branch}")
+                import base64
+                if "merge_group" in base64.b64decode((raw or {}).get("content", "")).decode("utf-8", "replace"):
+                    return True
+    except (engine.GhError, KeyError, TypeError, ValueError):
+        return False
+    return False
+
+
 def pr_checks(repo, api=None):
     """-> the check names that ran on recent pull request heads. Only these may be required: a name that runs only on
     main would leave every pull request waiting forever."""
@@ -119,7 +139,7 @@ def decided(pol=None):
     return out
 
 
-def plan(st, want, ran_on_prs, owner_decided=None, unreported=None):
+def plan(st, want, ran_on_prs, owner_decided=None, unreported=None, queue_ready=True):
     """-> [{id, current, wanted, kind, why}], only what differs. kind: adds (applied under the mandate), loosens (the
     owner's), blocked (would stall or merge unchecked: said, never applied). unreported: engine.unreported_required."""
     cur = dict(engine.values(st), tag_protection=tag_protected(st))
@@ -154,6 +174,10 @@ def plan(st, want, ran_on_prs, owner_decided=None, unreported=None):
             kind, why = "decided", "standing owner decision (owner_decisions in the settings file)"
         elif sid in ON_MEANS_PROTECTED and c and not w:
             kind, why = "loosens", "this removes a protection"
+        elif sid == "merge_queue" and w and not queue_ready:
+            kind, why = "blocked", "no workflow on the default branch has the merge_group trigger: the queue would wait for checks that never run"
+        elif sid == "merge_queue" and w and not set(want.get("required_checks") or have) <= (checks_after | have):
+            kind, why = "blocked", "the required checks are not in place yet"
         elif sid == "auto_merge" and w and not set(want.get("required_checks") or ["?"]) <= checks_after:
             kind, why = "blocked", "both OS checks are not required: auto-merge would merge before CI ends"
         out.append({"id": sid, "current": c, "wanted": w, "kind": kind, "why": why})
@@ -228,10 +252,14 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
     if info.get("fork") or info.get("archived"):
         return dict(rep, state="not-managed")
     want = wanted(slug, pol, checks)
+    if want.get("merge_queue") and (info.get("owner") or {}).get("type") == "User":
+        want = {k: v for k, v in want.items() if k != "merge_queue"}      # never call the API for it
+        rep["not_available"] = [f"merge_queue: {QUEUE_NA}"]
     have = set(engine.values(st)["required_checks"])
     need_ran = "required_checks" in want and not set(want["required_checks"]) <= have
     bad = engine.unreported_required(st, sorted(have | set(want.get("required_checks") or [])))
-    changes = plan(st, want, pr_checks(slug) if need_ran else set(), decided(pol), bad)
+    qr = merge_group_ready(slug, st.get("default") or "main") if want.get("merge_queue") and not engine.values(st).get("merge_queue") else True
+    changes = plan(st, want, pr_checks(slug) if need_ran else set(), decided(pol), bad, qr)
     rep["changes"] = changes
     if not changes:
         return rep

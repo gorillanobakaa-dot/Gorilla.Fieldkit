@@ -1,0 +1,10 @@
+problem: A person with ADHD, dyslexia, no money or an old laptop searches for help and never finds Fieldkit, or an AI assistant describes it wrongly.
+without_it: The people it was built for never hear of it, and assistants guess what it is.
+analogy: A signpost at the end of the road, written from the same words as the front door, so the two never disagree.
+it_term: static site and llms.txt generated from README.md, with a drift and privacy check
+protects_against: Site text that drifts from the README, and trackers, cookies, web fonts or scripts on the pages.
+how_it_works: >-
+  `fieldkit pages build` writes site/ (a home page and five answer pages) and llms.txt from README.md. `fieldkit pages
+  check` fails when a page differs from a fresh build, is over 400 words, or has a tracker, cookie, web font, script
+  or picture without alt text. A workflow publishes site/ with GitHub Pages; no account is needed.
+limits: It cannot make a search engine rank the pages. Enabling GitHub Pages is a repository setting that only the owner account may change.
