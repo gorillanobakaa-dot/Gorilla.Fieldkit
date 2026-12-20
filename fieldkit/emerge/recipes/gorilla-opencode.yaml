@@ -38,9 +38,10 @@ stages:
   toolchain: {uses: [toolchain], needs: [], bucket: tools}
   preflight: {uses: [toolchain], needs: [toolchain]}
   modules: {uses: [toolchain, inputs], inputs: ["{src}/go.mod", "{src}/go.sum"], needs: [toolchain, preflight]}
-  vet: {uses: [toolchain, inputs], inputs: ["{src}/**/*.go", "{src}/go.sum"], needs: [modules], bucket: tests, tests: ci}
+  vet: {uses: [toolchain, inputs], inputs: ["{src}/**/*.go", "{src}/go.sum"], needs: [modules], bucket: tests, tests: ci,
+        ci_ignore: [local-build]}   # release-inputs job: it needs THIS build's files, so it is red until this build ends
   test: {uses: [toolchain, inputs], inputs: ["{src}/**/*.go", "{src}/**/testdata/**/*", "{src}/go.sum"], needs: [modules],
-         bucket: tests, tests: ci}
+         bucket: tests, tests: ci, ci_ignore: [local-build]}
   build: {needs: [vet, test]}
   repro: {needs: [build], bucket: tests}
   published: {needs: [build], tier: release, bucket: tests}
