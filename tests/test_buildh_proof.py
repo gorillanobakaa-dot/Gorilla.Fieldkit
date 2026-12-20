@@ -65,8 +65,8 @@ def test_excised_row_names_packaged_removed_modules(tmp_path):
 
 
 def test_egress_judges_hosts_from_the_browsers_own_log():
-    log = ("x uri=https://firefox.settings.services.mozilla.com/v2/ y\n"
-           "x uri=https://firefox.settings.services.mozilla.com/v2/buckets/main z\n"
+    log = ("x uri=https://firefox.settings.services.mozilla.com/v2/ y\n"  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
+           "x uri=https://firefox.settings.services.mozilla.com/v2/buckets/main z\n"  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
            "x uri=https://www.anthropic.com/legal/archive/abc q\n"
            "x uri=https://cdn.anthropic.com/img.png q\n"
            "x uri=https://cdn.jsdelivr.net/gh/uBlockOrigin/x.txt q\n"
@@ -74,9 +74,9 @@ def test_egress_judges_hosts_from_the_browsers_own_log():
            "x uri=https://push.services.mozilla.com/ q\n"
            "x uri=https://unknown-tracker.example/beacon q\n")
     hosts = proof.http_hosts(log)
-    assert hosts["firefox.settings.services.mozilla.com"][0] == 2
+    assert hosts["firefox.settings.services.mozilla.com"][0] == 2  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     vendor, unknown = proof.judge_hosts(hosts, "www.anthropic.com")
-    assert set(vendor) == {"firefox.settings.services.mozilla.com", "firefox-portal-detection.com", "push.services.mozilla.com"}
+    assert set(vendor) == {"firefox.settings.services.mozilla.com", "firefox-portal-detection.com", "push.services.mozilla.com"}  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     assert set(unknown) == {"unknown-tracker.example"}
 
 

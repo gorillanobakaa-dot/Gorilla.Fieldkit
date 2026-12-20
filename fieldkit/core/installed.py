@@ -8,7 +8,9 @@ main stayed dead on this machine (`fieldkit agent-models audit` answered "invali
 
     fieldkit installed check [--json]    PASS / FAIL: installed HEAD against origin/main (last fetched ref; says so when
                                          it could not fetch). Exit 0 level, 3 behind / dirty / diverged / not found.
-    fieldkit installed sync [--json]     fetch origin main, move the installed tree to it, verify, print ONE line.
+                                         G15.46: also FAIL (STALE-RUN) when what Python imports is not the installed tree,
+                                         a plain fieldkit copy sits in site-packages, or the main checkout runs behind main.
+    fieldkit installed sync [--json]    fetch origin main, move the installed tree to it, verify, print ONE line.
     fieldkit installed where             the installed tree this command found.
 
 Door statement (every channel is a door). The channel is GitHub through `git fetch`, as for fieldkit sync. Let
@@ -187,6 +189,24 @@ def read_heads(tree):
     return (head, main, idx) if head and main else None
 
 
+def running_behind(root=None):
+    """One line when the Fieldkit code RUNNING NOW sits in a git tree behind origin/main, else "". No fetch; the
+    common level case reads two files and starts no process. Never raises."""
+    try:
+        root = Path(root) if root else Path(__file__).resolve().parents[2]
+        heads = read_heads(root)
+        if not heads or heads[0] == heads[1]:
+            return ""
+        _, cnt, _ = _git(root, "rev-list", "--left-right", "--count", f"HEAD...origin/{BRANCH}")
+        behind = int(cnt.split()[1])
+        if not behind:
+            return ""
+        return (f"WARNING: this fieldkit runs OLD code: {root} is {behind} commit(s) behind {BRANCH}. "
+                "Fix: fieldkit installed sync")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def inspect_cached(tree, env=None, now=None):
     """inspect(tree) without a process while HEAD, origin/main and the index are unchanged (and under 6 h)."""
     if not tree or not (Path(tree) / ".git").exists():
@@ -257,13 +277,90 @@ def inspect(tree, fetch=False):
     return row
 
 
+def _resolve_import(cwd, run=fkproc.run, isolated=True):
+    """Where `import fieldkit` resolves from `cwd` -> a Path or None. isolated=False lets the folder win, as
+    `python -m fieldkit` does when started inside a checkout."""
+    cmd = [sys.executable] + (["-I"] if isolated else []) + ["-c", "import fieldkit;print(fieldkit.__file__)"]
+    try:
+        r = run(cmd, capture_output=True, text=True, cwd=str(cwd), timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out = (r.stdout or "").strip().splitlines()
+    return Path(out[-1]).resolve() if r.returncode == 0 and out else None
+
+
+def _inside(path, tree):
+    try:
+        Path(path).resolve().relative_to(Path(tree).resolve())
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+def _site_copies():
+    """Plain (non-editable) fieldkit copies or a leftover fieldkit/ folder in site-packages -> [Path]."""
+    import sysconfig
+    found = []
+    paths = sysconfig.get_paths()
+    for sp in sorted({Path(paths[k]) for k in ("purelib", "platlib") if paths.get(k)}):   # often one folder: once
+        if (sp / "fieldkit").is_dir():
+            found.append(sp / "fieldkit")
+        for d in sp.glob("fieldkit-*.dist-info"):
+            try:
+                editable = '"editable":true' in (d / "direct_url.json").read_text(encoding="utf8").replace(" ", "").lower()
+            except OSError:
+                editable = False
+            if not editable:
+                found.append(d)
+    return found
+
+
+def _main_checkout(tree):
+    """The main checkout the installed worktree belongs to: the parent of the shared .git folder."""
+    code, common, _ = _git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common).parent if not code and common else None
+
+
+def runtime_check(tree, run=fkproc.run):
+    """What Python really imports (2026-12-18: 'PASS' while a 260-commit-old checkout and a site-packages copy ran).
+    -> a list of problems, empty when the code that RUNS is the installed tree."""
+    if os.environ.get("FIELDKIT_NO_RUNTIME_CHECK") == "1":   # only the e2e: its throwaway tree is no Fieldkit checkout
+        return []
+    bad = []
+    got = _resolve_import(Path.home(), run)
+    if got is None:
+        bad.append("fieldkit does not import from a neutral folder")
+    elif not _inside(got, tree):
+        bad.append(f"fieldkit imports from {got.parent.parent}, not the installed tree {tree}")
+    for c in _site_copies():
+        bad.append(f"a plain fieldkit copy sits in site-packages ({c})")
+    co = _main_checkout(tree)
+    if co and (co / "fieldkit").is_dir() and not _inside(co, tree):
+        there = _resolve_import(co, run, isolated=False)
+        row = inspect(co, fetch=False)
+        if there is not None and _inside(there, co) and row.get("behind"):
+            bad.append(f"the main checkout {co} is {row['behind']} commit(s) behind {BRANCH} and runs from there")
+    return bad
+
+
+def runtime_repair(tree, run=fkproc.run):
+    """Reinstall the installed tree as editable and recycle a stale site-packages copy. -> one line."""
+    out = []
+    for c in _site_copies():
+        r = run([sys.executable, "-m", "fieldkit", "size", "recycle", str(c)], capture_output=True, text=True, timeout=120)
+        out.append(f"recycled {c.name}" if r.returncode == 0 else f"could not recycle {c}")
+    r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True, text=True, timeout=600)
+    out.append("editable install ok" if r.returncode == 0 else f"editable install FAILED: {(r.stderr or '').strip()[-100:]}")
+    return "; ".join(out)
+
+
 def line(row):
-    ok = row["verdict"] == "OK"
+    ok =row["verdict"] == "OK"
     return f"installed copy: {'PASS' if ok else 'FAIL'} {row['verdict']}: {row['why']}"
 
 
 def plain_line(row):
-    """One plain sentence for `fieldkit sync` and `fk doctor`: 'installed copy N commits behind main' when it is."""
+    """One plain sentence for `fieldkit sync` and `fieldkit doctor`: 'installed copy N commits behind main' when it is."""
     if row.get("verdict") == "BEHIND":
         n = row.get("behind", 0)
         return f"installed copy {n} commit{'' if n == 1 else 's'} behind {BRANCH}: BEHIND. Fix: fieldkit installed sync (the keeper does it by itself)"
@@ -356,8 +453,11 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, "refused: uncommitted changes in the installed tree (left alone)")
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
+    fixed = ""
+    if row["verdict"] == "OK" and runtime_check(tree, run):
+        fixed = "; runtime repaired: " + runtime_repair(tree, run)
     if row["verdict"] == "OK":
-        sib = _sync_sibling_installed(tree, row["head"])
+        sib = fixed + _sync_sibling_installed(tree, row["head"])
         sib += _wheel_level(run, tree=tree)
         ok, ver = _smoke(tree, run)
         if ok:
@@ -476,7 +576,12 @@ def main(argv=None):
         print(json.dumps(row, indent=1) if args.json else sync_line(row))
         return 0 if row.get("ok") else 3
     if args.cmd == "check":
-        row = inspect(locate(), fetch=False)
+        tree = locate()
+        row = inspect(tree, fetch=False)
+        if row["verdict"] == "OK":
+            bad = runtime_check(tree)
+            if bad:
+                row.update(verdict="STALE-RUN", runtime=bad, why="; ".join(bad) + ". Fix: fieldkit installed sync")
         print(json.dumps(row, indent=1) if args.json else line(row))
         return 0 if row["verdict"] == "OK" else 3
     p.print_help()

@@ -319,6 +319,8 @@ def args_spec(path=None):
 def _value_problem(kind, value):
     if isinstance(kind, list):
         return None if value in kind else f"`{value}` is not one of {', '.join(map(str, kind))}"
+    if kind == "number":
+        return None if str(value).isdigit() or _PLACEHOLDER.match(str(value)) else f"`{value}` is not a number"
     if kind == "model":
         from ..lifecycle import modelnames
         if modelnames.resolve(value) is None:
@@ -529,3 +531,74 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:] or ["tree"]))
+
+
+# -- the commands printed by the code itself (G15.46, owner 2026-12-16: `fk ci main` in a warning was a usage error) ----
+
+_PRINTED = re.compile(r"`((?:fk|fieldkit)\s+[^`\n]+)`|\bNEXT:\s*((?:fk|fieldkit)\s+[^\n\"';|&]+)")
+
+
+def _py_strings(path):
+    """-> [(line, text)] every string constant of a Python file (an f-string part is a {} placeholder)."""
+    import ast
+    try:
+        tree_ = ast.parse(Path(path).read_text(encoding="utf-8", errors="replace"))
+    except (SyntaxError, ValueError, OSError):
+        return []
+    out = []
+    for node in ast.walk(tree_):
+        if isinstance(node, ast.JoinedStr):
+            out.append((node.lineno, "".join(v.value if isinstance(v, ast.Constant) and isinstance(v.value, str) else "{}"
+                                            for v in node.values)))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            out.append((node.lineno, node.value))
+    return out
+
+
+def printed_problem(command, t=None, aliases=None):
+    """-> a problem text, or '' when `command` (what a NEXT:, hint or warning prints: `fk NAME ...` or `fieldkit ...`)
+    names a real command that its arguments fit. An `fk NAME` is expanded through the alias table first."""
+    words = command.split()
+    if not words or words[0] not in ("fk", "fieldkit"):
+        return ""
+    argv = words[1:]
+    if words[0] == "fk":
+        if not argv or argv[0].startswith("-") or not re.match(r"^[a-z][a-z0-9-]*$", argv[0]):
+            return ""
+        if aliases is None:
+            from .. import aliases as fkal
+            aliases = fkal.load_all()[0]
+        from .. import aliases as fkal
+        if argv[0] in fkal.MANUAL + fkal.FRONT:
+            return ""
+        if argv[0] not in aliases:
+            return f"`{command}`: no fk name `{argv[0]}` (fk lists every name)"
+        argv, missing = fkal.expand(aliases[argv[0]], argv[1:], {})
+        if missing:
+            return ""
+    argv = [a.strip(",.:;)") if not a.startswith("-") else a for a in argv]
+    f = check_argv(argv, t, flags=False)
+    if f:
+        return f"`{command}`: " + describe(dict(f, line=0, command=command)).split(": ", 1)[1]
+    bad = [b for b in args_check(argv) if "is not a number" in b]   # a printed hint may stop before its arguments
+    return f"`{command}`: {bad[0]}" if bad else ""
+
+
+def printed_findings(root, t=None):
+    """-> ["file:line: problem"] for every command a string in the Python files under `root` prints."""
+    t = t or tree()
+    from .. import aliases as fkal
+    names = fkal.load_all()[0]
+    found = []
+    for p in sorted(Path(root).rglob("*.py")):
+        if "__pycache__" in p.parts or p.name == "cmdtree.py":
+            continue
+        for line, text in _py_strings(p):
+            for m in _PRINTED.finditer(text):
+                if _NEGATED.search(text):
+                    break
+                cmd = (m.group(1) or m.group(2)).strip()
+                prob = printed_problem(cmd, t, names)
+                if prob:
+                    found.append(f"{p}:{line}: {prob}")
+    return found

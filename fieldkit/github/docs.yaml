@@ -82,3 +82,12 @@ entries:
     facts:
       - With fail-fast true, one failed matrix job cancels the shards still running; false lets every shard run to the end.
       - A cancelled shard frees its machine for the next run in the queue.
+  - id: release-body-limit
+    topic: Release page (release body) size
+    url: https://docs.github.com/en/rest/releases/releases#create-a-release
+    read: 2026-12-19
+    words: [release, body, page, notes, size, characters, 422, too long]
+    values: {release_body_max_chars: 125000}
+    facts:
+      - A release body over 125,000 characters is refused with HTTP 422 "body is too long (maximum is 125000 characters)" (measured on v0.11.0, 2026-12-19).
+      - The refusal comes only when the release is created, after the tag is pushed; `fk release-page check` measures it before the tag.

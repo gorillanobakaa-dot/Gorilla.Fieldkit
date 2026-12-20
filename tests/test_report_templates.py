@@ -138,3 +138,18 @@ def test_keeper_rule_is_registered_and_never_a_model_state():
     cfg = keeper.load()
     assert "milestone_aar" in keeper.RULES and cfg["rules"]["milestone_aar"]["enabled"]
     assert "AAR" not in cfg["rules"]["wake"]["states"]
+
+
+def test_sitrep_sentences_exist_in_every_language():
+    """G15.47: a French or German sitrep must not fall back to English sentences."""
+    import re
+    from pathlib import Path
+    import yaml
+    data = yaml.safe_load((Path(__file__).resolve().parents[1] / "fieldkit" / "sitrep" / "gather_phrases.yaml")
+                          .read_text(encoding="utf-8"))
+    en = data["en"]
+    for lang in ("de", "ro", "es", "it", "pt", "fr"):
+        missing = sorted(set(en) - set(data.get(lang) or {}))
+        assert not missing, f"{lang} lacks sitrep sentences: {missing}"
+        for key, text in data[lang].items():
+            assert set(re.findall(r"{(\w+)}", text)) == set(re.findall(r"{(\w+)}", en[key])), f"{lang}.{key} slots"

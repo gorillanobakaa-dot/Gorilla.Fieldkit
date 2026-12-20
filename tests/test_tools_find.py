@@ -34,4 +34,5 @@ def test_discovery_audit_has_ten_prompts_with_public_manual_pages(tmp_path):
     for _, name in answers:
         assert name in public_aliases
         page = man.page(name, aliases=public_aliases)
-        assert f"fk {name} -" in page and "SYNOPSIS" in page
+        # the readable page (G15.49): NAME, WHAT IT DOES, HOW with the command to type
+        assert f"NAME\n  fk {name}\n" in page and "WHAT IT DOES" in page and "HOW" in page

@@ -273,7 +273,7 @@ def adopt_all(passed, repo, run_id, ship=None, base="origin/main"):
         fkproc.run([sys.executable, "-m", "fieldkit.core.platform_gate", "--write"], cwd=str(wt), check=True, capture_output=True)
         _git(wt, "add", "--", *sorted(files))
         ident = [] if _git(wt, "config", "user.email", check=False).stdout.strip() else [
-            "-c", "user.name=fieldkit capture", "-c", "user.email=capture@users.noreply.github.com"]
+            "-c", "user.name=fieldkit capture", "-c", "user.email=fieldkit@localhost"]   # R9: a made-up noreply address is credited to a stranger
         _git(wt, *ident, "commit", "-m", f"capture: adopt {len(out['adopted'])} tool(s) distilled from {run_id}\n\n" + "\n".join(f"- {i}" for i in out["adopted"]))
         out["branch"] = branch
         out["shipped"], out["note"] = ship(wt)

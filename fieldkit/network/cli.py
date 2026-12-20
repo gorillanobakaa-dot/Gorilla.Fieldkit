@@ -405,6 +405,13 @@ def build_parser(prog: str = "fieldkit network") -> argparse.ArgumentParser:
     p_wd.add_argument("--alarm-after", type=int, default=90, help="run: offline seconds before voice alarm (90)")
     p_wd.add_argument("--reconnect-after", type=int, default=20, help="run: offline seconds before auto-reconnect (20)")
 
+    # webrtc
+    p_wr = sub.add_parser(
+        "webrtc",
+        help="WebRTC CPU, UDP socket and packet diagnostic for a Firefox-based browser",
+    )
+    p_wr.add_argument("webrtc_args", nargs=argparse.REMAINDER, help="arguments passed to net-webrtc-diag")
+
     return ap
 
 
@@ -847,6 +854,10 @@ def main(argv: list[str] | None = None, prog: str = "fieldkit network") -> int:
         from .. import wifi
         _emit(wifi.upgrade(), a.json, lambda x: print(json.dumps(x, indent=1, default=str)))
         return 0
+
+    if act == "webrtc":
+        from . import webrtc_diag
+        return webrtc_diag.main(list(getattr(a, "webrtc_args", None) or []))
 
     if act in ("watchdog", "guard", "keep-online"):
         from .. import watchdog

@@ -1,0 +1,12 @@
+# Who may author or commit to a Gorilla repository (R9, owner 2026-12-19). GitHub credits a commit to whatever account
+# owns its author EMAIL, so a placeholder (your-email@example.com) or a made-up noreply address shows a stranger in the
+# Contributors box. `fieldkit.method.identity` refuses a commit whose author or committer email matches nothing here
+# (pre-commit hook, `fieldkit ship preflight`, the pre-push privacy check and the CI job `commit-identity`).
+# Patterns are fnmatch, case-insensitive, on the email. Data, not code: add a repository's owner or a bot here.
+owners:
+  - "*+gorillanobakaa-dot@users.noreply.github.com"      # the owner: ID+login, what `gh api user` gives
+bots:                                                    # named explicitly, one line each
+  - "noreply@github.com"                                 # privacy-scan: allow  GitHub itself: the web merge button, squash merges
+  - "build-harness@localhost"                            # fieldkit build harness (no account owns .localhost)
+  - "fieldkit@localhost"                                 # fieldkit tags and replays
+  - "autopilot@localhost"                                # autopilot checkpoints
