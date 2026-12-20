@@ -61,3 +61,13 @@
 - file: fieldkit/method/batch.py
   swap: ['        elif reads >= budget:', '        elif False:']
   why: CI reads stop at the read budget
+- file: fieldkit/method/batch.py
+  swap:
+  - '    work = work or train.clone_for(repo, "batch-clone")'
+  - '    work = work or train.clone_for(repo)'
+  why: the merge train switches branches in train-clone while a batch is joining
+- file: fieldkit/method/batch.py
+  swap:
+  - '            if not bad or not rest:'
+  - '            if True:'
+  why: one PR with an unmapped file never stops the others

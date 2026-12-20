@@ -61,3 +61,22 @@ def test_a_log_done_without_an_acceptance_command_is_not_gated(tmp_path):
 
     tasks.settle(led, alive=lambda pid: False, gate_fn=gate)
     assert led["T1"]["status"] == "done" and "verdict" not in led["T1"]
+
+
+def test_a_checkpoint_done_whose_acceptance_fails_is_failed_not_done(tmp_path, monkeypatch):
+    # 2026-12-20: the acceptance job was settled done from CHECKPOINT.json while its PR 2073 was red
+    led = {"T2": {"id": "T2", "status": "started", "on": "here", "pid": 42, "log": "", "title": "x", "accept": "true"}}
+    monkeypatch.setattr(tasks, "_checkpoint_done", lambda t: True)
+    gate = lambda tid, task, note: {"kind": "send_back", "why": "PR 2073 is red"}
+    assert tasks.settle(led, alive=lambda pid: False, merged=lambda *a: "", gate_fn=gate) == ["T2"]
+    assert led["T2"]["status"] == "failed" and led["T2"]["source"] == "checkpoint"
+    assert "PR 2073 is red" in led["T2"]["note"] and tasks.ledger()["T2"]["status"] == "failed"
+
+
+def test_a_merged_pr_done_whose_acceptance_fails_is_failed_not_done(tmp_path, monkeypatch):
+    led = {"T3": {"id": "T3", "status": "started", "on": "here", "pid": 43, "log": "", "title": "x", "accept": "true"}}
+    monkeypatch.setattr(tasks, "merged_pr", lambda log, merged: "https://github.com/o/r/pull/9")
+    gate = lambda tid, task, note: {"kind": "send_back", "why": "the release page has no installers"}
+    tasks.settle(led, alive=lambda pid: False, gate_fn=gate)
+    assert led["T3"]["status"] == "failed" and led["T3"]["source"] == "merged-pr"
+    assert led["T3"]["pr"] == "https://github.com/o/r/pull/9"

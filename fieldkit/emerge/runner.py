@@ -848,7 +848,7 @@ class Emerge:
                     continue
                 if x["action"] == "run" and s.get("tests") == "ci":
                     verdict, line = self.ci_decide(self._source_root(), lambda *a: _git(self._source_root(), *a),
-                                                   local_tests=self.local_tests)
+                                                   local_tests=self.local_tests, **({"ignore": s["ci_ignore"]} if s.get("ci_ignore") else {}))
                     if verdict == "skip":
                         ent["status"] = "trusted-ci" if line.startswith("TRUSTED-CI") else "untested"
                         self._line(i, n, sid, "TRUSTED-CI" if line.startswith("TRUSTED-CI") else "NOT-TESTED", line)

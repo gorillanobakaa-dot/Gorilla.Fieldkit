@@ -291,6 +291,41 @@ def test_unmapped_file_refuses_the_batch_and_names_it_like_ci_tests(world, monke
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
     assert not r["ok"] and r["state"] == "unmapped" and "fieldkit/x.py" in r["error"], r
     assert gh.merged == [] and 100 not in gh.prs_                      # no PR was opened
+    last = batch.read_journal(w["repo"])[-1]                           # detached: the journal is the only witness
+    assert last["kind"] == "stopped" and last["state"] == "unmapped" and "fieldkit/x.py" in last["why"], last
+
+
+def test_one_unmapped_pr_is_left_out_and_the_rest_merge(world, monkeypatch):
+    """2026-12-19: one file with no test kept batches of 36 to 50 PRs from opening a PR at all."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate("abc", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    asked = []
+
+    def tests_of(where, files, base=None):
+        asked.append(str(where))
+        if any(f.endswith("b.txt") for f in files):
+            raise batch.Unmapped("no test covers cards/b.txt: map each in tests/testmap.yaml")
+        return {"tests/test_x.py"}
+    monkeypatch.setattr(batch, "tests_of", tests_of)
+    r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
+    assert r["ok"] and r["merged"] == [1, 3], r
+    assert [x["pr"] for x in r["left"]] == [2] and "b.txt" in r["left"][0]["why"], r["left"]
+    assert asked and str(w["repo"]) not in asked                       # the joined tree is judged, not this checkout
+
+
+def test_a_batch_never_shares_the_merge_trains_clone(world, monkeypatch):
+    """2026-12-20: the train switched branches in the shared clone and the batch left out 31 of 31 PRs."""
+    asked = []
+
+    def clone_for(repo, purpose="train-clone"):
+        asked.append(purpose)
+        raise RuntimeError("stop here")
+    monkeypatch.setattr(batch.train, "clone_for", clone_for)
+    with pytest.raises(RuntimeError, match="stop here"):
+        batch.build(world["repo"], [], pol=POL)
+    assert asked == ["batch-clone"]
 
 
 def _collect(gh):

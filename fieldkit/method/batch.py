@@ -236,7 +236,7 @@ def merge_member(work, member, pol, who):
         mp._git(work, "merge", "--abort", check=False)
         return {"ok": False, "files": [], "why": str(e)}
     for p in regen + [c for c in conflicted if c in g]:
-        mp._git(work, "add", "--", p)
+        mp.add_path(work, p)
     label = f"PR #{member['pr']} ({member['branch']})" if "pr" in member else member["branch"]
     c = mp._git(work, *who, "commit", "-m", f"Merge {label} into the batch", check=False)
     if c.returncode:
@@ -256,7 +256,9 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     """-> {"ok", "branch", "members": [...], "left": [{pr, why, files}], "head"}. `push(work, base)` is ship.push."""
     pol = pol or policy()
     branch = name or pol.get("branch", "night/batch-{stamp}").format(stamp=stamp())
-    work = work or train.clone_for(repo)
+    # its own clone: the merge train checks branches out in train-clone while a batch is joining (2026-12-20: 31 of 31
+    # PRs left out with "Merge with strategy ort failed" because the train switched the branch under the batch)
+    work = work or train.clone_for(repo, "batch-clone")
     mp._git(work, "fetch", "--quiet", "origin", check=False)
     if mp._git(work, "status", "--porcelain").strip() or (Path(work) / ".git" / "MERGE_HEAD").exists():
         mp._git(work, "merge", "--abort", check=False)
@@ -296,7 +298,8 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
         return dict(rep, ok=False, state="generator-failed", error=str(e), next="fix the generator; nothing was pushed")
     changed = [p for p in fixed if mp._git(work, "status", "--porcelain", "--", p).strip()]
     if changed:
-        mp._git(work, "add", "--", *changed)
+        for p in changed:
+            mp.add_path(work, p)
         c = mp._git(work, *who, "commit", "-m", "batch: generated files regenerated after the last merge", check=False)
         if c.returncode:
             return dict(rep, ok=False, state="commit-refused", error=(c.stdout + c.stderr).strip()[-300:],
@@ -565,6 +568,26 @@ def _selection(gh, members, repo, pol):
         return None
 
 
+def _unmapped_members(gh, members, work):
+    """The members whose own changed files no test covers, each with the reason: they alone are left out."""
+    out = []
+    for m in members:
+        try:
+            tests_of(work, gh.files(m["pr"]))
+        except Unmapped as e:
+            out.append((m, str(e)))
+        except Exception:  # noqa: BLE001 - not proven to be this member's: never blamed
+            continue
+    return out
+
+
+def _stopped(repo, rep, state, error, next_, branch=None):
+    """A batch that opens no PR says why in the journal: it runs detached and nobody reads its output (2026-12-17 to
+    2026-12-19: batches were pushed, none opened a PR, and no file said why)."""
+    journal(repo, "stopped", branch=branch, state=state, why=error or next_ or state)
+    return dict(rep, ok=False, state=state, error=error, next=next_)
+
+
 def _open_batch(repo, gh, pol):
     """A train batch PR still open: "" when there is none or it failed (closed here, on that proof), else why to wait.
     Never on age: a queued batch is slow, not dead (long horizon)."""
@@ -625,18 +648,27 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r = {"round": rnd, "branch": b.get("branch"), "state": b.get("state")}
         rep["rounds"].append(r)
         if not b["ok"]:
-            return dict(rep, ok=False, state=b["state"], error=b.get("error"), next=b.get("next"))
+            return _stopped(repo, rep, b["state"], b.get("error"), b.get("next"), b.get("branch"))
         members = b["members"]
         if not members:                                # everything left in this group conflicts with main now
             continue
         try:
-            tests = _selection(gh, members, repo, pol)
+            # judged on the joined tree: a file and its test that a member adds do not exist in this checkout yet
+            tests = _selection(gh, members, b.get("work") or repo, pol)
         except Unmapped as e:
-            return dict(rep, ok=False, state="unmapped", error=str(e), next=f"{e}; nothing was opened")
+            bad = _unmapped_members(gh, members, b.get("work") or repo)
+            rest = [m for m in members if m["pr"] not in {x["pr"] for x, _ in bad}]
+            if not bad or not rest:
+                return _stopped(repo, rep, "unmapped", str(e), f"{e}; nothing was opened", b.get("branch"))
+            for m, why in bad:                         # still refused and named, but it no longer stops the others
+                rep["left"].append({"pr": m["pr"], "why": why})
+                journal(repo, "left-out", pr=m["pr"], source=m["branch"], branch=b["branch"], why=why, files=[])
+            queue.insert(0, (rest, splits))
+            continue
         n, err = gh.create_pr(b["branch"], base, f"batch {b['branch'].split('/')[-1]}: {len(members)} PRs",
                               body_of(members, rep["left"], tests, full=full_suite(pol)))
         if not n:
-            return dict(rep, ok=False, state="pr-failed", error=err, next="the branch is pushed; open the PR by hand")
+            return _stopped(repo, rep, "pr-failed", err, "the branch is pushed; open the PR by hand", b["branch"])
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
         res = waiter(n)
