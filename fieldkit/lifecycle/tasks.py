@@ -37,6 +37,25 @@ LIVE = ("started", "waiting-auth")
 ENDED_SHOWN = 15                        # `task status` lists this many ended jobs; --all lists every one
 
 
+_SHELL_OPS = ("|", "||", "&&", ";", ">", ">>", "<", "&")
+
+
+def accept_shell_ops(cmd):
+    """G15.4: -> the shell operators an acceptance command uses outside quotes ([] when none or no command). The
+    reviewer runs the command with no shell, so `a | grep b` hands `|` to `a` as an argument and fails every time
+    (2026-12-20: three jobs sent back on `gh pr view N ... | grep`, `accepts at most 1 arg(s), received 4`)."""
+    if not cmd:
+        return []
+    import shlex
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:                               # unbalanced quotes: not ours to judge here
+        return []
+    return [t for t in toks if t in _SHELL_OPS]
+
+
 class BriefRefused(ValueError):
     """The brief fails the lint (brieflint): no plan id. The message says what to add."""
 
@@ -241,6 +260,11 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
     if any(sev == "refuse" for sev, _ in findings):
         raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
+    ops = accept_shell_ops(accept)
+    if ops:
+        raise BriefRefused(f"--accept uses {' '.join(ops)}, but the reviewer runs it as ONE program with no shell "
+                           "(roles.run_acceptance), so it can never pass: give one command, for example "
+                           "gh pr view N --json state --jq 'if .state==\"MERGED\" then 1 else error(\"open\") end'")
     plain, found = jobcard.plain_title(text, title)
     if not plain:
         raise BriefRefused(jobcard.refusal(p, found))
