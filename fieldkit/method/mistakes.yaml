@@ -1,0 +1,101 @@
+# Mistake to barrier: the one template every repeated mistake goes through (owner 2026-12-19)
+# The mistake registry, read by `fieldkit lessons check` (fieldkit/method/mistakes.py) and `fk mistake ID`.
+# It sits beside the CI-failure signatures (build/signatures/ci-gates.yaml): one loop, one check.
+
+template:
+  id: ""                  # short dotted name, for example release.bypassed-procedure
+  seen: []                # dates and evidence (job id, PR, log line); two or more = a repeat
+  what_happened: ""       # one plain sentence, in the owner's world
+  cost: ""                # minutes lost, money, owner time
+  rule_that_existed: ""   # the procedure, rule or memory that already said what to do ("none" is allowed)
+  why_it_was_skipped: ""  # pick one: no-check | check-after-cost | rule-only-in-text | tool-missing | other
+
+  # STEP 1. Is there a written way to do it?
+  #   no  -> write the procedure first (cookbook or METHODS.md), then go to STEP 2
+  #   yes -> go to STEP 2
+  # STEP 2. Can the mistake still happen when someone ignores the text?
+  #   yes -> build the barriers below; text alone is never a fix
+  # STEP 3. Fill EVERY barrier, or write why it cannot apply (never left blank).
+  barriers:
+    in_command: ""        # a check at the start of the command itself; works for people, models, no network
+    hook: ""              # the tool router or pre-commit refusal that stops it before it runs, for every agent
+    fail_fast: ""         # the cheap checks that run before any queue, build or download
+    ci_test: ""           # test path that proves the refusal
+    mutation: ""          # mutation entry that proves the test can fail
+    signature: ""         # triage signature, so the remedy shows at once the next time
+  every_project: []       # which projects get the same barrier (Fieldkit, OpenCode, Web, Firefox ...)
+  ships_in: ""            # PR URL and release tag; not done until released
+  status: open            # open -> barrier-built -> released -> verified (seen 0 times for 30 days)
+
+# The check (fieldkit lessons check, run in CI by tests/test_mistakes.py):
+# - an entry seen twice must have every barrier filled or a written reason
+# - status released needs a PR URL and a tag that exist
+# - a new mistake id with an empty template fails
+# - a barrier may say "pending: WHO BUILDS IT" only while status is open; "n/a: WHY" is a written reason
+
+entries:
+  - id: release.bypassed-procedure
+    seen:
+      - "2026-12-19 21:10 Zero typed ship release by hand for OpenCode 0.1.185; 2170 s queued, then STOP candidate"
+    what_happened: "A release was started by hand instead of through the written 16-step procedure."
+    cost: "36 minutes lost, one wasted release attempt, the owner's trust"
+    rule_that_existed: "fieldkit cookbook next gorilla-opencode release (16 steps)"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "ship release and ship gh-release refuse outside an active cookbook release run"
+      hook: "tool router refuses a raw release command"
+      fail_fast: "every cheap precondition runs before admission"
+      ci_test: "pending: job T-20261219-215117-4ffb1f adds it"
+      mutation: "pending: job T-20261219-215117-4ffb1f adds it"
+      signature: "STOP candidate -> fieldkit cookbook next PROJECT release"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: open
+  - id: owner-test.untested-commands
+    seen:
+      - "2026-12-19 19:45 Zero gave fk menu (does not exist) and fk next (fails from HOME) to the owner as tests"
+    what_happened: "Commands were given to the owner to test without Zero running them first."
+    cost: "owner time and anxiety triggers"
+    rule_that_existed: "memory test-owner-commands-before-showing; fieldkit cmd check checks briefs only"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "fk tester-path runs the commands first (job T-20261219-201105-f79068)"
+      hook: "the inbox and owner messages run fieldkit cmd check on every fk command they contain"
+      fail_fast: "run from a temporary HOME before sending"
+      ci_test: "fresh-HOME sweep of every fk name"
+      mutation: "pending: a plan job builds it (G15.4 follow-up)"
+      signature: "pending: a plan job builds it (G15.4 follow-up)"
+    every_project: [fieldkit]
+    status: open
+  - id: plan.row-trusted-not-checked
+    seen:
+      - "2026-12-19 G11.3 job started for a key the mandate already gives"
+      - "2026-12-19 G13.7 and G14.76 said source not here; it is in rust/"
+    what_happened: "Work was started from a plan row's text without checking what already exists."
+    cost: "one wasted job and PR; owner time"
+    rule_that_existed: "memory check-fieldkit-before-building"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "task start runs a tools find and a code search for the row's nouns and prints matches before starting"
+      hook: "pending: a plan job builds it (G15.4 follow-up)"
+      fail_fast: "the match list comes before the job is spawned"
+      ci_test: "pending: a plan job builds it (G15.4 follow-up)"
+      mutation: "pending: a plan job builds it (G15.4 follow-up)"
+      signature: "pending: a plan job builds it (G15.4 follow-up)"
+    every_project: [fieldkit]
+    status: open
+  - id: report.count-without-list
+    seen:
+      - "2026-12-19 22:25 release job reported '315 findings in 107 files' with no saved list; the owner asked to see them and nothing could be shown without a new 10-minute scan"
+    what_happened: "A number was reported with no saved list behind it, so nobody could show what it meant."
+    cost: "owner anxiety (a big number, no detail) and a rescan on a hot laptop"
+    rule_that_existed: "none"
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: "privacy scan (and every scan that prints a count) always writes its full findings to a file under state/ and prints that path next to the count"
+      hook: "task report refuses a count of findings with no file path"
+      fail_fast: "pending: a plan job builds it (G15.4 follow-up)"
+      ci_test: "privacy scan test asserts the findings file exists and matches the printed count"
+      mutation: "pending: a plan job builds it (G15.4 follow-up)"
+      signature: "pending: a plan job builds it (G15.4 follow-up)"
+    every_project: [fieldkit]
+    status: open
