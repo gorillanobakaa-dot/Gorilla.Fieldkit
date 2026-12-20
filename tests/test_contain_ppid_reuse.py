@@ -40,6 +40,9 @@ class _Fake:
     def children(self, recursive=False):
         return []
 
+    def ppid(self):     # stop_pid reads the parent (termreset survivors); the fake has one
+        return 1
+
     def kill(self):
         _Fake.killed.append(self.pid)
 
