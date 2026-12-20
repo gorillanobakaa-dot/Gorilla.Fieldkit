@@ -13,6 +13,9 @@ QUESTION = "When a test fails by chance, should all work stop?"
 OPTIONS = ["No, only show a warning|Work goes on. You see a yellow message.",
            "Yes, stop everything until it is fixed|Safer, but all work can wait for hours."]
 
+LABELS = dict(project="Fieldkit", plain="A flaky test is stopping work.", approve_effect="Work goes on with a warning.",
+              leave_effect="Work waits for your answer.")
+
 
 @pytest.fixture
 def narrow(monkeypatch):
@@ -24,7 +27,7 @@ def narrow(monkeypatch):
 def asked(env, monkeypatch):  # noqa: F811
     monkeypatch.setenv("COLUMNS", "80")     # the wrapping reads the terminal width; these tests do not depend on it
     it = inbox.add(QUESTION, "the release checks treat a red test run as a stop; this one fails one run in twenty",
-                   kind="hardline", options=OPTIONS, recommend="1")
+                   kind="hardline", options=OPTIONS, recommend="1", explain=LABELS)
     assert it["n"] and len(it["options"]) == 2
     return env
 

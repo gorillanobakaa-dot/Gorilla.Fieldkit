@@ -256,6 +256,15 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     opts, bad = parse_options(options, recommend)
     if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
         return _route_to_zero(title, why, command, facts)
+    if not bad and kind in OWNER_KINDS:                      # G15.50: no owner item without its labels and effects
+        miss = [n for n, v in (("KIND", kind), ("PROJECT", facts.get("project")), ("PLAIN line", facts.get("plain")),
+                               ("yes effect (approve_effect)", facts.get("approve_effect")),
+                               ("no effect (leave_effect)", facts.get("leave_effect"))) if not str(v or "").strip()]
+        if miss:
+            bad = "an owner item needs: " + ", ".join(miss) + " (fk inbox-explain writes them)"
+        elif command:
+            from fieldkit import review_view
+            bad = review_view.prompt_problem(command)       # a command that would stop and ask is refused
     if not bad and opts and command:
         bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
     if not bad and (opts or (plain and kind in OWNER_KINDS)):
@@ -590,6 +599,8 @@ def lines(its):
         if it.get("approved") and it.get("state") == "open":
             mark = "[APPROVED, not done] " + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
+        kind = "DECIDE" if it.get("options") else "JOB"       # G15.50: kind, project, date on their own line
+        out += [f"      {kind:<6} {(it.get('project') or 'Fieldkit')[:16]:<16} {str(it.get('added') or '')[:10]}"]
         out += _wrap(_summary(it["why"]), "      ") + [""]
     out += [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
     done = done_for_you()
