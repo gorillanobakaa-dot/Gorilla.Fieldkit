@@ -89,6 +89,14 @@ def screen(where: Path) -> int:
                                 ("fk man relapse", "how it works, with examples")])],
             "Next: fk relapse FILE")
         return 0
+    if not r.get("events"):                            # nothing read is not "nothing came back" (owner, 2026-12-20)
+        layout.show("RELAPSE  which failures came back", [
+            "No session was found in what you gave it, so nothing was counted.",
+            "It reads conversation logs: who said what, which commands ran, what failed.",
+            "A written report or a note about a session has none of that.", "",
+            *layout.keybox([("fk relapse FILE", "give it the session log itself (.jsonl, an export .md, a zip)")])],
+            "Next: fk relapse SESSION-LOG")
+        return 3
     body = lines(r) + [""] + layout.keybox([
         ("fk relapse open", "the whole report"),
         ("fk relapse debts", "what to repair first"),

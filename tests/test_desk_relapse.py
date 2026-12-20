@@ -81,4 +81,14 @@ def test_an_installed_copy_without_the_command_is_passed_over(monkeypatch, tmp_p
     monkeypatch.setattr(audit.fkproc, "call", lambda cmd, **kw: seen.append(cmd) or 0)
     assert audit.engine(["relapse", "rules"]) == 0 and seen == [[str(new), "relapse", "rules"]]
     monkeypatch.setattr(audit, "binaries", lambda: [old])
+    monkeypatch.setattr(audit, "update_itself", lambda command: None)    # a test never builds the real program
     assert audit.engine(["relapse", "rules"]) == 1 and "older than this command" in capsys.readouterr().err
+
+
+def test_a_file_with_no_session_in_it_is_never_shown_as_all_clear(where, capsys):
+    # owner, 2026-12-20: a written report (not a session log) read as "0 kinds of failure; 0 events"
+    (where / "relapse.json").write_text(json.dumps({"period": {}, "events": 0, "errors": 0, "failures": []}),
+                                        encoding="utf-8")
+    assert relapse.screen(where) == 3
+    out = capsys.readouterr().out
+    assert "No session was found" in out and "0 kinds of failure" not in out

@@ -349,7 +349,7 @@ def verify_page(ctx, gh=None):
     unlinked = [s["name"] for s, _ in _shots(r) if _shot_url(r, s["name"]) not in body]
     problems = ([f"assets not on the page: {', '.join(lacking)}"] if lacking else []) + \
                ([f"screenshots not on the page: {', '.join(unlinked)}"] if unlinked else []) + \
-               releasepage.check(body)
+               releasepage.check(body, who=releasepage.who_block(r["repo"]))
     return {"ok": not problems, "detail": "; ".join(problems) or
             f"{r['version']}: {len(names)} assets, both tracks in order, {len(_shots(r))} screenshot(s)"}
 

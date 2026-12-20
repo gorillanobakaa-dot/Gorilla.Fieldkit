@@ -61,7 +61,7 @@ def register(sub, common):
     r.add_argument("--out", help="compose: where to write the page")
     r.add_argument("--readme", help="check: the README; with --version it must show a picture from this version")
     r.add_argument("--version", help="check: the release version the pictures must belong to")
-    r.add_argument("--repo", default=".", help="compose: the repository the page is for")
+    r.add_argument("--repo", default=".", help="the repository the page is for (its headline: .github/fieldkit-release.yaml)")
     r.add_argument("--since", help="compose: refused while a capability changed since this ref is not built in "
                                    "(default: the last tag; none: everything)")
     r.set_defaults(fn=cmd_release_page)
@@ -125,16 +125,17 @@ def cmd_release_page(a):
                 print("\nNEXT: fill the default in docs/release/defaults/ and its rationale card, compose again")
                 return 3
             try:   # the longest tool section that fits GitHub's limit; the two tracks are never cut
+                who = RP.who_block(a.repo)
                 page, tools, level = RP.fit(_read(a.opening), _read(a.layman), _read(a.developer),
                                             "\n\n".join(x for x in (defaults, _read(a.extra) if a.extra else "") if x),
-                                            tools_at=lambda lv: RP.tool_table(a.repo, since=ref, level=lv))
+                                            tools_at=lambda lv: RP.tool_table(a.repo, since=ref, level=lv), who=who)
             except ValueError as e:
                 print("REFUSED: " + str(e))
                 print("\nNEXT: shorten the developer track (dual_track.py release render), compose again")
                 return 3
             if level != "full":
                 print(f"NOTE: the tool list is shortened to level '{level}' to fit GitHub's release page limit")
-            findings = RP.check(page, _read(a.layman), _read(a.developer), tools=tools)
+            findings = RP.check(page, _read(a.layman), _read(a.developer), tools=tools, who=who)
             if findings:
                 # Nothing is written: a page that fails is not left lying about
                 # where it can be published by mistake.
@@ -169,7 +170,8 @@ def cmd_release_page(a):
             return 2
         findings = RP.check(_read(a.page), _read(a.layman) if a.layman else "",
                             _read(a.developer) if a.developer else "",
-                            readme=_read(a.readme) if a.readme else None, version=a.version or "")
+                            readme=_read(a.readme) if a.readme else None, version=a.version or "",
+                            who=RP.who_block(a.repo))
         _emit({"page": a.page, "findings": findings}, a.json,
               lambda r: print("\n".join("FAIL: " + f for f in r["findings"]) if r["findings"]
                               else f"OK: {r['page']} carries both tracks in full, plain language first, with no link away"))

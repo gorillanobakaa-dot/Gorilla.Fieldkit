@@ -153,7 +153,7 @@ def _snapshot_write(args, out):
 
 
 class GH:
-    FIELDS = "number,title,headRefName,baseRefName,headRefOid,labels,isDraft,updatedAt,state"
+    FIELDS = "number,title,headRefName,baseRefName,headRefOid,labels,isDraft,updatedAt,state,mergeable"
 
     def __init__(self, repo, run=fkproc.run):
         self.repo, self.run = str(repo), run
@@ -445,7 +445,7 @@ def declare(repo, n, gh, sha, rep):
                                                      "withdraws it until you declare again")
 
 
-def ready(repo, n, gh, pending=None, withdraw=False):
+def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     pr = gh.pr(n)
     rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
     if pr.get("state", "OPEN") != "OPEN":
@@ -456,6 +456,12 @@ def ready(repo, n, gh, pending=None, withdraw=False):
         gh.label(n, add=False)
         return dict(rep, ok=True, state="not-final", why=why, next="declare it again when it is final: "
                                                                     f"fieldkit ship ready {n}")
+    if remote:                    # G15.46 item 6: the keeper declares a PR whose job ended done, from any checkout
+        ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
+        if not ok:
+            return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
+        gh.label(n, add=True)
+        return dict(rep, ok=True, state="declared", next=f"the train merges exactly {pr['headRefOid'][:10]}")
     branch = _git(repo, "branch", "--show-current").stdout.strip()
     if branch != pr["headRefName"] and pushed_head(repo, pr["headRefName"]) == pr["headRefOid"]:
         # a finished job has no checkout any more: the SHA that `ship push` recorded is the proof
@@ -758,8 +764,16 @@ def _local_update(repo, branch, base, gens, ci, push):
 WATCH_CHUNK_S = 300
 
 
+#: how long a PR head may show no CI run at all before the wait stops and says so (GitHub queues a run in seconds)
+NO_CI_GRACE_S = 600
+
+
 def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
-    end = clock() + max_wait_s
+    """-> (state, why). Besides green/red/pending/pr-changed it stops AT ONCE with "conflict" when GitHub reads the PR
+    as CONFLICTING (no CI ever starts on it), and with "no-ci" when no run exists for the head after NO_CI_GRACE_S.
+    Mistake zero.stuck-command-as-watcher (2026-12-20): a wait sat 40 minutes on a conflicting PR with zero checks."""
+    start = clock()
+    end = start + max_wait_s
     waited = False
     # G11.23 c: the shared board says "still running" for free; only the real gh (a fake run keeps the old path)
     shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
@@ -777,6 +791,10 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
         if state in ("green", "red"):
             return state, why
+        if pr.get("mergeable") == "CONFLICTING":
+            return "conflict", f"PR #{n} conflicts with its base: GitHub starts no CI on it"
+        if state == "none" and clock() - start >= NO_CI_GRACE_S:
+            return "no-ci", f"no CI run for {head[:10]} after {NO_CI_GRACE_S // 60} minutes"
         if waited:
             sleep(max(0, min(30, end - clock())))
         remaining = end - clock()
@@ -891,6 +909,54 @@ def catch_up(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     return head, "update-branch accepted but the head never moved"
 
 
+BASE_MODIFIED = re.compile(r"base branch was modified", re.I)
+
+
+class merge_lock:
+    """G15.46 item 8 (2026-12-16 06:27: ten `ship ci-wait N --merge` at once, eight failed "Base branch was modified").
+    One merge at a time per repository, across processes: an OS file lock (msvcrt / fcntl) that dies with its process,
+    so no run ever leaves a stale lock. It WAITS, with no limit (a waiter never fails because others are slow)."""
+    POLL_S = 0.5
+
+    def __init__(self, slug, sleep=time.sleep, root=None):
+        self.slug, self.sleep, self.root = slug, sleep, root
+
+    def _path(self):
+        from pathlib import Path as _P
+        if self.root is None:
+            from ..core import settings
+            self.root = settings.state_root() / "state" / "locks"
+        _P(self.root).mkdir(parents=True, exist_ok=True)
+        return _P(self.root) / ("merge-" + re.sub(r"[^\w.-]", "_", self.slug) + ".lock")
+
+    def __enter__(self):
+        self.f = open(self._path(), "a+b")
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    self.f.seek(0)
+                    msvcrt.locking(self.f.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(self.f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except OSError:
+                self.sleep(self.POLL_S)
+
+    def __exit__(self, *a):
+        try:
+            if os.name == "nt":
+                import msvcrt
+                self.f.seek(0)
+                msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self.f.fileno(), fcntl.LOCK_UN)
+        finally:
+            self.f.close()
+
+
 def merge_when_registered(gh, n, head, base, max_wait_s, record=None, sleep=time.sleep, clock=time.monotonic, tries=3):
     """gh.merge, but only after the required checks exist and passed on `head`; a "required status checks are
     expected" refusal is recorded and retried after the wait. -> (ok, msg)."""
@@ -899,7 +965,11 @@ def merge_when_registered(gh, n, head, base, max_wait_s, record=None, sleep=time
         state, why = wait_required(gh, head, base, max_wait_s, sleep, clock)
         if state != "ok":
             return False, why
-        ok, msg = gh.merge(n, head)
+        with merge_lock(getattr(gh, "slug", "") or "repo", sleep=sleep):
+            ok, msg = gh.merge(n, head)
+        if BASE_MODIFIED.search(msg or ""):               # G15.46 item 8: another merge moved base a moment ago: once more
+            sleep(2)
+            continue
         if ok or not NOT_REGISTERED.search(msg or ""):
             return ok, msg
         if record:
@@ -1009,6 +1079,12 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                                               f"{s['evidence']}",
                     next=f"fix it on the branch, push it, then run ci-wait again "
                          f"({max(0, strikes.LIMIT - s['rounds'])} own strike(s) left on this model)")
+    if state == "conflict":
+        return dict(r, ok=False, state="conflict", why=why,
+                    next=f"merge origin/{pr.get('baseRefName') or 'main'} into {r['branch']}, push, then ci-wait {n} again")
+    if state == "no-ci":
+        return dict(r, ok=False, state="no-ci", why=why,
+                    next=f"read why no workflow started (fk gh pr {n}); waiting longer will not start one")
     if state != "green":
         return dict(r, ok=False, state="timeout" if state == "pending" else state,
                     next="CI did not finish in time; run ci-wait again in the background")
