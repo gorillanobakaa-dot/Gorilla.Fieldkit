@@ -339,8 +339,8 @@ def runtime_check(tree, run=fkproc.run):
         return []
     bad = []
     got = _resolve_import(Path.home(), run)
-    wheel = _own_wheel()
-    if got is not None and wheel:
+    wheel = _own_wheel() if got is not None and not _inside(got, tree) else ""   # wanted only when it is what runs
+    if wheel:
         head = _git(tree, "rev-parse", "HEAD")[1]
         if wheel != head:
             bad.append(f"the installed wheel runs {wheel[:10]}, the installed tree is at {head[:10]}")
