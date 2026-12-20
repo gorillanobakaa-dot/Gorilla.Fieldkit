@@ -33,3 +33,6 @@
 - file: fieldkit/cookbook/registry.py
   swap: ['    if not book.is_file():', '    if False:']
   why: "C8: a project record without a cookbook must be refused"
+- file: fieldkit/cookbook/schema.py
+  swap: ['        for w in bare_placeholders(s[k]):', '        for w in []:']
+  why: "release.placeholder-check: a bare capital word where a value goes must be refused"
