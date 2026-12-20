@@ -17,7 +17,7 @@ def doc():
             "procedures": [{"id": "p", "title": "T", "steps": [
                 {"id": "A", "does": "Build on the Air.", "run": "git fetch", "check": "git status", "systems": ["linux"],
                  "next": "B", "offline": dict(OFF)},
-                {"id": "B", "does": "Publish.", "run": "git fetch", "check": "git status", "systems": ["linux"], "next": None}]}]}
+                {"id": "B", "does": "Publish.", "run": "git tag -l v{v}", "check": "git status", "systems": ["linux"], "next": None}]}]}
 
 
 @pytest.fixture
