@@ -8,8 +8,10 @@ project: gorilla-opencode
 params:
   name: "a short branch name for the change, e.g. find-lang"
   ref: "the upstream tag or commit the code moves onto, e.g. v0.0.56"
+  pr: "the number of the release pull request, e.g. 371"
   v: "the version being released, e.g. 0.1.160 (no leading v)"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
+  pr: "the release pull request number in Gorilla.Opencode, e.g. 371"
 programs:
   go: "the Go toolchain (go.dev); `fieldkit emerge run gorilla-opencode --only toolchain` checks it"
   git: "Git; every clone already has it"
@@ -126,7 +128,7 @@ procedures:
          check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5}
       - {id: R5, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved and forces a version bump (set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch).",
          run: "fieldkit ship push --auto",
-         check: "fieldkit ship ci-wait PR", systems: [linux, windows, macos], next: R6}
+         check: "fieldkit cookbook proof workflow ci.yml,installers-proof.yml --pr {pr}", systems: [linux, windows, macos], next: R6}
       - {id: R6, does: "Wait for main to be green on the merge commit, every workflow of the repository (ci-wait reads the real workflows, not tests.yml).",
          run: "fieldkit ship ci-wait --main",
          check: "fieldkit ship preflight", systems: [linux, windows, macos], next: R7}
@@ -134,20 +136,23 @@ procedures:
          run: "fieldkit emerge plan gorilla-opencode --mode release",
          check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: R8}
       - {id: R8, does: "Run release-inputs for the tag: installers and package inputs for every target.",
-         run: "gh workflow run release-inputs.yml --ref v{v}",
-         check: "fieldkit ship ci-wait --main", systems: [linux, windows, macos], next: R9}
+         run: "gh workflow run release-inputs.yml --ref v{v} -f version={v}",
+         check: "fieldkit ship ci-wait --run latest --workflow release-inputs.yml && fieldkit cookbook proof workflow release-inputs.yml --tag v{v}", systems: [linux, windows, macos], next: R9}
       - {id: R9, does: "Build the release candidate for each target: binaries, packages, checksums.",
          run: "fieldkit emerge run gorilla-opencode --mode release",
-         check: "fieldkit emerge status gorilla-opencode", systems: [linux, windows, macos], next: R10}
+         check: "fieldkit cookbook proof assets {v} --dir . --policy .github/fieldkit-release.yaml", systems: [linux, windows, macos], next: R10}
       - {id: R10, does: "Build the Mac package on the Air (SSH only): it starts, no dyld symbol error, minimum OS 10.13.",
          run: "ssh macair sh packaging/macos/build-pkg.sh",
-         check: "ssh macair gorilla-opencode --version", systems: [linux, windows, macos], next: R11}
+         check: "ssh macair gorilla-opencode --version", systems: [linux, windows, macos], next: R11,
+         offline: {device: macair, probe: "fieldkit mac find macair",
+                   note: "The Mac package for macOS 10.13 follows when the build Mac is back on.",
+                   brief: "Build, verify and upload the Mac package for Gorilla OpenCode {v}: see release procedure step R10 in projects/gorilla-opencode/cookbook.yaml."}}
       - {id: R11, does: "Write the candidate YAML next to the release page, with every file and its SHA-256.",
          run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
          check: "fieldkit release-page check {candidate}", systems: [linux, windows, macos], next: R12}
       - {id: R12, does: "Publish the release with its candidate files, through the one release door; an owner-ordered release passes --hotfix WHY on EVERY ship step (the tag and gh-release), never only one (lesson 0.1.181-0.1.183).",
          run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --candidate {candidate}",
-         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: R13}
+         check: "gh release view v{v} --json isDraft --jq \"if .isDraft then error(\\\"still a draft\\\") else .tagName end\"", systems: [linux, windows, macos], next: R13}
       - {id: R13, does: "Upload SHA256SUMS-v{v}.txt to the published release; without it the next build stops at packages (idea I-139).",
          run: "gh release upload v{v} SHA256SUMS-v{v}.txt --clobber", check: "gh release view v{v} --json assets --jq .assets[].name",
          systems: [linux, windows, macos], next: R14}
