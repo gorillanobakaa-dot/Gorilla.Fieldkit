@@ -134,8 +134,8 @@ def test_compose_command_writes_only_a_page_that_passes(tmp_path, capsys):
     assert "NEXT:" in capsys.readouterr().out
 
     args = PARSER.parse_args(["release-page", "check", str(out), "--layman", str(files["layman"]),
-                              "--developer", str(files["developer"]), "--json"])
-    assert args.fn(args) == 0
+                              "--developer", str(files["developer"]), "--json", "--repo", str(tmp_path)])
+    assert args.fn(args) == 0                                  # checked as the page of the project it was made for
     assert json.loads(capsys.readouterr().out)["findings"] == []
 
     # A bad opening: nothing is written, every reason is printed, exit 3.
@@ -355,3 +355,31 @@ def test_composed_page_opens_with_headline_and_who_for():
 def test_check_flags_page_without_headline():
     page = RP.compose("Opening text.", LAYMAN, DEVELOPER).replace(RP.HEADLINE, "Something else")
     assert any("G16.3" in f for f in RP.check(page, LAYMAN, DEVELOPER))
+
+
+def test_another_projects_page_does_not_carry_fieldkits_headline(tmp_path):
+    # 2026-12-20: Fieldkit's tagline opened the public Gorilla OpenCode v0.1.190 page
+    who = RP.who_block(tmp_path)                         # a project with no headline of its own
+    assert who == ""
+    page = RP.compose("Opening text.", LAYMAN, DEVELOPER, who=who)
+    assert RP.HEADLINE not in page
+    assert not any("headline" in f for f in RP.check(page, LAYMAN, DEVELOPER, who=who))
+    stamped = RP.compose("Opening text.", LAYMAN, DEVELOPER)          # Fieldkit's block on another project's page
+    assert any("not Fieldkit's page" in f for f in RP.check(stamped, LAYMAN, DEVELOPER, who=who))
+
+
+def test_a_project_names_its_own_headline(tmp_path):
+    (tmp_path / ".github").mkdir()
+    (tmp_path / ".github" / "fieldkit-release.yaml").write_text(
+        "headline: A coding agent for old laptops\nwho_for: Works offline.\n", encoding="utf-8")
+    who = RP.who_block(tmp_path)
+    page = RP.compose("Opening text.", LAYMAN, DEVELOPER, who=who)
+    assert page.startswith("# A coding agent for old laptops") and RP.HEADLINE not in page
+    assert not any("headline" in f for f in RP.check(page, LAYMAN, DEVELOPER, who=who))
+    other = page.replace("A coding agent for old laptops", "Something else")
+    assert any("project's headline" in f for f in RP.check(other, LAYMAN, DEVELOPER, who=who))
+
+
+def test_fieldkits_own_repository_keeps_its_headline():
+    root = Path(__file__).resolve().parent.parent
+    assert RP.who_block(root) == RP.WHO_BLOCK

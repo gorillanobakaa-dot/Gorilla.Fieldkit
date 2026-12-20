@@ -1,0 +1,17 @@
+# Every compiled program follows its source (owner 2026-12-20: fk relapse said "older than this command"):
+#   fieldkit mutate --plan tests/hookprogram_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hookprogram.py tests/test_desk_audit.py
+- file: fieldkit/hookd/hookprogram.py
+  swap:
+  - '                if ok and after:'
+  - '                if False:'
+  why: the copy a person runs from PATH is installed, not only the one in the tree
+- file: fieldkit/hookd/hookprogram.py
+  swap:
+  - '    if not program.is_file() and (recipe == RECIPE or installed_copy(recipe) is None):'
+  - '    if not program.is_file():'
+  why: a program installed on PATH but never built in the tree still follows its source
+- file: fieldkit/desk/audit.py
+  swap:
+  - '            exe = update_itself("relapse")'
+  - '            exe = None'
+  why: an old program updates itself; a person never types a build command
