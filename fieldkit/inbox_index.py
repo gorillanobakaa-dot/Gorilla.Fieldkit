@@ -349,6 +349,14 @@ class Index:
             note = self.note[:width - 1]
             foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
         room, body, used = height - len(foot) - 1, [], 0
+        pin = 0
+        while pin < len(lines) and lines[pin][:1] == inboxmsg.PIN:      # the "where am I" lines never scroll away
+            style, text = inboxmsg.strip(lines[pin])
+            rows = self.rows_of(text, width)
+            body.append((text, rows, style))
+            used += rows
+            pin += 1
+        top = max(top, pin)
         for line in lines[top:]:
             rows = self.rows_of(inboxmsg.strip(line)[1], width)
             if body and used + rows > room:
@@ -356,7 +364,7 @@ class Index:
             style, text = inboxmsg.strip(line)
             body.append((text, rows, style or ("dim" if line in dim else False)))
             used += rows
-        fit = len(body)
+        fit = len(body) - pin
         if top + fit < len(lines):
             foot = ["-- more below --"] + foot
         self.draw(body, foot, wrap=True)
@@ -455,7 +463,7 @@ class Index:
         def say(message):
             parts = [clean(p) for p in str(message).split("\n")]
             if not said:
-                self.out.write("\x1b[H\x1b[2J\x1b[?7h")
+                self.out.write("\x1b[?7h\n" + "-" * 40 + "\n")     # a rule, never a screen wipe
             said.extend(parts)
             self.out.write(self.text("\n".join(parts)) + "\n")      # shown at once: a command may take minutes
             self.out.flush()

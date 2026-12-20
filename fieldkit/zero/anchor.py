@@ -19,6 +19,7 @@ bytes). FIELDKIT_ZERO_DIR overrides the folder. No network.
 """
 import argparse
 import hashlib
+import re
 import json
 import os
 import sys
@@ -314,11 +315,30 @@ def title_guard(call):
             f"Rename it now to exactly {seat_title()!r}; do not start another session to replace it.")
 
 
+REPEAT_WORDS = re.compile(r"\b(again|same mistake|over and over|repeat(ed|s)?)\b", re.I)
+
+
+def repeat_notice(call):
+    """-> a reminder to record the mistake when the owner's prompt says it happened again (G15.4), else ""."""
+    if REPEAT_WORDS.search(str((call or {}).get("prompt") or "")):
+        return ("REPEATED MISTAKE? The owner's message says it happened again: run `fk mistake ID` in this turn "
+                "(fieldkit lessons mistake ID), then fill every barrier.")
+    return ""
+
+
 def on_zero_event(sid, call, event, now=None):
-    """Seat title guard first, then the anchor (see _anchor_event)."""
+    """Seat title guard first, then the repeat reminder, then the anchor (see _anchor_event)."""
     notice = title_guard(call) if event == "UserPromptSubmit" else ""
+    repeats = ""
+    if event == "UserPromptSubmit":                    # G15.46: the repeat count of conduct slips, quiet at the target 0
+        try:
+            from ..method import lessons
+            repeats = lessons.conduct_notice()
+        except Exception:  # noqa: BLE001 - a hook never stops the session
+            repeats = ""
+    again = repeat_notice(call) if event == "UserPromptSubmit" else ""
     text = _anchor_event(sid, call, event, now)
-    return "\n\n".join(t for t in (notice, text) if t)
+    return "\n\n".join(t for t in (notice, again, repeats, text) if t)
 
 
 def _anchor_event(sid, call, event, now=None):

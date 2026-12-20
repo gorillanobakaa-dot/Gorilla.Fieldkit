@@ -24,3 +24,4 @@ commands:
   task start:     {args: 1, takes: [--on, --cwd, --wall, --title, --plan, --agent, --thinking, --accept, --unpark],
                    values: {--model: model}}
   inbox add:      {args: 2, takes: [--kind, --plan, --what, --if-approve, --if-leave]}
+  ship ci-wait:   {args: 0, takes: [--sha, --pending, --max-wait, --only, --files, --reason, --checkout, --base, --repo], values: {"0": number}}   # `fk ci main` printed by the main-red warning: a PR number, never a word

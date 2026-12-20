@@ -409,14 +409,23 @@ def append(kind, frm, to="*", text="", ref=None, data=None, want_ack=False, eid=
     return dict(e, _off=off)
 
 
-def iter_entries(since_off=0):
-    """Stream (offset_after_line, entry) without retaining the decoded history."""
+def iter_entries(since_off=0, max_bytes=None):
+    """Stream (offset_after_line, entry) without retaining the decoded history; torn lines are skipped.
+    max_bytes (G11.38, 4 GB budget): read at most the last max_bytes of the log, from a whole line. A 127 MB log read
+    whole made every ear 570 MB; a caller that only wants recent notes passes a cap."""
     p = log_path()
     if not p.is_file():
         return
     with open(p, "rb") as f:
+        skip_partial = False
+        if max_bytes:
+            size = p.stat().st_size
+            if size - max_bytes > since_off:
+                since_off, skip_partial = size - max_bytes, True
         f.seek(since_off)
         pos = since_off
+        if skip_partial:                                  # a cut mid-line: drop the half line
+            pos += len(f.readline())
         for raw in f:
             pos += len(raw)
             try:
@@ -426,9 +435,42 @@ def iter_entries(since_off=0):
             yield pos, entry
 
 
-def entries(since_off=0):
+def entries(since_off=0, max_bytes=None):
     """[(offset_after_line, entry)] from a byte offset on. Skip torn or foreign lines."""
-    return list(iter_entries(since_off))
+    return list(iter_entries(since_off, max_bytes))
+
+
+def offset_since(ts, slack=3600.0):
+    """Byte offset of a line boundary at or before the first entry newer than `ts - slack` (the log is appended in time
+    order, so a binary search over bytes replaces reading the whole history). 0 when unsure."""
+    p = log_path()
+    try:
+        size = p.stat().st_size
+        with open(p, "rb") as f:
+            def ts_at(pos):
+                f.seek(pos)
+                if pos:
+                    f.readline()                       # drop the partial line
+                for _ in range(50):
+                    raw = f.readline()
+                    if not raw:
+                        return None
+                    try:
+                        return float(json.loads(raw).get("ts"))
+                    except (ValueError, TypeError, AttributeError):
+                        continue
+                return None
+            lo, hi = 0, size
+            while hi - lo > 65536:
+                mid = (lo + hi) // 2
+                t = ts_at(mid)
+                if t is None or t >= ts - slack:
+                    hi = mid
+                else:
+                    lo = mid
+            return lo
+    except OSError:
+        return 0
 
 
 def log_size():

@@ -98,6 +98,12 @@ Read the code of such a tool instead of running it.
 `fieldkit find WORDS` searches tools, commands, recipes and skills at once, in plain words, with misspellings corrected;
 `fieldkit find --json WORDS` is the short form for a model, `fieldkit find --show ID` explains one result. It runs nothing.
 
+## Data for a tiny local model (tinymodel-dataset)
+
+`fk tiny.data` (`fieldkit tinymodel dataset [--out FILE] [--json]`) writes `state/tinymodel/train.jsonl`: one
+brief-and-report pair per finished job. Failed jobs and anything the privacy scanner flags are held back. Plan and
+next stages: `docs/TINY-LOCAL-MODEL.md`.
+
 ## Any file or AI session to Markdown, dependencies (gorilla-audit)
 
 `fieldkit audit md FILE` (or `ga md FILE` after `gorilla-audit install`) turns any file to Markdown;
@@ -145,6 +151,10 @@ instead of 120-300). Same hook functions and verdicts; any server fault runs the
 ## Screen guard (screen)
 
 `fieldkit screen away WHY|back|status`: computer-use is refused while the owner is at the keyboard; away sets the flag (owner or Zero only), back clears it.
+
+## Agent sign-in (signin)
+
+`fieldkit signin [NUMBER] [--lang N] [--run]` (short: `fk signin`): lists the coding agents installed here by number, in English or the language number given; NUMBER shows (--run opens) that agent's own free-account sign-in.
 
 ## Machine facts
 
@@ -222,9 +232,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh` `fieldkit inventory` `fieldkit kit` `fieldkit laptop`
 `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath` `fieldkit metrics` `fieldkit model-eval`
 `fieldkit model-eval-grade` `fieldkit platform-check` `fieldkit portable` `fieldkit project` `fieldkit refcheck`
-`fieldkit release-cycle` `fieldkit rental-inventory-photos` `fieldkit repro` `fieldkit searchfox`
-
-`fieldkit sensors-gorilla`
+`fieldkit release-cycle` `fieldkit rental-inventory-photos` `fieldkit repro` `fieldkit searchfox` `fieldkit sensors-gorilla`
 `fieldkit snapshot` `fieldkit teach`
 `fieldkit terminal` `fieldkit thermal-profile-daemon` `fieldkit timers` `fieldkit toolrouter` `fieldkit undo`
 `fieldkit update` `fieldkit version-sync` `fieldkit videokit` `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`

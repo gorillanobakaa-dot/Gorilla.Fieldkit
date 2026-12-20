@@ -75,12 +75,31 @@ def _run_cmd(gate, repo, run):
     return ok, said[-1200:], round(time.monotonic() - t0, 1)
 
 
-def _run_fn(gate, repo):
+def _own_tree(repo):
+    """True when the running Fieldkit IS the repository being judged. From a worktree, `fk` imports the main checkout
+    (the editable install): a function gate then judged files the branch never touched (PR 2017 reached GitHub without
+    man pages for two verbs because `registry` read the other checkout's man.yaml)."""
+    try:
+        return Path(__file__).resolve().parents[2] == Path(repo).resolve()
+    except OSError:
+        return True
+
+
+_CHILD = ("import sys; sys.path.insert(0, '.'); import importlib, pathlib; mod, _, name = sys.argv[1].partition(':'); "
+          "f = getattr(importlib.import_module(mod), name)(pathlib.Path('.')); print(f or '', end=''); sys.exit(1 if f else 0)")
+
+
+def _run_fn(gate, repo, run=fkproc.run):
     t0 = time.monotonic()
     try:
         mod, _, name = gate["fn"].partition(":")
-        finding = getattr(importlib.import_module(mod), name)(Path(repo))
-        ok, said = not finding, finding or ""
+        if mod.startswith("fieldkit.") and not _own_tree(repo):     # judge the branch's code, not the install's
+            r = run([sys.executable, "-c", _CHILD, gate["fn"]], cwd=str(repo), capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=gate.get("timeout", 60) * 4)
+            ok, said = r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()
+        else:
+            finding = getattr(importlib.import_module(mod), name)(Path(repo))
+            ok, said = not finding, finding or ""
     except Exception as e:  # noqa: BLE001
         ok, said = False, f"{type(e).__name__}: {e}"
     return ok, str(said)[-1200:], round(time.monotonic() - t0, 1)
@@ -107,7 +126,7 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
     skipped = [g["id"] for g in gates if g not in todo]
 
     def one(g):
-        ok, said, secs = _run_fn(g, repo) if g.get("fn") else _run_cmd(g, repo, run)
+        ok, said, secs = _run_fn(g, repo, run) if g.get("fn") else _run_cmd(g, repo, run)
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
     with ThreadPoolExecutor(max_workers=worker_limit()) as ex:
         ran = list(ex.map(one, todo))
@@ -184,7 +203,7 @@ def registry_gate(root):
     else:
         for name in names:
             text = NL + man.page(name, data, names) + NL
-            gone = [s for s in ("NAME", "SYNOPSIS", "FOLDER", "EXAMPLES", "ERRORS", "SEE ALSO") if NL + s + NL not in text]
+            gone = [s for s in ("NAME", "WHAT IT DOES", "HOW", "ERRORS", "SEE ALSO") if NL + s + NL not in text]
             if gone:
                 found.append(f"fk man {name}: no {', '.join(gone)}")
     doc = (Path(root) / "docs" / "METHODS.md").read_text(encoding="utf-8")
@@ -216,7 +235,11 @@ def main(argv=None, prog="fieldkit ship preflight"):
     ap.add_argument("--all", action="store_true", help="every gate, not only those whose files changed")
     ap.add_argument("--only", metavar="ID", help="run this one gate, whatever changed (e.g. weaken: fk weaken)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--audit", action="store_true", help="does every CI step have a gate that wakes on every file it reads?")
     a = ap.parse_args(argv)
+    if a.audit:
+        from . import preflightaudit
+        return preflightaudit.main(["--repo", a.repo] + (["--json"] if a.json else []))
     gates = None
     if a.only:
         spec = spec_for(a.repo)

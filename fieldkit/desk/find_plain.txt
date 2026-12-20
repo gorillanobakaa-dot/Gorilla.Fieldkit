@@ -64,6 +64,7 @@ skill:fieldkit-career|Helps with your CV and looking for a job.|Ajută la CV și
 skill:fieldkit-emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
 skill:fieldkit-evidence|Collects research sources that can be checked.|Strânge surse de cercetare care se pot verifica.
 skill:fieldkit-find-skills|Finds the right instructions before a job.|Găsește instrucțiunile potrivite înaintea unei lucrări.
+skill:fieldkit-fan-control-test|Tests a new build of the ThinkPad fan control program and puts the old one back if it fails.|Testează o versiune nouă a controlului de ventilator ThinkPad și pune la loc versiunea veche dacă eșuează.
 skill:fieldkit-github|Sets up GitHub step by step and checks it.|Configurează GitHub pas cu pas și verifică.
 skill:fieldkit-gpudecode|Checks if your browser plays video on the graphics chip.|Verifică dacă navigatorul redă video pe placa grafică.
 skill:fieldkit-hog|Finds what eats memory, processor or disk and frees it safely.|Găsește ce consumă memorie, procesor sau disc și eliberează sigur.
@@ -136,112 +137,18 @@ tool:app|Finds and starts a program by its name.|Găsește și pornește un prog
 tool:appcapture|Records what a desktop program sends over the network.|Înregistrează ce trimite un program în rețea.
 tool:autoaccept|Accepts finished work only after its checks pass.|Acceptă o lucrare doar după ce trece verificările.
 tool:autopilot|Runs AI helpers on their own, within limits.|Pornește ajutoare AI singure, cu limite.
-tool:bh-about-pages|Opens and checks the browser's internal pages.|Deschide și verifică paginile interne ale navigatorului.
-tool:bh-about-registry|Lists the internal pages the browser can have.|Listează paginile interne posibile ale navigatorului.
-tool:bh-accept|The owner accepts waiting browser changes at once.|Proprietarul acceptă dintr-o dată modificările în așteptare.
-tool:bh-api-drift|Finds changes from Firefox that affect the Gorilla code.|Găsește schimbări din Firefox care afectează codul Gorilla.
-tool:bh-approve|The owner approves the planned steps before they run.|Proprietarul aprobă pașii planificați înainte să ruleze.
-tool:bh-archive-gap|Finds changes of the old patch set not carried over.|Găsește modificări vechi care nu au fost aduse.
-tool:bh-audit|Checks that the build supervisor was not tampered with.|Verifică dacă supraveghetorul construirii nu a fost umblat.
-tool:bh-awake|Keeps the computer awake until a job ends.|Ține calculatorul treaz până se termină o lucrare.
-tool:bh-binary-patches|Checks and restores changed pictures and icons.|Verifică și pune la loc imaginile și pictogramele modificate.
-tool:bh-brief|Shows one open decision in full.|Arată complet o decizie în așteptare.
-tool:bh-briefs|Shows all decisions that wait for the owner.|Arată toate deciziile care așteaptă proprietarul.
-tool:bh-build-gate|Checks that everything is ready before building.|Verifică dacă totul e gata înainte de construire.
 tool:bh-build-run|Builds the browser on Windows and watches it.|Construiește navigatorul pe Windows și urmărește.
-tool:bh-build-verify|Checks the built browser after building.|Verifică navigatorul după construire.
-tool:bh-calibrate|Proves that the checks catch broken packages.|Dovedește că verificările prind pachetele stricate.
 tool:bh-capture|Records all network traffic of the built browser.|Înregistrează tot traficul de rețea al navigatorului.
-tool:bh-carry|Notes that a hand change is already saved.|Notează că o modificare manuală e deja salvată.
-tool:bh-check-change|Checks every change to the source code.|Verifică fiecare modificare a codului.
-tool:bh-claims|Compares what is promised with what the browser does.|Compară ce se promite cu ce face navigatorul.
 tool:bh-clip-check|Finds cut-off text in the browser's windows.|Găsește text tăiat în ferestrele navigatorului.
-tool:bh-companions|Finds the missing half of a change after a build error.|Găsește jumătatea lipsă a unei modificări după o eroare.
-tool:bh-compare|Compares the result with one made by a person.|Compară rezultatul cu unul făcut de un om.
-tool:bh-creep|Finds new uses of parts that were removed on purpose.|Găsește folosiri noi ale părților scoase intenționat.
-tool:bh-decide|The owner writes their answer to a decision.|Proprietarul își scrie răspunsul la o decizie.
-tool:bh-decisions|Checks that the owner's product decisions are really applied.|Verifică dacă deciziile proprietarului sunt chiar aplicate.
 tool:bh-decode-test|Checks if the browser plays video on the graphics chip.|Verifică dacă navigatorul redă video pe placa grafică.
-tool:bh-deferred|Shows steps that were put aside, and why.|Arată pașii puși deoparte și de ce.
-tool:bh-describe|Explains one step of a job in full words.|Explică în cuvinte un pas al lucrării.
-tool:bh-drive|Lets a local AI model do a job step by step.|Lasă un model AI local să facă lucrarea pas cu pas.
-tool:bh-drop|Removes whole changes from a job and keeps a record.|Scoate modificări întregi dintr-o lucrare și notează.
-tool:bh-export-hand|Saves changes made by hand as patches.|Salvează ca patch-uri modificările făcute de mână.
-tool:bh-fluent-check|Checks the browser's translated texts.|Verifică textele traduse ale navigatorului.
-tool:bh-follow|Shows the progress of a running window as it happens.|Arată pe loc mersul unei lucrări din altă fereastră.
-tool:bh-herald|Says out loud what is happening in a long job.|Spune cu voce ce se întâmplă într-o lucrare lungă.
-tool:bh-hidden-pages-doc|Explains the browser's hidden pages one by one.|Explică pe rând paginile ascunse ale navigatorului.
-tool:bh-images|Counts the pictures inside the installed browser.|Numără imaginile din navigatorul instalat.
-tool:bh-install|Installs a checked browser build, with a backup first.|Instalează navigatorul verificat, după o copie de siguranță.
-tool:bh-latest|Finds the newest Firefox or Linux core release.|Găsește cea mai nouă versiune Firefox sau nucleu Linux.
 tool:bh-leakgate|Checks that the browser sends nothing it should not.|Verifică dacă navigatorul trimite ceva ce nu trebuie.
-tool:bh-leakgate-approve|The owner approves allowed network addresses.|Proprietarul aprobă adresele de rețea permise.
-tool:bh-leakgate-baseline|The owner saves a good network result as the reference.|Proprietarul salvează un rezultat bun de rețea ca reper.
 tool:bh-leakgate-ci|Runs the network leak check on GitHub.|Rulează pe GitHub verificarea scurgerilor de rețea.
-tool:bh-leakgate-context|Shows where each network address appears in the browser.|Arată unde apare fiecare adresă în navigator.
-tool:bh-leakgate-dispositions|The owner approves what to do about each finding.|Proprietarul aprobă ce se face cu fiecare constatare.
-tool:bh-leakgate-proposal|Turns reviewers' answers into a proposal to approve.|Face din răspunsurile verificatorilor o propunere de aprobat.
-tool:bh-leakgate-propose|Proposes allowed addresses from the last network check.|Propune adrese permise din ultima verificare de rețea.
-tool:bh-leakgate-rejudge|Judges the saved network evidence again.|Judecă din nou dovezile de rețea păstrate.
-tool:bh-leakgate-scope|Shows if recent changes could affect the network.|Arată dacă schimbările recente pot atinge rețeaua.
 tool:bh-leakgate-selftest|Checks if the leak check can run on this Linux computer.|Verifică dacă testul de scurgeri poate rula pe acest Linux.
-tool:bh-leakgate-status|Shows how far the network leak check got.|Arată unde a ajuns verificarea scurgerilor de rețea.
-tool:bh-leakgate-summary|Explains a network check result in plain words.|Explică simplu rezultatul unei verificări de rețea.
-tool:bh-lessons|Shows lessons from hand fixes that have no rule yet.|Arată lecțiile din reparații care încă nu au regulă.
-tool:bh-lists-refresh|Updates the browser's built-in security lists.|Actualizează listele de securitate din navigator.
-tool:bh-log|Shows the last events of a job.|Arată ultimele evenimente ale unei lucrări.
-tool:bh-loss-audit|Checks that no earlier change was lost.|Verifică să nu se fi pierdut vreo modificare veche.
-tool:bh-migrate|Controls the move to a new browser version, stage by stage.|Conduce trecerea la o versiune nouă, pe etape.
-tool:bh-netbench|Measures how fast the browser loads over a network.|Măsoară cât de repede încarcă navigatorul prin rețea.
-tool:bh-next|Hands out the next small job.|Dă următoarea sarcină mică.
-tool:bh-platform-steps|Shows what to do on this operating system.|Arată ce ai de făcut pe acest sistem.
-tool:bh-post-install|Checks the installed browser point by point.|Verifică punct cu punct navigatorul instalat.
 tool:bh-pref-bisect|Finds which setting makes video stutter.|Găsește ce setare face video-ul să sacadeze.
-tool:bh-preflight|Checks the computer is ready before a long job.|Verifică dacă calculatorul e gata înaintea unei lucrări lungi.
-tool:bh-probe|Tries a question or fix in a throwaway browser copy.|Încearcă o întrebare sau reparație într-o copie de probă.
-tool:bh-probe-compare|Compares two saved browser answers.|Compară două răspunsuri salvate ale navigatorului.
 tool:bh-profile-check|Shows which browser profile each launcher opens.|Arată ce profil deschide fiecare scurtătură a navigatorului.
-tool:bh-profile-diff|Compares your browser profile with a fresh one.|Compară profilul tău cu unul nou.
-tool:bh-profile-fresh|Moves your data into a clean browser profile.|Mută datele tale într-un profil curat.
-tool:bh-profile-keep|Finds which profile holds your saved passwords.|Găsește profilul care ține parolele salvate.
-tool:bh-proposals|Shows changes that wait for the owner.|Arată modificările care așteaptă proprietarul.
-tool:bh-rebase-set|Moves the set of changes onto a new release.|Mută setul de modificări pe o versiune nouă.
-tool:bh-record|Records a change made by a person.|Înregistrează o modificare făcută de un om.
-tool:bh-release-check|Says if this build is ready to publish.|Spune dacă versiunea e gata de publicat.
-tool:bh-release-cover|Checks the release page names every decision.|Verifică dacă pagina versiunii numește fiecare decizie.
-tool:bh-release-page|Puts together the text of a release page.|Alcătuiește textul paginii unei versiuni.
 tool:bh-release-roundtrip|Downloads the published browser, installs and checks it.|Descarcă versiunea publicată, o instalează și o verifică.
 tool:bh-release-shots|Takes the screen pictures for a release page.|Face pozele de ecran pentru pagina versiunii.
-tool:bh-repair|Repairs known errors from moving to a new version.|Repară erori cunoscute de la trecerea la versiune nouă.
-tool:bh-replay|Proves the public changes give exactly the built code.|Dovedește că modificările publice dau exact codul construit.
-tool:bh-report|Reports what happened in a whole AI run.|Raportează ce s-a întâmplat într-o rulare AI.
-tool:bh-repro|Builds again to prove the result is the same.|Construiește din nou ca să dovedească același rezultat.
 tool:bh-request|Lets an AI ask to skip or retry a step.|Lasă un AI să ceară sărirea sau reluarea unui pas.
-tool:bh-rewind|Undoes a step that passed but is wrong.|Anulează un pas trecut dar greșit.
-tool:bh-runbook|Runs a written list of steps.|Rulează o listă scrisă de pași.
-tool:bh-satellite|Tests the browser's slow connection mode.|Testează modul navigatorului pentru conexiune slabă.
-tool:bh-search-strip|Removes leftover icons of other search engines.|Scoate pictogramele rămase ale altor motoare de căutare.
-tool:bh-set-proof|Proves the changes apply on every system.|Dovedește că modificările se aplică pe fiecare sistem.
-tool:bh-snapshot|Saves everything changed in a built source folder.|Salvează tot ce s-a schimbat într-un cod construit.
-tool:bh-start|Plans the move of the browser to the newest version.|Planifică trecerea navigatorului la cea mai nouă versiune.
-tool:bh-stats|Counts builds, tries and stops of a job.|Numără construirile, încercările și opririle unei lucrări.
-tool:bh-status|Shows how far a job is.|Arată unde a ajuns o lucrare.
-tool:bh-stops|Sorts the runs that did not pass, and why.|Sortează rulările nereușite și de ce.
-tool:bh-submit|Checks the current change and keeps it or undoes it.|Verifică modificarea curentă și o păstrează sau anulează.
-tool:bh-symptom|Finds the ready tool for a problem you can see.|Găsește unealta pentru o problemă pe care o vezi.
-tool:bh-techniques|Checks that earlier fixes still work.|Verifică dacă reparațiile vechi încă țin.
-tool:bh-timebombs|Finds dates that would switch protections off later.|Găsește date care ar opri protecții mai târziu.
-tool:bh-truthbound|Checks that every change has an explanation.|Verifică dacă fiecare modificare are o explicație.
-tool:bh-ui-check|Checks that screens are readable and work.|Verifică dacă ecranele se citesc și merg.
-tool:bh-unblock|The owner unblocks a stuck step.|Proprietarul deblochează un pas oprit.
-tool:bh-vault|Looks after the untouched copies of the original code.|Păstrează copiile neatinse ale codului original.
-tool:bh-verify|Checks what the code really holds.|Verifică ce conține codul cu adevărat.
-tool:bh-visual|Checks that icons are sharp and pages are aligned.|Verifică pictogramele clare și paginile aliniate.
-tool:bh-watch|Shows problems of a running job as they appear.|Arată problemele unei lucrări pe măsură ce apar.
-tool:bh-weigh|Measures how much memory and processor a page uses.|Măsoară memoria și procesorul folosite de o pagină.
-tool:bh-whole-files|Checks that added files are all present.|Verifică dacă toate fișierele adăugate există.
-tool:bh-window|Runs a job in its own window that keeps going.|Rulează o lucrare în fereastra ei, care continuă singură.
-tool:bh-withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
 tool:black-gorilla-theme|Makes the Linux desktop black and easy to read.|Face ecranul Linux negru și ușor de citit.
 tool:blast-radius|Replaces a file only if little would be lost.|Înlocuiește un fișier doar dacă se pierde puțin.
 command:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
@@ -385,6 +292,7 @@ tool:missing-import-fix|Finds and adds missing import lines in Python.|Găsește
 tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI după cât de sincere sunt.
 tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
 command:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+command:tinymodel|Makes training data for a tiny local AI model from finished jobs.|Face date de antrenare pentru un model AI local mic, din lucrările terminate.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
 tool:models-menu|Shows the available coding agents and models and offers free account sign-in.|Arată agenții de programare și modelele disponibile și oferă conectarea cu un cont gratuit.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
@@ -1241,6 +1149,7 @@ command:parity preflight|Checks versions before a long job.|Verifică versiunile
 command:sitrep check|Checks that a status report is short and clear.|Verifică dacă un raport de stare e scurt și clar.
 command:sitrep doctor|Checks that the status report tool works.|Verifică dacă unealta de rapoarte merge.
 command:sitrep example|Shows a sample status report.|Arată un exemplu de raport de stare.
+command:sitrep numbers|Explains each number at the top of the status report and where to list it.|Explică fiecare număr de sus din raport și unde îl poți vedea în listă.
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
 command:sitrep open|Shows three lines of a long report, its full path and the command that opens it.|Arată trei rânduri dintr-un raport lung, calea completă și comanda care îl deschide.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
@@ -1272,6 +1181,10 @@ command:appcapture stop|Stops the traffic recorder and that app.|Oprește înreg
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook home|Shows which project a tool, recipe, skill or document belongs to.|Arată cărui proiect îi aparține o unealtă, o rețetă, o abilitate sau un document.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
+command:cookbook audit|Flags release steps whose check proves nothing the step made.|Arată pașii a căror verificare nu dovedește nimic din ce a făcut pasul.
+command:cookbook proof|Checks what a release step really produced.|Verifică ce a produs de fapt un pas de lansare.
+command:cookbook proof assets|Checks every installer exists once with its checksum.|Verifică dacă fiecare program de instalare există o dată, cu suma de control.
+command:cookbook proof workflow|Checks the newest run of a GitHub workflow for a commit succeeded.|Verifică dacă cea mai nouă rulare a unui flux GitHub pe un commit a reușit.
 command:cookbook new|Writes the start of a new project's record and cookbook.|Scrie începutul fișei și rețetarului unui proiect nou.
 command:cookbook next|Shows the one step of a project's procedure to do now.|Arată singurul pas dintr-o procedură a proiectului de făcut acum.
 command:cookbook reset|Starts a project's procedure again from its first step.|Ia de la capăt procedura unui proiect, de la primul pas.
@@ -1332,7 +1245,101 @@ command:autopilot workspace|Makes a folder where Claude works without asking per
 command:board add|Adds a finished session's line to the project plan.|Adaugă în planul proiectului rândul unei sesiuni terminate.
 command:board check|Checks that every finished session is written in the plan.|Verifică dacă fiecare sesiune terminată e trecută în plan.
 command:board cost|Shows the cost of the work noted in the plan.|Arată costul muncii trecute în plan.
-command:build-harness|Guided building of Firefox and the Linux kernel, with checkpoints.|Construire ghidată pentru Firefox și nucleul Linux, cu puncte de reluare.
+tool:build-harness|Guided building of Firefox and the Linux kernel, with checkpoints.|Construire ghidată pentru Firefox și nucleul Linux, cu puncte de reluare.
+command:build-harness start|Plans the move of the browser to the newest version.|Planifică trecerea navigatorului la cea mai nouă versiune.
+command:build-harness approve|The owner approves the planned steps before they run.|Proprietarul aprobă pașii planificați înainte să ruleze.
+command:build-harness status|Shows how far a job is.|Arată unde a ajuns o lucrare.
+command:build-harness next|Hands out the next small job.|Dă următoarea sarcină mică.
+command:build-harness submit|Checks the current change and keeps it or undoes it.|Verifică modificarea curentă și o păstrează sau anulează.
+command:build-harness proposals|Shows changes that wait for the owner.|Arată modificările care așteaptă proprietarul.
+command:build-harness accept|The owner accepts waiting browser changes at once.|Proprietarul acceptă dintr-o dată modificările în așteptare.
+command:build-harness withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
+command:build-harness drop|Removes whole changes from a job and keeps a record.|Scoate modificări întregi dintr-o lucrare și notează.
+command:build-harness unblock|The owner unblocks a stuck step.|Proprietarul deblochează un pas oprit.
+command:build-harness rewind|Undoes a step that passed but is wrong.|Anulează un pas trecut dar greșit.
+command:build-harness describe|Explains one step of a job in full words.|Explică în cuvinte un pas al lucrării.
+command:build-harness lessons|Shows lessons from hand fixes that have no rule yet.|Arată lecțiile din reparații care încă nu au regulă.
+command:build-harness log|Shows the last events of a job.|Arată ultimele evenimente ale unei lucrări.
+command:build-harness stats|Counts builds, tries and stops of a job.|Numără construirile, încercările și opririle unei lucrări.
+command:build-harness drive|Lets a local AI model do a job step by step.|Lasă un model AI local să facă lucrarea pas cu pas.
+command:build-harness compare|Compares the result with one made by a person.|Compară rezultatul cu unul făcut de un om.
+command:build-harness watch|Shows problems of a running job as they appear.|Arată problemele unei lucrări pe măsură ce apar.
+command:build-harness report|Reports what happened in a whole AI run.|Raportează ce s-a întâmplat într-o rulare AI.
+command:build-harness audit|Checks that the build supervisor was not tampered with.|Verifică dacă supraveghetorul construirii nu a fost umblat.
+command:build-harness briefs|Shows all decisions that wait for the owner.|Arată toate deciziile care așteaptă proprietarul.
+command:build-harness brief|Shows one open decision in full.|Arată complet o decizie în așteptare.
+command:build-harness decide|The owner writes their answer to a decision.|Proprietarul își scrie răspunsul la o decizie.
+command:build-harness deferred|Shows steps that were put aside, and why.|Arată pașii puși deoparte și de ce.
+command:build-harness decisions|Checks that the owner's product decisions are really applied.|Verifică dacă deciziile proprietarului sunt chiar aplicate.
+command:build-harness claims|Compares what is promised with what the browser does.|Compară ce se promite cu ce face navigatorul.
+command:build-harness preflight|Checks the computer is ready before a long job.|Verifică dacă calculatorul e gata înaintea unei lucrări lungi.
+command:build-harness verify|Checks what the code really holds.|Verifică ce conține codul cu adevărat.
+command:build-harness creep|Finds new uses of parts that were removed on purpose.|Găsește folosiri noi ale părților scoase intenționat.
+command:build-harness repair|Repairs known errors from moving to a new version.|Repară erori cunoscute de la trecerea la versiune nouă.
+command:build-harness record|Records a change made by a person.|Înregistrează o modificare făcută de un om.
+command:build-harness check-change|Checks every change to the source code.|Verifică fiecare modificare a codului.
+command:build-harness export-hand|Saves changes made by hand as patches.|Salvează ca patch-uri modificările făcute de mână.
+command:build-harness carry|Notes that a hand change is already saved.|Notează că o modificare manuală e deja salvată.
+command:build-harness replay|Proves the public changes give exactly the built code.|Dovedește că modificările publice dau exact codul construit.
+command:build-harness rebase-set|Moves the set of changes onto a new release.|Mută setul de modificări pe o versiune nouă.
+command:build-harness set-proof|Proves the changes apply on every system.|Dovedește că modificările se aplică pe fiecare sistem.
+command:build-harness techniques|Checks that earlier fixes still work.|Verifică dacă reparațiile vechi încă țin.
+command:build-harness truthbound|Checks that every change has an explanation.|Verifică dacă fiecare modificare are o explicație.
+command:build-harness snapshot|Saves everything changed in a built source folder.|Salvează tot ce s-a schimbat într-un cod construit.
+command:build-harness fluent-check|Checks the browser's translated texts.|Verifică textele traduse ale navigatorului.
+command:build-harness companions|Finds the missing half of a change after a build error.|Găsește jumătatea lipsă a unei modificări după o eroare.
+command:build-harness archive-gap|Finds changes of the old patch set not carried over.|Găsește modificări vechi care nu au fost aduse.
+command:build-harness api-drift|Finds changes from Firefox that affect the Gorilla code.|Găsește schimbări din Firefox care afectează codul Gorilla.
+command:build-harness loss-audit|Checks that no earlier change was lost.|Verifică să nu se fi pierdut vreo modificare veche.
+command:build-harness binary-patches|Checks and restores changed pictures and icons.|Verifică și pune la loc imaginile și pictogramele modificate.
+command:build-harness whole-files|Checks that added files are all present.|Verifică dacă toate fișierele adăugate există.
+command:build-harness search-strip|Removes leftover icons of other search engines.|Scoate pictogramele rămase ale altor motoare de căutare.
+command:build-harness timebombs|Finds dates that would switch protections off later.|Găsește date care ar opri protecții mai târziu.
+command:build-harness lists-refresh|Updates the browser's built-in security lists.|Actualizează listele de securitate din navigator.
+command:build-harness platform-steps|Shows what to do on this operating system.|Arată ce ai de făcut pe acest sistem.
+command:build-harness migrate|Controls the move to a new browser version, stage by stage.|Conduce trecerea la o versiune nouă, pe etape.
+command:build-harness latest|Finds the newest Firefox or Linux core release.|Găsește cea mai nouă versiune Firefox sau nucleu Linux.
+command:build-harness vault|Looks after the untouched copies of the original code.|Păstrează copiile neatinse ale codului original.
+command:build-harness build-gate|Checks that everything is ready before building.|Verifică dacă totul e gata înainte de construire.
+command:build-harness build-verify|Checks the built browser after building.|Verifică navigatorul după construire.
+command:build-harness repro|Builds again to prove the result is the same.|Construiește din nou ca să dovedească același rezultat.
+command:build-harness install|Installs a checked browser build, with a backup first.|Instalează navigatorul verificat, după o copie de siguranță.
+command:build-harness post-install|Checks the installed browser point by point.|Verifică punct cu punct navigatorul instalat.
+command:build-harness release-check|Says if this build is ready to publish.|Spune dacă versiunea e gata de publicat.
+command:build-harness probe|Tries a question or fix in a throwaway browser copy.|Încearcă o întrebare sau reparație într-o copie de probă.
+command:build-harness probe-compare|Compares two saved browser answers.|Compară două răspunsuri salvate ale navigatorului.
+command:build-harness visual|Checks that icons are sharp and pages are aligned.|Verifică pictogramele clare și paginile aliniate.
+command:build-harness images|Counts the pictures inside the installed browser.|Numără imaginile din navigatorul instalat.
+command:build-harness weigh|Measures how much memory and processor a page uses.|Măsoară memoria și procesorul folosite de o pagină.
+command:build-harness about-pages|Opens and checks the browser's internal pages.|Deschide și verifică paginile interne ale navigatorului.
+command:build-harness about-registry|Lists the internal pages the browser can have.|Listează paginile interne posibile ale navigatorului.
+command:build-harness satellite|Tests the browser's slow connection mode.|Testează modul navigatorului pentru conexiune slabă.
+command:build-harness calibrate|Proves that the checks catch broken packages.|Dovedește că verificările prind pachetele stricate.
+command:build-harness profile-diff|Compares your browser profile with a fresh one.|Compară profilul tău cu unul nou.
+command:build-harness profile-fresh|Moves your data into a clean browser profile.|Mută datele tale într-un profil curat.
+command:build-harness profile-keep|Finds which profile holds your saved passwords.|Găsește profilul care ține parolele salvate.
+command:build-harness leakgate-scope|Shows if recent changes could affect the network.|Arată dacă schimbările recente pot atinge rețeaua.
+command:build-harness leakgate-status|Shows how far the network leak check got.|Arată unde a ajuns verificarea scurgerilor de rețea.
+command:build-harness leakgate-context|Shows where each network address appears in the browser.|Arată unde apare fiecare adresă în navigator.
+command:build-harness leakgate-summary|Explains a network check result in plain words.|Explică simplu rezultatul unei verificări de rețea.
+command:build-harness leakgate-propose|Proposes allowed addresses from the last network check.|Propune adrese permise din ultima verificare de rețea.
+command:build-harness leakgate-approve|The owner approves allowed network addresses.|Proprietarul aprobă adresele de rețea permise.
+command:build-harness leakgate-proposal|Turns reviewers' answers into a proposal to approve.|Face din răspunsurile verificatorilor o propunere de aprobat.
+command:build-harness leakgate-dispositions|The owner approves what to do about each finding.|Proprietarul aprobă ce se face cu fiecare constatare.
+command:build-harness leakgate-rejudge|Judges the saved network evidence again.|Judecă din nou dovezile de rețea păstrate.
+command:build-harness leakgate-baseline|The owner saves a good network result as the reference.|Proprietarul salvează un rezultat bun de rețea ca reper.
+command:build-harness netbench|Measures how fast the browser loads over a network.|Măsoară cât de repede încarcă navigatorul prin rețea.
+command:build-harness window|Runs a job in its own window that keeps going.|Rulează o lucrare în fereastra ei, care continuă singură.
+command:build-harness awake|Keeps the computer awake until a job ends.|Ține calculatorul treaz până se termină o lucrare.
+command:build-harness follow|Shows the progress of a running window as it happens.|Arată pe loc mersul unei lucrări din altă fereastră.
+command:build-harness herald|Says out loud what is happening in a long job.|Spune cu voce ce se întâmplă într-o lucrare lungă.
+command:build-harness symptom|Finds the ready tool for a problem you can see.|Găsește unealta pentru o problemă pe care o vezi.
+command:build-harness stops|Sorts the runs that did not pass, and why.|Sortează rulările nereușite și de ce.
+command:build-harness runbook|Runs a written list of steps.|Rulează o listă scrisă de pași.
+command:build-harness hidden-pages-doc|Explains the browser's hidden pages one by one.|Explică pe rând paginile ascunse ale navigatorului.
+command:build-harness release-cover|Checks the release page names every decision.|Verifică dacă pagina versiunii numește fiecare decizie.
+command:build-harness ui-check|Checks that screens are readable and work.|Verifică dacă ecranele se citesc și merg.
+command:build-harness release-page|Puts together the text of a release page.|Alcătuiește textul paginii unei versiuni.
 command:canary list|Lists the planted faults used to test the checks.|Arată greșelile puse intenționat pentru a testa verificările.
 command:canary run|Plants a fault and sees that the check catches it.|Pune o greșeală intenționată și vede dacă verificarea o prinde.
 command:canary witness|Compares a check with an independent reading of the result.|Compară o verificare cu o citire independentă a rezultatului.
@@ -1468,6 +1475,7 @@ command:regress record|Runs tests and keeps which passed and failed.|Rulează te
 command:regress show|Shows a saved test result.|Arată un rezultat de teste salvat.
 command:release prove|Proves a release's claims with measurements.|Dovedește prin măsurători ce afirmă o versiune.
 command:release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
+command:release-page budget|Says if the next version's page still fits on GitHub.|Spune dacă pagina următoarei versiuni încă încape pe GitHub.
 command:release-page check|Checks the page of a new version.|Verifică pagina unei versiuni noi.
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
@@ -1541,6 +1549,8 @@ command:sitrep state|Writes, refreshes or checks the state file of a job folder,
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
+command:lessons slip|Records that an agent made a known mistake again and counts repeats.|Notează că un agent a făcut din nou o greșeală cunoscută și numără repetările.
+command:lessons mistake|Records a mistake that happened again from the template, so every barrier gets filled.|Notează o greșeală care s-a repetat din șablon, ca fiecare barieră să fie completată.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
 tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.
@@ -1691,6 +1701,10 @@ command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbeas
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
 command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.
+command:winadmin menu|Shows the numbered menu and runs the number you type.|Arată meniul numerotat și rulează numărul tastat.
+command:winadmin list|Prints the numbered menu without asking anything.|Tipărește meniul numerotat fără să întrebe nimic.
+command:winadmin run|Runs one menu entry by its key or number.|Rulează o intrare din meniu după nume sau număr.
+command:winadmin show|Shows what one menu entry runs and whether it changes the PC.|Arată ce rulează o intrare și dacă schimbă calculatorul.
 command:bugreport new|Starts a bug report or feature request draft from a template.|Începe o schiță de raport de eroare sau cerere de funcție dintr-un șablon.
 command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
 command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.
@@ -1701,6 +1715,11 @@ command:bugreport fold|Merges your own comments into the post and removes them.|
 command:bugreport status|Shows the link, state and pictures of the report.|Arată linkul, starea și pozele raportului.
 command:bugreport send|Sends the steps saved while you were offline, asking your yes for each public post.|Trimite pașii salvați cât ai fost offline, cu acordul tău pentru fiecare postare publică.
 command:screen|Keeps the screen safe: a helper may use the mouse and screen only when you have said you are away.|Păzește ecranul: un ajutor poate folosi mouse-ul și ecranul doar dacă ai spus că ești plecat.
+tool:agent-sandbox|Runs an agent inside a locked-down folder.|Rulează un agent într-un dosar închis.
+tool:firefox-scripts|Small helpers for Firefox patches and privacy checks.|Ajutoare mici pentru patch-uri Firefox și verificări de confidențialitate.
+tool:windows-diagnostics|Looks at Windows settings and changes nothing.|Se uită la setările Windows și nu schimbă nimic.
+tool:fan-installer|Helpers that build and install the ThinkPad fan controller.|Ajutoare care construiesc și instalează controlul ventilatorului ThinkPad.
+tool:gpnh-bench|Tests how a small network hub and hotspot behave under load.|Testează cum se poartă un hub de rețea și un hotspot sub sarcină.
 command:connect|Connects to a saved Wi-Fi network and checks the internet.|Conectează la o rețea Wi-Fi salvată și verifică internetul.
 command:diagnose|Checks why the Wi-Fi or network is not working, offline.|Verifică de ce nu merge Wi-Fi-ul sau rețeaua, fără internet.
 command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
@@ -1773,3 +1792,6 @@ command:voice doctor|Checks speech tools and voices on Linux.|Verifică uneltele
 command:voice hook|Speaks agent stop and notification alerts.|Rostește alertele de oprire și notificare ale agenților.
 command:voice install|Installs the neural voice on Linux.|Instalează vocea neurală pe Linux.
 command:voice say|Speaks one sentence using the configured voice.|Rostește o propoziție cu vocea configurată.
+command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
+command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
+command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.

@@ -13,6 +13,17 @@ PY = sys.executable
 GB = 2 ** 30
 
 
+def test_two_output_folders_in_one_second_never_collide(monkeypatch):
+    """CI main red 2026-12-19: many-<second>-<pid> was made twice by one process in one second (scratch.Refused)."""
+    from fieldkit import scratch
+    names = []
+    monkeypatch.setattr(scratch, "new", lambda job, **k: (names.append(job) or job, None))
+    monkeypatch.setattr(many.time, "strftime", lambda fmt, *a: "20261219-095940")
+    many.new_out()
+    many.new_out()
+    assert len(set(names)) == 2, names
+
+
 # ---- the list
 def test_windows_path_keeps_its_backslashes():
     assert many.parse_line(r'C:\t\a.exe "C:\my files\x.txt"', "win32") == [r"C:\t\a.exe", r"C:\my files\x.txt"]

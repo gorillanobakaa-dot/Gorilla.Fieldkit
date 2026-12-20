@@ -1,31 +1,31 @@
-"""G14.77 / I-79: a live `fieldkit models allow` is the owner's answer; task start never calls it a MISMATCH."""
+"""P78: a live `fieldkit models allow` only RAISES the ceiling; it never selects a model."""
 import pytest
 
 from fieldkit.lifecycle import modelexception as me
 from fieldkit.lifecycle import session_choice as sc
 
-CMD = "fieldkit task start B.md --agent claude --model claude-opus-5-5 --thinking high"
+FABLE = "fieldkit task start B.md --agent claude --model claude-fable-5-2 --thinking high"
+SONNET = "fieldkit task start B.md --model sonnet"
 
 
 @pytest.fixture(autouse=True)
 def _choice(monkeypatch):
     monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
     monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
-    monkeypatch.setattr(sc, "current", lambda sid: {"agent": "claude", "model": "sonnet", "thinking": "medium"})
 
 
-def test_allowed_model_is_not_a_mismatch(monkeypatch):
+def test_sonnet_is_not_refused_with_a_live_opus_grant(monkeypatch):
     monkeypatch.setattr(me, "active", lambda m, now=None: {"until": "2027-01-11"} if "opus" in m else None)
     monkeypatch.setattr(me, "standing", lambda now=None: {"agent": "claude", "model": "claude-opus-5-5"})
-    assert sc.command_refusal(CMD, "s") is None
+    assert sc.command_refusal(SONNET, "s") is None
 
 
-def test_without_allow_mismatch_stands(monkeypatch):
+def test_fable_without_a_grant_is_refused_naming_the_cheaper_choice(monkeypatch):
     monkeypatch.setattr(me, "active", lambda m, now=None: None)
-    assert "MISMATCH" in sc.command_refusal(CMD, "s")
+    r = sc.command_refusal(FABLE, "s")
+    assert r and "REFUSED" in r
 
 
-def test_allow_for_other_agent_does_not_cover(monkeypatch):
+def test_fable_with_a_grant_passes(monkeypatch):
     monkeypatch.setattr(me, "active", lambda m, now=None: {"until": "x"})
-    monkeypatch.setattr(me, "standing", lambda now=None: {"agent": "codex"})
-    assert "MISMATCH" in sc.command_refusal(CMD, "s")
+    assert sc.command_refusal(FABLE, "s") is None

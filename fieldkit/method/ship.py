@@ -545,8 +545,16 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if not ok:
             return fail("gh pr edit --add-label", err)
         _gh(run, repo, "pr", "merge", number, "--disable-auto")            # an earlier push may have left it on
-        nxt = (f"the merge train takes {pr['url']} once its checks pass on {sha[:12]} (with the other green PRs); "
-               "nothing more to do")
+        from . import train as _train
+        try:                                       # P54: pushing with --auto IS the declaration of "final"
+            _train.record_pushed(repo, branch, sha)
+            d = _train.declare(repo, pr["number"], _train.GH(repo, run=run), sha, {})
+        except Exception as e:  # noqa: BLE001
+            d = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        if not d.get("ok"):
+            return fail("declare final", d.get("error", "refused"))
+        nxt = (f"declared final ({sha[:12]}); the merge train takes {pr['url']} once its checks pass "
+               "(with the other green PRs); nothing more to do")
     else:
         ok, out, err = _gh(run, repo, "pr", "merge", str(pr["number"]), "--auto", "--merge", "--match-head-commit", sha)
         if not ok:
@@ -725,8 +733,11 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
     """gh release create TAG --verify-tag -R <origin> EXTRA..., only when a mandate allows release_tag (the tag is on
     origin, matches, release: from_tag, CI green on its commit). Never creates or moves a tag (--verify-tag)."""
     from ..core import sync
-    from . import releasecandidate, releasegate
+    from . import releasecandidate, releasedoor, releasegate
 
+    refused = releasedoor.door(repo, tag, publish=True)       # G12.11: first, before any queue or network
+    if refused:
+        return refused
     bad = [x for x in extra if x in ("--target", "-t", "-R", "--repo") or x.startswith(("--target=", "--repo=", "-R"))]
     if bad:
         return {"ok": False, "state": "bad-input", "tag": tag, "error": f"not allowed here: {' '.join(bad)}",
@@ -738,7 +749,15 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
             return {"ok": False, "state": "bad-input", "tag": tag, "error": str(exc)}
         if len(extra) != 2 or not slug or not re.fullmatch(r"v[0-9][a-zA-Z0-9.+-]*", tag):
             return {"ok": False, "state": "bad-input", "error": "expected a GitHub repo, version tag and one candidate file"}
+        if extra[0] == "--candidate":
+            verdict, why, _ = mandate("release_tag", repo_path=repo, tag=tag, single_publisher=True)
+            if verdict != "allow":
+                return {"ok": False, "state": "candidate-refused", "tag": tag, "error": why,
+                        "next": "publishing a release is the owner's unless a mandate allows it"}
 
+        if not Path(repo, extra[1]).is_file() and not Path(extra[1]).is_file():     # fail fast: seconds, not a queue
+            return {"ok": False, "state": "candidate-refused", "tag": tag, "error": f"candidate file {extra[1]} not found",
+                    "next": "write the candidate file named in the release procedure, then run the same command"}
         def authorize():
             verdict, why, path = mandate("release_tag", repo_path=repo, tag=tag, single_publisher=True)
             if verdict != "allow":
