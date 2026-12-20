@@ -22,6 +22,18 @@ def fk(*args, **kw):
     return subprocess.run([sys.executable, "-m", "fieldkit", "capture", *args], capture_output=True, text=True, **kw)
 
 
+def test_opencode_after_tool_call_lands_in_the_store(s, monkeypatch):
+    """P26: a Gorilla OpenCode after_tool hook (raw input on stdin, GORILLA_HOOK_* env) is journaled; a non-hook call is not."""
+    monkeypatch.setenv("GORILLA_HOOK_EVENT", "after_tool")
+    monkeypatch.setenv("GORILLA_HOOK_TOOL", "bash")
+    monkeypatch.setenv("GORILLA_HOOK_TOOL_RESULT", "ok")
+    monkeypatch.setenv("GORILLA_HOOK_SESSION", "oc1")
+    iid = hook.handle("opencode", '{"command": "echo opencode-lands"}', store=s)
+    assert iid and s.state()["counts"][iid] == 1
+    monkeypatch.delenv("GORILLA_HOOK_EVENT")
+    assert hook.opencode_payload('{"command": "x"}') is None
+
+
 def test_same_content_is_counted_not_stored_twice(s):
     a, new_a = s.record(rec())
     b, new_b = s.record(rec(session="s2"))

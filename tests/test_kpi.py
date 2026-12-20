@@ -170,3 +170,37 @@ def test_a_finding_open_over_a_day_is_an_alarm_that_names_it_and_a_real_one_is_r
     from fieldkit.github import findings
     monkeypatch.setattr(findings, "load", lambda: [{"id": "F9", "status": "open", "date": "2020-01-01"}])
     assert kpi.read_findings(1_800_000_000) == ["F9"]
+
+
+# ---- G16.8: weekly GitHub traffic in the sitrep KPI line ------------------------------------------------------------
+class FakeGh:
+    def json(self, *args):
+        path = args[1]
+        if path.endswith("/traffic/views"):
+            return {"views": [{"timestamp": "2027-01-14T00:00:00Z", "count": 9, "uniques": 4}]}, ""
+        if path.endswith("/traffic/clones"):
+            return {"clones": [{"timestamp": "2027-01-14T00:00:00Z", "count": 3, "uniques": 2}]}, ""
+        if path.endswith("/referrers"):
+            return [{"referrer": "news.example.org", "count": 5, "uniques": 3}], ""
+        return {"stargazers_count": 12}, ""
+
+def test_traffic_is_saved_by_day_and_shows_in_the_kpi_line(tmp_path, monkeypatch):
+    from fieldkit.github import traffic
+    monkeypatch.setenv("FIELDKIT_TRAFFIC_DIR", str(tmp_path / "t"))
+    now = 1_799_000_000.0                                   # 2027-01-14
+    saved, err = traffic.compute(gh=FakeGh(), repo="o/r", now=now)
+    assert not err and saved["days"]["2027-01-14"]["views"] == 9
+    ln = traffic.line(saved, now)
+    assert "9 views (4 visitors), 3 clones, 12 stars, top site: news.example.org" in ln
+    kpi.run(Ports(), CFG, now=now, send=lambda t: None)
+    assert "TRAFFIC 7d: 9 views" in kpi.saved_line(now)
+
+def test_a_failed_traffic_read_keeps_the_saved_days(tmp_path, monkeypatch):
+    from fieldkit.github import traffic
+    monkeypatch.setenv("FIELDKIT_TRAFFIC_DIR", str(tmp_path / "t"))
+    traffic.compute(gh=FakeGh(), repo="o/r", now=1_799_000_000.0)
+    class Down:
+        def json(self, *a):
+            return None, "no access"
+    saved, err = traffic.compute(gh=Down(), repo="o/r", now=1_799_100_000.0)
+    assert err == "no access" and saved["days"]["2027-01-14"]["views"] == 9

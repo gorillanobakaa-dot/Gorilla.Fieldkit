@@ -25,3 +25,6 @@ allow:
   "fieldkit.hookd.switch:knows:subprocess.run": >-
     Runs only when hook commands are being written for the Rust client (SessionStart upgrade, `hookd rust`), one
     start of that client with --knows; never per tool call.
+  "fieldkit.hub.client:start:subprocess.Popen": >-
+    Starts the agents' room once, at SessionStart, and only when no room answers (client.ensure reuses a room that is
+    up; FIELDKIT_HUB_NOAUTO=1 stops it); one hidden process per computer, never per tool call.

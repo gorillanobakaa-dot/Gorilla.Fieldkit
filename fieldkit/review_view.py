@@ -75,6 +75,14 @@ def overview(es, project=None, kind=None, limit=SCREEN_LINES, color=False, width
     if used < len(shown) + len({project_of(x) for x in shown}):
         out.append(layout._paint("... more. See one project: fk review --project NAME; only jobs: fk review --kind JOB",
                                  "muted", color))
+    try:
+        from .method import mistakes
+        w = mistakes.waiting()
+        if w:
+            out.append(layout._paint(f"{len(w)} mistake(s) not yet verified fixed (fieldkit/method/mistakes.yaml)",
+                                     "muted", color))
+    except Exception:
+        pass
     return out + layout.bottom(f"{len(shown)} line(s) shown. ? = all keys (fk review --keys)", width, color)
 
 def parts(es, project=None, kind=None):
