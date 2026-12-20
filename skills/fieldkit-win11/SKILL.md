@@ -49,3 +49,7 @@ Windows still decides.
 
 PowerToys profiles (minimal, agent-dev, accessibility, presenter): `fieldkit powertoys profile list`, `show NAME` (a
 preview, writes nothing), `apply NAME --apply` (old settings saved first), `undo` (`fk powertoys`, `fk powertoys-apply NAME`).
+
+## One menu for the Windows admin commands (fieldkit winadmin)
+
+`fk wa` prints a numbered list of the Windows admin and diagnostic commands (look, change, learn); type a number and it runs that one command, which still previews first. `fk wa list` prints the list without asking (for a script or a small model); `fk wa run KEY [VALUE]`; `fk wa show KEY`. New rows are added to `fieldkit/winadmin/menu.yaml`, never a new script.

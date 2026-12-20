@@ -1,6 +1,7 @@
 """Console hosts nothing uses (owner, 2026-11-16: 265 empty conhost/OpenConsole processes left by session shells filled the
 desktop heap, so no window opened any more; 2026-11-23: one Windows Terminal process held 802 windows). A host is EMPTY when no
 living process uses it (empty_hosts); it is old enough that a console being created is never taken. Windows only. Never raises."""
+from .probe import table_iter
 import functools
 import os
 import sys
@@ -99,7 +100,7 @@ def sweep(dry=False, now=None):
         import time
         import psutil
         rows = []
-        for p in psutil.process_iter(["pid", "name", "ppid", "create_time"]):
+        for p in table_iter(["pid", "name", "ppid", "create_time"]):
             i = p.info
             rows.append({"pid": i["pid"], "name": i["name"], "ppid": i["ppid"], "created": i["create_time"] or 0})
         pids = empty_hosts(mark_hosts(rows), now or time.time())
@@ -209,7 +210,7 @@ def reap_floods(act=True, now=None, flood=FLOOD):
         import psutil
         rows = [{"pid": p.info["pid"], "name": p.info["name"], "ppid": p.info["ppid"],
                  "created": p.info["create_time"] or 0}
-                for p in psutil.process_iter(["pid", "name", "ppid", "create_time"])]
+                for p in table_iter(["pid", "name", "ppid", "create_time"])]
         mark_hosts(rows)
         wins = window_counts()
         out["windows"] = sum(terminal_windows(rows, wins).values())
@@ -314,7 +315,7 @@ def reap_orphan_shells(act=True, now=None, min_age_s=ORPHAN_SHELL_MIN_AGE_S):
         import time
         import psutil
         rows = []
-        for p in psutil.process_iter(["pid", "name", "ppid", "cmdline", "create_time"]):
+        for p in table_iter(["pid", "name", "ppid", "cmdline", "create_time"]):
             i = p.info
             rows.append({
                 "pid": i["pid"],
@@ -383,7 +384,7 @@ def audit(reap=False):
     try:
         import psutil
         rows = []
-        for p in psutil.process_iter(["pid", "name", "ppid", "cmdline", "create_time"]):
+        for p in table_iter(["pid", "name", "ppid", "cmdline", "create_time"]):
             i = p.info
             rows.append({"pid": i["pid"], "name": i["name"], "ppid": i["ppid"], "created": i["create_time"] or 0,
                          "cmd": " ".join(i["cmdline"] or [])})

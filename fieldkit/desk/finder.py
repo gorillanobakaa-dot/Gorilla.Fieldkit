@@ -514,6 +514,10 @@ def main(argv: list[str]) -> int:
         said = do(link=shortcut.FIND)
         print("\n".join(f"{k}: {v}" for k, v in said.items() if k != "ok"))
         return 0 if said["ok"] else 1
+    lone = argv[1:] if argv[:1] == ["--"] else argv
+    if len(lone) == 1 and (lone[0].lower() == "help" or __import__("fieldkit.aliases", fromlist=["x"]).picker_word(lone[0])):
+        from fieldkit.man import main as man      # help, menu, start, home, options: each lands on the group picker
+        return man([])
     exe = find_binary()
     if exe is None:
         print(f"The search cannot start: {findbin.packaged()[1]}.\nNEXT: python -m fieldkit emerge run fieldkit-find"
@@ -532,6 +536,13 @@ def main(argv: list[str]) -> int:
     # No "Language: ..., from <file path>" line: the Language row of the menu says which language is on (E10 finding 11)
     columns = shutil.get_terminal_size((0, 0)).columns if findstart.person() else 0
     sys.stdout.flush()
-    return fkproc.call([str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
-                        "--lang-file", str(home() / "find-language"), *argv], stdin=sys.stdin, stdout=sys.stdout,
+    cmd = [str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
+           "--lang-file", str(home() / "find-language"), *argv]
+    try:
+        sys.stdout.fileno()
+    except (AttributeError, OSError, ValueError):     # the caller framed the screen (ui/layout.capture): hand back its text
+        r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+        sys.stdout.write(r.stdout + r.stderr)
+        return r.returncode
+    return fkproc.call(cmd, stdin=sys.stdin, stdout=sys.stdout,
                        stderr=sys.stderr, **({"env": {**os.environ, "FIELDKIT_WIDTH": str(columns - 1)}} if columns else {}))

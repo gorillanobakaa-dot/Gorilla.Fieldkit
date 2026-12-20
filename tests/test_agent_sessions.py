@@ -247,8 +247,8 @@ def test_registered_everywhere():
     import yaml
     cards = yaml.safe_load((ROOT / "fieldkit" / "desk" / "tools.yaml").read_text(encoding="utf-8"))
     cards = cards["tools"] if isinstance(cards, dict) else cards
-    card = next(c for c in cards if c["id"] == "agent-sessions")
-    assert card["entry"][-1] == "agent-sessions" and "agentsessions" in card["path"]
+    card = next(c for c in cards if c["id"] == "sessions")
+    assert "agent-sessions" in (card.get("aliases") or []) and "agent-sessions" in (card.get("modes") or {})
     domains = (ROOT / "fieldkit" / "desk" / "domains.yaml").read_text(encoding="utf-8")
     assert "agent-sessions" in domains
     from fieldkit.desk import cards

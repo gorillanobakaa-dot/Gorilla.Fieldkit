@@ -256,6 +256,18 @@ def main(argv=None):
         return cost_report.main(argv[1:])
     if argv[:1] == ["session"]:                       # one session's dollars; `session-cost` stays an alias
         return sc.main(argv[1:])
+    if argv[:1] == ["goal"]:                          # /goal cost warning; `goal-cost` stays an alias
+        from . import goal_cost
+        return goal_cost.main(argv[1:])
+    if argv[:1] == ["guard"]:                         # costguard brake; `costguard` stays an alias
+        from ..lifecycle import costguard
+        return costguard.main(argv[1:])
+    if argv[:1] == ["audit"]:                         # token audit; `token-audit` stays an alias
+        from . import token_audit
+        return token_audit.main(argv[1:])
+    if argv[:1] == ["economy"]:                       # economy settings; `economy` stays an alias
+        from ..economy import cli as ecocli
+        return ecocli.main(argv[1:], prog="fieldkit cost economy")
     if argv[:1] == ["keepwarm"]:                      # the local cache keep-warm proxy, off by default (G13.4)
         from . import keepwarm
         return keepwarm.main(argv[1:])
@@ -272,8 +284,12 @@ def main(argv=None):
                                 epilog="report: both machines per day over a window, the real bill beside it\n"
                                        "  fieldkit cost report --since DATE [--until DATE] [--peer FILE] [--bill USD] "
                                        "[--mine] [--json]\n  (fieldkit cost report --help)\n"
-                                       "session: what one session costs (same as fieldkit session-cost)")
-    p.add_argument("action", choices=["daily", "report", "firstcall", "reads", "session"])
+                                       "session: what one session costs (same as fieldkit session-cost)\n"
+                                       "goal: what /goal costs (same as fieldkit goal-cost)\n"
+                                       "guard: cost brake and idle retire (same as fieldkit costguard)\n"
+                                       "audit: where tokens went (same as fieldkit token-audit)\n"
+                                       "economy: agent economy settings (same as fieldkit economy)")
+    p.add_argument("action", choices=["daily", "report", "firstcall", "reads", "session", "goal", "guard", "audit", "economy"])
     p.add_argument("--date", help="the day, YYYY-MM-DD (default yesterday, local)")
     p.add_argument("--peer", action="append", default=[], help="the other machine's `cost daily --json` file")
     p.add_argument("--json", action="store_true", help="one JSON object, nothing else on stdout")

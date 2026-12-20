@@ -1,0 +1,59 @@
+# The groups of `fk help` (G15.49, owner 2026-12-18): what a person wants to do, as at most 12 groups, one plain line each.
+# A command belongs to the group that lists its first word (the verb of `fieldkit VERB ...`); a verb listed nowhere falls into
+# "more". `show` are the short names shown on the group's line. Keep it to 11 groups (the 12th is "more").
+groups:
+- id: github
+  title: Send work to GitHub
+  line: push, checks, release
+  show: [push, ci, release, prune]
+  verbs: [ship, ci, ci-steps, gh, github, release, release-cycle, release-page, tidy, mandate, strikes, board, publish, sync, version-sync, handover, handoff, mainred]
+- id: files
+  title: Find, check and clean up files
+  line: find, trash, scan
+  show: [find, rm, privacy, cards]
+  verbs: [size, cards, privacy, pycache, pyliterals, recyclebin, leftovers, trashmenu, linkcheck, harvest, pfind, refcheck, find, where, sweep, prefix-diff, longpath, show, trim, many, size-dupfuncs, json-check, pwsh-check]
+- id: computer
+  title: This computer
+  line: heat, power, install
+  show: [machine, ready, needs, sync]
+  verbs: [doctor, machine, laptop, thermal, thermal-profile-daemon, power, sensors-gorilla, firmware, hdmi, hdmi-tv-wake, audio, voice, kernel, kernel-preflight, kerneltweak, debian-kernel-project, install, install-ps1, install-sh, installed, software, programs, procs, hog, guard, idle, hung, win11, wintweak, win-kb, wintrace, default-terminal, terminal, theme, fit, portable, powertoys, gtk-theme, screen, shot, snapshot, backup, update, host, timers, onestart, i18n, admit, readiness, profile, telemetry]
+- id: status
+  title: What is going on
+  line: report, inbox, next
+  show: [sitrep, inbox, review, next]
+  verbs: [sitrep, inbox, review, next, plan, master, eta, kpi, metrics, cost, costguard, session-cost, goal, goal-cost, token-audit, jobs, queue, keeper, liveness, watchdog, observe, diag, diagnose, triage, bugreport, friction, evidence, honesty, ideas, lessons, brain, brain-lessons, next-order, regress, gaps, survey, undo]
+- id: sessions
+  title: Other sessions and computers
+  line: Zero, peers, jobs
+  show: [zero, peers, mac, task]
+  verbs: [zero, peers, sessions, sessions-nested, agent-sessions, agents, agent, room, who, task, dispatch, rotate, roundup, enqueue, hub, mac, macair, mcp, mcp-eval, mcp-probe, mcp-remote, net, net-webrtc-diag, join, connect, reconnect, send, escalate, pool, scratch, session-review, lifecycle]
+- id: build
+  title: Build, test and repair
+  line: builds, tests, repair
+  show: [emerge, repair, testcost, mutate]
+  verbs: [emerge, build-harness, compileonce, recipes, once, repair, ff-ftl-repair, ff-lesson-preflight, ff-manifest-verify, firefox, searchfox, cookbook, docs, dual-track, pipeline, prepare, repro, triage-learn, mutate, testcost, canary, drift, runbook, heal-round, orchestrate, autopilot, parity, platform-check, flaky, audit, integration, ciaudit, code-review, code-review-doctor, webtest, install-check]
+- id: network
+  title: Wi-Fi and network
+  line: connect, scan, fix
+  show: [network, wifi, wlan, route]
+  verbs: [network, wlan, wifi, route]
+- id: models
+  title: Models, agents and money
+  line: model, cost, agents
+  show: [models, economy, agent-models, accept]
+  verbs: [models, modelcatalog, model-eval, model-eval-grade, agent-models, economy, brevity, lmstudio-log, gpudecode, antigravity, accept, autoaccept, override, overhead, toolrouter, teach]
+- id: media
+  title: Web, documents and media
+  line: web, study, photos
+  show: [web, capture, office, cv]
+  verbs: [web, academic, cv, exam, lex, uk-data, office, rental-inventory-photos, inventory, photokit, videokit, image, capture, appcapture, icons, searchfox]
+- id: rules
+  title: Rules, safety and approvals
+  line: rules, refusals
+  show: [rules, ownership, refusals, adopt]
+  verbs: [rules, ownership, permanence, refusals, adopt, pins, merge-driver, xz-check, xzcheck, stranger, sabotage]
+- id: tools
+  title: Tools, kits and skills
+  line: tools, kits, skills
+  show: [tools, kit, skills, what]
+  verbs: [tools, kit, skills, cmd, hookd, mcp-tools]

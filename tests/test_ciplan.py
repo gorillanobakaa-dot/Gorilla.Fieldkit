@@ -237,3 +237,12 @@ def test_a_gap_within_one_files_weight_is_not_a_lopsided_split():
     assert ciplan.check(files, pl, cfg) == []                                   # 3 vs 2 equal files: unavoidable
     pl["linux"]["granule"] = 10.0
     assert "1.50x" in ciplan.check(files, pl, cfg)[0]                           # a real imbalance still fails
+
+
+def test_ci_main_routes_to_mainred(monkeypatch):
+    """`fk ci main` failed with 'invalid int value'; it is the main-red report."""
+    from fieldkit.method import mainred
+    seen = []
+    monkeypatch.setattr(mainred, "main", lambda a: seen.append(a) or 0)
+    assert ciplan.main(["main", "--json"]) == 0
+    assert seen == [["--json"]]
