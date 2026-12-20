@@ -3,8 +3,10 @@ to cd into target/release. Looks on PATH (gorilla-audit, then ga only if it is o
 then this checkout's release build. Not found: says how to build it (fieldkit emerge run gorilla-audit)."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,20 +16,46 @@ EXE = "gorilla-audit.exe" if sys.platform == "win32" else "gorilla-audit"
 
 
 def find_binary() -> Path | None:
+    return next(iter(binaries()), None)
+
+
+def knows(exe: Path, command: str) -> bool:
+    """Does this copy have the command? An installed copy can be older than this Fieldkit."""
+    try:
+        r = fkproc.run([str(exe), "schema"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+        return any(c.split()[:1] == [command] for c in json.loads(r.stdout)["commands"])
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return False
+
+
+def binaries() -> list[Path]:
+    """Every copy here, in the order they are tried."""
     hit = shutil.which("gorilla-audit")
-    if hit:
-        return Path(hit)
+    first = [Path(hit)] if hit else []
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA")
         cands = [Path(base) / "Fieldkit" / "bin" / EXE] if base else []
     else:
         cands = [Path.home() / ".local" / "bin" / EXE]
     cands.append(Path(__file__).resolve().parents[2] / "rust" / "gorilla-audit" / "target" / "release" / EXE)
-    return next((c for c in cands if c.is_file()), None)
+    return first + [c for c in cands if c.is_file()]
 
 
 def main(argv: list[str]) -> int:
+    if argv[:1] in (["relapse"], ["again"]):           # a screen for a person; the program's own verbs pass through
+        from fieldkit.desk import relapse
+        return relapse.main(argv[1:], run=engine)
+    return engine(argv)
+
+
+def engine(argv: list[str]) -> int:
     exe = find_binary()
+    if exe is not None and argv[:1] == ["relapse"] and not knows(exe, "relapse"):
+        exe = next((c for c in binaries()[1:] if knows(c, "relapse")), None)
+        if exe is None:
+            print("The gorilla-audit installed here is older than this command.\nNEXT: python -m fieldkit emerge run "
+                  "gorilla-audit, then rust/gorilla-audit/target/release/gorilla-audit install", file=sys.stderr)
+            return 1
     if exe is None and ("--help" in argv or "-h" in argv):
         print("fieldkit audit md PATH | sessions find|export|scan ID | deps scan|check|plan|install|list | "
               "read|explain|git PATH | audit PATH | status|resume|report|evidence [RUN]")
@@ -61,11 +89,11 @@ def main(argv: list[str]) -> int:
 
 
 def written_paths(argv: list[str]) -> list[str]:
-    """What the program may write over: the --out and --plan files you name, and the two copies `install` puts in the
+    """What the program may write over: the --out, --plan and --ledger files you name, and the two copies `install` puts in the
     bin folder. Everything else it writes is a new file in its own state folder (nothing there is replaced)."""
     roots = []
     for i, a in enumerate(argv[:-1]):
-        if a in ("--out", "--plan"):
+        if a in ("--out", "--plan", "--ledger"):
             roots.append(argv[i + 1])
     if argv[:1] == ["install"]:
         base = os.environ.get("LOCALAPPDATA")

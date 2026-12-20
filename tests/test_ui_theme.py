@@ -63,6 +63,14 @@ def test_screen_rules_pass_on_the_tree():
     assert audit.audit_tree(ROOT) == []
 
 
+def test_rust_tools_write_no_colour_by_hand():
+    repo = Path(__file__).resolve().parents[1]
+    assert (repo / "rust").is_dir() and audit.audit_rust_tree(repo) == []
+    assert any("raw-sgr" in p for p in audit.audit_rust_source('print!("\\x1b[31mred\\x1b[0m");', "x.rs"))
+    assert any("blink" in p for p in audit.audit_rust_source('print!("\\u{1b}[5m");', "x.rs"))
+    assert not audit.audit_rust_source('fn a() {}\n#[cfg(test)]\nmod t { const R: &str = "\\x1b[31m"; }', "x.rs")
+
+
 def test_raw_sgr_is_found_and_theme_may_write_it():
     src = f"print('{E}[33mhello')\n"
     assert any("raw-sgr" in p for p in audit.audit_source(src, "x.py"))

@@ -357,6 +357,30 @@ def open_rows(station=None, ids=(), d=None, zero=None):
     return sorted(rows, key=lambda r: r["ts"])
 
 
+CHATTER = ("NET1 {", "NET1{", "LEDGER1 ")
+
+
+def is_chatter(r):
+    """Machine traffic (net frames, ledger rows over the cable) is no note for a person: never in a count (P54)."""
+    return any(c in str(r.get("text") or "")[:40] for c in CHATTER)
+
+
+def mine(sid, d=None):
+    """-> this session's open notes, NEWEST first, machine chatter acked away and left out (P54)."""
+    me = station_of_session(sid)
+    rows = open_rows(me, (sid, sid[:8]), d=d)
+    for r in rows:
+        if is_chatter(r):
+            mark(r["id"], "acked", by=r["owner"])
+    return sorted((r for r in rows if not is_chatter(r)), key=lambda r: -r["ts"])
+
+
+def ack_line(rows, limit=12):
+    """The paste-ready ack command for these rows (ids newest first, each id once)."""
+    ids = list(dict.fromkeys(r["id"] for r in rows))[:limit]
+    return "fieldkit peers unread ack " + " ".join(ids)
+
+
 def blocking(rows, last_turn=None):
     """Which open rows block an ARCHIVE (idea I-72): never a broadcast, and, for another session (`last_turn` = when
     it last had a turn), never a note older than that turn. A note sent to it directly after its last turn still
@@ -490,11 +514,12 @@ def sitrep_problems(sid):
         return []
     sync_if_due()
     me = station_of_session(sid)
-    rows = open_rows(me, (sid, sid[:8]))
+    rows = mine(sid)
     if not rows:
         return []
-    return [f"FAIL unread: {len(rows)} note(s) for {me} are not acked or answered (oldest {age_min(rows[0])} min: "
-            f"{rows[0]['id']} from {rows[0]['from']}). {ACK_HOW}"]
+    return [f"FAIL unread: {len(rows)} note(s) for {me} are not acked or answered (newest first, "
+            f"{age_min(rows[0])} min old: {', '.join(dict.fromkeys(r['id'] for r in rows[:12]))}). "
+            f"NEXT: {ack_line(rows)}"]
 
 
 def finish_reason(sid):
@@ -554,6 +579,8 @@ def main(argv=None, out=print):
     ap.add_argument("--station", help="list, check: only the notes this station owns")
     ap.add_argument("--as", dest="as_name", help="ack, answer: the owner whose copy is read (default: every owner)")
     ap.add_argument("--all", action="store_true", help="list: closed rows too")
+    ap.add_argument("--mine", action="store_true", help="list, check: only THIS session's notes, newest first, "
+                    "machine chatter left out; the ack command comes with the ids")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.action in ("ack", "answer"):
@@ -579,6 +606,18 @@ def main(argv=None, out=print):
         out(json.dumps({"open": len(rows_open)}) if a.json else f"{len(rows_open)} note(s) unread")
         return 0
     d = load()
+    if a.mine:
+        sid = os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
+        rows = mine(sid) if sid else []
+        if a.json:
+            out(json.dumps(rows, ensure_ascii=False))
+        else:
+            for r in rows:
+                out(row_line(r))
+            out(f"UNREAD {len(rows)} for this session" if rows else "UNREAD 0 for this session")
+            if rows:
+                out(f"NEXT: {ack_line(rows)}")
+        return 3 if rows and a.action == "check" else 0
     rows = open_rows(a.station, d=d) if not a.all else sorted(d["notes"].values(), key=lambda r: r["ts"])
     if a.json:
         out(json.dumps(rows, ensure_ascii=False))

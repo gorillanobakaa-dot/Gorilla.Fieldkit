@@ -104,3 +104,9 @@ lessons:
     tool: fieldkit keeper starts no wake job by itself, never answers the end of its own job with another one, and all unasked model jobs share one daily limit (keeper.yaml model_jobs_per_day)
     pr: fix/keeper-wake-loop
     test: tests/test_lifecycle_keeper.py
+  - id: L-20261220-1
+    date: 2026-12-20
+    what: A build's repair session was told to commit inside the live copy every hook runs from, checked out an old branch there, and locked the owner out of every Claude session for 43 minutes. The October guard covered the main checkout only. Story in docs/incidents/2026-12-20-live-copy-lockout.md.
+    tool: The checkout guard refuses git changes in the installed copy to everyone; fieldkit emerge repairs in a new worktree on a new branch for every recipe; gorilla-hook uses the main checkout's hook, and never holds back the owner's message, when its file is gone
+    pr: fix/live-copy-guard
+    test: tests/test_emerge.py

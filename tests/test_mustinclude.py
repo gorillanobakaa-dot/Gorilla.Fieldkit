@@ -1,0 +1,69 @@
+"""W8: no release without every fix on the must-include list."""
+import subprocess
+
+from fieldkit.method import mustinclude, ship
+
+LIST = """| Fix | PR / merge | How |
+|---|---|---|
+| Merged fix | 11 | pkg |
+| Unmerged fix | 12 | pkg |
+| Commit fix | {c} | pkg |
+| Left out | 13 | NOT IN THIS RELEASE: waits for next batch |
+| Prose only | pending (branch x) | pkg |
+"""
+
+
+def _repo(tmp_path):
+    def g(*a):
+        return subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=a@b.c", "-c", "user.name=t", *a],
+                              capture_output=True, text=True, check=True).stdout.strip()
+    g("init", "-q")
+    (tmp_path / "f").write_text("1")
+    g("add", "f")
+    g("commit", "-qm", "one")
+    return g("rev-parse", "HEAD"), g
+
+
+def test_parse_reads_prs_commits_and_skips():
+    rows = mustinclude.parse(LIST.format(c="8b881868"))
+    assert [(r["prs"], r["commits"], bool(r["skip"])) for r in rows] == [
+        (["11"], [], False), (["12"], [], False), ([], ["8b881868"], False), (["13"], [], True)]
+
+
+def test_unmerged_pr_refuses_and_all_merged_passes(tmp_path):
+    head, _ = _repo(tmp_path)
+    lst = tmp_path / "list.md"
+    lst.write_text(LIST.format(c=head[:10]), encoding="utf-8")
+    merged = {"11": head, "12": None}
+    r = mustinclude.check(tmp_path, "o/r", "HEAD", path=lst, pr_merge=lambda n: (merged.get(n), "not merged"))
+    assert not r["ok"] and r["state"] == "must-include-missing"
+    assert any("pull request 12" in x for x in r["failed"]) and len(r["failed"]) == 1
+    assert any("left out on purpose" in x for x in r["skipped"])
+    merged["12"] = head
+    r = mustinclude.check(tmp_path, "o/r", "HEAD", path=lst, pr_merge=lambda n: (merged.get(n), ""))
+    assert r["ok"], r
+
+
+def test_commit_not_ancestor_refuses(tmp_path):
+    head, g = _repo(tmp_path)
+    g("checkout", "-qb", "side")
+    (tmp_path / "f").write_text("2")
+    g("commit", "-aqm", "two")
+    side = g("rev-parse", "HEAD")
+    g("checkout", "-q", "-")
+    lst = tmp_path / "list.md"
+    lst.write_text(f"| Fix | PR / merge | How |\n|---|---|---|\n| Side | {side[:10]} | x |\n", encoding="utf-8")
+    r = mustinclude.check(tmp_path, "o/r", "HEAD", path=lst, pr_merge=lambda n: (None, ""))
+    assert not r["ok"] and "not in this release" in r["failed"][0]
+
+
+def test_missing_list_skips_the_gate(tmp_path):
+    r = mustinclude.check(tmp_path, "o/r", "HEAD", path=tmp_path / "none.md")
+    assert r["ok"] and r["state"] == "must-include-skipped"
+
+
+def test_ship_release_paths_call_the_gate():
+    import inspect
+    from fieldkit.method import shiprelease
+    for fn in (ship.push_tag, ship.gh_release, shiprelease.release):
+        assert "mustinclude.check" in inspect.getsource(fn)

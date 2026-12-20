@@ -306,7 +306,8 @@ def main(argv=None):
             bad = screen_rules.audit_layout()
             print(json.dumps(bad) if as_json else ("\n".join(bad) or "PASS: every screen goes through fieldkit/ui/layout.py and, run at width 100, fits the measured rules (30 lines or paged, 100 wide, title, sections, key box)"))
             return 3 if bad else 0
-        bad = audit_tree(Path(__file__).resolve().parents[1]) + screen_rules.audit_tree(Path(__file__).resolve().parents[1])
+        bad = audit_tree(Path(__file__).resolve().parents[1]) + screen_rules.audit_tree(Path(__file__).resolve().parents[1]) \
+            + screen_rules.audit_rust_tree(Path(__file__).resolve().parents[2])
         print(json.dumps(bad) if as_json else ("\n".join(bad) or "PASS: every colour pair is at least 4.5:1; no raw colour, blink, screen wipe in a loop or missing NO_COLOR path"))
         return 3 if bad else 0
     if a[0] in themes():

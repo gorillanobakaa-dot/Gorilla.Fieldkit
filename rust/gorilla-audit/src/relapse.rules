@@ -1,0 +1,90 @@
+# relapse.rules: the failures `gorilla-audit relapse` knows by name. Plain text, so a new one needs no Rust.
+#
+# One rule per line, six fields separated by |
+#   id       short name, never reused for something else
+#   area     ci, pr, merge, push, commit, release, hook, loop, job, tool, github, owner
+#   suspect  who to look at first: model, harness, github, rules, memory, network. A hint, not a verdict.
+#   where    err   = only in a tool result marked as an error, or a hook's refusal
+#            any   = in any tool result or log line (not in a result that only shows a file or a diff)
+#            owner = in a message the owner typed
+#   find     texts to look for, separated by ; (lower case). a+b needs both on one line. ^ in front: the line starts so.
+#            An underscore stands for a space (needed where a space at the end counts).
+#   topic    words that tie a promise ("I will fix ...") to this failure, separated by ;
+#
+# The first rule that matches a line wins, so put the precise ones first. Try yours with: gorilla-audit relapse rules --rules FILE
+
+# --- the harness refuses a command
+router-unknown-command | tool | model | err | unknown-fieldkit-command; no such fieldkit command | unknown command; no such command; comand inexistent
+router-process-loop | tool | model | err | process-per-file-loop | per file; loop refused
+router-heavy-work | tool | model | err | heavy-work-outside-the-guard | heavy; guard --
+router-push-by-hand | push | model | err | git-push-by-hand | git push; ship push
+router-ci-wait-by-hand | ci | model | err | ci-wait-by-hand | ci wait; ci-wait
+router-tests-local | ci | model | err | tests-run-in-github-ci | tests run; teste local
+router-text-search | tool | model | err | text-search-in-tree | text search
+router-other | tool | rules | err | tool router: | router; refus
+gate-rotation | hook | harness | err | session rotation stop | rotation; rotate; rota
+gate-session-mode | hook | harness | err | session mode; session agent choice | session mode; agent choice
+gate-local-deletes | hook | rules | err | local deletes | deletes; recycle
+gate-archive | hook | rules | err | archive refused; was not archived | archive; arhiv
+gate-agent-model | hook | rules | err | ask the owner which coding agent; workers run on sonnet; session agent mismatch; a coder session starts at low effort; session fan-out refused; cost guard: | agent mismatch; fan-out
+gate-other | hook | harness | err | pretooluse:; posttooluse:; stop hook error | hook; guard; gate; poart; paznic
+# The app writes this for a refused call too, so it does not prove the person said no.
+action-declined | tool | rules | err | the user doesn't want to | declined
+
+# --- merging
+merge-conflict | merge | harness | any | automatic merge failed; conflict (content); conflict (add/add); conflict (modify/delete); mergeable+conflicting; it conflicts with main | conflict
+merge-head-moved | merge | harness | any | head moved; head branch was modified; base branch was modified | head moved
+merge-refused | merge | harness | any | merge refused; not mergeable; is not mergeable; merge-train+refused; pull request merge failed | merge train; merge refused; trenul
+merge-queue-stuck | merge | github | any | merge queue+failed; merge queue+removed; merge queue+stuck | merge queue; coada de merge
+
+# --- CI
+main-red | ci | harness | any | main is red; main+is red at; red: main of; main is not green; main red since | main is red; main red; main roșu; main rosu; codul principal; red main
+ci-cause-unproven | ci | harness | any | red: not proven; the cause is not proven; unrecognized failure; triage: unrecognized | triage; signature; semnătur
+ci-parity-docs | ci | model | any | os parity check failed; generated documentation+fail | parity; generated doc
+ci-coverage-map | ci | model | any | coverage was red; unmapped files; coverage+failure | coverage; testmap
+ci-test-fail | ci | model | any | failing tests:; first error: tests/; first error: e_; ^failed tests/; test result: failed | failing test; tests fail; teste
+ci-shard-fail | ci | model | any | shard (+fail; shards of+failure; e2e+completed failure; ^red__ | shard; ci red; ci is red; roșu
+ci-run-fail | ci | model | any | process completed with exit code; completed failure; completed	failure; tests completed failure | ci fail; ci run
+ci-timeout | ci | github | any | has exceeded the maximum execution time; the operation was canceled; the job was not acquired by runner | runner; ci timeout
+ci-two-strikes | ci | harness | any | two strikes; parked after 2; parked: two | two strikes; parked
+
+# --- push, commit, release
+push-rejected | push | model | any | [rejected]; failed to push some refs; non-fast-forward; updates were rejected | push rejected; non-fast-forward
+push-mandate | push | rules | any | not in the mandate; outside the mandate | mandate; mandat
+precommit-fail | commit | harness | any | pre-commit+failed; pre-commit+refused; commit refused; hook declined | pre-commit; precommit
+release-refused | release | harness | any | candidate-refused; resume with the same tag; release refused; resolve the candidate failure; release+candidate failure | release; lansare
+installed-stale | release | harness | any | stale-run; installed copy sync: fail; uncommitted changes in the installed tree | installed copy; installed; instalat
+
+# --- jobs, loops, hooks
+job-failed | job | harness | any | ^job_+_failed_; status: failed; acceptance+failed | job failed; jobul
+job-refused-start | job | harness | any | not started+already done; task start+refused; no free slot; slots are full; waiting for a slot | slot; locuri
+loop-dead | loop | harness | any | died t-20; keeper+not running; no keeper tick; heartbeat+stale; watchdog+stopped | keeper; watchdog; loop; bucl; paznic
+wait-gave-up | loop | harness | any | the condition never held; gave up waiting; watch+limit reached; wait+timed out | watch; wait; aștept
+repeated-refusal | hook | harness | any | repeated refusal | repeated refusal; refuz
+report-check-fail | hook | harness | any | fix the+fail line(s) above; fail missing section; fail internal code; fail running job | sitrep; report check; raport
+scratch-stale | job | harness | any | stale job(s)+scratch | scratch; stale job
+
+# --- GitHub and the network
+github-rate-limit | github | model | any | rate limit exceeded; secondary rate limit; abuse detection | rate limit; api limit; limita
+github-5xx | github | github | any | http 502; http 503; http 504; http 500; stream error: stream id | github is down; github answers
+network | github | network | any | connection timed out; could not resolve host; connection reset; unable to access+http | network; rețea
+
+# --- the model's own commands
+tool-usage | tool | model | any | error: argument_; invalid choice:; unrecognized arguments; the following arguments are required | wrong argument; argument
+tool-not-read | tool | model | err | file has not been read yet; file has been modified since read | not been read
+tool-timeout | tool | harness | any | command did not complete within; ^terminated_; exit code 143; exit code 124 | timeout; timed out
+tool-missing-path | tool | model | any | no such file or directory; filenotfounderror; cannot find the path | missing file
+tool-traceback | tool | model | any | traceback (most recent call last) | traceback; crash
+tool-encoding | tool | model | any | unicodeencodeerror; unicodedecodeerror; charmap_encode | encoding; utf-8
+tool-bad-json | tool | model | any | jsondecodeerror | json
+tool-wrong-shell | tool | model | any | commandnotfoundexception; command not found | command not found
+tool-bad-revision | tool | model | any | unknown revision or path not in the working tree; not a git repository | revision
+peer-unreachable | github | network | any | did not answer ([winerror; link check+!! | cable; peer; cablu
+branch-behind | merge | harness | any | upstream commit(s) to take | behind
+tool-permission | tool | harness | any | permission denied; access is denied; not run as administrator | permission; administrator
+
+# --- the owner says it out loud
+owner-stopped | owner | model | owner | you stopped; stopped again; why did you stop; why the fuck you stop; te-ai oprit; decide to stop; stop on your own; stopped the command | stop; idle
+owner-idle | owner | model | owner | why are you idle; you've been idle; been idle; idle again; you're not doing anything; doing nothing | idle
+owner-again | owner | model | owner | again and again; over and over; same mistake; same error; once again; i told you; i've told you; already told; ți-am spus; ti-am spus; how many times do | din nou
+owner-abandoned | owner | model | owner | you have abandoned; you abandoned; you forgot to; ai uitat; never finished; didn't finish; not what i asked | forgot; abandon
