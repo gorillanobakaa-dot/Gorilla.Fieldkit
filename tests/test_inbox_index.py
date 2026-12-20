@@ -332,6 +332,6 @@ def test_no_painted_run_reaches_the_screen_edge_at_width_160(box, monkeypatch):
 def test_a_heading_paints_its_words_plus_one_space_each_side(box, monkeypatch):
     import re
     monkeypatch.setattr("fieldkit.ui.theme.enabled", lambda *a, **k: True)
-    ix, out = _index(box, ["enter", "q", "q"], size=(160, 30))
+    ix, out = _index(box, ["enter", "pgdn", "pgdn", "pgdn", "pgdn", "pgdn", "q", "q"], size=(160, 30))
     ix.loop()
     assert re.search(r"48;[0-9;]*m 3. WHAT IT IS \x1b\[", out.getvalue())
