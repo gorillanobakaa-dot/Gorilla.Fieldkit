@@ -1,0 +1,367 @@
+fk man: every manual page
+  fk man has  - is this program installed here? one line: where, which version, which probe found it (fk has git)
+  fk man sw  - what programs are installed here: fk sw find NAME, fk sw list, fk sw audit
+  fk man inventory  - do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step)
+  fk man rental-inventory  - the same as fk inventory, under its full name
+  fk man code-count  - count code, tests, config and skills per project folder (was fk inventory)
+  fk man goal.cost  - what /goal (repeat until done) costs in dollars, and the warning before you turn it on; fk goal.cost SESSION prices a real session
+  fk man voice  - voice alerts: on or off, what is muted, why the last ones were silent
+  fk man quiet  - stop the voice alerts
+  fk man speak  - turn the voice alerts on (they speak only when there is something new for you)
+  fk man mute  - keep one session silent: a word from its title
+  fk man unmute  - let that session speak again
+  fk man undo  - undo something I just did: the last 10 actions, type a number
+  fk man anuleaza  - undo, under its Romanian name: take back what I just did
+  fk man zero.on  - turn on one coordinator session (Zero) that watches your other sessions
+  fk man zero.off  - turn the coordinator (Zero) off: no check-in and no Zero hints; guards and fk inbox still work
+  fk man queue  - what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)
+  fk man retry  - give plan rows their tries back: fk retry ROW --why WORDS
+  fk man mainred  - is main green, and which merge broke it
+  fk man gen  - rebuild the generated files (never committed)
+  fk man row  - read or set one plan row (add --state S)
+  fk man rows  - the plan rows kept as one file each
+  fk man use-terminal  - open every command window in Windows Terminal (undo: fk old-terminal)
+  fk man old-terminal  - put back the command window you had before use-terminal
+  fk man powertoys  - the PowerToys profiles (minimal, agent-dev, accessibility, presenter), then fk powertoys-apply NAME
+  fk man powertoys-apply  - switch the PowerToys modules to a profile (old settings saved, undo: fk powertoys-undo)
+  fk man powertoys-undo  - put back the PowerToys settings saved before the last profile
+  fk man json-check  - check that every JSON file in a folder parses
+  fk man pwsh-check  - syntax-check every PowerShell script in a folder
+  fk man web  - search the internet or read a page with Gorilla Web (direct, no browser opened)
+  fk man web-search  - search the internet with Gorilla Web (DuckDuckGo and others), no browser opened
+  fk man mojibake  - find text files with broken characters
+  fk man backup-fresh  - is there a fresh backup of this file or folder?
+  fk man safe-replace  - replace a file only if the change is small
+  fk man same-files  - find files with identical content
+  fk man fix-citations  - turn local Microsoft Learn paths into real web addresses
+  fk man ms-docs  - keep an offline copy of Microsoft Learn pages up to date
+  fk man prompt-cost  - what written instructions cost and where they contradict
+  fk man token-count  - count the tokens in a text or file
+  fk man tool-manners  - does a model use tools only when asked?
+  fk man no-index  - tell search tools to skip one folder, and prove it
+  fk man tools-missing  - list and install missing command-line tools
+  fk man net-triage  - why is the internet not working? (Windows)
+  fk man wifi-radios  - which wifi radios are here and what each really is
+  fk man admin-run  - run an admin script with one Yes from the person (Windows)
+  fk man go-hang  - find the Go test package that hangs
+  fk man tv  - diagnose and connect an HDMI TV (Windows)
+  fk man black-theme  - a pure black, high-contrast desktop theme (Linux)
+  fk man bug.report  - report a bug or ask for a feature upstream, one step at a time
+  fk man integrate  - write the pieces a new tool still lacks: skill, help, alias, platforms
+  fk man push  - send this branch to GitHub safely
+  fk man rm  - trash files; delete a worktree that is on GitHub
+  fk man explorer-dump  - save the proof when Windows Explorer next crashes
+  fk man inbox-auto  - which inbox items your signed mandate approves by itself
+  fk man inbox-sweep  - approve now the open inbox items your mandate covers
+  fk man inbox-why  - why the mandate would or would not approve inbox item N
+  fk man inbox-auto-off  - owner: stop the mandate approving inbox items by itself
+  fk man hub  - the agents' live net: start, join, say, read, who, check, answer
+  fk man hung  - list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them
+  fk man hub-read  - new #main lines after your cursor, waiting up to 25 s
+  fk man stop-job  - stop one job by its id (add --on PEER for the other computer)
+  fk man peer-jobs  - list the jobs running on the other computer
+  fk man peer-power  - sleep, hibernate or power off the other computer over the cable (shows the command; --apply --owner-order does it)
+  fk man peer-type  - type into a session window like a person, here or --on HOST (read back; Enter only if it landed)
+  fk man peer-shot  - a screenshot of this or --on HOST screen (the old mac shot keeps working)
+  fk man peer-try  - try a Gorilla OpenCode binary on --on HOST in a new window, shots each step
+  fk man agent-adapters  - which coding agents this computer can start and stop
+  fk man sitrep-of  - what a session is doing, read from disk, nobody woken (SESSION or all)
+  fk man endex  - end a session safely: archive, wait or one wake line (SESSION or all)
+  fk man heat  - GO or WAIT: is the computer cool enough to start a job?
+  fk man sensors  - every hardware sensor on one screen: CPU, fan, zones, battery, disks (Windows)
+  fk man hold  - stop every push, merge and re-run until resume
+  fk man resume  - lift the hold: pushes and merges run again
+  fk man override  - get past a broken gate once, with a reason (logged, the gate gets fixed)
+  fk man timers  - show every place that could stop something on a timer, and why it is safe (slow is not stuck)
+  fk man overrides  - which gates were overridden and whether they are fixed
+  fk man reports-on  - owner: let sessions report to Zero until midnight
+  fk man reports-off  - owner: end the permission for sessions to report up
+  fk man find  - find files, or lines in a file
+  fk man who  - who started this program, when and why (a name or a pid)
+  fk man crashed  - why a program crashed: crash records and local dumps
+  fk man locks  - which programs hold this file or folder open
+  fk man busy  - what is using the processor and the disk right now, and whose it is
+  fk man memory  - where the memory went: RAM, the biggest programs, local models loaded
+  fk man talkers  - which programs talk on the network, and who listens on which port
+  fk man ask  - say what you want to do, see what Fieldkit has for it
+  fk man harness  - the tools by the job they do (windows, firefox, github, ...); a name lists its tools
+  fk man windows  - everything about Windows in one list: services and settings, the Microsoft docs index, take ownership, the trash menu, the Recycle Bin viewer
+  fk man sign-in  - sign in to an installed coding agent with a free account
+  fk man model-test  - measure a local model's settings on this computer
+  fk man model-preset  - LM Studio presets: list, blank, check, make
+  fk man model-policy  - is the signed model ladder in force, and how much budget is left
+  fk man model-sign  - sign the model ladder once (owner, your passphrase)
+  fk man model-revoke  - stop the signed model ladder now
+  fk man model-wishes  - stronger models workers asked for and did not get
+  fk man gh  - GitHub sitrep: runners used and free, the queue, pull requests, the last hour
+  fk man gh-pr  - every open pull request with one verdict and the next step
+  fk man gh-log  - why a pull request or run failed: first error, failing tests, known cause
+  fk man gh-speed  - GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause
+  fk man kpi  - are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts
+  fk man gaps  - what this computer has that a fresh install would not: scan, rows (a plan row per gap), install
+  fk man unreleased  - which of my projects have fixes not yet in a release: every repo, its last release and the commits since
+  fk man portable  - does a new computer get every hook, skill, rules file and guard: check, apply, prove
+  fk man gh-findings  - GitHub roadblocks we measured, cost per day, fix; --check . scans a repo's workflows
+  fk man gh-runs  - GitHub runs now: running, waiting, failed, cancelled, with age and system
+  fk man gh-branches  - GitHub branches left over: merged or closed but not deleted, stale
+  fk man gh-since  - what happened on GitHub: merged per day, queue wait, main red to green
+  fk man gh-rerun  - re-run a failed GitHub run once per commit (only when GitHub says failed)
+  fk man gh-update  - bring main into a pull request that is behind (GitHub update-branch)
+  fk man gh-supersede  - cancel a queued main run that a newer main run already contains (proof, logged)
+  fk man gh-close  - close a pull request another one carries (needs --why and --carried-by)
+  fk man gh-limits  - how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe
+  fk man gh-runners  - check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines
+  fk man gh-docs  - what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)
+  fk man new  - start a project with its goal, vision and plan files already in place (fk new NAME --goal "one sentence")
+  fk man project  - does this project have its goal, vision and plan files; an empty vision is a finding (draft, fix, interview are its verbs)
+  fk man ag-export  - save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose
+  fk man gh-cache  - the GitHub Actions cache against its 10 GB limit; prune what no workflow makes
+  fk man ci-now  - GitHub sitrep: what runs and what waits right now (same as fk gh)
+  fk man ci  - wait for this branch's GitHub checks
+  fk man preflight  - run the quick CI checks here, before you push
+  fk man weaken  - did this branch quietly weaken its tests (asserts or tests removed, skips added)?
+  fk man ci-board  - main and every open PR's checks, in one look
+  fk man gh-doctor  - are the GitHub settings as written down? fixes what only adds safety
+  fk man gh-numbers  - how fast changes merge: per day, wait after green, CI minutes, conflicts
+  fk man batch  - join the green PRs that wait into one branch, one CI, one merge
+  fk man train  - the merge train: send all the finished changes into main together, tested once
+  fk man lessons  - how often a CI mistake came back after it was fixed
+  fk man lesson  - write down what failed and what fixed it, from any folder
+  fk man lesson-notes  - every lesson any session wrote down, in one list
+  fk man causes  - the three mistakes that came back most this week, and whether a check stops each
+  fk man release  - publish a GitHub release, checked
+  fk man recycle  - same as rm: move files to the Recycle Bin / trash
+  fk man prune  - remove merged branches on GitHub
+  fk man scorecard  - what a finished job really costs per model you start it on, from your own logs: fk scorecard
+  fk man hard  - start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job stays cheap
+  fk man profile  - the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check
+  fk man vision  - does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all
+  fk man review  - answer all that waits for you, once
+  fk man theme  - pick readable screen colours (Up/Down, Enter saves, Esc keeps); fk theme list | audit | ID
+  fk man tema  - alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)
+  fk man teme  - alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)
+  fk man culori  - alege culorile ecranului, usor de citit (sus/jos, Enter salveaza, Esc pastreaza)
+  fk man colores  - elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+  fk man tema-es  - elige los colores de la pantalla, faciles de leer (arriba/abajo, Enter guarda, Esc mantiene)
+  fk man inbox  - things only you (the owner) can do
+  fk man inbox-explain  - Zero: write an open inbox item's plain-words block (project, effects, advice)
+  fk man sitrep  - the status report, filled in from facts and checked (fk sitrep --lang ro; fk sitrep check FILE checks one)
+  fk man aar  - after-action review: what was planned, what happened, filled in from facts; you write only why, missed, next (fk aar --since 2h --lang ro)
+  fk man debrief  - the same as fk aar: what did you do, in a short checked report
+  fk man brief  - coordination brief: situation, decisions waiting for you, tasks by station, filled in from facts
+  fk man order  - job order for a side session: situation filled in, limits and reporting fixed, you write mission and tasks
+  fk man report  - the same as fk sitrep: a short checked status report
+  fk man status  - how far we are: where we started, % done, jobs, problems, what waits for you
+  fk man progress  - is the plan shrinking or growing?
+  fk man master  - the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list)
+  fk man audit  - every audit: requests, ci, claims, git and more
+  fk man dispatch  - the old merge dispatcher (off: GitHub merges by itself); shows what is left in it
+  fk man enqueue  - the old queue (off): switches GitHub auto-merge on for your PR
+  fk man next  - the one next thing to do
+  fk man flaky  - tests that failed once and passed again; batch checks skip them
+  fk man heavy  - run any heavy command with the fan in Compile mode and the temperature watched
+  fk man wake-cost  - what would waking that session cost? is it allowed?
+  fk man retire-session  - write a session's handover and never wake it again
+  fk man cap  - money spent today and this month, and your limit if you set one
+  fk man gh-lessons  - learn from every failed check on GitHub: read, group, show what is new
+  fk man fit  - what kind of developer machine this is, and which tools apply to it
+  fk man setup  - the steps that set this machine up for one kind of work (fk fit names it)
+  fk man distill  - sort your own tools: publish, keep private, or merge into an existing one
+  fk man slate  - every folder where agents left scripts: counts and full paths on one screen
+  fk man slate-wipe  - preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin
+  fk man harvest  - read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts
+  fk man sessions-find  - find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project
+  fk man sessions-read  - print one session of any coding agent as readable text, read-only
+  fk man sessions-list  - every open session of every agent, here and on linked computers: id, agent, model, device, last activity (the list view of fk send)
+  fk man send  - message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a)
+  fk man session.control  - control your AI sessions: pick, stop, pause, resume, restart, clear context; here and on linked computers
+  fk man sessions  - your open AI sessions as one table: id, last active, agent, title; sessions another started sit under it
+  fk man id  - the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...)
+  fk man sessions-where  - where each coding agent keeps its sessions on this computer, and which of those exist
+  fk man msdocs  - search Microsoft's own Windows documentation offline: passages and the address to cite
+  fk man msdocs-get  - install the Microsoft Windows documentation index (download, or --from-source, or --local PATH)
+  fk man msdocs-status  - is the Microsoft documentation index installed, how many articles, from which sources
+  fk man msdocs-sources  - which Microsoft documentation repos are in the pack and which are left out, and why
+  fk man law  - search UK legislation offline: passages and the legislation.gov.uk address to cite (not legal advice)
+  fk man law-silence  - what a reply left unanswered and which evasion tactics it uses (word overlap, no model)
+  fk man law-get  - install the UK legislation index (download, or --from-source from legislation.gov.uk)
+  fk man law-status  - is the UK legislation index installed, which Acts, how many provisions
+  fk man law-sources  - which Acts are in the pack, the licence, and what is left out and why
+  fk man law-pack  - make the release pack of the UK legislation index (what the emerge recipe lex runs)
+  fk man msdocs-pack  - make the release pack of the Microsoft documentation index (what the emerge recipe win-kb runs)
+  fk man lesson-start  - start recording a lesson after the slate is clean
+  fk man lesson-stop  - stop the lesson and distill what was recorded
+  fk man lesson-state  - is a lesson recording, for which lesson, until when
+  fk man claude  - preview, list targets, or clean slate Claude Code and Claude Desktop
+  fk man claude-code  - preview, list targets, or clean slate Claude Code and Claude Desktop
+  fk man claude-desktop  - preview, list targets, or clean slate Claude Code and Claude Desktop
+  fk man clean-claude  - preview and confirm sending eligible Claude data to Trash
+  fk man claude-clean  - preview and confirm sending eligible Claude data to Trash
+  fk man kiro  - preview, list targets, or clean slate Kiro CLI, IDE, and Crew
+  fk man kiro-cli  - preview, list targets, or clean slate Kiro CLI, IDE, and Crew
+  fk man kiro-crew  - preview, list targets, or clean slate Kiro CLI, IDE, and Crew
+  fk man kirocrew  - preview, list targets, or clean slate Kiro CLI, IDE, and Crew
+  fk man clean-kiro  - preview and confirm sending eligible Kiro data to Trash
+  fk man kiro-clean  - preview and confirm sending eligible Kiro data to Trash
+  fk man gorilla-opencode  - preview, list targets, or clean slate Gorilla OpenCode
+  fk man gorilla  - preview, list targets, or clean slate Gorilla OpenCode
+  fk man gorilla.opencode  - preview, list targets, or clean slate Gorilla OpenCode
+  fk man clean-gorilla-opencode  - preview and confirm sending eligible Gorilla OpenCode data to Trash
+  fk man gorilla-opencode-clean  - preview and confirm sending eligible Gorilla OpenCode data to Trash
+  fk man copilot  - preview, list targets, or clean slate GitHub Copilot
+  fk man github-copilot  - preview, list targets, or clean slate GitHub Copilot
+  fk man gh-copilot  - preview, list targets, or clean slate GitHub Copilot
+  fk man clean-copilot  - preview and confirm sending eligible GitHub Copilot data to Trash
+  fk man copilot-clean  - preview and confirm sending eligible GitHub Copilot data to Trash
+  fk man bob  - preview, list targets, or clean slate IBM Bob CLI and IDE
+  fk man ibm-bob  - preview, list targets, or clean slate IBM Bob CLI and IDE
+  fk man bobide  - preview, list targets, or clean slate IBM Bob CLI and IDE
+  fk man bob-ide  - preview, list targets, or clean slate IBM Bob CLI and IDE
+  fk man clean-bob  - preview and confirm sending eligible IBM Bob data to Trash
+  fk man bob-clean  - preview and confirm sending eligible IBM Bob data to Trash
+  fk man qwen  - preview, list targets, or clean slate Qwen Code CLI and Desktop
+  fk man qwen-code  - preview, list targets, or clean slate Qwen Code CLI and Desktop
+  fk man clean-qwen  - preview and confirm sending eligible Qwen Code data to Trash
+  fk man qwen-clean  - preview and confirm sending eligible Qwen Code data to Trash
+  fk man gemini  - preview, list targets, or clean slate Gemini CLI
+  fk man gemini-cli  - preview, list targets, or clean slate Gemini CLI
+  fk man clean-gemini  - preview and confirm sending eligible Gemini CLI data to Trash
+  fk man gemini-clean  - preview and confirm sending eligible Gemini CLI data to Trash
+  fk man opencode  - preview, list targets, or clean slate upstream OpenCode
+  fk man open-code  - preview, list targets, or clean slate upstream OpenCode
+  fk man clean-opencode  - preview and confirm sending eligible OpenCode data to Trash
+  fk man opencode-clean  - preview and confirm sending eligible OpenCode data to Trash
+  fk man clean-antigravity  - preview and confirm sending eligible Antigravity data to Trash
+  fk man antigravity-clean  - preview and confirm sending eligible Antigravity data to Trash
+  fk man agy-clean  - preview and confirm sending eligible Antigravity data to Trash
+  fk man clean-agy  - preview and confirm sending eligible Antigravity data to Trash
+  fk man codex  - preview, list targets, or clean slate Codex CLI and App
+  fk man codex-cli  - preview, list targets, or clean slate Codex CLI and App
+  fk man clean-codex  - preview and confirm sending eligible Codex data to Trash
+  fk man codex-clean  - preview and confirm sending eligible Codex data to Trash
+  fk man machine  - what this computer is, easy install
+  fk man ready  - is the small, core install complete?
+  fk man needs  - what every tool still needs here
+  fk man home  - the one project a tool, recipe, skill or document belongs to, and all it owns
+  fk man step  - the one step of a project's procedure (its cookbook) to do now
+  fk man step-done  - run that step's check; a pass moves to the next step, a fail stops
+  fk man tools  - every tool Fieldkit knows
+  fk man sync  - is this computer in step with GitHub?
+  fk man update  - update Fieldkit on this computer, git checkout or release folder, to the newest checked version; fk undo takes it back
+  fk man updates  - what on this machine is behind what was published
+  fk man cards  - do tool cards still match commands?
+  fk man agents  - ask another agent in Economy mode or check SSH readiness
+  fk man economy  - check, apply, strip or restore agent economy settings
+  fk man privacy  - anything private git would publish?
+  fk man symptom  - describe what you see; get the tool that diagnoses it
+  fk man mcp-inspect  - inspect a remote HTTP MCP server: handshake and list tools
+  fk man mcp-call  - call a tool on a remote HTTP MCP server (use --dry-run to preview)
+  fk man mac  - can this computer reach the Mac?
+  fk man mac-info  - what the Mac is: model, memory, macOS, disk
+  fk man mac-awake  - keep the Mac awake for a long job (2 hours)
+  fk man mac-browser  - make the Gorilla browser the Mac's default, so sign-ins stop opening Safari (add --plan to only look)
+  fk man mac-retire  - move an old app (Safari.app) into the Mac's Trash folder, never deleting it
+  fk man mac-screen  - a picture of the Mac's screen, here
+  fk man mac-text  - the text in a Terminal window on the Mac
+  fk man build  - every build in one place: fk build list, fk build plan NAME, fk build run NAME, fk build status NAME
+  fk man ff  - the Firefox build, step by step (fk ff status firefox-debian for the Linux one)
+  fk man pipeline-plan  - what a pipeline would do, fully resolved, read-only (old name kept)
+  fk man tidy-status  - old and forgotten work across local and GitHub, read-only (old name kept)
+  fk man tidy-prove  - proves whether local changes are already published (old name kept)
+  fk man tidy-plan  - shows what a cleanup would do, changes nothing (old name kept)
+  fk man tidy-run  - cleans up projects, every step with a way back (old name kept)
+  fk man tidy-verify  - checks local copies match GitHub (old name kept)
+  fk man parity-helpers  - the helper tools pinned for Windows, Linux and Mac match (old name kept)
+  fk man parity-installed  - Gorilla OpenCode here, on the other computer and the newest release match (old name kept)
+  fk man office-check  - office --check: what is on now, read-only (old name kept)
+  fk man peers-link-check  - peers-link --check: what is on now, read-only (old name kept)
+  fk man win11-visual-effects-check  - win11-visual-effects --check: what is on now, read-only (old name kept)
+  fk man win11-update-distribution-check  - win11-update-distribution --check: what is on now, read-only (old name kept)
+  fk man win11-copilot-check  - win11-copilot --check: what is on now, read-only (old name kept)
+  fk man win11-recommendations-check  - win11-recommendations --check: what is on now, read-only (old name kept)
+  fk man win11-xbox-services-check  - win11-xbox-services --check: what is on now, read-only (old name kept)
+  fk man win11-services-check  - win11-services --check: what is on now, read-only (old name kept)
+  fk man win11-update-deferral-check  - win11-update-deferral --check: what is on now, read-only (old name kept)
+  fk man win11-app-debloat-check  - win11-app-debloat --check: what is on now, read-only (old name kept)
+  fk man win11-onedrive-check  - win11-onedrive --check: what is on now, read-only (old name kept)
+  fk man win11-explorer-separate-check  - win11-explorer-separate --check: what is on now, read-only (old name kept)
+  fk man searchfox-symbol  - Where a Firefox symbol is defined and used, from Searchfox (old name kept)
+  fk man searchfox-includers  - Firefox files that include a header, from Searchfox (old name kept)
+  fk man searchfox-deps  - The include lines of one Firefox file, from Searchfox (old name kept)
+  fk man searchfox-blast-radius  - Every Firefox file that mentions a name, with how many times, from Searchfox (old name kept)
+  fk man searchfox-map  - Where a Firefox class is defined, plus usages with nearby lines, from Searchfox (old name kept)
+  fk man searchfox-file  - The Searchfox web address of a Firefox source file (old name kept)
+  fk man searchfox-svg-keeplist  - Is an SVG referenced anywhere in Firefox, from Searchfox (old name kept)
+  fk man dual-track-generator  - Prepare plain-language and developer documents for a source file or folder (old name kept)
+  fk man dual-track-code-render  - Turn the filled document specs into Markdown and check them (old name kept)
+  fk man dual-track-precheck  - Rule check of source files or a patch for left-behind defects (old name kept)
+  fk man dual-track-session-prep  - Prepare documents about the work done in a git folder (old name kept)
+  fk man dual-track-session-render  - Turn the filled session specs into Markdown and check them (old name kept)
+  fk man dual-track-release-prep  - Prepare release notes from a changelog or diff file (old name kept)
+  fk man dual-track-release-render  - Turn the filled release-note specs into Markdown and check them (old name kept)
+  fk man dual-track-cleanup  - Move the working files out of a docs folder once its Markdown is committed (old name kept)
+  fk man core-doctor  - What this computer still needs before Fieldkit works (old name kept)
+  fk man speaker-loudness-fix  - Loudness compressor for quiet laptop speakers with undo (old name kept)
+  fk man speaker-loudness-status  - Is the speaker loudness compressor installed and active (old name kept)
+  fk man wifi  - Wi-Fi and network toolkit (old name kept)
+  fk man wlan  - Wi-Fi and network toolkit (old name kept)
+  fk man network-show  - Show Wi-Fi and network overview (old name kept)
+  fk man diagnose  - Offline diagnostic of Wi-Fi and network stack (old name kept)
+  fk man diag  - Short name for network diagnose (old name kept)
+  fk man network-connect  - Connect to a saved Wi-Fi network and verify internet (old name kept)
+  fk man join  - Join a saved Wi-Fi network (old name kept)
+  fk man reconnect  - Reconnect to a saved Wi-Fi network (old name kept)
+  fk man watchdog  - Keep this laptop online and alert when offline (old name kept)
+  fk man net-webrtc-diag  - WebRTC CPU, UDP socket and packet diagnostic for Firefox (old name kept)
+  fk man session-cost  - What an AI coding session costs in dollars (old name kept)
+  fk man goal-cost  - What /goal costs and its warning before you turn it on (old name kept)
+  fk man costguard  - No cold wakes, retire idle sessions, money brake (old name kept)
+  fk man token-audit  - Where the tokens of AI coding sessions went (old name kept)
+  fk man procs  - Every process tree Fieldkit started (old name kept)
+  fk man liveness  - Process liveness: stalled, orphan or ok (old name kept)
+  fk man board  - Every finished session has its Board row in PLAN.md (old name kept)
+  fk man next-order  - Next job order so no worker sits idle with work left (old name kept)
+  fk man pool  - Plan Zero's session pool: keep, recycle or archive (old name kept)
+  fk man idle  - Idle report: gaps where work was open and nothing acted (old name kept)
+  fk man ci-steps  - Run the CI workflow's job for this OS (old name kept)
+  fk man ciaudit  - Audit what CI really ran across runs (old name kept)
+  fk man strikes  - Track branch CI strikes and parked branches (old name kept)
+  fk man triage  - Recognize the failure in a build or CI log file (old name kept)
+  fk man triage-learn  - Record a review fix as a triage signature (old name kept)
+  fk man release-cycle  - One release, the whole cycle, each stage proven by its artefact (old name kept)
+  fk man release-page  - Compose or check a GitHub release page from notes and SHA256SUMS (old name kept)
+  fk man publish  - Push and release only after privacy checks and owner approval (old name kept)
+  fk man version-sync  - Verify every place a project states its version agrees (old name kept)
+  fk man modelcatalog  - Verify a client's model ids, headers and catalogue against the backend reply (old name kept)
+  fk man agent-models  - Keep Claude Code subagents on their pinned models (old name kept)
+  fk man lmstudio-log  - Analyze LM Studio server logs per request and report Vulkan device lost (old name kept)
+  fk man programs  - Find installed programs and write local tool cards (old name kept)
+  fk man agent-sessions  - List, find, read and export coding agent sessions (old name kept)
+  fk man sessions-nested  - Check and protect nested side sessions from archive (old name kept)
+  fk man session-review  - Find and export saved agent conversations to Markdown (old name kept)
+  fk man mcp-probe  - Speak MCP to a stdio server as a client: handshake, tool list and one call (old name kept)
+  fk man mcp-remote  - Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)
+  fk man mcp-eval  - Evaluate an MCP server with explicit opt-in model API calls (old name kept)
+  fk man win11-text-input-guard-check  - win11-text-input-guard --check: what is on now, read-only (old name kept)
+  fk man sandbox  - run an untrusted agent inside a locked-down folder
+  fk man ff-scripts  - working scripts for Firefox patch sets, call logs and privacy audits
+  fk man win-checks  - read-only Windows 11 checks and citation verification
+  fk man fan-install  - build and install helpers for the ThinkPad fan controller
+  fk man hub-bench  - network hub and hotspot bench tests
+  fk man win11  - The Windows 11 tweaks framework: modules, fit, OEM check, run a module (old name kept)
+  fk man win11-modules  - The Windows 11 tweaks modules completeness check (old name kept)
+  fk man win11-fit  - Check which Windows 11 tweaks fit this PC (old name kept)
+  fk man win11-oem  - Check OEM apps and drivers before tweaking Windows 11 (old name kept)
+  fk man win11-explorer-dump  - Save the proof when Windows Explorer next crashes (old name kept)
+  fk man win11-visual-effects  - Turn off Windows visual animations (old name kept)
+  fk man win11-update-distribution  - Stop Windows Update Delivery Optimization peering (old name kept)
+  fk man win11-copilot  - Turn Copilot off on Windows 11 (old name kept)
+  fk man win11-recommendations  - Turn off Start menu recommendations and tips (old name kept)
+  fk man win11-xbox-services  - Disable Xbox background services (old name kept)
+  fk man win11-services  - Disable background services by profile (old name kept)
+  fk man win11-update-deferral  - Hold Windows feature updates for 3, 6 or 12 months (old name kept)
+  fk man win11-app-debloat  - Remove preinstalled Windows apps by tier (old name kept)
+  fk man win11-onedrive  - Block OneDrive on this machine (old name kept)
+  fk man win11-explorer-separate  - Open folder windows in their own process (old name kept)
+  fk man win11-text-input-guard  - Install guard that ends a stuck TextInputHost (old name kept)
+Type: fk NAME     fk what WORDS finds a name     Q or Ctrl+C leaves a pager
