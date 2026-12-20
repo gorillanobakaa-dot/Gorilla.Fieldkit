@@ -4,6 +4,7 @@ started by another session, $703). A brief names the plan item it serves and sta
 nothing but the brief, and every token of it is re-sent on every call.
 
     no plan id      REFUSED by `fieldkit task start` (a job that serves no plan item is not started)
+    no REAL QUESTION  a warning now (I-122 intent bridge); a refusal once the brief writers add the line
     over N tokens   a finding (MAX_TOKENS, estimated at 4 characters per token); the start records it as a warning
 """
 import re
@@ -110,6 +111,15 @@ def e2e_jobs(root="."):
         except (OSError, yaml.YAMLError, AttributeError):
             continue
     return names
+
+
+REAL_QUESTION = re.compile(r"^\s*(?:#+\s*|\*\*)?(?:THE\s+)?REAL\s+QUESTION\b\**\s*[:\n-]\s*\S", re.I | re.M)
+
+
+def real_question(text):
+    """I-122 intent bridge: -> the text under a `THE REAL QUESTION:` line (what the owner really asked), or ''."""
+    m = REAL_QUESTION.search(text)
+    return text[m.end() - 1:m.end() + 300].strip() if m else ""
 
 
 NEW_TOOL = re.compile(r"\b(?:new|create|add|build|write)\b[^.\n]{0,30}\b(?:tool|verb|subcommand)\b", re.I)

@@ -60,6 +60,7 @@ cannot_undo:
   peers-try: "it copies one file to /tmp on the other computer and opens new windows; nothing that existed is changed"
   pid-guarded-stop: a stopped program loses what it had only in memory
 own_undo:
+  build-harness: "journaled: fk undo puts the harness task state back, and its own step checkpoints return a working copy to an earlier step; owner decisions stay the owner's"
   fan-installer: "the packaging folder holds its own uninstall scripts (pre_uninstall, post_uninstall) that put the fan driver back"
   voice-hook: "a change of the agent's hook settings is recorded for `fk undo`; `fk quiet` turns the alerts off and `fk speak` on again"
   queue: "journaled by its own verbs: `fk queue remove BRIEF` takes out a brief that `fk queue add BRIEF` put in line; a job the keeper already started from it keeps running"
@@ -73,6 +74,7 @@ own_undo:
   strikes: "unpark is park's inverse: fieldkit strikes unpark IDENT lifts the park again"
   network-connect: "journaled: fk undo joins the Wi-Fi network this computer was on before"
   voice-install: "journaled: fk undo puts the speech wiring files back (the downloaded voice stays on disk and can be recycled with fk size recycle)"
+  signin: "nothing changes on disk: it lists and, with --run, starts the agent's own sign-in; the agent's own logout undoes it"
   ship-doctor: "each change takes a snapshot first: fieldkit github undo latest puts the earlier repository settings back"
   laptop-sound: "fk laptop sound undo puts the earlier values back"
   theme: the saved choice is one small file; pick the old theme again with fk theme ID (or delete ~/.fieldkit/theme.json to get the default)
@@ -136,39 +138,9 @@ own_undo:
   install-ps1: the installer lists what it did; fieldkit rules uninstall takes the rules out of the agents' files, then the folder is recycled
   install-sh: the installer lists what it did; fieldkit rules uninstall takes the rules out of the agents' files, then the folder is recycled
   rules: fieldkit rules uninstall takes the rules out of the agents' files again
-  bh-carry: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
-  bh-deferred: 'journaled: fk undo puts the harness''s task state back when a step is dropped; listing and explaining change nothing'
-  bh-leakgate-baseline: 'journaled: fk undo puts the earlier leak-gate baseline back (owner only)'
-  bh-repair: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the step you name'
   bh-build-run: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the step you name'
-  bh-vault: the vault only holds re-fetchable upstream sources; restore works in the task's working copy, which `fieldkit build-harness rewind` returns to the step
-    you name
-  bh-export-hand: it writes patch files into the owner's patch-set repository and commits nothing; git there (checkout of the files) is the way back
-  bh-rebase-set: dry unless write=1; write=1 adds one patch group in the owner's patch-set repository and commits nothing; git there is the way back
-  bh-migrate: it moves the task's own state between stages; `fieldkit build-harness rewind` returns the working copy, and park/unpark are each other's inverse
-  bh-window: it only starts another command in its own window; that command's own card says how to undo it
-  bh-runbook: it only runs a runbook's steps, each a command with its own card and undo
   mandate-install-hooks: 'journaled: fk undo puts the earlier hook files back (owner only); the .bak-<date> copies stay'
-  bh-approve: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
   bh-request: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
-  bh-withdraw: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
-  bh-leakgate-approve: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
-  bh-leakgate-dispositions: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
-  bh-decide: 'journaled: fk undo puts the recorded decision back (owner only); the task journal line stays'
-  bh-submit: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step
-    you name'
-  bh-next: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you
-    name'
-  bh-drop: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you
-    name'
-  bh-record: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step
-    you name'
-  bh-unblock: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step
-    you name'
-  bh-accept: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step
-    you name'
-  bh-drive: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you
-    name'
   fieldkit-icons: set-icon keeps a backup and `icons restore BACKUP` puts the shortcuts back; cache --apply moves the old caches to a backup, never deletes them
   recycle-bin-viewer: 'it is itself the way back for the Recycle Bin: it puts items back where they were'
   review: fk undo takes back what you chose in the review (idea, inbox item)
@@ -190,12 +162,10 @@ nothing_to_undo:
   hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"
   agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
   mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
-  bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"
   hdmi: "fix activates the TV and, only when the driver is stuck, restarts the GPU driver; test-quick only measures; no setting is left changed, a reboot gives the same state"
   hdmi-harness: "it diagnoses, connects the TV and restarts a stuck GPU driver; no setting is left changed, a reboot gives the same state"
   lifecycle: "it installs, upgrades and uninstalls a program for the test and reports what was left behind; the computer ends as it began"
   admit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   pycache-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   pyliterals: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   prompt-audit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -215,10 +185,6 @@ nothing_to_undo:
   thermal-ensure: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   thermal-monitor: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-decode-test: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-netbench: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-post-install: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-release-check: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-weigh: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   mcp-eval: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   mutate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   models-bench: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -236,18 +202,12 @@ nothing_to_undo:
   once: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   orchestrate-split: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-leakgate-ci: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-leakgate-rejudge: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-about-pages: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-build-verify: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-calibrate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-clip-check: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-build-gate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   eta: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   flaky: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   gohang: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   gpudecode: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   laptop-cpu: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-awake: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   installer-test: "it installs and removes the program for real and leaves the computer as it was"
   searchfox: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   web-fetch: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -258,9 +218,6 @@ nothing_to_undo:
   brevity: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   roundup: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   sessions-hidden: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-report: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-replay: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
-  bh-set-proof: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   undo: "it is the way back itself: what it restores is the earlier state, so there is nothing new to put back"
   academic-brief: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   academic-check: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -272,12 +229,6 @@ nothing_to_undo:
   gorilla-size-profile: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   antigravity-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   antigravity-doors: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
-  bh-herald: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
-  bh-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
-  bh-profile-diff: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
-  bh-satellite: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
-  bh-ui-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
-  bh-visual: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   core-doctor: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   goal-cost: "it shows a warning and appends one line to state/tokens/goal-cost.jsonl; --write changes only the measured numbers in goal_cost.yaml, which git restores"
   cost-firstcall: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
@@ -304,6 +255,7 @@ nothing_to_undo:
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   doctor: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
 writes_new_only:
+  tinymodel-dataset: "it only writes state/tinymodel/train.jsonl, rebuilt from the job ledger each run; recycle that file to undo"
   agent-sandbox: "it writes only inside the locked-down folder it was given; recycle that folder"
   firefox-scripts: "each script writes only new log, report or copy files; recycle the new file"
   gpnh-bench: "the bench scripts write only new result files; recycle them"
@@ -350,21 +302,12 @@ writes_new_only:
   lex-get: it only adds the legislation index in a new folder and changes nothing that existed; recycling the folder puts things back (fk size recycle)
   model-eval: it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)
   catchup: it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)
-  bh-brief: it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output
-    puts things back
-  bh-check-change: it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new
-    output puts things back
-  bh-claims: it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output
-    puts things back
-  bh-snapshot: it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output
-    puts things back
   bh-capture: it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output
     puts things back
   bh-leakgate: it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output
     puts things back
   bh-pref-bisect: it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new
     output puts things back
-  bh-start: it plans a new task in its own new folder and changes nothing that existed; recycling that folder puts things back
   pycache-warm: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
     back (fk size recycle)
   stranger: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back
@@ -383,10 +326,6 @@ writes_new_only:
     puts things back (fk size recycle)
   msdocs: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back
     (fk size recycle)
-  bh-leakgate-proposal: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts
-    things back (fk size recycle)
-  bh-leakgate-propose: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts
-    things back (fk size recycle)
   academic-init: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
     back (fk size recycle)
   academic-setup: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
@@ -401,8 +340,6 @@ writes_new_only:
     back (fk size recycle)
   web-download: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
     recycle)
-  bh-release-page: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
-    size recycle)
   skill-package: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
     recycle)
   release-verify: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size

@@ -54,7 +54,7 @@ def _git(repo, *args, check=True, env=None, text=True):
     return r.stdout if check else r
 
 
-FALLBACK_IDENTITY = ("fieldkit-train", "fieldkit-train@users.noreply.github.com")
+FALLBACK_IDENTITY = ("fieldkit-train", "fieldkit-train@localhost")   # no account owns .localhost: never credited to a stranger (R9)
 
 
 def gh_noreply(repo="."):
@@ -76,7 +76,8 @@ def identity(repo="."):
         return _git(repo, "config", "--get", key, check=False).stdout.strip()
     name, email = cfg("user.name"), cfg("user.email")
     if not (name and email):
-        who = gh_noreply(repo) or FALLBACK_IDENTITY
+        from . import identity as _id
+        who = _id.owner(repo) or FALLBACK_IDENTITY
         name, email = name or who[0], email or who[1]
     return ["-c", f"user.name={name}", "-c", f"user.email={email}"]
 

@@ -436,7 +436,7 @@ def worker_choice(now=None):
         st = modelexception.standing(now)
     except Exception:
         st = None
-    if st and st.get("model"):
+    if st and st.get("model"):                        # display/degrade text only: names what the guard accepts, picks no job's model
         return {"model": st["model"], "helper": st.get("helper") or "claude-haiku-5-5",
                 "source": f"models allow until {st.get('until')}"}
     try:                                              # P78: the active profile (fk profile use), JSON only

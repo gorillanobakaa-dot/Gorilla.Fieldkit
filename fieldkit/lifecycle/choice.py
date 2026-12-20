@@ -258,8 +258,8 @@ def render(rows, where="this computer"):
     from . import modelexception
     st = modelexception.standing()
     if st:
-        lines.append(f"STANDING CHOICE (the owner's, models allow): workers on {st['model']}, helpers on {st['helper']} "
-                     f"until {st['until']}; task start uses it without asking")
+        lines.append(f"GRANT (models allow): up to {st['model']} permitted until {st['until']}; "
+                     "default stays normal (Sonnet); `fk hard BRIEF` for a hard job")
     lines.append("MODEL: any spelling works and the canonical id is recorded (claude-opus-5-5 = opus-5-5 = opus)")
     return "\n".join(lines)
 

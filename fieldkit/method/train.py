@@ -224,6 +224,17 @@ class GH:
             return "none", f"CI unreadable (gh): {str(exc)[:160]}"
         return ci_verdict(checks, sha, workflows=workflows, slug=self.slug)
 
+    def ci_started_after(self, sha, since):
+        """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
+        merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
+        try:
+            rc, out, _ = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}&per_page=100", "--jq",
+                                  "[.workflow_runs[].created_at] | max")
+        except Exception:  # noqa: BLE001
+            return False
+        out = out.strip().strip('"')
+        return not rc and bool(out) and out != "null" and out > since
+
     def _ci_pages(self, endpoint, key):
         # Emit a JSON object per item. With --paginate, selecting an array would emit a separate array per page.
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/{endpoint}", "--jq",
@@ -1143,6 +1154,68 @@ def plan(repo, gh, base="main", only=None, gens=None, stations=None, made=None):
     return rows
 
 
+# -- the run lock and the independence skip (G12.2) ---------------------------------------------------------------------
+def _lock_file(repo):
+    return mp.state_dir(repo) / "train.lock"
+
+def running(repo, alive=None):
+    """-> the pid of a live train run on this repo, 0 when none. A lock whose process is gone is stale (proof), never
+    waited for; a live one is never touched, however old (long horizon: a queue of hundreds is slow, not dead)."""
+    f = _lock_file(repo)
+    try:
+        pid = int(f.read_text(encoding="utf-8").split()[0])
+    except (OSError, ValueError, IndexError):
+        return 0
+    from . import ci_wake
+    return pid if (alive or ci_wake.pid_alive)(pid) else 0
+
+def _take_lock(repo, alive=None):
+    """-> True when this process now holds the run lock; False while another live train holds it."""
+    if running(repo, alive) not in (0, os.getpid()):
+        return False
+    f = _lock_file(repo)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(f"{os.getpid()} {_now()}", encoding="utf-8")
+    return True
+
+def _drop_lock(repo):
+    try:
+        if running(repo) == os.getpid():
+            _lock_file(repo).unlink()
+    except OSError:
+        pass
+
+def independent(repo, head, base="main", depth=2):
+    """True when main changed nothing the PR touches (same files or same top `depth` folders) since the PR forked: its
+    green CI already tested the real combination, so bringing it up to date would only repeat a full CI run for nothing
+    (2026-12-20: 5 merges in 2 h). "Require up to date" is off on purpose (lifecycle/combo.py). Unreadable -> False."""
+    from ..lifecycle import combo
+    try:
+        base_ref = mp.rev(repo, f"refs/remotes/origin/{base}")
+        mb = _git(repo, "merge-base", base_ref, head).stdout.strip()
+        if not mb:
+            return False
+        mine = _git(repo, "diff", "--name-only", mb, head).stdout.split()
+        main = _git(repo, "diff", "--name-only", mb, base_ref).stdout.split()
+        return bool(mine) and not combo.clash(mine, main, depth)
+    except Exception:  # noqa: BLE001 - fail closed: update as before
+        return False
+
+
+def _ci_on_current_main(repo, gh, head, base):
+    """Proof, not overlap guessing: the PR's green CI started after main's current head commit existed."""
+    f = getattr(gh, "ci_started_after", None)
+    if not f:
+        return False
+    try:
+        import datetime as _d
+        since = _git(repo, "log", "-1", "--format=%cI", mp.rev(repo, f"refs/remotes/origin/{base}")).stdout.strip()
+        since = _d.datetime.fromisoformat(since).astimezone(_d.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return bool(f(head, since))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def train(repo=".", gh=None, base="main", dry_run=False, only=None, max_wait_s=3600, gens=None, ci=None,
           mandate=None, may_update=None, push=None, sleep=time.sleep, stations=None):
     gh = gh or GH(repo)
@@ -1157,6 +1230,16 @@ def train(repo=".", gh=None, base="main", dry_run=False, only=None, max_wait_s=3
         return {"ok": True, "state": "dry-run", "order": rows, "frozen": frozen(repo),
                 "ff_pending": st.get("ff_pending", []),
                 "next": "nothing was changed; fieldkit ship train merges the ready ones in this order"}
+    if not _take_lock(repo):
+        return {"ok": True, "state": "already-running", "pid": running(repo), "order": rows,
+                "next": "another train run is live (its pid is alive): this one ends; it is never stopped on time"}
+    try:
+        return _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_update, push, sleep)
+    finally:
+        _drop_lock(repo)
+
+
+def _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_update, push, sleep):
     st["run"] = {"started": _now(), "order": [r["pr"] for r in rows]}
     save_state(repo, st)
     done, left = [], []
@@ -1209,6 +1292,11 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
     if need == "conflict":
         _log(repo, st, n, "conflict", paths=paths)
         return {"pr": n, "why": "a real conflict with main: the session resolves it (" + ", ".join(paths[:5]) + ")"}
+    skip = need in ("update-api", "update-local") and str(n) not in st.get("noskip", {}) and independent(repo, head, base) \
+        and gh.ci_state(head)[0] == "green" and _ci_on_current_main(repo, gh, head, base)
+    if skip:                                           # nothing it touches changed on main and its CI is green: no new run
+        _log(repo, st, n, "skip-update", head=head[:10], why="main changed nothing this PR touches")
+        need = "up-to-date"
     if need in ("update-api", "update-local"):
         ok, why = may_update(repo, branch)
         if not ok:
@@ -1247,7 +1335,9 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
     if not ok or pr["headRefOid"] != head:
         _log(repo, st, n, "not-ready", why=why)
         return {"pr": n, "why": f"not merged: {why}"}
-    if _depth < 3 and getattr(gh, "behind", None) and gh.behind(n):    # main moved during CI: update first, never merge
+    if _depth < 3 and getattr(gh, "behind", None) and gh.behind(n) and not (
+            str(n) not in st.get("noskip", {}) and independent(repo, head, base)
+            and _ci_on_current_main(repo, gh, head, base)):    # main moved during CI: update first, never merge
         new, why = catch_up(gh, n, head, max_wait_s, sleep)
         _log(repo, st, n, "update-behind", ok=not why, error=why)
         if why:
@@ -1263,6 +1353,9 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
     ok, msg = merge_when_registered(gh, n, head, base, max_wait_s, lambda k, m: _record_refusal(repo, k, m), sleep)
     _log(repo, st, n, "merge", ok=ok, msg=msg, head=head)
     if not ok:
+        if str(n) not in st.get("noskip", {}):
+            st.setdefault("noskip", {})[str(n)] = _now()     # refused (maybe while behind): the next pass updates it as before
+            save_state(repo, st)
         return {"pr": n, "why": f"gh refused the merge: {msg}"}
     _git(repo, "fetch", "--quiet", "origin", base)
     if not _ancestor(repo, head, mp.rev(repo, f"refs/remotes/origin/{base}")):

@@ -80,3 +80,8 @@ zero-long-lived-remote: {where: rules/CORE.md, token: "Zero compacts, never rota
 zero-loss-capture: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
 zero-never-idle-slots: {where: rules/CORE.md, token: "LONG HORIZON", how: rule}
 zero-reads-harness-plan: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
+design-for-4gb-ram: {where: rules/CORE.md, token: "2-4 GB", how: rule}
+google-model-prices-page: {where: fieldkit/tokens/prices.json, token: "Gemini", how: price table}
+owner-words-are-ranges-check-devices: {where: rules/CORE.md, token: "DEVICES", how: rule}
+phone-message-not-stop: {where: rules/CORE.md, token: "WORK UNATTENDED", how: rule}
+spoon-feed-small-models: {where: rules/CORE.md, token: "small and large models", how: rule}

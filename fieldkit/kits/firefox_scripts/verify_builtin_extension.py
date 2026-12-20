@@ -72,6 +72,8 @@ def objdir(root):
 
 
 def find_install():
+    if sys.platform != "win32":
+        return None
     lnk = Path(os.environ.get("USERPROFILE", "")) / "Desktop" / "Gorilla Unleashed.lnk"
     if lnk.is_file():
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
@@ -164,6 +166,9 @@ def check_build(root, exts, say):
 
 def check_runtime(install, exts, say, seconds):
     """Launch a REAL window and read the location the browser assigned."""
+    if sys.platform != "win32":
+        say('not-this-platform: the running-browser check needs Windows')
+        return []
     say("")
     say("3. RUNNING BROWSER  (a real window - headless does not run the hook)")
     exe = install / "firefox.exe"

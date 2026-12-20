@@ -262,6 +262,8 @@ def detect():
 
     `adapters` is a list of (name, tier) for EVERY display adapter present.
     """
+    if sys.platform != "win32":
+        return ([], None, None)
     ps = ("$g=(Get-CimInstance Win32_VideoController).Name -join '~';"
           "$c=(Get-CimInstance Win32_Processor|Select-Object -First 1).Name;"
           "Write-Output \"$g|$c\"")
@@ -319,6 +321,8 @@ def render(tier, why):
 
 
 def find_install():
+    if sys.platform != "win32":
+        return None
     import os
     lnk = Path(os.environ.get("USERPROFILE", "")) / "Desktop" / "Gorilla Unleashed.lnk"
     if lnk.is_file():

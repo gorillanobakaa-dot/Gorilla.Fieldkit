@@ -271,6 +271,7 @@ def _with_session_tags(r, check=None):
 
 
 def cmd_audio(a):
+    from fieldkit import proc as fkproc
     action = getattr(a, "audio_action", None)
     if action in ("loudness-fix", "loudness-status"):
         from pathlib import Path
@@ -983,6 +984,13 @@ def cmd_privacy(a):
             print("push-check needs --range A..B (the pre-push hook passes it)")
             return 2
         r = privacy.push_check(a.paths[0], a.range)
+        try:                       # R9: a placeholder or personal email on a commit being pushed is credited to a stranger
+            from .method import identity
+            bad = identity.check_range(a.paths[0], a.range)
+        except Exception:  # noqa: BLE001 - an unreadable allow list must not hide the other findings
+            bad = []
+        if bad:
+            r["report"]["(commit identity)"] = [{"line": 0, "kind": "commit-identity", "excerpt": b[:100]} for b in bad[:20]]
         for f, hits in r["report"].items():
             print(f)
             for h in hits[:20]:
@@ -990,8 +998,12 @@ def cmd_privacy(a):
         if r["profile"]:
             print(f"BROWSER PROFILE DATA in {len(r['profile'])} file(s): bookmarks, history, cookies, passwords or "
                   "sessions are never published. Remove them from the commits (and add them to .gitignore).")
-        print(f"PUSH-CHECK {'REFUSED' if r['report'] else 'CLEAN'}: {sum(len(h) for h in r['report'].values())} "
-              f"finding(s) in {len(r['report'])} of {r['files']} pushed file(s), range {a.range}")
+        from .core import scanlist
+        print(scanlist.count_line("privacy-push-check", sum(len(h) for h in r["report"].values()),
+              f"PUSH-CHECK {'REFUSED' if r['report'] else 'CLEAN'}: {sum(len(h) for h in r['report'].values())} "
+              f"finding(s) in {len(r['report'])} of {r['files']} pushed file(s), range {a.range}",
+              scanlist.findings_rows(r["report"])) if r["report"] else
+              f"PUSH-CHECK CLEAN: 0 finding(s) in 0 of {r['files']} pushed file(s), range {a.range}")
         if not r["files"]:
             print("  (the range publishes no file: only deletions or nothing)")
         return 3 if r["report"] else 0
@@ -1025,8 +1037,10 @@ def cmd_privacy(a):
             for h in hits[:20]:
                 print(f"   line {h['line']:<5} {h['kind']:<26} {h['excerpt']}")
         scope = "git would publish" if a.git else "scanned"
-        print(f"\n{sum(len(h) for h in r.values())} finding(s) in {len(r)} file(s), "
-              f"out of {examined} file(s) {scope}")
+        from .core import scanlist
+        n = sum(len(h) for h in r.values())
+        line = f"\n{n} finding(s) in {len(r)} file(s), out of {examined} file(s) {scope}"
+        print(scanlist.count_line("privacy-scan", n, line, scanlist.findings_rows(r)) if r else line)
         if not r and not examined:
             print("NOTHING WAS EXAMINED. That is not a pass: check the path and whether "
                   "--git is excluding everything.")
@@ -1444,6 +1458,8 @@ def cmd_inbox(a):
             print("inbox add TITLE WHY [COMMAND]")
             return 2
         ex = {k: getattr(a, "x_" + k, "") or "" for k in inbox.EXPLAIN}
+        if not ex["story"]:
+            ex["story"] = inbox.auto_story(a.rest[0], a.rest[1])
         if a.kind in inbox.OWNER_KINDS and not re.search(inbox.ZERO_REASON, ex["owner_only_because"]):
             miss = inbox.explain_missing(ex)
             if miss:
@@ -1482,8 +1498,8 @@ def cmd_inbox(a):
         return 0
     if a.action == "explain":
         if not a.rest:
-            print("inbox explain N --project P --touches T --plain W --approve-effect W --leave-effect W "
-                  "--recommend W --owner-only-because W")
+            print("inbox explain N --project P --touches T --plain W --approve-effect W --drop-effect W --leave-effect W --ties-to W "
+                  "--worst-case W --undo W --story W --recommend W --owner-only-because W")
             return 2
         it, bad = inbox.explain(a.rest[0], **{k: getattr(a, "x_" + k, "") for k in inbox.EXPLAIN})
         if bad:
@@ -2142,6 +2158,9 @@ def build_parser():
     jb.add_argument("--min-score", type=int, default=0)
     jb.set_defaults(fn=cmd_jobs)
 
+    sub.add_parser("signin", add_help=False,
+                   help="list the coding agents installed here and open one's free-account sign-in, in your language "
+                        "(fieldkit signin [NUMBER] [--lang N] [--run])").add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("kit", add_help=False,
                    help="small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
                    ).add_argument("args", nargs=argparse.REMAINDER)
@@ -2268,6 +2287,10 @@ def build_parser():
                               "safely (fieldkit win11)")
     w11.add_argument("args", nargs=argparse.REMAINDER)
     w11.set_defaults(fn=lambda a: __import__("fieldkit.win11.cli", fromlist=["main"]).main(a.args))
+    wad = sub.add_parser("winadmin", add_help=False,
+                         help="every Windows admin and diagnostic command in one numbered menu (fk wa)")
+    wad.add_argument("args", nargs=argparse.REMAINDER)
+    wad.set_defaults(fn=lambda a: __import__("fieldkit.winadmin.cli", fromlist=["main"]).main(a.args))
     wtw = sub.add_parser("wintweak", add_help=False,
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
@@ -2326,7 +2349,8 @@ def build_parser():
                               "(only Fieldkit's own, by PID + creation time; fieldkit procs)")
     pr_.add_argument("args", nargs=argparse.REMAINDER)
     for _n, _h in (("appcapture", "capture a desktop app's real requests through a local proxy, tokens redacted: start, show, stop, recycle, status (fieldkit appcapture)"),
-                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)")):
+                   ("modelcatalog", "verify a client's model ids, headers and catalogue against the backend's real reply (fieldkit modelcatalog verify)"),
+                   ("tinymodel", "data for a tiny local model: dataset writes one brief-and-report pair per finished job (fieldkit tinymodel dataset)")):
         _p = sub.add_parser(_n, add_help=False, help=_h)
         _p.add_argument("args", nargs=argparse.REMAINDER)
     zr = sub.add_parser("zero", add_help=False,
@@ -2428,7 +2452,7 @@ def build_parser():
     gp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
-                              "(fk gh, also fk ci now; read-only)")
+                              "(fk gh; read-only)")
     gh_.add_argument("args", nargs=argparse.REMAINDER)
     dp = sub.add_parser("dispatch", add_help=False,
                         help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
@@ -2807,9 +2831,16 @@ def build_parser():
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
     for _k, _h in (("project", "which project it is about"), ("touches", "one or more of: program, build and tests, "
                    "GitHub, this computer, accounts (comma between)"), ("plain", "what it is, one plain sentence"),
-                   ("approve-effect", "what changes if the owner approves"), ("leave-effect", "what happens if left"),
+                   ("approve-effect", "what changes if the owner presses a"), ("drop-effect", "what changes if the owner presses f (drop)"),
+                   ("leave-effect", "what happens if left"), ("ties-to", "does it tie the owner to a device, account, money or waiting? say No plainly"),
+                   ("pros", "optional: 2-3 good points of approving, ; between"), ("cons", "optional: 2-3 bad points, ; between"),
                    ("recommend", "Zero's advice with a one-line reason"),
-                   ("owner-only-because", "why only the owner can do it")):
+                   ("owner-only-because", "why only the owner can do it"),
+                   ("story", "THE STORY: who filed it (agent, job id, job title), what the job was doing, what went wrong or "
+                    "is needed, what it already tried, why a person must do it, links; name devices L15 Windows / VAIO Linux / "
+                    "Mac Air (filled from the job when the job is known)"),
+                   ("worst-case", "the worst thing that can happen if the owner presses a, and if nothing is done"),
+                   ("undo", "can it be undone: yes or no, and how")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
     ib.set_defaults(fn=cmd_inbox)
 
@@ -3088,7 +3119,7 @@ def build_parser():
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
     st.add_argument("action", nargs="?", default="gather", choices=["template", "check", "render", "example", "doctor", "gather", "types",
-                                       "state", "rhythm", "roundup", "open"])
+                                       "state", "rhythm", "roundup", "open", "numbers"])
     st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
                                             "import|list")
     st.add_argument("target", nargs="?", help="state: the job folder")
@@ -3265,6 +3296,7 @@ _SEARCHFOX_ALIASES = {f"searchfox-{k}": k for k in _SEARCHFOX_SUBCOMMANDS if k !
 
 
 def cmd_searchfox(a):
+    from fieldkit import proc as fkproc
     from pathlib import Path
     from .core import settings
     action = getattr(a, "sf_action", None)
@@ -3303,6 +3335,7 @@ _DUAL_TRACK_ALIASES = {
 
 
 def cmd_dual_track(a):
+    from fieldkit import proc as fkproc
     from pathlib import Path
     from .core import settings
     action = getattr(a, "dt_action", None)
@@ -3673,6 +3706,9 @@ def cmd_sitrep(a):
             [f"  languages: {', '.join(x['languages'])}"] + [f"  {p}" for p in x["problems"]] +
             ["  OK: sitrep can run here" if x["ok"] else "  NEXT: fix the lines above"])))
         return 0 if d["ok"] else 3
+    if a.action == "numbers":
+        from .sitrep import gather
+        return gather.numbers()
     if a.action == "gather" and (a.rtype or not (a.render or a.words or a.json)):
         return _sitrep_draft(a)                       # fk aar|brief|order|sitrep: the pre-filled, checked draft
     if a.action == "gather":
@@ -4316,6 +4352,9 @@ def _main(argv=None):
     if args[:1] == ["win11"]:                         # the Windows 11 tweaks framework (fieldkit/win11)
         from .win11 import cli as win11_cli
         return win11_cli.main(args[1:])
+    if args[:1] == ["winadmin"]:                      # the Windows admin menu (fieldkit/winadmin, I-125)
+        from .winadmin import cli as winadmin_cli
+        return winadmin_cli.main(args[1:])
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])
@@ -4328,6 +4367,9 @@ def _main(argv=None):
     if args[:1] == ["hookd"]:                         # fieldkit/hookd/switch.py
         from .hookd import switch
         return switch.main(args[1:])
+    if args[:1] == ["signin"]:                        # the agent sign-in list (fieldkit/signin)
+        from . import signin
+        return signin.main(args[1:])
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
@@ -4346,6 +4388,9 @@ def _main(argv=None):
     if args[:1] == ["appcapture"]:                    # the real client's requests, tokens redacted (fieldkit/appcapture)
         from . import appcapture
         return appcapture.main(args[1:])
+    if args[:1] == ["tinymodel"]:                     # G15.25: data for a tiny local model (fieldkit/tinymodel)
+        from .tinymodel import dataset
+        return dataset.cli(args[1:])
     if args[:1] == ["modelcatalog"]:                  # model ids checked against the backend's reply (fieldkit/modelcatalog)
         from . import modelcatalog
         return modelcatalog.main(args[1:])
@@ -4639,6 +4684,10 @@ def _main(argv=None):
     if args and not args[0].startswith("-"):          # a mistyped verb: one short line and the nearest names, never
         _sub = next(x for x in _p._actions if getattr(x, "dest", None) == "cmd")   # argparse's wall of 200 verbs
         if args[0] not in _sub.choices:
+            from . import aliases
+            if len(args) == 1 and aliases.picker_word(args[0]):      # "menu": the same group picker as `fk`
+                from .man import main as man
+                return man([])
             from .desk import finder
             answered = finder.spoken(args)            # "fieldkit my computer is too hot"
             if answered is not None:
