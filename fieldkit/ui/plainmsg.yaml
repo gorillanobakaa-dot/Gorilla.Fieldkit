@@ -9,7 +9,7 @@ rule:
 # Words that tell the check a message already carries part 3 and part 4 (the check can only look for words).
 safe_words: ["nothing is lost", "nothing was lost", "nothing was changed", "nothing changed", "nothing is wrong",
              "nothing broke", "no harm", "your files are untouched", "safe", "still there", "was lost", "were lost", "not saved", "undo"]
-next_words: ["nothing to do", "type ", "run ", "fk ", "fieldkit ", "try ", "open ", "next:", "next ", "fix:", "then ", "use ", "press ", "see "]
+next_words: ["nothing to do", "type ", "run ", "fk ", "fieldkit ", "try ", "next:", "next ", "fix:", "then ", "use ", "press ", "see "]
 # Words that make a line an error / refusal / "nothing here" message: only these must carry the four parts.
 trouble_words: ["missing", "not found", "no such", "cannot", "can't", "could not", "couldn't", "refus", "failed",
                 "not a git repository", "nothing here", "unknown", "invalid", "error", "not installed", "no such file"]

@@ -61,5 +61,7 @@ def test_the_sweep_runs_from_an_empty_home(tmp_path):
 
 def test_the_known_offenders_list_names_real_short_names():
     import yaml
+    if not sweep.OFFENDERS.is_file():      # no baseline committed yet: the sweep only reports, nothing to compare
+        pytest.skip("no offender baseline yet")
     known = yaml.safe_load(sweep.OFFENDERS.read_text(encoding="utf-8")) or {}
     assert set(known) <= set(sweep.names()), "an offender that is no longer a short name: remove it"
