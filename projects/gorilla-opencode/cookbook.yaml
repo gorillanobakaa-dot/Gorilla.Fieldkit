@@ -11,6 +11,7 @@ params:
   pr: "the number of the release pull request, e.g. 371"
   v: "the version being released, e.g. 0.1.160 (no leading v)"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
+  pr: "the release pull request number in Gorilla.Opencode, e.g. 371"
 programs:
   go: "the Go toolchain (go.dev); `fieldkit emerge run gorilla-opencode --only toolchain` checks it"
   git: "Git; every clone already has it"
