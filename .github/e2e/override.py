@@ -19,7 +19,8 @@ def run(args, env, stdin=""):
     return r
 
 
-with tempfile.TemporaryDirectory() as d:
+# a background child of the hook may still write in home while the folder is removed (main red, 2026-12-20)
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     home = Path(d) / "home"
     home.mkdir()
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), PYTHONPATH=str(ROOT),
