@@ -1161,6 +1161,7 @@ command:task report|A side job says how it ended.|O lucrare secundară spune cum
 command:task start|Starts a side job that works on its own.|Pornește o lucrare secundară care merge singură.
 command:task status|Shows every side job and its report.|Arată toate lucrările secundare și rapoartele lor.
 command:task stop|Stops a side job.|Oprește o lucrare secundară.
+command:task truth|Checks every job that said done against what reached main.|Verifică fiecare lucrare declarată gata față de ce a ajuns în main.
 command:task watch|Waits for side jobs and flags the stuck or failed ones.|Așteaptă lucrările secundare și semnalează pe cele blocate sau căzute.
 command:agent|The safe way for an AI to find and run a tool.|Calea sigură prin care un AI găsește și rulează o unealtă.
 command:agent describe|Shows what one tool needs and what it changes.|Arată de ce are nevoie o unealtă și ce schimbă.
