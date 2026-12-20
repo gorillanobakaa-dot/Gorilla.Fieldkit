@@ -51,3 +51,24 @@ def test_task_start_refuses_a_piped_acceptance_command_before_launching(tmp_path
         tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: launched.append(a) or {"pid": 7, "log": "L"},
                     now=NOW, accept="gh pr view 1 --json state -q .state | grep -qx MERGED")
     assert launched == []
+
+
+def test_acceptance_gets_its_own_pytest_temp_folder():
+    """Parallel pytest runs on Windows share pytest-current; each acceptance run must get its own --basetemp."""
+    from fieldkit.lifecycle import roles
+    seen = {}
+
+    class R:
+        returncode, stdout, stderr = 0, "1 passed", ""
+
+    def fake(cmd, **kw):
+        seen.update(kw)
+        return R()
+
+    ok, _ = roles.run_acceptance("python -m pytest -q tests/x.py", run=fake)
+    assert ok
+    opts = seen["env"]["PYTEST_ADDOPTS"]
+    assert "--basetemp=" in opts and "fk-accept-" in opts
+    seen.clear()
+    roles.run_acceptance("python -m pytest -q tests/x.py", run=fake)
+    assert seen["env"]["PYTEST_ADDOPTS"] != opts

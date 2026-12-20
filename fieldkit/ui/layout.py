@@ -1,7 +1,7 @@
 """One shared screen layout for every Fieldkit text screen (G15.50, owner 2026-12-18, TUI Cookbook).
 
 Three stable regions: TOP (context and filter), MIDDLE (the work: one-row selectors), BOTTOM (status, 4-6 actions).
-Colour comes only from fieldkit/ui/theme.py roles; focus is a `>` marker plus a full-width band, marks are `[x]`,
+Colour comes only from fieldkit/ui/theme.py roles; focus is a `>` marker plus a band that fills its pane only (pane <= the 80-cell content column, never the terminal); a heading is highlighted for its words only, marks are `[x]`,
 nothing blinks or moves. Pure functions: they return lines, never read a key, so a pipe, a job or CI gets the same
 text a person sees (one core, two entry points). Every key has a CLI verb in KEYS (`verb`), and --json carries it."""
 import re
@@ -10,6 +10,7 @@ import textwrap
 from . import theme
 
 MIN_W, MIN_H = 40, 8
+COL_W = 80             # the content column: highlight only the words; a focus band fills its pane, pane <= COL_W
 #: key, label, the CLI verb an agent runs instead (no terminal needed)
 KEYS = (("Enter", "open", "fk review --show REF [--json]"),
         ("Space", "mark", "(screen only; name refs in one answer: fk review, then '1,3 a')"),
@@ -24,7 +25,8 @@ def _paint(text, role, color):
     return theme.paint(text, role, color) if color else text
 
 def band(text, width, role="row_focus", color=False):
-    """A full-width focus band: padded to the screen width so the colour covers the whole row."""
+    """A focus band for a list row: padded to its pane (at most COL_W cells), never to the screen edge."""
+    width = min(width, COL_W)
     return _paint(text[:width].ljust(width), role, color)
 
 def selector(text, focused=False, marked=False, width=80, color=False):
@@ -121,7 +123,7 @@ def frame(title, body, hint, stream=None, width=None):
     width = width or width_of(stream)
     color = theme.enabled(stream)
     width = min(width, MAX_W)
-    return [_paint(title[:width].ljust(width) if color else title[:width], "masthead", color), "", *wrap_body(body, width),
+    return [_paint(f" {title[:width - 2]} " if color else title[:width], "masthead", color), "", *wrap_body(body, width),
             "", _paint("-" * width, "muted", color), *[_paint(h, "command", color) for h in wrap_line(hint, width, 6)]]
 
 def menu_rows(options, focus=0, width=80, color=False):

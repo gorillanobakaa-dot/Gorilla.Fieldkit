@@ -8,6 +8,7 @@ params:
   v: "the version being released, e.g. 0.1.174 (no leading v)"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
   brief: "the job's brief file, e.g. state/briefs/train-runs-itself.md"
+  accept: "the acceptance command of the job, e.g. python -m pytest tests/test_x.py -q (done only when it exits 0)"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
   pr: "the pull request number the job reported, e.g. 2063"
 programs:
@@ -44,7 +45,7 @@ procedures:
   - id: job
     title: "Give a job to a worker and see it all the way into main (owner 2026-12-20: start to end, never left unwatched)"
     steps:
-      - {id: J1, does: "Start the job from a brief that has THE REAL QUESTION line.", run: "fieldkit task start {brief} --agent claude --model sonnet --thinking high",
+      - {id: J1, does: "Start the job from a brief that has THE REAL QUESTION line and an acceptance command (--accept or an ACCEPT: line); task start refuses a brief without one, and done is recorded only when that command exits 0 (enforced by fieldkit/lifecycle/acceptline.py).", run: "fieldkit task start {brief} --agent claude --model sonnet --thinking high --accept \"{accept}\"",
          check: "fieldkit task status", systems: [linux, windows], next: J2}
       - {id: J2, does: "Start a watcher for the job in the background before the turn ends: a headless job never wakes the session by itself.",
          run: "fieldkit task watch {job}", check: "fieldkit task status", systems: [linux, windows], next: J3}
