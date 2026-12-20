@@ -140,6 +140,8 @@ def load(install):
 
 
 def find_install():
+    if sys.platform != "win32":
+        return None
     lnk = Path(os.environ.get("USERPROFILE", "")) / "Desktop" / "Gorilla Unleashed.lnk"
     if lnk.is_file():
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("

@@ -127,6 +127,8 @@ def online(host="1.1.1.1", port=53, timeout=3):
 
 
 def find_install():
+    if sys.platform != "win32":
+        return None
     lnk = Path(os.environ.get("USERPROFILE", "")) / "Desktop" / "Gorilla Unleashed.lnk"
     if lnk.is_file():
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
@@ -147,6 +149,8 @@ def find_install():
 
 
 def run(install, scratch, say):
+    if sys.platform != "win32":
+        return None
     exe = install / "firefox.exe"
     ps1 = ROOT / "working scripts" / "verify_address_bar.ps1"
     if not ps1.is_file():
