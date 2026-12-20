@@ -368,6 +368,9 @@ items:
     proof: the recipe's stages pass with fixtures on Linux
     status: PARTIAL
     target: the hdmi-harness recipe stages run on Linux once the hdmi cards are ported
+  stage:gorilla-opencode-winsetup:
+    reason: the Windows setup.exe is made by Inno Setup, a Windows program; Linux has no setup.exe to build
+    status: NATIVE-ONLY
   stage:gorilla-tpfancontrol:
     reason: TPFanControl is a Windows ThinkPad fan program built with MSBuild; the VAIO fan profile is thermal-profile-daemon
     status: NATIVE-ONLY

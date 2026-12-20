@@ -17,7 +17,7 @@
   why: the run for another version never opens the door
 - file: fieldkit/method/ship.py
   swap:
-  - '    refused = releasedoor.door(repo, tag, publish=True)'
+  - '    refused = releasedoor.door(repo, tag, publish=True, draft=draft)'
   - '    refused = None'
   why: gh-release checks the door first
 - file: fieldkit/method/shiprelease.py
@@ -25,3 +25,18 @@
   - '    refused = None if scaffold_notes else releasedoor.door(repo, tag, publish=False)'
   - '    refused = None'
   why: ship release checks the door first
+- file: fieldkit/method/releasedoor.py
+  swap:
+  - '(?!.*\s--draft-inputs\b)'
+  - ''
+  why: a draft step never opens publishing
+- file: fieldkit/method/releasedraft.py
+  swap:
+  - '    if not row["draft"]:'
+  - '    if False:'
+  why: a published release is never written to
+- file: fieldkit/method/releasedraft.py
+  swap:
+  - '    if sums != {name: sha for name, (_, sha) in got.items() if name != LOCAL_SUMS}:'
+  - '    if False:'
+  why: the local sums name exactly the files sent

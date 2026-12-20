@@ -21,6 +21,8 @@
                                            the repository's release.yml publishes on tags
     fieldkit ship gh-release TAG -- --candidate FILE   verify required installers and promote the complete draft to Latest
     fieldkit ship gh-release TAG -- --check-candidate FILE   verify a candidate with read-only GitHub access
+    fieldkit ship gh-release TAG -- --draft-inputs --title T --notes-file PAGE [FILES]   make or fill the DRAFT release
+                                           that GitHub's release checks read; it never publishes (releasedraft.py)
     fieldkit ship gh-release vX.Y.Z --add FILE...   add files to that published release, same mandate: each hashed,
                                            SHA256SUMS-vX.Y.Z.txt regenerated and re-uploaded, a page table row each
     (gh-release, push --tag and release refuse inside releasegate.yaml's min_hours of the repository's last release:
@@ -764,13 +766,17 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
     from ..core import sync
     from . import releasecandidate, releasedoor, releasegate
 
-    refused = releasedoor.door(repo, tag, publish=True)       # G12.11: first, before any queue or network
+    draft = bool(extra) and extra[0] == "--draft-inputs"
+    refused = releasedoor.door(repo, tag, publish=True, draft=draft)       # G12.11: first, before any queue or network
     if refused:
         return refused
     bad = [x for x in extra if x in ("--target", "-t", "-R", "--repo") or x.startswith(("--target=", "--repo=", "-R"))]
     if bad:
         return {"ok": False, "state": "bad-input", "tag": tag, "error": f"not allowed here: {' '.join(bad)}",
                 "next": "the tag's commit and the repository come from git, never from the caller"}
+    if draft:
+        from . import releasedraft
+        return releasedraft.run(repo, tag, extra[1:], mandate, _mandate_log, hotfix=hotfix, gate=gate)
     if extra and extra[0] in ("--candidate", "--check-candidate"):
         try:
             slug = sync._slug(repo)
