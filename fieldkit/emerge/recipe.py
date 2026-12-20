@@ -63,7 +63,7 @@ TIERS = ("every", "install", "release")
 MODES = {"iterate": {"every"}, "install": {"every", "install"}, "release": {"every", "install", "release"}}
 PARTS = ("sources", "patches", "config", "toolchain", "inputs")
 OVERLAY = {"inputs", "outputs", "needs", "uses", "tier", "offload", "always_run", "advisory", "fix", "max_fix",
-           "privacy", "bucket", "verify", "optional", "tests", "tests_why"}
+           "privacy", "bucket", "verify", "optional", "tests", "tests_why", "ci_ignore"}
 _ABS = re.compile(r"^([A-Za-z]:[\\/]|/|\\\\|~)")
 
 
