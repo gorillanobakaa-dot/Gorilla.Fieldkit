@@ -1545,6 +1545,7 @@ command:sitrep state|Writes, refreshes or checks the state file of a job folder,
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
+command:lessons slip|Records that an agent made a known mistake again and counts repeats.|Notează că un agent a făcut din nou o greșeală cunoscută și numără repetările.
 command:lessons mistake|Records a mistake that happened again from the template, so every barrier gets filled.|Notează o greșeală care s-a repetat din șablon, ca fiecare barieră să fie completată.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.

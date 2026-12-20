@@ -2446,7 +2446,7 @@ def build_parser():
     gp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
-                              "(fk gh, also fk ci now; read-only)")
+                              "(fk gh; read-only)")
     gh_.add_argument("args", nargs=argparse.REMAINDER)
     dp = sub.add_parser("dispatch", add_help=False,
                         help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
