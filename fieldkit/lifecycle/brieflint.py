@@ -4,6 +4,7 @@ started by another session, $703). A brief names the plan item it serves and sta
 nothing but the brief, and every token of it is re-sent on every call.
 
     no plan id      REFUSED by `fieldkit task start` (a job that serves no plan item is not started)
+    no REAL QUESTION  a warning now (I-122 intent bridge); a refusal once the brief writers add the line
     over N tokens   a finding (MAX_TOKENS, estimated at 4 characters per token); the start records it as a warning
 """
 import re
@@ -112,6 +113,15 @@ def e2e_jobs(root="."):
     return names
 
 
+REAL_QUESTION = re.compile(r"^\s*(?:#+\s*|\*\*)?(?:THE\s+)?REAL\s+QUESTION\b\**\s*[:\n-]\s*\S", re.I | re.M)
+
+
+def real_question(text):
+    """I-122 intent bridge: -> the text under a `THE REAL QUESTION:` line (what the owner really asked), or ''."""
+    m = REAL_QUESTION.search(text)
+    return text[m.end() - 1:m.end() + 300].strip() if m else ""
+
+
 NEW_TOOL = re.compile(r"\b(?:new|create|add|build|write)\b[^.\n]{0,30}\b(?:tool|verb|subcommand)\b", re.I)
 OVERLAPS = re.compile(r"tools find|overlap", re.I)
 
@@ -121,9 +131,26 @@ def new_tool_without_overlaps(text):
     return bool(NEW_TOOL.search(text)) and not OVERLAPS.search(text)
 
 
-def lint(text, root=".", plan=None):
-    """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text."""
+QUESTION = re.compile(r"^\W*(?:THE\s+)?REAL\s+QUESTION\b", re.I)
+QUESTION_WITHIN = 12      # non-empty lines from the top: the question comes before the work
+
+def has_real_question(text):
+    """G15.26 intent bridge: the brief states THE REAL QUESTION the owner asked, near the top, with words after it."""
+    lines = [l.strip() for l in text.splitlines() if l.strip()][:QUESTION_WITHIN]
+    for i, l in enumerate(lines):
+        m = QUESTION.match(l)
+        if m and (len(l[m.end():].strip(" :*-_").split()) >= 2 or i + 1 < len(lines)):
+            return True
+    return False
+
+def lint(text, root=".", plan=None, need_question=False):
+    """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text.
+    `need_question`: the brief must open with THE REAL QUESTION (the `task start` / `task lint` commands ask for it;
+    briefs the harness itself writes from a plan row start through the library without it)."""
     out = []
+    if need_question and not has_real_question(text):
+        out.append(("refuse", "the brief has no `THE REAL QUESTION:` line near the top: write, in one sentence, what the "
+                              "owner actually asked, then the work (intent bridge, G15.26)"))
     ids, src = plan_ids(root)
     if plan:
         if ids and plan not in ids:

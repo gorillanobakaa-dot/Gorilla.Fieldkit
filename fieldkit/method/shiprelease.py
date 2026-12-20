@@ -374,6 +374,11 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
         row("tag", False, f"{tag!r} is not vX.Y.Z")
         return {"ok": False, "rows": rows}
+    from . import releasedoor      # G12.11: one door, checked before anything is fetched, queued or waited for
+    refused = None if scaffold_notes else releasedoor.door(repo, tag, publish=False)
+    if refused:
+        row("procedure", False, refused["error"])
+        return {"ok": False, "rows": rows, "next": refused["next"]}
     git(repo, "fetch", "--quiet", "--tags", "origin")
     notes = Path(repo) / "releases" / "notes" / tag
     if scaffold_notes:
@@ -430,7 +435,9 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
                           + (["--extra", str(notes / "extra.md")] if (notes / "extra.md").is_file() else []),
                           capture_output=True, text=True, cwd=repo)
     chk = fkproc.run([py, "-m", "fieldkit", "release-page", "check", str(page), "--layman", str(files["layman"]),
-                          "--developer", str(files["developer"])], capture_output=True, text=True, cwd=repo)
+                          "--developer", str(files["developer"])]
+                          + (["--readme", str(repo / "README.md"), "--version", tag] if (Path(repo) / "README.md").is_file() else []),
+                          capture_output=True, text=True, cwd=repo)
     committed = not git(repo, "status", "--porcelain", "--", str(page)).stdout.strip()
     if not row("page", comp.returncode == 0 and chk.returncode == 0 and committed,
                (chk.stdout or chk.stderr).strip()[-200:] + ("" if committed else "; the composed page differs from the "
