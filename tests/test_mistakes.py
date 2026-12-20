@@ -77,3 +77,9 @@ def test_mutation_the_check_can_fail():
 def test_the_hook_reminds_on_again_and_stays_quiet_otherwise():
     assert "fk mistake" in anchor.repeat_notice({"prompt": "you did the same mistake again"})
     assert anchor.repeat_notice({"prompt": "please build the thing"}) == ""
+
+def test_the_two_week_review_ids_are_in_the_registry():
+    ids = {e["id"] for e in mistakes.load()["entries"]}
+    for want in ("train.never-started", "zero.idle-with-work-waiting", "zero.ended-turn-without-watcher",
+                 "release.placeholder-check", "done.ended-turn-unsaved-work", "worker.asks-owner"):
+        assert want in ids
