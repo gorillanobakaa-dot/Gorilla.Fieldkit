@@ -77,3 +77,16 @@ def test_mutation_the_check_can_fail():
 def test_the_hook_reminds_on_again_and_stays_quiet_otherwise():
     assert "fk mistake" in anchor.repeat_notice({"prompt": "you did the same mistake again"})
     assert anchor.repeat_notice({"prompt": "please build the thing"}) == ""
+
+
+def test_verified_needs_30_quiet_days():
+    d = good()
+    d["entries"][0].update(seen=["2026-12-10 a", "2026-12-15 b"], status="verified",
+                           ships_in="https://github.com/o/r/pull/1 v1.2.3")
+    assert any("30 days" in f["why"] for f in mistakes.check(d, today="2026-12-20"))
+    assert mistakes.check(d, today="2027-02-01") == []
+
+
+def test_waiting_lists_unverified():
+    d = good()
+    assert mistakes.waiting(d) == [("a.b", "open")]
