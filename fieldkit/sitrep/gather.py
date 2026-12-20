@@ -480,7 +480,10 @@ def build_text(f, lang="en", order="ask-first"):
         now_.append(s("kpi_machines", n=q(res.get("busy")), limit=res.get("limit")))
         now_.append(s("kpi_red", n=q(res.get("main_red_min"))))
         if res.get("top_blocker"):
-            now_.append(s("kpi_blocker", why=short(re.split(r"\s*\(", str(res["top_blocker"]), 1)[0], 80)))
+            from ..github import findings                 # SABOTAGE: a roadblock line carries its finding id (R-xxxxxx)
+            why = short(re.split(r"\s*\(", str(res["top_blocker"]), 1)[0], 80)
+            fid = findings.roadblock_id("kpi", str(res["top_blocker"]).split(":")[0])
+            now_.append(s("kpi_blocker", why=why).rstrip(".") + f" (finding {fid}).")
     sec["Where we are now"] = [s("numbers_key")] + (now_ or [s("nothing")])
     dd = f["defects"] if isinstance(f["defects"], dict) else {}
     left = [s("ideas", n=len(f["ideas"]))] if isinstance(f["ideas"], list) and f["ideas"] else []
