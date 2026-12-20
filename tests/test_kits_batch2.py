@@ -56,3 +56,18 @@ def test_no_personal_path_in_the_new_kits():
     from fieldkit.core import privacy
     for n in NAMES:
         assert not any(privacy.scan_path(folder(n)).values()), n
+
+
+def test_scriptdir_menu_runs_picked_number_and_rejects_bad(tmp_path, monkeypatch):
+    from fieldkit.kits import scriptdir
+    (tmp_path / "a.py").write_text("print('a')")
+    (tmp_path / "b.py").write_text("print('b')")
+    names = scriptdir.scripts(str(tmp_path))
+    ran = []
+    monkeypatch.setattr(scriptdir, "main", lambda f, a, d="": ran.append(a) or 0)
+    assert scriptdir.menu(str(tmp_path), names, read=lambda _p: "2") == 0
+    assert ran == [["b.py"]]
+    ran.clear()
+    scriptdir.menu(str(tmp_path), names, read=lambda _p: "9")
+    scriptdir.menu(str(tmp_path), names, read=lambda _p: "x")
+    assert ran == []

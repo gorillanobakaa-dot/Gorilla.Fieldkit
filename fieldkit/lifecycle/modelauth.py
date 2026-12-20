@@ -16,7 +16,7 @@ emerge fix-run died with "OAuth session expired and could not be refreshed" and 
 
 Who uses it: `fieldkit task start` (a job is recorded `waiting-auth`, not launched into a certain death) and the task
 ledger (tasks.settle marks a worker that died of auth `waiting-auth`, not `died`; tasks.resume_waiting relaunches
-it from its checkpoint once check() is ok; `fieldkit task list` / `task watch` run it, no tokens).
+it from its checkpoint once check() is ok; `fieldkit task watch` run it, no tokens).
 Model-free stages never call this.
 
 Parallel refresh (the brief's question): Claude's OAuth refresh tokens rotate; several workers starting at once can
@@ -141,7 +141,7 @@ def file_inbox(text, inbox_add=None):
     try:
         inbox_add(TITLE, f"A headless claude job could not authenticate: {(text or '').strip()[:200]}. Model-free "
                   "stages keep running; jobs that need a model wait (status waiting-auth) and resume by themselves "
-                  "once the CLI can log in again (checked by fieldkit task list / task watch, no tokens). "
+                  "once the CLI can log in again (checked by fieldkit task watch, no tokens). "
                   "Fix: log the CLI in again in a terminal.", command=fix_command(), kind="hardline")
     except Exception:  # noqa: BLE001 - the inbox must never turn a wait into a crash
         pass
