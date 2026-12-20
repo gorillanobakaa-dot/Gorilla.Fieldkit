@@ -31,6 +31,9 @@ from fieldkit import proc as fkproc
 from ..github import engine
 
 DATA = Path(__file__).resolve().parents[1] / "desk" / "github-settings.yaml"
+QUEUE_NA = ("not-available (personal account): GitHub refused it on a repository owned by a user "
+            "(HTTP 422); see https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/"
+            "configuring-pull-request-merges/managing-a-merge-queue")
 TAG_RULESET = "Fieldkit tags"
 TAG_RULES = ("deletion", "update")
 ON_MEANS_PROTECTED = ("checks_up_to_date", "block_deletion", "block_force_push", "linear_history", "pr_required",
@@ -249,6 +252,9 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
     if info.get("fork") or info.get("archived"):
         return dict(rep, state="not-managed")
     want = wanted(slug, pol, checks)
+    if want.get("merge_queue") and (info.get("owner") or {}).get("type") == "User":
+        want = {k: v for k, v in want.items() if k != "merge_queue"}      # never call the API for it
+        rep["not_available"] = [f"merge_queue: {QUEUE_NA}"]
     have = set(engine.values(st)["required_checks"])
     need_ran = "required_checks" in want and not set(want["required_checks"]) <= have
     bad = engine.unreported_required(st, sorted(have | set(want.get("required_checks") or [])))
