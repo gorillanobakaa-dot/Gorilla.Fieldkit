@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fieldkit import proc as fkproc
 
-from . import registry, schema
+from . import pending, registry, schema
 
 
 class CookbookError(Exception):
@@ -93,7 +93,7 @@ def where(project, pid, root=None):
     for r in history(project, pid):
         if r.get("event") == "reset":
             cur, failed = proc["steps"][0]["id"], None
-        elif r.get("event") == "done" and r.get("step") == cur:
+        elif r.get("event") in ("done", "skipped") and r.get("step") == cur:
             cur, failed = (schema.step(proc, cur) or {}).get("next"), None
         elif r.get("event") == "failed" and r.get("step") == cur:
             failed = r
@@ -134,7 +134,7 @@ def run_check(cmd, cwd=None, timeout=900):
     return r.returncode, tail
 
 
-def done(project, pid, step_id=None, given=None, cwd=None, timeout=900, root=None, runner=None):
+def done(project, pid, step_id=None, given=None, cwd=None, timeout=900, root=None, runner=None, probe_runner=None):
     """Run the check of the step to do now. -> the view dict plus ok, rc, output. A failing check records the failure
     and returns no next step; the procedure stays at this step until its check passes."""
     v = view(project, pid, given, root)
@@ -145,6 +145,21 @@ def done(project, pid, step_id=None, given=None, cwd=None, timeout=900, root=Non
     if v["missing"]:
         need = ", ".join(f"--set {k}=..." for k in v["missing"])
         raise CookbookError(f"step {v['step']} needs a value first: {need}")
+    step = schema.step(schema.procedure(load(project, root), pid), v["step"])
+    off = step.get("offline")
+    if off and not pending.probe({"probe": off["probe"]}, runner=probe_runner):
+        # The one device this step needs does not answer: skip it, say so, and save the work for the keeper.
+        # A device that answers but fails the check is a real failure and stops the procedure below.
+        vals = v["values"]
+        ver = vals.get("v", "")
+        item = pending.add(f"{project}.{pid}.{ver or 'x'}.{v['step']}", off["device"], off["probe"],
+                           schema.fill(off["brief"], vals) if all(k in vals for k in schema.PARAM.findall(off["brief"])) else off["brief"],
+                           off["note"], project, ver)
+        _write(project, pid, {"event": "skipped", "step": v["step"], "why": "device-offline", "device": off["device"],
+                              "pending": item["id"]})
+        nxt = view(project, pid, None, root)
+        return dict(nxt, ok=True, rc=0, output=f"skipped: device-offline ({off['device']} does not answer); pending {item['id']}: {off['note']}",
+                    ran=off["probe"], done_step=v["step"], skipped="device-offline", pending=item["id"])
     rc, tail = (runner or run_check)(v["check"], cwd=cwd, timeout=timeout)
     if rc != 0:
         _write(project, pid, {"event": "failed", "step": v["step"], "rc": rc, "why": tail[-400:], "check": v["check"]})

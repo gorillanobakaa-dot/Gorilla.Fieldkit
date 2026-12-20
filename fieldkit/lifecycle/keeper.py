@@ -1617,6 +1617,27 @@ def rule_inbox_clean(p, cfg, st, ctx):
     return [_act("inbox_clean", "inbox_clean", "; ".join(link_clean.lines(rows))[:300], True)] if moved else []
 
 
+def rule_device_pending(p, cfg, st, ctx):
+    """A release step skipped because its one device was off (fieldkit/cookbook/pending.py): when the device answers,
+    start ONE headless job that finishes it (build, verify, upload, SUMS, page note). Said once; a waiting device is
+    never an error and never expires (long horizon)."""
+    from ..cookbook import pending
+    out = []
+    for item in pending.open_items():
+        if not pending.probe(item):
+            continue
+        brief = Path(pending.folder()) / f"{item['id']}.brief.md"
+        brief.write_text("# " + item["brief"] + "\n" + "\n" + "Device: " + item["device"] + " answers now. Build the package, verify it "
+                         "(starts, no dyld error, minimum OS 10.13), upload it to the same release, update SHA256SUMS, remove the page "
+                         "note (" + item["note"] + "), then run `fieldkit cookbook` pending done." + "\n", encoding="utf-8")
+        r = fkproc.run([sys.executable, "-m", "fieldkit", "task", "start", str(brief)], capture_output=True, text=True, timeout=120)
+        ok = r.returncode == 0
+        if ok:
+            pending.mark(item["id"], "started", item["note"])
+        out.append(_act("device_pending", item["id"], f"{item['device']} answers: finishing job {'started' if ok else 'FAILED to start (retry next tick)'}", ok))
+    return out
+
+
 def rule_progress(p, cfg, st, ctx):
     """Is the plan shrinking or growing (fieldkit plan progress)? Refreshed each tick; said in the room, so Zero sees it,
     when the numbers changed and at most every every_h hours."""
@@ -1667,7 +1688,7 @@ RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installe
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

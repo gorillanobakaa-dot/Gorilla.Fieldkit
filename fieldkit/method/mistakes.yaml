@@ -34,6 +34,22 @@ template:
 # - a barrier may say "pending: WHO BUILDS IT" only while status is open; "n/a: WHY" is a written reason
 
 entries:
+  - id: release.single-device-step
+    seen:
+      - "2026-12-20 05:35 OpenCode 0.1.186: R10 (Mac build on the Air over SSH) failed, ssh could not resolve gos-macbook-air.local; the procedure had no path for an off device"
+    what_happened: "A release stopped because one build device (the MacBook Air) was off, though the other targets were ready."
+    cost: "the release held at R10; Linux and Windows users waited on one old laptop"
+    rule_that_existed: "CORE.md BUILDS: no release needs 1 device (text only; the procedure had no skip)"
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: "cookbook step field offline {device, probe, note, brief}: the step is skipped only when the probe (fieldkit mac find macair) fails; any other failure still stops"
+      hook: "n/a: the skip is made inside fieldkit cookbook done, the one release walker; there is no second path"
+      fail_fast: "the probe runs before the step's build command, so an off device costs seconds"
+      ci_test: "tests/test_cookbook_offline.py"
+      mutation: "pending: add tests/cookbook_offline_mutations.yaml entries (skip on any failure; keeper starting twice)"
+      signature: "ssh: Could not resolve hostname gos-macbook-air.local -> fieldkit cookbook done (skips device-offline and saves a pending item)"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: open
   - id: release.bypassed-procedure
     seen:
       - "2026-12-19 21:10 Zero typed ship release by hand for OpenCode 0.1.185; 2170 s queued, then STOP candidate"
