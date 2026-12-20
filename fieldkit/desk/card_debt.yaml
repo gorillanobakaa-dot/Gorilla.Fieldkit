@@ -2,12 +2,8 @@
 # `python -m fieldkit.desk.card_debt --write`. Never add a line by hand.
 agents: [inputs]
 debian-kernel-project: [inputs]
-economy: [inputs]
 fieldkit-cv: [inputs]
 fieldkit-jobs: [inputs]
 sensors-gorilla: [inputs]
 shot: [inputs]
 thermal-profile-daemon: [inputs]
-voice: [inputs]
-watchdog: [inputs]
-wifi: [inputs]

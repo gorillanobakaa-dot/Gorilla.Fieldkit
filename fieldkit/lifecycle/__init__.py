@@ -96,7 +96,7 @@ def _wait(a, why):
     from . import waiting
     waiting.add(a.arg, why, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan, model=a.model,
                 accept=a.accept, allow_expensive=a.allow_expensive, pin=a.pin, agent=a.agent, thinking=a.thinking,
-                require_choice=True)
+                require_choice=True, difficulty=a.difficulty)
     print(f"WAITING  {why}\n  It is saved and starts by itself; `fieldkit task status` shows it.")
 
 def cmd_task(argv):
@@ -105,6 +105,7 @@ def cmd_task(argv):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "lease", "adapters"])
     ap.add_argument("arg", nargs="?", help="start: the brief file; report: the task id")
+    ap.add_argument("more", nargs="*", help="watch: more task ids")
     ap.add_argument("--on", help="start, stop, status: a device of the household (the job runs there, over the cable)")
     ap.add_argument("--owner-order", action="store_true", help="stop --on: the owner orders a job another station "
                                                                "started stopped (a real terminal only; logged)")
@@ -116,6 +117,8 @@ def cmd_task(argv):
     ap.add_argument("--agent", help="start: the coding agent to run (antigravity, agy, gemini, codex, gorilla-opencode, claude)")
     ap.add_argument("--model", help="start: the worker's specific model (e.g. hydrogen, argon, carbon, o4-mini, sonnet)")
     ap.add_argument("--thinking", help="start: the reasoning/thinking level (lowest, low, medium, high, max)")
+    ap.add_argument("--difficulty", choices=["normal", "hard", "extreme"],
+                    help="start: how hard the job is (default normal = cheap; hard = Opus-class; extreme needs the owner's allow)")
     ap.add_argument("--pin", action="store_true", help="start: keep --model exactly; the router does not go down from it")
     ap.add_argument("--allow-expensive", action="store_true", help="start: let the worker be an expensive model")
     ap.add_argument("--accept", help="start: the acceptance command; done needs a passing reviewer verdict on it")
@@ -179,7 +182,7 @@ def cmd_task(argv):
         except (OSError, TypeError):
             print("task lint BRIEF.md [--plan ID]")
             return 2
-        found = brieflint.lint(text, a.cwd or os.getcwd(), a.plan)
+        found = brieflint.lint(text, a.cwd or os.getcwd(), a.plan, need_question=True)
         print("\n".join(f"{sev.upper()}  {m}" for sev, m in found) or f"OK  plan id and length (~{brieflint.tokens(text)} tokens)")
         return 3 if found else 0
     if a.action == "start":
@@ -194,7 +197,8 @@ def cmd_task(argv):
         try:
             rec = tasks.start(a.arg, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
-                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True)
+                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True, need_question=True,
+                              difficulty=a.difficulty)
         except routing.ModeRefused as e:               # heat, slot or mode: saved, never dropped; the keeper starts it
             _wait(a, str(e))
             return 3
@@ -224,11 +228,29 @@ def cmd_task(argv):
         print(json.dumps(rec, indent=1, ensure_ascii=False) if a.json else
               f"TASK {rec['id']}  {rec['status']} on {rec['on']} model {rec.get('model') or '-'} ({rec.get('how')}): "
               f"{rec.get('answer') or rec.get('log') or rec.get('runbook') or ''}")
+        if rec["status"] == "started":
+            try:
+                from . import watchguard
+                watchguard.note_start(rec["id"])
+                if os.environ.get("FIELDKIT_AUTOWATCH", "on") != "off":   # G15.4: nobody has to remember the watcher
+                    watchguard.start_watcher(rec["id"])
+            except Exception:  # noqa: BLE001 - a note that cannot be written never stops a job
+                pass
+            if not a.json:
+                print(f"NEXT: fieldkit task watch {rec['id']}   (run it in the background: a headless job never wakes this session)")
         return 0 if rec["status"] == "started" else 3
     if a.action == "report":
         if not (a.arg and a.status):
             print("task report ID --status done|failed|blocked [--branch B] [--pr URL] [--note TEXT]")
             return 2
+        if a.status == "done":                         # G15.4: done needs the work on GitHub, green or pending, not red
+            from . import donegate
+            why = donegate.refusal(a.branch, a.pr)
+            if why:
+                print(f"NOT REPORTED  {why}")
+                from .. import refusals
+                refusals.record("task", f"not reported done: {why}")
+                return 3
         try:
             rec = tasks.report(a.arg, a.status, a.branch, a.pr, a.note)
         except tasks.E2EMissing as e:
@@ -238,6 +260,10 @@ def cmd_task(argv):
             return 3
         print(f"TASK {rec['id']}  {rec['status']}" + (f"  verdict {rec['verdict']}: {rec['verdict_why']}"
                                                        if rec.get("verdict") else ""))
+        if a.status == "done" and rec["status"] == "done":    # G15.4: old open plan rows this change touched, said once
+            from . import donegate
+            for line in donegate.old_rows_lines(a.branch):
+                print(line)
         return 0 if rec["status"] == a.status else 3
     if a.action == "stop":
         if not a.arg:
@@ -278,7 +304,9 @@ def cmd_task(argv):
         return 0
     if a.action == "watch":
         from . import watch
-        return watch.main(a)
+        if a.more:
+            a.arg = ",".join([x for x in [a.arg] + a.more if x])
+        return watch.run_marked(a)
     new = tasks.ingest()
     done = tasks.collect_jobs(tasks.ledger())          # run jobs whose signed result came back
     from . import worktrees
@@ -335,6 +363,15 @@ def main(argv=None, prog="fieldkit sessions"):
     if argv[:1] == ["tag"]:                       # session titles carry their machine's tag (peers/machine.py)
         from ..peers import machine
         return machine.sessions_main(argv[1:])
+    if argv[:1] == ["agent-sessions"]:            # merge sessions: agent-sessions -> sessions
+        from ..agentsessions import cli as agentsessions_cli
+        return agentsessions_cli.main(argv[1:])
+    if argv[:1] == ["sessions-nested"]:           # merge sessions: sessions-nested -> sessions
+        from . import nested
+        return nested.main(argv[1:])
+    if argv[:1] == ["session-review"]:            # merge sessions: session-review -> sessions
+        from .. import session_review
+        return session_review.main(argv[1:])
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
@@ -351,6 +388,9 @@ def main(argv=None, prog="fieldkit sessions"):
     r.add_argument("--install", nargs="*", metavar="PATH")
     r.add_argument("--all", action="store_true", help="install into every agent's global file that exists")
     sub.add_parser("doctor", help="check rule files, session store and ledger")
+    sub.add_parser("agent-sessions", add_help=False, help="list, find, read and export coding agent sessions")
+    sub.add_parser("sessions-nested", add_help=False, help="check and protect nested side sessions from archive")
+    sub.add_parser("session-review", add_help=False, help="find and export saved agent conversations to Markdown")
     a = ap.parse_args(argv)
     cmd = a.cmd or "sweep"
     if cmd == "sweep":

@@ -830,7 +830,7 @@ def selftest():
         ("run_workflow", {"Script": "x"}, "deny"),
         ("swarm", {"action": "add", "name": "w", "brief": "x"}, "deny"),
         ("swarm", {"action": "status"}, "ask"),
-        ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"}, "deny"),
+        ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model claude-fable-5-2 --thinking medium --brief b.md"}, "deny"),
         ("run_command", {"CommandLine": "Get-ChildItem C:\\ -Recurse -Filter vctip.exe"}, "deny"),
         ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "allow"),   # unhobbling 2: a plain read is the answer
         ("run_command", {"CommandLine": "cargo test"}, "deny"),

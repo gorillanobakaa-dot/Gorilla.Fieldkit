@@ -871,6 +871,15 @@ def status_report(data=None) -> dict:
 
 def main(argv=None):
     argv = list(argv or [])
+    if argv[:1] == ["modelcatalog"]:
+        from .. import modelcatalog
+        return modelcatalog.main(argv[1:])
+    if argv[:1] == ["agent-models"]:
+        from ..tokens import agent_models
+        return agent_models.main(argv[1:])
+    if argv[:1] == ["lmstudio-log"]:
+        from .. import lmstudio
+        return lmstudio.main(argv[1:])
     if argv[:1] in (["gguf"], ["bandwidth"]):        # P21: dense or MoE, active parameters, expected speed
         from . import gguf
         rc = gguf.main(argv)
@@ -893,6 +902,9 @@ def main(argv=None):
     if argv[:1] == ["scorecard"]:                    # first-try success per model and effort, from real records
         from . import scorecard
         return scorecard.main(argv[1:])
+    if argv[:1] == ["jobmodel"]:                     # P78: the one decision of a job's model (jobmodel.py)
+        from . import jobmodel
+        return jobmodel.main(argv[1:])
     if argv[:1] == ["profile"]:                      # P78: modes, roles, prices and tiers in one file (profiles.yaml)
         from . import profiles
         return profiles.main(argv[1:])
@@ -947,8 +959,9 @@ def main(argv=None):
               "              models tune --record MODEL --first-word S --tps N | --report | --host\n"
               "models bench plan|run [--model KEY]: try load settings in LM Studio, measure them, keep the winner for models tune\n"
               "models preset list|show|keys|blank|check|make|load: LM Studio presets, with every setting it has\n"
-              "models bandwidth [--measure]: this machine's memory bandwidth")
-        return 2
+              "models bandwidth [--measure]: this machine's memory bandwidth\n"
+              "models modelcatalog | agent-models | lmstudio-log: merged model tools (old names stay aliases)")
+        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
     if "--roles" in argv:
         rs = role_share()
         if "--json" in argv:

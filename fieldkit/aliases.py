@@ -253,7 +253,8 @@ def _entry(argv, run):
 
         def listing():
             with pager.budget(argv):
-                print("\n".join(front.menu(load_all()[0])))
+                from .man import main as man
+                man([])                              # the same grouped first screen as `fk help`
 
         done = front.first(listing)                  # before the pager: a person's first screen is one screen
         if done is not None:
@@ -276,7 +277,7 @@ def sitrep_words(rest):
         return ["gather", "--render"]
     if words[0] == "sessions":
         return ["roundup", *words[1:]]
-    if words[0] in ("gather", "roundup", "state", "check", "render", "template", "example", "doctor", "types", "rhythm"):
+    if words[0] in ("gather", "roundup", "state", "check", "render", "template", "example", "doctor", "types", "rhythm", "numbers"):
         return words
     text = " ".join(words).lower()
     m = re.fullmatch(r"(?:last\s+|in the last\s+)?(\d+)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|d|day|days)", text)
@@ -287,6 +288,53 @@ def sitrep_words(rest):
     if words[0].startswith("-"):
         return ["gather", "--render", *words]
     return words
+
+def _framed(title, hint, fn, *args, quiet=False):
+    """Run fn on the shared layout (title, key line, colours); --json and pipes keep the plain text."""
+    if quiet:
+        return fn(*args)
+    from fieldkit.ui import layout
+    return layout.capture(title, hint, fn, *args)
+
+PICKER_WORDS = ("menu", "start", "home", "options", "commands", "begin")   # the first words a person tries (owner test 1)
+
+def picker_word(word):
+    return str(word).lower() in PICKER_WORDS
+
+def refusal(name, near=()):
+    """The screen for a name fk does not know: what is wrong, then what to type. 3 lines at most, nothing else first."""
+    return (f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
+            "\nType: fk (the groups to pick from)   or   fk ask WORDS (say what you want)")
+
+def _spoken_screen(name, rest, sentence):
+    """The search answers words that are no command. -> its exit code, or None when it had nothing to show (the caller then
+    prints the refusal, with no empty frame above it)."""
+    import contextlib
+    import io
+    from .desk import finder
+    words = rest if sentence else [name, *rest]
+    if "--json" in rest:
+        return finder.spoken(words)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = finder.spoken(words)
+    body = buf.getvalue().rstrip("\n").split("\n")
+    if rc is None:
+        return None
+    if not any(x.strip() for x in body):
+        return rc
+    from fieldkit.ui import layout
+    layout.show("fk " + name, body, "Next: fk man NAME shows one; fk NAME runs it")
+    return rc
+
+FRAMED_NAMES = {"inbox", "master", "find", "theme", "review"}     # their screen shows the echo line itself
+def person_at_console():
+    """True when a person (not an agent, not a pipe, not NUL) sits at this console and can press keys."""
+    from fieldkit import pager
+    from fieldkit.buildh import task
+    return bool(pager.is_terminal(sys.__stdin__) and pager.is_terminal(sys.__stdout__) and task.owner_terminal())
+
+SCREEN_NAMES = {"inbox": "fk inbox: what only you can do", "master": "fk master: the one plan", "find": "fk find: files and lines"}   # read-only screens
 
 def _main(argv, run):
     if argv and argv[0] in VERSION_ARGS and all(x == "--json" for x in argv[1:]):
@@ -319,18 +367,11 @@ def _main(argv, run):
     if argv and argv[0] in FRONT:
         from . import front
         return front.main(argv, aliases)
-    if not argv:
-        from . import front
-        print("\n".join(front.menu(aliases)))
-        return 0
-    if argv[0] in ("-h", "--help", "list", "--all"):
+    if not argv or argv[0] in ("-h", "--help", "list", "--all"):
+        from .man import main as man
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json
-        shown = aliases if argv[:1] == ["--all"] else load()[0]
-        print("\n".join(listing(shown)))
-        if shown is not aliases:
-            print(f"\n  {len(aliases) - len(shown)} more names, one for every command: fk --all")
-        return 0
+        return man(["--all"] if argv[:1] == ["--all"] else [])
     if argv[0] == "--json":
         print(json.dumps({n: {"run": "fieldkit " + e["run"], "does": e.get("does", "")} for n, e in aliases.items()},
                          indent=1))
@@ -341,14 +382,16 @@ def _main(argv, run):
     from .desk import finder
     # `fk find` looks for files. A sentence after it is no file: "fk find my computer is too hot".
     sentence = name == "find" and len(rest) > 2 and not any(Path(r).exists() or set(r) & set("*?/\\") for r in rest)
+    if name not in aliases and not rest and picker_word(name):
+        from .man import main as man
+        return man([])                                   # "menu" is the first word a person tries: the same picker as `fk`
     if name not in aliases or sentence or finder.not_a_subcommand([name, *rest]):
-        answered = None if show else finder.spoken(rest if sentence else [name, *rest])
+        answered = None if show else _spoken_screen(name, rest, sentence)
         if answered is not None:
             return answered
     if name not in aliases:
         near = difflib.get_close_matches(name, list(aliases), n=3, cutoff=0.5)
-        print(f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
-              " (fk alone lists them all; fk ask WORDS finds it in your own words)")
+        print(refusal(name, near))                       # the error and what to type come first: 3 lines, no rule, no blanks
         return 2
     if name == "sitrep" and not show:
         rest = sitrep_words(rest)
@@ -360,10 +403,31 @@ def _main(argv, run):
               f"or set it once in {LOCAL} under defaults:")
         return 2
     does = aliases[name].get("does", "").rstrip(".")
-    print(f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})", flush=True)
+    echo = f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})"
+    captured = name in SCREEN_NAMES and not show and "--json" not in rest and (not rest or name == "find")
+    if name in FRAMED_NAMES and not show and not captured and "--json" not in rest:
+        os.environ["FK_ECHO"] = echo               # the screen shows it under its title (layout.show), not above it
+    elif not captured:
+        print(echo, flush=True)
     if show:
         return 0
+    hint = "Next: fk man " + name + " shows every option; --json for a script"
+    # A person at a real console typed `fk inbox`: open the inbox itself (arrows, Enter, answer keys), never a captured
+    # list with no way in (owner 2026-12-19: "once you type fk inbox you are already in the inbox").
+    if name == "inbox" and not rest and person_at_console():
+        from fieldkit.ui import layout
+        streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
+        rc = run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
+        print("\n".join(layout.frame(SCREEN_NAMES[name], [], hint) or [hint]))     # the manual line stays
+        return rc
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
+    if captured:
+        r = fkproc.run([sys.executable, "-m", "fieldkit", *words], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", stdin=subprocess.DEVNULL)
+        from fieldkit.ui import layout
+        layout.show(SCREEN_NAMES[name], [echo, ""] + (r.stdout + r.stderr).rstrip("\n").split("\n"),
+                    hint)
+        return r.returncode
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
     os.environ["FIELDKIT_PLAIN_USAGE"] = "1"                  # a person typed it: examples, not argparse text
     return run([sys.executable, "-m", "fieldkit", *words], **streams).returncode

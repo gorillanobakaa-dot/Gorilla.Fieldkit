@@ -182,6 +182,6 @@ def request(path, *, drive=False, recover=False, folder=None, can_prompt=None, i
     if can_prompt:
         return "prompt", ""
     _, first = queue_request(path, drive=drive, recover=recover, folder=folder)
-    note = (f"Nobody can answer the UAC prompt, so {path} was queued. It runs after `fk own-helper` is set up, "
+    note = (f"Nobody can answer the UAC prompt, so {path} was queued. It runs after `fk ownership-install-helper` is set up, "
             "or the next time a person is at the computer.")
     return "queued", note if first else f"Queued: {path}."

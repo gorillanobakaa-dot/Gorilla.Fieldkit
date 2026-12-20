@@ -1,0 +1,9 @@
+#!/bin/sh
+# Build @APP@-$VERSION.pkg: the .app (with .icns) goes to /Applications, a command link to /usr/local/bin.
+set -eu
+VERSION="${FIELDKIT_VERSION:?}"
+root=$(mktemp -d)
+mkdir -p "$root/Applications" "$root/usr/local/bin"
+cp -R "dist/@APP@.app" "$root/Applications/"
+ln -s "/Applications/@APP@.app/Contents/MacOS/@APP@" "$root/usr/local/bin/@APP@"
+pkgbuild --root "$root" --identifier "app.@APP@" --version "$VERSION" "@APP@-$VERSION.pkg"

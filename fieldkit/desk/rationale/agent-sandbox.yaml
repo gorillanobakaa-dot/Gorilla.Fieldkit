@@ -1,0 +1,7 @@
+problem: An agent you do not trust can touch any file you own.
+without_it: One bad command can damage files outside the job.
+analogy: "A fenced yard, it can play inside but not in the street."
+it_term: process sandbox
+protects_against: Writes outside the job folder.
+how_it_works: It starts the agent with a limited folder and settings. Everything it writes stays in that folder.
+limits: It limits files, not what the agent says over the network.

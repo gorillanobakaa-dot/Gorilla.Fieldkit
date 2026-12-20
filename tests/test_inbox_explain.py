@@ -10,8 +10,10 @@ from fieldkit.autopilot import inbox
 from test_review import env  # noqa: F401
 
 FIELDS = dict(project="Fieldkit", touches="GitHub, accounts", plain="A new key is needed for the release.",
-              approve_effect="The release goes out today.", leave_effect="The release waits.",
-              recommend="Approve: the tests are green.", owner_only_because="Only you hold the account key.")
+              approve_effect="The release goes out today.", drop_effect="The release is cancelled.",
+              ties_to="No: nothing tied to a device or money.", leave_effect="The release waits.",
+              recommend="Approve: the tests are green.", worst_case="The release is late.",
+              undo="Yes: tag again.", story="Filed by job T-1: it was releasing and the key was missing.", owner_only_because="Only you hold the account key.")
 
 
 @pytest.fixture(autouse=True)
@@ -33,8 +35,10 @@ def _args(**kw):
 def test_add_without_fields_exits_2_and_names_them(capsys):
     assert cli.cmd_inbox(_args()) == 2
     out = capsys.readouterr().out
-    for k in inbox.EXPLAIN:
+    for k in inbox.REQUIRED:
         assert "--" + k.replace("_", "-") + " is missing" in out
+    assert "--ties-to is missing" in out and "--drop-effect is missing" in out
+    assert "--pros is missing" not in out                 # a trade-off is optional
     assert inbox.items(None) == []
 
 
@@ -47,7 +51,7 @@ def test_add_with_fields_stored_and_shown_first():
     it = inbox.add("Open the account", "why", kind="hardline", explain=FIELDS)
     text = "\n".join(inbox.detail(it))
     assert text.startswith("WHAT THIS IS ABOUT")
-    assert "Project: Fieldkit" in text and "Zero advises: Approve" in text and "If you leave it: The release waits." in text
+    assert "Project: Fieldkit" in text and "Zero advises: Approve" in text and "If you do nothing: The release waits." in text
     assert text.index("WHAT THIS IS ABOUT") < text.index("ITEM ")
 
 
@@ -95,3 +99,27 @@ def test_review_never_runs_review():
     from fieldkit import review
     assert review.NEEDS_PERSON.search("fk review")
     assert review.NEEDS_PERSON.search("fieldkit review --all")
+
+
+def test_story_worst_case_and_undo_are_required(capsys):
+    assert cli.cmd_inbox(_args(fields={k: v for k, v in FIELDS.items() if k not in ("story", "worst_case", "undo")})) == 2
+    out = capsys.readouterr().out
+    assert "--story is missing" in out and "--worst-case is missing" in out and "--undo is missing" in out
+
+
+def test_story_is_filled_from_the_job_when_known(monkeypatch, tmp_path):
+    monkeypatch.setenv("FIELDKIT_JOB_DIR", str(tmp_path / "T-1" / "work"))
+    assert "job T-1" in inbox.auto_story("Reboot", "stuck")
+    monkeypatch.delenv("FIELDKIT_JOB_DIR")
+    assert inbox.auto_story("Reboot", "stuck") == ""
+
+
+def test_the_real_inbox_refuses_a_test_or_a_fixture_text(monkeypatch):
+    """Item 601: a screenshot run filed "Reboot the laptop" into the owner's real inbox four times."""
+    monkeypatch.setattr(inbox, "REAL_INBOX", inbox.INBOX)   # the fixture store plays the real one: a leak writes nowhere real
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "x")
+    with pytest.raises(ValueError, match="real"):
+        inbox.add("Anything", "why", kind="hardline", explain=FIELDS)
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    with pytest.raises(ValueError, match="fixture"):
+        inbox.add("Reboot the laptop", "it is stuck", "fieldkit sync", kind="hardline", explain=FIELDS)
