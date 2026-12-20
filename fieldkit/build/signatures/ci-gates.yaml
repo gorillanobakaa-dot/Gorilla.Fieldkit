@@ -685,3 +685,19 @@ signatures:
   source: "main red 2026-12-19, run 50525356262 at 20b24a35 (PR 2036, e2e mandate_inbox)"
   cause: "PR 2036 made --drop-effect and --ties-to required for an owner inbox item, but .github/e2e/mandate_inbox.py still called inbox add without them; the PR ran only its own tests."
   fix: "when a field becomes required, grep .github/e2e for every caller (inbox add) and pass it there too"
+
+- id: ci-fake-state-root-outlives-its-test
+  pattern: "stop hook failed \\(TypeError: \\w+\\.<locals>\\.<lambda>\\(\\) takes 0 positional arguments"
+  whole_log: true
+  gate: tests/test_patchleak.py
+  source: "main red 2026-12-20, run 50619832559 at 481e085d (shard 14, both systems, tests/test_nextorder.py)"
+  cause: "A test (tests/test_board_cost.py) patched settings.state_root with a fake. A module imported for the first time during that test bound the fake by name (from settings import state_root) and kept it after the patch was undone, so a later test failed."
+  fix: "tests/conftest.py gives every module first imported during a test the real state_root back when the test ends (tests/_patchleak.py)"
+
+- id: ci-e2e-temp-home-not-empty
+  pattern: "OSError: \\[Errno 39\\] Directory not empty: '/tmp/tmp\\w+/home'"
+  whole_log: true
+  gate: .github/workflows/e2e-l15.yml
+  source: "main red 2026-12-20, run 50621094733 at 0df55663 (e2e-override-linux)"
+  cause: "Every check of the script had passed; a background child of the hook still wrote in the temporary home while Python removed it."
+  fix: "the script opens its temporary folder with ignore_cleanup_errors=True, as find_new_computer.py does; the checks stay the same"
