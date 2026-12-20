@@ -116,7 +116,7 @@ entries:
     every_project: [fieldkit]
     status: barrier-built
     enforced_by: [fieldkit/core/scanlist.py, tests/test_g154_barriers.py]
-    ships_in: "G15.4 PR_PENDING"
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
 
   - id: train.never-started
     seen:
@@ -183,7 +183,7 @@ entries:
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/watchguard.py, tests/test_g154_barriers.py, tests/test_watchguard.py]
-    ships_in: "G15.4 PR_PENDING"
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
   - id: report.said-done-unpushed
     seen:
       - "2026-12-06 to 2026-12-20: 1,120 end-of-turn hook stops (779 + 341) for 'said done with work uncommitted or unpushed'"
@@ -201,7 +201,7 @@ entries:
     every_project: [fieldkit]
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
-    ships_in: "G15.4 PR_PENDING"
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
   - id: zero.idle-with-free-slots
     seen:
       - "2026-12-11 to 2026-12-20: 29 notes and 127 next-order stops for 'Zero idle, free slots, rows waiting'"
@@ -219,7 +219,7 @@ entries:
     every_project: [fieldkit]
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/slotfill.py, tests/test_slotfill.py]
-    ships_in: "G15.4 PR_PENDING (the barrier shipped earlier; G15.4 checked it against the five-point list and marked it)"
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072 (the barrier shipped earlier; G15.4 checked it against the five-point list and marked it)"
   - id: fix.old-rows-forgotten
     seen:
       - "2026-12-06 to 2026-12-18: 15 owner complaints that a fix was done once while the tool or older plan rows around it were forgotten"
@@ -237,4 +237,4 @@ entries:
     every_project: [fieldkit]
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
-    ships_in: "G15.4 PR_PENDING"
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
