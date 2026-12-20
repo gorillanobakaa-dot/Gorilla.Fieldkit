@@ -1,7 +1,11 @@
 # Version: 1.1.0 · updated 26-10-28-20-50
 """2026-10-16, owner: the Windows and Linux machines in sync, every tool working on both. fieldkit sync takes only
 fast-forwards CI proved on both systems; platformcheck holds every card's `platforms` to its tests."""
+import json
 import subprocess
+from pathlib import Path
+
+import pytest
 
 from fieldkit.core import sync
 from fieldkit.desk import platformcheck as pc
@@ -83,6 +87,49 @@ def test_ci_must_cover_both_systems():
         stdout = '[{"name": "test (ubuntu-latest)", "status": "completed", "conclusion": "success"}]'
     ok, ev = sync.ci_green("o/r", "abc", run=lambda *a, **k: R())
     assert not ok and "no windows job" in ev
+
+
+def _pages(*sizes, red=None):
+    """What `gh api --paginate --jq '[...]'` prints: one JSON array per page, one after the other."""
+    rows = [{"name": f"test (ubuntu-latest) {i}", "status": "completed", "conclusion": "success"} for i in range(sum(sizes))]
+    rows[1]["name"] = "test (windows-latest)"
+    if red is not None:
+        rows[red]["conclusion"] = "failure"
+    out, at = [], 0
+    for n in sizes:
+        out.append(json.dumps(rows[at:at + n]))
+        at += n
+    return "\n".join(out)
+
+
+@pytest.mark.parametrize("red", [None, 150, 291])
+def test_a_red_check_on_a_later_page_is_seen(red):
+    """2026-12-20: 292 check runs, 6 red; only the first 30 were read and the commit was called green."""
+    from fieldkit.emerge import trustci
+    asked = []
+
+    def run(cmd, **k):
+        asked.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, _pages(100, 100, 92, red=red), "")
+    ok, ev = sync.ci_green("o/r", "a" * 40, run=run)
+    state, text, _ = trustci.ci_state("o/r", "a" * 40, run=run)
+    assert (ok, state) == ((True, "green") if red is None else (False, "red")), (ev, text)
+    assert all("--paginate" in c for c in asked)
+
+
+def test_no_reader_takes_the_first_page_of_check_runs_for_all():
+    """The same mistake was mended in the dispatcher and in the merge train before, one place at a time."""
+    root = Path(sync.__file__).resolve().parents[1]
+    bad = []
+    for p in root.rglob("*.py"):
+        lines = p.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if "/check-runs" not in line or "/annotations" in line or line.lstrip().startswith(("#", '"""')):
+                continue
+            near = "\n".join(lines[max(0, i - 2):i + 3])
+            if not any(w in near for w in ("--paginate", "page={page}", '"page": page', "check_name=", "_ci_pages(")):
+                bad.append(f"{p.relative_to(root)}:{i + 1}")
+    assert not bad, f"reads one page of check runs: {bad}; use sync.check_runs_cmd or engine.check_runs"
 
 
 def test_ci_without_a_gh_login_reads_the_public_api_and_fails_closed():
