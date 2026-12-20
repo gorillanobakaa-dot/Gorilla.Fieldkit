@@ -8,6 +8,7 @@ project: gorilla-opencode
 params:
   name: "a short branch name for the change, e.g. find-lang"
   ref: "the upstream tag or commit the code moves onto, e.g. v0.0.56"
+  pr: "the number of the release pull request, e.g. 371"
   v: "the version being released, e.g. 0.1.160 (no leading v)"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
 programs:
@@ -126,7 +127,7 @@ procedures:
          check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5}
       - {id: R5, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved and forces a version bump (set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch).",
          run: "fieldkit ship push --auto",
-         check: "fieldkit ship ci-wait PR", systems: [linux, windows, macos], next: R6}
+         check: "fieldkit ship ci-wait {pr}", systems: [linux, windows, macos], next: R6}
       - {id: R6, does: "Wait for main to be green on the merge commit, every workflow of the repository (ci-wait reads the real workflows, not tests.yml).",
          run: "fieldkit ship ci-wait --main",
          check: "fieldkit ship preflight", systems: [linux, windows, macos], next: R7}

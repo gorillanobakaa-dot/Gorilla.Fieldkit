@@ -132,3 +132,19 @@ entries:
       signature: "keeper line: 'Zero could not be reached ... a headless job starts when the finding is old enough'"
     every_project: [fieldkit]
     status: barrier-built
+  - id: release.placeholder-check
+    seen:
+      - "2026-12-20 04:20 OpenCode 0.1.186 release stopped at step 6: check `fieldkit ship ci-wait PR` could not be filled by --set"
+    what_happened: "A release step had the bare word PR instead of a {value}, so its check always failed."
+    cost: "a stuck release overnight, one stopped job"
+    rule_that_existed: "none"
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: "cookbook check refuses a bare capital word where a value goes (fieldkit/cookbook/schema.py)"
+      hook: "n/a: the cookbook check runs in CI and in cookbook check"
+      fail_fast: "cookbook next already says which --set name=... a step needs"
+      ci_test: "tests/test_cookbook_steps.py::test_no_cookbook_has_a_bare_capital_word_where_a_value_goes"
+      mutation: "tests/cookbook_steps_mutations.yaml (bare_placeholders)"
+      signature: "invalid int value: 'PR' -> fix the cookbook step to use {pr}"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
+    status: open
