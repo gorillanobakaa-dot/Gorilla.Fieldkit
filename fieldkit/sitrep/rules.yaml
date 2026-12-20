@@ -154,3 +154,14 @@ never_suggest:
   webview: the own browser is Rust with no WebView; a WebView is never suggested (memory own-browser-direct-search)
   bake into opencode: W10 is the owner's final goal; never proposed before the owner declares the harness finished (memory w10-final-goal-not-now)
   --on peer: since 2026-11-02 all work runs on the ThinkPad L15; no job is sent to the VAIO (memory work-on-l15-only)
+# G15.46 (owner 2026-12-16, Zero's slips): a claim about the machine or a job needs its proof in the same item.
+# load_claims: a report that says the machine is overloaded, slow, busy or has no room names a measured number
+# (percent, GB, MB, degrees C). lost_claims: a report that says a job is lost, died or is dead names the proof: the
+# process is gone AND no checkpoint, or a red run. Patterns are case-insensitive regexes; code spans are not skipped.
+conduct_claims:
+  load_claim: '\b(?:overload(?:ed)?|too busy|no room|(?:machine|laptop|computer|cpu|ram|disk) (?:is |was )?(?:slow|busy|full|overloaded)|slow (?:machine|laptop|computer)|not enough (?:ram|memory|room|disk)|suprasolicitat\w*|supra[iî]nc[aă]rcat\w*|nu (?:mai )?e loc)\b'
+  load_number: '\d+(?:[.,]\d+)?\s*(?:%|percent|procent\w*|gb|mb|tb|°\s*c|\bc\b|degrees)'
+  lost_claim: '\b(?:job|jobs|session|sessions|run|worker|task|process|lucrarea|sesiunea|jobul)\b[^.;\n]{0,50}\b(?:lost|died|dead|dies|pierdut\w*|murit\w*|mort\w*)\b|\b(?:lost|died|dead|pierdut\w*|murit\w*)\b[^.;\n]{0,30}\b(?:job|jobs|session|sessions|run|worker|task)\b'
+  gone: 'process (?:is |was )?(?:gone|ended|exited)|proces(?:ul)? (?:a )?(?:disp[aă]rut|ie[sș]it|terminat)'
+  no_checkpoint: 'no checkpoint|checkpoint (?:is )?(?:missing|empty|absent)|f[aă]r[aă] checkpoint|checkpoint lipsa'
+  red_run: 'red (?:run|ci)|ci (?:run )?(?:was |is )?(?:red|failed)|run \d{6,} (?:failed|red)|(?:failed|red) run|run[- ]ul (?:a )?[eé]uat|ci(?:-ul)? ro[sș]u'

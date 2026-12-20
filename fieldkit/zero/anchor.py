@@ -329,9 +329,16 @@ def repeat_notice(call):
 def on_zero_event(sid, call, event, now=None):
     """Seat title guard first, then the repeat reminder, then the anchor (see _anchor_event)."""
     notice = title_guard(call) if event == "UserPromptSubmit" else ""
+    repeats = ""
+    if event == "UserPromptSubmit":                    # G15.46: the repeat count of conduct slips, quiet at the target 0
+        try:
+            from ..method import lessons
+            repeats = lessons.conduct_notice()
+        except Exception:  # noqa: BLE001 - a hook never stops the session
+            repeats = ""
     again = repeat_notice(call) if event == "UserPromptSubmit" else ""
     text = _anchor_event(sid, call, event, now)
-    return "\n\n".join(t for t in (notice, again, text) if t)
+    return "\n\n".join(t for t in (notice, again, repeats, text) if t)
 
 
 def _anchor_event(sid, call, event, now=None):
