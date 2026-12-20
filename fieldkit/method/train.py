@@ -1114,6 +1114,44 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
                 next="run ci-wait --main again in the background")
 
 
+RUN_POLL_S = 30           # one read of the run per interval, through the same gh layer as every other wait
+
+
+def newest_pr_number(gh):
+    """-> the highest pull request number of the repository (any state), 0 when unreadable."""
+    rows = gh._json("pr", "list", "-R", gh.slug, "--state", "all", "--limit", "1", "--json", "number") or []
+    return max([int(r.get("number") or 0) for r in rows] or [0])
+
+
+def latest_run_id(gh, workflow):
+    """-> the id of the newest run of `workflow` (a file name), else RuntimeError."""
+    rows = gh._json("run", "list", "-R", gh.slug, "--workflow", workflow, "--limit", "1", "--json", "databaseId") or []
+    if not rows:
+        raise RuntimeError(f"workflow {workflow} has no run yet")
+    return int(rows[0]["databaseId"])
+
+
+def wait_run(gh, run_id, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
+    """`ship ci-wait --run ID`: wait until the workflow run has completed (any ref, dispatched or pushed). ok only on
+    conclusion success; on failure the failed job is named. Long horizon: only the waiter gives up (max_wait_s,
+    state pending); the run is never cancelled or re-run."""
+    end = clock() + max_wait_s
+    while True:
+        d = gh._json("run", "view", str(run_id), "-R", gh.slug, "--json", "status,conclusion,url,workflowName,headSha,jobs") or {}
+        if d.get("status") == "completed" or clock() >= end:
+            break
+        sleep(max(0, min(RUN_POLL_S, end - clock())))
+    out = {"ok": False, "state": "pending", "pr": f"run {run_id}", "branch": d.get("workflowName", ""),
+           "head": d.get("headSha", ""), "run": run_id, "url": d.get("url", ""), "log": []}
+    if d.get("status") != "completed":
+        return dict(out, why=f"run {run_id} is {d.get('status', 'unreadable')}", next=f"run ci-wait --run {run_id} again in the background")
+    if d.get("conclusion") == "success":
+        return dict(out, ok=True, state="green", why=f"run {run_id} ({d.get('workflowName', '')}) succeeded", next="go on to the next step")
+    bad = [j.get("name", "?") for j in d.get("jobs") or [] if j.get("conclusion") not in (None, "success", "skipped", "neutral")]
+    return dict(out, state="red", why=f"run {run_id} ended {d.get('conclusion')}" + (f"; failed job: {', '.join(bad)}" if bad else ""),
+                next=f"read it: gh run view {run_id} --log-failed")
+
+
 def run_on_main(gh, run_id, base="main"):
     """-> the head commit a workflow run tested when it is a push run on `base`, else ""."""
     d = gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}
@@ -1431,6 +1469,8 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
     ap.add_argument("--main", action="store_true", help="ci-wait: wait for main's own run of its head (or --sha), "
                                                          "following a run the queue replaced to the newer one")
+    ap.add_argument("--run", help="ci-wait: wait for this workflow run id (or `latest` with --workflow); 0 ok, 1 failed")
+    ap.add_argument("--workflow", help="ci-wait --run latest: the workflow file (release-inputs.yml)")
     ap.add_argument("--sha", help="ci-wait --main: the main commit to wait for (default: main's head now)")
     ap.add_argument("--pending", help="ready: one more commit is coming (the train will not merge it)")
     ap.add_argument("--withdraw", action="store_true", help="ready: not final any more")
@@ -1465,10 +1505,22 @@ def main(argv=None, prog="fieldkit ship"):
                  + ([f"error: {d['error']}"] if d.get("error") else []))
             return 0 if r["ok"] else 3
         if a.action == "ci-wait":
-            if not a.pr and not a.main:
-                ap.error("ci-wait needs the PR number: fieldkit ship ci-wait 166 [--merge] (main: ci-wait --main [--sha S])")
+            if not a.pr and not a.main and not a.run:
+                ap.error("ci-wait needs the PR number: fieldkit ship ci-wait 166 [--merge] (main: ci-wait --main [--sha S]; "
+                         "a workflow run: ci-wait --run ID)")
             from . import ci_wake                     # the marker the end-of-turn guard reads; the wake for the session
             gh_ = GH(a.repo)
+            if a.run:                                 # G12.2: a dispatched workflow run, read as a run, never as a PR
+                rid = latest_run_id(gh_, a.workflow) if a.run == "latest" else a.run
+                if not str(rid).isdigit():
+                    ap.error("--run takes a run id (digits) or `latest` with --workflow FILE")
+                r = wait_run(gh_, int(rid), a.max_wait * 60)
+                emit(r, a.json, lambda d: [f"{d['pr']} {d['branch']}: {d['state'].upper()} - {d.get('why', '')}"])
+                return 0 if r["ok"] else 1
+            if a.pr and a.pr < RUN_ID_FROM and not a.sha and a.pr > newest_pr_number(gh_) > 0:
+                print(f"{a.pr} is above this repository's newest pull request: it looks like a workflow run id.\n"
+                      f"NEXT: fieldkit ship ci-wait --run {a.pr}", file=sys.stderr if not a.json else sys.stdout)
+                return 2
             on_main = a.sha or ("" if not a.pr or a.pr < RUN_ID_FROM else run_on_main(gh_, a.pr, a.base))
             if a.main or on_main:                     # G15.15: a main run belongs to a merged PR; wait on main itself
                 r = wait_main(gh_, on_main or None, a.max_wait * 60, base=a.base)
