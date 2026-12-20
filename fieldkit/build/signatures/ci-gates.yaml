@@ -676,3 +676,11 @@ signatures:
   source: "main red 2026-12-19 (run 50473359395, shard ubuntu 8, tests/test_who.py)"
   cause: fieldkit many named its scratch output folder from the second and the process id only, so two runs in one process within one second asked for the same folder.
   fix: "the folder name carries a random part (secrets.token_hex); test_two_output_folders_in_one_second_never_collide proves it"
+
+- id: ci-inbox-add-missing-explain-fields
+  pattern: "--(drop-effect|ties-to) is missing"
+  whole_log: true
+  gate: tests/test_inbox_explain.py
+  source: "main red 2026-12-19, run 50525356262 at 20b24a35 (PR 2036, e2e mandate_inbox)"
+  cause: "PR 2036 made --drop-effect and --ties-to required for an owner inbox item, but .github/e2e/mandate_inbox.py still called inbox add without them; the PR ran only its own tests."
+  fix: "when a field becomes required, grep .github/e2e for every caller (inbox add) and pass it there too"
