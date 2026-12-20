@@ -162,6 +162,14 @@ gates:
   fix: "move the edited table line into docs/plan/rows/ (python -m fieldkit plan rows --move origin/main), commit"
   source: "tests.yml 'A plan row is one file' (G4, G12.11 gap hunt: it had no local gate)"
 
+- id: pages-check
+  what: the site pages and llms.txt match what the generator writes
+  cmd: [python, -m, fieldkit, pages, check]
+  timeout: 60
+  fix: "run `python -m fieldkit pages build`, commit the site/ files"
+  source: "G16.4: e2e.yml runs `fieldkit pages check`; the preflight audit found it had no gate"
+  reads: ["site/**", "llms.txt", "fieldkit/pages/__init__.py"]
+
 - id: plan-master
   what: one master plan only; no second list and no id that means two rows
   cmd: [python, -m, fieldkit, plan, master, check]
@@ -232,6 +240,7 @@ ci_steps:
 - {run: fieldkit.loop_gate, gate: loop-gate}
 - {run: fieldkit hog consoles, gate: no-console}
 - {run: fieldkit hog churn, gate: churn}
+- {run: fieldkit pages check, gate: pages-check}
 - {run: fieldkit ci plan, exempt: "plans the shards from the selection artifact CI builds for the run; the planner has its own tests"}
 - {run: .github/ci_rate.py, exempt: "GitHub API budget meter, not a check"}
 - {run: .github/ci_tests.py, exempt: "runs the tests: TESTS ONCE, in CI (rules/CORE.md)"}
