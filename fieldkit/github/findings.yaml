@@ -97,3 +97,8 @@ findings:
    evidence: "PR 1745, 2026-12-16 00:27: 'No module named fieldkit.method.weaken'; the same push from the worktree with python -m fieldkit passed",
    cause: "preflight runs the installed code but reads preflight.yaml from the branch",
    cost: "the author must know the workaround", fix: "run a gate the installed code lacks from the branch's own code, or print the exact workaround; with a test"}
+- {id: F30, date: 2026-12-20, status: rule, by: "G12.2: ship doctor reports merge_queue as not-available (personal account), never FAILED, no API call", kind: tool, cost_per_day: 1,
+   what: "Merge queue needs an organization; moving the repos to an organization is an owner decision.",
+   evidence: "ship doctor 2026-12-20 10:55: 'merge_queue: gh: Validation Failed (HTTP 422)'; repos/gorillanobakaa-dot/Gorilla.Fieldkit owner.type is User; GitHub docs pages read did NOT state the account rule (cause NOT verified in docs)",
+   cause: "a repository owned by a personal account (probably cannot use a merge queue)",
+   cost: "a FAILED line every doctor run; the train runs without a queue", fix: "doctor says not-available; the owner decides on a free organization (inbox)"}
