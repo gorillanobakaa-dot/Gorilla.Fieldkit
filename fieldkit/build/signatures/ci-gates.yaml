@@ -717,3 +717,19 @@ signatures:
   source: "main red 2026-12-20, run 50633386536 (pages.yml, merged without this test being selected)"
   cause: "A new workflow used one fixed concurrency group, so GitHub would cancel a waiting main run when a newer one came."
   fix: "group: NAME-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress only for pull_request"
+
+- id: ci-docs-line-reads-as-a-command
+  pattern: "LESSONS\\.yaml:\\d+: line \\d+: `fieldkit [^`]+`: unknown choice"
+  whole_log: true
+  gate: tests/test_cmdtree.py
+  source: "main red 2026-12-20, run 50666081480 (PR 2120, merged without this test being selected)"
+  cause: "A sentence in docs/LESSONS.yaml started with `fieldkit emerge` followed by a plain verb, so it read as a command that does not exist."
+  fix: "word the sentence without a command name, or write a real command (`fk what WORDS`)"
+
+- id: ci-e2e-preflight-gate-for-every-repo
+  pattern: "ship_preflight\\.py[\\s\\S]{0,200}assert rc == 0 and json\\.loads\\(out\\)\\[\"ran\"\\] == \\[\\]"
+  whole_log: true
+  gate: .github/e2e/ship_preflight.py
+  source: "main red 2026-12-20, run 50668037649 (PR 2125; the full e2e runs only on main)"
+  cause: "A gate was added for every repository (shippreflight.EVERY_REPO) while the e2e still expected that a repository without gates runs none."
+  fix: "the e2e names the gates every repository gets; a new one is added to that list in the same commit"
