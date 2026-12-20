@@ -55,6 +55,43 @@ def test_runtime_fails_on_a_plain_site_packages_copy(repos, monkeypatch, tmp_pat
     assert any("plain fieldkit copy" in b for b in bad)
 
 
+@pytest.fixture
+def own_wheel(monkeypatch, tmp_path):
+    """Fieldkit installed as a wheel on purpose, for a sandboxed agent; -> set(commit)."""
+    from fieldkit.core import editable
+    monkeypatch.setattr(inst, "_site_copies", lambda: [tmp_path / "site" / "fieldkit"])
+    monkeypatch.setattr(inst, "_main_checkout", lambda t: None)
+    monkeypatch.setattr(editable, "install_mode", lambda *a, **k: ("wheel", None))
+    return lambda commit: monkeypatch.setattr(editable, "read_stamp", lambda *a: {"commit": commit})
+
+
+def test_fieldkits_own_wheel_is_no_leftover_while_level(repos, own_wheel, tmp_path):
+    """2026-12-20: the repair turned the wheel of the sandboxed agent into an editable install."""
+    tree, run = repos[2], _fake_import(tmp_path / "site" / "fieldkit" / "__init__.py")
+    own_wheel(git(tree, "rev-parse", "HEAD"))
+    assert inst.runtime_check(tree, run) == []
+    own_wheel("0" * 40)
+    bad = inst.runtime_check(tree, run)
+    assert len(bad) == 1 and "installed wheel runs" in bad[0]
+
+
+def test_repair_keeps_a_wheel_a_wheel(repos, own_wheel, monkeypatch):
+    from fieldkit.core import editable
+    own_wheel("0" * 40)
+    built = []
+    monkeypatch.setattr(editable, "wheel", lambda src, run=None: built.append(src) or 0)
+    assert inst.runtime_repair(repos[2], run=lambda *a, **k: pytest.fail("no editable install")) == "wheel rebuilt"
+    assert built == [repos[2]]
+
+
+def test_sync_does_not_reinstall_because_a_checkout_is_behind(repos, monkeypatch):
+    monkeypatch.setattr(inst, "runtime_check", lambda t, run=None: ["the main checkout X is 17 commit(s) behind main"])
+    monkeypatch.setattr(inst, "runtime_repair", lambda t, run=None: pytest.fail("a reinstall moves no checkout"))
+    monkeypatch.setattr(inst, "_smoke", lambda t, run=None: (True, "fieldkit 0"))
+    monkeypatch.setattr(inst, "_wheel_level", lambda *a, **k: "")
+    assert inst.sync(repos[2], run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "", ""))["ok"]
+
+
 def test_site_copies_ignores_editable_and_finds_a_folder(tmp_path, monkeypatch):
     import sysconfig
     sp = tmp_path / "sp"

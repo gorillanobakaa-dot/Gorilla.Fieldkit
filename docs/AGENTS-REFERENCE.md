@@ -305,10 +305,10 @@ SIDE JOBS: start a VISIBLE desktop session (`start_session`, `user_asked`, `fres
 DONE PROTOCOL (unattended, in order; 1-3 if code changed):
 1. commit on your branch.
 2. `fieldkit ship push --auto` (PR, auto-merge on green CI).
-3. Finish open requests; for Fieldkit changes verify the public release has the merged commit. Record the release URL with Board row in state/coordination/PLAN.md (done, NOT verified).
+3. Finish open requests; for Fieldkit changes check the public release has the merged commit. Record its URL with Board row in state/coordination/PLAN.md (done, NOT verified).
 4. `fieldkit size recycle` job leftovers.
 5. stop own background jobs by PID.
-6. show the checked `fieldkit sitrep check` report in chat. Keep owner conversations open until asked to archive; only completed unattended side sessions self-archive (`set_remote_control` off, `archive_session "self"`). Zero: hand the seat over first (skill fieldkit-net).
+6. show the checked `fieldkit sitrep check` report in chat. Owner conversations stay open until asked; completed unattended side sessions self-archive (`set_remote_control` off, `archive_session "self"`). Zero: hand the seat over first (skill fieldkit-net).
 <!-- /fieldkit-lifecycle-rule -->
 
 <!-- fieldkit-rotate-rule v1 -->

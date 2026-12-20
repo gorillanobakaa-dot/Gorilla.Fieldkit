@@ -770,7 +770,13 @@ def decide(payload, state_path=None, ctx_state_path=None):
         cmd = next((v for k, v in args.items() if k.lower() == "commandline" and isinstance(v, str)), joined)
         for pat, why in DENY_COMMANDS:
             if re.search(pat, cmd, re.I):
-                return "deny", "BLOCKED by the owner's guard: " + why
+                try:
+                    _ensure_fieldkit()
+                    from fieldkit.lifecycle import pushhint
+                    fix = pushhint.hint(cmd)
+                except Exception:  # noqa: BLE001 - the hint is help, the refusal stands without it
+                    fix = ""
+                return "deny", "BLOCKED by the owner's guard: " + why + (" " + fix if fix else "")
         if restore_is_destructive(cmd):
             return "deny", "BLOCKED by the owner's guard: Discarding file changes loses work."
         if re.search(r"record_decisions\.py", cmd, re.I):

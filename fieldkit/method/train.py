@@ -153,7 +153,7 @@ def _snapshot_write(args, out):
 
 
 class GH:
-    FIELDS = "number,title,headRefName,baseRefName,headRefOid,labels,isDraft,updatedAt,state"
+    FIELDS = "number,title,headRefName,baseRefName,headRefOid,labels,isDraft,updatedAt,state,mergeable"
 
     def __init__(self, repo, run=fkproc.run):
         self.repo, self.run = str(repo), run
@@ -758,8 +758,16 @@ def _local_update(repo, branch, base, gens, ci, push):
 WATCH_CHUNK_S = 300
 
 
+#: how long a PR head may show no CI run at all before the wait stops and says so (GitHub queues a run in seconds)
+NO_CI_GRACE_S = 600
+
+
 def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
-    end = clock() + max_wait_s
+    """-> (state, why). Besides green/red/pending/pr-changed it stops AT ONCE with "conflict" when GitHub reads the PR
+    as CONFLICTING (no CI ever starts on it), and with "no-ci" when no run exists for the head after NO_CI_GRACE_S.
+    Mistake zero.stuck-command-as-watcher (2026-12-20): a wait sat 40 minutes on a conflicting PR with zero checks."""
+    start = clock()
+    end = start + max_wait_s
     waited = False
     # G11.23 c: the shared board says "still running" for free; only the real gh (a fake run keeps the old path)
     shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
@@ -777,6 +785,10 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
         if state in ("green", "red"):
             return state, why
+        if pr.get("mergeable") == "CONFLICTING":
+            return "conflict", f"PR #{n} conflicts with its base: GitHub starts no CI on it"
+        if state == "none" and clock() - start >= NO_CI_GRACE_S:
+            return "no-ci", f"no CI run for {head[:10]} after {NO_CI_GRACE_S // 60} minutes"
         if waited:
             sleep(max(0, min(30, end - clock())))
         remaining = end - clock()
@@ -1009,6 +1021,12 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                                               f"{s['evidence']}",
                     next=f"fix it on the branch, push it, then run ci-wait again "
                          f"({max(0, strikes.LIMIT - s['rounds'])} own strike(s) left on this model)")
+    if state == "conflict":
+        return dict(r, ok=False, state="conflict", why=why,
+                    next=f"merge origin/{pr.get('baseRefName') or 'main'} into {r['branch']}, push, then ci-wait {n} again")
+    if state == "no-ci":
+        return dict(r, ok=False, state="no-ci", why=why,
+                    next=f"read why no workflow started (fk gh pr {n}); waiting longer will not start one")
     if state != "green":
         return dict(r, ok=False, state="timeout" if state == "pending" else state,
                     next="CI did not finish in time; run ci-wait again in the background")

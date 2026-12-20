@@ -36,6 +36,7 @@ template:
 entries:
   - id: procedure.hollow-check
     seen:
+      - "2026-12-20 Fieldkit ci_green/trustci read only GitHub's first page of check runs (30 of ~292): commit 248fa0c49 read '30 check run(s) green' while red; fixed by paging every reader (PR 2134)"
       - "2026-12-20 OpenCode 0.1.186: installers-proof failed on release PR 371 (windows exit 1, debian install failed, arch deps) yet R5 passed and the PR merged; R8 ran a command GitHub refuses (HTTP 422) and checked main's CI; R9 checked emerge status with nothing built"
     what_happened: "Three release steps had checks that pass whether or not the step did its job, so a broken installer reached a tag."
     cost: "tag v0.1.186 pushed on installers nobody proved; a version bump and a day of release work"
@@ -238,6 +239,7 @@ entries:
   - id: zero.stuck-command-as-watcher
     seen:
       - "2026-12-20 09:30-10:05 Zero ran `fieldkit guard -- git commit ... ; git merge` in the background; the pre-commit hook hung 30+ min, the Stop hook took the stuck command for a watcher, the owner found Zero idle"
+      - "2026-12-20 19:50-20:30 Zero's `ship ci-wait 2134 --merge` sat 40 min on a CONFLICTING PR with zero check runs and told the owner 'waiting for tests' without checking a test had started; barrier: ci-wait stops at once on conflict, and on no CI run after 10 min (train.wait_green)"
     what_happened: "Zero ended its turn with only a hung background command running, so nothing could wake it for half an hour."
     cost: "35 minutes idle, owner noticed"
     rule_that_existed: "rules/CORE.md WAITING and the G12.2 Stop hook (it counted any running command)"

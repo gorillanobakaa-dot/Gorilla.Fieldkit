@@ -1,6 +1,8 @@
 """The compiled hook program follows its source (2026-12-20: a merged repair was installed and still not running)."""
 import hashlib
+import os
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -36,7 +38,11 @@ def edit(tree, text="two"):
 def recipe(tree, code=0, content=b"program"):
     def run(cmd, **kw):
         assert "--no-fix" in cmd, "a failed build must not start a repair model inside the installed copy"
-        program = hp.binary_path(tree)
+        apart = Path(kw["cwd"])
+        assert apart != tree, "a build inside the installed copy keeps every update out while it waits for CI"
+        assert (apart / "rust" / "gorilla-hook" / "src" / "main.rs").is_file()
+        program = hp.binary_path(apart)
+        program.parent.mkdir(parents=True)
         program.write_bytes(content)
         program.with_name("SHA256SUMS").write_text(hashlib.sha256(content).hexdigest() + "  gorilla-hook\n")
         return subprocess.CompletedProcess(cmd, code)
@@ -59,6 +65,28 @@ def test_a_changed_source_rebuilds_once_and_an_unrelated_commit_does_not(tree):
     assert "still running" in follow(tree, started, alive=lambda pid, born=None: pid == 4242) and len(started) == 1
     assert hp.build(tree, run=recipe(tree, content=b"program two")) == 0
     assert follow(tree, started) == "" and len(started) == 1
+    assert hp.binary_path(tree).read_bytes() == b"program two"
+    assert len(git(tree, "worktree", "list").splitlines()) == 1, "the build's own worktree is gone"
+
+
+def test_a_failed_build_leaves_the_working_program(tree):
+    assert hp.build(tree, run=recipe(tree, code=1, content=b"broken")) == 1
+    assert hp.binary_path(tree).read_bytes() == b"program one"
+
+
+def test_a_running_program_is_renamed_out_of_the_way(tree, tmp_path, monkeypatch):
+    new, program, real = tmp_path / "new", hp.binary_path(tree), os.replace
+    new.write_bytes(b"program two")
+    refused = []
+
+    def replace(a, b):
+        if Path(b) == program and program.exists() and not refused:
+            refused.append(a)
+            raise PermissionError("in use")
+        real(a, b)
+    monkeypatch.setattr(hp.os, "replace", replace)
+    hp.install(new, program)
+    assert refused and program.read_bytes() == b"program two"
 
 
 def test_an_old_program_put_back_is_noticed(tree):
