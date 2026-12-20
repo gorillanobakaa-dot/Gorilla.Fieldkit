@@ -998,8 +998,12 @@ def cmd_privacy(a):
         if r["profile"]:
             print(f"BROWSER PROFILE DATA in {len(r['profile'])} file(s): bookmarks, history, cookies, passwords or "
                   "sessions are never published. Remove them from the commits (and add them to .gitignore).")
-        print(f"PUSH-CHECK {'REFUSED' if r['report'] else 'CLEAN'}: {sum(len(h) for h in r['report'].values())} "
-              f"finding(s) in {len(r['report'])} of {r['files']} pushed file(s), range {a.range}")
+        from .core import scanlist
+        print(scanlist.count_line("privacy-push-check", sum(len(h) for h in r["report"].values()),
+              f"PUSH-CHECK {'REFUSED' if r['report'] else 'CLEAN'}: {sum(len(h) for h in r['report'].values())} "
+              f"finding(s) in {len(r['report'])} of {r['files']} pushed file(s), range {a.range}",
+              scanlist.findings_rows(r["report"])) if r["report"] else
+              f"PUSH-CHECK CLEAN: 0 finding(s) in 0 of {r['files']} pushed file(s), range {a.range}")
         if not r["files"]:
             print("  (the range publishes no file: only deletions or nothing)")
         return 3 if r["report"] else 0
@@ -1033,8 +1037,10 @@ def cmd_privacy(a):
             for h in hits[:20]:
                 print(f"   line {h['line']:<5} {h['kind']:<26} {h['excerpt']}")
         scope = "git would publish" if a.git else "scanned"
-        print(f"\n{sum(len(h) for h in r.values())} finding(s) in {len(r)} file(s), "
-              f"out of {examined} file(s) {scope}")
+        from .core import scanlist
+        n = sum(len(h) for h in r.values())
+        line = f"\n{n} finding(s) in {len(r)} file(s), out of {examined} file(s) {scope}"
+        print(scanlist.count_line("privacy-scan", n, line, scanlist.findings_rows(r)) if r else line)
         if not r and not examined:
             print("NOTHING WAS EXAMINED. That is not a pass: check the path and whether "
                   "--git is excluding everything.")
@@ -2446,7 +2452,7 @@ def build_parser():
     gp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
-                              "(fk gh, also fk ci now; read-only)")
+                              "(fk gh; read-only)")
     gh_.add_argument("args", nargs=argparse.REMAINDER)
     dp = sub.add_parser("dispatch", add_help=False,
                         help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "

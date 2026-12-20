@@ -185,6 +185,15 @@ gates:
   fix: "fix the card or command the finding names (fieldkit/desk/tools.yaml)"
   source: "tests.yml 'smoke check of every public card' (G9.4, G12.11 gap hunt: it had no local gate)"
 
+- id: e2e-cli-smoke
+  what: the cheap read-only CLI smokes of e2e.yml (list `e2e_smoke:` below) exit 0
+  fn: fieldkit.method.e2esmoke:gate
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*", "fieldkit/core/*.yaml"]
+  reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*", "fieldkit/core/*.yaml"]
+  timeout: 120          # about 25 s measured on the L15 (G12.11)
+  fix: "run the command the finding names and fix what it prints"
+  source: "e2e.yml CLI smokes (G12.11 gap hunt: they had no local gate)"
+
 - id: preflight-audit
   what: every CI step has a gate that wakes on every file it reads, and every signature names a real gate
   cmd: [python, -m, fieldkit.method.preflightaudit]   # a command, not fn: runs in the branch's own tree whatever launcher started preflight
@@ -201,7 +210,18 @@ main_red:
 
 # The CI steps that can fail a PR and the gate that mirrors each (`fk preflight-audit` reads this). `run` is a piece of the
 # workflow command; `gate` its preflight gate; `exempt` the reason a step cannot run here (never "no time").
-ci_workflows: [.github/workflows/tests.yml]   # e2e.yml / e2e-l15.yml: gap named in plan row G12.11 (second PR)
+ci_workflows: [.github/workflows/tests.yml, .github/workflows/e2e.yml, .github/workflows/e2e-l15.yml]
+# The read-only CLI smokes of e2e.yml that the gate e2e-cli-smoke runs (fieldkit.method.e2esmoke); arguments after `fieldkit`.
+e2e_smoke:
+- agents doctor --json
+- cards rationale
+- compileonce check
+- exam report
+- explain peers-shot
+- explain power-control
+- explain rationale-check
+- peers list --json
+- power sleep --json
 ci_steps:
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
@@ -223,3 +243,31 @@ ci_steps:
 - {run: fieldkit ship preflight --audit, gate: preflight-audit}
 - {run: .github/ci_e2e.py, exempt: "picks which end-to-end jobs the change needs; the jobs themselves are the e2e workflows"}
 - {run: fieldkit ci durations, exempt: "fetches and merges recorded test timings from GitHub artifacts; a missing one only degrades the shard split"}
+- {run: "fieldkit agents doctor --json", gate: e2e-cli-smoke}
+- {run: "fieldkit cards rationale", gate: e2e-cli-smoke}
+- {run: "fieldkit compileonce check", gate: e2e-cli-smoke}
+- {run: "fieldkit exam report", gate: e2e-cli-smoke}
+- {run: "fieldkit explain peers-shot", gate: e2e-cli-smoke}
+- {run: "fieldkit explain power-control", gate: e2e-cli-smoke}
+- {run: "fieldkit explain rationale-check", gate: e2e-cli-smoke}
+- {run: "fieldkit peers list --json", gate: e2e-cli-smoke}
+- {run: "fieldkit power sleep --json", gate: e2e-cli-smoke}
+- {run: .github/e2e/, exempt: "each script drives a real feature on a clean runner VM (Windows, Debian, macOS) with fixtures; it cannot be rehearsed on a dev machine"}
+- {run: python -m pytest, exempt: "TESTS ONCE: tests run in CI, never locally (rules/CORE.md)"}
+- {run: fieldkit.hookd.rustproof, exempt: "measures the compiled Rust hook on the runner's own CPU; a number per OS"}
+- {run: fieldkit power off, exempt: "powers the machine off: never run on a dev machine"}
+- {run: fieldkit firefox release, exempt: "builds a release plan through emerge; heavy (rules/CORE.md BUILDS), CI only"}
+- {run: fieldkit stranger, exempt: "installs Fieldkit into a clean directory the way a stranger would; needs a fresh runner"}
+- {run: fieldkit office convert, exempt: "converts a fixture with the runner's office tools"}
+- {run: fieldkit session-review, exempt: "reads fixture transcripts into a clean selection folder"}
+- {run: fieldkit build-harness leakgate-selftest, exempt: "plants a fake secret to prove the leak gate fires; run on a clean runner"}
+- {run: fieldkit compileonce build, exempt: "compiles for the runner's OS; BUILDS rule: only emerge or CI"}
+- {run: fieldkit cookbook load, exempt: "loads the cookbook into the runner's clean state"}
+- {run: fieldkit tinymodel dataset, exempt: "writes a training file into the runner's working directory"}
+- {run: fieldkit cookbook check, exempt: "exits 3 on a dev machine with local recipes; judged against the clean checkout in CI"}
+- {run: fieldkit economy check, exempt: "exits 3 on a dev machine with local prices; judged against the clean checkout in CI"}
+- {run: fieldkit ideas vision-check, exempt: "exits 3 on a dev machine with the owner's ideas; judged against the clean checkout in CI"}
+- {run: fieldkit docs plan, exempt: "57 s measured on the L15 (too slow for a push gate); CI only"}
+- {run: fieldkit agent-sessions control list, exempt: "9 s and reads this machine's live sessions; a clean runner sees none"}
+- {run: fieldkit agents ask, exempt: "dry-run of a provider call; needs the runner's clean adapter state"}
+- {run: fieldkit explain , exempt: "prints one rationale card; the cards rationale smoke (gate e2e-cli-smoke) covers the cards"}
