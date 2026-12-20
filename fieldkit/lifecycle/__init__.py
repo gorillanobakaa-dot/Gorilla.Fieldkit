@@ -105,6 +105,7 @@ def cmd_task(argv):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "lease", "adapters"])
     ap.add_argument("arg", nargs="?", help="start: the brief file; report: the task id")
+    ap.add_argument("more", nargs="*", help="watch: more task ids")
     ap.add_argument("--on", help="start, stop, status: a device of the household (the job runs there, over the cable)")
     ap.add_argument("--owner-order", action="store_true", help="stop --on: the owner orders a job another station "
                                                                "started stopped (a real terminal only; logged)")
@@ -227,6 +228,14 @@ def cmd_task(argv):
         print(json.dumps(rec, indent=1, ensure_ascii=False) if a.json else
               f"TASK {rec['id']}  {rec['status']} on {rec['on']} model {rec.get('model') or '-'} ({rec.get('how')}): "
               f"{rec.get('answer') or rec.get('log') or rec.get('runbook') or ''}")
+        if rec["status"] == "started":
+            try:
+                from . import watchguard
+                watchguard.note_start(rec["id"])
+            except Exception:  # noqa: BLE001 - a note that cannot be written never stops a job
+                pass
+            if not a.json:
+                print(f"NEXT: fieldkit task watch {rec['id']}   (run it in the background: a headless job never wakes this session)")
         return 0 if rec["status"] == "started" else 3
     if a.action == "report":
         if not (a.arg and a.status):
@@ -281,7 +290,9 @@ def cmd_task(argv):
         return 0
     if a.action == "watch":
         from . import watch
-        return watch.main(a)
+        if a.more:
+            a.arg = ",".join([x for x in [a.arg] + a.more if x])
+        return watch.run_marked(a)
     new = tasks.ingest()
     done = tasks.collect_jobs(tasks.ledger())          # run jobs whose signed result came back
     from . import worktrees
