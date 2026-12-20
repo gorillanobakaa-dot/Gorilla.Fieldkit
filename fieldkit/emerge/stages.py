@@ -34,3 +34,34 @@ def telemetry_scan(ctx, path):
     bad = r["findings"]
     return {"ok": not bad, "detail": f"{len(bad)} finding(s) in {r['files']} file(s)"
                                      + "".join(f"; {f['file']}:{f['line']} {f['match']}" for f in bad[:5])}
+
+
+def draft_release(ctx, slug, tag, title, notes, files):
+    """The DRAFT release of `tag` with its title, page and the files the globs match. It is never published here:
+    only the release door publishes. An existing draft is kept; files already in it are not uploaded again."""
+    import tempfile
+    from ..method.releasecandidate import GitHub, Refused
+    found = [f for _b, f in files_of(files)]
+    if not found:
+        return {"ok": False, "detail": f"no file matches {files}"}
+    if ctx.dry_run:
+        return {"ok": True, "detail": f"would put {len(found)} file(s) in the draft {tag}"}
+    gh = GitHub(slug)
+    try:
+        row = gh.release(tag)
+        if row is None:
+            page = Path(notes).read_bytes().decode("utf-8").replace("\r\n", "\n").strip()
+            with tempfile.TemporaryDirectory(prefix="fieldkit-draft-") as d:
+                (Path(d) / "page.md").write_bytes(page.encode("utf-8"))
+                gh.gh("release", "create", tag, "-R", slug, "--draft", "--verify-tag", "--latest=false",
+                      "--title", title, "--notes-file", str(Path(d) / "page.md"))
+            row = gh.release(tag)
+        if row is None or not row["draft"]:
+            return {"ok": False, "detail": f"{tag} is not a draft: nothing was uploaded"}
+        have = {a["name"] for a in gh.api(f"releases/{row['id']}")["assets"]}
+        for f in found:
+            if Path(f).name not in have:
+                gh.gh("release", "upload", tag, str(f), "-R", slug)
+    except Refused as e:
+        return {"ok": False, "detail": str(e)}
+    return {"ok": True, "detail": f"draft {tag} holds {len(found)} file(s)"}
