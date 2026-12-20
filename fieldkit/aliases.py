@@ -277,7 +277,7 @@ def sitrep_words(rest):
         return ["gather", "--render"]
     if words[0] == "sessions":
         return ["roundup", *words[1:]]
-    if words[0] in ("gather", "roundup", "state", "check", "render", "template", "example", "doctor", "types", "rhythm"):
+    if words[0] in ("gather", "roundup", "state", "check", "render", "template", "example", "doctor", "types", "rhythm", "numbers"):
         return words
     text = " ".join(words).lower()
     m = re.fullmatch(r"(?:last\s+|in the last\s+)?(\d+)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|d|day|days)", text)
@@ -295,6 +295,37 @@ def _framed(title, hint, fn, *args, quiet=False):
         return fn(*args)
     from fieldkit.ui import layout
     return layout.capture(title, hint, fn, *args)
+
+PICKER_WORDS = ("menu", "start", "home", "options", "commands", "begin")   # the first words a person tries (owner test 1)
+
+def picker_word(word):
+    return str(word).lower() in PICKER_WORDS
+
+def refusal(name, near=()):
+    """The screen for a name fk does not know: what is wrong, then what to type. 3 lines at most, nothing else first."""
+    return (f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
+            "\nType: fk (the groups to pick from)   or   fk ask WORDS (say what you want)")
+
+def _spoken_screen(name, rest, sentence):
+    """The search answers words that are no command. -> its exit code, or None when it had nothing to show (the caller then
+    prints the refusal, with no empty frame above it)."""
+    import contextlib
+    import io
+    from .desk import finder
+    words = rest if sentence else [name, *rest]
+    if "--json" in rest:
+        return finder.spoken(words)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = finder.spoken(words)
+    body = buf.getvalue().rstrip("\n").split("\n")
+    if rc is None:
+        return None
+    if not any(x.strip() for x in body):
+        return rc
+    from fieldkit.ui import layout
+    layout.show("fk " + name, body, "Next: fk man NAME shows one; fk NAME runs it")
+    return rc
 
 FRAMED_NAMES = {"inbox", "master", "find", "theme", "review"}     # their screen shows the echo line itself
 def person_at_console():
@@ -351,15 +382,16 @@ def _main(argv, run):
     from .desk import finder
     # `fk find` looks for files. A sentence after it is no file: "fk find my computer is too hot".
     sentence = name == "find" and len(rest) > 2 and not any(Path(r).exists() or set(r) & set("*?/\\") for r in rest)
+    if name not in aliases and not rest and picker_word(name):
+        from .man import main as man
+        return man([])                                   # "menu" is the first word a person tries: the same picker as `fk`
     if name not in aliases or sentence or finder.not_a_subcommand([name, *rest]):
-        answered = None if show else _framed("fk " + name, "Next: fk man NAME shows one; fk NAME runs it",
-                                              finder.spoken, rest if sentence else [name, *rest], quiet=("--json" in rest))
+        answered = None if show else _spoken_screen(name, rest, sentence)
         if answered is not None:
             return answered
     if name not in aliases:
         near = difflib.get_close_matches(name, list(aliases), n=3, cutoff=0.5)
-        print(f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
-              " (fk alone lists them all; fk ask WORDS finds it in your own words)")
+        print(refusal(name, near))                       # the error and what to type come first: 3 lines, no rule, no blanks
         return 2
     if name == "sitrep" and not show:
         rest = sitrep_words(rest)
