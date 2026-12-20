@@ -625,6 +625,22 @@ def strings(obj):
             yield from strings(v)
 
 
+CONTENT_KEYS = {"codecontent", "content", "replacementcontent", "targetcontent", "replacementchunks",
+                "instruction", "description", "text", "code", "newstring", "oldstring", "new_string", "old_string"}
+
+
+def _edit_targets(name, args, joined):
+    """For a file-writing tool, the guard judges WHERE it writes, never WHAT the text says.
+
+    Owner 2026-12-17: a report that only mentioned core/preflight.py in its text was refused as
+    "a pre-build check may not be changed". Every non-content argument (the path, the target)
+    is still checked; other tools keep checking all their text.
+    """
+    if name not in EDIT_TOOLS:
+        return joined
+    return "\n".join(t for k, v in args.items() if k.lower() not in CONTENT_KEYS for t in strings(v))
+
+
 def protected_hit(text):
     t = text.replace("\\", "/").lower()
     for pat, what in PROTECTED:
@@ -786,7 +802,7 @@ def decide(payload, state_path=None, ctx_state_path=None):
         "click_browser_pixel", "execute_browser_javascript", "capture_browser_screenshot"
     }:
         return "force_ask", "External access (web or browser) needs the owner's explicit approval every time."
-    what = protected_hit(joined)
+    what = protected_hit(_edit_targets(name, args, joined))
     if what:
         return "deny", "BLOCKED by the owner's guard: %s may not be changed by a model. Report the need and ask the owner." % what
     if name == "delete_directory":
@@ -830,7 +846,7 @@ def selftest():
         ("run_workflow", {"Script": "x"}, "deny"),
         ("swarm", {"action": "add", "name": "w", "brief": "x"}, "deny"),
         ("swarm", {"action": "status"}, "ask"),
-        ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"}, "deny"),
+        ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model claude-fable-5-2 --thinking medium --brief b.md"}, "deny"),
         ("run_command", {"CommandLine": "Get-ChildItem C:\\ -Recurse -Filter vctip.exe"}, "deny"),
         ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "allow"),   # unhobbling 2: a plain read is the answer
         ("run_command", {"CommandLine": "cargo test"}, "deny"),

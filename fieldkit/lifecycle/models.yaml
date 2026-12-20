@@ -9,7 +9,7 @@ cheap: [sonnet, haiku, local, qwen, gemma, llama, gemini-3.8-flash, gemini-4-hyd
 # the same as gpt-5.6-sol, so it is premium too (it was listed cheap by mistake).
 cheap_exact: [auto, flash, pro]  # exact CLI aliases offered by gemini CLI and kiro CLI in choice.yaml
 review: [opus]                   # the reviewer role only (roles.yaml reviewer.model)
-premium: [fable, mythos, gemini-4-carbon, gemini-4-argon, gpt-5.5, gpt-5.6-terra, gpt-5.6-sol, gpt-6-astra, gpt-6.2-astra, gpt-9, o1, o3, grok]
+premium: [fable, mythos, gemini-4-carbon, gemini-4-argon, gpt-5.5, gpt-5.6-terra, gpt-5.6-sol, gpt-6-astra, gpt-6.2-astra, gpt-9, o1, grok]
 # OpenAI Codex / ChatGPT model table (source: developers.openai.com/api/docs/pricing, Standard tier, re-checked 2026-12-14).
 codex_models:
   gpt-6-luna: {tiers: [Free, Go, Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 0.10, output_per_1m_usd: 0.50, cached_per_1m_usd: 0.01, reasoning: [low, medium, high, xhigh, max]}

@@ -1,0 +1,11 @@
+# G11.38: each mutation must make tests/test_hog_budget.py fail
+- file: fieldkit/hog/budget.py
+  swap: ["        if mb > k[\"resident_mb\"]:", "        if False:"]
+- file: fieldkit/hog/budget.py
+  swap: ["len(pids) > lim[\"kinds\"][it[\"kind\"]][\"max_copies\"]", "len(pids) > 999"]
+- file: fieldkit/hog/budget.py
+  swap: ["    if total > lim[\"total_mb\"]:", "    if False:"]
+- file: fieldkit/hog/budget.py
+  swap: ["return min(1.0, (ram or ram_bytes()) / base)", "return 1.0"]
+- file: fieldkit/peers/ear_wake.py
+  swap: ["max_bytes=TAIL_BYTES", "max_bytes=None"]

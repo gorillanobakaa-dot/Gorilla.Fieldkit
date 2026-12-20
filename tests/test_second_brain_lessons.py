@@ -257,7 +257,7 @@ def test_dupfuncs_finds_twins_and_skips_noise(tmp_path):
 # -- the cards ------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("card,domain", [("ff-ftl-repair", "firefox"), ("ff-manifest-verify", "firefox"),
                                          ("ff-lesson-preflight", "firefox"), ("kernel-preflight", "kernel"),
-                                         ("net-webrtc-diag", "network"), ("size-dupfuncs", "files")])
+                                         ("network", "network"), ("size-dupfuncs", "files")])
 def test_every_new_card_is_in_a_domain_that_is_not_other(card, domain):
     from fieldkit.desk import cards
     c = cards.all_cards()

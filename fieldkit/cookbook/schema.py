@@ -63,6 +63,18 @@ def _one_line(v):
     return isinstance(v, str) and v.strip() and "\n" not in v.strip()
 
 
+BARE = re.compile(r"^[A-Z][A-Z0-9]*(?:[_-][A-Z0-9]+)*$")
+
+
+def bare_placeholders(cmd):
+    """-> the all-capital words of a command (PR, VERSION) that stand where a value goes: --set cannot fill them."""
+    try:
+        words = shlex.split(PARAM.sub("X", cmd), posix=False)
+    except ValueError:
+        return []
+    return [w for w in words[1:] if len(w) > 1 and BARE.match(w)]
+
+
 def _step_problems(where, s, params, programs):
     out = []
     if not isinstance(s, dict):
@@ -94,6 +106,9 @@ def _step_problems(where, s, params, programs):
         for name in PARAM.findall(s[k]):
             if name not in params:
                 out.append(f"{where}: {k} uses {{{name}}}, which params does not declare")
+        for w in bare_placeholders(s[k]):
+            out.append(f"{where}: {k} has the bare word {w!r} where a value goes; write {{name}}, declare it in params, "
+                       f"and give it with --set name=...")
         prog = program(s[k])
         if prog != "fieldkit" and prog not in programs:
             out.append(f"{where}: {k} starts {prog!r}, which programs does not declare (say where it comes from)")

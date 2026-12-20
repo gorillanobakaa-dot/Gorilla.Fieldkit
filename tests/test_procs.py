@@ -184,6 +184,8 @@ def test_the_cli_prints_the_verdict_and_exits_3_on_a_finding(tmp_path, monkeypat
          "verdict": "ZOMBIES", "why": "2 uncollected", "kill": [], "mine": False}],
         "findings": [{"kind": "runbook", "id": "r", "pid": 1, "age_s": 60, "cpu_share": 0.1, "members": 0,
                       "zombies": 2, "verdict": "ZOMBIES", "why": "2 uncollected", "kill": [], "mine": False}]})
+    from fieldkit.hog import budget
+    monkeypatch.setattr(budget, "check", lambda: {"findings": [], "total_mb": 0, "limits": {}})   # not the live machine
     assert procs.main(["check"]) == 3
     out = capsys.readouterr().out
     assert "procs: ZOMBIES runbook r" in out and "NEXT:" in out

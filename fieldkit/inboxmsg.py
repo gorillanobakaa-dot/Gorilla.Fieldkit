@@ -8,12 +8,28 @@ Message Formats: the action first, then who/what/when/why, every term answered).
 1 WHAT TO PRESS (first two seconds)  2 HOW TO DO IT  3 WHAT IT IS  4 WHO ASKED AND WHEN  5 WHY  6 WHERE IT LIVES
 7 WORDS AND NAMED IDEAS  8 IF YOU DO IT / SKIP IT  then the key bar. Plain data in, plain lines out: no model needed.
 """
+import textwrap
 import re
 
-PRESS, HOW, HEAD, KEYS = "\x01", "\x02", "\x03", "\x04"
-MARKS = {PRESS: "press", HOW: "how", HEAD: "head", KEYS: "keys"}
+PRESS, HOW, HEAD, KEYS, PIN = "\x01", "\x02", "\x03", "\x04", "\x05"
+MARKS = {PRESS: "press", HOW: "how", HEAD: "head", KEYS: "keys", PIN: "pin"}
 #: terminal paint per style: green block = press this, cyan = how, yellow = headings, white block = key bar
-PAINT = {"press": "\x1b[1;30;42m", "how": "\x1b[36m", "head": "\x1b[1;33m", "keys": "\x1b[1;30;47m"}
+class _Paint(dict):
+    """style -> escape from the one readable theme (fieldkit/ui/theme.py); read at use, so `fk theme` takes effect."""
+    ROLE = {"press": "press", "how": "how", "head": "head", "keys": "footer", "pin": "head"}
+
+    def __getitem__(self, style):
+        from .ui import theme
+        return theme.sgr(self.ROLE[style])
+
+    def values(self):
+        return [self[k] for k in self.ROLE]
+
+    def items(self):
+        return [(k, self[k]) for k in self.ROLE]
+
+
+PAINT = _Paint(dict.fromkeys(_Paint.ROLE))
 IDEA = re.compile(r"\bI-\d+\b")
 
 
@@ -58,14 +74,48 @@ def glossary(text, root=None):
     return (words + named_ideas or ["   No special words."]) + ["   More terms: docs/GLOSSARY-PLAIN.md"]
 
 
+NOT_VERIFIED = "Not stated by the filer: not verified."
+
+def pinned(it, here=True):
+    """The two lines that stay at the top of the card while it scrolls (G15.50): where I am, and the keys."""
+    from . import review
+    keys = ("d done" if review.left_to_owner(it) else "a approve") + " · f drop · q back"
+    return [PIN + f"Item {it['n']}: {' '.join(str(it['title']).split())}", PIN + keys]
+
+def first_screen(it, here=True):
+    """At most 4 chunks, every line from the item's own fields: what it is, what each key does, what it ties you to,
+    Zero's advice (+ pros and cons when there is a trade-off). Missing fields say so; nothing is invented."""
+    from .autopilot import inbox
+    w = inbox.words_for(it)
+    def put(head, rows):
+        return [HEAD + head, *("   " + r for r in rows if r)]
+    def one(key, fallback=NOT_VERIFIED):
+        return " ".join(str(it.get(key) or fallback).split())
+    out = pinned(it, here) if here else []
+    out += [""] + put("WHAT IT IS", [one("plain", w["what"])])
+    out += ["", HEAD + "IF YOU PRESS...",
+            "   a (approve): " + one("approve_effect", w["if_approve"]),
+            "   f (drop): " + one("drop_effect", "It is closed as dismissed. Nothing is run."),
+            "   nothing: " + one("leave_effect", w["if_leave"]),
+            "   WORST CASE: " + one("worst_case"),
+            "   CAN IT BE UNDONE: " + one("undo")]
+    out += ["", *put("DOES IT TIE YOU TO ANYTHING (device, account, money, waiting)", [one("ties_to")])]
+    out += ["", *put("ZERO ADVISES", [one("recommend")])]
+    for head, key in (("PROS", "pros"), ("CONS", "cons")):
+        if it.get(key):
+            out += ["", HEAD + head, *("   - " + b.strip() for b in str(it[key]).split(";") if b.strip())]
+    return out + [""]
+
 def message(it, here=True, root=None):
     from .autopilot import inbox
     key, said = advice(it, here)
     n = it["n"]
-    out = [PRESS + f"1. WHAT TO PRESS:  {key}", PRESS + "   " + said, "",
+    out = [*first_screen(it, here), PRESS + f"1. WHAT TO PRESS:  {key}", PRESS + "   " + said, "",
            HOW + "2. HOW TO DO IT"]
     for k, step in enumerate(inbox.steps(it, here), 1):
         out += [HOW + f"   {k}) {step}"]
+    out += ["", HEAD + "THE STORY (who filed it, what it was doing, what it tried, why only you)",
+            *("   " + l for l in textwrap.wrap(" ".join(str(it.get("story") or NOT_VERIFIED).split()), 76))]
     out += ["", HEAD + "3. WHAT IT IS", f"   Item {n}{' [at the laptop]' if inbox.at_laptop(it) else ''}: {it['title']}", "",
             HEAD + "4. WHO ASKED AND WHEN",
             f"   Filed by an agent for you on {it.get('added', 'an unknown date')}; kind: {inbox.KINDS.get(it.get('kind'), it.get('kind'))}.",

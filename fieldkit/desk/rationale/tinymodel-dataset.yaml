@@ -1,0 +1,8 @@
+problem: Routine harness work needs a paid model even when the job is the same steps done many times before.
+without_it: Every small job costs provider money and stops when the network or the provider is away.
+analogy: A new worker reading the folder of finished job sheets before starting the same job.
+it_term: supervised fine-tuning dataset built from the local job ledger
+protects_against: Secrets or personal paths ending up in training data; learning from failed work.
+how_it_works: It reads the job ledger, keeps only jobs reported done, pairs each brief with its report, and drops any pair
+  the privacy scanner flags. The file stays in state/ on this machine.
+limits: Stage 2 of 5. It only gathers data; evaluation, training and routing come next (docs/TINY-LOCAL-MODEL.md).
