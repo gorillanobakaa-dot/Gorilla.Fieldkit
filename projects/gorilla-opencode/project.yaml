@@ -5,7 +5,7 @@ repos:
   - {name: source, github: gorillanobakaa-dot/Gorilla.Opencode, local: "${DOCUMENTS}/Gorilla.Opencode"}
   - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
 tools: [gorilla-opencode-release-build, harness-opencode, pins, parity, accept]
-recipes: [gorilla-opencode, opencode-pfind-linux]
+recipes: [gorilla-opencode, gorilla-opencode-winsetup, opencode-pfind-linux]
 cookbook:
   - {repo: fieldkit, path: projects/gorilla-opencode/cookbook.yaml, what: "every procedure: feature, tool, model, upstream version, moving patches, release (fieldkit cookbook next gorilla-opencode PROCEDURE)"}
   - {repo: fieldkit, path: fieldkit/emerge/recipes/gorilla-opencode.yaml, what: "the release build as stages"}
