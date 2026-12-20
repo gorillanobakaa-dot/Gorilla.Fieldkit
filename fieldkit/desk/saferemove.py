@@ -161,8 +161,10 @@ def delete(facts, run=fkproc.run):
             os.rename(probe, p)
         except OSError as e:
             return False, f"something is using it ({e.strerror}); close it and run this again"
-    from ..lifecycle.worktrees import _keep_captures
+    from ..lifecycle.worktrees import _keep_captures, _keep_job_reports
     _keep_captures(p)
+    if facts.get("main"):
+        _keep_job_reports(p, facts["main"])
     rc, tracked = _git(p, "ls-files", "-s", run=run)
     committed = {os.path.normcase(str(p / line.split("\t", 1)[1])) for line in tracked.splitlines()
                  if line.startswith("120000")}
