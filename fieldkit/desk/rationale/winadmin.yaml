@@ -1,0 +1,7 @@
+problem: Windows admin and diagnostic scripts are scattered; nobody remembers which one to run.
+without_it: A person guesses a script name, or pastes one from a forum, and changes the PC without a preview.
+analogy: A restaurant menu with numbers instead of a kitchen full of unlabeled jars.
+it_term: single numbered entry point over existing admin commands, rows kept as data
+protects_against: Running an unknown or unpreviewed script on a Windows computer.
+how_it_works: It prints a numbered list of Fieldkit's existing Windows commands, grouped by look, change and learn. You type a number and it runs that one command, which still previews first.
+limits: It only lists commands Fieldkit already has; a script not yet turned into a Fieldkit command is not in the menu until it is added as a row.

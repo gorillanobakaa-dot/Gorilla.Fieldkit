@@ -1,0 +1,10 @@
+# Written by `fieldkit release init`: installs each installer for real on a GitHub runner and records the proof.
+name: release-candidate
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+@JOBS@

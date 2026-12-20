@@ -95,3 +95,12 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def value(key, data=None):
+    """-> the number a corpus entry records under `values` (for example release_body_max_chars). Fails closed: a
+    missing value raises KeyError, so no caller falls back to a number from memory."""
+    for e in (data or corpus())["entries"]:
+        if key in (e.get("values") or {}):
+            return e["values"][key]
+    raise KeyError(f"{key}: no entry in fieldkit/github/docs.yaml records it")

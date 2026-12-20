@@ -673,3 +673,35 @@ def test_after_one_spent_back_off_later_calls_fail_at_once():
     assert gh._gh("api", "x")[0] == 1 and len(gh.waits) == len(train.RATE_WAITS)
     assert gh._gh("api", "y")[0] == 1 and len(gh.calls) == len(train.RATE_WAITS) + 2
     assert len(gh.waits) == len(train.RATE_WAITS)
+
+
+# -- P54: push --auto declares final; ready works from any checkout by SHA -----------------------------------------------
+def test_push_auto_declaration_then_train_merges_from_another_checkout(world):
+    w, gh = world, world["gh"]
+    d = session_pr(w, 1, "feat/a", "b.txt")
+    other = w["clone"]("elsewhere")                                    # a checkout of another branch (the job's is gone)
+    head = git(d, "rev-parse", "HEAD")
+    r = train.ready(other, 1, gh)
+    assert r["state"] == "wrong-checkout"                              # nothing recorded: no proof, no declaration
+    train.record_pushed(other, "feat/a", head)                         # what `ship push --auto` writes
+    r = train.ready(other, 1, gh)
+    assert r["state"] == "declared" and gh.comments[1]
+    out = run_train(w, w["clone"]("zero"))
+    assert [m["pr"] for m in out["merged"]] == [1] and not out["left"]
+
+
+def test_a_moved_head_is_not_declared_from_another_checkout(world):
+    w, gh = world, world["gh"]
+    session_pr(w, 1, "feat/a", "b.txt")
+    other = w["clone"]("elsewhere")
+    train.record_pushed(other, "feat/a", "0" * 40)
+    assert train.ready(other, 1, gh)["state"] == "wrong-checkout"
+
+
+def test_a_pr_left_for_two_passes_is_named_once(world):
+    w, gh = world, world["gh"]
+    session_pr(w, 1, "feat/a", "b.txt")                                # never declared: always left
+    zero = w["clone"]("zero")
+    assert run_train(w, zero)["left_long"] == []
+    assert run_train(w, zero)["left_long"] == [1]
+    assert run_train(w, zero)["left_long"] == []

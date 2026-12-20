@@ -143,6 +143,15 @@ def _confirm_drive(path, recover_inaccessible):
                                     0x04 | 0x30 | 0x100) == 6  # Yes/No, warning, default No
 
 
+CANCELLED = ("Take Ownership cancelled. You said no at the Windows prompt, so nothing was changed. "
+             "Nothing was lost. To try again, right-click the folder and choose Take Ownership.")
+
+
+def _plain_failure(exc):
+    return (f"Take Ownership did not finish. {exc}\n\nNothing was lost, and nothing was changed that "
+            "could not be checked. Next: right-click the folder and try again, or ask Zero.")
+
+
 def take(value, *, drive=False, recover_inaccessible=False):
     target = target_path(value, drive=drive)
     system, drive_type, lock, descriptor, elevate = _native()
@@ -170,16 +179,25 @@ def take(value, *, drive=False, recover_inaccessible=False):
         if after_owner != sid:
             raise OSError("Ownership action completed, but the owner did not match the requesting user's SID.")
     if drive:
-        detail = ("Windows may have reset ACLs on directories it could not list." if recover_inaccessible else
-                  "Windows skips directories it cannot list.")
-        return f"Recursive operation finished for {path}. Drive root owner verified. {detail}"
-    return f"Ownership verified for {path}. Discretionary ACL unchanged."
+        detail = ("Windows may have reset who can open folders it could not list." if recover_inaccessible else
+                  "Folders Windows could not list were skipped.")
+        return (f"The drive {path} is now yours. {detail} Nothing was lost. "
+                "You can close this window.")
+    return (f"This folder is now yours: {path}\n\nWho else may open it did not change. "
+            "Nothing was lost.\nYou can close this window.")
+
+
+def _windowless_python():
+    """The python that opens no console (pythonw.exe beside python.exe), so Explorer shows only the dialog."""
+    exe = Path(sys.executable).absolute()
+    quiet = exe.with_name("pythonw.exe")
+    return str(quiet if quiet.is_file() else exe)
 
 
 def install_explorer():
     import winreg
 
-    exe = str(Path(sys.executable).absolute())
+    exe = _windowless_python()
     if any(c in exe for c in '"%\r\n'):
         raise ValueError("The Python executable path cannot be used in this Explorer verb.")
     verbs = [("*", False), ("Directory", False), ("Drive", False), ("Drive", True)]
@@ -278,7 +296,7 @@ def main(argv=None):
             message = install_explorer()
     except (OSError, ValueError, subprocess.SubprocessError, IndexError, StopIteration) as exc:
         cancelled = getattr(exc, "winerror", None) == 1223
-        message, code = ("Take Ownership cancelled.", 2) if cancelled else (str(exc), 3)
+        message, code = (CANCELLED, 2) if cancelled else (_plain_failure(exc), 3)
     if getattr(args, "explorer", False):
         from ctypes import windll
 

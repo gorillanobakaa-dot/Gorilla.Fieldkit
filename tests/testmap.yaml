@@ -51,6 +51,8 @@
 - {glob: "fieldkit/github/ghcore.py", tests: [tests/test_ghcore.py, tests/test_ghnow.py, tests/test_ghpr.py]}
 - {glob: "inventory.py", tests: [], why: "a stand-alone script at the root; no test or module imports it"}
 - {glob: "fieldkit/review_verdict.py", tests: [tests/test_review.py, tests/test_review_fix.py]}
+- {glob: "fieldkit/ui/layout.py", tests: [tests/test_review_view.py]}
+- {glob: "fieldkit/review_view.py",tests: [tests/test_review_view.py, tests/test_review.py]}
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
@@ -82,7 +84,7 @@
   tests: [tests/test_cards_distill.py]
 - glob: fieldkit/desk/rationale/cards-distill.yaml
   tests: [tests/test_cards_distill.py]
-- {glob: "fieldkit/kits/**", tests: [tests/test_kits_batch1.py]}
+- {glob: "fieldkit/kits/**", tests: [tests/test_kits_batch1.py, tests/test_kits_batch2.py]}
 - {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}
 - {glob: "fieldkit/masterplan_allow.yaml", tests: [tests/test_masterplan.py]}
 - {glob: "docs/release/defaults/**", tests: [tests/test_release_defaults.py]}

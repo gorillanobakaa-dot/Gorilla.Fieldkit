@@ -1,6 +1,7 @@
 # Loops that may start a program per item (fieldkit/loop_gate.py, tests/test_loop_gate.py).
 # Key: path::function. The reason says why one call for all, or fieldkit.many.run, does not fit. Every entry was there
 # before the gate (2026-12-07). A new loop uses fieldkit.many.run(calls); a key that nothing needs any more fails CI.
+"fieldkit/ui/audit.py::audit_layout": "one screen at a time, each waited for: the probe file is per screen; eleven screens"
 "fieldkit/build/goapp.py::copy_embeds": "one git check-ignore per embedded folder of one app, each waited for; a handful"
 "fieldkit/build/goapp.py::verify_arch": "one zstd test per built package, each waited for; a handful"
 "fieldkit/build/isolation.py::restore": "reopens the programs this build itself closed; different programs, a handful"
@@ -41,3 +42,8 @@
 "fieldkit/visual/runtime.py::stop_leftovers": "one taskkill per process this run started, by PID, each waited for"
 "fieldkit/kits/env_bootstrap.py::main": "winget installs one package at a time: two installers at once fail, and one failure must not stop the others"
 "fieldkit/kits/gohang.py::main": "one go test per package, alone and with its own deadline: that isolation is what finds the package that hangs"
+"fieldkit/kits/firefox_scripts/webrtc_selftest.py::stop_tree": "stops the few Firefox processes of one test profile, one taskkill each, each waited for"
+"fieldkit/kits/gpnh_bench/transfer-watch.py::collect_capture": "moves each capture file with sudo, one file after the other, each waited for; a handful"
+"fieldkit/kits/firefox_scripts/compare_browsers_media.py::stop_run": "stops the few browser processes of one test run, one taskkill each, each waited for"
+"fieldkit/kits/firefox_scripts/supersede_releases.py::main": "edits one GitHub release at a time, each waited for; the answer decides about that release"
+"fieldkit/kits/gpnh_bench/transfer-watch.py::tcp_stats": "one tshark read per capture file, each waited for; a handful of files"
