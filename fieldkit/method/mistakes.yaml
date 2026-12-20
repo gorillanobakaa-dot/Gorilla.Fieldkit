@@ -115,6 +115,23 @@ entries:
       signature: "pending: a plan job builds it (G15.4 follow-up)"
     every_project: [fieldkit]
     status: open
+  - id: job.done-not-merged
+    seen:
+      - "2026-12-20 07:40 Zero measured: 71 jobs said done since 2026-12-19 10:00; 30 PR merged, 15 PR still open, 1 closed, 25 with no PR at all"
+    what_happened: "A job's own 'done' report was counted as done although its work never reached main."
+    cost: "40 jobs counted finished whose PR was open or missing; sitreps and plan counts overstated progress"
+    rule_that_existed: "DONE protocol step 2-3 (text only: nothing read GitHub after the job reported)"
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: "fieldkit task truth (fk truth) reads every PR of each done job in every repo it names, prints merged/open/closed/no PR/acceptance failed, writes the full list, exits 3 on a done job that is not merged and has no passing acceptance"
+      hook: "n/a: the keeper rule job_truth runs it each tick; there is no hook path to forget"
+      fail_fast: "the keeper acts only after 1 h, once per PR head: green -> ship ci-wait --merge, red -> repair job, no PR -> one restart with --again; an unreadable GitHub is skipped, never counted as no PR"
+      ci_test: "tests/test_job_truth.py"
+      mutation: "tests/job_truth_mutations.yaml"
+      signature: "sitrep shows a raw done count -> fieldkit/lifecycle/jobtruth.py last_line (fk progress prints it)"
+    every_project: [fieldkit, gorilla-opencode]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/jobtruth.py, tests/test_job_truth.py]
   - id: report.count-without-list
     seen:
       - "2026-12-19 22:25 release job reported '315 findings in 107 files' with no saved list; the owner asked to see them and nothing could be shown without a new 10-minute scan"
@@ -289,6 +306,25 @@ entries:
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
     ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: worker.gh-login-blocked
+    seen:
+      - "2026-12-20 T-20261220-083606-77f32e: push worked, then `gh pr list` in ship push --auto said 'gh auth login'; the worker filed an inbox item and stopped"
+      - "2026-12-20 T-20261220-075522-cc0862: 'tag push blocked' the same way; Zero ran the same push and it worked"
+    what_happened: "A headless worker stopped at 'gh has no login' and asked the owner, though the owner already allowed ship to use the login in a run."
+    cost: "two jobs stopped, owner inbox items, Zero re-ran the push by hand"
+    rule_that_existed: "inbox #145 (2026-10-28, 'Yes, ship only'): ship_env restores gh's folder inside a run"
+    why_it_was_skipped: other
+    barriers:
+      in_command: "ship._real_gh_config never takes the hidden no-credentials folder as the real one (a run started inside a run recorded it); ship push prints `ship whoami: VERDICT -> NEXT` when gh says no login"
+      hook: "n/a: ship's own environment, for every agent"
+      fail_fast: "`fieldkit ship whoami` prints which gh, which folder, autopilot yes/no and gh auth status exit, never a token"
+      ci_test: "tests/test_worker_ship_gh.py"
+      mutation: "tests/worker_ship_gh_mutations.yaml"
+      signature: "To get started with GitHub CLI, please run: gh auth login -> run `fieldkit ship whoami`"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/method/ship.py, fieldkit/method/shipwho.py, tests/test_worker_ship_gh.py]
+    ships_in: "G12.2 (this PR)"
   - id: job.brief-without-acceptance
     seen:
       - "2026-12-19 to 2026-12-20: Zero started about 25 jobs and used --accept on none; release jobs ended 'before its report' and still said done"

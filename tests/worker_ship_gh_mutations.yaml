@@ -1,0 +1,16 @@
+# G12.2: each mutation must make tests/test_worker_ship_gh.py fail
+- file: fieldkit/method/ship.py
+  swap:
+  - "        if c and not _hidden_folder(c) and"
+  - "        if c and"
+  why: the hidden folder is taken as the real gh folder again
+- file: fieldkit/method/ship.py
+  swap:
+  - "        env[\"GH_CONFIG_DIR\"] = _real_gh_config(env)"
+  - "        pass"
+  why: ship_env no longer restores gh's folder inside a run
+- file: fieldkit/method/ship.py
+  swap:
+  - "        err = _why_no_login(err)\n"
+  - "        pass\n"
+  why: a failed gh call no longer carries the whoami verdict
