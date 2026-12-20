@@ -24,9 +24,10 @@ projects:
     scripts: [installer/build-portable.ps1, installer/GorillaTPFanControl.iss, linux/build-linux.ps1,
               Documents/Scripts/fan_compile_test.py (install + stress test, outside the recipe)]
   Gorilla.Opencode:
-    recipe: gorilla-opencode
+    recipe: [gorilla-opencode, gorilla-opencode-winsetup]
     seen: vaio
-    builds: {lang: go, outputs: [linux and windows binaries, mac 10.13 zip, .deb, .rpm, tarball, SHA256SUMS]}
+    builds: {lang: go, outputs: [linux and windows binaries, mac 10.13 zip, .deb, .rpm, tarball, SHA256SUMS,
+                                  windows setup.exe, LOCAL-BUILD-SHA256SUMS.txt]}
     scripts: [install.sh, packaging/]
   agy-tools:
     recipe: agy-tools
