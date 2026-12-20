@@ -4,9 +4,7 @@ without_it: A mistake is fixed in one PR and comes back next week in another, an
 analogy: An incident log that the safety officer reads, where any accident seen twice must get a guard rail.
 it_term: failure-signature ledger with a repeat-failure metric (verifiable-reward learning loop)
 protects_against: Repeat failures with no guard, and lessons kept only in a session's memory.
-how_it_works: Every red CI log is matched against known failure signatures and counted once per commit. A signature
-  seen a second time must name its gate (a preflight gate or a test), and a fix of a red main that adds no signature is refused before the push. The rate of
-  repeats is shown in `fieldkit review`, with the top three causes and whether a gate holds each.
+how_it_works: Every red CI log is matched against known failure signatures, and a signature seen twice must name its gate. An agent's own slips are counted the same way with `fieldkit lessons slip` (fk slip), and `sitrep check` refuses an unmeasured "overloaded" claim and an unproven "lost" claim. The repeat count shows in `fieldkit review` and in Zero's turn hook.
 limits: It only knows failures that have a signature; a new kind of failure needs one written first.
 owner_words:
 - Every error, fixed or not, is written down and never happens twice (owner 2026-12-10, relayed by Zero)

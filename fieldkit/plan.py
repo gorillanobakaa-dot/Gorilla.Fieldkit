@@ -131,12 +131,37 @@ def is_held(status):
     return u.startswith("FINAL GOAL") or "NOT NOW" in u
 
 
+def master_next(root):
+    """-> next_()'s dict from the master plan (docs/plan/rows), the same on every machine and from any folder."""
+    from . import masterplan
+    rows = masterplan.entries(root)
+    openr = sorted((i for i, r in rows.items() if masterplan.kind(r["state"]) == "open"), key=planrows.natural)
+    held = [i for i in openr if is_held(rows[i]["state"])]
+    work = [i for i in openr if i not in held]
+    done = [i for i, r in rows.items() if masterplan.kind(r["state"]) == "done"]
+    first = ""
+    if work:
+        first = " ".join(str(rows[work[0]]["text"]).split())
+        if len(first) > 90:
+            first = first[:90].rsplit(" ", 1)[0] + " ..."
+    line = masterplan.left_line(root) + (f". Next: {work[0]}: {first}" if work else ". Nothing open to start") \
+        + ". Type: fk master"
+    ls = lessons(root)
+    line += lessons_note(ls)
+    phases = [{"phase": "master plan", "items": openr, "done": [], "held": held, "open": work}]
+    return {"ok": True, "lessons": ls, "parked_ideas": 0, "phase": "master plan" if work else None, "open": work,
+            "done": done, "merged": {}, "statuses": {i: r["state"] for i, r in rows.items()}, "phases": phases,
+            "line": line, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+
 def next_(root=None, run=fkproc.run):
     """-> {"phase", "open", "done", "line", ...}: the first phase with an open item, and the plan's one line."""
     root = Path(root or ROOT)
+    if (root / planrows.FOLDER).is_dir():            # the ONE master plan (fk master); HARNESS-PLAN.md is history
+        return master_next(root)
     p = root / PLAN
     if not p.is_file():
-        return {"ok": False, "line": f"PLAN: {PLAN} is missing here", "phases": []}
+        return {"ok": False, "line": "PLAN: no plan rows found here. Type: fk master", "phases": []}
     text = planrows.plan_text(PLAN, root)           # row files (docs/plan/rows) win over the table
     st, mg = items(text), merged(root, run=run)
     phases = []
