@@ -106,6 +106,31 @@ def _keep_captures(path):
     return None
 
 
+def _keep_job_reports(path, main):
+    """Job reports a job wrote into its own state/jobs (git-ignored, so `git worktree remove` deletes them) are
+    copied into the main checkout's state/jobs before the tree goes (P76: job reports survive cleanup). A file
+    already there with the same name is never overwritten. Never stops the reap. -> files copied, or None."""
+    import shutil
+    try:
+        src = Path(path) / "state" / "jobs"
+        if not src.is_dir():
+            return None
+        dst = Path(main) / "state" / "jobs"
+        n = 0
+        for f in src.rglob("*"):
+            if not f.is_file():
+                continue
+            to = dst / f.relative_to(src)
+            if to.exists():
+                continue
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, to)
+            n += 1
+        return n
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def reap(repo, run=fkproc.run, root=None, alive=None):
     """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}."""
     if alive is None:
