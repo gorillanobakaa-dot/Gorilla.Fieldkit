@@ -25,6 +25,7 @@ of each one:
     combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
     clean_merge     PR CLEAN, auto-merge on, CI green, still open after after_min -> `fieldkit ship ci-wait N --merge` (P59)
+    ready_done      PR green, not draft, its job ended done in the ledger -> declared ready (`ship ready`, any checkout) (G15.46)
     red_fix         PR red by its OWN fault (strikes), under the strikes ladder -> one fix job per (branch, head), brief
                                                                             generated from the failing test names
     died_restart    task died/blocked with work in its worktree          -> restart once (--again, RESUME note naming
@@ -399,6 +400,10 @@ class Ports(HookPorts):
             return {"ok": True, "pid": pid}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+    def mark_ready(self, n):                             # rule ready_done
+        from ..method import train
+        return train.ready(self.repo, n, self.gh(), remote=True)
 
     def merge_start(self, n):                            # rule clean_merge
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
@@ -1147,6 +1152,29 @@ def rule_clean_merge(p, cfg, st, ctx):
     return out
 
 
+def rule_ready_done(p, cfg, st, ctx):
+    """G15.46 item 6 (2026-12-16 06:20: 19 green PRs waited, their jobs ended before `ship ready`): an open, green,
+    not-draft PR with no fk-queue label whose job ended `done` (same branch in the task ledger) is declared ready, once
+    per head. Never a PR whose job is still running, failed or died; never a red or draft PR."""
+    out = []
+    done = {t.get("branch") for t in ctx["led"].values() if t.get("status") == "done" and t.get("branch")}
+    for pr in ctx["prs"]:
+        n, head = pr["number"], pr["headRefOid"]
+        key = f"ready:{n}:{head}"
+        if pr.get("isDraft") or pr["headRefName"] not in done or key in st["done"]:
+            continue
+        if any(x.get("name") == "fk-queue" for x in pr.get("labels") or []) or ctx["ci"](head)[0] != "green":
+            continue
+        r = getattr(p, "mark_ready", lambda n: None)(n)
+        if r is None:
+            continue
+        st["done"][key] = ctx["stamp"]
+        out.append(_act("ready_done", key, f"PR {n}: green and its job ended done, so it was declared ready "
+                        + ("(the merge train takes it)" if r.get("ok") else f"NOT declared: {r.get('error') or r.get('state')}"),
+                        r.get("ok", False)))
+    return out
+
+
 def _brief_dir():
     d = state_dir() / "briefs"
     d.mkdir(parents=True, exist_ok=True)
@@ -1789,7 +1817,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,

@@ -134,7 +134,7 @@ def test_installed_sync_reports_an_outdated_program(tree, tmp_path, monkeypatch)
     git(tree, "fetch", "-q", "origin")
     git(tree, "checkout", "-q", "--detach", "origin/main")
     monkeypatch.setattr(inst, "runtime_check", lambda tree, run=None: [])
-    monkeypatch.setattr(hp, "follow", lambda t: "; hook program OUTDATED")
+    monkeypatch.setattr(hp, "follow", lambda t, recipe=hp.RECIPE: "; hook program OUTDATED" if recipe == hp.RECIPE else "")
     row = inst.sync(tree, run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "fieldkit 0.0.0\n", ""))
     assert row["ok"] and "hook program OUTDATED" in row["why"]
 
@@ -145,3 +145,35 @@ def test_a_failed_build_says_why_in_its_own_words(tree, capsys):
     assert hp.build(tree, run=recipe(tree, code=3, content=b"broken", said=said)) == 1
     out = capsys.readouterr().out
     assert "FAIL waiting for CI of 6cec3e38c3: red" in out and "the recipe failed" in out
+
+
+def test_the_audit_program_follows_its_source_and_installs_the_copy_a_person_runs(tmp_path, monkeypatch):
+    # owner, 2026-12-20: the merged relapse tool was not in the gorilla-audit a person runs from the terminal
+    t = tmp_path / "inst"
+    (t / "rust" / "gorilla-audit" / "src").mkdir(parents=True)
+    git(tmp_path, "init", "-q", "-b", "main", str(t))
+    (t / ".gitignore").write_text("target/\n")
+    (t / "rust" / "gorilla-audit" / "src" / "main.rs").write_text("one")
+    git(t, "add", "."); git(t, "commit", "-qm", "one")
+    on_path = tmp_path / "bin" / "gorilla-audit"
+    on_path.parent.mkdir()
+    on_path.write_bytes(b"older")
+    monkeypatch.setattr(hp, "installed_copy", lambda recipe: on_path)
+    started = []
+    said = hp.follow(t, start=lambda tree, recipe=hp.RECIPE: started.append(recipe) or 4242, cargo=lambda: True,
+                     alive=lambda pid, born=None: False, recipe="gorilla-audit")
+    assert "audit program" in said and started == ["gorilla-audit"], "a program never built in the tree still follows"
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd[-3:] if "emerge" in cmd else cmd[1:])
+        if "emerge" in cmd and "run" in cmd:
+            program = hp.binary_path(Path(kw["cwd"]), "gorilla-audit")
+            program.parent.mkdir(parents=True)
+            program.write_bytes(b"audit two")
+            program.with_name("SHA256SUMS").write_text(hashlib.sha256(b"audit two").hexdigest() + "  gorilla-audit\n")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    assert hp.build(t, run=run, recipe="gorilla-audit") == 0
+    assert ["install"] in calls, "the copy on PATH is what a person runs: the program's own install step ran"
+    assert hp.binary_path(t, "gorilla-audit").read_bytes() == b"audit two"
+    assert hp.read(t, "gorilla-audit")["state"] == "ok"

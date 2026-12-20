@@ -90,3 +90,9 @@ def test_verified_needs_30_quiet_days():
 def test_waiting_lists_unverified():
     d = good()
     assert mistakes.waiting(d) == [("a.b", "open")]
+
+def test_the_two_week_review_ids_are_in_the_registry():
+    ids = {e["id"] for e in mistakes.load()["entries"]}
+    for want in ("train.never-started", "zero.idle-with-work-waiting", "zero.ended-turn-without-watcher",
+                 "release.placeholder-check", "done.ended-turn-unsaved-work", "worker.asks-owner"):
+        assert want in ids
