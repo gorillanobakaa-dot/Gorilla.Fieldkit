@@ -1,5 +1,12 @@
 # GitHub in the harness: audit and the one tool, `fk gh` (plan item W3)
 
+Release must-include gate (plan item W8): the release commands read the must-include list
+(`state/coordination/RELEASE-MUST-INCLUDE.md`, or `"release": {"must_include": PATH}` in `fieldkit.local.json`).
+Each row's PR must be merged, and its merge commit (or the named commit) must be an ancestor of the release commit;
+otherwise the tag is refused (exit 3) with the rows listed. `NOT IN THIS RELEASE: WHY` in a row skips it (printed).
+No list file means the gate is skipped. `--hotfix` skips only the 24 h window, never this gate. A fresh install
+follows `main` (`$Branch = 'main'`, no pinned version), so it gets the newest code.
+
 Why this exists: an agent that wants to know "what is going on on GitHub?" writes a throw-away `gh api` script and spends
 tokens and API calls. Fieldkit already has many GitHub tools; they overlap, and a model cannot find the right one quickly.
 Goal: ONE verb, `fk gh`, that reads (sitrep) and acts, through ONE cached core. This file is Phase 1 (the audit) and the

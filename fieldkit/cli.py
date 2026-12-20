@@ -1465,7 +1465,8 @@ def cmd_inbox(a):
             if miss:
                 print("inbox add: a hardline item must explain its impact in plain words. " + "; ".join(miss) + ". "
                       "Why: the owner decides with full context or not at all.")
-                print("NEXT: add the flags, one plain sentence each; see fk man inbox")
+                print("NEXT: add the flags, one plain sentence each; one complete example:")
+                print("  " + inbox.example_add())
                 return 2
         bad_cmd = inbox.command_problem(a.rest[2] if len(a.rest) > 2 else "")
         if bad_cmd:
@@ -1481,6 +1482,11 @@ def cmd_inbox(a):
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
                           snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
+        if it.get("routed") == "refused":                 # P54: the refusal first, then ONE complete example
+            print("REFUSED: " + it["why"])
+            print("NEXT: one complete example:\n  " + inbox.example_add())
+            return 3
+        print(f"ADDED [{it.get('n')}]")                  # P54: the id is the first line, never buried in the JSON
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("routed") == "zero":
             print("NOT an owner item: its only reason is a missing GitHub login or a refusal by the mandate. It went "

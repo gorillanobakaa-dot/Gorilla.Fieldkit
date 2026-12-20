@@ -57,6 +57,29 @@ def refusal(branch, pr="", cwd=None, run=_run):
     return ""
 
 
+def open_row_refusal(task, branch="", pr="", repo=None, main_text=None):
+    """-> why a plan-row job with neither branch nor pull request may not say done, or ''. 2026-12-14..20: G14.101 was
+    reported done 59 times with no pull request while the plan still called it open, so it was started again (93 jobs).
+    Done means the plan agrees: the row is closed on main, or this job's own pull request closes it."""
+    if branch or pr:
+        return ""
+    from pathlib import Path
+
+    from . import slotfill
+    repo = Path(repo or Path(__file__).resolve().parents[2])
+    read = main_text or slotfill.git_main_text
+    still = []
+    for rid in slotfill._row_ids_of_brief((task or {}).get("brief")):
+        text = read(repo, repo / "docs" / "plan" / "rows" / f"{rid}.md")
+        if text and slotfill.startable([slotfill.row_of_text(rid, text)]):
+            still.append(rid)
+    if not still:
+        return ""
+    return (f"the plan on main still calls {', '.join(still)} open and this report has no pull request. Nothing left to do? "
+            f"Set `state: DONE: COMMIT that did it` in docs/plan/rows/{still[0]}.md and push it: {PUSH}. Something is "
+            "missing? Report --status blocked --note \"what is missing\"")
+
+
 # ---- G15.4 #5: the done report names old open plan rows the change touched (mistake fix.old-rows-forgotten) ----
 AGE_DAYS = 7
 _GENERIC = {"test", "tests", "init", "main", "utils", "config", "readme", "setup", "conftest", "index", "common"}

@@ -1,8 +1,12 @@
 //! Read-only SQLite reader, std only: table B-trees, overflow pages, and the -wal file overlaid (committed
 //! frames only), so a database an app has open is read as the app sees it. Never writes.
 
+//! Pages are read from disk one at a time, so a 1 GB database costs no more memory than a small one.
+
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::fs;
+use std::fs::File;
+use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
 #[derive(Debug, Clone)]
@@ -33,10 +37,12 @@ impl Val {
 }
 
 pub struct Db {
-    data: Vec<u8>,
+    file: RefCell<File>,
     psize: usize,
     usable: usize,
-    wal: HashMap<u32, Vec<u8>>,
+    wal: Option<RefCell<File>>,
+    /// page number -> where its newest committed copy starts in the -wal file
+    at: HashMap<u32, u64>,
 }
 
 pub struct Table {
@@ -67,44 +73,35 @@ fn varint(d: &[u8], p: usize) -> (u64, usize) {
 
 impl Db {
     pub fn open(path: &Path) -> Result<Db, String> {
-        let data = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        if !data.starts_with(b"SQLite format 3\0") {
+        let said = |e: std::io::Error| format!("{}: {e}", path.display());
+        let mut file = File::open(path).map_err(said)?;
+        let mut head = [0u8; 100];
+        if file.read_exact(&mut head).is_err() || !head.starts_with(b"SQLite format 3\0") {
             return Err("not a SQLite 3 database".into());
         }
-        let ps = be(&data, 16, 2) as usize;
+        let ps = be(&head, 16, 2) as usize;
         let psize = if ps == 1 { 65536 } else { ps };
-        let usable = psize - data[20] as usize;
-        let mut wal = HashMap::new();
+        if psize < 512 || psize - (head[20] as usize) < 480 { return Err("damaged SQLite header".into()); }
+        let usable = psize - head[20] as usize;
         let mut wp = path.as_os_str().to_owned();
         wp.push("-wal");
-        if let Ok(w) = fs::read(&wp) {
-            if w.len() >= 32 && (be(&w, 0, 4) & 0xfffffffe) == 0x377f0682 && be(&w, 8, 4) as usize == psize {
-                let (s1, s2) = (be(&w, 16, 4), be(&w, 20, 4));
-                let mut pending: Vec<(u32, Vec<u8>)> = Vec::new();
-                let mut p = 32;
-                while p + 24 + psize <= w.len() {
-                    if be(&w, p + 8, 4) != s1 || be(&w, p + 12, 4) != s2 {
-                        break;
-                    }
-                    pending.push((be(&w, p, 4) as u32, w[p + 24..p + 24 + psize].to_vec()));
-                    if be(&w, p + 4, 4) != 0 {
-                        for (n, pg) in pending.drain(..) {
-                            wal.insert(n, pg);
-                        }
-                    }
-                    p += 24 + psize;
-                }
-            }
+        let (mut wal, mut at) = (None, HashMap::new());
+        if let Ok(w) = File::open(&wp) {
+            at = wal_index(&w, psize);
+            if !at.is_empty() { wal = Some(RefCell::new(w)); }
         }
-        Ok(Db { data, psize, usable, wal })
+        Ok(Db { file: RefCell::new(file), psize, usable, wal, at })
     }
 
-    fn page(&self, n: u32) -> &[u8] {
-        if let Some(p) = self.wal.get(&n) {
-            return p;
-        }
-        let st = (n as usize).saturating_sub(1) * self.psize;
-        self.data.get(st..st + self.psize).unwrap_or(&[])
+    fn page(&self, n: u32) -> Vec<u8> {
+        let mut pg = vec![0; self.psize];
+        let (f, st) = match (&self.wal, self.at.get(&n)) {
+            (Some(w), Some(&o)) => (w, o),
+            _ => (&self.file, (n as u64).saturating_sub(1) * self.psize as u64),
+        };
+        let mut f = f.borrow_mut();
+        if f.seek(SeekFrom::Start(st)).and_then(|_| f.read_exact(&mut pg)).is_err() { pg.clear(); }
+        pg
     }
 
     fn payload(&self, pg: &[u8], p: usize, total: usize) -> Vec<u8> {
@@ -122,7 +119,7 @@ impl Db {
             let mut next = be(pg, p + local, 4) as u32;
             let mut guard = 0;
             while next != 0 && out.len() < total && guard < 1_000_000 {
-                let op = self.page(next);
+                let op = &self.page(next)[..];
                 if op.len() < 4 { break; }
                 let take = (total - out.len()).min(u - 4);
                 out.extend_from_slice(op.get(4..4 + take).unwrap_or(&[]));
@@ -136,12 +133,18 @@ impl Db {
     /// Every row of a table B-tree, as (rowid, values).
     pub fn rows(&self, root: u32, limit: usize) -> Vec<(i64, Vec<Val>)> {
         let mut out = Vec::new();
+        self.each(root, &mut |id, v| { out.push((id, v)); out.len() < limit });
+        out
+    }
+
+    /// The same rows, one at a time; `f` returns false to stop.
+    pub fn each(&self, root: u32, f: &mut dyn FnMut(i64, Vec<Val>) -> bool) {
         let mut stack = vec![root];
         let mut seen = 0usize;
         while let Some(n) = stack.pop() {
             seen += 1;
-            if seen > 10_000_000 || out.len() >= limit { break; }
-            let pg = self.page(n);
+            if seen > 10_000_000 { break; }
+            let pg = &self.page(n)[..];
             let h = if n == 1 { 100 } else { 0 };
             let Some(&kind) = pg.get(h) else { continue };
             let cells = be(pg, h + 3, 2) as usize;
@@ -161,13 +164,12 @@ impl Db {
                         let (plen, a) = varint(pg, c);
                         let (rowid, b) = varint(pg, c + a);
                         let rec = self.payload(pg, c + a + b, plen as usize);
-                        out.push((rowid as i64, record(&rec)));
+                        if !f(rowid as i64, record(&rec)) { return; }
                     }
                 }
                 _ => {}
             }
         }
-        out
     }
 
     pub fn tables(&self) -> Vec<Table> {
@@ -196,6 +198,28 @@ impl Db {
             m
         }).collect()
     }
+}
+
+/// Where the newest committed copy of each page stands in a -wal file. Reads frame headers only.
+fn wal_index(w: &File, psize: usize) -> HashMap<u32, u64> {
+    let mut at = HashMap::new();
+    let mut r = BufReader::with_capacity(1 << 16, w);
+    let mut h = [0u8; 32];
+    if r.read_exact(&mut h).is_err() || (be(&h, 0, 4) & 0xfffffffe) != 0x377f0682 || be(&h, 8, 4) as usize != psize {
+        return at;
+    }
+    let size = w.metadata().map_or(0, |m| m.len());
+    let salt = be(&h, 16, 8);
+    let (mut pending, mut p) = (Vec::new(), 32u64);
+    while p + 24 + psize as u64 <= size {
+        let mut f = [0u8; 24];
+        if r.read_exact(&mut f).is_err() || be(&f, 8, 8) != salt { break; }
+        pending.push((be(&f, 0, 4) as u32, p + 24));
+        if be(&f, 4, 4) != 0 { at.extend(pending.drain(..)); }
+        p += 24 + psize as u64;
+        if r.seek_relative(psize as i64).is_err() { break; }
+    }
+    at
 }
 
 fn record(r: &[u8]) -> Vec<Val> {

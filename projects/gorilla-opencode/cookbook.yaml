@@ -138,7 +138,7 @@ procedures:
       - {id: R7, does: "See what the release build would do, then tag from the green main commit.",
          run: "fieldkit emerge plan gorilla-opencode --mode release",
          check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: B1}
-      - {id: B1, does: "Build everything on this computer: the programs, the .deb, the .rpm, the tar.gz and the Mac program and zip ({dist} is the dist/git-<commit> folder it names).",
+      - {id: B1, does: "Build everything on this computer: the programs, the .deb, the .rpm, the tar.gz and the Mac program and zip ({dist} is the dist/git-<commit> folder it names); its last stage, align, fails until R12 publishes: expected, go on with B2, never repair it.",
          run: "fieldkit emerge run gorilla-opencode --mode release",
          check: "git hash-object {dist}/gorilla-opencode_{v}_amd64.deb {dist}/gorilla-opencode-{v}-1.x86_64.rpm {dist}/gorilla-opencode-linux-x86_64.tar.gz {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.zip", systems: [linux, windows, macos], next: B2}
       - {id: B2, does: "Build the Mac installer on this computer: plain Python, no Mac needed (owner 2026-12-18: no release may need a physical device); GitHub's macOS machine installs it in R10.",
