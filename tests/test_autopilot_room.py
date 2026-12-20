@@ -120,9 +120,11 @@ def test_the_ask_first_line_says_to_cooperate_once_the_session_confirms():
     assert rules_song.apply_cap(txt, "PreToolUse") == txt         # one room row and the line fit whole
 
 
-def test_the_ask_first_line_is_in_full_once_per_session_then_not_again():
+def test_the_ask_first_line_is_in_full_once_per_session_then_not_again(monkeypatch):
     """Owner 2026-12-08: the same 175 bytes came with every room text; 2026-12-11 (unhobbling item 1): its short
     reminder added nothing either, so a repeat carries no ASK line at all."""
+    from fieldkit import rules_song                    # this test is about the once-per-session line, not the byte cap:
+    monkeypatch.setattr(rules_song, "apply_cap", lambda text, *a, **k: text)   # P59 drops an empty ROOM block under it
     room.unseen("s2")
     room.unseen("s3")
     said = []

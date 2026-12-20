@@ -1740,11 +1740,16 @@ pages:
         \ by: fieldkit rules install (every profile since G11.32); updated by: fieldkit sync --apply (rules row),\
         \ keeper rule installed_sync\nantigravity-hooks home    source: fieldkit/antigravity/hooks.py\n        \
         \                 installed by: fieldkit rules install (every profile since G11.32); updated by: fieldkit\
-        \ sync --apply (rules row)\nagent-rules      home    source: rules/rules.yaml -> rules/CORE.md (profile\
-        \ public or full)\n                         installed by: fieldkit rules install; install.sh and install.ps1\
-        \ offer it; updated by: fieldkit sync --apply (rules row)\nskills           home    source: skills/, third_party/anthropic-skills/\
-        \ (install: true)\n                         installed by: python install_skills.py; the installers run it\
-        \ (G11.32); updated by: fieldkit sync --apply (agent skills row)\nagent-models     home    source: fieldkit/tokens/agent_models.py\
+        \ sync --apply (rules row)\ncodex-hooks      home    source: fieldkit/zero/hooks.py (configure, EVENTS)\n\
+        \                         installed by: fieldkit portable apply (also fieldkit zero-hooks); the installers\
+        \ run portable apply; updated by: fieldkit portable apply (idempotent)\nopencode-hooks   home    source:\
+        \ fieldkit/zero/hooks.py (configure, EVENTS)\n                         installed by: fieldkit portable apply\
+        \ (also fieldkit zero-hooks); the installers run portable apply; updated by: fieldkit portable apply (idempotent)\n\
+        agent-rules      home    source: rules/rules.yaml -> rules/CORE.md (profile public or full)\n          \
+        \               installed by: fieldkit rules install; install.sh and install.ps1 offer it; updated by: fieldkit\
+        \ sync --apply (rules row)\nskills           home    source: skills/, third_party/anthropic-skills/ (install:\
+        \ true)\n                         installed by: python install_skills.py; the installers run it (G11.32);\
+        \ updated by: fieldkit sync --apply (agent skills row)\nagent-models     home    source: fieldkit/tokens/agent_models.py\
         \ (write_templates)\n                         installed by: fieldkit agent-models doctor --install; the\
         \ installers run it (G11.32); updated by: fieldkit portable --apply (and the doctor)\nlocal-settings   home\
         \    source: fieldkit.local.example.json\n                         installed by: INSTALL.md step 3 (a person\

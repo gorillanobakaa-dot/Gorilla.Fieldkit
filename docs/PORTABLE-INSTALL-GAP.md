@@ -17,13 +17,15 @@ The list is data: `fieldkit/portable/manifest.yaml`. CI proves it in an empty ho
 | Keeper timer | `fieldkit/lifecycle/keeper.py` | asked by both installers (5c); the first `task start` also installs it | idempotent | closed (machine item, `--machine`) |
 | `fieldkit.local.json` | `fieldkit.local.example.json` | a person copies it (INSTALL.md step 3) | never overwritten | by design |
 | Guards that fire (push by hand, permanent delete, prompt hook) | router rows, `fieldkit/autopilot/toolrouter.py` | come with the hooks | come with the hooks | proved by `fk portable prove` and CI |
-| Gorilla OpenCode plugins and config | not checked yet | `docs`: INSTALL.md step 4, by hand | none | OPEN |
-| Codex / Kiro native hooks (Zero inbox) | `fieldkit/zero/hooks.py` inspects only | none | none | OPEN |
+| Gorilla OpenCode before_tool hook | `fieldkit/zero/hooks.py` | `fk portable apply` (installers run it) | same | closed (G11.32d). OpenCode plugins beyond the hook: cannot close, they ship inside the OpenCode build (`gorilla-opencode` recipe), not as files Fieldkit writes |
+| Codex native hooks (Zero inbox, tool router) | `fieldkit/zero/hooks.py` | `fk portable apply` (installers run it) | same | closed (G11.32d). Kiro: cannot close, no hook file format we can write; it gets the rules file only |
 | `settings.json` outside hooks (`permissions`, `env`, `outputStyle`) | owner's own choices | not written, on purpose | not touched | by design |
 | Memory conventions (`~/.claude/projects/*/memory`) | text in the rules | per project, by the agent | n/a | by design |
 | Hog watch timer | `fieldkit/hog/install.py` | `fk portable apply --machine` (G11.45) | idempotent | closed (machine item) |
 | Anything else this computer has | found by `fk gaps` (hooks, skills, tasks, git hooks, rules files, local keys) | each gap is a plan row; `fieldkit/gaps/gaps.yaml` names what is on purpose | daily keeper rule `gaps` | closed (G11.45) |
-| Rust `gorilla-hook` fast path | `rust/gorilla-hook` | `fieldkit hookd switch` (owner machines) | n/a | OPEN: stranger uses the Python hook |
+| Rust `gorilla-hook` fast path | `rust/gorilla-hook` | `fieldkit hookd switch` (owner machines) | n/a | cannot close: needs a compiled binary (`fk compileonce`, no runtime compile); a stranger uses the Python hook, same guards |
 
 A merge never overwrites the user's own entries: hooks are added beside theirs and the old file is kept in
 `state/rules-backup/claude-settings` first.
+
+A new hook command in the code that a fresh install does not write fails `tests/test_portable.py` (it scans every `"{py}" -m fieldkit.X --hook` line). e2e-portable also asserts `fk` in a new shell, the rules files, the hooks and the keeper timer plan (G11.32d).

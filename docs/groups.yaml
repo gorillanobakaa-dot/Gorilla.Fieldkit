@@ -165,6 +165,7 @@ groups:
       - completion.py
       - demosvg.py
       - front.py
+      - ghpace.py
       - hung.py
       - once.py
       - ideas.py
