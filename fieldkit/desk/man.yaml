@@ -1838,6 +1838,19 @@ pages:
       next: gh auth login
     see:
     - fieldkit ship prune
+  gh-reds:
+    examples:
+    - args:
+      - gh-reds
+      - --show
+      out: 'gh-reds = every red GitHub CI job sorted by failure kind, with the local check that catches each kind (full
+        command: fieldkit gh reds)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk triage --show
+    - fk preflight-audit
   gh-since:
     examples:
     - args:
