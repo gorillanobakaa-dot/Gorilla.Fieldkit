@@ -25,6 +25,9 @@ def env(tmp_path, monkeypatch):
     return tmp_path
 
 
+envs = []
+
+
 def start(monkeypatch, agent, model, tmp_path):
     """Run the adapter's real start path; -> (result, the argv it built, or ['claude', model] for the claude path)."""
     seen = []
@@ -32,7 +35,8 @@ def start(monkeypatch, agent, model, tmp_path):
     class Out:
         rc, timed_out, out, err = 0, False, "{}", ""
 
-    monkeypatch.setattr(contain, "run", lambda args, **kw: seen.append(args) or Out())
+    envs.clear()
+    monkeypatch.setattr(contain, "run", lambda args, **kw: envs.append(kw.get("env") or {}) or seen.append(args) or Out())
     monkeypatch.setattr(ap_run, "agent_exe", lambda ag: f"/bin/{ag}")
     monkeypatch.setattr(ap_run, "claude", lambda prompt, **kw: seen.append(["claude", kw["model"]]) or {"ok": True})
     res = ap_run.agent_run(agent, "do work", cwd=str(tmp_path), model=model, thinking="medium")
@@ -45,7 +49,11 @@ def test_each_agent_starts_the_model_the_table_names(env, monkeypatch, agent, ro
     want = profiles.roles_of(agent, D)[role]
     res, argv = start(monkeypatch, agent, want, env)
     assert res.get("ok") is True, res
-    assert profiles.start_name(agent, want, D) in argv, (agent, role, want, argv)
+    name = profiles.start_name(agent, want, D)
+    if agent == "gorilla-opencode":   # `gorilla-opencode -p` has no model flag (P142, --help 0.1.184): the model rides in OPENCODE_MODEL
+        assert envs[-1].get("OPENCODE_MODEL") == name and "--model" not in argv, (agent, role, want, argv)
+    else:
+        assert name in argv, (agent, role, want, argv)
 
 
 def test_opencode_row_has_local_and_cloud_models_and_a_free_helper():

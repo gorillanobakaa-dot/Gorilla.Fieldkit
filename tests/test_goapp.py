@@ -130,8 +130,9 @@ def test_the_gorilla_opencode_preset_matches_how_releases_are_built():
     assert p.vars["packages"].split(",") == ["scripts/build-deb.sh", "scripts/build-tarball.sh",
                                              "scripts/build-rpm.sh"]
     assert p.vars["arch_script"] == "scripts/build-arch.sh"      # W6: its own stage, in every release's checksums
-    # and from Windows (v0.1.152, 2026-10-25): nfpm, the Mac on go1.24, the page's zip name, the last .deb compared
-    assert p.vars["packager"] == "auto" and p.vars["mac_go"] == "1.24" and p.vars["previous_deb"] == "auto"
+    # and from Windows (v0.1.152, 2026-10-25): nfpm, the page's zip name, the last .deb compared; the Mac on go1.26
+    # since 2026-12-20: the product go.mod requires go >= 1.26.0, go1.24 cannot read the module
+    assert p.vars["packager"] == "auto" and p.vars["mac_go"] == "1.26" and p.vars["previous_deb"] == "auto"
     assert p.vars["mac_zip"] == "<name>-<version>-mac-10.13-x86_64.zip" and p.vars["repo"]
     assert p.vars["tarball"] == "gorilla-opencode-linux-x86_64.tar.gz" and p.vars["tarball_member"] == "gorilla-opencode"
 
@@ -184,7 +185,7 @@ def test_opencode_release_proof_requires_full_ci_on_both_platforms(monkeypatch, 
             return {"jobs": jobs}
 
     monkeypatch.setattr(releasecandidate, "GitHub", GitHub)
-    ctx = SimpleNamespace(vars={"repo": repo, "git_ref": sha})
+    ctx = SimpleNamespace(vars={"repo": repo, "git_ref": sha, **CI_VARS})
     assert goapp.stage_test(ctx, mode="github-main")["ok"] is (fault is None)
     assert goapp.verify_test(ctx, mode="github-main")["ok"] is (fault is None)
     ctx.vars["git_ref"] = "HEAD"
@@ -196,7 +197,7 @@ def test_auto_tests_take_the_ci_proof_and_run_locally_only_without_it(monkeypatc
     """Owner 2026-12-17: a release build must not rerun the suite GitHub CI already passed on that commit."""
     ran = []
     monkeypatch.setattr(goapp, "_src", lambda ctx, embeds=True: Path("."))
-    monkeypatch.setattr(goapp, "_opencode_ci_tests", lambda ctx, github=None: {"ok": proof_ok, "detail": "proof"})
+    monkeypatch.setattr(goapp, "ci_tests_proof", lambda ctx, github=None: {"ok": proof_ok, "detail": "proof"})
     monkeypatch.setattr(goapp, "_checked", lambda ctx, name, cmd, t, env=None: ran.append(cmd) or {"ok": True, "detail": "local"})
     monkeypatch.setattr(goapp, "_fresh", lambda ctx, name: {"ok": True, "detail": "fresh"})
     ctx = SimpleNamespace(vars={})
@@ -204,6 +205,45 @@ def test_auto_tests_take_the_ci_proof_and_run_locally_only_without_it(monkeypatc
     assert res["ok"]
     assert (ran == []) is proof_ok
     assert goapp.verify_test(ctx, mode="auto")["detail"] == ("proof" if proof_ok else "fresh")
+
+
+CI_VARS = {"ci_workflow": "ci.yml", "ci_jobs": "build-test=ubuntu-,build-test-windows=windows-",
+           "ci_full_step": "test full Go suite"}
+
+
+def test_another_app_repo_gets_the_same_proof_and_missing_vars_fall_back(monkeypatch):
+    from fieldkit.method import releasecandidate
+
+    repo, sha = "someone/Other.App", "c" * 40
+    run = {"id": 7, "run_attempt": 1, "head_sha": sha, "head_branch": "main", "event": "push", "status": "completed",
+           "conclusion": "success", "path": ".github/workflows/test.yml", "head_repository": {"full_name": repo}}
+    jobs = [{"name": n, "head_sha": sha, "status": "completed", "conclusion": "success", "labels": [l],
+             "steps": [{"name": "all tests", "status": "completed", "conclusion": "success"}]}
+            for n, l in (("lin", "ubuntu-latest"), ("win", "windows-2022"))]
+
+    class GitHub:
+        def __init__(self, slug):
+            assert slug == repo
+
+        def api(self, path):
+            if "workflows/test.yml/runs" in path:
+                return {"workflow_runs": [run]}
+            return {"jobs": jobs}
+
+    monkeypatch.setattr(releasecandidate, "GitHub", GitHub)
+    vars_ = {"repo": repo, "git_ref": sha, "ci_workflow": "test.yml", "ci_jobs": "lin=ubuntu-,win=windows-",
+             "ci_full_step": "all tests"}
+    assert goapp.ci_tests_proof(SimpleNamespace(vars=dict(vars_)))["ok"]
+    for key in ("repo", "ci_workflow", "ci_jobs", "ci_full_step"):
+        gone = {k: v for k, v in vars_.items() if k != key}
+        res = goapp.ci_tests_proof(SimpleNamespace(vars=gone))
+        assert not res["ok"] and "tests run here" in res["detail"]
+    assert not goapp.ci_tests_proof(SimpleNamespace(vars=dict(vars_, ci_jobs="lin=ubuntu-")))["ok"]
+
+
+def test_go_app_pipeline_defaults_to_auto():
+    import yaml
+    assert yaml.safe_load(PIPE.read_text(encoding="utf-8"))["vars"]["tests"] == "auto"
 
 
 def test_the_opencode_recipe_tests_in_auto_mode():
@@ -566,3 +606,21 @@ def test_src_copies_the_embedded_files_only_when_asked(tmp_path, monkeypatch):
     assert not seen
     goapp._src(ctx)
     assert len(seen) == 1
+
+
+def test_go_version_pins_the_local_toolchain(monkeypatch):
+    """A cached go1.24 run inside a go 1.26 module must report itself, not switch: GOTOOLCHAIN=local."""
+    from fieldkit.build import goapp
+    seen = {}
+
+    class R:
+        returncode = 0
+        stdout = "go1.24.13\n"
+
+    def fake_run(cmd, **kw):
+        seen["env"] = kw.get("env") or {}
+        return R()
+
+    monkeypatch.setattr(goapp.fkproc, "run", fake_run)
+    assert goapp.go_version("go") == "1.24.13"
+    assert seen["env"].get("GOTOOLCHAIN") == "local"

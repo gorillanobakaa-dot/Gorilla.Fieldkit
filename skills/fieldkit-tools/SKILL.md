@@ -238,3 +238,5 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit update` `fieldkit version-sync` `fieldkit videokit` `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
 
 `fieldkit send TARGET "text" [--file F] [--image PNG] [--attach FILE]` (card send, `fk send`): ONE command to message any open session of any agent (claude, antigravity, codex, opencode, gorilla-opencode) or a linked computer (vaio, macbook, l15); the route is picked for you. `fk send --list` (alias `fk sessions-list`) shows every open session; no arguments asks step by step. Use it instead of `peers send`, `zero send`, `peers link send` or `antigravity send`.
+
+`fieldkit pages build|check` (card pages, `fk site-build`, `fk site-check`): the public site (site/) and llms.txt are built from README.md; check fails on drift, a tracker, cookie, web font or script.
