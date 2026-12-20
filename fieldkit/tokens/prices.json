@@ -58,7 +58,8 @@
       "rechecked": "2026-12-14",
       "page_updated": "2026-10-19",
       "sha256": "2206316e17b5c99f1483c9ea820bdbad7472a3f52121ce7cc454282c3c8e96b1",
-      "notes": "Used for Antigravity running Gemini (api_provider API_PROVIDER_GOOGLE_GEMINI). Output includes thinking tokens. Context-cache storage (per hour) is not counted: Antigravity records only cache hits.",
+      "also_check": "https://cloud.google.com/model-garden/pricing (Google's page with every Gemini model and price, newest models first; see provider google-cloud-gemini)",
+      "notes": "gemini-helium (released 2026-12-18) added 2026-12-18 from https://cloud.google.com/model-garden/pricing and the launch post https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/ (same price as gemini-4-hydrogen). Used for Antigravity running Gemini (api_provider API_PROVIDER_GOOGLE_GEMINI). Output includes thinking tokens. Context-cache storage (per hour) is not counted: Antigravity records only cache hits.",
       "models": {
         "gemini-4-argon": [
           {"to": "2026-11-30", "input": 2, "output": 10, "cache_read": 0.1},
@@ -69,6 +70,7 @@
         "gemini-4-neon": [
           {"to": "2027-01-11", "input": 3, "output": 15, "cache_read": 0.15},
           {"from": "2027-01-12", "input": 3, "output": 15, "cache_read": 0.15, "cache_write_5m": 3.75}],
+        "gemini-helium": [{"input": 1.5, "output": 7.5, "cache_read": 0.075}],
         "gemini-4-hydrogen": [
           {"to": "2027-01-11", "input": 1.5, "output": 7.5, "cache_read": 0.075},
           {"from": "2027-01-12", "input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write_5m": 1.875}],
@@ -82,6 +84,26 @@
         "gemini-3.1-flash-lite": [{"input": 0.25, "output": 1.5, "cache_read": 0.025}],
         "gemini-3.1-pro-preview": [{"input": 2, "output": 12, "cache_read": 0.2,
                                     "over": {"prompt_tokens": 200000, "input": 4, "output": 18, "cache_read": 0.4}}]
+      }
+    },
+    "google-cloud-gemini": {
+      "label": "Gemini on Google Cloud (Model Garden / Vertex AI), global endpoint",
+      "source": "https://cloud.google.com/model-garden/pricing",
+      "fetched": "2026-12-18",
+      "rechecked": "2026-12-20",
+      "sha256": "6f489128cd6c5a5102cc357638f1d5a7c50f44d4a962fad9bd4a184143977212",
+      "notes": "THE page to check for new Google models and their prices (owner, 2026-12-18). Numbers copied from the page's table as the owner pasted it on 2026-12-18; page copy fetched and hashed 2026-12-20 (it names Helium). Global endpoint prices; non-global costs 1.1x. The page lists a cache-write price for Neon, Hydrogen and Helium (3.75, 1.875, 1.875) with a footnote not captured, so cache writes are left unpriced here (a lower bound). Carbon and Argon have no cache-write price ('N/A'). The 'Cyber Permissive' variants of Neon, Carbon and Argon cost the same as the plain model.",
+      "non_global_multiplier": 1.1,
+      "models": {
+        "gemini-helium": [{"input": 1.5, "output": 7.5, "cache_read": 0.075}],
+        "gemini-4-hydrogen": [{"input": 1.5, "output": 7.5, "cache_read": 0.075}],
+        "gemini-4-neon": [{"input": 3, "output": 15, "cache_read": 0.15}],
+        "gemini-4-carbon": [
+          {"to": "2026-11-30", "input": 2, "output": 10, "cache_read": 0.1},
+          {"from": "2026-12-01", "input": 4, "output": 20, "cache_read": 0.2}],
+        "gemini-4-argon": [
+          {"to": "2026-11-30", "input": 2, "output": 10, "cache_read": 0.1},
+          {"from": "2026-12-01", "input": 4, "output": 20, "cache_read": 0.2}]
       }
     },
     "openai": {

@@ -25,7 +25,7 @@ rule that now stops it, or say `OPEN` with a plan row. A lesson with no rule is 
 | Windows | `setup.exe` (Inno Setup, `packaging/windows/gorilla-opencode.iss`) and the bare exe | ThinkPad L15 | built by `fieldkit emerge run gorilla-opencode --mode release`; installed and checked by the GitHub `windows-latest` install proof |
 | Debian | `.deb` (and `.rpm`, `tar.gz`) | VAIO (off since 2026-11-02; proof runs on `ubuntu-latest`) | same build; proof installs the `.deb` on `ubuntu-latest` |
 | Arch | `.pkg.tar.zst` | none | proof installs it in an Arch container |
-| macOS 10.13 | the Mac 10.13 zip (Go cross-build, patched `crypto/x509`) | MacBook Air 2011, SSH only (`ssh macair`) | proof is local, on the Air itself; GitHub has no such Mac |
+| macOS 10.13 | the Mac 10.13 `.pkg` (with an uninstaller) and the zip (Go cross-build, patched `crypto/x509`); the `.pkg` is written by `scripts/packaging/build_mac_pkg.py` in the `mac` stage, no Mac needed | ThinkPad L15 (no device is a precondition) | the `macos-x86_64` target of `release-candidate.yml` installs the `.pkg` on a GitHub macOS runner, runs it, uninstalls it and checks the removal; the build refuses a binary whose Mach-O minimum macOS is above 10.13 (10.13 itself cannot run on GitHub) |
 
 All four use one name: **Gorilla OpenCode** followed by the version.
 
@@ -39,7 +39,7 @@ procedure does not yet carry (marked `OPEN`). `TAG` is `vX.Y.Z`, `CHECKOUT` is `
 | R1 | all | see the plan; the branch is ready, the local refs are fresh | `fieldkit emerge plan gorilla-opencode --mode release` | `fieldkit ship preflight` |
 | R2 | all | build binaries, Mac build, packages, checksums; tests come from GitHub CI for the SHA (`tests: auto`) | `fieldkit emerge run gorilla-opencode --mode release` | `fieldkit emerge status gorilla-opencode` |
 | I1 | Win, Debian, Arch | installers proof: install the built package, check every item on disk (exe, `.lnk` icon and AppUserModelID, conhost target, PATH, `.desktop` `Terminal=false` and `StartupWMClass`, hicolor icons, clean uninstall) | the `installers-proof` workflow (every PR that touches `packaging/` or `cmd/install*`) | every checklist item true; the release is refused otherwise |
-| I2 | macOS | The .pkg is built here with plain Python and installed, run and removed on a GitHub macOS machine; no Mac is needed | `python scripts/packaging/build_mac_pkg.py`, then `release-candidate.yml` with target macos-x86_64 | the run is green |
+| I2 | macOS | Mac proof on GitHub: install the `.pkg`, `--version`, uninstall, check removal (data folder kept); the build checks minos <= 10.13 | the `release-candidate` workflow, target `macos-x86_64` | every checklist item true; version equals TAG |
 | I3 | all | icons verified on screen, never only by file check (the taskbar, the dock) | `fieldkit shot` / `fk mac-shot` on the device | a picture that shows the gorilla |
 | R3 | all | the "What is built in" table of the release page, from the program's own files | `python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-vV.md` | the same with `--check` |
 | R4 | all | the plain-language part comes first, in full | `fieldkit release-page check FILE` | exit 0 |
