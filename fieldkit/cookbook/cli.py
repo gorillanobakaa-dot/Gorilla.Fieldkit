@@ -16,6 +16,11 @@
                                                            step, a failing check stops the procedure (exit 3, no next)
     cookbook reset ID PROCEDURE                            start the procedure again from its first step
     cookbook text ID                                       the cookbook in words for people, generated from the YAML
+    cookbook audit [ID]                                    flag a step whose check never touches what the step makes (same
+                                                           check twice, main's CI only, its own run command, a PR number
+                                                           that passes once merged); exit 3 on any
+    cookbook proof workflow NAME (--pr N | --tag vX)       the workflow's newest run for that commit must have succeeded
+    cookbook proof assets VERSION [--dir D] [--policy F]   every installer of the policy exists once with its checksum
     cookbook new ID --name N --purpose P --github OWNER/REPO --recipe R [--platforms linux,windows] [--platforms-why W]
                                                            write the skeleton of a new project: its record and its cookbook
 
@@ -137,6 +142,40 @@ def hook(stdin_text):
     return 0
 
 
+def _audit(a):
+    from . import audit
+    ids = [a.id] if a.id else [d.get("id") for d in registry.load_all()]
+    docs = {i: steps.load(i) for i in ids}
+    rows = audit.audit_all(docs)
+    if a.json:
+        print(json.dumps({"ok": not rows, "hollow": rows}, indent=1))
+    else:
+        for r in rows:
+            print(f"HOLLOW {r['project']} {r['procedure']} {r['step']} [{r['kind']}]: {r['why']}")
+        print("no hollow check" if not rows else f"{len(rows)} hollow check(s): write a check that reads what the step made")
+    return 3 if rows else 0
+
+
+def _proof(a):
+    from . import proof
+    try:
+        if a.what == "workflow":
+            if bool(a.pr) == bool(a.tag):
+                print("REFUSED: give exactly one of --pr N or --tag vX")
+                return 2
+            ok, why = proof.workflow_check(a.repo, a.name, pr=a.pr, tag=a.tag)
+            probs = [] if ok else [why]
+            print(json.dumps({"ok": ok, "why": why}) if a.json else (("PASS " if ok else "FAIL ") + why))
+            return 0 if ok else 3
+        probs = proof.assets_verdict(proof.load_policy(a.policy), a.name, a.dir)
+    except (RuntimeError, OSError, ValueError) as e:
+        print(f"FAIL {e}")
+        return 3
+    print(json.dumps({"ok": not probs, "problems": probs}) if a.json else
+          ("\n".join("FAIL " + x for x in probs) if probs else f"PASS every installer of {a.name} exists with its checksum"))
+    return 3 if probs else 0
+
+
 def main(argv=None, prog="fieldkit cookbook"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")
@@ -181,6 +220,16 @@ def main(argv=None, prog="fieldkit cookbook"):
     nw.add_argument("--recipe", required=True, help="its emerge recipe (fieldkit emerge list)")
     nw.add_argument("--platforms", default="linux,windows")
     nw.add_argument("--platforms-why")
+    au = sub.add_parser("audit", help="flag steps whose check proves nothing the step made")
+    au.add_argument("id", nargs="?")
+    pf = sub.add_parser("proof", help="a check that reads what a release step produced")
+    pf.add_argument("what", choices=["workflow", "assets"])
+    pf.add_argument("name", help="workflow: the workflow file (installers-proof.yml); assets: the version")
+    pf.add_argument("--pr", type=int)
+    pf.add_argument("--tag")
+    pf.add_argument("--repo", default=".")
+    pf.add_argument("--dir", default=".")
+    pf.add_argument("--policy", default=".github/fieldkit-release.yaml")
     sub.add_parser("hook", help="SessionStart hook: reads the hook JSON on stdin, prints the brief as hook JSON")
     a = ap.parse_args(argv)
     a.json = a.json or getattr(a, "json_sub", False)
@@ -188,6 +237,10 @@ def main(argv=None, prog="fieldkit cookbook"):
         return hook(sys.stdin.read())
     if a.cmd in ("next", "done", "reset", "text"):
         return walk(a)
+    if a.cmd == "audit":
+        return _audit(a)
+    if a.cmd == "proof":
+        return _proof(a)
     if a.cmd == "new":
         from . import skeleton
         try:
