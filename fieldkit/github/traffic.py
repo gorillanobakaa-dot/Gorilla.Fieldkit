@@ -8,8 +8,8 @@ per day, newer reads overwrite older ones; nothing is ever dropped) and the KPI 
 No model, no new network path: the same `gh` reader every other verb uses. A read that fails (no push access, offline)
 leaves the saved days as they were and the line says how old they are. Nothing here retries or blocks.
 
-    fk traffic            the line from the saved days
-    fk traffic --compute  read GitHub now, save, print the line
+    fk kpi            the KPIs, with the line from the saved days
+    fk kpi --traffic  read GitHub now, save, print the line
 """
 from __future__ import annotations
 
