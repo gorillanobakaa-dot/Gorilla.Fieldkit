@@ -232,6 +232,10 @@ entries:
       ci_test: "tests/test_cookbook_audit.py"
       mutation: "tests/cookbook_steps_mutations.yaml (audit.py, watch.py)"
       signature: "nothing enforces this step -> name its hook:, loop:, gate: or ci: in the cookbook, or build it (gap:ROW)"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
+    status: barrier-built
+    enforced_by: [fieldkit/cookbook/audit.py, fieldkit/cookbook/schema.py, tests/test_cookbook_audit.py]
+    ships_in: "G15.4 (this PR)"
   - id: zero.ended-turn-without-watcher
     seen:
       - "2026-12-20 04:45 Zero started headless jobs and ended its turn with no `task watch` or `ship ci-wait`; the owner asked 'You stopped again. Why?'"
