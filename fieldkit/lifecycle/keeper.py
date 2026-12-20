@@ -1622,20 +1622,19 @@ def rule_device_pending(p, cfg, st, ctx):
     start ONE headless job that finishes it (build, verify, upload, SUMS, page note). Said once; a waiting device is
     never an error and never expires (long horizon)."""
     from ..cookbook import pending
-    out = []
-    for item in pending.open_items():
-        if not pending.probe(item):
-            continue
-        brief = Path(pending.folder()) / f"{item['id']}.brief.md"
-        brief.write_text("# " + item["brief"] + "\n" + "\n" + "Device: " + item["device"] + " answers now. Build the package, verify it "
-                         "(starts, no dyld error, minimum OS 10.13), upload it to the same release, update SHA256SUMS, remove the page "
-                         "note (" + item["note"] + "), then run `fieldkit cookbook` pending done." + "\n", encoding="utf-8")
-        r = fkproc.run([sys.executable, "-m", "fieldkit", "task", "start", str(brief)], capture_output=True, text=True, timeout=120)
-        ok = r.returncode == 0
-        if ok:
-            pending.mark(item["id"], "started", item["note"])
-        out.append(_act("device_pending", item["id"], f"{item['device']} answers: finishing job {'started' if ok else 'FAILED to start (retry next tick)'}", ok))
-    return out
+    ready = [i for i in pending.open_items() if pending.probe(i)]
+    if not ready:
+        return []
+    item = ready[0]                       # one job per tick; the others wait for the next tick (a Mac builds one thing at a time)
+    brief = Path(pending.folder()) / f"{item['id']}.brief.md"
+    brief.write_text("# " + item["brief"] + "\n\nDevice: " + item["device"] + " answers now. Build the package, verify it "
+                     "(starts, no dyld error, minimum OS 10.13), upload it to the same release, update SHA256SUMS, and remove the "
+                     "page note (" + item["note"] + "). When done, set the pending item " + item["id"] + " to done." + "\n", encoding="utf-8")
+    r = fkproc.run([sys.executable, "-m", "fieldkit", "task", "start", str(brief)], capture_output=True, text=True, timeout=120)
+    ok = r.returncode == 0
+    if ok:
+        pending.mark(item["id"], "started", item["note"])
+    return [_act("device_pending", item["id"], f"{item['device']} answers: finishing job {'started' if ok else 'FAILED to start (retry next tick)'}", ok)]
 
 
 def rule_progress(p, cfg, st, ctx):
