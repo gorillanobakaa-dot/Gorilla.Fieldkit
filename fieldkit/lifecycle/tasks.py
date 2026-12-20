@@ -244,6 +244,9 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     plain, found = jobcard.plain_title(text, title)
     if not plain:
         raise BriefRefused(jobcard.refusal(p, found))
+    accept = accept or brieflint.accept_of(text)
+    if need_question and not accept:                   # G15.4: the CLI never starts a job nobody can check
+        raise BriefRefused(brieflint.ACCEPT_REFUSAL)
     if plan:
         text += f"\nPLAN ITEM: {plan}"
     tid = task_id(text, now)
@@ -577,6 +580,16 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             raise E2EMissing(why)
     verdict = {}
     if status == "done" and task.get("accept") and source != "verdict":
+        from . import roles                           # G15.4: the command itself runs first; done only on exit 0
+        ok, out = roles.run_acceptance(task["accept"], task.get("worktree") or task.get("accept_cwd"))
+        if ok is False:
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "source": source,
+                   "note": f"NOT DONE: acceptance `{task['accept'][:120]}` failed: {out}"[:300], "accept_output": out[-1500:],
+                   "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
+            _append(rec)
+            _room(f"task:{tid}", f"task failed acceptance: {out[:200]}")
+            board(tid)
+            return rec
         verdict = gate(tid, task, note, reviewer, fixer) or {}
         if verdict and verdict["kind"] != "pass":
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)

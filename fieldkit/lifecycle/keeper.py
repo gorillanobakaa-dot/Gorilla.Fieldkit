@@ -1301,7 +1301,7 @@ def job_checkpoint_done(p, t):
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
-        if t.get("status") not in ("died", "blocked") or t.get("on") != "here" or watch.closed(t):
+        if not (t.get("status") in ("died", "blocked") or (t.get("status") == "failed" and t.get("accept_output"))) or t.get("on") != "here" or watch.closed(t):
             continue
         ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
         if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
@@ -1345,6 +1345,8 @@ def rule_died_restart(p, cfg, st, ctx):
         note = (f"\n\nRESUME (keeper, {ctx['stamp']}): task {t['id']} {t['status']} before it finished. Its worktree {t['worktree']} "
                 f"still holds its work ({why}). Read " + (f"{h}" if h else "its git log and status") +
                 " first, carry on from there in that worktree, do not start over, commit what passes.")
+        if t.get("accept_output"):                       # G15.4: a not-done job gets one more go with the failing output
+            note += f"\nYour acceptance command `{t.get('accept')}` FAILED:\n{t['accept_output']}\nMake it exit 0 before you report done."
         plan = t.get("plan") or ""
         if plan and "PLAN ITEM" not in text:
             note += f"\nPLAN ITEM: {plan}"

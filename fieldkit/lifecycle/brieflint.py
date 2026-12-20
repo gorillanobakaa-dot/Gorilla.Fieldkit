@@ -143,6 +143,28 @@ def has_real_question(text):
             return True
     return False
 
+ACCEPT_LINE = re.compile(r"^\s*ACCEPT:\s*(.+?)\s*$", re.M)
+ACCEPT_FILE = re.compile(r"^file\s+(.+?)\s+exists$", re.I)
+
+ACCEPT_REFUSAL = ("the job has no acceptance command: a brief alone is a suggestion the worker may skip. Add "
+                  "--accept CMD, or a line `ACCEPT: CMD` in the brief (a research job: `ACCEPT: file PATH exists`). "
+                  "Done is recorded only when CMD exits 0. Example: --accept \"python -m pytest tests/test_x.py -q\"")
+
+
+def accept_of(text):
+    """-> the acceptance command of an `ACCEPT:` line ('' if none); `file PATH exists` becomes a real command."""
+    m = ACCEPT_LINE.search(text or "")
+    if not m:
+        return ""
+    cmd = m.group(1).strip().strip("`")
+    f = ACCEPT_FILE.match(cmd)
+    if f:
+        import sys
+        path = f.group(1).strip().strip("\"'")
+        return f'"{sys.executable}" -c "import os,sys; sys.exit(0 if os.path.isfile(sys.argv[1]) else 1)" "{path}"'
+    return cmd
+
+
 def lint(text, root=".", plan=None, need_question=False):
     """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text.
     `need_question`: the brief must open with THE REAL QUESTION (the `task start` / `task lint` commands ask for it;

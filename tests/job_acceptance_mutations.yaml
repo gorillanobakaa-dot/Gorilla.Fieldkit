@@ -1,0 +1,11 @@
+# G15.4: each mutation must make tests/test_job_acceptance.py fail
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "    if need_question and not accept:"
+  - "    if False:"
+  why: a brief without acceptance starts again
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "        if ok is False:\n            rec = {\"id\": tid, \"status\": \"failed\""
+  - "        if False:\n            rec = {\"id\": tid, \"status\": \"failed\""
+  why: a failing acceptance command no longer stops done
