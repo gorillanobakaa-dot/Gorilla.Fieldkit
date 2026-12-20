@@ -113,6 +113,8 @@ def cmd_task(argv):
     ap.add_argument("--wall", type=int, default=120, help="start here: wall-clock budget in minutes")
     ap.add_argument("--title", help="start: the job in plain words (default: the brief's first heading)")
     ap.add_argument("--all", action="store_true", help="status: every ended job, not only the newest")
+    ap.add_argument("--for", dest="for_", choices=["small"], help="lint: also check the brief for a small model "
+                    "(one command per step, exact push command, PR branch said, an IF REFUSED line)")
     ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/HARNESS-PLAN.md) the brief serves")
     ap.add_argument("--agent", help="start: the coding agent to run (antigravity, agy, gemini, codex, gorilla-opencode, claude)")
     ap.add_argument("--model", help="start: the worker's specific model (e.g. hydrogen, argon, carbon, o4-mini, sonnet)")
@@ -183,6 +185,9 @@ def cmd_task(argv):
             print("task lint BRIEF.md [--plan ID]")
             return 2
         found = brieflint.lint(text, a.cwd or os.getcwd(), a.plan, need_question=True)
+        if a.for_ == "small":
+            from . import smallbrief
+            found = found + smallbrief.check(text)
         print("\n".join(f"{sev.upper()}  {m}" for sev, m in found) or f"OK  plan id and length (~{brieflint.tokens(text)} tokens)")
         return 3 if found else 0
     if a.action == "start":

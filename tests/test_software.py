@@ -249,3 +249,15 @@ def test_every_os_family_has_a_complete_action_table_and_undo():
             for verb in actions.VERBS:
                 assert any("{name}" in a for a in r[verb]), (fam, r["manager"], verb)
     assert {"zypper", "apk"} <= {r["manager"] for r in table["linux"]}
+
+
+def test_debloat_preview_by_default_and_platform_honest(capsys):
+    from fieldkit.software import cli
+    seen = []
+    assert cli.debloat("light", platform="win32", run=lambda a: seen.append(a) or 0) == 0
+    assert seen[0][-4:] == ["app-debloat", "preview", "--tier", "light"]
+    assert cli.debloat("super", apply=True, platform="win32", run=lambda a: seen.append(a) or 0) == 0
+    assert seen[1][-3] == "apply"
+    assert cli.debloat("bogus", platform="win32", run=lambda a: 0) == 2
+    assert cli.debloat("light", platform="linux", run=lambda a: 1 / 0) == 0
+    assert "not-this-platform" in capsys.readouterr().out
