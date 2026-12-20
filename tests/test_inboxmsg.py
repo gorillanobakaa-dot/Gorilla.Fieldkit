@@ -70,7 +70,8 @@ def test_review_explains_terms_and_points_to_the_source(tmp_path, monkeypatch):
 
 CONSEQ = dict(plain="Release proof on your own Mac: a choice.", approve_effect="Old-Mac releases can be proven on your Air.",
               drop_effect="Every release is proven on GitHub only.", leave_effect="Nothing changes; the change stays parked.",
-              ties_to="No: you need not own a Mac.", recommend="Press a: it costs nothing.",
+              ties_to="No: you need not own a Mac.", worst_case="A wrong setting; nothing is lost.",
+              undo="Yes: set it back with one command.", story="Filed by job T-9 while proving the old-Mac browser.", recommend="Press a: it costs nothing.",
               pros="Keeps the old-Mac browser; costs nothing", cons="One more setting to know about")
 
 def test_first_screen_shows_every_consequence_and_the_pinned_line_is_row_one():
@@ -79,7 +80,7 @@ def test_first_screen_shows_every_consequence_and_the_pinned_line_is_row_one():
     assert "a approve" in lines[1] and "f drop" in lines[1] and "q back" in lines[1]
     first = "\n".join(inboxmsg.strip(x)[1] for x in lines[:30])
     for words in ("WHAT IT IS", "a (approve): Old-Mac", "f (drop): Every release", "nothing: Nothing changes",
-                  "No: you need not own a Mac", "ZERO ADVISES", "Press a: it costs", "- Keeps the old-Mac browser"):
+                  "No: you need not own a Mac", "WORST CASE: A wrong setting", "CAN IT BE UNDONE: Yes", "ZERO ADVISES", "Press a: it costs", "- Keeps the old-Mac browser"):
         assert words in first, words
 
 def test_an_item_without_consequences_says_not_verified_never_invents():
