@@ -6,7 +6,7 @@ from fieldkit.desk import audit, auditdocs
 def test_missing_binary_says_how_to_build(monkeypatch, capsys):
     monkeypatch.setattr(audit, "find_binary", lambda: None)
     assert audit.main(["deps"]) == 1
-    assert "emerge run gorilla-audit" in capsys.readouterr().err
+    assert "emerge run gorilla-audit" in capsys.readouterr().err   # no copy at all: the first build is said
 
 
 def test_arguments_pass_through(monkeypatch, tmp_path):
@@ -79,3 +79,33 @@ def test_find_starts_the_audit_of_the_folder_a_person_names(monkeypatch, tmp_pat
     assert findstart.start("tool:gorilla-audit", ask=lambda *_: str(tmp_path), at_keyboard=lambda: True) == 0
     assert seen["card"]["entry"][1:] == ["-m", "fieldkit", "audit", "audit"] and seen["card"]["safety"] == "read-only"
     assert str(tmp_path) in str(seen["inputs"]["command"])
+
+
+def test_an_old_program_updates_itself_and_the_person_types_nothing(monkeypatch, tmp_path, capsys):
+    # owner, 2026-12-20: `fk relapse FILE` answered "older than this command" with two build commands to type
+    old, new = tmp_path / "old", tmp_path / "new"
+    copies = [old]
+    monkeypatch.setattr(audit, "binaries", lambda: list(copies))
+    monkeypatch.setattr(audit, "knows", lambda exe, c: exe == new)
+    from fieldkit.hookd import hookprogram
+    monkeypatch.setattr(hookprogram, "has_cargo", lambda: True)
+    built = []
+
+    def build(tree, recipe):
+        built.append((tree, recipe))
+        copies.insert(0, new)
+        return 0
+    assert audit.update_itself("relapse", build=build, source=lambda: tmp_path) == new
+    assert built == [(tmp_path, "gorilla-audit")]
+    assert "Updating it now" in capsys.readouterr().err
+
+
+def test_when_it_cannot_update_itself_the_person_gets_one_plain_command(monkeypatch, capsys):
+    exe = audit.Path("old")
+    monkeypatch.setattr(audit, "find_binary", lambda: exe)
+    monkeypatch.setattr(audit, "binaries", lambda: [exe])
+    monkeypatch.setattr(audit, "knows", lambda e, c: False)
+    monkeypatch.setattr(audit, "update_itself", lambda c: None)
+    assert audit.engine(["relapse", "x.md"]) == 1
+    err = capsys.readouterr().err
+    assert "fk installed sync" in err and "emerge" not in err and "target/release" not in err
