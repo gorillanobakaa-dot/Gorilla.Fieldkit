@@ -329,7 +329,7 @@ def test_promote_crlf_page_and_local_sums_removed(tmp_path):
 
 @pytest.mark.parametrize("key,value", [("host", "vaio"), ("device", "mac")])
 def test_policy_target_naming_a_host_or_device_is_refused(key, value):
-    spec = {"platform": "linux", "arch": "amd64", "installer": "app-{version}.deb", "workflow": ".github/workflows/proof.yml"}
+    spec = {"platform": "linux", "arch": "amd64", "installer": "app-{version}.deb", "workflow": ".github/workflows/proof.yml", "kind": "deb"}
     policy = {"schema": 1, "distribution": "installers", "targets": {"linux": spec}}
     assert rc.validate_policy(policy) is policy
     spec[key] = value
