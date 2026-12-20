@@ -88,3 +88,4 @@
 - {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}
 - {glob: "fieldkit/masterplan_allow.yaml", tests: [tests/test_masterplan.py]}
 - {glob: "docs/release/defaults/**", tests: [tests/test_release_defaults.py]}
+- {glob: "site/*.html", tests: [tests/test_pages_site.py]}
