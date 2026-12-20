@@ -1,6 +1,7 @@
 """Owner test 1 (2026-12-19): the first commands a person types must land somewhere, say the error first, work from
 anywhere, and the sitrep asks must be whole plain sentences."""
 import re
+import subprocess
 
 from fieldkit import aliases
 from fieldkit.sitrep import gather
@@ -61,3 +62,13 @@ def test_a_missing_yes_or_no_is_said_plainly_never_cut():
 def test_an_own_sentence_with_a_row_code_is_not_used():
     text = gather.build_text(_facts(why="x", if_approve="Row g13.5 is closed.", if_leave="It stays."))
     assert "g13.5" not in text and "does not say what yes does" in text
+
+
+def test_a_short_name_typed_in_capitals_runs_the_same_command(capsys, monkeypatch):
+    # owner, 2026-12-20: `FK RELAPSE OPEN` answered "fk: no short name 'RELAPSE'"
+    seen = []
+    monkeypatch.setattr(aliases, "load_all", lambda *a, **k: ({"relapse": {"run": "relapse"}}, {}))
+    monkeypatch.setattr(aliases, "_spoken_screen", lambda *a: seen.append(a))      # no spoken answer: an unknown name is refused
+    ran = []
+    aliases.main(["RELAPSE", "OPEN"], run=lambda cmd, **k: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0))
+    assert "no short name" not in capsys.readouterr().out and ran[0][-2:] == ["relapse", "OPEN"]
