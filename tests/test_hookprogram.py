@@ -35,8 +35,14 @@ def edit(tree, text="two"):
     git(tree, "commit", "-qam", text)
 
 
-def recipe(tree, code=0, content=b"program"):
+def recipe(tree, code=0, content=b"program", said=""):
+    calls = []
+
     def run(cmd, **kw):
+        if "forget" in cmd:
+            calls.append("forget")
+            return subprocess.CompletedProcess(cmd, 0)
+        assert calls.pop() == "forget", "a cached build leaves no program in the build's own worktree"
         assert "--no-fix" in cmd, "a failed build must not start a repair model inside the installed copy"
         apart = Path(kw["cwd"])
         assert apart != tree, "a build inside the installed copy keeps every update out while it waits for CI"
@@ -45,7 +51,7 @@ def recipe(tree, code=0, content=b"program"):
         program.parent.mkdir(parents=True)
         program.write_bytes(content)
         program.with_name("SHA256SUMS").write_text(hashlib.sha256(content).hexdigest() + "  gorilla-hook\n")
-        return subprocess.CompletedProcess(cmd, code)
+        return subprocess.CompletedProcess(cmd, code, said, "")
     return run
 
 
@@ -72,6 +78,13 @@ def test_a_changed_source_rebuilds_once_and_an_unrelated_commit_does_not(tree):
 def test_a_failed_build_leaves_the_working_program(tree):
     assert hp.build(tree, run=recipe(tree, code=1, content=b"broken")) == 1
     assert hp.binary_path(tree).read_bytes() == b"program one"
+
+
+def test_a_failed_rebuild_keeps_the_proof_of_the_program_in_place(tree):
+    assert hp.build(tree, run=recipe(tree)) == 0
+    proof = hp.read(tree)
+    assert hp.build(tree, run=recipe(tree, code=1)) == 1
+    assert hp.read(tree) == proof and follow(tree, []) == ""
 
 
 def test_a_running_program_is_renamed_out_of_the_way(tree, tmp_path, monkeypatch):
@@ -124,3 +137,11 @@ def test_installed_sync_reports_an_outdated_program(tree, tmp_path, monkeypatch)
     monkeypatch.setattr(hp, "follow", lambda t: "; hook program OUTDATED")
     row = inst.sync(tree, run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "fieldkit 0.0.0\n", ""))
     assert row["ok"] and "hook program OUTDATED" in row["why"]
+
+
+def test_a_failed_build_says_why_in_its_own_words(tree, capsys):
+    # 2026-12-20: three rebuilds failed and the log said only "the recipe failed"
+    said = "stage build ok\nstage test: FAIL waiting for CI of 6cec3e38c3: red\n"
+    assert hp.build(tree, run=recipe(tree, code=3, content=b"broken", said=said)) == 1
+    out = capsys.readouterr().out
+    assert "FAIL waiting for CI of 6cec3e38c3: red" in out and "the recipe failed" in out

@@ -20,3 +20,11 @@ def test_real_question_present_no_warning(tmp_path):
 
 def test_empty_answer_is_not_a_question():
     assert brieflint.real_question("THE REAL QUESTION:\n\n") == ""
+
+
+def test_keeper_brief_carries_the_real_question(tmp_path):
+    from fieldkit.lifecycle import slotfill
+    row = {"row": "G15.26", "repo": "Fieldkit", "what": "an intent bridge before every brief", "state": "TODO"}
+    text = slotfill.brief_text(row)
+    assert brieflint.has_real_question(text)
+    assert not any("REAL QUESTION" in m for _, m in brieflint.lint(text, str(tmp_path), plan="G15.26", need_question=True))
