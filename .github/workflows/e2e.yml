@@ -1709,7 +1709,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
-      - run: python -m fieldkit tester-path "fieldkit tester-path"
+      - run: python -m fieldkit tester-path "next"
       - run: python -m fieldkit explain tester-path
   e2e-tester-path-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-tester-path-windows')
@@ -1721,7 +1721,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
-      - run: python -m fieldkit tester-path "fieldkit tester-path"
+      - run: python -m fieldkit tester-path "next"
       - run: python -m fieldkit explain tester-path
   e2e-peers-remote-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-peers-remote-linux')
