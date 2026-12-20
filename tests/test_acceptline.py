@@ -6,29 +6,29 @@ from fieldkit.lifecycle import acceptline, tasks
 BRIEF = "# Do a thing\nTHE REAL QUESTION: does it work?\nPLAN ITEM: G15.4\n"
 
 
-def test_accept_line_is_found_last_one_wins():
+def test_accept_required_accept_line_is_found_last_one_wins():
     assert acceptline.find("a\nACCEPT: x --y\nb\nACCEPT: z") == "z"
     assert acceptline.find("no line here") == ""
 
 
-def test_refusal_says_what_why_and_an_example():
+def test_accept_required_refusal_says_what_why_and_an_example():
     r = acceptline.refusal()
     assert "no acceptance command" in r and "suggestion" in r and "ACCEPT:" in r
 
 
-def test_file_exists_check(tmp_path):
+def test_accept_required_file_exists_check(tmp_path):
     (tmp_path / "a.md").write_text("x", encoding="utf-8")
     assert acceptline.run("file a.md exists", cwd=str(tmp_path))[0] is True
     assert acceptline.run("file b.md exists", cwd=str(tmp_path))[0] is False
 
 
-def test_command_exit_code_decides(tmp_path):
+def test_accept_required_command_exit_code_decides(tmp_path):
     assert acceptline.run('python -c "raise SystemExit(0)"', cwd=str(tmp_path))[0] is True
     ok, text = acceptline.run('python -c "raise SystemExit(3)"', cwd=str(tmp_path))
     assert ok is False and "exit 3" in text
 
 
-def test_start_refuses_a_brief_without_acceptance(tmp_path):
+def test_accept_required_start_refuses_a_brief_without_acceptance(tmp_path):
     b = tmp_path / "b.md"
     b.write_text(BRIEF, encoding="utf-8")
     with pytest.raises(tasks.BriefRefused) as e:
@@ -36,7 +36,7 @@ def test_start_refuses_a_brief_without_acceptance(tmp_path):
     assert "no acceptance command" in str(e.value)
 
 
-def test_failed_acceptance_means_not_done(tmp_path, monkeypatch):
+def test_accept_required_failed_acceptance_means_not_done(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(tasks, "ledger", lambda: {"T1": {"accept": "python -c \"raise SystemExit(1)\"",
                                                           "accept_cwd": str(tmp_path)}})
@@ -46,3 +46,24 @@ def test_failed_acceptance_means_not_done(tmp_path, monkeypatch):
     monkeypatch.setattr(tasks, "board", lambda *a, **k: None)
     rec = tasks.report("T1", "done", note="all done")
     assert rec["status"] == "failed" and rec["accept_failed"] and "NOT DONE" in rec["note"] and seen
+
+
+def test_accept_required_cookbook_job_start_passes_accept():
+    import yaml
+    d = yaml.safe_load(open("projects/fieldkit/cookbook.yaml", encoding="utf-8"))
+    job = next(p for p in d["procedures"] if p["id"] == "job")
+    j1 = next(s for s in job["steps"] if s["id"] == "J1")
+    assert "--accept" in j1["run"] and "acceptline.py" in j1["does"]
+
+
+def test_accept_required_mistake_entry_is_barrier_built():
+    import yaml
+    d = yaml.safe_load(open("fieldkit/method/mistakes.yaml", encoding="utf-8"))
+    rows = d["entries"]
+    m = next(x for x in rows if x.get("id") == "job.brief-without-acceptance")
+    assert m["status"] == "barrier-built" and all(m["barriers"].values())
+
+
+def test_accept_required_keeper_restarts_a_failed_acceptance():
+    src = open("fieldkit/lifecycle/keeper.py", encoding="utf-8").read()
+    assert 't.get("accept_failed")' in src and "FAILED its acceptance command" in src
