@@ -13,7 +13,7 @@ MODES = (1000, 1002, 1003, 1004, 1005, 1006, 1015, 2004)
 RESET = "".join(f"\x1b[?{m}l" for m in MODES) + "\x1b[?25h"   # modes off, cursor shown
 
 
-def tty_of(pid, proc="/proc"):
+def linux_tty_of(pid, proc="/proc"):
     """Linux/macOS: the terminal device a process writes to, or None (not a tty, gone, unreadable)."""
     if sys.platform == "win32":
         return None
@@ -31,7 +31,7 @@ def capture(pid, proc="/proc"):
     """Before the stop: where to send the reset. -> {"tty": path} | {"console_pid": pid} | {}"""
     if sys.platform == "win32":
         return {"console_pid": int(pid)}
-    t = tty_of(pid, proc)
+    t = linux_tty_of(pid, proc)
     return {"tty": t} if t else {}
 
 

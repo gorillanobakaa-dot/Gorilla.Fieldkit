@@ -47,7 +47,7 @@ def test_tty_of_reads_fd_link(tmp_path):
     fd = tmp_path / "42" / "fd"
     fd.mkdir(parents=True)
     os.symlink("/dev/pts/3", fd / "1")
-    assert termreset.tty_of(42, proc=str(tmp_path)) == "/dev/pts/3"
+    assert termreset.linux_tty_of(42, proc=str(tmp_path)) == "/dev/pts/3"
     assert termreset.capture(42, proc=str(tmp_path)) == {"tty": "/dev/pts/3"}
 
 
