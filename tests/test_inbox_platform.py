@@ -47,7 +47,7 @@ def test_same_system_still_runs():
 
     class R:
         returncode, stdout, stderr = 0, "", ""
-    review.run_approved({"n": 1, "command": "fieldkit review", "made_on": inbox.system_name()}, say=lambda *_: None,
+    review.run_approved({"n": 1, "command": "fieldkit sync", "made_on": inbox.system_name()}, say=lambda *_: None,
                         run=lambda *a, **k: calls.append(a) or R())
     assert calls
 

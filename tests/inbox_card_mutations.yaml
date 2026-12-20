@@ -1,0 +1,37 @@
+# readable review (owner, 2026-12-15): every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/inbox_card_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_card.py
+- file: fieldkit/autopilot/inbox_card.py
+  swap:
+  - '    out = [(action_line(it, here), "action"), ("", "")]'
+  - '    out = [("", ""), (action_line(it, here), "action")]'
+  why: the ACTION line comes first
+- file: fieldkit/autopilot/inbox_card.py
+  swap:
+  - '    if "NO_COLOR" in env:'
+  - '    if False:'
+  why: NO_COLOR switches colour off
+- file: fieldkit/autopilot/inbox_card.py
+  swap:
+  - '    if COUNTED.search(text):'
+  - '    if False:'
+  why: an item naming N ideas lists them all
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if REVIEW_AGAIN.match(seg):'
+  - '        if False:'
+  why: a command that is review itself is refused at add
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    missing = [i for i in ids if i not in known]'
+  - '    missing = []'
+  why: a command naming a plan row that does not exist is refused at add
+- file: fieldkit/review.py
+  swap:
+  - '            if ran and ran.get("failed"):'
+  - '            if False:'
+  why: a failed command keeps the item open
+- file: fieldkit/review.py
+  swap:
+  - '    elif _ib_again(cmd):'
+  - '    elif False:'
+  why: review never runs review

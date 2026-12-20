@@ -718,13 +718,13 @@ signatures:
   cause: "A new workflow used one fixed concurrency group, so GitHub would cancel a waiting main run when a newer one came."
   fix: "group: NAME-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress only for pull_request"
 
-- id: lesson-names-unknown-command
-  pattern: "docs/LESSONS\\.yaml:\\d+: .*unknown choice"
+- id: ci-doc-names-unknown-subcommand
+  pattern: "unknown choice `\\S+` after `fieldkit [a-z-]+`; did you mean"
   whole_log: true
-  gate: tests/test_lessons_to_tools.py
-  source: "main red 2026-12-20, run 50666081480 (LESSONS.yaml line 110 wrote `fieldkit emerge repairs`)"
-  cause: "A lesson's prose put a made-up word after `fieldkit`, so the docs-command check found no such command."
-  fix: "write only real commands after `fieldkit` in docs/LESSONS.yaml, in backticks (`fieldkit emerge repair`); check with fk what WORDS"
+  gate: tests/test_cmdtree.py
+  source: "PR 2122 (carry 1626) 2026-12-20: docs/LESSONS.yaml:110 said `fieldkit emerge repairs`, a command that does not exist; main was red on it"
+  cause: "A lesson or doc line names a subcommand that is not in the command tree (a plural or a typo), so the cmdtree scan of docs fails every PR."
+  fix: "Write the real command (fieldkit emerge repair) in the file and line the failure names; never loosen the scan."
 
 - id: ci-e2e-preflight-gate-for-every-repo
   pattern: "ship_preflight\\.py[\\s\\S]{0,200}assert rc == 0 and json\\.loads\\(out\\)\\[\"ran\"\\] == \\[\\]"

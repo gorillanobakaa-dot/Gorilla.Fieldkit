@@ -164,6 +164,22 @@ signatures:
   cause: "A fieldkit or fk verb was typed from memory and is not in the command tree (G15.4: seen again and again in transcripts)."
   fix: "Run the line the router prints (python -m fieldkit tools find WORDS), or fieldkit cmd check; never guess a verb."
 
+- id: push-joined-refused
+  pattern: "joined with another command in one statement|the mandate was not asked: it is asked only about ONE plain statement"
+  check: null
+  whole_log: true
+  source: common
+  cause: The push command was joined with another command (&&, ;, |, $(...)) in one statement. The guard reads only ONE plain statement; the push itself is allowed. It is not "the owner blocks pushing" (Hydrogen Low session, 2026-12-16).
+  fix: "Run it alone, as its own command: fieldkit ship push --auto. Run the other command in a second call."
+
+- id: push-new-branch-new-pr
+  pattern: "This opened a NEW PR from branch|opened a new branch.{0,40}new PR|new branch instead of updating the PR"
+  check: null
+  whole_log: true
+  source: common
+  cause: A push from a new branch opens a NEW PR; the old PR stays unchanged (Hydrogen Low session, 2026-12-16).
+  fix: "To update PR N, go to its branch (git branch --show-current names it) and run alone: fieldkit ship push --auto. Close the extra PR with fk gh."
+
 - id: router-hard-line
   pattern: "HARD LINE \\d+:"
   check: null
