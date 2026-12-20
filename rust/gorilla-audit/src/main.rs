@@ -26,6 +26,7 @@ mod reader;
 mod sessions;
 mod feed;
 mod relapse;
+mod debt;
 mod redact;
 mod deps;
 mod help;
@@ -86,6 +87,12 @@ USAGE
                                    requirement/acceptance headings), each checked against code by the references
                                    it names: Implemented but unverified / Partially implemented / Not started /
                                    Unable to verify. --out writes the reconciliation table as Markdown
+  gorilla-audit relapse scan PATH ... --out DIR [--parts N] [--prices FILE] [--rules FILE]   (again)
+                                   which failures came back after a promise to repair them, in session logs of any
+                                   size (md, txt, jsonl, SQLite with its wal, zip): tools, hooks, CI, pull requests, jobs
+  gorilla-audit relapse debts DIR --ledger FILE | pay ID --ledger FILE --repo DIR --commit SHA --test PATH
+                                   a failure seen twice is a debt; it is paid only by a commit on main with its test
+  gorilla-audit relapse check DIR | rules          hold helpers' findings to their quotes | the rules as data
   gorilla-audit deps scan|check PATH|plan [PATH] [--machine]|install PLAN_ID|list   (d, dependencies)
                                    which tools are installed (git, gh, yt-dlp, ffmpeg, whisper), what a folder needs,
                                    and an install plan run only after one typed yes (winget / UAC, sudo apt|dnf|pacman)
@@ -134,6 +141,10 @@ struct Opts {
     rules: Option<PathBuf>,
     prices: Option<PathBuf>,
     parts: usize,
+    ledger: Option<PathBuf>,
+    commit: Option<String>,
+    test: Option<String>,
+    branch: Option<String>,
     endpoint: Option<String>,
     model: Option<String>,
     max_calls: Option<usize>,
@@ -613,6 +624,10 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--review-tool" => o.review_tool = Some(PathBuf::from(val("--review-tool")?)),
             "--rules" => o.rules = Some(PathBuf::from(val("--rules")?)),
             "--prices" => o.prices = Some(PathBuf::from(val("--prices")?)),
+            "--ledger" => o.ledger = Some(PathBuf::from(val("--ledger")?)),
+            "--commit" => o.commit = Some(val("--commit")?),
+            "--test" => o.test = Some(val("--test")?),
+            "--main" => o.branch = Some(val("--main")?),
             "--parts" => o.parts = val("--parts")?.parse().ok().filter(|n| (1..=99).contains(n)).ok_or((2, "--parts needs a number from 1 to 99".to_string()))?,
             "--fresh" => o.fresh = true,
             "--finding" => o.finding = Some(val("--finding")?),
@@ -656,7 +671,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
         "audit" | "status" | "resume" | "report" | "evidence" | "review" => run::command(cmd, &rest, &o),
         "schema" => {
             println!(
-                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\",\"relapse scan|check|rules|debts|pay\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
                 js(SCHEMA)
             );
             Ok(0)
@@ -1029,7 +1044,8 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
 }
 
 fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
-    let usage = "relapse scan PATH... --out DIR [--parts N] [--prices FILE] [--rules FILE] | relapse check DIR | relapse rules [--rules FILE]";
+    let usage = "relapse scan PATH... --out DIR [--parts N] [--prices FILE] [--rules FILE] | relapse check DIR | relapse rules [--rules FILE]
+       relapse debts DIR --ledger FILE | relapse pay ID --ledger FILE --repo DIR --commit SHA --test PATH [--main origin/main]";
     match rest.first().map(String::as_str) {
         Some("rules") => {
             let r = relapse::load_rules(o.rules.as_deref()).map_err(|e| (1, e))?;
@@ -1042,6 +1058,25 @@ fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
             for b in &bad { println!("WRONG {b}"); }
             println!("{good} findings quote their text; {} problems", bad.len());
             Ok(if bad.is_empty() { 0 } else { 3 })
+        }
+        Some("debts") if rest.len() == 2 => {
+            let p = o.ledger.as_deref().ok_or((2, usage.to_string()))?;
+            let (j, mut b) = (debt::read_scan(Path::new(&rest[1])).map_err(|e| (1, e))?, debt::load(p).map_err(|e| (1, e))?);
+            for l in debt::update(&mut b, &j) { println!("{l}"); }
+            debt::save(p, &b).map_err(|e| (1, e))?;
+            let v = debt::owed(&b);
+            println!("{} repairs owed, {} paid and watched, {} closed", v.len(), b.values().filter(|d| d.state == "paid").count(), b.values().filter(|d| d.state == "closed").count());
+            let Some(d) = v.first() else { return Ok(0) };
+            println!("NEXT: repair {} (seen in {} episodes, came back after a repair {} times), then: relapse pay {} --ledger {} --repo DIR --commit SHA --test PATH", d.id, d.episodes, d.reopened, d.id, p.display());
+            Ok(3)
+        }
+        Some("pay") if rest.len() == 2 => {
+            let (Some(p), Some(c), Some(t), Some(r)) = (&o.ledger, &o.commit, &o.test, o.repos.first()) else { return Err((2, usage.into())) };
+            let mut b = debt::load(p).map_err(|e| (1, e))?;
+            let said = debt::pay(&mut b, &rest[1], r, o.branch.as_deref().unwrap_or("origin/main"), c, t).map_err(|e| (3, format!("NOT PAID {e}")))?;
+            debt::save(p, &b).map_err(|e| (1, e))?;
+            println!("{said}");
+            Ok(0)
         }
         Some("scan") if rest.len() > 1 => {
             let out = o.out.clone().ok_or((2, "relapse scan needs --out DIR for its findings".to_string()))?;

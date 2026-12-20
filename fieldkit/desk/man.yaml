@@ -578,6 +578,22 @@ pages:
     - fk audit slate
     - fk audit tokens
     - fk audit loss
+  relapse:
+    folder: any folder
+    examples:
+    - args:
+      - relapse
+      - session.md
+      out: 'relapse = which failures came back after a promise to repair them, read from a session log (full command:
+        fieldkit audit relapse session.md)'
+    errors:
+    - when: There is no file or folder named session.md
+      next: fk relapse FULL-PATH-OF-THE-FILE
+    - when: gorilla-audit is not built here
+      next: fieldkit audit doctor
+    see:
+    - fk audit
+    - fk overhead
   dispatch:
     folder: any clone of the repository
     examples:

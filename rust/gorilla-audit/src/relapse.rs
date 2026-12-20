@@ -87,7 +87,8 @@ fn hash<T: Hash>(x: T) -> u64 {
 /// Seconds since 1970 of an RFC 3339 time in UTC; 0 when there is none.
 pub fn secs(t: &str) -> i64 {
     let n = |a: usize, b: usize| t.get(a..b).and_then(|x| x.parse::<i64>().ok());
-    let (Some(y), Some(m), Some(d), Some(h), Some(mi), Some(s)) = (n(0, 4), n(5, 7), n(8, 10), n(11, 13), n(14, 16), n(17, 19)) else { return 0 };
+    let (Some(y), Some(m), Some(d), Some(h), Some(mi)) = (n(0, 4), n(5, 7), n(8, 10), n(11, 13), n(14, 16)) else { return 0 };
+    let s = n(17, 19).unwrap_or(0); // a stamp of ours has no seconds
     let (y, m2) = if m <= 2 { (y - 1, m + 9) } else { (y, m - 3) };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
@@ -105,6 +106,19 @@ pub fn stamp(s: i64) -> String {
     let mp = (5 * doy + 2) / 153;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     format!("{:04}-{:02}-{:02}T{:02}:{:02}Z", yoe + era * 400 + i64::from(m <= 2), m, doy - (153 * mp + 2) / 5 + 1, r / 3600, r % 3600 / 60)
+}
+
+/// A time with an offset (git's) as a stamp in UTC.
+pub fn utc(t: &str) -> Option<String> {
+    let s = secs(t);
+    let off = match t.get(19..)? {
+        "Z" => 0,
+        o => {
+            let (h, m) = (o.get(1..3)?.parse::<i64>().ok()?, o.get(4..6)?.parse::<i64>().ok()?);
+            (h * 3600 + m * 60) * if o.starts_with('-') { -1 } else { 1 }
+        }
+    };
+    (s != 0).then(|| stamp(s - off))
 }
 
 fn clip(s: &str, n: usize) -> String {
@@ -186,6 +200,10 @@ const DONE: &[&str] = &["is fixed", "are fixed", "fixed and", "i fixed", "i've f
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Said { Promise, Never, Job, Done }
 
+/// Words that turn "fixed" into "still to fix", "when it is fixed" or "half fixed".
+const UNDONE: &[&str] = &["not ", "nu e", "nu s", "de reparat", "de rezolvat", "fie reparat", "fie rezolvat", "trebuie", "trebuia",
+    "nerezolvat", "nereparat", "jum\u{103}tate", "half", "until", "to be fixed", "needs", "must be", "c\u{e2}nd e", "c\u{e2}nd va", "p\u{e2}n\u{103}", "dac\u{103}", "if "];
+
 /// What a sentence of the agent says about a remedy: promised, "never again", handed to a job, or called done.
 pub fn said(low: &str) -> Option<Said> {
     let any = |v: &[&str]| v.iter().any(|x| low.contains(x));
@@ -195,7 +213,7 @@ pub fn said(low: &str) -> Option<Said> {
     if any(WEAK) { return Some(Said::Never); }
     if any(JOB) { return Some(Said::Job); }
     if FUTURE.iter().any(|x| low.starts_with(x) || low.contains(&format!(" {x}"))) { return Some(Said::Promise); }
-    (any(DONE) && !low.contains("not ") && !low.contains("nu e")).then_some(Said::Done)
+    (any(DONE) && !any(UNDONE)).then_some(Said::Done)
 }
 
 fn sentences(t: &str) -> Vec<(usize, &str)> {
@@ -235,6 +253,13 @@ struct Gap { t: i64, len: i64, src: usize, line: u64, before: &'static str }
 /// What one line said about a pull request: 1 red, 2 green, 3 conflict, 4 merged, 5 closed.
 struct Seen { pr: u32, t: i64, what: u8 }
 
+/// One start of a job, from the table of jobs in an export.
+struct Start { id: String, brief: String, title: String, state: String, empty: bool }
+
+/// What a job writes when it found its work done already, or could do none of it.
+const EMPTY: &[&str] = &["no code change", "no new code", "no code left", "nothing left", "nothing to do", "no change needed", "already done",
+    "already merged", "already fixed", "i changed nothing"];
+
 struct Failed { again: u32, error: String, src: usize, line: u64 }
 
 struct State<'r> {
@@ -256,6 +281,7 @@ struct State<'r> {
     errors: u64,
     unruled_errors: u64,
     compactions: u64,
+    jobs: Vec<Start>,
     /// When anything happened in any session, to find the hours in which nothing did.
     alive: Vec<(i64, usize, u64, Kind)>,
     last: i64,
@@ -292,6 +318,7 @@ impl State<'_> {
         // The same entry stands in an export, its log, a zip of both, and the log of the session that went on from it.
         let same = match e.kind {
             Kind::Log => 0,
+            Kind::Job => hash(("job", e.text.get(..40))),
             Kind::Call | Kind::Result if !e.id.is_empty() => hash((e.kind as u8, e.id)),
             _ if t != 0 => hash((e.kind as u8, e.when, e.name, e.text.trim())),
             _ => 0,
@@ -305,7 +332,7 @@ impl State<'_> {
         if t != 0 {
             if self.from == 0 || t < self.from { self.from = t; }
             self.to = self.to.max(t);
-            if !matches!(e.kind, Kind::Log | Kind::Hook | Kind::Thinking) {
+            if !matches!(e.kind, Kind::Log | Kind::Hook | Kind::Thinking | Kind::Job) {
                 self.alive.push((t, src, e.line, e.kind));
                 self.last = t;
             }
@@ -313,6 +340,7 @@ impl State<'_> {
         let t = if t == 0 { self.last } else { t };
         match e.kind {
             Kind::Usage | Kind::Thinking => {}
+            Kind::Job => self.job(e.text),
             Kind::Call => {
                 self.tools.entry(e.name.into()).or_default().0 += 1;
                 let input = hash((e.name, e.text));
@@ -350,6 +378,16 @@ impl State<'_> {
             }
             Kind::User => self.user(src, t, e),
         }
+    }
+
+    /// `| id | state | title | brief | pull request | verdict | note |`
+    fn job(&mut self, l: &str) {
+        let l = l.replace("\\|", "/");
+        let c: Vec<&str> = l.trim().trim_matches('|').split('|').map(str::trim).collect();
+        if c.len() < 4 { return; }
+        let note = c.last().unwrap_or(&"").to_lowercase();
+        let brief = if c[3].is_empty() { "-" } else { c[3] };
+        self.jobs.push(Start { id: c[0].into(), state: c[1].into(), title: clip(&redact(c[2]).0, 120), brief: redact(brief).0, empty: EMPTY.iter().any(|x| note.contains(x)) });
     }
 
     fn user(&mut self, src: usize, t: i64, e: Ev) {
@@ -509,7 +547,7 @@ pub fn scan(a: &Ask) -> Result<Json, String> {
     let mut st = State {
         rules: &rules, seen: HashSet::new(), hits: vec![], firsts: HashSet::new(), sample: HashMap::new(), words: vec![], owner: vec![],
         states: vec![], hooks: BTreeMap::new(), calls: HashMap::new(), tools: BTreeMap::new(), failed: HashMap::new(), usage: HashMap::new(),
-        unknown: HashMap::new(), unknown_lost: 0, errors: 0, unruled_errors: 0, compactions: 0, alive: vec![], last: 0, recent: None,
+        unknown: HashMap::new(), unknown_lost: 0, errors: 0, unruled_errors: 0, compactions: 0, jobs: vec![], alive: vec![], last: 0, recent: None,
         from: 0, to: 0, n: 0, tsv: file("failures.tsv")?, text: file("reading.txt")?, marks: 0, io: None,
     };
     let r = writeln!(st.tsv, "time\tsource:line\trule\tnew\ttext");
@@ -589,6 +627,7 @@ fn report(st: &State, sources: &[Source], prices: &Json, prs: &BTreeMap<u32, Pr>
             ("times", n(gaps.len())), ("hours", Json::Num((gaps.iter().map(|g| g.len).sum::<i64>() as f64 / 360.0).round() / 10.0)),
             ("longest", list(gaps.iter().take(20), |g| obj(vec![("from", s(stamp(g.t))), ("minutes", n(g.len / 60)), ("after", s(g.before)), ("at", s(format!("{}:{}", g.src, g.line)))]))),
         ])),
+        ("jobs", jobs(st)),
         ("compactions", n(st.compactions)),
         ("owner_messages", n(st.owner.len())),
         ("usage", obj(vec![("messages", n(st.usage.len())), ("input", n(tokens[0])), ("output", n(tokens[1])), ("cache_read", n(tokens[2])), ("cache_write", n(tokens[3] + tokens[4])),
@@ -625,6 +664,36 @@ fn write_tables(st: &State, out: &Path) -> std::io::Result<()> {
     f.flush()
 }
 
+/// `T-20261214-081702-x` started at 2026-12-14T08:17Z.
+fn started(id: &str) -> String {
+    let g = |a: usize, b: usize| id.get(a..b).unwrap_or("-");
+    format!("{}-{}-{}T{}:{}Z", g(2, 6), g(6, 8), g(8, 10), g(11, 13), g(13, 15))
+}
+
+/// The jobs of the export: which brief was started again, and how often a job found nothing left to do.
+fn jobs(st: &State) -> Json {
+    let mut by: BTreeMap<&str, Vec<&Start>> = BTreeMap::new();
+    let mut states: BTreeMap<&str, usize> = BTreeMap::new();
+    for x in &st.jobs {
+        by.entry(&x.brief).or_default().push(x);
+        *states.entry(&x.state).or_default() += 1;
+    }
+    by.remove("-");
+    let mut v: Vec<(&str, Vec<&Start>)> = by.into_iter().filter(|x| x.1.len() > 1).collect();
+    for x in &mut v { x.1.sort_by(|a, b| a.id.cmp(&b.id)); }
+    v.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(b.0)));
+    obj(vec![
+        ("started", n(st.jobs.len())),
+        ("states", obj(states.iter().map(|(k, x)| (*k, n(*x))).collect())),
+        ("said_nothing_left", n(st.jobs.iter().filter(|x| x.empty).count())),
+        ("extra_starts", n(v.iter().map(|x| x.1.len() - 1).sum::<usize>())),
+        ("past_two_starts", n(v.iter().map(|x| x.1.len().saturating_sub(2)).sum::<usize>())),
+        ("started_again", list(v.iter().take(60), |(b, x)| obj(vec![
+            ("brief", s(*b)), ("title", s(&x[0].title)), ("starts", n(x.len())), ("said_nothing_left", n(x.iter().filter(|y| y.empty).count())),
+            ("first", s(started(&x[0].id))), ("last", s(started(&x[x.len() - 1].id)))]))),
+    ])
+}
+
 fn human(j: &Json) -> String {
     let g = |j: &Json, k: &str| j.at(k).text();
     let row = |j: &Json, k: &[&str]| format!("| {} |\n", k.iter().map(|k| g(j, k).replace('|', "/")).collect::<Vec<_>>().join(" | "));
@@ -632,6 +701,13 @@ fn human(j: &Json) -> String {
     t += &format!("{} to {}. {} events, {} tool calls, {} marked as errors. List price of the calls: ${}.\n\n", g(j, "period.from"), g(j, "period.to"), g(j, "events"), g(j, "calls"), g(j, "errors"), g(j, "usage.usd_at_list_price"));
     t += "| Failure | Area | Look first at | Distinct | Episodes | Days | Promises | Came back after the first promise | Called fixed | Came back after that |\n|---|---|---|--:|--:|--:|--:|--:|--:|--:|\n";
     for f in j.get("failures").arr() { t += &row(f, &["rule", "area", "look_first_at", "distinct", "episodes", "days", "promises", "after_first_promise", "called_fixed", "after_called_fixed"]); }
+    if j.at("jobs.started").num().unwrap_or(0.0) > 0.0 {
+        t += &format!("\n## Jobs started again\n\n{} jobs; {} were one more start of the same brief; {} say themselves that nothing was left to do.\n\n| Brief | Starts | Said nothing was left | First | Last |\n|---|--:|--:|---|---|\n", g(j, "jobs.started"), g(j, "jobs.extra_starts"), g(j, "jobs.said_nothing_left"));
+        for x in j.at("jobs.started_again").arr().iter().take(20) { t += &row(x, &["brief", "starts", "said_nothing_left", "first", "last"]); }
+    }
+    let came = j.get("failures").arr().iter().filter(|f| f.at("after_called_fixed").num().unwrap_or(0.0) > 0.0).count();
+    let third = j.get("same_command_again_after_it_failed").arr().iter().filter(|f| f.at("times").num().unwrap_or(0.0) >= 3.0).count();
+    t += &format!("\n## Against the Zero Sabotage Protocol\n\nIts target for each line is 0. Silence is a gap in the log, not proof that nothing ran.\n\n| What the protocol forbids | Counted here |\n|---|--:|\n| A job started a third time or more | {} |\n| The same command run again 3 times or more after it failed | {} |\n| Kinds of failure that came back after they were called fixed | {} |\n| Silence of 30 minutes or more | {} |\n", g(j, "jobs.past_two_starts"), third, came, g(j, "silence_over_30_min.times"));
     t += "\n## What was read\n\n| # | Source | How | Lines | Events | Note |\n|--:|---|---|--:|--:|---|\n";
     for x in j.get("sources").arr() { t += &row(x, &["n", "name", "how", "lines", "events", "note"]); }
     t
@@ -695,6 +771,9 @@ fn mark(l: &str) -> Option<&str> {
 
 fn flat(x: &str) -> String { x.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase() }
 
+/// Markdown marks around a word are not part of the words a helper quotes.
+fn unmarked(x: &str) -> String { flat(&x.replace(['*', '`'], "")) }
+
 /// Holds every helper to its text: each batch has a findings file that names the batch's last mark, and each finding
 /// quotes words that stand in that batch. Returns the count of good findings and what is wrong.
 pub fn check(dir: &Path) -> Result<(usize, Vec<String>), String> {
@@ -707,12 +786,12 @@ pub fn check(dir: &Path) -> Result<(usize, Vec<String>), String> {
         let Ok(got) = fs::read(dir.join("findings").join(&name)) else { bad.push(format!("{name}: missing")); continue };
         let got = String::from_utf8_lossy(&got).into_owned();
         let text = text_of(&dir.join("parts").join(p).join(format!("{b}.txt")))?;
-        let (plain, marks) = (flat(&text), text.lines().filter_map(mark).collect::<HashSet<_>>());
+        let (plain, marks) = (unmarked(&text), text.lines().filter_map(mark).collect::<HashSet<_>>());
         if !got.lines().any(|x| x.trim() == format!("READ {last}")) { bad.push(format!("{name}: does not end with READ {last}")); }
         for (i, r) in got.lines().enumerate().filter(|(_, r)| !r.trim().is_empty() && !r.starts_with("READ ")) {
             let c: Vec<&str> = r.split('\t').collect();
             if c.len() != 4 { bad.push(format!("{name} line {}: four fields, not {}", i + 1, c.len())); continue; }
-            let q = flat(c[2].trim().trim_matches('"'));
+            let q = unmarked(c[2].trim().trim_matches('"'));
             if !marks.contains(c[1].trim()) { bad.push(format!("{name} line {}: {} is not in this batch", i + 1, c[1])); }
             else if q.chars().count() < 8 || !plain.contains(&q) { bad.push(format!("{name} line {}: the quote is not in this batch", i + 1)); }
             else { good += 1; kept += &format!("{p}\t{b}\t{r}\n"); }
@@ -746,6 +825,11 @@ mod tests {
         assert_eq!(said("am pornit un job care repară procedura."), Some(Said::Job));
         assert_eq!(said("main is fixed and green."), Some(Said::Done));
         assert_eq!(said("main is not fixed yet."), None);
+        assert_eq!(utc("2026-12-20T16:49:08+02:00").as_deref(), Some("2026-12-20T14:49Z"));
+        assert_eq!(stamp(secs("2026-12-20T14:49Z")), "2026-12-20T14:49Z");
+        assert_eq!(said("main stays red until the speed check is fixed."), None);
+        assert_eq!(said("1105 e ro\u{219}u \u{219}i trebuie reparat."), None);
+        assert_eq!(said("intr\u{103} \u{ee}n registru ca defect de reparat."), None);
         assert_eq!(said("i'll look at it later."), None);
         assert_eq!(said("shall i fix it, or will you do it?"), None);
     }

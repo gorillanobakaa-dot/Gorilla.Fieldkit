@@ -14,7 +14,7 @@ use crate::sqlite::{proto_strings, Db, Val};
 pub const MAX_LINE: usize = 32 * 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind { User, Assistant, Thinking, Call, Result, Hook, Usage, Compact, Log }
+pub enum Kind { User, Assistant, Thinking, Call, Result, Hook, Usage, Compact, Log, Job }
 
 pub struct Ev<'a> {
     pub kind: Kind,
@@ -301,7 +301,11 @@ impl Md {
         }
         // The export's own headings end a transcript; what follows is an appendix, nobody's message.
         if ["(main transcript: ", "# 5. Sub-agent transcripts", "# Sub-agent ", "# 6. Appendix: saved tool outputs"].iter().any(|h| l.starts_with(h)) { self.flush(f); self.role.clear(); }
-        if self.role.is_empty() { return; }
+        if self.role.is_empty() {
+            // The export lists every job it started in a table before the transcript.
+            if l.starts_with("| T-20") { f(Ev { kind: Kind::Job, ..log(n, "", l) }); }
+            return;
+        }
         if l.starts_with("~~~~~~") { self.fence = true; return; }
         let id = |l: &str, at: &str| l.split_once(at).map_or(String::new(), |x| x.1.trim_end_matches(':').trim_end_matches(')').into());
         if l == "**Thinking:**" { self.flush(f); self.what = 1; return; }

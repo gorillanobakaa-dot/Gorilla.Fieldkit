@@ -101,7 +101,7 @@ def audit_tree(root):
 #: every screen a person sees, as the argv after `python -m fieldkit.aliases` (fk). Each must reach layout.show.
 SCREENS = (("fk",), ("fk", "help"), ("fk", "man", "inbox"), ("fk", "find", "inbox"), ("fk", "what", "inbox"),
            ("fk", "theme"), ("fk", "theme", "list"), ("fieldkit", "models", "menu"), ("fk", "inbox"),
-           ("fk", "review", "--list"), ("fk", "master"))
+           ("fk", "review", "--list"), ("fk", "master"), ("fk", "relapse"))
 
 def _argv(screen):
     import sys
