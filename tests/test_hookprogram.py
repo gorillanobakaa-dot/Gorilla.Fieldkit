@@ -35,7 +35,7 @@ def edit(tree, text="two"):
     git(tree, "commit", "-qam", text)
 
 
-def recipe(tree, code=0, content=b"program"):
+def recipe(tree, code=0, content=b"program", said=""):
     calls = []
 
     def run(cmd, **kw):
@@ -51,7 +51,7 @@ def recipe(tree, code=0, content=b"program"):
         program.parent.mkdir(parents=True)
         program.write_bytes(content)
         program.with_name("SHA256SUMS").write_text(hashlib.sha256(content).hexdigest() + "  gorilla-hook\n")
-        return subprocess.CompletedProcess(cmd, code)
+        return subprocess.CompletedProcess(cmd, code, said, "")
     return run
 
 
@@ -137,3 +137,11 @@ def test_installed_sync_reports_an_outdated_program(tree, tmp_path, monkeypatch)
     monkeypatch.setattr(hp, "follow", lambda t: "; hook program OUTDATED")
     row = inst.sync(tree, run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "fieldkit 0.0.0\n", ""))
     assert row["ok"] and "hook program OUTDATED" in row["why"]
+
+
+def test_a_failed_build_says_why_in_its_own_words(tree, capsys):
+    # 2026-12-20: three rebuilds failed and the log said only "the recipe failed"
+    said = "stage build ok\nstage test: FAIL waiting for CI of 6cec3e38c3: red\n"
+    assert hp.build(tree, run=recipe(tree, code=3, content=b"broken", said=said)) == 1
+    out = capsys.readouterr().out
+    assert "FAIL waiting for CI of 6cec3e38c3: red" in out and "the recipe failed" in out
