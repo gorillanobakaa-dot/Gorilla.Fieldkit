@@ -329,7 +329,7 @@ def pytest_collection_modifyitems(config, items):
     _skip_reused_nodes(config, items)
 
 
-_NODES = {"passed": set(), "failed": set(), "skipped_by_receipt": 0}
+_NODES = {"passed": set(), "failed": set(), "skipped_by_receipt": 0, "planned": set(), "ran": set()}
 
 
 def _skip_reused_nodes(config, items):
@@ -349,8 +349,20 @@ def _skip_reused_nodes(config, items):
         _NODES["skipped_by_receipt"] += len(dropped)
 
 
+def pytest_collection_finish(session):
+    """G15.40: the test ids this run PLANS. Under xdist the workers collect, so the hook below takes their list."""
+    if not hasattr(session.config, "workerinput"):
+        _NODES["planned"].update(item.nodeid for item in session.items)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_node_collection_finished(node, ids):
+    _NODES["planned"].update(ids)
+
+
 def pytest_runtest_logreport(report):
     """C5: the controller process records which node ids passed and failed (workers report to it under xdist)."""
+    _NODES["ran"].add(report.nodeid)                # passed, failed or skipped: pytest reached it
     if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
         if report.outcome == "passed":
             _NODES["passed"].add(report.nodeid)
@@ -364,7 +376,8 @@ def pytest_sessionfinish(session, exitstatus):
         passed = sorted(_NODES["passed"] - _NODES["failed"])
         try:
             with open(out, "w", encoding="utf-8") as handle:
-                json.dump({"passed": passed, "failed": sorted(_NODES["failed"]),
+                json.dump({"passed": passed, "failed": sorted(_NODES["failed"]), "planned": len(_NODES["planned"]),
+                           "not_run": sorted(_NODES["planned"] - _NODES["ran"]),
                            "skipped_by_receipt": _NODES["skipped_by_receipt"]}, handle)
         except OSError:
             pass
