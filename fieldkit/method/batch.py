@@ -186,7 +186,7 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
         if why:
             left.append({"pr": n, "branch": br, "why": why})
         else:
-            take.append({"pr": n, "branch": br, "head": pr["headRefOid"], "auto": bool(pr.get("autoMergeRequest"))})
+            take.append({"pr": n, "branch": br, "head": pr["headRefOid"], "title": pr.get("title") or "", "auto": bool(pr.get("autoMergeRequest"))})
     return {"take": take, "left": left}
 
 
@@ -209,11 +209,37 @@ def _regenerate(work, pol, paths):
     return done
 
 
+def _strangers(work, rng):
+    """The commits of the range the identity guard refuses (R9); [] outside a GitHub clone: nothing is credited there."""
+    from . import identity
+    if "github.com" not in mp._git(work, "remote", "get-url", "origin", check=False).stdout:
+        return []
+    return identity.check_range(work, rng)
+
+
+def _as_owner(work, before, member, label, who):
+    """A member whose commits carry a placeholder identity joins as ONE commit of the same tree under the owner's: the
+    guard refuses such a commit for ever, and the branch is never rewritten (2026-12-20: 89 of 104 open PRs had one, so no
+    batch holding them could be pushed). -> "" or why not."""
+    tree = mp.rev(work, "HEAD^{tree}")
+    if tree == mp.rev(work, f"{before}^{{tree}}"):
+        mp._git(work, "reset", "--hard", "--quiet", before)
+        return "changes nothing: the batch already has this tree"
+    mp._git(work, "reset", "--soft", before)
+    c = mp._git(work, *who, "commit", "-m", f"{member.get('title') or label}\n\nCarries {label} at {member['head'][:10]}: the "
+                "same change as one commit, because its own commits have a placeholder identity.", check=False)
+    if c.returncode:
+        mp._git(work, "reset", "--hard", "--quiet", before)
+        return f"commit refused: {(c.stdout + c.stderr).strip()[-300:]}"
+    return ""
+
+
 def merge_member(work, member, pol, who):
     """Merge one PR head into the checked-out batch branch. -> {"ok": True, "regenerated": [...]} or
     {"ok": False, "why", "files"}; on a refusal the tree is back as it was (merge --abort)."""
     g = {x["path"]: x for x in pol.get("generated") or []}
     ref = member.get("frozen_ref") or f"refs/remotes/origin/{member['branch']}"
+    before = mp.rev(work, "HEAD")
     r = mp._git(work, *who, "merge", "--no-ff", "--no-commit", ref, check=False)
     conflicted = mp._git(work, "diff", "--name-only", "--diff-filter=U").split()
     left = []
@@ -242,6 +268,10 @@ def merge_member(work, member, pol, who):
     if c.returncode:
         mp._git(work, "merge", "--abort", check=False)
         return {"ok": False, "files": [], "why": f"commit refused: {(c.stdout + c.stderr).strip()[-300:]}"}
+    if _strangers(work, f"{before}..HEAD"):
+        why = _as_owner(work, before, member, label, who)
+        if why:
+            return {"ok": False, "files": [], "why": why}
     return {"ok": True, "regenerated": sorted(set(regen) | {x for x in conflicted if x in g})}
 
 
