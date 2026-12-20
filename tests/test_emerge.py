@@ -956,3 +956,45 @@ def test_exe_auto_is_the_suffix_of_this_system_and_var_still_wins(env):
     s["vars"] = {**s["vars"], "exe": "auto"}
     assert recipe(tmp, s).vars["exe"] == (".exe" if sys.platform == "win32" else "")
     assert R.Recipe(s, state_root=tmp / "state2", strict=False, overrides={"exe": ".bin"}).vars["exe"] == ".bin"
+
+
+def live_run(tmp, monkeypatch, action=None):
+    """A failing recipe that lives in the installed copy, whose repair branch name is already taken by an old branch."""
+    monkeypatch.setenv("FIELDKIT_SCRATCH_ROOT", str(tmp / "scratch"))
+    live = make_repo(tmp / "Fieldkit-installed")
+    write(live / ".gitignore", "out/\n")
+    s = failing_spec(live)
+    write(live / "demo.yaml", yaml.safe_dump(s))
+    commit_all(live, "recipe")
+    git(live, "branch", "fix/emerge-demo-one")
+    fixer = Fixer(action and (lambda: action(live, tmp / "scratch" / "wt-fix-emerge-demo-one-2")))
+    rep = emerge(R.Recipe(s, source=live / "demo.yaml", state_root=tmp / "state", strict=False), fixer=fixer).run()
+    return live, rep, fixer
+
+
+def test_a_repair_of_the_live_copy_works_in_its_own_worktree_on_a_new_branch(env, monkeypatch):
+    """2026-12-20: the repair was told to commit in the live copy, on a name that existed 5,639 commits behind main."""
+    def fix(live, tree):
+        write(tree / "fix.py", "print('ok')\n")
+        commit_all(tree, "fix")
+    live, rep, fixer = live_run(env[0], monkeypatch, fix)
+    assert "Work ONLY in" in fixer.prompts[0] and "fix/emerge-demo-one-2" in fixer.prompts[0]
+    assert "already open there" not in fixer.prompts[0]
+    assert rep["fixes"][0]["ok"] and rep["repair"] == "fix/emerge-demo-one-2" and not rep["ok"] and rep["llm_calls"] == 1
+    assert not (live / "fix.py").exists(), "the live copy gets it through main"
+
+
+def test_a_repair_that_moves_the_live_copy_is_refused(env, monkeypatch):
+    live, rep, _ = live_run(env[0], monkeypatch, lambda live, tree: git(live, "checkout", "-q", "-b", "fix/other"))
+    assert not rep["fixes"][0]["ok"] and "LIVE copy" in rep["fixes"][0]["why"]
+
+
+@pytest.mark.parametrize("path", sorted((Path(__file__).resolve().parents[1] / "fieldkit/emerge/recipes").glob("*.yaml")),
+                         ids=lambda p: p.stem)
+def test_no_project_is_ever_told_to_repair_inside_the_live_copy(path):
+    """OpenCode, Firefox, the kernel: one runner, one rule, every recipe."""
+    from types import SimpleNamespace
+    from fieldkit.emerge import runner
+    r = SimpleNamespace(name=path.stem, source=path, by_id={"x": {"run": {}}})
+    p = runner.fix_prompt(r, "x", "k" * 20, 1, 2, "log", ["C:/scratch/wt"], "fix/b", {"C:/a/Fieldkit-installed": "C:/scratch/wt"})
+    assert "Work ONLY in C:/scratch/wt" in p and "never edit, check out, commit" in p and "already open there" not in p

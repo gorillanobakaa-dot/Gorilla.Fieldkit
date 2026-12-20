@@ -331,15 +331,54 @@ def bring_in(build_repo, commits):
     return True, f"cherry-picked onto {br}"
 
 
-def fix_prompt(recipe, sid, key, attempt, max_fix, tail, repos):
+def free_branch(repos, base):
+    """-> base, or base-2, base-3...: a name no repository has yet, here or on origin. A repair never continues on an
+    old branch: 2026-12-20 the fixed name already existed, 5,639 commits behind main, and was checked out."""
+    def taken(b):
+        return any(_git(r, "show-ref", "--verify", "--quiet", ref) is not None
+                   for r in repos for ref in (f"refs/heads/{b}", f"refs/remotes/origin/{b}"))
+    n, name = 1, base
+    while taken(name):
+        n += 1
+        name = f"{base}-{n}"
+    return name
+
+def is_live(repo):
+    """The installed copy: every hook of every session runs from it, so a repair never works in it."""
+    from ..hookd.switch import INSTALLED
+    return Path(repo).name.lower() == INSTALLED.lower()
+
+def repair_trees(repos, branch):
+    """-> ({live copy: its repair worktree}, why not). The installed copy is replaced by a fresh worktree of origin/main
+    on the repair branch; every other repository stays as it is."""
+    from .. import scratch
+    out = {}
+    for r in repos:
+        if not is_live(r):
+            continue
+        start = "origin/main" if _git(r, "rev-parse", "--verify", "--quiet", "origin/main") else "HEAD"
+        tree = scratch.root() / ("wt-" + branch.replace("/", "-"))
+        if _git(r, "worktree", "add", "-b", branch, str(tree), start) is None:
+            return out, f"no worktree could be made at {tree}"
+        out[r] = tree.as_posix()
+    return out, ""
+
+def fix_prompt(recipe, sid, key, attempt, max_fix, tail, repos, branch=None, live=None):
     stage = recipe.by_id[sid]
+    branch = branch or f"fix/emerge-{recipe.name}-{sid}"
+    if live:
+        where = (f"Work ONLY in {', '.join(live.values())}, a worktree made for this repair, already on that branch. "
+                 f"{', '.join(live)} is the LIVE copy the hooks of every session run from: never edit, check out, commit, "
+                 "reset or cherry-pick there. Commit in the worktree, then run `fieldkit ship push --auto` there: the "
+                 "repair reaches the live copy through main. ")
+    else:
+        where = (f"Commit in the checkout that is already open there (build tree {repos[0] if repos else '?'}, its current "
+                 "branch or a new fix/ branch made in it); never make a side worktree or a clone: a commit anywhere else "
+                 "is refused. Never check out a branch that existed before: it can be thousands of commits old. ")
     return (f"fieldkit emerge: recipe {recipe.name} ({recipe.source}), stage {sid} failed (fix attempt {attempt} of "
             f"{max_fix}; key {key[:16]}).\nThe stage: {json.dumps(stage.get('run'))}\nIts log ends:\n{tail}\n\n"
             f"Find the cause and fix it AS A CHANGE TO THE RECIPE OR ITS PATCH SET, committed on the branch "
-            f"fix/emerge-{recipe.name}-{sid} (never main) in the repository it belongs to: {', '.join(repos)}. "
-            f"Commit in the checkout that is already open there (build tree {repos[0] if repos else '?'}, its current "
-            "branch or a new fix/ branch made in it); never make a side worktree or a clone: a commit anywhere else "
-            "is refused. "
+            f"{branch} (never main) in the repository it belongs to: {', '.join(repos)}. {where}"
             "Never leave an uncommitted edit in a build tree, never weaken a check, remove a stage or change a pin, "
             "never run the stage yourself: the runner runs it again. If only the owner can fix it (a decision, a "
             "credential, hardware), add it with `fieldkit inbox add` and change nothing. Say what you changed in "
@@ -931,6 +970,16 @@ class Emerge:
                 return
             fixes[sid] = n_fix + 1
             repos = fix_repos(self.recipe)
+            branch = free_branch(repos, f"fix/emerge-{self.recipe.name}-{sid}")
+            live, cannot = repair_trees(repos, branch)
+            if cannot:
+                report.update(ok=False, stopped_at=sid)
+                report["inbox"] = self._inbox(f"emerge {self.recipe.name}: no safe place to repair {sid}",
+                                              f"{cannot}. The live copy is never the workplace.\nLog tail:\n{tail[-1500:]}")
+                self.say(f"STOPPED at {sid}: {cannot}; the live copy is never the workplace")
+                return
+            live_before = snapshot(live)
+            repos = [live.get(r, r) for r in repos]
             before = snapshot(repos)
             tips = branch_tips(list(repos) + [r for r in log_repos(tail) if r not in repos])
             detached = detached_heads(tips)
@@ -938,13 +987,17 @@ class Emerge:
             t = self.clock()
             self.llm_calls += 1
             try:
-                self.fixer(fix_prompt(self.recipe, sid, key, fixes[sid], max_fix, tail[-4000:], repos),
+                self.fixer(fix_prompt(self.recipe, sid, key, fixes[sid], max_fix, tail[-4000:], repos,
+                                      branch, live),
                            cwd=repos[0] if repos else None)
             except Exception as e:  # noqa: BLE001 - a fixer that crashed fixed nothing; the judge says so
                 self.say(f"    the fix run failed: {e}")
             b["llm"] += self.clock() - t
             ok, why = judge(before, snapshot(repos))
-            if not ok and why == "the fix run committed nothing":
+            touched = live and moved(live_before, snapshot(live))
+            if touched:
+                ok, why = False, f"the repair moved the LIVE copy ({touched}): run `fieldkit installed sync`"
+            if not ok and not touched and why == "the fix run committed nothing":
                 ok, why = self._found_elsewhere(repos, tail, tips, detached)
             report["fixes"].append({"stage": sid, "attempt": fixes[sid], "ok": ok, "why": why})
             self.say(f"    fix {'accepted' if ok else 'REFUSED'}: {why}")
@@ -953,6 +1006,11 @@ class Emerge:
                 report.update(ok=False, stopped_at=sid)
                 report["inbox"] = self._inbox(f"emerge {self.recipe.name}: the fix for {sid} was refused",
                                               f"{why}\nLog tail:\n{tail[-1500:]}")
+                return
+            if live:                                     # the build reads the live copy: the repair gets there through main
+                self._always(report, sid)
+                report.update(ok=False, stopped_at=sid, repair=branch)
+                self.say(f"STOPPED at {sid}: the repair is on {branch}; run this again when it is merged and installed")
                 return
             refresh_bytecode(before, repos)              # the re-run imports the fixed source, not a stale .pyc
             self.recipe = self.recipe.reload()
