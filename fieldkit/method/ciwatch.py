@@ -248,7 +248,7 @@ def main_red_warning(root, board_fn=None, branch_fn=None, tell=None, advisory=No
         return None
     (tell or _tell_zero)(m.get("sha", ""), m.get("failed") or [], root)
     return (f"WARNING: main is RED at {m.get('sha', '')[:12]} ({', '.join(m.get('failed') or []) or 'CI'}): this branch's "
-            f"CI may turn red with it. The fix of main goes on a branch named fix/main-* (`fk ci main` shows why); "
+            f"CI may turn red with it. The fix of main goes on a branch named fix/main-* (`fk mainred` shows why); "
             f"Zero was told. The push goes on.")
 
 

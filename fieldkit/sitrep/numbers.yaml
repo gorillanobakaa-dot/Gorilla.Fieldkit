@@ -1,0 +1,37 @@
+# The numbers in the ONE LINE of `fk sitrep`, each said plainly: what it is, which part of Fieldkit it touches, what it does to
+# the project, and the command that lists them (owner test 2, 2026-12-19: nothing alarming first appears on the last page).
+- name: running
+  what: jobs that run now, started by Zero or by you
+  part: the job runner and the sessions
+  effect: they are the work in progress; nothing to do while they run
+  list: fk jobs
+- name: need a look
+  what: jobs that failed, died or are blocked in the last 24 hours
+  part: the job runner
+  effect: each one is work that did not finish; Zero repairs it or says why not
+  list: fk jobs
+- name: pull requests
+  what: changes waiting on GitHub to be checked and merged
+  part: GitHub and the merge train
+  effect: green ones merge by themselves; red or conflicting ones wait for a repair
+  list: fk gh pr
+- name: waiting for you
+  what: items only you may decide, in the inbox
+  part: the owner inbox
+  effect: the job behind each item waits until you answer; a is yes, n is no, s is later
+  list: fk inbox
+- name: ideas
+  what: ideas parked for the next review
+  part: the ideas list
+  effect: nothing happens to the project until you accept one
+  list: fk ideas
+- name: defects
+  what: the same refusal or fault met again and again, kept open until a fix with a test closes it
+  part: the refusal ledger, every tool that refuses
+  effect: new ones are today's; the ones that block stop a brief from starting until fixed
+  list: fk refusals list
+- name: merged today
+  what: pull requests merged since midnight, from the GitHub KPI pass
+  part: GitHub
+  effect: the goal is 2000 a day; this is the progress towards it
+  list: fk gh pr

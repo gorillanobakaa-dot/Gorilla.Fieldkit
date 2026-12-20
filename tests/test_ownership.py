@@ -92,5 +92,20 @@ def test_a_file_owned_by_another_account_is_taken_over(tmp_path):
             return descriptor(lock(target, stack, selected=True))[0]
 
     assert owner() == "S-1-5-18"
-    assert "Ownership verified" in ownership.take(str(target))
+    assert "is now yours" in ownership.take(str(target))
     assert owner() != "S-1-5-18"
+
+
+def test_messages_are_plain_and_say_nothing_was_lost():
+    for text in (ownership.CANCELLED, ownership._plain_failure(OSError("x"))):
+        assert "Nothing was lost" in text
+        assert "ACL" not in text and "Discretionary" not in text
+
+
+def test_explorer_verbs_use_the_windowless_python(tmp_path, monkeypatch):
+    (tmp_path / "python.exe").write_text("")
+    (tmp_path / "pythonw.exe").write_text("")
+    monkeypatch.setattr(ownership.sys, "executable", str(tmp_path / "python.exe"))
+    assert ownership._windowless_python().endswith("pythonw.exe")
+    (tmp_path / "pythonw.exe").unlink()
+    assert ownership._windowless_python().endswith("python.exe")
