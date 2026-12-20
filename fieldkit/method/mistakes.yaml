@@ -134,6 +134,24 @@ entries:
     enforced_by: [fieldkit/core/scanlist.py, tests/test_g154_barriers.py]
     ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
 
+  - id: train.serial-throughput
+    seen:
+      - "2026-12-20 07:20 22 green PRs took about 7 hours: the train merged 2 in 48 minutes (PR 2071 06:54, 2072 07:13); earlier 5 merges in about 2 hours"
+    what_happened: "Finished, tested PRs merged one at a time, each waiting about 20 minutes for its own CI, while most of the 34 runner slots sat idle."
+    cost: "2-3 merges an hour instead of dozens; hours of owner waiting"
+    rule_that_existed: "merge train: update, test, merge, one PR at a time (never merge untested)"
+    why_it_was_skipped: other
+    barriers:
+      in_command: "fieldkit ship train: when the base has a merge queue it enqueues every ready green PR at once (auto-merge into the queue); same refusals for red, undeclared and conflicting PRs"
+      hook: "none: this is a repository setting, not a command a hook could stop"
+      fail_fast: "fieldkit ship doctor turns the merge_queue rule on only when a workflow on main has the merge_group trigger; groups are sized from fk gh limits"
+      ci_test: "tests/test_train_queue.py"
+      mutation: "tests/train_queue_mutations.yaml"
+      signature: "train line: 'MERGE TRAIN QUEUED: N queued' (GitHub merges each when its group is green)"
+    every_project: [fieldkit, opencode]
+    status: barrier-built
+    enforced_by: [fieldkit/method/train.py, fieldkit/github/engine.py, .github/workflows/tests.yml]
+
   - id: train.never-started
     seen:
       - "2026-12-20 04:30 about 60 finished, tested PRs sat unmerged all night: nothing but a model typing `fieldkit ship train` ever ran the train"
