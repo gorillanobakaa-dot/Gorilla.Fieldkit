@@ -1496,9 +1496,12 @@ def _plan_lines(d):
 
 
 def _run_lines(d):
-    out = [f"MERGE TRAIN {d['state'].upper()}: {len(d['merged'])} merged, {len(d['left'])} left"]
-    out += [f"  MERGED #{r['pr']} {r['head'][:10]} -> main {r['main'][:10]}" for r in d["merged"]]
-    out += [f"  LEFT   #{r['pr']}: {r['why']}" for r in d["left"]]
+    merged, left, queued = d.get("merged") or [], d.get("left") or [], d.get("queued") or []
+    out = [f"MERGE TRAIN {d['state'].upper()}: {len(merged)} merged, {len(queued)} queued, {len(left)} left"]
+    out += [f"  MERGED #{r['pr']} {r['head'][:10]} -> main {r['main'][:10]}" for r in merged]
+    out += [f"  QUEUED #{r['pr']} {(r.get('head') or '')[:10]}: GitHub's merge queue merges it when its group is green"
+            for r in queued]
+    out += [f"  LEFT   #{r['pr']}: {r['why']}" for r in left]
     out += [f"  FF PENDING {f['checkout']} -> {f['to'][:10]}" for f in d.get("ff_pending", [])]
     return out
 
