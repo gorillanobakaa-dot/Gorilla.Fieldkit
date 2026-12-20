@@ -26,7 +26,7 @@ def load(path=None):
     from ..core import settings
     return settings.read_file(Path(path or DATA)) or {}
 
-def check(data=None):
+def check(data=None, today=None):
     """-> findings [{"id", "why"}]; empty means the registry is sound."""
     data = load() if data is None else data
     out, seen_ids = [], set()
@@ -58,7 +58,25 @@ def check(data=None):
             s = str(e.get("ships_in") or "")
             if not (PR_URL.search(s) and TAG.search(s)):
                 bad("released needs ships_in with a PR URL and a tag")
+        if status == "verified" and _seen_within(e, VERIFY_DAYS, today):
+            bad(f"verified needs {VERIFY_DAYS} days without the mistake: a seen date is newer")
     return out
+
+VERIFY_DAYS = 30
+DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})")
+
+def _seen_within(e, days, today=None):
+    now = time.mktime(time.strptime(today, "%Y-%m-%d")) if today else time.time()
+    for s in e.get("seen") or []:
+        m = DATE.search(str(s))
+        if m and now - time.mktime(time.strptime(m.group(1), "%Y-%m-%d")) < days * 86400:
+            return True
+    return False
+
+def waiting(data=None):
+    """Entries not yet verified (what fk review shows): -> [(id, status)]."""
+    data = load() if data is None else data
+    return [(str(e.get("id")), str(e.get("status"))) for e in data.get("entries") or [] if e.get("status") != "verified"]
 
 def new(mid, path=None, today=None):
     """Append the blank template as entry MID; -> the entry. ValueError for a bad or taken id."""
