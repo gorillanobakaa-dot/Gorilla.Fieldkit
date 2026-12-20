@@ -42,7 +42,7 @@ vars:
   arch_script: scripts/build-arch.sh   # the Arch .pkg.tar.zst: a stage of its own, Linux only (not-this-platform elsewhere); empty: none
   arch_published: ""       # a release tag: the Arch package wraps THAT release's own linux binary (public download, equal to its SHA256SUMS line), never a rebuilt one
   package_dir: Compiled.Builds   # where the package scripts leave their files
-  mac_go: "1.24"           # the series build-darwin-legacy.sh is patched for and the MacBook Air builds used
+  mac_go: "1.26"           # the series build-darwin-legacy.sh is patched for (1.24 and 1.26) and the product go.mod requires (go >= 1.26.0)
   mac_zip: "<name>-<version>-mac-10.13-x86_64.zip"   # <version> without v; the published zip; the bare Mac binary is not published
   packager: auto           # scripts where dpkg-deb + rpmbuild exist (not Windows), else nfpm
   nfpm_script: scripts/build-packages-nfpm.py

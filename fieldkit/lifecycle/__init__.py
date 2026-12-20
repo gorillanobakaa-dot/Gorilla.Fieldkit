@@ -103,7 +103,7 @@ def cmd_task(argv):
     from . import joblease, routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "lease", "adapters"])
+    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "lease", "adapters", "truth"])
     ap.add_argument("arg", nargs="?", help="start: the brief file; report: the task id")
     ap.add_argument("more", nargs="*", help="watch: more task ids")
     ap.add_argument("--on", help="start, stop, status: a device of the household (the job runs there, over the cable)")
@@ -197,7 +197,7 @@ def cmd_task(argv):
         try:
             rec = tasks.start(a.arg, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
-                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True, need_question=True,
+                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True, need_question=True, need_accept=True,
                               difficulty=a.difficulty)
         except routing.ModeRefused as e:               # heat, slot or mode: saved, never dropped; the keeper starts it
             _wait(a, str(e))
@@ -265,6 +265,9 @@ def cmd_task(argv):
             for line in donegate.old_rows_lines(a.branch):
                 print(line)
         return 0 if rec["status"] == a.status else 3
+    if a.action == "truth":                            # G15.4: done = reached main (lifecycle/jobtruth.py)
+        from . import jobtruth
+        return jobtruth.main((["--json"] if a.json else []) + (["--since", a.since] if getattr(a, "since", None) else []))
     if a.action == "stop":
         if not a.arg:
             print("task stop ID: stops the task's runner and its worker (process group and worktree)")
