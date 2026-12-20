@@ -224,6 +224,17 @@ class GH:
             return "none", f"CI unreadable (gh): {str(exc)[:160]}"
         return ci_verdict(checks, sha, workflows=workflows, slug=self.slug)
 
+    def ci_started_after(self, sha, since):
+        """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
+        merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
+        try:
+            rc, out, _ = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}&per_page=100", "--jq",
+                                  "[.workflow_runs[].created_at] | max")
+        except Exception:  # noqa: BLE001
+            return False
+        out = out.strip().strip('"')
+        return not rc and bool(out) and out != "null" and out > since
+
     def _ci_pages(self, endpoint, key):
         # Emit a JSON object per item. With --paginate, selecting an array would emit a separate array per page.
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/{endpoint}", "--jq",
@@ -1191,6 +1202,20 @@ def independent(repo, head, base="main", depth=2):
         return False
 
 
+def _ci_on_current_main(repo, gh, head, base):
+    """Proof, not overlap guessing: the PR's green CI started after main's current head commit existed."""
+    f = getattr(gh, "ci_started_after", None)
+    if not f:
+        return False
+    try:
+        import datetime as _d
+        since = _git(repo, "log", "-1", "--format=%cI", mp.rev(repo, f"refs/remotes/origin/{base}")).stdout.strip()
+        since = _d.datetime.fromisoformat(since).astimezone(_d.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return bool(f(head, since))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def train(repo=".", gh=None, base="main", dry_run=False, only=None, max_wait_s=3600, gens=None, ci=None,
           mandate=None, may_update=None, push=None, sleep=time.sleep, stations=None):
     gh = gh or GH(repo)
@@ -1268,7 +1293,7 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
         _log(repo, st, n, "conflict", paths=paths)
         return {"pr": n, "why": "a real conflict with main: the session resolves it (" + ", ".join(paths[:5]) + ")"}
     skip = need in ("update-api", "update-local") and str(n) not in st.get("noskip", {}) and independent(repo, head, base) \
-        and gh.ci_state(head)[0] == "green"
+        and gh.ci_state(head)[0] == "green" and _ci_on_current_main(repo, gh, head, base)
     if skip:                                           # nothing it touches changed on main and its CI is green: no new run
         _log(repo, st, n, "skip-update", head=head[:10], why="main changed nothing this PR touches")
         need = "up-to-date"
@@ -1311,7 +1336,8 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
         _log(repo, st, n, "not-ready", why=why)
         return {"pr": n, "why": f"not merged: {why}"}
     if _depth < 3 and getattr(gh, "behind", None) and gh.behind(n) and not (
-            str(n) not in st.get("noskip", {}) and independent(repo, head, base)):    # main moved during CI: update first, never merge
+            str(n) not in st.get("noskip", {}) and independent(repo, head, base)
+            and _ci_on_current_main(repo, gh, head, base)):    # main moved during CI: update first, never merge
         new, why = catch_up(gh, n, head, max_wait_s, sleep)
         _log(repo, st, n, "update-behind", ok=not why, error=why)
         if why:

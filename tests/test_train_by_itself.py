@@ -132,3 +132,9 @@ def test_unmerged_and_unpushed_are_alarms_that_start_a_job():
     import yaml
     states = yaml.safe_load((Path(keeper.__file__).parent / "keeper.yaml").read_text(encoding="utf-8"))["rules"]["wake"]["states"]
     assert "UNMERGED" in states and "UNPUSHED" in states
+
+
+def test_skip_needs_proof_the_ci_ran_on_current_main():
+    class NoProof:                                      # a gh that cannot say when CI ran: never skip
+        pass
+    assert train._ci_on_current_main(".", NoProof(), "x", "main") is False
