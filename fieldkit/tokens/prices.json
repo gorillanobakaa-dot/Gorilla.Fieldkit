@@ -90,7 +90,9 @@
       "label": "Gemini on Google Cloud (Model Garden / Vertex AI), global endpoint",
       "source": "https://cloud.google.com/model-garden/pricing",
       "fetched": "2026-12-18",
-      "notes": "THE page to check for new Google models and their prices (owner, 2026-12-18). Numbers copied from the page's table as the owner pasted it on 2026-12-18; no page copy or sha256 kept yet. Global endpoint prices; non-global costs 1.1x. The page lists a cache-write price for Neon, Hydrogen and Helium (3.75, 1.875, 1.875) with a footnote not captured, so cache writes are left unpriced here (a lower bound). Carbon and Argon have no cache-write price ('N/A'). The 'Cyber Permissive' variants of Neon, Carbon and Argon cost the same as the plain model.",
+      "rechecked": "2026-12-20",
+      "sha256": "6f489128cd6c5a5102cc357638f1d5a7c50f44d4a962fad9bd4a184143977212",
+      "notes": "THE page to check for new Google models and their prices (owner, 2026-12-18). Numbers copied from the page's table as the owner pasted it on 2026-12-18; page copy fetched and hashed 2026-12-20 (it names Helium). Global endpoint prices; non-global costs 1.1x. The page lists a cache-write price for Neon, Hydrogen and Helium (3.75, 1.875, 1.875) with a footnote not captured, so cache writes are left unpriced here (a lower bound). Carbon and Argon have no cache-write price ('N/A'). The 'Cyber Permissive' variants of Neon, Carbon and Argon cost the same as the plain model.",
       "non_global_multiplier": 1.1,
       "models": {
         "gemini-helium": [{"input": 1.5, "output": 7.5, "cache_read": 0.075}],
