@@ -67,6 +67,12 @@ if git diff --cached --name-only | grep -Eq '^fieldkit/desk/(rationale/|tools\.y
     exit 1
   fi
 fi
+# 2026-12-19 (R9): a commit by a placeholder or made-up email is credited to a stranger account on GitHub. Refused before it exists.
+if ! "$PY" -m fieldkit.method.identity config >"$OUT" 2>&1; then
+  cat "$OUT"
+  echo "pre-commit: this commit would carry a stranger's email - commit refused (one setting: git config user.email)"
+  exit 2
+fi
 # 2026-12-14 (P77, owner: "only one list ... only one master plan"): a second plan, to-do or status list is refused here,
 # with the one command that merges it. Cheap (one `git ls-files`), the same check CI and the keeper run.
 if ! "$PY" -m fieldkit plan master check >"$OUT" 2>&1; then

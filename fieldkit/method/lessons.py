@@ -7,6 +7,7 @@
     fieldkit lessons rate      the repeat-failure rate: reds whose signature already had a gate (target 0)
     fieldkit lessons add TEXT [--session NAME]   one lesson line into the shared lessons folder, from any worktree
     fieldkit lessons collect   every lesson note: the shared folder plus the agents' notes folders (lessons.yaml)
+    fieldkit lessons mistake ID   record a repeated mistake from the YAML template (fk mistake ID)
     fk lessons / fk lesson TEXT / fk lesson-notes / fk causes   the same, short
 
 Signatures: fieldkit/build/signatures/ci-gates.yaml (every agent reads the same file; nothing lives in one session's
@@ -282,7 +283,7 @@ def collect(folder=None, globs=None):
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck"])
+    ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "mistake"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -314,6 +315,17 @@ def main(argv=None, prog="fieldkit lessons"):
             print(f"LESSONS: {total} in {len(rows)} file(s); shared folder {notes_dir()}\nNEXT: "
                   + ("turn a repeated one into a gate (docs/LESSONS.md)" if rows else
                      'fieldkit lessons add "WHAT FAILED - WHAT FIXED IT"'))
+        return 0
+    if a.action == "mistake":
+        from . import mistakes
+        if len(a.text) != 1:
+            ap.error("mistake takes one ID, e.g. fk mistake release.bypassed-procedure")
+        try:
+            mistakes.new(a.text[0])
+        except ValueError as e:
+            ap.error(str(e))
+        print(f"MISTAKE {a.text[0]} recorded in fieldkit/method/mistakes.yaml (blank template, today's date)")
+        print("\n".join(mistakes.STEPS) + "\nNEXT: fieldkit lessons check")
         return 0
     if a.text:
         ap.error(f"{a.action} takes no text")
@@ -347,14 +359,18 @@ def main(argv=None, prog="fieldkit lessons"):
         return 0
     if a.action == "check":
         f = check()
+        from . import mistakes
+        mf = mistakes.check()
         if a.json:
-            print(json.dumps({"ok": not f, "findings": f}))
+            print(json.dumps({"ok": not f and not mf, "findings": f, "mistakes": mf}))
         else:
             for x in f:
                 print(f"LESSON NOT KEPT: {x['sig']} seen on {x['seen']} commits; fix: {x['fix']}")
             print(f"{'FAIL' if f else 'PASS'}: {len(f)} signature(s) seen twice without a gate\nNEXT: "
                   + ("add the gate in the same PR as the fix" if f else "none"))
-        return 3 if f else 0
+            if mf:
+                print(mistakes.report(mf))
+        return 3 if f or mf else 0
     r = rate(days=a.days)
     print(json.dumps(r) if a.json else
           f"REPEAT-FAILURE RATE ({r['days']} days): {r['rate']:.0%} ({r['repeats']} of {r['reds']}; target 0)\n"
