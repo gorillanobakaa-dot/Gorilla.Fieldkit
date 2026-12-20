@@ -76,7 +76,10 @@ The causes of noise found above are repaired. Nothing disappears unseen: the rep
 * A branch whose commits are all in `origin`'s main branch as the same changes (`git cherry`) is not unpublished. A branch with a merge commit stays a finding.
 * Tool logs and test data among the changed files are one line per repository, priority 3.
 * A plan line that names only a commit ID or a wildcard, or that describes and asks for nothing, is not missing code.
-* The secret check is unchanged. No exception for a public client secret was written: there is no way to silence one finding yet.
+* The secret check is unchanged. One finding is accepted only by its ID in `.gorilla-audit-accept` in the audited
+  folder, one line each: `ID-or-its-first-8-characters  why`. A line without a reason accepts nothing. Accepted
+  findings are left out of the totals and listed under "Left out" with the reason. Run `audit --fresh` after editing
+  the file: a resumed run keeps the stage it already has.
 
 ### Second run, same repository
 
