@@ -100,7 +100,7 @@ def test_the_line_and_the_saved_answer():
     text = kpi.line(res)
     for part in ("merges today 10 / 2000", "machines 30/", "main red 20 min", "top blocker: main red minutes"):
         assert part in text
-    assert kpi.saved_line(NOW + 60) == "KPI: " + text
+    assert kpi.saved_line(NOW + 60).startswith("KPI: " + text)   # a blocker line also carries its finding id
     assert "read 60 min ago" in kpi.saved_line(NOW + 3600)
     assert kpi.main(["--line"]) == 3
 

@@ -359,7 +359,18 @@ def saved_line(now=None):
     if not res:
         return ""
     age = int(((now or time.time()) - res["at"]) // 60)
-    out = "KPI: " + line(res) + (f" (read {age} min ago)" if age > 30 else "")
+    tail = f" (read {age} min ago)" if age > 30 else ""
+    blocker = str(res.get("top_blocker") or "none")
+    out = "KPI: " + line(res) + tail
+    if blocker != "none":
+        from . import findings                          # SABOTAGE: a blocker line carries its finding id (R-xxxxxx)
+        fid = f" (finding {findings.roadblock_id('kpi', blocker.split(':')[0])})"
+        words = blocker.split()
+        while True:                                     # one sentence of at most 25 words (rules.yaml sentence_words)
+            out = "KPI: " + line(dict(res, top_blocker=" ".join(words))) + fid + tail
+            if len(out.split()) <= 25 or len(words) <= 1:
+                break
+            words.pop()
     try:                                                  # G16.8: the weekly traffic, from the saved days (no network)
         from . import traffic
         extra = traffic.saved_line(now)
