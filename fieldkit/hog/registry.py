@@ -182,3 +182,31 @@ def _observe(call, classes, now):
         return add(found)
     except Exception:
         return []
+
+
+LOOP_KEEP = 200
+
+
+def note_loop(name, started=None):
+    """A Fieldkit loop (hog watch, keeper tick) records what ONE run cost: CPU seconds and peak MB of this process.
+    `hog check` reads them (rules.loop_cost) so the loops are counted like any other process. Never raises."""
+    try:
+        import time
+        import psutil
+        p = psutil.Process()
+        t = p.cpu_times()
+        mi = p.memory_info()
+        row = {"t": time.time(), "name": name, "cpu_s": round(t.user + t.system, 2),
+               "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1)}
+        f = state_dir() / "loops.jsonl"
+        lines = f.read_text(encoding="utf-8").splitlines()[-LOOP_KEEP + 1:] if f.is_file() else []
+        f.write_text("\n".join(lines + [json.dumps(row)]) + "\n", encoding="utf-8")
+    except Exception:  # noqa: BLE001 - the watcher never fails on its own bookkeeping
+        pass
+
+
+def loops():
+    try:
+        return [json.loads(x) for x in (state_dir() / "loops.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    except (OSError, ValueError):
+        return []

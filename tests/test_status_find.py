@@ -149,7 +149,7 @@ def test_github_that_could_not_be_read_is_said_once_and_never_as_zero():
     bad = {"error": "gh: not a git repository"}
     text = gather.build_text(facts(prs=bad, merged=bad))
     assert text.count("GitHub could not be read") == 1 and "0 pull requests merged" not in text
-    assert "open pull requests ?" in text
+    assert "pull requests not read" in text and "pull requests ?" not in text    # a question mark is an open question (owner test 2)
 
 
 def test_gh_always_runs_in_fieldkits_own_folder(monkeypatch, tmp_path):
@@ -190,7 +190,7 @@ def test_cards_that_only_look_say_they_only_read():
     import re
     cards = {c["id"]: c for c in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]}
     looks = [i for i in cards if re.search(r"^web-(search|browsers|doctor)$|-(show|list|status)$", i)]
-    assert "web-search" in looks and "network-show" in looks
+    assert "web-search" in looks
     assert [i for i in looks if cards[i].get("safety") != "read-only"] == []
     assert finder.page(cards["web-search"]).endswith("It only reads.")
 

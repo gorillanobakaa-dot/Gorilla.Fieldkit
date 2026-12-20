@@ -247,3 +247,99 @@ def test_hand_written_tracks_without_dual_track_are_refused():
     page_only = "\n".join(RP.check(page))
     assert "plain-language track was not rendered by dual_track.py" in page_only
     assert "developer track was not rendered by dual_track.py" in page_only
+
+
+def test_release_pictures_must_be_embedded_current_and_clean():
+    page = "## x\n![menu](https://example.com/v1.2.3-menu.png)\n"
+    ok = "![menu](https://example.com/v1.2.3-menu.png)"
+    assert RP.check_pictures(page, ok, "v1.2.3") == []
+    assert any("no embedded picture" in f for f in RP.check_pictures("text only [l](https://x.y)", ok, "v1.2.3"))
+    assert any("no picture from version" in f for f in RP.check_pictures(page, "![old](https://e.com/v1.2.2-a.png)", "v1.2.3"))
+    bad = "![user%40host](https://e.com/v1.2.3-a.png)"
+    assert any("email address" in f for f in RP.check_pictures(page, bad, "v1.2.3"))
+    assert any("account" in f for f in RP.check_pictures(page, ok + "\n![x](https://e.com/v1.2.3-account.png)", "v1.2.3"))
+
+def test_since_the_last_tag_only_new_or_changed_tools_keep_a_row_and_every_tool_is_still_named(tmp_path):
+    import subprocess
+    cards = tmp_path / "fieldkit" / "desk" / "tools.yaml"
+    cards.parent.mkdir(parents=True)
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True,
+                       capture_output=True)
+    cards.write_text("tools:\n- {id: keep, title: Same, entry: [python, -m, fieldkit, keep], platforms: [linux]}\n"
+                     "- {id: edit, title: Old, entry: [python, -m, fieldkit, edit], platforms: [linux]}\n",
+                     encoding="utf-8")
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-qm", "v1")
+    git("tag", "v1")
+    cards.write_text("tools:\n- {id: keep, title: Same, entry: [python, -m, fieldkit, keep], platforms: [linux]}\n"
+                     "- {id: edit, title: New, entry: [python, -m, fieldkit, edit], platforms: [linux]}\n"
+                     "- {id: born, title: Born, entry: [python, -m, fieldkit, born], platforms: [windows]}\n",
+                     encoding="utf-8")
+    table = RP.tool_table(tmp_path, since="v1")
+    assert "Every tool in this release (3)" in table
+    assert "| `fieldkit edit` | New | linux |" in table and "| `fieldkit born` | Born | windows |" in table
+    assert "| `fieldkit keep`" not in table
+    assert "## Unchanged since v1 (1)" in table and "`fieldkit keep`" in table
+    assert RP.tool_table(tmp_path) .count("| `fieldkit") == 3      # without SINCE: every row, as before
+
+
+def test_a_page_over_githubs_body_limit_is_refused_before_the_tag():
+    big = DEVELOPER + "\n" + ("x" * RP.GITHUB_BODY_MAX)
+    page = RP.compose(OPENING, LAYMAN, big)
+    assert any("GitHub's release body limit" in f for f in RP.check(page, LAYMAN, big))
+    assert not any("GitHub's release body limit" in f for f in RP.check(RP.compose(OPENING, LAYMAN, DEVELOPER),
+                                                                         LAYMAN, DEVELOPER))
+
+
+def test_the_limit_is_read_from_the_github_corpus_not_written_in_the_code():
+    from fieldkit.github import ghdocs
+    assert RP.GITHUB_BODY_MAX == ghdocs.value("release_body_max_chars")
+    with pytest.raises(KeyError):
+        ghdocs.value("release_body_max_chars", data={"entries": [{"id": "x"}]})
+
+
+def _cards_repo(tmp_path, n):
+    cards = tmp_path / "fieldkit" / "desk" / "tools.yaml"
+    cards.parent.mkdir(parents=True)
+    cards.write_text("tools:\n" + "".join(
+        f"- {{id: t{i:04d}, title: '{'w' * 200}', entry: [python, -m, fieldkit, t{i:04d}], platforms: [linux]}}\n"
+        for i in range(n)), encoding="utf-8")
+    return tmp_path
+
+
+def test_compose_steps_the_tool_list_down_until_the_page_fits_and_never_cuts_a_track(tmp_path, monkeypatch):
+    repo = _cards_repo(tmp_path, 40)
+    at = lambda lv: RP.tool_table(repo, level=lv)
+    page, tools, level = RP.fit(OPENING, LAYMAN, DEVELOPER, tools_at=at)
+    assert level == "full" and len(page) <= RP.GITHUB_BODY_MAX
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", len(RP.compose(OPENING, LAYMAN, DEVELOPER, tools=at("names"))) + 10)
+    page, tools, level = RP.fit(OPENING, LAYMAN, DEVELOPER, tools_at=at)
+    assert level == "names" and "## Every tool by name (40)" in page and "`fieldkit t0039`" in page
+    assert "shortened to fit GitHub's release page limit" in page
+    assert RP.check(page, LAYMAN, DEVELOPER, tools=tools) == []
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", 100)
+    with pytest.raises(ValueError, match="shorten the developer track"):
+        RP.fit(OPENING, LAYMAN, DEVELOPER, tools_at=at)
+
+
+def test_budget_warns_before_the_limit_and_fails_only_when_nothing_fits(tmp_path, monkeypatch):
+    repo = _cards_repo(tmp_path, 40)
+    b = RP.budget(repo)
+    assert b["level"] == "full" and not b["warn"] and not b["fails"] and b["chars"] > 8000
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", int(b["chars"] / 0.9))
+    b = RP.budget(repo)
+    assert b["warn"] and not b["fails"]
+    monkeypatch.setattr(RP, "GITHUB_BODY_MAX", 100)
+    assert RP.budget(repo)["fails"]
+
+
+def test_this_repositorys_next_release_page_fits_github():
+    """The early warning, on every pull request: a tool or a reason that would push the next page past GitHub's limit
+    fails here, weeks before a release, not after the tag (v0.11.0, 2026-12-19)."""
+    from fieldkit.integration import gate
+    root = Path(__file__).resolve().parent.parent
+    b = RP.budget(root, since=gate.last_tag(root))
+    assert not b["fails"], b

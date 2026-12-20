@@ -27,3 +27,13 @@ def test_new_tool_brief_without_overlaps_warns():
     assert b.new_tool_without_overlaps("Build a new tool that sorts photos.")
     assert not b.new_tool_without_overlaps("Build a new tool. Overlaps: fieldkit tools find photos shows x, y.")
     assert not b.new_tool_without_overlaps("Fix the parser.")
+
+
+def test_brief_without_real_question_is_refused():
+    from fieldkit.lifecycle import brieflint as b
+    assert not b.has_real_question("Finish row G12.6.\nTHE REAL QUESTION: x")
+    assert not b.has_real_question("THE REAL QUESTION:\n")
+    assert b.has_real_question("# Title\nTHE REAL QUESTION: does it ship?\nWork.")
+    msgs = [m for s, m in b.lint("Finish row G12.6.", plan="G12.6", need_question=True) if s == "refuse"]
+    assert any("REAL QUESTION" in m for m in msgs)
+    assert not any("REAL QUESTION" in m for s, m in b.lint("Finish row G12.6.", plan="G12.6"))

@@ -1,0 +1,268 @@
+source: Owner's TUI Cookbook (Gorilla.Toolbox/TUI Cookbook), palette_proposals.json; copied, never edited there
+default: warm-archival
+themes:
+- id: psua-amber
+  name: PSUA Amber
+  surface: '#0F1117'
+  body: '#E8EDF5'
+  masthead:
+  - '#F8FAFC'
+  - '#123157'
+  section:
+  - '#FFFFFF'
+  - '#1D6FD1'
+  command:
+  - '#F8FAFC'
+  - '#183451'
+  primary_focus:
+  - '#111827'
+  - '#F59E0B'
+  control_focus:
+  - '#0F172A'
+  - '#38BDF8'
+  row_focus:
+  - '#000000'
+  - '#FFAFD7'
+  info: '#93C5FD'
+  muted: '#A7B3C5'
+  success: '#86EFAC'
+  warning: '#FCD34D'
+  error: '#FCA5A5'
+  protected: '#E9D5FF'
+  divider: '#7288A2'
+- name: Midnight Mint
+  surface: '#0E1817'
+  body: '#E5F5EF'
+  masthead:
+  - '#E5F5EF'
+  - '#163632'
+  section:
+  - '#FFFFFF'
+  - '#14664E'
+  primary_focus:
+  - '#052619'
+  - '#68E6AF'
+  control_focus:
+  - '#10283A'
+  - '#8FD4FC'
+  row_focus:
+  - '#07291D'
+  - '#B0F4D2'
+  success: '#8CECBD'
+  warning: '#FFD681'
+  error: '#FFB4B7'
+  muted: '#ACCDC2'
+  protected: '#DBD7FE'
+  divider: '#71968A'
+  command:
+  - '#F0FAF5'
+  - '#234541'
+  info: '#ACCDC2'
+  id: midnight-mint
+- name: Plum and Peach
+  surface: '#201828'
+  body: '#F7EDF8'
+  masthead:
+  - '#F7EDF8'
+  - '#382848'
+  section:
+  - '#FFFFFF'
+  - '#65418F'
+  primary_focus:
+  - '#371C13'
+  - '#FFAE87'
+  control_focus:
+  - '#281640'
+  - '#D6B6FF'
+  row_focus:
+  - '#301A38'
+  - '#F2C7EE'
+  success: '#B1F1BC'
+  warning: '#FFDA8A'
+  error: '#FFB0BC'
+  muted: '#CDBDD4'
+  protected: '#F5DF97'
+  divider: '#917D9B'
+  command:
+  - '#F7EDF8'
+  - '#49375A'
+  info: '#CDBDD4'
+  id: plum-and-peach
+- name: Warm Slate
+  surface: '#201E1B'
+  body: '#F8F0DF'
+  masthead:
+  - '#F8F0DF'
+  - '#3E3125'
+  section:
+  - '#FFFFFF'
+  - '#79502D'
+  primary_focus:
+  - '#2D210C'
+  - '#FFCA76'
+  control_focus:
+  - '#15241A'
+  - '#ADD29D'
+  row_focus:
+  - '#26210E'
+  - '#F1E0AD'
+  success: '#B6E3A1'
+  warning: '#FFD686'
+  error: '#FFAF9F'
+  muted: '#D2C1A8'
+  protected: '#E3C5FA'
+  divider: '#927E66'
+  command:
+  - '#F8F0DF'
+  - '#514234'
+  info: '#D2C1A8'
+  id: warm-slate
+- name: Graphite and Ice
+  surface: '#171A20'
+  body: '#F0F4FA'
+  masthead:
+  - '#F0F4FA'
+  - '#303A50'
+  section:
+  - '#F8FCFF'
+  - '#3E5A85'
+  primary_focus:
+  - '#102331'
+  - '#77D6F9'
+  control_focus:
+  - '#17233E'
+  - '#A9BFFF'
+  row_focus:
+  - '#151B27'
+  - '#D6E3F6'
+  success: '#A9E4C3'
+  warning: '#FFDB91'
+  error: '#F7AFC0'
+  muted: '#B6C3D4'
+  protected: '#D9C4F9'
+  divider: '#8497AE'
+  command:
+  - '#F0F4FA'
+  - '#364258'
+  info: '#B6C3D4'
+  id: graphite-and-ice
+- id: warm-archival
+  name: Warm Archival
+  surface: '#F5EFE6'
+  body: '#26231F'
+  matte: true
+  masthead:
+  - '#26231F'
+  - '#EBE3D5'
+  section:
+  - '#2B5B84'
+  - '#EBE3D5'
+  command:
+  - '#2B5B84'
+  - '#E2D9C8'
+  primary_focus:
+  - '#162C46'
+  - '#D5E2EE'
+  control_focus:
+  - '#162C46'
+  - '#D5E2EE'
+  row_focus:
+  - '#162C46'
+  - '#D5E2EE'
+  info: '#2B5B84'
+  muted: '#635C52'
+  success: '#2D6A4F'
+  warning: '#9A5B13'
+  error: '#A63232'
+  protected: '#635C52'
+  divider: '#CFC6B4'
+- id: sage-ledger
+  name: Sage Ledger
+  surface: '#EEF3EE'
+  body: '#1E2923'
+  matte: true
+  masthead:
+  - '#1E2923'
+  - '#E1EAE1'
+  section:
+  - '#2A6648'
+  - '#E1EAE1'
+  command:
+  - '#2A6648'
+  - '#D7E2D7'
+  primary_focus:
+  - '#122B1B'
+  - '#C9DFCE'
+  control_focus:
+  - '#122B1B'
+  - '#C9DFCE'
+  row_focus:
+  - '#122B1B'
+  - '#C9DFCE'
+  info: '#2A6648'
+  muted: '#54635A'
+  success: '#236342'
+  warning: '#8F5A14'
+  error: '#9E3333'
+  protected: '#54635A'
+  divider: '#C2CEC0'
+- id: matte-e-ink
+  name: Matte E-Ink
+  surface: '#EFEFEF'
+  body: '#22252A'
+  matte: true
+  masthead:
+  - '#22252A'
+  - '#E3E5E8'
+  section:
+  - '#2D528C'
+  - '#E3E5E8'
+  command:
+  - '#2D528C'
+  - '#D9DDE2'
+  primary_focus:
+  - '#152540'
+  - '#D0DCF0'
+  control_focus:
+  - '#152540'
+  - '#D0DCF0'
+  row_focus:
+  - '#152540'
+  - '#D0DCF0'
+  info: '#2D528C'
+  muted: '#59606B'
+  success: '#2F6B55'
+  warning: '#945814'
+  error: '#A33434'
+  protected: '#59606B'
+  divider: '#C6CBD2'
+- id: dusk-sepia
+  name: Dusk Sepia
+  surface: '#EAE0CD'
+  body: '#2E241B'
+  matte: true
+  masthead:
+  - '#2E241B'
+  - '#DDD0B8'
+  section:
+  - '#7C4A22'
+  - '#DDD0B8'
+  command:
+  - '#2E241B'
+  - '#D3C5AC'
+  primary_focus:
+  - '#241A10'
+  - '#D4C19F'
+  control_focus:
+  - '#241A10'
+  - '#D4C19F'
+  row_focus:
+  - '#241A10'
+  - '#D4C19F'
+  info: '#7C4A22'
+  muted: '#695A4B'
+  success: '#3D6342'
+  warning: '#8C4718'
+  error: '#962D2D'
+  protected: '#695A4B'
+  divider: '#C4B69E'

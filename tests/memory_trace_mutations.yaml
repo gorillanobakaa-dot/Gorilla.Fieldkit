@@ -1,0 +1,8 @@
+# G15.3 memory trace: every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/memory_trace_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_memory_trace.py
+- file: fieldkit/memory_trace.py
+  swap: ["        if not f.is_file():", "        if False:"]
+  why: "a missing enforcer file is not noticed"
+- file: fieldkit/memory_trace.py
+  swap: ["        if \"where\" not in e or \"token\" not in e:", "        if False:"]
+  why: "an entry with no target passes"

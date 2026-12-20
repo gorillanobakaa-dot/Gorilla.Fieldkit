@@ -16,7 +16,7 @@ def test_fk_exe_under_powershell_shows_the_output_of_the_command(tmp_path):
     assert fk, "fk.exe is not installed"
     screen, script = tmp_path / "screen.txt", tmp_path / "run.ps1"
     script.write_text(f"""Clear-Host
-& '{fk}' inbox
+'q' | & '{fk}' inbox      # a piped stdin: the captured list (a real console opens the interactive inbox)
 $ui = $Host.UI.RawUI
 $area = New-Object System.Management.Automation.Host.Rectangle 0, 0, ($ui.BufferSize.Width - 1), $ui.CursorPosition.Y
 $text = -join ($ui.GetBufferContents($area) | ForEach-Object {{ $_.Character }})

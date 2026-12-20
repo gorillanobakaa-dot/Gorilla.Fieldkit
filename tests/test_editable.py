@@ -236,7 +236,9 @@ def test_a_running_launcher_is_renamed_before_pip_and_put_back_when_pip_fails(tm
     def pip_writes_fresh_launchers(argv, **kw):
         seen.append(argv)
         if "pip" in argv:
-            assert not (scripts / "fk.exe").exists(), "the running launcher is out of pip's way"
+            assert (scripts / "fk.exe.held").read_text(encoding="utf-8") == "old fk.exe", "the running one is moved"
+            assert (scripts / "fk.exe").read_text(encoding="utf-8") == "old fk.exe", \
+                "fk still starts during the install (2026-12-19: fk was 'command not found' for minutes)"
             for n in editable.LAUNCHERS:
                 (scripts / n).write_text("new " + n, encoding="utf-8")
         return type("R", (), {"returncode": 0, "stdout": "abc123\n", "stderr": ""})()

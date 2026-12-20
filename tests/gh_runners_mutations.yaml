@@ -13,3 +13,8 @@
   - 'enabled: false'
   - 'enabled: true'
   why: the shipped switch must stay off until the threat model is merged
+- file: fieldkit/github/runners.py
+  swap:
+  - '            bad = [x for x in _labels(j) if x.lower() not in have]'
+  - '            bad = []'
+  why: a workflow naming a self-hosted runner label GitHub does not list (release lesson 5) must be caught

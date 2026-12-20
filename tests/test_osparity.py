@@ -100,6 +100,13 @@ def test_release_check_refuses_missing_records_and_stale_docs(tmp_path):
     doc.write_text(osparity.markdown([], recs, []), encoding="utf-8")
     assert osparity.check(tmp_path) == []
 
+    # 2026-12-19 (PR 2019): a comment added above the guard moved its line, and the doc went stale on both systems.
+    # A line that moves is not a platform change: the doc names the file, never the line.
+    (core / "example.py").write_text(
+        '"""a new comment\nof four\nlines\n"""\ndef operation():\n    if os.name != "nt":\n        return None\n'
+        '    return 1\n', encoding="utf-8")
+    assert osparity.check(tmp_path) == [], "a moved line made the generated doc stale"
+
 
 def test_release_check_exit_status_and_no_write(monkeypatch, capsys):
     monkeypatch.setattr(osparity, "check", lambda: ["missing row"])
@@ -175,3 +182,17 @@ def test_since_limits_records_to_touched_evidence(monkeypatch):
     monkeypatch.setattr("subprocess.run", lambda *a, **k: R)
     got = osparity.since("origin/main", osparity.records())
     assert got and all(r["evidence"].startswith("fieldkit/power/drift.py") for r in got)
+
+
+def test_index_is_built_from_the_cards_when_the_generated_file_is_absent(tmp_path):
+    """platform_index.json is git-ignored: the release gate checks a clean tree of the commit, which has none
+    (v0.11.0 release-ready: 'cannot check OS parity ... No such file or directory', 2026-12-19)."""
+    import json
+    from pathlib import Path
+    from fieldkit.core import platform_gate
+    from fieldkit.desk import osparity
+    desk = Path(osparity.__file__).resolve().parent
+    cards = desk / "tools.yaml"
+    built = osparity._platform_index(tmp_path, cards)
+    assert built == platform_gate.build_index(platform_gate.public_tools())
+    assert not (tmp_path / "platform_index.json").exists()
