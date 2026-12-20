@@ -289,3 +289,21 @@ entries:
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
     ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: job.brief-without-acceptance
+    seen:
+      - "2026-12-19 to 2026-12-20: Zero started about 25 jobs and used --accept on none; release jobs ended 'before its report' and still said done"
+    what_happened: "A job started from a brief alone, so nothing forced the worker to finish it; it reported done with half the brief undone."
+    cost: "owner time and a release that never happened, found only afterwards"
+    rule_that_existed: "task start --accept CMD existed, but nothing required it (text only)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "fieldkit task start refuses a brief with no --accept CMD and no ACCEPT: line, and says what, why and an example; task report --status done runs the command itself and records done only on exit 0 (fieldkit/lifecycle/acceptline.py)"
+      hook: "n/a: the refusal is in the command every agent and the keeper use"
+      fail_fast: "the brief is read before any worktree, queue or model; a research job may write 'ACCEPT: file PATH exists'"
+      ci_test: "tests/test_acceptline.py"
+      mutation: "tests/acceptline_mutations.yaml"
+      signature: "task start: 'the brief has no acceptance command'; report: 'NOT DONE: acceptance ... failed'; the keeper restarts a failed-acceptance job once with the output"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/acceptline.py, fieldkit/lifecycle/tasks.py, tests/test_acceptline.py]
+    ships_in: "G15.4 (this PR)"
