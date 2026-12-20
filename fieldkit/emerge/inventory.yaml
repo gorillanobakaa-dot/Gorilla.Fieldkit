@@ -28,6 +28,12 @@ projects:
     seen: vaio
     builds: {lang: go, outputs: [linux and windows binaries, mac 10.13 zip, .deb, .rpm, tarball, SHA256SUMS]}
     scripts: [install.sh, packaging/]
+  opencode-winsetup:
+    recipe: gorilla-opencode-winsetup
+    seen: recipe
+    path: Documents/Gorilla.Opencode/dist (the built release files)
+    builds: {lang: inno-setup, outputs: [windows setup.exe, LOCAL-BUILD-SHA256SUMS.txt]}
+    scripts: [packaging/windows/gorilla-opencode.iss]
   agy-tools:
     recipe: agy-tools
     seen: recipe

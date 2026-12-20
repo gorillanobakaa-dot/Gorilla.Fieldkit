@@ -63,7 +63,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-61 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 44 native-only.
+62 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 45 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -120,6 +120,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `skill:fieldkit-win11` | windows | linux | NATIVE-ONLY | CREATE | the Windows 11 tweaks framework (registry, services, AppX) has no Linux twin | M |  | skills/fieldkit-win11/SKILL.md |
 | `stage:black-gorilla-theme` | linux | windows | NATIVE-ONLY | CREATE | a GTK/libadwaita theme exists only on a Linux desktop | M |  | fieldkit/emerge/recipes/black-gorilla-theme.yaml |
 | `stage:debian-kernel` | linux | windows | NATIVE-ONLY | CREATE | the Linux kernel is built only on Linux; Windows has no kernel to build | M |  | fieldkit/build/pipelines/debian-kernel.yaml |
+| `stage:gorilla-opencode-winsetup` | windows | linux | NATIVE-ONLY | CREATE | the Windows setup.exe is made by Inno Setup, a Windows program; Linux has no setup.exe to… | M |  | fieldkit/emerge/recipes/gorilla-opencode-winsetup.yaml |
 | `stage:gorilla-tpfancontrol` | windows | linux | NATIVE-ONLY | CREATE | TPFanControl is a Windows ThinkPad fan program built with MSBuild; the VAIO fan profile i… | M |  | fieldkit/emerge/recipes/gorilla-tpfancontrol.yaml |
 | `stage:kernel-6.19.13-ultimate` | linux | windows | NATIVE-ONLY | CREATE | the Linux kernel is built only on Linux; Windows has no kernel to build | M |  | fieldkit/emerge/recipes/kernel-6.19.13-ultimate.yaml |
 | `stage:kernel-7.0.5-release` | linux | windows | NATIVE-ONLY | CREATE | the Linux kernel is built only on Linux; Windows has no kernel to build | M |  | fieldkit/emerge/recipes/kernel-7.0.5-release.yaml |
