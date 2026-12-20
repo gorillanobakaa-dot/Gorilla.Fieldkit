@@ -93,7 +93,7 @@ def enforcement_problems(where, eb):
         elif not isinstance(e, str) or e.split(":", 1)[0] not in KINDS or not e.partition(":")[2].strip():
             out.append(f"{where}: enforced_by {e!r} must be KIND:NAME with KIND one of {', '.join(KINDS)}")
     if len(eb) > 1 and any(isinstance(e, dict) for e in eb):
-        out.append(f"{where}: none: stands alone; a step is either done by a person at a screen or enforced")
+        out.append(f"{where}: enforced_by none: stands alone; a step is either done by a person at a screen or enforced")
     return out
 
 
