@@ -124,13 +124,15 @@ entries:
     why_it_was_skipped: tool-missing
     barriers:
       in_command: "privacy scan (and every scan that prints a count) always writes its full findings to a file under state/ and prints that path next to the count"
-      hook: "task report refuses a count of findings with no file path"
-      fail_fast: "pending: a plan job builds it (G15.4 follow-up)"
-      ci_test: "privacy scan test asserts the findings file exists and matches the printed count"
-      mutation: "pending: a plan job builds it (G15.4 follow-up)"
-      signature: "pending: a plan job builds it (G15.4 follow-up)"
+      hook: "n/a: the list is written inside the scan command itself (fieldkit/core/scanlist.py), there is no second path to forget"
+      fail_fast: "the file is written before the count line is printed; if it cannot be written the line says so instead of a path"
+      ci_test: "tests/test_g154_barriers.py (privacy scan prints the path; the file holds all findings, not the first 20)"
+      mutation: "tests/g154_barriers_mutations.yaml"
+      signature: "a count line with no 'Full list of N finding(s): PATH' line -> fieldkit/core/scanlist.py count_line (other scans: wrap their count the same way)"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
+    enforced_by: [fieldkit/core/scanlist.py, tests/test_g154_barriers.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
 
   - id: train.never-started
     seen:
@@ -188,11 +190,67 @@ entries:
     rule_that_existed: "rules/CORE.md WAITING (run task watch or ship ci-wait in background)"
     why_it_was_skipped: rule-only-in-text
     barriers:
-      in_command: "task start prints the exact `fieldkit task watch ID` as its NEXT line; task watch takes several ids"
+      in_command: "task start starts its own detached `fieldkit task watch ID` (watchguard.start_watcher, G15.4) and prints the exact `fieldkit task watch ID` as its NEXT line; task watch takes several ids"
       hook: "Stop hook (tokens/rotate.py, Zero included) refuses the turn once while a job this session started has no live watcher; a second stop passes"
       fail_fast: "n/a: the check reads two small files and the ledger, no network"
       ci_test: "tests/test_watchguard.py"
-      mutation: "pending: a plan job adds the mutation entry for watchguard.check"
+      mutation: "tests/g154_barriers_mutations.yaml (task start no longer starts its watcher)"
       signature: "WATCHGUARD: job T-... is still running and nothing watches it -> fieldkit task watch T-..."
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
-    status: open
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/watchguard.py, tests/test_g154_barriers.py, tests/test_watchguard.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: report.said-done-unpushed
+    seen:
+      - "2026-12-06 to 2026-12-20: 1,120 end-of-turn hook stops (779 + 341) for 'said done with work uncommitted or unpushed'"
+    what_happened: "A job reported done while its work was unpushed, had no pull request, or its pull request was red."
+    cost: "1,120 hook stops in two weeks; finished-looking work that nobody could merge"
+    rule_that_existed: "the end-of-turn check (it ran after the claim, not at the report)"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "fieldkit task report --status done checks git and GitHub first (fieldkit/lifecycle/donegate.py): unpushed commits, no pull request or a red one is NOT REPORTED, with what is missing and the next command; GitHub unreachable is refused as NOT verified"
+      hook: "n/a: the check is inside the report command, the one way a job says done"
+      fail_fast: "the git check needs no network and runs first; gh is asked only when the branch is pushed"
+      ci_test: "tests/test_g154_barriers.py"
+      mutation: "tests/g154_barriers_mutations.yaml"
+      signature: "NOT REPORTED  branch X has N commit(s) not on GitHub -> the push command it prints"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: zero.idle-with-free-slots
+    seen:
+      - "2026-12-11 to 2026-12-20: 29 notes and 127 next-order stops for 'Zero idle, free slots, rows waiting'"
+    what_happened: "Job slots stood free while open master-plan rows waited, because only a model turn started work."
+    cost: "hours of idle slots with open rows (2026-12-12: all 3 slots empty for 6 h with 79 rows open)"
+    rule_that_existed: "memory zero-never-idle-slots (text only)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "keeper rule slot_fill (fieldkit/lifecycle/slotfill.py) starts the oldest open master-plan rows in every free slot, no model"
+      hook: "n/a: the keeper timer (plain Python, every agent) is the hook"
+      fail_fast: "routing.admit (slot cap, quota window) and the heat gate in task start (thermal/budget.yaml) run before any start; a hot computer saves the job as waiting, never drops it"
+      ci_test: "tests/test_slotfill.py (oldest first, one start per free slot, full pool starts none), tests/test_waiting.py (a hot computer saves the job)"
+      mutation: "tests/slotfill_mutations.yaml"
+      signature: "keeper line: 'free slot: started row ROW'"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/slotfill.py, tests/test_slotfill.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072 (the barrier shipped earlier; G15.4 checked it against the five-point list and marked it)"
+  - id: fix.old-rows-forgotten
+    seen:
+      - "2026-12-06 to 2026-12-18: 15 owner complaints that a fix was done once while the tool or older plan rows around it were forgotten"
+    what_happened: "A job finished its own change and said done, while older open plan rows about the same files stayed open."
+    cost: "owner time: the same gap found again and again"
+    rule_that_existed: "memory whole-history-not-today (text only)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "fieldkit task report --status done prints each plan row open more than 7 days whose text names a file the change touched, then NEXT: fk master (donegate.old_rows_lines)"
+      hook: "n/a: the list is part of the done report itself"
+      fail_fast: "reads docs/plan/rows and git history only; no network, no model"
+      ci_test: "tests/test_g154_barriers.py"
+      mutation: "tests/g154_barriers_mutations.yaml"
+      signature: "OLD PLAN ROWS this change touched, open more than 7 days -> fk master"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
+    ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
