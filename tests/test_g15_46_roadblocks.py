@@ -94,7 +94,7 @@ def test_merges_of_one_repo_wait_for_each_other_and_a_moved_base_is_retried(tmp_
     import pytest
     mp = pytest.MonkeyPatch()
     mp.setattr(train, "wait_required", lambda *a, **k: ("ok", ""))
-    mp.setattr(train, "merge_lock", lambda slug, sleep=None: _L(slug))
+    mp.setattr(train, "merge_lock", lambda slug, sleep=None, root=None: _L(slug))
     try:
         ok, _ = train.merge_when_registered(GH(), 1, "h", "main", 1, sleep=lambda s: None)
     finally:
