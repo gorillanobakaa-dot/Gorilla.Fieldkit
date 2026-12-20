@@ -469,6 +469,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         ok, ver = _smoke(tree, run)
         if ok:
             _join_hook_server(tree)
+            sib += _hook_program(tree)
         return _done(row, ok, f"already level at {row['head'][:10]}{sib}; {ver}" if ok else f"level but fieldkit does not load: {ver}")
     from . import checkout_hold               # a running build reads this tree
     held = checkout_hold.busy(str(tree))
@@ -506,6 +507,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
     if ok:
         _join_hook_server(tree)
+        sib += _hook_program(tree)
     row["head"], row["behind"], row["verdict"] = head, 0, "OK"
     return _done(row, ok, f"moved {old[:10]} -> {new[:10]} ({row.pop('moved_n', '')}HEAD = origin/{BRANCH}){pip}{pyc}{sib}; {ver}"
                  if ok else f"moved to {new[:10]} but fieldkit does not load: {ver}")
@@ -516,6 +518,20 @@ def _join_hook_server(tree):
     from ..hookd import switch
     if Path(tree).name == switch.INSTALLED:
         switch.upgrade()
+
+
+def _hook_program(tree):
+    """The compiled hook program of this copy and of its `Fieldkit-installed` sibling follows its source: a moved folder
+    alone leaves the old program running (2026-12-20). Never fails a sync."""
+    from ..hookd import hookprogram
+    base = Path(tree).resolve()
+    sib = base.parent / "Fieldkit-installed"
+    trees = [base] + ([sib] if sib != base and (sib / ".git").exists() and _same_common_dir(base, sib) else [])
+    try:
+        return "".join(dict.fromkeys(hookprogram.follow(t) for t in trees))
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return f"; hook program not checked ({str(e)[:80]})"
+
 
 def _fail(row, why):
     row.update(ok=False, why=why)

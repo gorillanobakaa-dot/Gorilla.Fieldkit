@@ -4,5 +4,7 @@ analogy: Making sure the uniform in the locker is the current issue, not last ye
 it_term: installed copy synchronization with the main branch
 protects_against: Running stale code after a fix.
 how_it_works: It checks whether the installed copy matches the latest published main line. It can bring it forward, never
-  touching a copy with unsaved changes.
-limits: It needs a network connection to learn what is newest.
+  touching a copy with unsaved changes. When the source of the compiled hook program changed, it also rebuilds that
+  program in the background, because moving a folder does not change a program that was already built.
+limits: It needs a network connection to learn what is newest. Without a Rust compiler it can only say that the hook
+  program is outdated.
