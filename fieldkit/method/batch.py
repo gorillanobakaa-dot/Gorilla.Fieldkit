@@ -236,7 +236,7 @@ def merge_member(work, member, pol, who):
         mp._git(work, "merge", "--abort", check=False)
         return {"ok": False, "files": [], "why": str(e)}
     for p in regen + [c for c in conflicted if c in g]:
-        mp._git(work, "add", "--", p)
+        mp.add_path(work, p)
     label = f"PR #{member['pr']} ({member['branch']})" if "pr" in member else member["branch"]
     c = mp._git(work, *who, "commit", "-m", f"Merge {label} into the batch", check=False)
     if c.returncode:
@@ -296,7 +296,8 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
         return dict(rep, ok=False, state="generator-failed", error=str(e), next="fix the generator; nothing was pushed")
     changed = [p for p in fixed if mp._git(work, "status", "--porcelain", "--", p).strip()]
     if changed:
-        mp._git(work, "add", "--", *changed)
+        for p in changed:
+            mp.add_path(work, p)
         c = mp._git(work, *who, "commit", "-m", "batch: generated files regenerated after the last merge", check=False)
         if c.returncode:
             return dict(rep, ok=False, state="commit-refused", error=(c.stdout + c.stderr).strip()[-300:],
