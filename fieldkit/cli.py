@@ -4401,6 +4401,9 @@ def _main(argv=None):
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
+    if args[:1] == ["deadend"]:                       # first-run walk: no screen without a way on (fieldkit/deadend.py)
+        from . import deadend
+        return deadend.main(args[1:])
     if args[:1] == ["screen"]:                        # the screen guard flag (fieldkit/lifecycle/screenguard.py)
         from .lifecycle import screenguard
         return screenguard.main(args[1:])

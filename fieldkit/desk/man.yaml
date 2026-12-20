@@ -4113,3 +4113,15 @@ pages:
     see:
     - fk next
     - docs/VISION.md
+  deadend:
+    examples:
+    - args:
+      - deadend
+      - --show
+      out: 'deadend = walk the first-run screens; fails when one ends with no key or command to go on (full command: fieldkit
+        deadend)'
+    errors:
+    - when: A screen ends with no key and no command.
+      next: fk deadend
+    see:
+    - fk theme
