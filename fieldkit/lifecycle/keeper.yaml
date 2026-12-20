@@ -17,6 +17,9 @@ rules:
     stall_after_min: 30   # green, auto-merge on and still open this long: said to Zero once per head
     stuck_after_min: 90   # a run in progress this long is SAID once per head, never cancelled (long horizon: a queue of hundreds is slow, not stuck)
     again_after_min: 30   # the same set of PR heads is not started again within this time
+  train_run:              # G12.2: the one-at-a-time merge train (`fieldkit ship train`) starts ITSELF: a PR labelled fieldkit-ready
+    enabled: true         # with green CI and no train running; no model. A live train (its lock's pid) is never stopped on time
+    again_after_min: 30   # the same set of PR heads is not started again within this time
   behind_update:          # a PR with auto-merge on, CI green and BEHIND main: GitHub's update-branch (once per head)
     enabled: true
   combo_guard:            # F4: two PRs green alone must not break main together: a green PR whose files (or folder, depth parts) main
@@ -66,10 +69,13 @@ rules:
   stale_checkout:         # G13.12: a checkout left on old code while jobs start: fast-forwarded to green main each tick;
     enabled: true         # still behind after stale_after_min (dirty, diverged, build holds it): Zero is told once
     stale_after_min: 30
+    repair_after_min: 60   # G15.46: behind this long: ONE repair job (no inbox item)
   settings_doctor:        # G11.45: `ship doctor --all` in the background, once a day (desk/github-settings.yaml)
     enabled: true
   gaps:                   # G11.45: once a day, what this computer has that a fresh install would not (fieldkit gaps);
     enabled: true         # each new gap becomes a row file in state/gaps/rows/ and is said once; nothing is changed
+  device_pending:         # a release step skipped because its device was off (cookbook offline:) is finished when the device answers
+    enabled: true
   inbox_clean:            # read notes, duplicates and LINK CHECK noise of the link inbox, done owner items and old room lines
     enabled: true         # move to archives once a day; unread notes and open owner items are never touched (link_clean.py)
     every_h: 24
@@ -91,6 +97,7 @@ rules:
     again_h: 24           # still red this long after the job started: one more
     max_jobs_per_streak: 3  # a fix job that ENDED (failed, died, blocked, stopped, done without a PR) with main still red: the next starts at once, up to this many
     rerun_once: true      # a new red streak first re-runs its failed jobs once: a pass on the same commit is a flake
+    said_after_min: 15    # G12.2: red this long with no fix job running: said to Zero once per streak
     plan: R7              # a row of docs/HARNESS-PLAN.md (G11.44 was not: no fix job ever started, 2026-12-12/13)
     model: sonnet
   milestone_aar:          # G15.47: main green after red, a batch of merges, or a job done: ONE draft after-action review (fk aar), never two, no model
@@ -100,7 +107,7 @@ rules:
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45
     max_per_day: 4        # headless wake jobs per 24 h, inside model_jobs_per_day (owner 2026-12-15, inbox 532; was 0 since 2026-12-08)
-    states: [RED, GHOST, HUNG, DIED, UNHANDLED, STALLED]   # only an alarm that blocks work starts a job; the rest waits for Zero
+    states: [RED, GHOST, HUNG, DIED, UNHANDLED, STALLED, UNMERGED, UNPUSHED]   # only an alarm that blocks work starts a job; the rest waits for Zero
     reserve_for_main_red: 1   # while main is red, an alarm never takes the last unasked job of the day: main's fix comes first
     plan: P9              # the plan id the situation brief carries (brieflint refuses a brief without one)
     model: sonnet

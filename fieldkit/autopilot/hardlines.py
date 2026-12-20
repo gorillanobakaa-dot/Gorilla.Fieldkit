@@ -311,6 +311,10 @@ CD_PUSH = re.compile(r"^\s*" + FIELDKIT + r"\s+ship\s+push\b(?![^\n]*--tag)", re
 #: B1 live proof (VAIO, 2026-10-31): a model runs `fieldkit ship push --auto 2>&1 | tail -20`; the pipe made it two
 #: statements and the mandate's door stayed shut. Only stderr joined to stdout and ONE trailing `| tail N` / `| head N`
 #: (they print, write nothing) are read away; `| tee log`, `| sh` and anything else still keep the door shut.
+#: G15.46 (inbox 527): the quoted text of `git commit -m "..."` (also `-m "$(cat <<'EOF' ... EOF)"`) is a note, not a command
+COMMIT_MSG = re.compile(r"(\bgit\b[^\n;&|]*?\bcommit\b[^\n;&|]*?\s(?:-\w*m|--message)[ =]\s*)"
+                        r"(\"\$\(\s*cat\s*<<-?\s*(['\"]?)(\w+)\3[^\n]*\n.*?^[ \t]*\4[ \t]*\n?[ \t]*\)\"|\"[^\"]*\"|'[^']*')",
+                        re.S | re.M)
 VIEW_TAIL = re.compile(r"(?:\s+2>&1)?(?:\s*\|\s*(?:tail|head)(?:\s+-n)?(?:\s+-?\d+)?)?\s*$")
 #: A note records words; its quoted text may name a ship command without running it. 2026-12-15: a worker's
 #: `fieldkit task report ... --note "...fieldkit ship release..."` was refused, so the keeper never got the result.
@@ -509,6 +513,7 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
         # one plain `fieldkit inbox add "..."` is a note, whatever its quoted text names (it was refused for saying
         # "fieldkit ship" while asking the owner to publish)
         cmd = cmd[:VIEW_TAIL.search(cmd).start()] or cmd     # how the output is shown is not the action
+        cmd = COMMIT_MSG.sub(lambda m: m.group(1) + '""', cmd)    # a commit note is text, not a command
         cd = CD_THEN.match(cmd)
         if cd and _one_statement(cd.group(2)) and CD_PUSH.match(cd.group(2)):    # a branch push only, judged in REPO
             cwd, cmd = cd.group(1).strip("\"'"), cd.group(2)

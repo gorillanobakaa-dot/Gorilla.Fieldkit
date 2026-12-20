@@ -4,5 +4,7 @@ analogy: A radio set tuned for an older frequency that newer handsets no longer 
 it_term: SSH access to legacy macOS hosts
 protects_against: Losing access to an older Apple computer.
 how_it_works: It finds the old Mac on the network when its address has changed and connects over SSH. It suits systems
-  such as macOS 10.13.
-limits: The Mac must be switched on with remote login enabled.
+  such as macOS 10.13. It also makes the installed Gorilla browser the Mac's default, so sign-ins stop opening the old
+  Safari, and moves an old app into a Trash folder with a restore line, never deleting it.
+limits: The Mac must be switched on with remote login enabled. Moving Safari needs the Mac password (one ssh -t line is
+  printed and put in the inbox). Windows cannot set a default browser in code; only its Settings page is shown.

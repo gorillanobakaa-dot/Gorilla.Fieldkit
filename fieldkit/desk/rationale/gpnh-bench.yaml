@@ -1,0 +1,7 @@
+problem: A hub that works with one phone can fail with ten.
+without_it: The failure shows up only in use.
+analogy: Loading a bridge with trucks before opening it.
+it_term: network load tests
+protects_against: Releasing a hub that was never loaded.
+how_it_works: It lists the bench scripts; naming one runs it.
+limits: The results depend on the radios in the room.

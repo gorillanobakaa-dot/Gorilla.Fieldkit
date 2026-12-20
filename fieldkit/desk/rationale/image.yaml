@@ -1,0 +1,7 @@
+problem: Offline image inspection, compression, comparison, OCR and privacy redaction were split across six separate cards.
+without_it: Users and models had to search six different image cards to compress, compare, OCR or redact a picture.
+analogy: One photo darkroom with six labeled stations instead of six separate rooms.
+it_term: offline image codec, SSIM comparison, Tesseract OCR and redaction toolkit
+protects_against: Oversized screenshots, visual regressions and leaking personal text inside published images.
+how_it_works: It runs ImageMagick, Tesseract and local image codecs for doctor, accept, squash, compare, ocr and privacy. Old subcard names stay listed as aliases on this card.
+limits: Requires ImageMagick and Tesseract installed locally for OCR and acceptance checks; makes no network calls.

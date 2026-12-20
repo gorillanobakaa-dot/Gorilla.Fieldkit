@@ -67,7 +67,8 @@ def table():
     if not contain.psutil:
         return out
     try:
-        for p in contain.psutil.process_iter(["pid", "ppid", "create_time", "status"]):
+        from ..hog.probe import table_iter
+        for p in table_iter(["pid", "ppid", "create_time", "status"]):
             i = p.info
             if i.get("create_time") is None:
                 continue
@@ -234,6 +235,13 @@ def main(argv=None, prog="fieldkit procs"):
     ns = ap.parse_args(argv)
     res = check()
     done = reap(res) if ns.action == "reap" else None
+    try:                                              # the same budget file the CI gate uses (fieldkit/hog/budget.yaml)
+        from ..hog import budget
+        over = budget.check()
+    except Exception:  # noqa: BLE001
+        over = {"findings": []}
+    if ns.json:
+        res = {**res, "budget": over}
     if ns.json:
         print(json.dumps({**res, "done": done}, indent=1, default=str))
     else:
@@ -243,8 +251,12 @@ def main(argv=None, prog="fieldkit procs"):
                   f"cpu {t['cpu_share'] * 100:.0f} %  members {t['members']}  zombies {t['zombies']}")
         for x in (done or {}).get("left", []):
             print(f"  LEFT: {x}")
+        for line in budget.plain(over) if over["findings"] else []:
+            print("  " + line)
         print("NEXT: " + ("fieldkit procs reap   # stops Fieldkit's own orphans" if res["findings"] and not done
                           else "carry on"))
+    if over["findings"] and not res["findings"]:
+        return 3
     return 3 if res["findings"] and not (done and not done["left"] and all(a["ok"] for a in done["stopped"])) else 0
 
 

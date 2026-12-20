@@ -214,7 +214,7 @@ def test_inbox_add_flags_reach_the_item(env, capsys):
     env["sign"]()
     rc = cli.main(["inbox", "add", "Use sonnet for the night", "the ladder's second rung", "--kind", "hardline",
                    "--covers", "model-in-ladder", "--model", "sonnet",
-                   "--project", "Fieldkit", "--touches", "GitHub", "--plain", "A key is needed.", "--approve-effect", "It goes ahead.", "--leave-effect", "It waits.", "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key."])
+                   "--project", "Fieldkit", "--touches", "GitHub", "--plain", "A key is needed.", "--approve-effect", "It goes ahead.", "--drop-effect", "It is cancelled.", "--leave-effect", "It waits.", "--ties-to", "No: nothing tied to a device or money.", "--worst-case", "Nothing.", "--undo", "Yes.", "--story", "Filed by a test job.", "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key."])
     out = capsys.readouterr().out
     assert rc == 0 and "APPROVED BY MANDATE" in out
 
