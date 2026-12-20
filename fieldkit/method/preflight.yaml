@@ -222,6 +222,7 @@ e2e_smoke:
 - explain rationale-check
 - peers list --json
 - power sleep --json
+- tester-path "fieldkit tester-path"
 ci_steps:
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
@@ -247,6 +248,7 @@ ci_steps:
 - {run: "fieldkit cards rationale", gate: e2e-cli-smoke}
 - {run: "fieldkit compileonce check", gate: e2e-cli-smoke}
 - {run: "fieldkit exam report", gate: e2e-cli-smoke}
+- {run: "fieldkit tester-path", gate: e2e-cli-smoke}
 - {run: "fieldkit explain peers-shot", gate: e2e-cli-smoke}
 - {run: "fieldkit explain power-control", gate: e2e-cli-smoke}
 - {run: "fieldkit explain rationale-check", gate: e2e-cli-smoke}
