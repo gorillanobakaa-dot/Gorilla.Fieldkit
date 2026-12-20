@@ -304,11 +304,18 @@ class Index:
     def draw(self, body, foot, wrap=False):
         _, height = self.size()
         gap = max(0, height - len(foot) - sum(rows for _, rows, _ in body))
-        styles = {True: "\x1b[7m", "dim": "\x1b[2m", **inboxmsg.PAINT}
-        lines = [(f"{styles[lit]}{self.text(s)}\x1b[0m" if lit else self.text(s)) + "\x1b[K" for s, _, lit in body]
-        lines += ["\x1b[K"] * gap + [self.text(f) + "\x1b[K" for f in foot]
+        from .ui import theme
+        role = {True: "row_focus", "dim": "muted", **inboxmsg.PAINT.ROLE}
+
+        def band(s, r):                       # full-width: the colour runs to the edge of the screen (K before the reset)
+            s = self.text(s)
+            if r == "press":                  # the key letter sits in a high-contrast box
+                s = re.sub(r"\[ ([^\]]+) \]", lambda k: theme.sgr("key") + f" {k.group(1)} " + theme.sgr("press"), s, count=1)
+            return f"{theme.sgr(r)}{s}\x1b[K\x1b[0m"
+        lines = [band(s, role.get(lit, "body")) for s, _, lit in body]
+        lines += [band("", "body")] * gap + [band(f, "footer") for f in foot]
         # autowrap only where a long command must stay one logical line, so that it copies whole
-        self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[J")
+        self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + theme.sgr("body") + "\x1b[J\x1b[0m")
         self.out.flush()
 
     def draw_list(self):
@@ -316,7 +323,7 @@ class Index:
         foot = self.footer(self.view.keys, width)
         if self.note:
             note = self.note[:width - 1]
-            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
+            foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
         room = max(1, height - len(foot) - 2)
         self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
         head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
@@ -340,8 +347,16 @@ class Index:
         foot = self.footer(keys, width)
         if self.note:
             note = self.note[:width - 1]
-            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
+            foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
         room, body, used = height - len(foot) - 1, [], 0
+        pin = 0
+        while pin < len(lines) and lines[pin][:1] == inboxmsg.PIN:      # the "where am I" lines never scroll away
+            style, text = inboxmsg.strip(lines[pin])
+            rows = self.rows_of(text, width)
+            body.append((text, rows, style))
+            used += rows
+            pin += 1
+        top = max(top, pin)
         for line in lines[top:]:
             rows = self.rows_of(inboxmsg.strip(line)[1], width)
             if body and used + rows > room:
@@ -349,7 +364,7 @@ class Index:
             style, text = inboxmsg.strip(line)
             body.append((text, rows, style or ("dim" if line in dim else False)))
             used += rows
-        fit = len(body)
+        fit = len(body) - pin
         if top + fit < len(lines):
             foot = ["-- more below --"] + foot
         self.draw(body, foot, wrap=True)
@@ -448,7 +463,7 @@ class Index:
         def say(message):
             parts = [clean(p) for p in str(message).split("\n")]
             if not said:
-                self.out.write("\x1b[H\x1b[2J\x1b[?7h")
+                self.out.write("\x1b[?7h\n" + "-" * 40 + "\n")     # a rule, never a screen wipe
             said.extend(parts)
             self.out.write(self.text("\n".join(parts)) + "\n")      # shown at once: a command may take minutes
             self.out.flush()

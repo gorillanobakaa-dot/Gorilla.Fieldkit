@@ -7,6 +7,9 @@ params:
   name: "a short branch name for the change, e.g. cookbook-steps"
   v: "the version being released, e.g. 0.1.174 (no leading v)"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
+  brief: "the job's brief file, e.g. state/briefs/train-runs-itself.md"
+  job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
+  pr: "the pull request number the job reported, e.g. 2063"
 programs:
   git: "Git; every clone already has it"
   python: "Python 3, the one Fieldkit runs on"
@@ -37,6 +40,22 @@ procedures:
          check: "fieldkit ship preflight", systems: [linux, windows], next: N3}
       - {id: N3, does: "Write its plain sentence in English and Romanian in fieldkit/desk/find_plain.txt.",
          run: "fieldkit find --harness", check: "fieldkit ship preflight", systems: [linux, windows], next: null}
+
+  - id: job
+    title: "Give a job to a worker and see it all the way into main (owner 2026-12-20: start to end, never left unwatched)"
+    steps:
+      - {id: J1, does: "Start the job from a brief that has THE REAL QUESTION line.", run: "fieldkit task start {brief} --agent claude --model sonnet --thinking high",
+         check: "fieldkit task status", systems: [linux, windows], next: J2}
+      - {id: J2, does: "Start a watcher for the job in the background before the turn ends: a headless job never wakes the session by itself.",
+         run: "fieldkit task watch {job}", check: "fieldkit task status", systems: [linux, windows], next: J3}
+      - {id: J3, does: "When the watcher wakes you, read the report; a job that says done without a pushed PR is not done: start it again with --again.",
+         run: "fieldkit task status", check: "fieldkit task status", systems: [linux, windows], next: J4}
+      - {id: J4, does: "Wait for the PR's CI in the background and merge it on green; on red, start the fix job (back to J1), never leave it.",
+         run: "fieldkit ship ci-wait {pr} --merge", check: "fieldkit ship ci-wait {pr}", systems: [linux, windows], next: J5}
+      - {id: J5, does: "Check the CI of the main branch passes after the merge; a failing main branch is fixed first, before any other merge.",
+         run: "fieldkit ship ci-wait --main", check: "fieldkit ship ci-wait --main", systems: [linux, windows], next: J6}
+      - {id: J6, does: "Set the plan row and the Zero anchor from the merged commit, then tell the owner in plain words.",
+         run: "fieldkit zero anchor show", check: "fieldkit zero anchor show", systems: [linux, windows], next: null}
 
   - id: release
     title: "Release Fieldkit"

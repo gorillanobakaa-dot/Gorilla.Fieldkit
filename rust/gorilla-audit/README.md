@@ -255,6 +255,7 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 | P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | adapter to the review toolkit (`--review-tool`); no other review adapter |
 | P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator (`fieldkit audit docs`); other model modes (`review` has a local one, with budget refusal) |
 | P6 integration | emerge recipe `gorilla-audit`, `install` | `fieldkit ship gh-release` | release (held), hooks and cards |
-| P7, P8 | none | none | pilot; distributed backend |
+| P7 pilot | the section "Pilot (P7)" above: one real repository, 92 findings, 37 checked by hand | none | the proposal's folder and three-project pilot was not done |
+| P8 distributed backend | none, dropped (2026-12-19) | `fieldkit many`, `fieldkit peers link`, `fieldkit task start --on` | a network backend would add RAM and a service on 2-core, 4 GB machines; Fieldkit already offloads the work |
 
 `review` needs `--endpoint` and `--model`; without them it exits 2.

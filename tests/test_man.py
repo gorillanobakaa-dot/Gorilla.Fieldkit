@@ -12,7 +12,7 @@ def test_every_short_name_has_a_page_with_all_sections():
     assert set(DATA["pages"]) == set(NAMES)
     for name in NAMES:
         text = man.page(name, DATA, NAMES)
-        for part in ("NAME", "SYNOPSIS", "FOLDER", "EXAMPLES", "ERRORS", "SEE ALSO"):
+        for part in ("NAME", "WHAT IT DOES", "HOW", "ERRORS", "SEE ALSO"):
             assert chr(10) + part + chr(10) in chr(10) + text + chr(10), (name, part)
 
 
@@ -24,9 +24,9 @@ def test_the_example_prints_what_the_page_says(ex, monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("word", ["man", "manual", "help"])
 def test_manual_and_help_are_man(word, capsys):
-    assert A.main([word]) == 0
+    assert A.main([word, "--all"]) == 0
     index = capsys.readouterr().out
-    assert all(f"fk man {name} " in index for name in A.load()[0])
+    assert all(f"fk {name} " in index for name in A.load()[0])
     assert A.main([word, "push"]) == 0
     assert capsys.readouterr().out.startswith("NAME")
 

@@ -396,12 +396,30 @@ def preflight_check(ctx=None, r=None):
     return "warn", "scratch: " + "; ".join(parts)
 
 
+HOG_CACHE_S = 1800
+
+
 def hog_findings():
     """Stale scratch jobs as hog findings (reported, no action: the hog never deletes files)."""
+    # The walk reads one marker per folder (1,000+ on the L15, ~2 s CPU every 5 minutes); the line is report-only, so
+    # a result up to HOG_CACHE_S old is the same news.
+    cache = None
+    try:
+        from ..hog.registry import state_dir as _hog_dir
+        cache = _hog_dir() / "scratch-findings.json"
+        c = json.loads(cache.read_text(encoding="utf-8"))
+        if time.time() - float(c["at"]) < HOG_CACHE_S:
+            return c["findings"]
+    except (OSError, ValueError, KeyError, TypeError, ImportError):
+        pass
     sev, line = preflight_check()
-    if sev == "ok":
-        return []
-    return [{"check": "scratch", "severity": "warn", "line": line, "numbers": {}, "action": None}]
+    found = [] if sev == "ok" else [{"check": "scratch", "severity": "warn", "line": line, "numbers": {}, "action": None}]
+    if cache is not None:
+        try:
+            cache.write_text(json.dumps({"at": time.time(), "findings": found}), encoding="utf-8")
+        except OSError:
+            pass
+    return found
 
 
 # ---- Defender exclusion ------------------------------------------------------------------------------------------

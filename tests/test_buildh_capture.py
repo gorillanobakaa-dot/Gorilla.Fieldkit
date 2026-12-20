@@ -3,9 +3,9 @@ from fieldkit.buildh import capture
 
 
 def test_judge_splits_vendor_trackers_and_others():
-    v, tr, un = capture.judge({"firefox.settings.services.mozilla.com", "securepubads.g.doubleclick.net", "www.anthropic.com",
+    v, tr, un = capture.judge({"firefox.settings.services.mozilla.com", "securepubads.g.doubleclick.net", "www.anthropic.com",  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
                                "cdn.anthropic.com", "ublockorigin.github.io", "example.net", "127.0.0.1"}, "www.anthropic.com")
-    assert v == {"firefox.settings.services.mozilla.com"} and tr == {"securepubads.g.doubleclick.net"} and un == {"example.net"}
+    assert v == {"firefox.settings.services.mozilla.com"} and tr == {"securepubads.g.doubleclick.net"} and un == {"example.net"}  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
 
 
 def test_sni_from_a_client_hello():
@@ -47,7 +47,7 @@ def test_parse_pcap_reads_sni_and_dns_from_a_tcpdump_any_file(tmp_path):
     pcap = tmp_path / "x.pcap"
     frames = []
     tcp = dpkt.tcp.TCP(sport=40000, dport=443, flags=dpkt.tcp.TH_PUSH, data=_client_hello("push.services.mozilla.com"))
-    udp = dpkt.udp.UDP(sport=40001, dport=53, data=bytes(dpkt.dns.DNS(qd=[dpkt.dns.DNS.Q(name="telemetry.mozilla.org")])))
+    udp = dpkt.udp.UDP(sport=40001, dport=53, data=bytes(dpkt.dns.DNS(qd=[dpkt.dns.DNS.Q(name="telemetry.mozilla.org")])))  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     other = dpkt.udp.UDP(sport=55555, dport=53, data=bytes(dpkt.dns.DNS(qd=[dpkt.dns.DNS.Q(name="not.ours.example")])))
     for l4, proto in ((tcp, dpkt.ip.IP_PROTO_TCP), (udp, dpkt.ip.IP_PROTO_UDP), (other, dpkt.ip.IP_PROTO_UDP)):
         ip = dpkt.ip.IP(src=socket.inet_aton("10.0.0.2"), dst=socket.inet_aton("93.184.216.34"), p=proto, data=l4)
@@ -59,7 +59,7 @@ def test_parse_pcap_reads_sni_and_dns_from_a_tcpdump_any_file(tmp_path):
         for i, fr in enumerate(frames):
             w.writepkt(fr, ts=i)
     got = capture.parse_pcap(pcap, {40000, 40001})
-    assert got["sni"] == {"push.services.mozilla.com"} and got["dns"] == {"telemetry.mozilla.org"}
+    assert got["sni"] == {"push.services.mozilla.com"} and got["dns"] == {"telemetry.mozilla.org"}  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     assert ("93.184.216.34", 443) in got["tcp"] and "not.ours.example" not in got["dns"]       # only the browser's ports
 
 

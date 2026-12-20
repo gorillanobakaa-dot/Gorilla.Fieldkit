@@ -366,3 +366,20 @@ def _once(a, ledger, notes):
     elif not a.scheduled:
         print("task watch: nothing waits on you (no unhandled, stalled or dead task)\nNEXT: carry on")
     return (3 if found else 0), bool(over)
+
+
+def run_marked(a):
+    """`task watch` that leaves a marker while it waits (watchguard.py), so the end-of-turn check sees the watcher."""
+    marker = None
+    ids = {x.strip() for x in (getattr(a, "arg", None) or "").split(",") if x.strip()}
+    try:
+        if ids and not (a.once or a.scheduled or a.schedule or a.remove):
+            from . import watchguard
+            marker = watchguard.note_watch(ids)
+        return main(a)
+    finally:
+        if marker:
+            try:
+                marker.unlink()
+            except OSError:
+                pass
