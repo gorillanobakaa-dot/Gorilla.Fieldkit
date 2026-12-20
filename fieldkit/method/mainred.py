@@ -154,7 +154,7 @@ def _said_red(r, cfg, seen, ctx):
     main was red 7 h and nobody was told). Said only; the fix job rule below acts. A green main forgets the streak."""
     key = f"since:{r.get('first_red') or ''}"
     if r["state"] != "red":
-        for k in [k for k in seen if str(k).startswith("since:")]:
+        for k in [k for k in seen if str(k).startswith(("since:", "told:since:"))]:
             seen.pop(k)
         return
     t0 = seen.setdefault(key, ctx["now"])
