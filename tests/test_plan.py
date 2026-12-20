@@ -96,7 +96,8 @@ def test_write_marks_only_planned_cells_and_the_line_is_saved(repo, capsys):
 
 def test_no_plan_file_is_said_not_hidden(tmp_path, capsys):
     assert plan.main(["next", "--repo", str(tmp_path)]) == 1
-    assert "missing" in capsys.readouterr().out and plan.line(tmp_path) == "PLAN: docs/HARNESS-PLAN.md is missing here"
+    out = capsys.readouterr().out
+    assert "fk master" in out and "HARNESS-PLAN" not in out and plan.line(tmp_path) == out.strip()
     assert plan.line(live=False) == ""                                                   # nothing saved yet
 
 
@@ -164,3 +165,15 @@ def test_a_pr_title_that_starts_with_the_row_id_counts_as_its_merge():
     assert plan.HEAD_IDS.match("P24: Zero as commander").group(1) == "P24"
     assert plan.HEAD_IDS.match("P4, P7: image pipeline").group(1) == "P4, P7"
     assert plan.HEAD_IDS.match("plan: W rows are read") is None
+
+
+def test_next_reads_the_master_plan_not_the_history_file(tmp_path):
+    """Owner test 1 (2026-12-19): `fk next` from the home folder said HARNESS-PLAN.md is missing."""
+    rows = tmp_path / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    (rows / "A1.md").write_text("---\nstate: DONE\n---\nfirst thing\n", encoding="utf-8")
+    (rows / "A2.md").write_text("---\nstate: PLANNED\n---\nsecond thing to do\n", encoding="utf-8")
+    r = plan.next_(tmp_path)
+    assert r["ok"] and r["open"] == ["A2"]
+    assert r["line"].startswith("MASTER PLAN: 1 left") and "A2: second thing to do" in r["line"]
+    assert "HARNESS-PLAN" not in r["line"]

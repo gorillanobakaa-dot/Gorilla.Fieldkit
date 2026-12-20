@@ -105,7 +105,7 @@ def test_the_frame_has_three_regions_on_a_terminal(monkeypatch):
     monkeypatch.setenv("NO_COLOR", "1")
     monkeypatch.delenv("TERM", raising=False)
     got = layout.frame("Title", ["body"], "Next: x", stream=Tty(), width=40)
-    assert got == ["Title", "body", "Next: x"]
+    assert got == ["Title", "", "body", "", "-" * 40, "Next: x"]     # blank lines and a rule set the regions apart (G15.49)
     monkeypatch.setenv("TERM", "dumb")
     assert layout.frame("Title", ["body"], "Next: x", stream=Tty()) == ["body"]
 
