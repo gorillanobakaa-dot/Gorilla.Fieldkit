@@ -143,7 +143,10 @@ procedures:
          check: "fieldkit emerge status gorilla-opencode", systems: [linux, windows, macos], next: R10}
       - {id: R10, does: "Build the Mac package on the Air (SSH only): it starts, no dyld symbol error, minimum OS 10.13.",
          run: "ssh macair sh packaging/macos/build-pkg.sh",
-         check: "ssh macair gorilla-opencode --version", systems: [linux, windows, macos], next: R11}
+         check: "ssh macair gorilla-opencode --version", systems: [linux, windows, macos], next: R11,
+         offline: {device: macair, probe: "fieldkit mac find macair",
+                   note: "The Mac package for macOS 10.13 follows when the build Mac is back on.",
+                   brief: "Build, verify and upload the Mac package for Gorilla OpenCode {v}: see release procedure step R10 in projects/gorilla-opencode/cookbook.yaml."}}
       - {id: R11, does: "Write the candidate YAML next to the release page, with every file and its SHA-256.",
          run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
          check: "fieldkit release-page check {candidate}", systems: [linux, windows, macos], next: R12}
