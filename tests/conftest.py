@@ -189,6 +189,21 @@ def _zero_switch_on(monkeypatch, tmp_path_factory):
     monkeypatch.setenv("FIELDKIT_ZERO_SWITCH", str(f))
 
 
+from fieldkit.core import settings as _settings  # noqa: E402
+_real_state_root = _settings.state_root
+
+
+@pytest.fixture(autouse=True)
+def _no_leaked_state_root():
+    """A module first imported while a test patches settings.state_root gets the real one back (tests/_patchleak.py)."""
+    import sys as _sys
+    before = set(_sys.modules)
+    yield
+    if len(_sys.modules) != len(before):
+        import _patchleak
+        _patchleak.rebind(before, _real_state_root)
+
+
 @pytest.fixture(autouse=True)
 def _no_real_cable():
     """A test (or a child it started) that tried to connect to a real cable peer fails, even if the code swallowed

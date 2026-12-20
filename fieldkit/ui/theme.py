@@ -4,8 +4,8 @@ Design and the nine palettes come from the owner's TUI Cookbook (Gorilla.Toolbox
 TUI_ACCESSIBILITY_HANDBOOK, TUI_VISUAL_COMFORT_PROTOCOL, psua/tui_theme.py, palette_proposals.json). The palettes are
 copied into palette.yaml; the Toolbox itself is never edited.
 
-Rules: text contrast >= 4.5:1 (target 7:1), focus >= 3:1, focus = a ">" marker plus a full-width band (never colour
-alone), warm light default (Warm Archival), no blink, no motion. NO_COLOR, TERM=dumb, a pipe, a file or --json give
+Rules: text contrast >= 4.5:1 (target 7:1), focus >= 3:1, focus = a ">" marker plus a band that fills its pane only, pane <= the
+80-cell content column (never colour alone, never edge to edge); a heading is highlighted for its words plus one space each side, warm light default (Warm Archival), no blink, no motion. NO_COLOR, TERM=dumb, a pipe, a file or --json give
 plain text.
 
     paint(text, role)   text wrapped in the theme's colours, or plain when colour is off
@@ -209,8 +209,8 @@ def render_picker(sel, color=None, width=60):
     """-> [line] of the picker; the selected row has a '>' marker AND a band."""
     color = enabled() if color is None else color
     cur, ids = current(), list(themes())
-    out = [paint("Theme".ljust(width), "masthead", color, ids[sel]),
-           paint(f"Now: {themes()[cur]['name']}   Up/Down choose   Enter save   Esc keep".ljust(width), "body", color, ids[sel])]
+    out = [paint(" Theme ", "masthead", color, ids[sel]),
+           paint(f"Now: {themes()[cur]['name']}   Up/Down choose   Enter save   Esc keep", "body", color, ids[sel])]
     for i, tid in enumerate(ids):
         name = themes()[tid]["name"] + (" (default)" if tid == DEFAULT else "") + (" (now)" if tid == cur else "")
         row = f"{'>' if i == sel else ' '} {name}".ljust(width)
