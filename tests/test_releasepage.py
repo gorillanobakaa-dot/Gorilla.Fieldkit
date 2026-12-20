@@ -134,8 +134,8 @@ def test_compose_command_writes_only_a_page_that_passes(tmp_path, capsys):
     assert "NEXT:" in capsys.readouterr().out
 
     args = PARSER.parse_args(["release-page", "check", str(out), "--layman", str(files["layman"]),
-                              "--developer", str(files["developer"]), "--json"])
-    assert args.fn(args) == 0
+                              "--developer", str(files["developer"]), "--json", "--repo", str(tmp_path)])
+    assert args.fn(args) == 0                                  # checked as the page of the project it was made for
     assert json.loads(capsys.readouterr().out)["findings"] == []
 
     # A bad opening: nothing is written, every reason is printed, exit 3.
