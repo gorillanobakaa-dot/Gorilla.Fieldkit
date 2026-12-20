@@ -326,3 +326,12 @@ def test_promote_crlf_page_and_local_sums_removed(tmp_path):
     out = rc.promote(GH(), "v1.0", {"title": "R", "notes": "page.md"}, tmp_path, {}, lambda: None,
                      gate=lambda slug, tag, hotfix: {"ok": True, "hotfix": hotfix, "systems": []})
     assert made == [b"Line one\nLine two"] and deleted and out.endswith("/v1.0")
+
+@pytest.mark.parametrize("key,value", [("host", "vaio"), ("device", "mac")])
+def test_policy_target_naming_a_host_or_device_is_refused(key, value):
+    spec = {"platform": "linux", "arch": "amd64", "installer": "app-{version}.deb", "workflow": ".github/workflows/proof.yml"}
+    policy = {"schema": 1, "distribution": "installers", "targets": {"linux": spec}}
+    assert rc.validate_policy(policy) is policy
+    spec[key] = value
+    with pytest.raises(rc.Refused, match="physical device"):
+        rc.validate_policy(policy)
