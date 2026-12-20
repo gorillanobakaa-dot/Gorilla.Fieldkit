@@ -17,6 +17,7 @@ itself). `sandboxed` names that cause in `fieldkit doctor`; `fieldkit doctor --w
 2026-12-11 (owner approved): both installers put Fieldkit in through `install` below, which takes the wheel without
 a question where Antigravity is.
 """
+import contextlib
 import json
 import os
 import shutil
@@ -105,8 +106,10 @@ def repair(row=None, main=None, run=fkproc.run):
     main = main or main_checkout()
     if row.get("mode") == "wheel":            # a wheel stays a wheel: a sandboxed agent still needs it (G10.2)
         return wheel(main, run=run)
-    r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(main)), capture_output=True,
-            text=True, timeout=600)
+    from . import launcher_guard as lg
+    with lg.repair_lock(), (lg.keep_launchers() if run is fkproc.run else contextlib.nullcontext()):
+        r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(main)), capture_output=True,
+                text=True, timeout=600)
     if r.returncode:
         print(f"fk command: repair FAILED. Copy this:\n  {row['install']}")
         return 1
@@ -258,16 +261,20 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None):
     argv = nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "--disable-pip-version-check", "-q", str(src))
     # only the real pip run touches the real launchers: a test's fake run writes none (2026-12-15: a sanity call of the
     # old test renamed the live fk.exe away and fk was gone for 3 minutes)
-    moved = _park_launchers(scripts) if scripts is not None or run is fkproc.run else []
-    try:
-        r = run(argv, capture_output=True, text=True, timeout=900)
-        if r.returncode:
-            # 2026-12-15: a force-reinstall that failed half-way (a file held by another fk process) had already removed
-            # the old package: every session's fk said "No module named 'fieldkit'". The same install a second time
-            # succeeds once the file is free, so it is tried once more before anyone is told.
+    from . import launcher_guard as lg
+    with lg.repair_lock():                             # one sync/update/repair at a time
+        moved = _park_launchers(scripts) if scripts is not None or run is fkproc.run else []
+        try:
+            for exe, held in moved:                    # a copy keeps the name: fk exists while pip works
+                with contextlib.suppress(OSError):
+                    shutil.copy2(held, exe)
             r = run(argv, capture_output=True, text=True, timeout=900)
-    finally:
-        _unpark(moved)                                 # any launcher pip did not write again is put back, pass or fail
+            if r.returncode:
+                # 2026-12-15: a force-reinstall that failed half-way had already removed the old package; the same
+                # install a second time succeeds once the file is free, so it is tried once more before anyone is told.
+                r = run(argv, capture_output=True, text=True, timeout=900)
+        finally:
+            _unpark(moved)                             # any launcher pip did not write again is put back, pass or fail
     if r.returncode:
         last = _pip_reason(r.stderr)
         print(f"fk wheel: install FAILED ({last or 'pip gave no reason'}); fk may be unusable until it is installed. "
