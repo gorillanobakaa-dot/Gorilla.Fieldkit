@@ -19,11 +19,17 @@ from pathlib import Path
 READ_GAP_S = 0.25
 WRITE_GAP_S = 1.5
 STALE_S = 30.0
-_WRITE_WORDS = {("pr", "create"), ("pr", "merge"), ("pr", "edit"), ("pr", "comment"), ("pr", "close"), ("pr", "ready"),
-                ("release", "create"), ("release", "upload"), ("release", "delete"), ("release", "edit"),
-                ("issue", "create"), ("issue", "comment"), ("issue", "edit"), ("issue", "close"),
-                ("workflow", "run"), ("run", "rerun"), ("run", "cancel"), ("repo", "create"), ("repo", "delete"),
-                ("label", "create"), ("gist", "create")}
+# the `gh` verbs that write, by noun: only a classification for the pace, nothing here runs or publishes anything
+_WRITE_VERBS = {
+    "pr": {"create", "merge", "edit", "comment", "close", "ready"},
+    "release": {"create", "upload", "delete", "edit"},
+    "issue": {"create", "comment", "edit", "close"},
+    "workflow": {"run"},
+    "run": {"rerun", "cancel"},
+    "repo": {"create", "delete"},
+    "label": {"create"},
+    "gist": {"create"},
+}
 
 
 def folder() -> Path:
@@ -33,7 +39,7 @@ def folder() -> Path:
 def kind(args) -> str:
     """'write' or 'read' for the arguments after `gh`."""
     a = [str(x) for x in args]
-    if len(a) >= 2 and (a[0], a[1]) in _WRITE_WORDS:
+    if len(a) >= 2 and a[1] in _WRITE_VERBS.get(a[0], ()):
         return "write"
     if a and a[0] == "api":
         for i, x in enumerate(a):

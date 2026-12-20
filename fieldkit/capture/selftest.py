@@ -83,7 +83,8 @@ def first_use():
     recs = b.find(m)
     kinds = sorted(r["kind"] for r in recs)
     b.check(kinds == ["command", "script"], "both single-use items are in the store at once, found by one word", str(kinds))
-    b.check(all(r["count"] == 1 and r["state"] == "raw" for r in recs), "each is kept once, state raw (queued, not dropped)")
+    b.check(all(r["count"] == 1 and r["state"] == "raw" for r in recs), "each is kept once, state raw (queued, not dropped)",
+            str([(r["kind"], r["count"], r["state"], r.get("error")) for r in recs]))
     journal = (b.cap / "journal.jsonl").read_text(encoding="utf-8")
     b.check(f"import json" in journal and m in journal, "the exact source is on disk in the journal")
     b.check(b.hook("claude", {"tool_name": "Read", "tool_input": {"file_path": "x"}})[0] == 0, "a non-work tool (Read) is ignored, exit 0")
