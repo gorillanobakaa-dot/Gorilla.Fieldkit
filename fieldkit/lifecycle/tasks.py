@@ -587,7 +587,8 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"
             rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": note[:600], "source": source,
-                   "accept_failed": True, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
+                   "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
+                   "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
             _append(rec)
             _room(f"task:{tid}", f"task failed acceptance: {note[:200]}")
             board(tid)
