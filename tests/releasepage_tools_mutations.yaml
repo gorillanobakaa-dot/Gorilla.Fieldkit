@@ -20,3 +20,19 @@
   - '    if bad:   # a card with no id'
   - '    if False:   # a card with no id'
   why: a card with no id, title or platforms is refused, never silently left off the table
+# The headline belongs to its project (2026-12-20: Fieldkit's tagline opened the Gorilla OpenCode v0.1.190 page):
+- file: fieldkit/gdocs/releasepage.py
+  swap:
+  - '    elif who != WHO_BLOCK and HEADLINE in page:'
+  - '    elif False:'
+  why: Fieldkit's headline on another project's page is refused
+- file: fieldkit/gdocs/releasepage.py
+  swap:
+  - '        *([who] if who.strip() else []),'
+  - '        WHO_BLOCK,'
+  why: compose opens a page with its own project's block, never Fieldkit's by force
+- file: fieldkit/gdocs/releasepage.py
+  swap:
+  - '    if (root / "fieldkit" / "gdocs" / "releasepage.py").is_file():'
+  - '    if True:'
+  why: only Fieldkit's own repository gets Fieldkit's headline
