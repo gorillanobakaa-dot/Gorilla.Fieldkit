@@ -1,0 +1,44 @@
+# G8.8: the two release files the gorilla-opencode recipe does not make: the Windows setup.exe (Inno Setup, from the
+# built gorilla-opencode.exe) and LOCAL-BUILD-SHA256SUMS.txt (what release-inputs.yml checks). Run after
+# `fieldkit emerge run gorilla-opencode --mode release`:
+#   fieldkit emerge run gorilla-opencode-winsetup --var version=0.1.187 --var dist=<src>/dist/git-<commit>
+# The macOS .pkg comes from scripts/packaging/build_mac_pkg.py on any computer: no Mac is needed.
+name: gorilla-opencode-winsetup
+description: >-
+  Gorilla OpenCode Windows setup.exe from the built exe, and the LOCAL-BUILD-SHA256SUMS.txt of the release files.
+baseline_minutes: 2
+vars:
+  src: "${DOCUMENTS}/Gorilla.Opencode"
+  iscc: ISCC.exe
+  version: ""
+  dist: ""
+sources:
+  - {id: src, git: "{src}", track: tree}
+config:
+  mandate: Gorilla.Opencode
+  files: ["{src}/packaging/windows/gorilla-opencode.iss"]
+preflight: {disk_gb: 1, ram_gb: 1, path: "{src}"}
+docs_only: {source: src}
+stages:
+  - id: setup
+    platforms: [windows]
+    run:
+      cmd: ["{iscc}", "/DAppVersion={version}", "/DSourceExe={dist}/gorilla-opencode.exe", "/DOutDir={dist}",
+            "{src}/packaging/windows/gorilla-opencode.iss"]
+      cwd: "{src}/packaging/windows"
+    timeout: 900
+    inputs: ["{src}/packaging/windows/*.iss", "{dist}/gorilla-opencode.exe"]
+    outputs: ["{dist}/gorilla-opencode-{version}-windows-x86_64-setup.exe"]
+    uses: [config, inputs]
+    needs: []
+
+  - id: localsums
+    run:
+      python: "fieldkit.emerge.stages:sha256sums"
+      args: {files: ["{dist}/gorilla-opencode-{version}-windows-x86_64-setup.exe", "{dist}/gorilla-opencode_{version}_amd64.deb",
+                     "{dist}/gorilla-opencode-{version}-1.x86_64.rpm", "{dist}/gorilla-opencode-linux-x86_64.tar.gz",
+                     "{dist}/gorilla-opencode-{version}-mac-10.13-x86_64.zip", "{dist}/gorilla-opencode-{version}-mac-10.13-x86_64.pkg"],
+             out: "{dist}/LOCAL-BUILD-SHA256SUMS.txt"}
+    outputs: ["{dist}/LOCAL-BUILD-SHA256SUMS.txt"]
+    uses: []
+    needs: [setup]

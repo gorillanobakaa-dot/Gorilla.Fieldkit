@@ -2361,6 +2361,9 @@ def build_parser():
                         help="the scratch root: marked job folders, deleted fast and only when yours or stale; "
                              "report, doctor, the owner's Defender exclusion script (fieldkit scratch)")
     sc.add_argument("args", nargs=argparse.REMAINDER)
+    pg = sub.add_parser("pages", add_help=False,
+                        help="build or check the public site (site/ and llms.txt) from README.md (fieldkit pages)")
+    pg.add_argument("args", nargs=argparse.REMAINDER)
     for name, text in (("session-review", "find and export saved agent conversations to Markdown"),
                        ("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
                                         "Antigravity; fieldkit session-cost)"),
@@ -4371,6 +4374,9 @@ def _main(argv=None):
     if args[:1] == ["kerneltweak"]:                   # the kernel value scripts as data (fieldkit/kerneltweak, G9.3)
         from .kerneltweak import cli as kerneltweak_cli
         return kerneltweak_cli.main(args[1:])
+    if args[:1] == ["pages"]:                         # the public site from README.md (fieldkit/pages, G16.4)
+        from . import pages
+        return pages.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
