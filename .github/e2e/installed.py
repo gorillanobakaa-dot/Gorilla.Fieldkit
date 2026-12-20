@@ -34,7 +34,7 @@ def main():
         (work / "a.txt").write_text("2")
         git(work, "commit", "-qam", "two"); git(work, "push", "-q", "origin", "HEAD:main")
         git(inst, "fetch", "-q", "origin", "main")
-        env = dict(os.environ, FIELDKIT_INSTALLED_DIR=str(inst))
+        env = dict(os.environ, FIELDKIT_INSTALLED_DIR=str(inst), FIELDKIT_NO_RUNTIME_CHECK="1")
         code, out = fk(env, "check"); assert code == 3 and "FAIL BEHIND" in out, out
         (inst / "a.txt").write_text("dirty")
         code, out = fk(env, "sync"); assert code == 3 and "FAIL" in out and (inst / "a.txt").read_text() == "dirty", out

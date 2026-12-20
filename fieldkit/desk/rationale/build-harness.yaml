@@ -1,0 +1,9 @@
+problem: The Firefox build harness had about a hundred separate tool cards, one for each step (start, status, next, submit, leak gate, release page and so on). A person or a small model had to find the right one among hundreds of tools.
+without_it: Every step is a tool of its own in the list. The list grows past what anyone can scan, and the same facts are kept a hundred times.
+analogy: One toolbox with a labelled drawer for each step, instead of a hundred separate boxes spread over the floor.
+it_term: a single command card with subcommands; the old step names stay as aliases and still run the same code
+protects_against: lost tools, duplicate cards, and a model picking the wrong near-copy; every old name keeps working
+how_it_works: 'fk bh (fieldkit build-harness) takes the step as its first word, for example fk bh status or fk bh next. The old card names such as bh-status are listed as aliases on this card, so a script or note that still uses them gets the same result.'
+limits: The steps that run only on one system, that carry their own end-to-end proof, or that need a card of their own (build-run, capture, leak gate, release round trip and similar) stay as separate cards. Nothing about what a step does has changed; only where it is listed.
+owner_words:
+- "fewer, bigger tools, one per area, with the workflows inside as subcommands (owner, 2026-12-18)"

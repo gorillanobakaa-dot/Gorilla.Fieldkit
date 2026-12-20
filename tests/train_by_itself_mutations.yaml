@@ -1,0 +1,31 @@
+# G12.2: each mutation must make tests/test_train_by_itself.py fail
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "    if p.train_running():\n        return []"
+  - "    if False:\n        return []"
+  why: a live train is never doubled
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "and ctx[\"ci\"](pr[\"headRefOid\"])[0] == \"green\"]"
+  - "]"
+  why: a red or pending PR never starts the train
+- file: fieldkit/method/train.py
+  swap:
+  - "    return pid if (alive or ci_wake.pid_alive)(pid) else 0"
+  - "    return pid"
+  why: a lock whose process is gone is stale
+- file: fieldkit/method/train.py
+  swap:
+  - "return bool(mine) and not combo.clash(mine, main, depth)"
+  - "return True"
+  why: a PR on the same folder as main is brought up to date
+- file: fieldkit/method/mainred.py
+  swap:
+  - "    return mine <= theirs"
+  - "    return True"
+  why: a PR's own failure is never blamed on main
+- file: fieldkit/method/mainred.py
+  swap:
+  - "or f\"told:{key}\" in seen:"
+  - ":"
+  why: said once per streak

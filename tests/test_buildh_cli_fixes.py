@@ -127,7 +127,9 @@ def test_every_build_harness_action_has_a_card():
     src = (root / "fieldkit" / "cli.py").read_text(encoding="utf-8")
     start = src.index('bh.add_argument("action", choices=[') + len('bh.add_argument("action", choices=[')
     actions = re.findall(r'"([a-z0-9-]+)"', src[start:src.index("]", start)])
-    ids = {c["id"] for c in yaml.safe_load((root / "fieldkit" / "desk" / "tools.yaml").read_text(encoding="utf-8"))["tools"]}
+    cards = yaml.safe_load((root / "fieldkit" / "desk" / "tools.yaml").read_text(encoding="utf-8"))["tools"]
+    # P59: the bh-* cards are one card, build-harness; the old names are its aliases and still count
+    ids = {c["id"] for c in cards} | {a for c in cards for a in (c.get("aliases") or [])}
     # public cards only: the answer must be the same on CI, where the owner's local/ does not exist
     assert len(actions) > 90
     missing = [a for a in actions if f"bh-{a}" not in ids and a not in ids]

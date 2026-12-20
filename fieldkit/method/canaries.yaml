@@ -79,7 +79,7 @@ canaries:
   # checks with no one-file command line: fieldkit/method/canary_checks.py plants the input and calls the function
   # (forms from the owner of each check, 2026-10-19); it answers 3 when the check flagged, 0 when it passed
   - id: themecheck-static
-    check: bh-ui-check
+    check: build-harness
     why: "the static theme check names a colour outside the theme added on top of the pristine tree"
     run: ["{python}", -m, fieldkit.method.canary_checks, themecheck-static]
     canary: {run: ["{python}", -m, fieldkit.method.canary_checks, themecheck-static, canary]}
@@ -89,7 +89,7 @@ canaries:
     unavailable: {exit: [4]}
 
   - id: themecheck-static-white-popup
-    check: bh-ui-check
+    check: build-harness
     why: "the static theme check names white (a text-only colour) used as a popup background (blind until themecheck 1.1.0)"
     run: ["{python}", -m, fieldkit.method.canary_checks, themecheck-static-white-popup]
     canary: {run: ["{python}", -m, fieldkit.method.canary_checks, themecheck-static-white-popup, canary]}
@@ -99,7 +99,7 @@ canaries:
     unavailable: {exit: [4]}
 
   - id: themecheck-rendered
-    check: bh-ui-check
+    check: build-harness
     why: "the rendered theme check fails cyan text on a white popup (contrast 1.25)"
     run: ["{python}", -m, fieldkit.method.canary_checks, themecheck-rendered]
     canary: {run: ["{python}", -m, fieldkit.method.canary_checks, themecheck-rendered, canary]}
@@ -109,7 +109,7 @@ canaries:
     unavailable: {exit: [4]}
 
   - id: claims-new-file
-    check: bh-claims
+    check: build-harness
     why: "the claims audit fails a NEW_FILES entry the tree lacks and nothing explains"
     run: ["{python}", -m, fieldkit.method.canary_checks, claims-new-file]
     canary: {run: ["{python}", -m, fieldkit.method.canary_checks, claims-new-file, canary]}
@@ -118,7 +118,7 @@ canaries:
     passed: {exit: [0]}
 
   - id: claims-hunk
-    check: bh-claims
+    check: build-harness
     why: "the claims audit fails a patch whose added line is not in the tree"
     run: ["{python}", -m, fieldkit.method.canary_checks, claims-hunk]
     canary: {run: ["{python}", -m, fieldkit.method.canary_checks, claims-hunk, canary]}
@@ -127,7 +127,7 @@ canaries:
     passed: {exit: [0]}
 
   - id: decisions-tree-contains
-    check: bh-decisions
+    check: build-harness
     why: "a decision check of kind tree_contains does not pass on text the file does not hold"
     run: ["{python}", -m, fieldkit.method.canary_checks, decisions-tree-contains]
     canary: {run: ["{python}", -m, fieldkit.method.canary_checks, decisions-tree-contains, canary]}

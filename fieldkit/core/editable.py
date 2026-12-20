@@ -210,7 +210,11 @@ def _park_launchers(scripts=None):
     """Windows cannot overwrite a running .exe, but it can rename one. 2026-12-15: `fieldkit sync --apply` rebuilt the
     wheel from inside fieldkit.exe, pip could not replace that running launcher, and the install FAILED twice in a row
     (the second try right away met the same held file); a plain `python -c` install a minute later passed. Each launcher
-    is renamed to NAME.held first (a previous .held is replaced), so pip writes a fresh one. -> [(launcher, held)]"""
+    is renamed to NAME.held first (a previous .held is replaced), so pip writes a fresh one. -> [(launcher, held)]
+
+    2026-12-19 (owner: "why does it vanish again?"): the rename left NO fk.exe for the whole install, so `fk` was
+    "command not found" for minutes after every update. A copy of the held launcher is put back at once: the copy is
+    not the running file, so pip can still replace it, and fk keeps starting during the install."""
     if scripts is None:
         if sys.platform != "win32":
             return []
@@ -223,6 +227,7 @@ def _park_launchers(scripts=None):
             if exe.is_file():
                 os.replace(exe, held)
                 moved.append((exe, held))
+                shutil.copy2(held, exe)                # never a moment with no fk: a copy pip may overwrite
         except OSError:
             pass                                       # pip says what it could not write
     return moved
