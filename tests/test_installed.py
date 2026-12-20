@@ -279,3 +279,14 @@ def test_locate_finds_sibling_installed_when_fieldkit_not_importable(tmp_path):
     def run(cmd, **kw):
         return subprocess.CompletedProcess(cmd, 0, "\n", "")
     assert inst.locate({"HOME": str(tmp_path)}, run) == tree
+
+
+def test_a_live_copy_left_on_a_branch_goes_back_to_main_and_the_branch_keeps_its_commit(repos):
+    """2026-12-20: a repair session left the live copy on an old fix/ branch; every hook was gone until a person came."""
+    _, _, tree, advance = repos
+    git(tree, "checkout", "-q", "-b", "fix/x")
+    (tree / "b.txt").write_text("local"); git(tree, "add", "."); git(tree, "commit", "-qm", "local")
+    advance()
+    row = inst.sync(tree, run=FakeRun())
+    assert row["ok"] and row["parked"] == "fix/x" and not (tree / "b.txt").exists()
+    git(tree, "cat-file", "-e", "fix/x:b.txt")

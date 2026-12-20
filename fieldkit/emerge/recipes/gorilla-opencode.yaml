@@ -48,4 +48,4 @@ stages:
   mac: {needs: [build]}
   packages: {needs: [build, mac]}
   checksums: {needs: [packages, repro]}
-  align: {needs: [checksums], tier: release}   # after the GitHub release: parity align here and on the peer
+  align: {needs: [checksums], tier: release, fix: false}   # fix: false = before the release is public it cannot pass; no model repairs that. After the GitHub release: parity align here and on the peer

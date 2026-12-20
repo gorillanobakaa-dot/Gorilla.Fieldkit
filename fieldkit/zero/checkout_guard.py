@@ -11,8 +11,13 @@ files and runs no subprocess, no git and no YAML parser:
     NET.yaml            "net: open" and the zero station (who owns the primary checkouts)
     <repo>/.git         a folder = a primary checkout; a file = a linked worktree (always free)
 
+The installed copy (a folder named Fieldkit-installed) is a linked worktree too, but it is LIVE: every hook of every
+session runs from it. 2026-12-20: a build's repair session switched it to a branch 5,639 commits old, the hook client
+was gone, and every Claude session on the computer was refused for 43 minutes. So it is guarded like a primary checkout,
+for everyone, Zero included, net open or not: only `fieldkit installed sync` moves it.
+
 Judged: git checkout / switch, commit, merge, reset, rebase, stash (pop, push, drop, apply...), cherry-pick, revert,
-run in a primary checkout. Read-only git passes (status, log, diff, fetch, worktree add, stash list / show, and the
+run in a primary checkout or in the installed copy. Read-only git passes (status, log, diff, fetch, worktree add, stash list / show, and the
 file-restore forms `checkout -- PATH`, `reset -- PATH`).
 
     Zero (fieldkit zero)                       -> allowed, logged on the net log (kind "checkout")
@@ -36,6 +41,9 @@ GIT = re.compile(r"^\s*(?:\w+=\S*\s+)*(?:[\"']?[^\s\"';&|]*[\\/])?git(?:\.exe)?[
 CD = re.compile(r"^\s*(?:cd|Set-Location|pushd)\s+(\"[^\"]+\"|'[^']+'|[^\s;&|]+)", re.I)
 STASH_READ = re.compile(r"^\s*(list|show)\b")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.S | re.M)
+INSTALLED = "fieldkit-installed"      # hookd/switch.py INSTALLED, lower case (a test holds the two together)
+LIVE = ("this is the LIVE copy every hook of every session runs from; another branch here locks them all out. Work in a "
+        "worktree: git worktree add ../wt-NAME -b BRANCH origin/main. Only `fieldkit installed sync` moves this copy")
 MESSAGE = ("the main checkout belongs to Zero; work in a worktree: git worktree add ../wt-NAME -b BRANCH origin/main")
 
 
@@ -82,6 +90,18 @@ def primary_root(folder):
         d = up
 
 
+def live_root(folder):
+    """-> the normalized root of the installed copy the folder is in, or None."""
+    d = os.path.abspath(folder or ".")
+    while True:
+        if os.path.basename(d).lower() == INSTALLED and os.path.exists(os.path.join(d, ".git")):
+            return claims.norm(d)
+        up = os.path.dirname(d)
+        if up == d:
+            return None
+        d = up
+
+
 def zero_station(c=None):
     """-> the zero station of an open net, else None (read as lines: no YAML parser on the hook path)."""
     c = c or claims.coord()
@@ -113,6 +133,12 @@ def decide(call, env=None, c=None, host=None):
         if "git" not in cmd.lower():
             return None
         for verb, folder in mutations(cmd, call.get("cwd") or ""):
+            live = live_root(folder)
+            if live:
+                given = (os.environ if env is None else env).get(ENV)
+                return {"station": claims.station_of(call.get("session_id"), host), "zero": zero_station(c) or "*",
+                        "verb": verb, "repo": live, "live": True, "allowed": bool(given),
+                        "by": "override: " + given[:120] if given else ""}
             repo = primary_root(folder)
             if not repo:
                 continue
@@ -129,6 +155,8 @@ def decide(call, env=None, c=None, host=None):
 
 
 def message(r):
+    if r.get("live"):
+        return f"CHECKOUT GUARD (fieldkit zero): REFUSED git {r['verb']} in {r['repo']}: {LIVE}."
     return (f"CHECKOUT GUARD (fieldkit zero): REFUSED git {r['verb']} in {r['repo']}: {MESSAGE}. You are station "
             f"{r['station']}; Zero is {r['zero']}.")
 

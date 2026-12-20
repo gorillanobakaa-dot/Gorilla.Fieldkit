@@ -151,3 +151,19 @@ def test_bench_out_writes_the_baseline_and_budget_sets_exit_3(tmp_path, monkeypa
     assert d["bench_ms"]["rust_client"]["median"] == 12.0 and d["budget_ms"] == 10.0 and d["finding"]
     assert rustproof.main(["--bench", "--limit", "2", "--out", str(out), "--budget-ms", "20"]) == 0
     assert json.loads(out.read_text(encoding="utf-8"))["finding"] is None
+
+
+def test_a_missing_client_never_silences_the_owner(binary, tmp_path):
+    """Python ends with 2 for a missing file and the agent app reads 2 as "refused" (2026-12-20, 43 minutes locked out)."""
+    env = {**os.environ, "FIELDKIT_HOOKD_DIR": str(tmp_path), "FIELDKIT_HOOKD_PORT": "1"}
+    gone = tmp_path / "Fieldkit-installed" / "fieldkit" / "hookd" / "client.py"
+
+    def code(module):
+        return subprocess.run([str(binary), "--python", sys.executable, "--client", str(gone), module, "--hook"],
+                              input=b"{}", env=env, capture_output=True).returncode
+    assert code("fieldkit.autopilot.room") == 1, "the message goes through, with a warning"
+    assert code("fieldkit.autopilot.toolrouter") == 2, "a tool call without a guard stays refused"
+    other = tmp_path / "Fieldkit" / "fieldkit" / "hookd" / "client.py"
+    other.parent.mkdir(parents=True)
+    other.write_text("import sys; sys.exit(0)")
+    assert code("fieldkit.autopilot.toolrouter") == 0, "the main checkout's hook takes over"
