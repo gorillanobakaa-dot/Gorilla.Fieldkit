@@ -134,7 +134,7 @@ def test_installed_sync_reports_an_outdated_program(tree, tmp_path, monkeypatch)
     git(tree, "fetch", "-q", "origin")
     git(tree, "checkout", "-q", "--detach", "origin/main")
     monkeypatch.setattr(inst, "runtime_check", lambda tree, run=None: [])
-    monkeypatch.setattr(hp, "follow", lambda t: "; hook program OUTDATED")
+    monkeypatch.setattr(hp, "follow", lambda t, recipe=hp.RECIPE: "; hook program OUTDATED" if recipe == hp.RECIPE else "")
     row = inst.sync(tree, run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "fieldkit 0.0.0\n", ""))
     assert row["ok"] and "hook program OUTDATED" in row["why"]
 
