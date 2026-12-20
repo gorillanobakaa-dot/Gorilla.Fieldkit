@@ -115,6 +115,39 @@ entries:
       signature: "pending: a plan job builds it (G15.4 follow-up)"
     every_project: [fieldkit]
     status: open
+
+  - id: train.never-started
+    seen:
+      - "2026-12-20 04:30 about 60 finished, tested PRs sat unmerged all night: nothing but a model typing `fieldkit ship train` ever ran the train"
+    what_happened: "Finished work waited all night for a merge train that nobody and nothing started."
+    cost: "a night of merges (about 60 PRs), main red 7 h unnoticed, the owner's trust"
+    rule_that_existed: "merge-train card: Zero merges the declared PRs (a text, no timer)"
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: "fieldkit ship train takes a run lock (train.lock, a live pid): a second run ends at once, a dead pid's lock is stale"
+      hook: "n/a: the keeper timer (every 5 min, plain Python, every agent) is the hook; no model type-in is needed"
+      fail_fast: "keeper rule train_run starts one detached `fieldkit ship train` when a fieldkit-ready PR is green and no train runs; never kills a live one"
+      ci_test: "tests/test_train_by_itself.py"
+      mutation: "tests/train_by_itself_mutations.yaml"
+      signature: "keeper line: 'N finished PR(s) wait and no train runs: fieldkit ship train started'"
+    every_project: [fieldkit]
+    status: barrier-built
+  - id: zero.idle-with-work-waiting
+    seen:
+      - "2026-12-20 04:30 the keeper logged 'wake' for UNMERGED branches all night; the Zero session took no turn, so nobody woke"
+    what_happened: "The keeper said 'wake' into a file that is read only when Zero already takes a turn, so an idle Zero never saw the waiting work."
+    cost: "a night of idle time with finished work waiting; main red 7 h with no fix job told to anyone"
+    rule_that_existed: "keeper wake rule (said in the room and Zero's hook file)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "keeper wake: a failed note to Zero is logged as a failed action; UNMERGED and UNPUSHED findings start a headless job after headless_after_min"
+      hook: "n/a: the keeper timer runs without a model; the headless job (fieldkit task start) is the real waker"
+      fail_fast: "main red for 15 min with no fix job: one RED line to Zero per streak (mainred said_after_min)"
+      ci_test: "tests/test_train_by_itself.py"
+      mutation: "tests/train_by_itself_mutations.yaml"
+      signature: "keeper line: 'Zero could not be reached ... a headless job starts when the finding is old enough'"
+    every_project: [fieldkit]
+    status: barrier-built
   - id: release.placeholder-check
     seen:
       - "2026-12-20 04:20 OpenCode 0.1.186 release stopped at step 6: check `fieldkit ship ci-wait PR` could not be filled by --set"
