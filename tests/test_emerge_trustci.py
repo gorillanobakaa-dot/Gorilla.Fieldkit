@@ -124,3 +124,14 @@ def test_inside_ci_the_stage_runs_and_never_waits_for_its_own_run():
 def test_outside_ci_the_gate_asks_ci():
     out = trustci.gate("repo", git_of(), env={}, state=lambda s, h: ("green", "3 green", "https://x/run/1"))
     assert out[0] == "skip"
+
+
+def test_ci_ignore_skips_only_the_named_job():
+    runs = [{"name": "go", "status": "completed", "conclusion": "success", "url": "u"},
+            {"name": "local-build", "status": "completed", "conclusion": "failure", "url": "v"}]
+    pub = lambda s, h: runs  # noqa: E731
+    gh = lambda *a, **k: type("R", (), {"returncode": 1, "stdout": "", "stderr": "x"})()  # noqa: E731
+    assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub)[0] == "red"
+    assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub, ignore=("local-build",))[0] == "green"
+    runs[0]["conclusion"] = "failure"
+    assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub, ignore=("local-build",))[0] == "red"
