@@ -423,8 +423,8 @@ def test_pr_shards_fail_fast_and_main_and_the_gate_run_every_shard():
     workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8"))
     jobs = workflow["jobs"]
     for name in ("shard-windows-latest", "shard-ubuntu-latest"):
-        # true only on a pull request: one red shard ends the others; main, nightly and tags still run all of them
-        assert jobs[name]["strategy"]["fail-fast"] == "${{ github.event_name == 'pull_request' }}"
+        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly and tags still run all of them
+        assert jobs[name]["strategy"]["fail-fast"] == "${{ contains('pull_request merge_group', github.event_name) }}"
     assert jobs["test"]["strategy"]["fail-fast"] is False    # the gate must report both OS verdicts
 
 
