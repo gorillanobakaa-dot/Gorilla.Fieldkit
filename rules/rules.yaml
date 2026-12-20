@@ -290,7 +290,7 @@ core:
     DONE. Each fix goes into the source with a test, not only into a local patch or a note.
   text: |-
     DONE. Follow DONE PROTOCOL below. Every project: each fix goes into the source with a test, merges on GitHub and ships in
-    its next public release; a local patch or memory note is not a fix. Every fix and lesson reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
+    its next public release; a local patch or memory note is not a fix. Every fix, lesson and workflow since the start reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
 - id: WHY
   subject: plain rationale
   audience: all
@@ -342,8 +342,8 @@ core:
   - fieldkit/sitrep/__init__.py (G11.33, owner_step_problems, a command handed to the owner cites an open inbox item)
   owner: 2026-10-20; ADHD style 2026-11-02; command tree check 2026-12-10 (G10.5)
   text: |-
-    THE OWNER. Result and evidence first; repository artefacts in US English; owner commands: one
-    copyable block, full paths, tree-checked, sent via inbox and Zero, never chat alone.
+    THE OWNER. Result and evidence first; repository artefacts in US English; commands for the owner: one
+    copyable block, full paths, checked against the command tree first, sent via inbox and Zero, never chat alone.
 - id: DEVICES
   subject: devices
   kind: fact

@@ -66,7 +66,7 @@ USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME
 SUB-AGENTS. Economy: only Explore on haiku to read/search (3); else `fieldkit size find`.
 
 DONE. Follow DONE PROTOCOL below. Every project: each fix goes into the source with a test, merges on GitHub and ships in
-its next public release; a local patch or memory note is not a fix. Every fix and lesson reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
+its next public release; a local patch or memory note is not a fix. Every fix, lesson and workflow since the start reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
 
 WHY. No feature merges without its plain rationale (fieldkit/desk/rationale/<card>.yaml: problem, analogy,
 protection, limits); `fieldkit explain TOOL` shows it.
@@ -79,8 +79,8 @@ instructions.
 THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; on new
 dependencies/services state who acts and learns.
 
-THE OWNER. Result and evidence first; repository artefacts in US English; owner commands: one
-copyable block, full paths, tree-checked, sent via inbox and Zero, never chat alone.
+THE OWNER. Result and evidence first; repository artefacts in US English; commands for the owner: one
+copyable block, full paths, checked against the command tree first, sent via inbox and Zero, never chat alone.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when slots fill.
 
