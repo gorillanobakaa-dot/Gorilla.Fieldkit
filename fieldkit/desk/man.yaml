@@ -4036,3 +4036,16 @@ pages:
       - --show
       out: 'wa = the Windows admin menu: type a number, it runs that one command (fk wa list for the list) (full
         command: fieldkit winadmin)'
+  tester-path:
+    folder: any folder; each command is run from an empty home folder, as a fresh install would
+    examples:
+    - args:
+      - tester-path
+      - --show
+      out: "tester-path = before a tester gets a command: run it from an empty home folder and refuse it if it leaves a reader wondering (fk tester-path 'next' 'sitrep') (full command: fieldkit tester-path)"
+    errors:
+    - when: a command prints a path with 'missing', a traceback, a cut word, a count shown as ?, or an error with no word on what is lost and what to do
+      next: "fix the message with fieldkit.ui.plainmsg.say() (what happened, why, is anything lost, what to do next), then fk tester-path again"
+    see:
+    - fk next
+    - docs/VISION.md
