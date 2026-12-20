@@ -213,6 +213,23 @@ def test_watchdog_fails_over_a_dead_zero_on_this_computer():
     assert r["entry"]["kind"] == "failover" and r["postmortem"]
 
 
+def test_the_checks_own_state_line_does_not_keep_a_dead_zero_alive():
+    """2026-12-20: the comms check writes `state` in Zero's name; the watchdog read it as a sign of life."""
+    opened(second=TWO)
+    die(ZERO)
+    up(TWO, LATE)
+    net.append("state", ZERO, now=LATE + 50)
+    assert fo.tick(LATE + 60, channels=[])["action"] == "failover"
+
+
+def test_a_real_line_from_zero_still_keeps_the_seat():
+    opened(second=TWO)
+    die(ZERO)
+    up(TWO, LATE)
+    net.append("msg", ZERO, text="working", now=LATE + 50)
+    assert fo.tick(LATE + 60, channels=[])["action"] == "none" and net.zero_of(net.load_net()) == ZERO
+
+
 def test_watchdog_waits_for_the_grace():
     opened(second=TWO)
     die(ZERO)

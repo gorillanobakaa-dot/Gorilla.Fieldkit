@@ -316,6 +316,16 @@ def _site_copies():
     return found
 
 
+def _own_wheel():
+    """The commit of the wheel Fieldkit itself installed, or "". A sandboxed agent (Antigravity) may not read the
+    checkout folder, so that copy in site-packages is wanted (editable.py, G10.2), never a leftover. 2026-12-20: the
+    runtime repair took it for one and made it editable, which cuts the sandboxed agent off again."""
+    from . import editable
+    if not _site_copies() or editable.install_mode()[0] != "wheel":
+        return ""
+    return editable.read_stamp().get("commit") or ""
+
+
 def _main_checkout(tree):
     """The main checkout the installed worktree belongs to: the parent of the shared .git folder."""
     code, common, _ = _git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")
@@ -329,11 +339,16 @@ def runtime_check(tree, run=fkproc.run):
         return []
     bad = []
     got = _resolve_import(Path.home(), run)
-    if got is None:
+    wheel = _own_wheel() if got is not None and not _inside(got, tree) else ""   # wanted only when it is what runs
+    if wheel:
+        head = _git(tree, "rev-parse", "HEAD")[1]
+        if wheel != head:
+            bad.append(f"the installed wheel runs {wheel[:10]}, the installed tree is at {head[:10]}")
+    elif got is None:
         bad.append("fieldkit does not import from a neutral folder")
     elif not _inside(got, tree):
         bad.append(f"fieldkit imports from {got.parent.parent}, not the installed tree {tree}")
-    for c in _site_copies():
+    for c in [] if wheel else _site_copies():
         bad.append(f"a plain fieldkit copy sits in site-packages ({c})")
     co = _main_checkout(tree)
     if co and (co / "fieldkit").is_dir() and not _inside(co, tree):
@@ -346,6 +361,9 @@ def runtime_check(tree, run=fkproc.run):
 
 def runtime_repair(tree, run=fkproc.run):
     """Reinstall the installed tree as editable and recycle a stale site-packages copy. -> one line."""
+    if _own_wheel():                                   # a wheel stays a wheel: the sandboxed agent needs it
+        from . import editable
+        return "wheel rebuilt" + (" FAILED" if editable.wheel(tree, run=run) else "")
     from . import launcher_guard as lg
     out = []
     with lg.repair_lock():
@@ -461,7 +479,8 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     fixed = ""
-    if row["verdict"] == "OK" and runtime_check(tree, run):
+    # a main checkout that is behind is told, not repaired here: a reinstall does not move it
+    if row["verdict"] == "OK" and any(not b.startswith("the main checkout") for b in runtime_check(tree, run)):
         fixed = "; runtime repaired: " + runtime_repair(tree, run)
     if row["verdict"] == "OK":
         sib = fixed + _sync_sibling_installed(tree, row["head"])
@@ -469,6 +488,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         ok, ver = _smoke(tree, run)
         if ok:
             _join_hook_server(tree)
+            sib += _hook_program(tree)
         return _done(row, ok, f"already level at {row['head'][:10]}{sib}; {ver}" if ok else f"level but fieldkit does not load: {ver}")
     from . import checkout_hold               # a running build reads this tree
     held = checkout_hold.busy(str(tree))
@@ -506,6 +526,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
     if ok:
         _join_hook_server(tree)
+        sib += _hook_program(tree)
     row["head"], row["behind"], row["verdict"] = head, 0, "OK"
     return _done(row, ok, f"moved {old[:10]} -> {new[:10]} ({row.pop('moved_n', '')}HEAD = origin/{BRANCH}){pip}{pyc}{sib}; {ver}"
                  if ok else f"moved to {new[:10]} but fieldkit does not load: {ver}")
@@ -516,6 +537,20 @@ def _join_hook_server(tree):
     from ..hookd import switch
     if Path(tree).name == switch.INSTALLED:
         switch.upgrade()
+
+
+def _hook_program(tree):
+    """The compiled hook program of this copy and of its `Fieldkit-installed` sibling follows its source: a moved folder
+    alone leaves the old program running (2026-12-20). Never fails a sync."""
+    from ..hookd import hookprogram
+    base = Path(tree).resolve()
+    sib = base.parent / "Fieldkit-installed"
+    trees = [base] + ([sib] if sib != base and (sib / ".git").exists() and _same_common_dir(base, sib) else [])
+    try:
+        return "".join(dict.fromkeys(hookprogram.follow(t) for t in trees))
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return f"; hook program not checked ({str(e)[:80]})"
+
 
 def _fail(row, why):
     row.update(ok=False, why=why)
