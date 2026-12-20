@@ -2,11 +2,13 @@
 
     fieldkit lessons record --log FILE [--pr N] [--branch B] [--sha S]   count the CI signatures a red log shows
     fieldkit lessons check     exit 3 when a signature seen 2+ times names no gate that exists (the loop is broken)
+    fieldkit lessons slip ID --evidence TEXT   an agent's own mistake seen again (conduct.yaml); fk slip
     fieldkit lessons causes    the top three causes of the week and whether a gate holds each, in plain words
     fieldkit lessons fixcheck  exit 3 when this branch fixes a red main and adds no signature (preflight gate main-fix-lesson)
     fieldkit lessons rate      the repeat-failure rate: reds whose signature already had a gate (target 0)
     fieldkit lessons add TEXT [--session NAME]   one lesson line into the shared lessons folder, from any worktree
     fieldkit lessons collect   every lesson note: the shared folder plus the agents' notes folders (lessons.yaml)
+    fieldkit lessons mistake ID   record a repeated mistake from the YAML template (fk mistake ID)
     fk lessons / fk lesson TEXT / fk lesson-notes / fk causes   the same, short
 
 Signatures: fieldkit/build/signatures/ci-gates.yaml (every agent reads the same file; nothing lives in one session's
@@ -30,6 +32,7 @@ import time
 from pathlib import Path
 
 SET = "ci-gates"
+CONDUCT = Path(__file__).resolve().parents[1] / "build" / "signatures" / "conduct.yaml"
 ROOT = Path(__file__).resolve().parents[2]
 PREFLIGHT = Path(__file__).resolve().parent / "preflight.yaml"
 NOTES_DATA = Path(__file__).resolve().parent / "lessons.yaml"
@@ -137,6 +140,78 @@ def check(rows=None, sigs=None, gates=None, root=ROOT):
     return out
 
 
+# ---------------------------------------------------------------- conduct slips (an agent's own mistakes, G15.46)
+
+def conduct_ledger():
+    return ledger().with_name("conduct-sightings.jsonl")
+
+
+def conduct_signatures(path=None):
+    from ..core import settings
+    return {s["id"]: s for s in (settings.read_file(path or CONDUCT) or {}).get("signatures", [])
+            if isinstance(s, dict) and s.get("id")}
+
+
+def slip(sig, evidence, now=time.time, path=None, sigs=None, who=""):
+    """Record one sighting of a conduct signature on this computer. -> the row. An unknown id is an error (ValueError)."""
+    sigs = conduct_signatures() if sigs is None else sigs
+    evidence = " ".join(str(evidence or "").split())
+    if sig not in sigs:
+        raise ValueError(f"unknown conduct signature {sig!r}; known: {', '.join(sorted(sigs))}")
+    if not evidence:
+        raise ValueError("a slip needs --evidence: where it happened and what showed it")
+    row = {"at": round(now()), "sig": sig, "evidence": evidence[:300], "who": who or session_name()}
+    p = Path(path or conduct_ledger())
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row) + "\n")
+    return row
+
+
+def conduct_check(rows=None, sigs=None, gates=None, root=ROOT):
+    """-> findings: conduct signatures seen 2+ times whose gate is missing or does not exist (same rule as `check`)."""
+    rows = sightings(conduct_ledger()) if rows is None else rows
+    sigs = conduct_signatures() if sigs is None else sigs
+    gates = gate_ids() if gates is None else gates
+    count = {}
+    for r in rows:
+        count[r.get("sig")] = count.get(r.get("sig"), 0) + 1
+    out = []
+    for sid, n in sorted(count.items()):
+        if n < 2 or sid not in sigs:
+            continue
+        gate = sigs[sid].get("gate")
+        if not gate_exists(gate, root=root, gates=gates):
+            out.append({"sig": sid, "seen": n, "gate": gate,
+                        "fix": f"write the gate for {sid} (a test that fails on it) and set `gate:` in "
+                               f"fieldkit/build/signatures/conduct.yaml" if not gate else
+                               f"gate {gate!r} of {sid} does not exist: add it or correct the name"})
+    return out
+
+
+def conduct_repeats(rows=None, sigs=None, gates=None, days=7, now=time.time, root=ROOT):
+    """-> how many slips of the window repeat a signature that already had a gate (the gate did not hold; target 0)."""
+    rows = sightings(conduct_ledger()) if rows is None else rows
+    sigs = conduct_signatures() if sigs is None else sigs
+    gates = gate_ids() if gates is None else gates
+    since = now() - days * 86400
+    return sum(1 for r in rows if (r.get("at") or 0) >= since and gate_exists((sigs.get(r.get("sig")) or {}).get("gate"),
+                                                                              root=root, gates=gates))
+
+
+def conduct_notice(now=time.time):
+    """One line for Zero's turn hook: '' when the count is 0 (target) or on any error."""
+    try:
+        n = conduct_repeats(now=now)
+        f = conduct_check()
+    except Exception:  # noqa: BLE001
+        return ""
+    if not n and not f:
+        return ""
+    return (f"CONDUCT REPEATS (7 days, target 0): {n} slip(s) repeated a mistake that already had a gate; "
+            f"{len(f)} seen twice with no gate. Run: fk lessons check")
+
+
 def rate(rows=None, days=7, now=time.time):
     """-> {"reds", "repeats", "rate", "target", "days"}: sightings in the window whose signature already had a gate."""
     rows = sightings() if rows is None else rows
@@ -174,13 +249,18 @@ def review_lines(rows=None, now=time.time):
     try:
         r = rate(rows, now=now)
         f = check(rows) if rows is None else []
+        cr = conduct_repeats(now=now) if rows is None else 0
+        cf = conduct_check() if rows is None else []
     except Exception:  # noqa: BLE001
         return []
-    if not r["reds"] and not f:
+    if not r["reds"] and not f and not cr and not cf:
         return []
     out = [f"Repeat-failure rate ({r['days']} days): {r['rate']:.0%} - {r['repeats']} of {r['reds']} CI failure(s) "
            f"came back although a gate existed (target 0)."]
     out += [f"    lesson not kept: {x['sig']} seen {x['seen']} times, no gate" for x in f]
+    if cr or cf:
+        out.append(f"Conduct repeats (7 days, target 0): {cr} slip(s) came back although a gate existed.")
+        out += [f"    conduct lesson not kept: {x['sig']} seen {x['seen']} times, no gate" for x in cf]
     try:
         out += [f"    top cause {i}: {t['plain']}" for i, t in enumerate(top_causes(rows, now=now), 1)]
     except Exception:  # noqa: BLE001 - the review never fails on a line
@@ -282,10 +362,11 @@ def collect(folder=None, globs=None):
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck"])
+    ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "slip", "mistake"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
+    ap.add_argument("--evidence", default="", help="slip: where it happened and what showed it")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--branch", default="")
     ap.add_argument("--sha", default="")
@@ -314,6 +395,28 @@ def main(argv=None, prog="fieldkit lessons"):
             print(f"LESSONS: {total} in {len(rows)} file(s); shared folder {notes_dir()}\nNEXT: "
                   + ("turn a repeated one into a gate (docs/LESSONS.md)" if rows else
                      'fieldkit lessons add "WHAT FAILED - WHAT FIXED IT"'))
+        return 0
+    if a.action == "slip":
+        if len(a.text) != 1:
+            ap.error("slip takes one signature id (fieldkit lessons slip ID --evidence TEXT)")
+        try:
+            row = slip(a.text[0], a.evidence)
+        except ValueError as e:
+            ap.error(str(e))
+        n = sum(1 for r in sightings(conduct_ledger()) if r.get("sig") == row["sig"])
+        print(json.dumps(row) if a.json else f"SLIP KEPT: {row['sig']} seen {n} time(s) on this computer\n"
+              f"NEXT: " + ("fk lessons check" if n > 1 else "none"))
+        return 0
+    if a.action == "mistake":
+        from . import mistakes
+        if len(a.text) != 1:
+            ap.error("mistake takes one ID, e.g. fk mistake release.bypassed-procedure")
+        try:
+            mistakes.new(a.text[0])
+        except ValueError as e:
+            ap.error(str(e))
+        print(f"MISTAKE {a.text[0]} recorded in fieldkit/method/mistakes.yaml (blank template, today's date)")
+        print("\n".join(mistakes.STEPS) + "\nNEXT: fieldkit lessons check")
         return 0
     if a.text:
         ap.error(f"{a.action} takes no text")
@@ -346,15 +449,20 @@ def main(argv=None, prog="fieldkit lessons"):
               ("fieldkit lessons check" if r["new"] else "none"))
         return 0
     if a.action == "check":
-        f = check()
+        f = check() + [dict(x, conduct=True) for x in conduct_check()]
+        from . import mistakes
+        mf = mistakes.check()
         if a.json:
-            print(json.dumps({"ok": not f, "findings": f}))
+            print(json.dumps({"ok": not f and not mf, "findings": f, "mistakes": mf}))
         else:
             for x in f:
-                print(f"LESSON NOT KEPT: {x['sig']} seen on {x['seen']} commits; fix: {x['fix']}")
+                print(f"LESSON NOT KEPT: {x['sig']} seen {x['seen']} times"
+                      f"{'' if x.get('conduct') else ' (commits)'}; fix: {x['fix']}")
             print(f"{'FAIL' if f else 'PASS'}: {len(f)} signature(s) seen twice without a gate\nNEXT: "
                   + ("add the gate in the same PR as the fix" if f else "none"))
-        return 3 if f else 0
+            if mf:
+                print(mistakes.report(mf))
+        return 3 if f or mf else 0
     r = rate(days=a.days)
     print(json.dumps(r) if a.json else
           f"REPEAT-FAILURE RATE ({r['days']} days): {r['rate']:.0%} ({r['repeats']} of {r['reds']}; target 0)\n"
