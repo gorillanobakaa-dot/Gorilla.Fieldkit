@@ -65,7 +65,7 @@ def test_a_dependency_waits_until_its_parent_is_queued_or_merged(env):
 def test_no_queue_on_the_base_keeps_the_serial_path(env, monkeypatch):
     gh = QGH(queue=False)
     called = []
-    monkeypatch.setattr(train, "_one", lambda *a, **k: called.append(a[3]["pr"]) or {"pr": a[3]["pr"], "why": "x"})
+    monkeypatch.setattr(train, "_one", lambda *a, **k: called.append(a[2]["pr"]) or {"pr": a[2]["pr"], "why": "x"})   # _one(repo, gh, row, ...)
     run(gh, [row(5)], env)
     assert called == [5] and gh.enqueued == []
 
