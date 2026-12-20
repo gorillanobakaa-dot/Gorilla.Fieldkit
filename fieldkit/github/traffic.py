@@ -144,5 +144,5 @@ def main(argv=None):
     print(line(saved) or "TRAFFIC: nothing read yet" + (f" ({err})" if err else ""))
     if err:
         print(f"note: {err}")
-    print("NEXT: fk traffic --compute")
+    print("NEXT: fk kpi --traffic")
     return 0
