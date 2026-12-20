@@ -121,6 +121,9 @@ def build(tree, run=fkproc.run):
             why = f"no worktree to build in: {(made.stderr or '').strip()[:120]}"
         elif source_id(apart) != want:
             why = "the installed copy moved while the build started"
+        # a cached build is "there" in the tree that built it, not in this one: drop the record, the build takes seconds
+        elif run([sys.executable, "-m", "fieldkit", "emerge", "forget", RECIPE], cwd=str(apart)).returncode:
+            why = "the cached build could not be dropped"
         elif run([sys.executable, "-m", "fieldkit", "emerge", "run", RECIPE, "--no-fix"], cwd=str(apart)).returncode == 0:
             new = binary_path(apart)
             sha, sums = digest(new), new.with_name("SHA256SUMS")
@@ -134,7 +137,9 @@ def build(tree, run=fkproc.run):
     finally:
         fkproc.run(["git", "-C", str(tree), "worktree", "remove", "--force", str(apart)], capture_output=True, timeout=600)
         shutil.rmtree(tmp, ignore_errors=True)         # the folder this function made, nothing else
-    write(tree, source=want, state="ok" if ok else "failed", tries=tries, sha256=digest(program))
+    proven = row.get("state") == "ok" and row.get("source") == want and row.get("sha256") == digest(program)
+    if ok or not proven:                               # a failed rebuild says nothing about a program already proven
+        write(tree, source=want, state="ok" if ok else "failed", tries=tries, sha256=digest(program))
     print(f"hook program: {'PASS: built from source ' + want[:10] if ok else 'FAIL: ' + why}")
     return 0 if ok else 1
 
