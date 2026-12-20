@@ -90,8 +90,8 @@ def commit_of(repo, pr=None, tag=None):
     gh = train.GH(repo)
     if pr:
         return gh.slug, gh.pr(pr)["headRefOid"]
-    import subprocess
-    r = subprocess.run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=str(repo), capture_output=True, text=True)
+    from .. import proc as fkproc
+    r = fkproc.run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=str(repo), capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError(f"tag {tag} is not in this checkout: {(r.stderr or '').strip()[-120:]}")
     return gh.slug, r.stdout.strip()
