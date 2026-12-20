@@ -49,7 +49,11 @@ TAIL_B = 4 << 20                       # how much of the net log end is read for
 def last_heard(station, tail_b=TAIL_B):
     """-> the newest ts of a net-log line written by this station (here or relayed over the cable), or 0. A far
     Zero's lease is not mirrored here (2026-11-10 defect; 2026-12-10: a VAIO Zero 6 min old looked lapsed), but its
-    own announcements and relayed lines are: a line from it within one lease means it is alive."""
+    own announcements and relayed lines are: a line from it within one lease means it is alive.
+    A `state` line is written by the comms check in Zero's name (replica.py), so it proves the computer, not Zero. On
+    Zero's own computer it does not count: on 2026-12-20 a deleted Zero was "heard" for an hour through the very check
+    that was asking whether it lived, and the watchdog could never act."""
+    own = N.machine_of(station) == N.machine()
     p = N.log_path()
     try:
         with open(p, "rb") as f:
@@ -63,7 +67,9 @@ def last_heard(station, tail_b=TAIL_B):
     for line in raw.split(b"\n"):
         if needle in line:
             try:
-                best = max(best, float(json.loads(line).get("ts") or 0))
+                row = json.loads(line)
+                if not (own and row.get("kind") == "state"):
+                    best = max(best, float(row.get("ts") or 0))
             except ValueError:
                 continue
     return best

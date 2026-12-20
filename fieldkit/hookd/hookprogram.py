@@ -1,0 +1,149 @@
+"""The compiled hook program follows its source.
+
+Every hook starts `rust/gorilla-hook/target/release/gorilla-hook`. Git never carries that file, so an update that moves
+the installed copy moves the source and leaves the old program running: on 2026-12-20 a merged and "installed" repair
+was still not live, because the program dated from 6 December. `installed sync` calls `follow`: when the source in HEAD
+is not the one the program was built from, the recipe runs once in the background and the result is written beside the
+program. The sync never waits for it and never fails because of it.
+
+    python -m fieldkit.hookd.hookprogram TREE        build now, in this window, and record the result
+"""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from .. import proc as fkproc
+from ..core.checkout_hold import _alive, _born
+from .rustproof import binary_path
+
+RECIPE = "gorilla-hook"
+TRIES = 3                      # a source that does not build is said, not built again at every sync for months
+COMMAND = "python -m fieldkit.hookd.hookprogram"
+
+def source_id(tree):
+    """The git id of rust/gorilla-hook in HEAD: it changes with the source and with nothing else."""
+    r = fkproc.run(["git", "-C", str(tree), "rev-parse", "--verify", "-q", "HEAD:rust/gorilla-hook"], capture_output=True,
+                   text=True, timeout=60)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+def state_path(tree):
+    return binary_path(tree).with_name("built-from.json")
+
+def read(tree):
+    try:
+        row = json.loads(state_path(tree).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return row if isinstance(row, dict) else {}
+
+def write(tree, **row):
+    part = state_path(tree).with_suffix(f".{os.getpid()}.part")
+    part.write_text(json.dumps(row), encoding="utf-8")
+    os.replace(part, state_path(tree))
+
+def digest(path):
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+def has_cargo():
+    return bool(shutil.which("cargo") or any((Path.home() / ".cargo" / "bin" / n).is_file() for n in ("cargo", "cargo.exe")))
+
+def start(tree):
+    """The build, in the background: -> its pid."""
+    kw = {} if os.name == "nt" else {"start_new_session": True}
+    with open(state_path(tree).with_name("built-from.log"), "wb") as log:
+        return fkproc.Popen([sys.executable, "-m", "fieldkit.hookd.hookprogram", str(tree)], cwd=str(tree),
+                            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, **kw).pid
+
+def follow(tree, start=start, cargo=has_cargo, alive=_alive):
+    """-> "" when the program matches its source (or this computer uses no compiled program), else one clause that
+    says what was started or what is wrong."""
+    program = binary_path(tree)
+    if not program.is_file():
+        return ""                                      # the hooks run through the Python client here
+    want = source_id(tree)
+    row = read(tree)
+    if not want or (row.get("source") == want and row.get("state") == "ok" and row.get("sha256") == digest(program)):
+        return ""
+    if row.get("state") == "building" and row.get("pid") and alive(row["pid"], row.get("born")):
+        return "; hook program: its rebuild is still running"
+    tries = int(row.get("tries") or 0) if row.get("source") == want and row.get("state") != "ok" else 0
+    old = "; hook program OUTDATED: the hooks still run the old one"
+    if not cargo():
+        return f"{old}, and this computer has no Rust compiler (cargo) to rebuild it"
+    if tries >= TRIES:
+        return f"{old}; {tries} rebuilds failed. See {state_path(tree).with_name('built-from.log')}, then: {COMMAND} \"{tree}\""
+    try:
+        write(tree, source=want, state="building", tries=tries + 1, pid=0)
+        pid = start(tree)
+        write(tree, source=want, state="building", tries=tries + 1, pid=pid, born=_born(pid))
+    except OSError as e:
+        return f"{old}; the rebuild did not start ({str(e)[:80]})"
+    return "; hook program: its source changed, rebuild started in the background"
+
+def install(new, program):
+    """Put the built program in place. Windows refuses to overwrite one that is running but lets it be renamed."""
+    part = program.with_name(f"{program.name}.{os.getpid()}.new")
+    shutil.copy2(new, part)
+    try:
+        os.replace(part, program)
+    except PermissionError:
+        old = program.with_name(program.name + ".old")
+        os.replace(program, old)
+        try:
+            os.replace(part, program)
+        except OSError:
+            os.replace(old, program)                   # never a moment without a hook program
+            raise
+
+
+def build(tree, run=fkproc.run):
+    """Run the recipe in a worktree of its own and record what the program on disk was really built from. -> exit code.
+    The recipe waits for the commit's CI and holds the checkout it reads; run in the installed copy, it kept every
+    update out for as long as CI was queued (2026-12-20)."""
+    tree = Path(tree)
+    want, row = source_id(tree), read(tree)
+    tries = int(row.get("tries") or 1) if row.get("source") == want else 1
+    program, ok, why = binary_path(tree), False, "the recipe failed"
+    tmp = Path(tempfile.mkdtemp(prefix="hook-build-"))
+    apart = tmp / "tree"
+    try:
+        made = fkproc.run(["git", "-C", str(tree), "worktree", "add", "--detach", "--quiet", str(apart), "HEAD"],
+                          capture_output=True, text=True, timeout=600)
+        if made.returncode:
+            why = f"no worktree to build in: {(made.stderr or '').strip()[:120]}"
+        elif source_id(apart) != want:
+            why = "the installed copy moved while the build started"
+        elif run([sys.executable, "-m", "fieldkit", "emerge", "run", RECIPE, "--no-fix"], cwd=str(apart)).returncode == 0:
+            new = binary_path(apart)
+            sha, sums = digest(new), new.with_name("SHA256SUMS")
+            if sha and sums.is_file() and sha in sums.read_text(encoding="utf-8"):
+                install(new, program)
+                shutil.copy2(sums, program.with_name("SHA256SUMS"))
+                ok = digest(program) == sha
+            why = "the program is not the one SHA256SUMS pins"
+    except (OSError, subprocess.SubprocessError) as e:
+        why = str(e)[:160]
+    finally:
+        fkproc.run(["git", "-C", str(tree), "worktree", "remove", "--force", str(apart)], capture_output=True, timeout=600)
+        shutil.rmtree(tmp, ignore_errors=True)         # the folder this function made, nothing else
+    write(tree, source=want, state="ok" if ok else "failed", tries=tries, sha256=digest(program))
+    print(f"hook program: {'PASS: built from source ' + want[:10] if ok else 'FAIL: ' + why}")
+    return 0 if ok else 1
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 1 or argv[0].startswith("-"):
+        print(__doc__)
+        return 0 if argv in (["-h"], ["--help"]) else 2
+    return build(Path(argv[0]).resolve())
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,23 @@
+# P54: every new check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/p54_sitrep_one_step_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_p54_sitrep_one_step.py
+- file: fieldkit/autopilot/inbox.py
+  swap: ["allowed --touches: {', '.join(TOUCHES)} (comma between)", "allowed: {', '.join(TOUCHES)} (comma between)"]
+  why: "the refused-add example names the allowed --touches values"
+- file: fieldkit/autopilot/inbox.py
+  swap: ["\"--touches program --plain", "\"--touches nothing --plain"]
+  why: "the example carries a valid --touches value"
+- file: fieldkit/sitrep/gather.py
+  swap: ["        if len(line.split()) <= ASK_WORDS or len(words) <= 1:", "        if True:"]
+  why: "an ask sentence is cut to 25 words"
+- file: fieldkit/github/kpi.py
+  swap: ["    fid = f\" (finding {findings.roadblock_id('kpi', blocker.split(':')[0])})\"", "    fid = \"\""]
+  why: "the KPI blocker line carries a finding id"
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["    return sorted((r for r in rows if not is_chatter(r)), key=lambda r: -r[\"ts\"])", "    return sorted(rows, key=lambda r: r[\"ts\"])"]
+  why: "unread --mine is newest first and leaves machine chatter out"
+- file: fieldkit/tokens/trim.py
+  swap: ["(NEXT_LINE.match(line) or any(i in line for i in ids))", "False"]
+  why: "a trim keeps the lines carrying an id a NEXT line asks for"
+- file: fieldkit/cli.py
+  swap: ["        print(f\"ADDED [{it.get('n')}]\")", "        pass"]
+  why: "inbox add prints its id first"

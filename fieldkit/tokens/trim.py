@@ -26,6 +26,13 @@ from .. import proc
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07")
 IMPORTANT = re.compile(r"(?i)\b(error|failed|failure|fatal|exception|traceback|panic)\b")
 KEEP = 200
+NEXT_LINE = re.compile(r"(?im)^\W*NEXT\b.*$")
+ID_TOKEN = re.compile(r"\b(?:M-[0-9a-f]{3,}|R-[0-9a-f]{6}|T-\d{8}-\d{6}-\d+|F\d+|[A-Z]{1,3}-\d+)\b|#\d{2,}|\[\d{2,}\]")
+
+
+def asked_ids(text: str) -> set[str]:
+    """The ids a NEXT line asks the reader to use (P54): a trim never hides the line that carries one."""
+    return {m for line in NEXT_LINE.findall(text) for m in ID_TOKEN.findall(line)}
 
 
 def clean(text: str, max_line_chars: int = 400) -> str:
@@ -83,7 +90,9 @@ def trim(raw: str, max_lines: int = 120, max_bytes: int = 8000) -> str:
         return text
     middle = lines[head_n:len(lines) - tail_n]
     errors = [line for line in middle if IMPORTANT.search(line)]
-    notable = errors[:30]
+    ids = asked_ids(text)
+    needed = [line for line in middle if line not in errors and (NEXT_LINE.match(line) or any(i in line for i in ids))]
+    notable = (errors + needed)[:30 + 30]
     blank = sum(1 for line in middle if not line.strip())
     slot = save_full(raw)
     see = f"fieldkit trim show {Path(slot).stem}" if slot.endswith(".log") else slot
