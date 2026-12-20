@@ -3,6 +3,5 @@ without_it: The internet is down, so the instructions cannot be looked up, and n
 analogy: One toolbox with every network spanner in it, labeled in plain words.
 it_term: cross-platform network administration command
 protects_against: Being stuck offline with no idea which command to run.
-how_it_works: It gathers Wi-Fi, router, local network and connection checks under one command with easy short names. Each
-  action calls the operating system's own tools underneath.
+how_it_works: 'It gathers Wi-Fi, router, local network, watchdog, WebRTC and connection checks under one command with easy short names (modes: show, diagnose, connect, watchdog, webrtc; old names wifi, wlan, show, diagnose, diag, connect, join, reconnect, watchdog, net-webrtc-diag stay aliases).'
 limits: It cannot repair broken hardware or an outage at your internet provider.

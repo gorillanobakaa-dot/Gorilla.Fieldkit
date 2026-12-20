@@ -12,7 +12,7 @@ from fieldkit.leakgate import dispositions as ld
 SOURCE = [{"key": "browser/components/asrouter/modules/CFRMessageProvider.sys.mjs", "what": "CFR messages",
            "reachable": "no", "disposition": "dead-caller-cut", "reason": "never loaded. Pref lock, not a source cut",
            "evidence": ["<install>/browser/omni.ja:defaults/preferences/firefox.js:758"]}]
-HOSTS = [{"host": "merino.services.mozilla.com", "set": "vendor", "what": "Merino", "reachable": "no",
+HOSTS = [{"host": "merino.services.mozilla.com", "set": "vendor", "what": "Merino", "reachable": "no",  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
           "disposition": "dead-caller-cut", "reason": "callers off", "evidence": ["x.sys.mjs:644"]},
          {"host": "new.example", "set": "new-since-N-1", "what": "a new host", "reachable": "user click only",
           "disposition": "user-initiated", "reason": "a link", "evidence": ["y.js:1"]}]
@@ -20,7 +20,7 @@ CRATES = [{"key": "crate:wgpu-sync", "what": "crate", "reachable": "no", "dispos
            "evidence": ["Cargo.lock"]},
           {"key": "pe:xul.dll", "what": "imports", "reachable": "no", "disposition": "OWNER-DECISION", "reason": "ws2_32",
            "evidence": ["xul.dll imports"]}]
-OVERRIDE = [{"host": "merino.services.mozilla.com", "disposition": "OPEN", "reachable": "YES after one about:config change",
+OVERRIDE = [{"host": "merino.services.mozilla.com", "disposition": "OPEN", "reachable": "YES after one about:config change",  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
              "reason": "NEEDS FIX: five fetches have no lock", "evidence": ["TemporaryMerinoClientShim.sys.mjs:644"]}]
 
 
@@ -45,13 +45,13 @@ def test_the_rows_become_unapproved_proposals_beside_the_run_with_the_review(run
     assert r["json"] == str(d.parent / "proposed-dispositions-build26.json") and r["entries"] == 5
     data = json.loads(open(r["json"], encoding="utf-8").read())
     assert all(e["approval"] is None for e in data.values())
-    m = data["host:merino.services.mozilla.com"]
+    m = data["host:merino.services.mozilla.com"]  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     assert m["disposition"] == "OPEN" and m["proposal"]["needs_fix"] and m["component"] == "Embedded vendor host (omni.ja)"
     assert m["evidence"] == "NEEDS FIX: five fetches have no lock | TemporaryMerinoClientShim.sys.mjs:644"
     s = data[SOURCE[0]["key"]]
     assert s["component"] == "Messaging/ASRouter" and s["proposal"]["build"] == "20261004224302" and s["proposal"]["run"] == d.name
     assert data["host:new.example"]["component"] == "Embedded host new since release N-1"
-    assert r["open"] == ["host:merino.services.mozilla.com"] and r["counts"]["binary"] == {"OWNER-DECISION": 1}
+    assert r["open"] == ["host:merino.services.mozilla.com"] and r["counts"]["binary"] == {"OWNER-DECISION": 1}  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     review = open(r["review"], encoding="utf-8").read()
     assert "**Nothing here is approved.**" in review and "## 1. NEEDS FIX (1)" in review and "Pref lock" in review
     assert "## 2. Source files (SOURCE_POLICY) - 1" in review and "leakgate-dispositions t1" in review
@@ -64,7 +64,7 @@ def test_the_blanket_approval_still_never_takes_what_needs_a_fix(run, tmp_path, 
     r = ld.propose("t1", d, [f["source"], f["hosts"], f["crates"]], [f["override"]], label="b")
     monkeypatch.setattr(task, "owner_terminal", lambda: True)
     got = ld.approve_from(tmp_path / "dispositions.json", r["json"], say=lambda m: None)
-    assert "host:merino.services.mozilla.com" not in got["approved"] and "pe:xul.dll" not in got["approved"]
+    assert "host:merino.services.mozilla.com" not in got["approved"] and "pe:xul.dll" not in got["approved"]  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     assert len(got["approved"]) == 3
 
 

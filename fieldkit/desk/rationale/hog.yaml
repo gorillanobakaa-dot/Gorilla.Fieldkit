@@ -3,7 +3,7 @@ without_it: A long build dies halfway because an idle model and forgotten consol
 analogy: A duty officer who walks the building at intervals and switches off lights and engines nobody is using.
 it_term: resource watchdog (memory and process monitor)
 protects_against: Memory exhaustion, runaway processes and leaked console windows.
-how_it_works: It measures memory, commit charge and running processes against set limits. It reports what is over
-  the limit and can unload idle local models.
+how_it_works: 'It measures memory, commit charge and running processes against set limits. Modes: check, act, watch,
+  leaks, consoles, procs, liveness, hung, and who (old names procs, liveness, hung, who stay aliases).'
 limits: It stops only what the harness itself started or was told about; it does not manage programs the owner runs
   by hand.

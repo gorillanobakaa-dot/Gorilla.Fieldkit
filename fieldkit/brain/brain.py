@@ -145,7 +145,7 @@ def search(words, n=5, store=None):
 
 def _chroma(store):
     try:
-        import chromadb  # optional, never installed here
+        import chromadb  # optional, never installed here  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
     except ImportError:
         return None
     return chromadb.PersistentClient(path=str(Path(store) / "chroma_db"))

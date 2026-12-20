@@ -31,8 +31,8 @@ HARD LINES (enforced by hooks):
 - Never open, echo or commit secrets. Fieldkit is PUBLIC: run `fieldkit privacy scan`, keep identity off GitHub.
 - Cut telemetry, analytics and crash pings at the source.
 
-BUILDS. Only via `fieldkit emerge` (plan, run, status); write missing recipes; never pin versions/OS; no runtime
-compile (`fieldkit compileonce`).
+BUILDS. Only via `fieldkit emerge`; write missing recipes; never pin versions/OS; no runtime compile
+(`fk compileonce`); no release needs 1 device.
 
 TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says so. Windows heavy commands: `fieldkit guard --`.
 
@@ -64,7 +64,7 @@ IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now";
 
 SHORT SESSIONS. On ROTATE (`fieldkit rotate check`), run `fieldkit rotate handover ...` and continue in the successor.
 
-USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one.
+USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one; loops: hog/budget.yaml.
 
 SUB-AGENTS. Economy mode: only Explore on haiku to read/search (3); else `fieldkit size find`.
 
@@ -91,8 +91,8 @@ DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload hea
 
 CLEAN UP. Remove your job's leftovers; leave and name anything uncertain.
 
-IMPROVE. Make the idea better (missed angles, tests, a cheaper way); push back with numbers when the machines
-cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers come from the tools orchestrate-load,
+IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when the machines
+cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: orchestrate-load,
 gorilla-size-profile, models-gguf, admit (`fk man NAME`), never memory.
 
 ASK FIRST. Unexpected peer activity: message that session and keep working.
