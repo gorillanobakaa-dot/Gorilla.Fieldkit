@@ -381,7 +381,14 @@ def ask_line(s, i):
             marked = re.sub(re.escape(tail) + r"( ?;)", lambda m: tail + because + m.group(1), cand, count=1)
             if len(marked.split()) <= ASK_WORDS:
                 return marked
-    return line if len(line.split()) <= ASK_WORDS else short
+    if len(line.split()) <= ASK_WORDS:
+        return line
+    words = title.split()                                # too long: cut the title word by word until it fits
+    while True:
+        out = s("ask_do" if i.get("do") else "ask", title=" ".join(words), n=i["n"])
+        if len(out.split()) <= ASK_WORDS or len(words) <= 1:
+            return out
+        words.pop()
 
 
 def running_jobs(f):
