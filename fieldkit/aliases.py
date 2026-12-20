@@ -377,6 +377,8 @@ def _main(argv, run):
                          indent=1))
         return 0
     name, rest = argv[0], argv[1:]
+    if name not in aliases and name.lower() in aliases:
+        name = name.lower()                              # FK RELAPSE OPEN with Caps Lock on is the same command (owner, 2026-12-20)
     show = "--show" in rest
     rest = [r for r in rest if r != "--show"]
     from .desk import finder

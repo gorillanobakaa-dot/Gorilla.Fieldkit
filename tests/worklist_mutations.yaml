@@ -1,0 +1,22 @@
+# The work list of fk relapse (owner 2026-12-20: "will a model be able to extract useful data out of this?"):
+#   fieldkit mutate --plan tests/worklist_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_desk_relapse.py tests/test_first_commands.py
+- file: fieldkit/desk/worklist.py
+  swap:
+  - '    if row.get("came_back_after_fixed"):'
+  - '    if False:'
+  why: a repair called fixed that came back is said first, with what to do about it
+- file: fieldkit/desk/worklist.py
+  swap:
+  - '    if any(k.startswith(("router-", "gate-")) for k in kinds):'
+  - '    if False:'
+  why: a guard that refused it every time is a barrier that works; the step is to stop the agent trying
+- file: fieldkit/desk/relapse.py
+  swap:
+  - '        argv = [argv[0].lower(), *argv[1:]]'
+  - '        pass'
+  why: FK RELAPSE TODO with Caps Lock on is the same command
+- file: fieldkit/aliases.py
+  swap:
+  - '        name = name.lower()  '
+  - '        pass  '
+  why: a short name typed in capitals runs the same command
