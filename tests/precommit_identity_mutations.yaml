@@ -1,0 +1,12 @@
+# R9 hook audit: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/precommit_identity_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k placeholder
+- file: hooks/pre-commit
+  swap:
+  - 'if ! "$PY" -m fieldkit.method.identity config >"$OUT" 2>&1; then'
+  - 'if false "$PY" -m fieldkit.method.identity config >"$OUT" 2>&1; then'
+  why: a placeholder author email still refuses the commit
+- file: hooks/pre-commit
+  swap:
+  - "user.email)\"\n  exit 2"
+  - "user.email)\"\n  exit 0"
+  why: the refusal exits 2, never 0
