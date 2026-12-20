@@ -8,6 +8,7 @@ params:
   v: "the version being released, e.g. 0.1.174 (no leading v)"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
   brief: "the job's brief file, e.g. state/briefs/train-runs-itself.md"
+  accept: "the acceptance command of the job, e.g. python -m pytest tests/test_x.py -q (done only when it exits 0)"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
   pr: "the pull request number the job reported, e.g. 2063"
 programs:

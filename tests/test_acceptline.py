@@ -3,7 +3,7 @@ import pytest
 
 from fieldkit.lifecycle import acceptline, tasks
 
-BRIEF = "# Do a thing\nTHE REAL QUESTION: does it work?\nPLAN ITEM: G15.4\n"
+BRIEF = "# Check that a job cannot start without a way to prove it is finished\nTHE REAL QUESTION: does it work?\nPLAN ITEM: G15.4\n"
 
 
 def test_accept_required_accept_line_is_found_last_one_wins():
