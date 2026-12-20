@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 TREE = json.loads((ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))["v"]
 # names that are front-door aliases (`fk NAME`) or prose after the word "fieldkit", not top-level verbs
-ALIASES = {"ci-board", "keep"}
+ALIASES = {"ci-board", "keep", "step"}     # step: fieldkit/desk/aliases.yaml (cookbook next)
 CMD = re.compile(r"`?\b(?:fieldkit|fk) ([a-z][a-z0-9-]*)")
 
 
