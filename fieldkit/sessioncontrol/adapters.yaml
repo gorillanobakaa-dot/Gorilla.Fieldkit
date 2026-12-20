@@ -56,7 +56,7 @@ agents:
     probe: no
     proc: ["^gorilla-opencode(\\.exe)?$", "^gorilla(\\.exe)?$"]
     reopen: ["gorilla-opencode", "--session", "{sid}"]
-    fresh: ["gorilla-opencode", "run", "{prompt}"]
+    fresh: ["gorilla-opencode", "-p", "{prompt}", "-q"]
   agy:
     title: Antigravity CLI (agy)
     probe: yes
