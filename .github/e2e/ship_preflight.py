@@ -1,5 +1,5 @@
-"""e2e: the real `fieldkit ship preflight` entry point on this OS: a repository that declares no gates runs none
-(exit 0); a repository whose .github/preflight.yaml gate fails is refused with the gate's exact fix (exit 3)."""
+"""e2e: the real `fieldkit ship preflight` entry point on this OS: a repository that declares no gates runs only the
+one every repository gets (exit 0); a repository whose .github/preflight.yaml gate fails is refused with the gate's exact fix (exit 3)."""
 import json
 import os
 import subprocess
@@ -25,7 +25,8 @@ with tempfile.TemporaryDirectory() as d:
     repo.mkdir()
     git(repo, "init", "-q")
     rc, out = fk("ship", "preflight", "--repo", str(repo), "--all", "--json")
-    assert rc == 0 and json.loads(out)["ran"] == [], out
+    # the one gate every repository gets (shippreflight.EVERY_REPO), and nothing a repository did not declare
+    assert rc == 0 and [g["id"] for g in json.loads(out)["ran"]] == ["workflow-files"], out
     (repo / ".github").mkdir()
     (repo / ".github" / "preflight.yaml").write_text(
         "gates:\n- id: planted\n  what: a gate that always fails\n  cmd: [python, -c, 'import sys; sys.exit(1)']\n"
