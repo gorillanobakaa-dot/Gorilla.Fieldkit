@@ -638,5 +638,8 @@ def test_install_dry_run_changes_nothing(monkeypatch, tmp_path, capsys):
 
 def test_cli_exit_code_is_severity(monkeypatch, capsys):
     monkeypatch.setattr(hog, "check", lambda *a, **k: (facts(), [rules._f("ram", "warn", "RAM high")]))
+    from fieldkit.hog import glance
+    monkeypatch.setattr(glance, "lines", lambda *a, **k: ["glance line"])
     assert hog.main(["check"]) == 1
-    assert capsys.readouterr().out.strip() == "hog: WARN - RAM high"
+    out = capsys.readouterr().out.strip().splitlines()
+    assert out[0] == "hog: WARN - RAM high" and out[1] == "glance line"

@@ -181,6 +181,29 @@ Not checked is written as not checked.
 Not built: model modes other than a server on this computer, the distributed backend, a
 release.
 
+## relapse (which failures came back after a promise)
+
+For a person: `fk relapse FILE`, then `fk relapse open` and `fk relapse debts`. For a program:
+
+```
+ga relapse scan PATH ... --out DIR [--parts N] [--prices FILE] [--rules FILE]
+ga relapse check DIR
+ga relapse debts DIR --ledger FILE
+ga relapse pay ID --ledger FILE --repo DIR --commit SHA --test PATH
+ga relapse rules
+```
+
+- It reads Markdown, text, jsonl, SQLite (with the `-wal` file) and zip, one line at a time. Measured on the L15: 1,023 MB in
+  12.3 s with 33 MB of memory. No AI model, no network.
+- The failure kinds are data: `src/relapse.rules`. Print them with `relapse rules`, change a copy, pass it with `--rules`.
+- `Distinct` counts one red pull request once. Hits less than 30 minutes apart are one episode.
+- A failure seen in two episodes is a debt. `pay` closes it only when the commit is on `origin/main` and changes the
+  named test. If the failure returns, the debt opens again.
+- `--parts N` cuts the text into N parts for N readers (people or models). `check` refuses a finding whose quote is
+  not in its text.
+- Limits: it counts words in a log. It cannot know why something was done, and a log that leaves out a tool's output
+  hides failures.
+
 ## triage (admin: what to keep, what to recycle)
 
 `gorilla-audit triage DIR --repo R [--repo R ...] [--repos-under D] [--plan FILE] [--json]` sorts every file in a
