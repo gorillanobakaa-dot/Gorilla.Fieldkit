@@ -8,7 +8,7 @@ all nine themes: `docs/ui/cookbook/README.md`. Code: `fieldkit/ui/theme.py`, dat
 
 1. Colours come only from `fieldkit.ui.theme` (`paint(text, role)`, `sgr(role)`). Never write a raw `\x1b[..m` pair.
 2. Text contrast at least 4.5:1, target 7:1. Focus at least 3:1. Remember: bold black is drawn grey in Windows Terminal.
-3. Focus = a `>` marker plus a full-width band, never colour alone.
+3. Focus = a `>` marker plus a band filling its pane only (pane <= 80 cells), never colour alone; headings highlight only their words (G15.50).
 4. Warm light default (Warm Archival). No pure white, no pure black, no black-filled headers.
 5. The action to take comes first, as one large plain line with the key letter in a box: `1. WHAT TO PRESS:  [ a ]`.
 6. One key footer line, primary action first; the full key map sits behind `?`.
@@ -26,7 +26,7 @@ all nine themes: `docs/ui/cookbook/README.md`. Code: `fieldkit/ui/theme.py`, dat
 ## Screen layout (one module: `fieldkit/ui/layout.py`)
 
 Three regions on every screen. TOP: what this is and the filter. MIDDLE: the work, one row per choice, the focused row
-has a `>` and a full-width band. BOTTOM: status, then ONE key line (primary action first); `?` shows every key.
+has a `>` and a band filling its pane only. BOTTOM: status, then ONE key line (primary action first); `?` shows every key.
 Read-only text screens (`fk --help`, `fk man`, the models menu, `fk what`) use `layout.show(title, body, hint)`.
 At a real terminal you get the title and the hint line; in a pipe, a job, CI, `NO_COLOR` or `TERM=dumb` you get the
 bare body, so a model reads the same words a person sees. Every key has a command: `fk review --json`, `fk man NAME`,
