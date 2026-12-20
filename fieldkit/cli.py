@@ -4499,6 +4499,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "reds"]:                   # G12.11: red CI jobs by signature, each with its gate
+            from .github import ghreds
+            return ghreds.main(args[2:])
         if args[:2] == ["gh", "runners"]:                # G12.9: self-hosted runner gate (threat model, switch, same-repo rule)
             from .github import runners
             return runners.main(args[2:])
