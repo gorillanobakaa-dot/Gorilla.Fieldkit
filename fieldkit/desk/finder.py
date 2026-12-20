@@ -514,6 +514,10 @@ def main(argv: list[str]) -> int:
         said = do(link=shortcut.FIND)
         print("\n".join(f"{k}: {v}" for k, v in said.items() if k != "ok"))
         return 0 if said["ok"] else 1
+    lone = argv[1:] if argv[:1] == ["--"] else argv
+    if len(lone) == 1 and (lone[0].lower() == "help" or __import__("fieldkit.aliases", fromlist=["x"]).picker_word(lone[0])):
+        from fieldkit.man import main as man      # help, menu, start, home, options: each lands on the group picker
+        return man([])
     exe = find_binary()
     if exe is None:
         print(f"The search cannot start: {findbin.packaged()[1]}.\nNEXT: python -m fieldkit emerge run fieldkit-find"

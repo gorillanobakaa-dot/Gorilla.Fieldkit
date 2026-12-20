@@ -58,7 +58,7 @@ def test_one_source_failing_is_an_error_in_its_slot_and_the_rest_still_come_back
     assert "error" in f["prs"] and "gh" in f["prs"]["error"]
     assert f["tasks"]["running"]
     text, chk = gather.render(f, "en")
-    assert chk["ok"] and "could not be read" in text and "open pull requests ?" in text
+    assert chk["ok"] and "could not be read" in text and "pull requests not read" in text and "pull requests ?" not in text
 
 
 @pytest.mark.parametrize("lang", ["en", "ro", "es"])

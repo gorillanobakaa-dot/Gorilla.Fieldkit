@@ -75,7 +75,7 @@ def test_plain_fk_prints_the_menu_and_what_prints_the_answer(capsys, monkeypatch
     # 2026-12-07 and needs a real keyboard, which a test does not have.
     monkeypatch.setattr("fieldkit.desk.finder.find_binary", lambda: None)
     assert A.main([]) == 0
-    assert "SEND WORK TO GITHUB" in capsys.readouterr().out
+    assert "Send work to GitHub" in capsys.readouterr().out
     assert A.main(["what", "send", "my", "branch"]) == 0
     assert "fieldkit ship push" in capsys.readouterr().out
     assert A.main(["what"]) == 2
@@ -145,9 +145,9 @@ def test_a_person_s_first_screen_is_find_and_fits_one_screen(monkeypatch, capsys
         assert A.main([]) == 0
     assert ran == [[], ["--", "my", "computer", "is", "slow"]]
     assert "Type 1 for: Find what I can do" in asked[0] and "Fieldkit menu >" in asked[0] and len(asked[0].splitlines()) <= 8
-    assert "SEND WORK" not in capsys.readouterr().out
+    assert "Send work" not in capsys.readouterr().out
     monkeypatch.setattr("builtins.input", lambda text: "2")
-    assert A.main([]) == 0 and "SEND WORK TO GITHUB" in capsys.readouterr().out
+    assert A.main([]) == 0 and "Send work to GitHub" in capsys.readouterr().out
 
 
 def test_a_prompt_gets_only_the_commands_it_is_about_inside_the_budget():

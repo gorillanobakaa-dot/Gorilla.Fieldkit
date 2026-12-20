@@ -68,14 +68,23 @@ def overview(es, project=None, kind=None, limit=SCREEN_LINES, color=False, width
             break
         if project_of(e) != last:
             last = project_of(e)
-            out.append(layout._paint(f"== {last} ({sum(1 for x in shown if project_of(x) == last)})", "section", color))
-            used += 1
-        out.append(layout.selector(row(e, None, False), used == 1, False, width, color))
+            out += ["", layout._paint(f"{last.upper()} ({sum(1 for x in shown if project_of(x) == last)})", "section", color)]
+            used += 2
+        out.append(layout.selector(row(e, None, False), e is shown[0], False, width, color))
         used += 1
     if used < len(shown) + len({project_of(x) for x in shown}):
         out.append(layout._paint("... more. See one project: fk review --project NAME; only jobs: fk review --kind JOB",
                                  "muted", color))
     return out + layout.bottom(f"{len(shown)} line(s) shown. ? = all keys (fk review --keys)", width, color)
+
+def parts(es, project=None, kind=None):
+    """-> (title, body, hint) of the review list for layout.show: the count in the title, the rows grouped under a capital
+    heading per project, the key line as the hint (what to type next)."""
+    lines = overview(es, project, kind, color=False, width=100)
+    if len(lines) < 4:
+        return "fk review: nothing waits for you", lines, "Next: fk review --list shows it again; fk inbox for the rest"
+    return ("fk review: " + lines[0].split("  ")[0], [lines[1]] + lines[2:-1],
+            "Next: fk review at a terminal opens one. Keys: " + lines[-1] + "; --json for a script")
 
 def as_json(es, project=None, kind=None):
     """The same list for an agent: every line with its kind, project, date, ref and the verb to open it."""

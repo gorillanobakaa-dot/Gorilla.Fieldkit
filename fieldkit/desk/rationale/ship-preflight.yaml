@@ -8,7 +8,7 @@ how_it_works: The gates are data in fieldkit/method/preflight.yaml, and only tho
   time, each with its own time limit. `fieldkit ship push` runs them first and refuses the push with the gate's exact
   fix, and a red main stops every branch except its fix. The weaken gate (`fk weaken`) refuses a branch that removes
   asserts or tests or adds skips, unless a commit carries a Weakens-tests line with the reason.
-limits: It is not the test suite, and a mistake with no gate yet is still caught only by CI. The weaken gate is a speed
+limits: It is not the test suite, and a mistake with no gate yet is still caught only by CI. `fk preflight-audit` lists every CI step with no gate and every gate that sleeps on a file its CI step reads; the e2e workflows are not yet covered. The weaken gate is a speed
   bump, not a lock, and it does not see a weaker assert that keeps its line. On the last 300 main merges that touched
   tests it stopped 1, a deleted test file (PR 1625).
 owner_words:

@@ -54,7 +54,7 @@ def _git(repo, *args, check=True, env=None, text=True):
     return r.stdout if check else r
 
 
-FALLBACK_IDENTITY = ("fieldkit-train", "fieldkit-train@users.noreply.github.com")
+FALLBACK_IDENTITY = ("fieldkit-train", "fieldkit-train@localhost")   # no account owns .localhost: never credited to a stranger (R9)
 
 
 def gh_noreply(repo="."):
@@ -76,7 +76,8 @@ def identity(repo="."):
         return _git(repo, "config", "--get", key, check=False).stdout.strip()
     name, email = cfg("user.name"), cfg("user.email")
     if not (name and email):
-        who = gh_noreply(repo) or FALLBACK_IDENTITY
+        from . import identity as _id
+        who = _id.owner(repo) or FALLBACK_IDENTITY
         name, email = name or who[0], email or who[1]
     return ["-c", f"user.name={name}", "-c", f"user.email={email}"]
 
@@ -348,6 +349,15 @@ def _resolve_with_driver(repo, path):
     return True
 
 
+def add_path(repo, path):
+    """git add PATH unless the repository ignores it and does not track it (platform_index.json is generated and
+    ignored: `git add` refuses it, which made the train report generator-failed, G12.2). -> True when staged."""
+    if _git(repo, "ls-files", "--error-unmatch", "--", path, check=False).returncode and \
+            _git(repo, "check-ignore", "-q", "--", path, check=False).returncode == 0:
+        return False
+    _git(repo, "add", "--", path)
+    return True
+
 def update(repo=".", base="main", gens=None, ci=None, commit=True, fetch=True):
     """Merge origin/<base> into the checked-out branch, the train's way. Never forces; aborts rather than guess."""
     branch = _git(repo, "branch", "--show-current").strip()
@@ -394,7 +404,7 @@ def update(repo=".", base="main", gens=None, ci=None, commit=True, fetch=True):
             if (Path(repo) / path).is_file() or path in conflicted:
                 if regenerate(repo, path, argv) or path in conflicted:
                     regenerated.append(path)
-                _git(repo, "add", "--", path)
+                add_path(repo, path)
     except RuntimeError as e:
         _git(repo, "merge", "--abort", check=False)
         return dict(rep, ok=False, state="generator-failed", error=str(e), next="fix the generator; nothing committed")
