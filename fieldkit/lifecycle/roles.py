@@ -81,11 +81,21 @@ def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
     """-> (ok, text): the job's acceptance command; the exit code decides, its tail is the evidence."""
     if not cmd:
         return None, "no acceptance command"
+    import shutil
+    import tempfile
+    # Every run gets its own pytest temp folder: on Windows, parallel pytest runs share pytest-of-USER/pytest-current
+    # and one run's cleanup fails "Access denied" on another's, so a merged, green change was sent back (2026-12-20).
+    base = tempfile.mkdtemp(prefix="fk-accept-")
+    env = dict(os.environ)
+    env["PYTEST_ADDOPTS"] = (env.get("PYTEST_ADDOPTS", "") + f' --basetemp="{os.path.join(base, "t")}"').strip()
     try:
         # Windows: shlex (POSIX) eats the backslashes of C:\... paths; CreateProcess parses the string itself
-        r = run(cmd if os.name == "nt" else shlex.split(cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        r = run(cmd if os.name == "nt" else shlex.split(cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                env=env)
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         return False, f"acceptance command could not finish: {type(e).__name__}: {e}"
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
     out = ((r.stdout or "") + (r.stderr or "")).strip()
     return r.returncode == 0, f"exit {r.returncode}\n{out[-1500:]}"
 
