@@ -32,7 +32,9 @@ from pathlib import Path
 import yaml
 
 SYSTEMS = {"linux", "windows", "macos"}
-STEP_KEYS = ("id", "does", "run", "check", "systems", "next", "enforced_by")
+STEP_KEYS = ("id", "does", "run", "check", "systems", "next", "enforced_by")   # enforced_by: what enforces the step (G15.4)
+OPTIONAL_STEP_KEYS = ("offline",)   # offline: {device, probe, note, brief} - the step may be skipped ONLY when probe fails (G8.8)
+OFFLINE_KEYS = ("device", "probe", "note", "brief")
 KINDS = ("hook", "loop", "gate", "ci", "gap")      # gap:ROW = not enforced yet; the plan row that builds it (G15.4)
 PARAM = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
@@ -105,10 +107,14 @@ def _step_problems(where, s, params, programs):
                                                   " (a step names the ONE command that proves it)" if k == "check"
                                                   else " (null after the last step)" if k == "next" else ""))
     for k in s:
-        if k not in STEP_KEYS:
-            out.append(f"{where}: unknown field {k} (a step has only {', '.join(STEP_KEYS)})")
+        if k not in STEP_KEYS and k not in OPTIONAL_STEP_KEYS:
+            out.append(f"{where}: unknown field {k} (a step has only {', '.join(STEP_KEYS + OPTIONAL_STEP_KEYS)})")
     if "enforced_by" in s:
         out += enforcement_problems(where, s["enforced_by"])
+    if "offline" in s:
+        o = s["offline"]
+        if not isinstance(o, dict) or any(not _one_line(o.get(k)) for k in OFFLINE_KEYS) or set(o) - set(OFFLINE_KEYS):
+            out.append(f"{where}: offline must give {', '.join(OFFLINE_KEYS)}, each one line")
     for k in ("run", "check"):
         if k in s and not _one_line(s[k]):
             out.append(f"{where}: {k} must be one command on one line")

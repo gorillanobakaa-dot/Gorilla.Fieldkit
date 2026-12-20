@@ -7,6 +7,7 @@ hooks:   # something an agent or git runs by itself: no one has to remember
   pre-commit:    {file: hooks/pre-commit, needle: "privacy", why: "git refuses a commit unless tests and the privacy scan pass"}
   post-merge:    {file: hooks/post-merge, needle: "compileonce", why: "recompiles after a pull, a merge or a branch switch"}
   cookbook-session-start: {file: fieldkit/cookbook/cli.py, needle: "SessionStart", why: "every session starts with the project's brief and cookbook"}
+  watchguard:    {file: fieldkit/tokens/rotate.py, needle: "WATCHGUARD", why: "the Stop hook refuses to end a turn while a job this session started has no watcher"}
 gates:   # the command itself refuses to go on
   ship-push:        {file: fieldkit/method/ship.py, needle: "REFUSED", why: "the push command refuses without the mandate, and main moves only by PR"}
   ship-preflight:   {file: fieldkit/method/shippreflight.py, needle: "def ", why: "runs the CI static gates before a push"}
