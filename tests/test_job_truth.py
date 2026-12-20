@@ -1,0 +1,83 @@
+"""G15.4: a done job counts only when its work reached main."""
+import json
+import time
+
+from fieldkit.lifecycle import jobtruth, keeper
+
+
+def T(i, **kw):
+    return {"id": i, "status": "done", "at": "2026-12-20 01:00:00", "reported": "2026-12-20 02:00:00", "on": "here",
+            "brief": f"{i}.md", "title": i, **kw}
+
+
+def PR(state, n=1, head="abc"):
+    return {"url": f"https://github.com/o/R/pull/{n}", "state": state, "number": n, "head": head}
+
+
+def at(s):
+    return time.mktime(time.strptime(s, "%Y-%m-%d %H:%M:%S"))
+
+
+def test_classify():
+    assert jobtruth.classify(T("a"), [PR("MERGED")]) == ("merged", True)
+    assert jobtruth.classify(T("a"), [PR("OPEN")]) == ("open", False)
+    assert jobtruth.classify(T("a"), [PR("CLOSED")]) == ("closed", False)
+    assert jobtruth.classify(T("a"), []) == ("no PR", False)
+    assert jobtruth.classify(T("a", verdict="pass: ok"), []) == ("no PR", True)
+    assert jobtruth.classify(T("a", verdict="FAIL x"), [PR("OPEN")]) == ("acceptance failed", False)
+
+
+def test_truth_counts_and_exit(tmp_path, monkeypatch):
+    led = {"m": T("m"), "o": T("o"), "n": T("n"), "c": T("c"), "old": T("old", reported="2026-12-01 00:00:00"),
+           "run": {"id": "run", "status": "started", "at": "2026-12-20 01:00:00"}}
+    by = {"m": [PR("MERGED")], "o": [PR("OPEN", 2)], "n": [], "c": [PR("CLOSED", 3)]}
+    r = jobtruth.truth(led, find=lambda t: by[t["id"]])
+    assert r["total"] == 4 and r["bad"] == 3
+    assert r["counts"] == {"merged": 1, "open": 1, "closed": 1, "no PR": 1, "acceptance failed": 0}
+    monkeypatch.setattr(jobtruth.tasks, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(jobtruth.tasks, "ledger", lambda: led)
+    monkeypatch.setattr(jobtruth, "lookup", lambda t: by[t["id"]])
+    assert jobtruth.main([]) == 3
+    assert json.loads((tmp_path / "job-truth.json").read_text())["total"] == 4
+    assert "jobs: 1 of 4" in jobtruth.last_line()
+
+
+def test_unreadable_github_is_not_no_pr():
+    r = jobtruth.truth({"x": T("x")}, find=lambda t: None)
+    assert r["total"] == 0 and r["unknown"] == ["x"]
+
+
+class P:
+    def __init__(self):
+        self.merged, self.started = [], []
+
+    def merge_start(self, n):
+        self.merged.append(n)
+        return {"ok": True, "pid": 1}
+
+
+def ctx(led, now):
+    return {"led": led, "now": now, "stamp": "s", "ci": lambda sha: ("green", ""), "retry": [], "own": None}
+
+
+def test_rule_merges_green_once_per_head():
+    p, st = P(), {"done": {}}
+    c = ctx({"o": T("o")}, at("2026-12-20 08:00:00"))
+    p.truth_lookup = lambda t: [PR("OPEN", 7, "h1")]
+    a = keeper.rule_job_truth(p, {"after_min": 60}, st, c)
+    assert p.merged == [7] and a[0]["ok"]
+    keeper.rule_job_truth(p, {"after_min": 60}, st, c)
+    assert p.merged == [7]                                   # same head: never again
+    p.truth_lookup = lambda t: [PR("OPEN", 7, "h2")]
+    keeper.rule_job_truth(p, {"after_min": 60}, st, c)
+    assert p.merged == [7, 7]                                # a new head is a new try
+
+
+def test_rule_waits_for_the_hour_and_skips_merged():
+    p, st = P(), {"done": {}}
+    p.truth_lookup = lambda t: [PR("OPEN", 7)]
+    c = ctx({"o": T("o")}, at("2026-12-20 02:30:00"))
+    assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == [] and p.merged == []
+    c["now"] = at("2026-12-20 05:00:00")
+    p.truth_lookup = lambda t: [PR("MERGED", 7)]
+    assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == [] and p.merged == []

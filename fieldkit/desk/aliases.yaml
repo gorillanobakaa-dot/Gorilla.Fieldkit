@@ -78,6 +78,7 @@ aliases:
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
   hung:         {run: "hog hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
+  truth:        {run: "task truth", does: "of the jobs that said done, how many reached main? (merged, open, closed, no PR)"}
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
   peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}
   peer-power:   {run: "peers link power {action} --device {peer}", does: "sleep, hibernate or power off the other computer over the cable (shows the command; --apply --owner-order does it)"}
