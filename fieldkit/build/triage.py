@@ -37,8 +37,11 @@ EXTRACTORS = [
 ]
 
 
+NOT_LOG_SETS = {"conduct"}      # an agent's own mistakes (fieldkit lessons slip), not patterns in a CI log
+
+
 def available_sets():
-    return sorted(p.stem for p in SIG_DIR.glob("*.yaml"))
+    return sorted(p.stem for p in SIG_DIR.glob("*.yaml") if p.stem not in NOT_LOG_SETS)
 
 
 def load_success(name):
