@@ -31,6 +31,8 @@ import yaml
 
 SYSTEMS = {"linux", "windows", "macos"}
 STEP_KEYS = ("id", "does", "run", "check", "systems", "next")
+OPTIONAL_STEP_KEYS = ("offline",)   # offline: {device, probe, note, brief} - the step may be skipped ONLY when probe fails (G8.8)
+OFFLINE_KEYS = ("device", "probe", "note", "brief")
 PARAM = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -63,6 +65,18 @@ def _one_line(v):
     return isinstance(v, str) and v.strip() and "\n" not in v.strip()
 
 
+BARE = re.compile(r"^[A-Z][A-Z0-9]*(?:[_-][A-Z0-9]+)*$")
+
+
+def bare_placeholders(cmd):
+    """-> the all-capital words of a command (PR, VERSION) that stand where a value goes: --set cannot fill them."""
+    try:
+        words = shlex.split(PARAM.sub("X", cmd), posix=False)
+    except ValueError:
+        return []
+    return [w for w in words[1:] if len(w) > 1 and BARE.match(w)]
+
+
 def _step_problems(where, s, params, programs):
     out = []
     if not isinstance(s, dict):
@@ -73,8 +87,12 @@ def _step_problems(where, s, params, programs):
                                                   " (a step names the ONE command that proves it)" if k == "check"
                                                   else " (null after the last step)" if k == "next" else ""))
     for k in s:
-        if k not in STEP_KEYS:
-            out.append(f"{where}: unknown field {k} (a step has only {', '.join(STEP_KEYS)})")
+        if k not in STEP_KEYS and k not in OPTIONAL_STEP_KEYS:
+            out.append(f"{where}: unknown field {k} (a step has only {', '.join(STEP_KEYS + OPTIONAL_STEP_KEYS)})")
+    if "offline" in s:
+        o = s["offline"]
+        if not isinstance(o, dict) or any(not _one_line(o.get(k)) for k in OFFLINE_KEYS) or set(o) - set(OFFLINE_KEYS):
+            out.append(f"{where}: offline must give {', '.join(OFFLINE_KEYS)}, each one line")
     for k in ("run", "check"):
         if k in s and not _one_line(s[k]):
             out.append(f"{where}: {k} must be one command on one line")
@@ -94,6 +112,9 @@ def _step_problems(where, s, params, programs):
         for name in PARAM.findall(s[k]):
             if name not in params:
                 out.append(f"{where}: {k} uses {{{name}}}, which params does not declare")
+        for w in bare_placeholders(s[k]):
+            out.append(f"{where}: {k} has the bare word {w!r} where a value goes; write {{name}}, declare it in params, "
+                       f"and give it with --set name=...")
         prog = program(s[k])
         if prog != "fieldkit" and prog not in programs:
             out.append(f"{where}: {k} starts {prog!r}, which programs does not declare (say where it comes from)")
