@@ -18,6 +18,19 @@ def pr(state="OPEN", checks=()):
 
 
 # ---- 1. task report --status done ----
+def test_a_row_job_cannot_say_done_while_the_plan_calls_the_row_open():
+    """G14.101: 59 reports of done with no pull request, the row stayed open, the keeper started it again."""
+    from pathlib import Path
+    job = {"brief": "C:/x/state/briefs/row-G14.101.md"}
+    texts = {"open": "---\nstate: TODO\n---\nfix it\n", "done": "---\nstate: DONE: abc1234\n---\nfix it\n"}
+    say = lambda t, **k: donegate.open_row_refusal(job, repo=Path("."), main_text=lambda repo, path: t, **k)   # noqa: E731
+    why = say(texts["open"])
+    assert "G14.101" in why and "docs/plan/rows/G14.101.md" in why and "--status blocked" in why
+    assert say(texts["open"], pr="https://g/pull/9") == "" and say(texts["open"], branch="fix/x") == ""
+    assert say(texts["done"]) == "" and say(None) == ""
+    assert donegate.open_row_refusal({"brief": "state/briefs/other.md"}, main_text=lambda *_: texts["open"]) == ""
+
+
 def test_done_without_a_branch_claims_no_code_and_passes():
     assert donegate.refusal("", run=fake({})) == ""
 

@@ -140,3 +140,25 @@ def test_the_refusal_is_written_to_the_net_log(tmp_path, monkeypatch):
 def test_windows_style_paths_are_one_checkout(world, monkeypatch):
     main, wt, logged = world
     assert cg.primary_root(str(main) + os.sep) == cg.primary_root(str(main / "." / "x"))
+
+
+@pytest.mark.parametrize("sid", [ME_SID, "81bf1215-0000"])
+@pytest.mark.parametrize("cmd", ["git checkout fix/old", "git checkout -b fix/new", "git cherry-pick abc", "git commit -m x",
+                                 "git reset --hard abc"])
+def test_the_live_copy_is_refused_to_everyone_zero_included(world, sid, cmd):
+    """2026-12-20: it is a linked worktree, so it was "always free"; one checkout there locked every session out."""
+    main, wt, logged = world
+    live = main.parent / "Fieldkit-installed"
+    (live / "sub").mkdir(parents=True)
+    (live / ".git").write_text("gitdir: ../main/.git/worktrees/live\n")
+    v = cg.pretool(call(f"cd {live} && {cmd}", wt, sid=sid))
+    assert v and "LIVE copy" in v["hookSpecificOutput"]["permissionDecisionReason"]
+    assert cg.pretool(call(cmd, live / "sub", sid=sid))
+    (claims.coord() / "NET.yaml").unlink()
+    assert cg.pretool(call(cmd, live, sid=sid)), "guarded without an open net too"
+    assert cg.pretool(call("git status", live, sid=sid)) is None
+
+
+def test_the_guard_and_the_hook_switch_name_the_same_live_copy():
+    from fieldkit.hookd import switch
+    assert cg.INSTALLED == switch.INSTALLED.lower()

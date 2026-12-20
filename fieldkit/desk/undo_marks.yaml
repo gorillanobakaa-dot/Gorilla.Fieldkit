@@ -88,7 +88,7 @@ own_undo:
   tidy: 'journaled: a recycled worktree is made again from the recovery ref, a removed branch is made again at its tip, a fast-forwarded main is moved back; pushes
     and GitHub branch deletes left this machine and are not undone'
   videokit: 'journaled: the --out and plan files it wrote are taken aside, and one it replaced is put back; the source video is only read'
-  gorilla-audit: 'journaled: the --out and --plan files it wrote or replaced and the installed copies in the bin folder; `deps install` runs the package manager and
+  gorilla-audit: 'journaled: the --out, --plan and --ledger files it wrote or replaced and the installed copies in the bin folder; `deps install` runs the package manager and
     is listed as final; the rest are new files in its own state folder'
   skills: 'journaled: fk undo puts back each skill file `align --apply` changed and the vendored third-party skills `vendor --apply` rebuilt; `sets` is its own card
     with its own undo'

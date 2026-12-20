@@ -381,7 +381,14 @@ def ask_line(s, i):
             marked = re.sub(re.escape(tail) + r"( ?;)", lambda m: tail + because + m.group(1), cand, count=1)
             if len(marked.split()) <= ASK_WORDS:
                 return marked
-    return line if len(line.split()) <= ASK_WORDS else short
+    if len(line.split()) <= ASK_WORDS:
+        return line
+    words = title.split()                                # too long: cut the title word by word until it fits
+    while True:
+        out = s("ask_do" if i.get("do") else "ask", title=" ".join(words), n=i["n"])
+        if len(out.split()) <= ASK_WORDS or len(words) <= 1:
+            return out
+        words.pop()
 
 
 def running_jobs(f):
@@ -473,7 +480,10 @@ def build_text(f, lang="en", order="ask-first"):
         now_.append(s("kpi_machines", n=q(res.get("busy")), limit=res.get("limit")))
         now_.append(s("kpi_red", n=q(res.get("main_red_min"))))
         if res.get("top_blocker"):
-            now_.append(s("kpi_blocker", why=short(re.split(r"\s*\(", str(res["top_blocker"]), 1)[0], 80)))
+            from ..github import findings                 # SABOTAGE: a roadblock line carries its finding id (R-xxxxxx)
+            why = short(re.split(r"\s*\(", str(res["top_blocker"]), 1)[0], 80)
+            fid = findings.roadblock_id("kpi", str(res["top_blocker"]).split(":")[0])
+            now_.append(s("kpi_blocker", why=why).rstrip(".") + f" (finding {fid}).")
     sec["Where we are now"] = [s("numbers_key")] + (now_ or [s("nothing")])
     dd = f["defects"] if isinstance(f["defects"], dict) else {}
     left = [s("ideas", n=len(f["ideas"]))] if isinstance(f["ideas"], list) and f["ideas"] else []

@@ -1,17 +1,34 @@
 //! DEFLATE (RFC 1951), zlib and ZIP reading, std only. Used for docx/xlsx/pptx/epub/zip and PDF streams.
+//! `inflate_to` streams: it holds 64 KB of output whatever the size of the entry (relapse reads 1 GB logs in a zip).
 
-struct Bits<'a> {
-    d: &'a [u8],
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
+
+struct Bits<R: Read> {
+    r: R,
+    buf: Vec<u8>,
     pos: usize,
+    len: usize,
     bit: u32,
     cnt: u32,
 }
 
-impl<'a> Bits<'a> {
+impl<R: Read> Bits<R> {
+    fn new(r: R) -> Self {
+        Bits { r, buf: vec![0; 1 << 16], pos: 0, len: 0, bit: 0, cnt: 0 }
+    }
+    fn byte(&mut self) -> Result<u8, String> {
+        if self.pos == self.len {
+            self.len = self.r.read(&mut self.buf).map_err(|e| format!("deflate: {e}"))?;
+            self.pos = 0;
+            if self.len == 0 { return Err("deflate: out of input".into()); }
+        }
+        self.pos += 1;
+        Ok(self.buf[self.pos - 1])
+    }
     fn need(&mut self, n: u32) -> Result<(), String> {
         while self.cnt < n {
-            let b = *self.d.get(self.pos).ok_or("deflate: out of input")? as u32;
-            self.pos += 1;
+            let b = self.byte()? as u32;
             self.bit |= b << self.cnt;
             self.cnt += 8;
         }
@@ -54,7 +71,7 @@ impl Huff {
         }
         Huff { count, sym }
     }
-    fn decode(&self, b: &mut Bits) -> Result<u16, String> {
+    fn decode<R: Read>(&self, b: &mut Bits<R>) -> Result<u16, String> {
         let (mut code, mut first, mut index) = (0i32, 0i32, 0i32);
         for len in 1..16 {
             code |= b.get(1)? as i32;
@@ -77,19 +94,32 @@ const DBASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 
 const DEXT: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 
 pub fn inflate(data: &[u8], limit: usize) -> Result<Vec<u8>, String> {
-    let mut b = Bits { d: data, pos: 0, bit: 0, cnt: 0 };
-    let mut out: Vec<u8> = Vec::new();
+    let mut all = Vec::new();
+    inflate_to(data, limit as u64, &mut |x| all.extend_from_slice(x))?;
+    Ok(all)
+}
+
+/// How far back a copy may reach (RFC 1951), and how much output is held before it is handed on.
+const WINDOW: usize = 32 * 1024;
+
+pub fn inflate_to<R: Read>(src: R, limit: u64, sink: &mut dyn FnMut(&[u8])) -> Result<(), String> {
+    let mut b = Bits::new(src);
+    let mut out: Vec<u8> = Vec::with_capacity(3 * WINDOW);
+    let mut given = 0usize; // bytes at the start of `out` the sink already has
+    let mut total = 0u64;
     loop {
         let last = b.get(1)?;
         match b.get(2)? {
             0 => {
                 b.bit = 0;
                 b.cnt = 0;
-                let p = b.pos;
-                let len = u16::from_le_bytes([*data.get(p).ok_or("short")?, *data.get(p + 1).ok_or("short")?]) as usize;
-                let s = data.get(p + 4..p + 4 + len).ok_or("deflate: short stored block")?;
-                out.extend_from_slice(s);
-                b.pos = p + 4 + len;
+                let len = u16::from_le_bytes([b.byte()?, b.byte()?]);
+                b.byte()?;
+                b.byte()?;
+                for _ in 0..len {
+                    let x = b.byte()?;
+                    out.push(x);
+                }
             }
             t @ (1 | 2) => {
                 let (lit, dist) = if t == 1 {
@@ -146,13 +176,24 @@ pub fn inflate(data: &[u8], limit: usize) -> Result<Vec<u8>, String> {
                             out.push(out[st + k]);
                         }
                     }
-                    if out.len() > limit { return Err("deflate: output above limit".into()); }
+                    if total + (out.len() - given) as u64 > limit { return Err("deflate: output above limit".into()); }
+                    if out.len() >= 2 * WINDOW {
+                        sink(&out[given..]);
+                        total += (out.len() - given) as u64;
+                        out.drain(..out.len() - WINDOW);
+                        given = out.len();
+                    }
                 }
             }
             _ => return Err("deflate: bad block type".into()),
         }
+        if total + (out.len() - given) as u64 > limit { return Err("deflate: output above limit".into()); }
+        sink(&out[given..]);
+        total += (out.len() - given) as u64;
+        if out.len() > WINDOW { out.drain(..out.len() - WINDOW); }
+        given = out.len();
         if last == 1 {
-            return Ok(out);
+            return Ok(());
         }
     }
 }
@@ -177,8 +218,10 @@ fn u32le(d: &[u8], p: usize) -> usize { d.get(p..p + 4).map_or(0, |b| u32::from_
 pub fn zip_list(d: &[u8]) -> Result<Vec<Entry>, String> {
     let lo = d.len().saturating_sub(65557);
     let eocd = (lo..d.len().saturating_sub(21)).rev().find(|&i| d[i..].starts_with(b"PK\x05\x06")).ok_or("zip: no end record")?;
-    let n = u16le(d, eocd + 10);
-    let mut p = u32le(d, eocd + 16);
+    Ok(entries(d, u32le(d, eocd + 16), u16le(d, eocd + 10)))
+}
+
+fn entries(d: &[u8], mut p: usize, n: usize) -> Vec<Entry> {
     let mut v = Vec::new();
     for _ in 0..n {
         if !d.get(p..).map_or(false, |x| x.starts_with(b"PK\x01\x02")) { break; }
@@ -187,7 +230,7 @@ pub fn zip_list(d: &[u8]) -> Result<Vec<Entry>, String> {
         v.push(Entry { name, method: u16le(d, p + 10) as u16, csize: u32le(d, p + 20), usize_: u32le(d, p + 24), off: u32le(d, p + 42) });
         p += 46 + nl + u16le(d, p + 30) + u16le(d, p + 32);
     }
-    Ok(v)
+    v
 }
 
 pub fn zip_read(d: &[u8], e: &Entry) -> Result<Vec<u8>, String> {
@@ -202,9 +245,67 @@ pub fn zip_read(d: &[u8], e: &Entry) -> Result<Vec<u8>, String> {
     }
 }
 
+/// The entries of a zip on disk: only its directory is read.
+pub fn zip_list_file(f: &mut File) -> Result<Vec<Entry>, String> {
+    let said = |e: std::io::Error| format!("zip: {e}");
+    let size = f.seek(SeekFrom::End(0)).map_err(said)?;
+    let lo = size.saturating_sub(65557);
+    f.seek(SeekFrom::Start(lo)).map_err(said)?;
+    let mut tail = Vec::new();
+    f.read_to_end(&mut tail).map_err(said)?;
+    let end = (0..tail.len().saturating_sub(21)).rev().find(|&i| tail[i..].starts_with(b"PK\x05\x06")).ok_or("zip: no end record")?;
+    let (n, len, at) = (u16le(&tail, end + 10), u32le(&tail, end + 12), u32le(&tail, end + 16));
+    if n == 0xffff || at == 0xffff_ffff { return Err("zip: zip64 is not supported".into()); }
+    if (at + len) as u64 > size { return Err("zip: directory past end".into()); }
+    f.seek(SeekFrom::Start(at as u64)).map_err(said)?;
+    let mut d = vec![0; len];
+    f.read_exact(&mut d).map_err(said)?;
+    Ok(entries(&d, 0, n))
+}
+
+/// One entry of a zip on disk, handed on in pieces.
+pub fn zip_stream(f: &mut File, e: &Entry, sink: &mut dyn FnMut(&[u8])) -> Result<(), String> {
+    let said = |x: std::io::Error| format!("zip: {x}");
+    let mut h = [0u8; 30];
+    f.seek(SeekFrom::Start(e.off as u64)).map_err(said)?;
+    f.read_exact(&mut h).map_err(said)?;
+    if !h.starts_with(b"PK\x03\x04") { return Err("zip: bad local header".into()); }
+    f.seek(SeekFrom::Current((u16le(&h, 26) + u16le(&h, 28)) as i64)).map_err(said)?;
+    let mut raw = f.take(e.csize as u64);
+    match e.method {
+        0 => {
+            let mut buf = vec![0; 1 << 16];
+            loop {
+                let n = raw.read(&mut buf).map_err(said)?;
+                if n == 0 { return Ok(()); }
+                sink(&buf[..n]);
+            }
+        }
+        8 => inflate_to(raw, e.usize_ as u64, sink),
+        m => Err(format!("zip: method {m} not supported")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A stored block longer than the window, then a copy that reaches back over the block's end.
+    #[test]
+    fn long_output_is_handed_on_whole() {
+        let body: Vec<u8> = (0..60_000u32).map(|i| (i % 251) as u8).collect();
+        let mut z = Vec::new();
+        for (last, part) in [(0u8, &body[..]), (0, &body[..]), (1, &body[..])] {
+            z.push(last);
+            z.extend((part.len() as u16).to_le_bytes());
+            z.extend((!(part.len() as u16)).to_le_bytes());
+            z.extend(part);
+        }
+        let mut got = Vec::new();
+        let mut pieces = 0;
+        inflate_to(&z[..], 1 << 20, &mut |x| { pieces += 1; got.extend_from_slice(x) }).unwrap();
+        assert!(got == body.repeat(3) && pieces >= 3);
+        assert!(inflate(&z, 100_000).is_err(), "the limit holds");
+    }
     #[test]
     fn stored_and_fixed() {
         // stored block "hi"
