@@ -97,6 +97,31 @@ def audit_tree(root):
     return out
 
 
+_RUST_SGR = re.compile(r"\\(?:x1b|x1B|u\{0*1[bB]\})\[([0-9;]*)m")
+
+
+def audit_rust_source(text, where="source"):
+    """-> [finding] for one Rust source: no hand-written colour and no blink outside its tests. The Rust tools print
+    plain text or JSON; the Fieldkit screen in front of them paints it through the theme."""
+    code, out = text.split("#[cfg(test)]", 1)[0], []
+    for n, line in enumerate(code.splitlines(), 1):
+        for c in _RUST_SGR.findall(line.split("//", 1)[0]):
+            if blinks(c):
+                out.append(f"{where}:{n}: blink ANSI '{c}' (blink is never allowed)")
+            if c not in _RESET:
+                out.append(f"{where}:{n}: raw-sgr ANSI '{c}' written by hand; print plain text, the fk screen colours it")
+    return out
+
+
+def audit_rust_tree(root):
+    """-> [finding] for every Rust source under root/rust (target/ is build output)."""
+    out, base = [], Path(root) / "rust"
+    for rs in sorted(base.rglob("*.rs")) if base.is_dir() else []:
+        if "target" not in rs.relative_to(base).parts:
+            out += audit_rust_source(rs.read_text(encoding="utf-8", errors="replace"), rs.relative_to(root).as_posix())
+    return out
+
+
 # ---- `fk theme audit --layout`: which screens a person sees still print plain text (G15.49) -------------------------
 #: every screen a person sees, as the argv after `python -m fieldkit.aliases` (fk). Each must reach layout.show.
 SCREENS = (("fk",), ("fk", "help"), ("fk", "man", "inbox"), ("fk", "find", "inbox"), ("fk", "what", "inbox"),

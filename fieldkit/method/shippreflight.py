@@ -13,6 +13,7 @@ import fnmatch
 import importlib
 import json
 import os
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -120,12 +121,20 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
     """-> {"ok", "ran": [...], "failed": [...], "skipped": [ids], "files": n}"""
     if gates is None:
         spec = spec_for(repo, run)
-        gates = load(spec) if spec else []
+        gates = (load(spec) if spec else []) + EVERY_REPO
     files = changed_files(repo, base, run) if files is None else files
     todo = [g for g in gates if everything or wakes(g, files)]
     skipped = [g["id"] for g in gates if g not in todo]
 
     def one(g):
+        if g.get("call"):
+            t0, said = time.monotonic(), ""
+            try:
+                said = g["call"](repo, run) or ""
+            except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate
+                said = f"{type(e).__name__}: {e}"
+            return {"id": g["id"], "what": g["what"], "ok": not said, "secs": round(time.monotonic() - t0, 1),
+                    "said": said, "fix": g["fix"]}
         ok, said, secs = _run_fn(g, repo, run) if g.get("fn") else _run_cmd(g, repo, run)
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
     with ThreadPoolExecutor(max_workers=worker_limit()) as ex:
@@ -158,6 +167,35 @@ def lines(rep):
 
 
 # -- function gates (fn:) -----------------------------------------------------------------------------------------
+_SCRIPT = re.compile(r"(?<![\w./$}-])(?:\./)?((?:[\w.-]+/)+[\w.-]+\.(?:sh|ps1|py|js|mjs))(?![\w/-])")
+
+
+def workflow_files_gate(repo, run=fkproc.run):
+    """Every script a GitHub workflow names is in git. A file only on this computer (ignored or never added) does not
+    exist on GitHub: Gorilla OpenCode 0.1.179, 0.1.187 and 0.1.188 all failed that way, because `.gitignore` hid *.sh."""
+    r = run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        return "git ls-files failed: the files on GitHub could not be listed"
+    top = run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8",
+              errors="replace")
+    root, tracked, bad = Path((top.stdout or "").strip() or repo), set((r.stdout or "").splitlines()), []
+    for wf in sorted(f for f in tracked if re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", f)):
+        if not (root / wf).is_file():
+            continue
+        for n, line in enumerate((root / wf).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            for name in _SCRIPT.findall(re.sub(r"(^|\s)#.*", "", line)):
+                # under .github/ a missing file is always a mistake; elsewhere only one that sits here untracked is proof
+                if name not in tracked and (name.startswith(".github/") or (root / name).is_file()):
+                    bad.append(f"{wf}:{n} runs {name}, which is not in git")
+    return "; ".join(dict.fromkeys(bad)) or None
+
+
+#: gates every repository gets, whatever its own list says (Gorilla OpenCode, Firefox, the kernel)
+EVERY_REPO = [{"id": "workflow-files", "what": "every script a GitHub workflow runs is in git, not only on this computer",
+               "call": workflow_files_gate, "when": [".github/*", ".gitignore", "*.sh", "*.ps1"],
+               "fix": "git add -f FILE (and take it out of .gitignore), commit, push again"}]
+
+
 def find_plain_gate(root):
     """find_plain.txt names each record once; every command has a plain sentence, and the 'missing' list only shrinks
     (the same rules as tests/test_desk_finder.py, read without pytest)."""
@@ -243,7 +281,7 @@ def main(argv=None, prog="fieldkit ship preflight"):
     gates = None
     if a.only:
         spec = spec_for(a.repo)
-        gates = [g for g in (load(spec) if spec else []) if g["id"] == a.only]
+        gates = [g for g in (load(spec) if spec else []) + EVERY_REPO if g["id"] == a.only]
         if not gates:
             print(f"no gate named {a.only!r} in this repository's preflight list")
             return 2
