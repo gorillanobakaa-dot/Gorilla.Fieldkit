@@ -1685,9 +1685,12 @@ def stage_align(ctx, run=fkproc.run):
     work = Path(tempfile.mkdtemp(prefix="fk-gaps-"))
     try:
         gaps = relfiles.release_gaps(tag, sync._slug(src), work)
-    except Exception as e:                                  # no release yet, no network: align says why itself
-        gaps = []
-        _ = e
+    except Exception as e:                                  # no release yet, or no network: stop before any install
+        shutil.rmtree(work, ignore_errors=True)
+        return _save(ctx, src, "align", {"ok": False, "version": tag, "commit": rec.get("commit"), "rows": [],
+                                         "detail": f"release {tag} is not readable on GitHub (not published yet, or no "
+                                                   f"network): run `fieldkit ship gh-release` first, then this stage "
+                                                   f"again ({str(e)[:200]})"})
     shutil.rmtree(work, ignore_errors=True)
     if gaps:
         return _save(ctx, src, "align", {"ok": False, "version": tag, "commit": rec.get("commit"), "rows": [],

@@ -445,6 +445,19 @@ def test_align_refuses_an_incomplete_published_release_before_installing(monkeyp
     assert not any(isinstance(c, list) and "align" in c for c in calls)
 
 
+def test_align_stops_when_the_release_is_not_published_yet(monkeypatch, tmp_path):
+    """v0.1.187: align ran before the GitHub release existed and started 30-minute installs on every device."""
+    from fieldkit.build import relfiles
+    saved, calls, run = _align_setup(monkeypatch, tmp_path)
+
+    def boom(*a, **k):
+        raise RuntimeError("release not found")
+    monkeypatch.setattr(relfiles, "release_gaps", boom)
+    r = goapp.stage_align(None, run=run)
+    assert not r["ok"] and "not readable on GitHub" in r["detail"]
+    assert not calls
+
+
 def test_release_gaps_names_an_unlisted_asset_and_a_placeholder_table(tmp_path):
     from fieldkit.build import relfiles
     import json as _j
