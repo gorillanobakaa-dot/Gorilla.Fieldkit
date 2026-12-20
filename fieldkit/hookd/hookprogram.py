@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from .. import proc as fkproc
@@ -87,20 +88,54 @@ def follow(tree, start=start, cargo=has_cargo, alive=_alive):
         return f"{old}; the rebuild did not start ({str(e)[:80]})"
     return "; hook program: its source changed, rebuild started in the background"
 
+def install(new, program):
+    """Put the built program in place. Windows refuses to overwrite one that is running but lets it be renamed."""
+    part = program.with_name(f"{program.name}.{os.getpid()}.new")
+    shutil.copy2(new, part)
+    try:
+        os.replace(part, program)
+    except PermissionError:
+        old = program.with_name(program.name + ".old")
+        os.replace(program, old)
+        try:
+            os.replace(part, program)
+        except OSError:
+            os.replace(old, program)                   # never a moment without a hook program
+            raise
+
+
 def build(tree, run=fkproc.run):
-    """Run the recipe and record what the program on disk was really built from. -> exit code."""
+    """Run the recipe in a worktree of its own and record what the program on disk was really built from. -> exit code.
+    The recipe waits for the commit's CI and holds the checkout it reads; run in the installed copy, it kept every
+    update out for as long as CI was queued (2026-12-20)."""
+    tree = Path(tree)
     want, row = source_id(tree), read(tree)
     tries = int(row.get("tries") or 1) if row.get("source") == want else 1
-    code = run([sys.executable, "-m", "fieldkit", "emerge", "run", RECIPE, "--no-fix"], cwd=str(tree)).returncode
-    program = binary_path(tree)
-    sha = digest(program)
+    program, ok, why = binary_path(tree), False, "the recipe failed"
+    tmp = Path(tempfile.mkdtemp(prefix="hook-build-"))
+    apart = tmp / "tree"
     try:
-        pinned = sha and sha in program.with_name("SHA256SUMS").read_text(encoding="utf-8")
-    except OSError:
-        pinned = False
-    ok = code == 0 and bool(pinned) and source_id(tree) == want
-    write(tree, source=want, state="ok" if ok else "failed", tries=tries, sha256=sha)
-    print(f"hook program: {'PASS: built from' if ok else 'FAIL: not proven built from'} source {want[:10]}")
+        made = fkproc.run(["git", "-C", str(tree), "worktree", "add", "--detach", "--quiet", str(apart), "HEAD"],
+                          capture_output=True, text=True, timeout=600)
+        if made.returncode:
+            why = f"no worktree to build in: {(made.stderr or '').strip()[:120]}"
+        elif source_id(apart) != want:
+            why = "the installed copy moved while the build started"
+        elif run([sys.executable, "-m", "fieldkit", "emerge", "run", RECIPE, "--no-fix"], cwd=str(apart)).returncode == 0:
+            new = binary_path(apart)
+            sha, sums = digest(new), new.with_name("SHA256SUMS")
+            if sha and sums.is_file() and sha in sums.read_text(encoding="utf-8"):
+                install(new, program)
+                shutil.copy2(sums, program.with_name("SHA256SUMS"))
+                ok = digest(program) == sha
+            why = "the program is not the one SHA256SUMS pins"
+    except (OSError, subprocess.SubprocessError) as e:
+        why = str(e)[:160]
+    finally:
+        fkproc.run(["git", "-C", str(tree), "worktree", "remove", "--force", str(apart)], capture_output=True, timeout=600)
+        shutil.rmtree(tmp, ignore_errors=True)         # the folder this function made, nothing else
+    write(tree, source=want, state="ok" if ok else "failed", tries=tries, sha256=digest(program))
+    print(f"hook program: {'PASS: built from source ' + want[:10] if ok else 'FAIL: ' + why}")
     return 0 if ok else 1
 
 def main(argv=None):
