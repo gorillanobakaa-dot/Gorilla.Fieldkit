@@ -151,3 +151,11 @@ def test_the_review_names_the_top_three_causes_and_their_gate_state(monkeypatch)
     monkeypatch.setattr(lessons, "gate_ids", lambda path=lessons.PREFLIGHT: {"hold"})
     text = "\n".join(lessons.review_lines(rows, now=lambda: now))
     assert "top cause 1: ci-e2e-find seen 4 time(s): no gate yet" in text and "top cause 2" in text
+
+
+def test_a_report_about_a_red_main_is_not_a_fix_of_one():
+    """G15.46 item 2: 'Red main lasted 11.5 h' is a measure, not a fix; the real fix wording is still caught."""
+    for t in ("Red main lasted 11.5 h", "main was red for 3 h", "main-red minutes KPI"):
+        assert mainfix.finding("feat/x", [t], ["a.py"]) is None, t
+    for t in ("Fix red main: lint", "so it passes: main was red since 01:05"):
+        assert mainfix.finding("feat/x", [t], ["a.py"]) is not None, t

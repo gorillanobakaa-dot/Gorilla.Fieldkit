@@ -578,6 +578,11 @@ def tools_find(words, rows):
 
 def cmd_tools(a):
     from .desk import registry
+    if a.action == "measure":                       # G15.11: the base-system merge, measured against the audit
+        from .desk import base_measure
+        d = base_measure.measure(registry.load())
+        _emit(d, a.json, lambda x: print(base_measure.human(x)))
+        return 0
     if a.action == "external":
         from .desk import external
         if len(a.words) != 1:
@@ -2618,7 +2623,7 @@ def build_parser():
     au.set_defaults(fn=cmd_audio)
 
     t = sub.add_parser("tools", parents=[common], help="find and list the registered tools")
-    t.add_argument("action", choices=["list", "check", "find", "external"])
+    t.add_argument("action", choices=["list", "check", "find", "external", "measure"])
     t.add_argument("words", nargs="*", help="find: words to search; external: catalog directory to inspect")
     t.add_argument("--harness")
     t.add_argument("--all", action="store_true", help="also tb-* and prog-* cards and every script discovered in toolbox/")
@@ -4396,6 +4401,9 @@ def _main(argv=None):
     if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
         from .kits import cli as kits_cli
         return kits_cli.main(args[1:])
+    if args[:1] == ["deadend"]:                       # first-run walk: no screen without a way on (fieldkit/deadend.py)
+        from . import deadend
+        return deadend.main(args[1:])
     if args[:1] == ["screen"]:                        # the screen guard flag (fieldkit/lifecycle/screenguard.py)
         from .lifecycle import screenguard
         return screenguard.main(args[1:])

@@ -56,4 +56,8 @@ def remove(key):
         (folder() / name).unlink(missing_ok=True)
 
 def lines():
-    return [f"WAITING  {r.get('title') or r['brief_name']}: {r['why']} (starts by itself)" for r in items()]
+    """G15.46 item 9: each waiting start with its place in line (oldest first = next to start) and how long it has waited."""
+    rows = items()
+    now = time.time()
+    return [f"WAITING  place {i} of {len(rows)}  {r.get('title') or r['brief_name']}: {r['why']} "
+            f"(waiting {max(0, int((now - r.get('at', now)) / 60))} min; starts by itself)" for i, r in enumerate(rows, 1)]

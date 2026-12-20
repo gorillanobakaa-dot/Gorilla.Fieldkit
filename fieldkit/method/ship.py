@@ -973,6 +973,64 @@ def gh_release_add(repo=".", tag="", files=(), mandate=_mandate, run=fkproc.run,
             "next": f"fieldkit release verify {tag} --repo {slug}"}
 
 
+def gh_release_page(repo=".", tag="", page_file="", why="", mandate=_mandate, run=fkproc.run, keep_dir=None):
+    """Replace the page (body) of the PUBLISHED release TAG with PAGE_FILE: the one route to correct a page that went
+    out wrong (2026-12-20: Fieldkit's tagline opened the Gorilla OpenCode v0.1.190 page and nothing could fix it).
+    Through the release_tag mandate; the page must pass `release-page check` with the project's own headline
+    (who_block); the old body is kept on disk first; the new body is read back from GitHub. Never touches files, the
+    tag or the draft state; a draft goes through its release procedure instead."""
+    import time as _t
+    from ..core import sync
+    from ..gdocs import releasepage
+
+    if not why.strip():
+        return {"ok": False, "state": "bad-input", "tag": tag, "error": "--why is required: the log says why the page changed",
+                "next": f"fieldkit ship gh-release {tag} --page FILE --why WORDS"}
+    page_path = Path(page_file)
+    if not page_path.is_file():
+        return {"ok": False, "state": "bad-input", "tag": tag, "error": f"page file {page_file} not found"}
+    page = page_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    findings = releasepage.check(page, who=releasepage.who_block(repo))
+    if findings:
+        return {"ok": False, "state": "page-refused", "tag": tag, "error": "; ".join(findings),
+                "next": "fix the page, then run the same command; nothing was changed"}
+    try:
+        slug = sync._slug(repo)
+    except RuntimeError as exc:
+        return {"ok": False, "state": "bad-input", "tag": tag, "error": str(exc)}
+    verdict, mwhy, mpath = mandate("release_tag", repo_path=repo, tag=tag)
+    if verdict != "allow":
+        return {"ok": False, "state": "not-mandated", "tag": tag, "error": mwhy,
+                "next": "changing a release is the owner's unless a mandate allows it"}
+
+    def gh(*args):
+        r = run(["gh", *args, "-R", slug], cwd=str(repo), capture_output=True, text=True, env=ship_env())
+        if r.returncode != 0:
+            raise RuntimeError(f"gh {' '.join(args[:2])}: {(r.stderr or r.stdout or '').strip()[-300:]}")
+        return r.stdout or ""
+
+    try:
+        view = json.loads(gh("release", "view", tag, "--json", "body,isDraft,url"))
+        if view.get("isDraft"):
+            return {"ok": False, "state": "draft", "tag": tag, "error": f"{tag} is a draft, not published",
+                    "next": "a draft's page goes through the project's release procedure (fk step)"}
+        keep = Path(keep_dir or Path(repo) / "state" / "ship" / "page-before")
+        keep.mkdir(parents=True, exist_ok=True)
+        before = keep / f"{slug.replace('/', '-')}-{tag}-{_t.strftime('%Y%m%d-%H%M%S')}.md"
+        before.write_text(view.get("body") or "", encoding="utf-8", newline="\n")
+        gh("release", "edit", tag, "--notes-file", str(page_path))
+        after = json.loads(gh("release", "view", tag, "--json", "body")).get("body") or ""
+    except (RuntimeError, ValueError, OSError) as e:
+        return {"ok": False, "state": "refused", "tag": tag, "error": str(e)[-300:],
+                "next": "read the error; run the same command again"}
+    if after.replace("\r\n", "\n").strip() != page.strip():         # the artefact, not gh's exit code
+        return {"ok": False, "state": "not-changed", "tag": tag, "before": str(before),
+                "error": "GitHub's page does not read back as the file given", "next": "run the same command again"}
+    _mandate_log(mpath, "release-page", why, tag=tag, before=str(before))
+    return {"ok": True, "state": "page-replaced", "tag": tag, "mandate": mwhy, "before": str(before),
+            "next": view.get("url") or tag}
+
+
 def rerun_release_checks(slug, tag, run=fkproc.run):
     """Re-run the failed workflow runs a release event started for TAG (they check the published files, so they must
     see the files just added). -> the run ids re-run; nothing on any error (the files are added either way)."""
@@ -1152,6 +1210,10 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--wait", type=int, default=900, help="release: seconds to wait for the published release")
     ap.add_argument("--add", nargs="+", default=[], metavar="FILE",
                     help="gh-release: add these files to the published release (sums and page table updated)")
+    ap.add_argument("--page", default="", metavar="FILE",
+                    help="gh-release: replace the page of the PUBLISHED release with FILE (checked, old page kept); "
+                         "needs --why")
+    ap.add_argument("--why", default="", metavar="WORDS", help="gh-release --page: why the page changes (logged)")
     ap.add_argument("--hotfix", default="", metavar="WHY",
                     help="gh-release, push --tag, release: publish inside the one-release-per-batch window "
                          "(security fix or broken release); logged in the room and the ledger, "
@@ -1196,10 +1258,13 @@ def main(argv=None, prog="fieldkit ship"):
             ap.error("gh-release needs a tag: fieldkit ship gh-release vX.Y.Z -- --title ... --notes-file F FILES")
         if a.add and (a.action != "gh-release" or extra):
             ap.error("--add is for `ship gh-release vX.Y.Z --add FILE...`, without `-- ARGS`")
+        if a.page and (a.action != "gh-release" or extra or a.add):
+            ap.error("--page is for `ship gh-release vX.Y.Z --page FILE --why WORDS`, alone")
         if a.action != "gh-release":
             r = push_tag(a.repo, a.push_tag, hotfix=a.hotfix)
         else:
-            r = gh_release_add(a.repo, a.tag, a.add) if a.add else gh_release(a.repo, a.tag, extra, hotfix=a.hotfix)
+            r = (gh_release_page(a.repo, a.tag, a.page, a.why) if a.page else
+                 gh_release_add(a.repo, a.tag, a.add) if a.add else gh_release(a.repo, a.tag, extra, hotfix=a.hotfix))
         emit(r, a.json, lambda d: [f"{d.get('tag')}: {d.get('state')}"]
              + ([f"error: {d['error']}"] if d.get("error") else [])
              + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []))

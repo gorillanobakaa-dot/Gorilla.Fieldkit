@@ -289,3 +289,32 @@ def test_every_archive_group_member_is_a_known_gate():
     d = override.data()
     ids = {g["id"] for g in d["gates"]}
     assert set(d["groups"]["archive-gate"]) <= ids
+
+
+def test_the_antigravity_archive_reads_the_override_its_refusal_advertises(home, monkeypatch):
+    """G15.46 item 3: `fieldkit override archive-gate` printed PASS but the Antigravity archive path never read it."""
+    from fieldkit.lifecycle import antigravity_harness as h, nested
+    monkeypatch.setattr(nested, "_zero_station", lambda: "")
+
+    def post(url, body, csrf, timeout=15.0):
+        if url.endswith("/ListConversations"):
+            return {"conversations": [{"id": "busy-1", "annotations": {"title": "b"},
+                                       "state": {"runState": "RUN_STATE_RUNNING", "updateTime": "2020-01-01T00:00:00Z"}}]}
+        return {}
+    env = {"ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:1", "ANTIGRAVITY_CSRF_TOKEN": "t", "ANTIGRAVITY_CONVERSATION_ID": "me"}
+    with pytest.raises(ValueError, match="ARCHIVE REFUSED"):
+        h.archive_conversations(["busy-1"], env=env, http_post=post)
+    ok, _, _ = override.grant("archive-gate", "owner approved this archive, the gate is wrong", session="me", agent="antigravity")
+    assert ok
+    assert h.archive_conversations(["busy-1"], env=env, http_post=post)["ok"]
+
+
+def test_every_module_that_advertises_the_archive_override_reads_it():
+    """Each file that ends a refusal with the override line is served by the tool router (which reads passes) or reads
+    them itself."""
+    served = {"toolrouter.py", "nested.py", "permanence.py", "sitrepgate.py", "unread_ledger.py", "retire.py",
+              "archive_override.py"}
+    for f in (ROOT / "fieldkit").rglob("*.py"):
+        t = f.read_text(encoding="utf-8")
+        if "archive_override" in t and f.name not in served:
+            assert "override.allows" in t or "_override_passes" in t, f"{f.name} advertises an override it never reads"
