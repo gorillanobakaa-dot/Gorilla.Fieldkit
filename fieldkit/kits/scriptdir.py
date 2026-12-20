@@ -1,4 +1,4 @@
-"""Run one script out of a kit folder: `fieldkit kit NAME` lists the scripts, `fieldkit kit NAME SCRIPT [args]` runs one.
+"""Run one script out of a kit folder: `fieldkit kit NAME` lists the scripts, `fieldkit kit NAME SCRIPT [args]` runs one, `fieldkit kit NAME menu` picks by number.
 
 A script is run by its kind: .py with this Python, .ps1 with PowerShell, .sh with bash, .cmd/.bat with cmd (Windows).
 """
@@ -33,8 +33,23 @@ def command(path):
         return ["cmd", "/c", path] if sys.platform == "win32" else None
     return None
 
+def menu(folder, names, read=input):
+    """Numbered menu: a person types a number (no names, no model); 0 or empty quits."""
+    for i, n in enumerate(names, 1):
+        print(f"  {i:3}  {n}")
+    try:
+        pick = read("Number to run (0 = quit): ").strip()
+    except EOFError:
+        pick = ""
+    if not pick.isdigit() or not 1 <= int(pick) <= len(names):
+        print("NEXT: nothing run; type a number from the list")
+        return 0
+    return main(folder, [names[int(pick) - 1]])
+
 def main(folder, argv, doc=""):
     names = scripts(folder)
+    if argv and argv[0] == "menu":
+        return menu(folder, names)
     if not argv or argv[0] in ("-h", "--help", "list"):
         print(doc.strip() + "\n")
         for n in names:

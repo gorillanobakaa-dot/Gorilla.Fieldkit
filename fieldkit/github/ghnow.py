@@ -1,4 +1,4 @@
-"""`fieldkit gh` (alias `fk gh`, `fk ci now`): a GitHub sitrep - what runs, what waits, what is free, right now.
+"""`fieldkit gh` (alias `fk gh`): a GitHub sitrep - what runs, what waits, what is free, right now.
 
 Owner 2026-12-12: "how many CIs, how many PRs are running, how many slots are available out of 21 Linux, 20 Windows
 and 5 macOS, what is in the queue ... an answer to what is going on now."
@@ -447,7 +447,6 @@ def usage():
             "fk gh pr | runs | branches | log N   the detail pages (each has --help)\n"
             "fk gh limits [--measure] documented / measured / working (85 %) runner limits; the probe\n"
             "fk gh cache [prune]      the Actions cache against GitHub's 10 GB limit\n"
-            "fk ci now                the same\n"
             "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/limits.yaml.")
 
 

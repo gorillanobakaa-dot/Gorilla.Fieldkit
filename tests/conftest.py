@@ -19,6 +19,7 @@ _os_root.environ["FIELDKIT_BUDGET"] = "off"
 # `ship push --auto` of this checkout would take the merge train (batch.yaml train.repos); the older tests mean the
 # one-PR path. tests/test_train_mode.py turns the train on itself.
 _os_root.environ["FIELDKIT_TRAIN"] = "off"
+_os_root.environ["FIELDKIT_AUTOWATCH"] = "off"   # task start must not spawn a real watcher in tests
 
 from fieldkit.core.host import host  # noqa: E402
 

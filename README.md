@@ -60,6 +60,11 @@ it, it is not finished.** A feature without a plain explanation is a feature tha
 screen with no way forward, a page that says nothing useful), we treat it as a defect and fix it, not as the
 user's fault.
 
+<!-- DEMO -->
+<p align="center"><img src="docs/demo/fieldkit-demo.svg" width="683" alt="A 30-second terminal demo. First, 'fk what my laptop is too hot' lists the matching tool. Then 'fk inbox' shows one list: arrow keys move, Enter opens an item, a key answers it. Last, 'fk theme' shows the colour choices. Every step has a plain-words caption."></p>
+<p align="center"><sub>Still picture for readers that cannot animate: <a href="docs/demo/fieldkit-demo-still.svg">first screen</a>. Rebuild: <code>python -m fieldkit.demosvg</code>.</sub></p>
+<!-- /DEMO -->
+
 ### Your first three commands
 
 ```sh
