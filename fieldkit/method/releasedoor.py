@@ -81,6 +81,8 @@ def refusal_for_command(command, cwd=""):
     m = re.search(r"\bship\s+(release|gh-release)\s+(v?\d[\w.+-]*)", command or "")
     if not m or "--check-candidate" in command or "--scaffold" in command:
         return None
+    if re.search(r"\s--page\b", command):    # a published page corrected: its own checks (gh_release_page), no new release
+        return None
     try:
         r = door(cwd or ".", m.group(2) if m.group(2).startswith("v") else "v" + m.group(2), publish=m.group(1) == "gh-release",
                  draft=bool(DRAFT.search(command)))
