@@ -37,6 +37,25 @@ LIVE = ("started", "waiting-auth")
 ENDED_SHOWN = 15                        # `task status` lists this many ended jobs; --all lists every one
 
 
+_SHELL_OPS = ("|", "||", "&&", ";", ">", ">>", "<", "&")
+
+
+def accept_shell_ops(cmd):
+    """G15.4: -> the shell operators an acceptance command uses outside quotes ([] when none or no command). The
+    reviewer runs the command with no shell, so `a | grep b` hands `|` to `a` as an argument and fails every time
+    (2026-12-20: three jobs sent back on `gh pr view N ... | grep`, `accepts at most 1 arg(s), received 4`)."""
+    if not cmd:
+        return []
+    import shlex
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:                               # unbalanced quotes: not ours to judge here
+        return []
+    return [t for t in toks if t in _SHELL_OPS]
+
+
 class BriefRefused(ValueError):
     """The brief fails the lint (brieflint): no plan id. The message says what to add."""
 
@@ -220,7 +239,8 @@ def start(*args, **kw):
 
 def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
-          park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False, difficulty=None):
+          park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False, difficulty=None,
+          need_accept=False):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive
     one, Parked when it names a parked branch or PR (strikes), BriefRefused when it names no plan id
     (HARNESS-PLAN O3; `plan` gives one from outside), AlreadyStarted when the same brief is still started somewhere
@@ -241,9 +261,18 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
     if any(sev == "refuse" for sev, _ in findings):
         raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
+    ops = accept_shell_ops(accept)
+    if ops:
+        raise BriefRefused(f"--accept uses {' '.join(ops)}, but the reviewer runs it as ONE program with no shell "
+                           "(roles.run_acceptance), so it can never pass: give one command, for example "
+                           "gh pr view N --json state --jq 'if .state==\"MERGED\" then 1 else error(\"open\") end'")
     plain, found = jobcard.plain_title(text, title)
     if not plain:
         raise BriefRefused(jobcard.refusal(p, found))
+    from . import acceptline
+    accept = accept or acceptline.find(text)          # G15.4: a brief alone is a suggestion; a command is binding
+    if need_accept and not accept:
+        raise BriefRefused(acceptline.refusal())
     if plan:
         text += f"\nPLAN ITEM: {plan}"
     tid = task_id(text, now)
@@ -577,6 +606,20 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             raise E2EMissing(why)
     verdict = {}
     if status == "done" and task.get("accept") and source != "verdict":
+        from . import acceptline                      # G15.4: the command runs here, never taken on the worker's word
+        from . import roles                           # a first failure is a plain send_back, no model; from the second the
+        need = int(roles.load()["verdict"]["worker_failures_before_fix"])      # gate below lets reviewer and fixer act
+        early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
+        ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
+        if not ok:
+            note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": note[:600], "source": source,
+                   "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
+                   "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
+            _append(rec)
+            _room(f"task:{tid}", f"task failed acceptance: {note[:200]}")
+            board(tid)
+            return rec
         verdict = gate(tid, task, note, reviewer, fixer) or {}
         if verdict and verdict["kind"] != "pass":
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)

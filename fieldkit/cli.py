@@ -2987,6 +2987,11 @@ def build_parser():
     lp.add_argument("--antigravity", action="store_true", help="alerts install: the watcher, started at login")
     lp.set_defaults(fn=cmd_laptop)
 
+    tp = sub.add_parser("tester-path", parents=[common], help="check the commands a tester will be given: each is run from an empty "
+                        "home folder and must read clearly (no path-only errors, tracebacks, cut words, ? counts)")
+    tp.add_argument("commands", nargs="+", help="the fk commands, each in quotes, e.g. 'next' 'sitrep'")
+    tp.set_defaults(fn=cmd_tester_path)
+
     vp = sub.add_parser("voice", parents=[common], help="voice alerts that speak only when there is something new for "
                                                         "you (status, on, off, mute); on Linux also a better voice")
     vp.add_argument("action", nargs="?", default="status",
@@ -3870,6 +3875,11 @@ def cmd_watchdog(a):
         _emit(wdinstall.uninstall(), a.json, lambda d: print(json.dumps(d, indent=1, default=str)))
         return 0
     raise SystemExit("fieldkit watchdog status|run|test|pause|install|uninstall")
+
+
+def cmd_tester_path(a):
+    from .ui import sweep
+    return sweep.main(["commands", *a.commands])
 
 
 def cmd_voice(a):

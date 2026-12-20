@@ -450,6 +450,9 @@ strikes:
 sweep:
   draft: true
   title: find tools under the sweep folders that have no card yet
+tester-path:
+  draft: true
+  title: 'check the commands a tester will be given: each is run from an empty home folder and must read clearly (no path-only errors, tracebacks, cut words, ? counts)'
 thermal:
   draft: true
   title: 'CPU temperature: proven sources, a thermald-like governor for builds'

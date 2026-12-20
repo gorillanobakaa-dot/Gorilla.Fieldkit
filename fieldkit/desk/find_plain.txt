@@ -963,6 +963,7 @@ command:zero hooks|Checks other AI programs receive messages.|Verifică dacă al
 command:ship audit|Checks whether finished work is merged and released.|Verifică dacă munca terminată a fost integrată și publicată.
 command:ship ci-local|Runs the online checks on this computer when the online service is down.|Rulează aici verificările online când serviciul de verificare e căzut.
 command:ship ci-record|Remembers that the online checks passed for one change.|Ține minte că verificările online au trecut pentru o modificare.
+command:ship whoami|Says why GitHub shows no login for shipping, in one line.|Spune într-o linie de ce GitHub nu arată niciun cont la livrare.
 command:ship ci-wait|Waits for the online checks, runs them again after a network fault.|Așteaptă verificările online și le repornește după o problemă de rețea.
 command:ship commit|Saves the prepared changes into the project history.|Salvează modificările pregătite în istoria proiectului.
 command:ship freeze|Marks a project folder that must not change for now.|Marchează un folder de proiect care nu trebuie schimbat deocamdată.
@@ -1161,6 +1162,7 @@ command:task report|A side job says how it ended.|O lucrare secundară spune cum
 command:task start|Starts a side job that works on its own.|Pornește o lucrare secundară care merge singură.
 command:task status|Shows every side job and its report.|Arată toate lucrările secundare și rapoartele lor.
 command:task stop|Stops a side job.|Oprește o lucrare secundară.
+command:task truth|Checks every job that said done against what reached main.|Verifică fiecare lucrare declarată gata față de ce a ajuns în main.
 command:task watch|Waits for side jobs and flags the stuck or failed ones.|Așteaptă lucrările secundare și semnalează pe cele blocate sau căzute.
 command:agent|The safe way for an AI to find and run a tool.|Calea sigură prin care un AI găsește și rulează o unealtă.
 command:agent describe|Shows what one tool needs and what it changes.|Arată de ce are nevoie o unealtă și ce schimbă.
@@ -1795,3 +1797,4 @@ command:voice say|Speaks one sentence using the configured voice.|Rostește o pr
 command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
+command:tester-path|Checks that the commands a tester gets read clearly, before they are handed over.|Verifică dacă comenzile date unui tester se citesc clar, înainte să fie predate.
