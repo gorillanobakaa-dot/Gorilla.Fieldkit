@@ -50,7 +50,7 @@ def test_the_keeper_declares_a_green_pr_whose_job_ended_done():
            {"number": 4, "headRefName": "feat/a3", "headRefOid": "dd", "isDraft": True, "labels": []},      # draft
            {"number": 5, "headRefName": "feat/a4", "headRefOid": "ee", "isDraft": False,
             "labels": [{"name": "fk-queue"}]}]                                                              # declared
-    led = {"j1": {"status": "done", "branch": b} for b in ("feat/a", "feat/a2", "feat/a3", "feat/a4")}
+    led = {f"j-{b}": {"status": "done", "branch": b} for b in ("feat/a", "feat/a2", "feat/a3", "feat/a4")}
     led["j2"] = {"status": "died", "branch": "feat/b"}
     p, st = P(), {"done": {}}
     ctx = {"led": led, "prs": prs, "stamp": "t", "ci": lambda sha: ("red" if sha == "cc" else "green", "")}
