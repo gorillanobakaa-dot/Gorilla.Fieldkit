@@ -182,6 +182,21 @@ entries:
       signature: "invalid int value: 'PR' -> fix the cookbook step to use {pr}"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
     status: open
+  - id: zero.stuck-command-as-watcher
+    seen:
+      - "2026-12-20 09:30-10:05 Zero ran `fieldkit guard -- git commit ... ; git merge origin/main` in a scratch worktree; the harness moved it to the background, the pre-commit hook hung 30+ minutes, the Stop hook let the turn end because a background command 'ran', nothing woke Zero, the owner found it idle"
+    what_happened: "A hung work command was counted as a watcher, so Zero ended its turn with nothing that could wake it."
+    cost: "35 minutes idle, one owner finding"
+    rule_that_existed: "rules/CORE.md WAITING (run task watch or ship ci-wait in background)"
+    why_it_was_skipped: hook-counted-work-as-waiting
+    barriers:
+      in_command: "fieldkit guard -- git commit prints which hook step it is in every 60 s (buildguard.heartbeat); it never kills on time"
+      hook: "Stop hook (tokens/rotate.py) counts a background command only if it is a real waiter or its output changed in 10 min; else refuses once with NEXT: python -m fieldkit wait --until ... --timeout 900 (lifecycle/stuckwatch.py)"
+      fail_fast: "n/a: reads the transcript and one file time"
+      ci_test: "tests/test_stuck_watcher.py"
+      mutation: "tests/g154_stuckwatch_mutations.yaml"
+      signature: "STUCKWATCH: background command(s) are work, not a watcher -> NEXT: python -m fieldkit wait --until ... --timeout 900"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
   - id: zero.ended-turn-without-watcher
     seen:
       - "2026-12-20 04:45 Zero started headless jobs and ended its turn with no `task watch` or `ship ci-wait`; the owner asked 'You stopped again. Why?'"
