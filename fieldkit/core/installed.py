@@ -316,6 +316,16 @@ def _site_copies():
     return found
 
 
+def _own_wheel():
+    """The commit of the wheel Fieldkit itself installed, or "". A sandboxed agent (Antigravity) may not read the
+    checkout folder, so that copy in site-packages is wanted (editable.py, G10.2), never a leftover. 2026-12-20: the
+    runtime repair took it for one and made it editable, which cuts the sandboxed agent off again."""
+    from . import editable
+    if not _site_copies() or editable.install_mode()[0] != "wheel":
+        return ""
+    return editable.read_stamp().get("commit") or ""
+
+
 def _main_checkout(tree):
     """The main checkout the installed worktree belongs to: the parent of the shared .git folder."""
     code, common, _ = _git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")
@@ -329,11 +339,16 @@ def runtime_check(tree, run=fkproc.run):
         return []
     bad = []
     got = _resolve_import(Path.home(), run)
-    if got is None:
+    wheel = _own_wheel() if got is not None and not _inside(got, tree) else ""   # wanted only when it is what runs
+    if wheel:
+        head = _git(tree, "rev-parse", "HEAD")[1]
+        if wheel != head:
+            bad.append(f"the installed wheel runs {wheel[:10]}, the installed tree is at {head[:10]}")
+    elif got is None:
         bad.append("fieldkit does not import from a neutral folder")
     elif not _inside(got, tree):
         bad.append(f"fieldkit imports from {got.parent.parent}, not the installed tree {tree}")
-    for c in _site_copies():
+    for c in [] if wheel else _site_copies():
         bad.append(f"a plain fieldkit copy sits in site-packages ({c})")
     co = _main_checkout(tree)
     if co and (co / "fieldkit").is_dir() and not _inside(co, tree):
@@ -346,6 +361,9 @@ def runtime_check(tree, run=fkproc.run):
 
 def runtime_repair(tree, run=fkproc.run):
     """Reinstall the installed tree as editable and recycle a stale site-packages copy. -> one line."""
+    if _own_wheel():                                   # a wheel stays a wheel: the sandboxed agent needs it
+        from . import editable
+        return "wheel rebuilt" + (" FAILED" if editable.wheel(tree, run=run) else "")
     from . import launcher_guard as lg
     out = []
     with lg.repair_lock():
@@ -461,7 +479,8 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     fixed = ""
-    if row["verdict"] == "OK" and runtime_check(tree, run):
+    # a main checkout that is behind is told, not repaired here: a reinstall does not move it
+    if row["verdict"] == "OK" and any(not b.startswith("the main checkout") for b in runtime_check(tree, run)):
         fixed = "; runtime repaired: " + runtime_repair(tree, run)
     if row["verdict"] == "OK":
         sib = fixed + _sync_sibling_installed(tree, row["head"])

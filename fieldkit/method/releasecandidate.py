@@ -25,6 +25,9 @@ class Refused(ValueError):
     """A release cannot advance with the available evidence."""
 
 
+DEVICE_KEYS = frozenset({"host", "hosts", "device", "machine", "runs_on_host", "local_host"})
+
+
 def registered_policy(slug):
     from ..cookbook import registry
 
@@ -88,6 +91,11 @@ def validate_policy(data):
         if not isinstance(target, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", target):
             raise Refused(f"invalid target: {target!r}")
         spec = mapping(spec)
+        # proof: local is main's deliberate household-machine proof (P54); it names its host.
+        bound = sorted(set(spec) & (DEVICE_KEYS - ({"host"} if spec.get("proof") == "local" else set())))
+        if bound:
+            raise Refused(f"{target}: a release may not need a physical device or named host ({', '.join(bound)}); "
+                          "the proof runs on a GitHub runner")
         local = spec.get("proof") == "local"
         for field in ("platform", "arch", "installer") + (() if local else ("workflow",)):
             if not isinstance(spec.get(field), str) or not spec[field].strip():
