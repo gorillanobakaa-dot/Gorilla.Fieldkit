@@ -376,7 +376,7 @@ def test_f16_cheap_checks_run_first_and_shards_wait_for_them():
 
 def test_f18_pr_shards_time_out_at_10_minutes():
     text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
-    lines = [ln for ln in text.splitlines() if "event_name == 'pull_request' && 10 || 90" in ln]
+    lines = [ln for ln in text.splitlines() if "contains('pull_request merge_group', github.event_name) && 10 || 90" in ln]
     assert len(lines) == 2                    # one per OS shard step: 10 on a pull request, 90 for the whole suite
 
 
@@ -423,8 +423,8 @@ def test_pr_shards_fail_fast_and_main_and_the_gate_run_every_shard():
     workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8"))
     jobs = workflow["jobs"]
     for name in ("shard-windows-latest", "shard-ubuntu-latest"):
-        # true only on a pull request: one red shard ends the others; main, nightly and tags still run all of them
-        assert jobs[name]["strategy"]["fail-fast"] == "${{ github.event_name == 'pull_request' }}"
+        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly and tags still run all of them
+        assert jobs[name]["strategy"]["fail-fast"] == "${{ contains('pull_request merge_group', github.event_name) }}"
     assert jobs["test"]["strategy"]["fail-fast"] is False    # the gate must report both OS verdicts
 
 
