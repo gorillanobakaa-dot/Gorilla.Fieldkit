@@ -9,3 +9,19 @@
   swap: ["        elif frm == zero or to == zero:", "        elif False:"]
 - file: fieldkit/zero/net.py
   swap: ["    if not hubbed and to.startswith(\"claude:\")", "    if to.startswith(\"claude:\")"]
+# R9 the room in Python: each must make tests/test_hub_server.py fail
+- file: fieldkit/hub/server.py
+  swap: ["        if abs(now - t) > SKEW_S or not nonce:", "        if not nonce:"]
+  tests: tests/test_hub_server.py
+- file: fieldkit/hub/server.py
+  swap: ["            if nonce in self.nonces:", "            if False:"]
+  tests: tests/test_hub_server.py
+- file: fieldkit/hub/server.py
+  swap: ["                if who != \"ZERO\" and to != \"ZERO\":", "                if False:"]
+  tests: tests/test_hub_server.py
+- file: fieldkit/hub/server.py
+  swap: ["                if who != \"ZERO\":\n                    self._send(200, \"no\")", "                if False:\n                    self._send(200, \"no\")"]
+  tests: tests/test_hub_server.py
+- file: fieldkit/zero/net.py
+  swap: ["        if event == \"SessionStart\":\n            hub.ensure()", "        if False:\n            hub.ensure()"]
+  tests: tests/test_hub_server.py

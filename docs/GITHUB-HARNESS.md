@@ -77,6 +77,7 @@ Old names keep working (scripts and hooks call them); each becomes a thin alias 
 | PRs open over N days and why; conflicting PRs; head behind main | `fk gh pr` verdict |
 | runs cancelled, and by whom | `fk gh runs`, `--since` |
 | flaky tests by rate | `--since` |
+| red CI by failure kind over months; kinds with no local gate; reds no signature knows | `fk gh reds --since 180d` |
 | API rate limit left | footer of every output |
 | workflow minutes against the plan | `--since` (NOT MEASURED when the API does not say) |
 | Dependabot and security alerts | sitrep line, counts only |

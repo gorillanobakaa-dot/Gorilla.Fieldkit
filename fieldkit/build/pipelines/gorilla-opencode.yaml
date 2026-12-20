@@ -24,6 +24,9 @@ vars:
   main: "."                # the package to build
   cgo: "0"
   tests: auto              # auto (GitHub CI proof for git_ref, else all) | all | short | github-main (CI proof only)
+  ci_workflow: ci.yml
+  ci_jobs: build-test=ubuntu-,build-test-windows=windows-
+  ci_full_step: test full Go suite
   out: ""                  # empty: <src>/dist
   windows_name: gorilla-opencode.exe   # the name the releases use
   # v0.1.155 shipped without these (2026-10-27): the Windows release is `go build -tags toolbox` with the seven
@@ -42,9 +45,11 @@ vars:
   arch_script: scripts/build-arch.sh   # the Arch .pkg.tar.zst: a stage of its own, Linux only (not-this-platform elsewhere); empty: none
   arch_published: ""       # a release tag: the Arch package wraps THAT release's own linux binary (public download, equal to its SHA256SUMS line), never a rebuilt one
   package_dir: Compiled.Builds   # where the package scripts leave their files
-  mac_go: "1.24"           # the series build-darwin-legacy.sh is patched for and the MacBook Air builds used
+  mac_go: "1.26"           # the series build-darwin-legacy.sh is patched for (1.24 and 1.26) and the product go.mod requires (go >= 1.26.0)
   mac_zip: "<name>-<version>-mac-10.13-x86_64.zip"   # <version> without v; the published zip; the bare Mac binary is not published
-  packager: auto           # scripts where dpkg-deb + rpmbuild exist (not Windows), else nfpm
+  mac_pkg_script: scripts/packaging/build_mac_pkg.py   # the Mac .pkg, written in pure Python on this machine (no Mac); GitHub's macOS runner proves the install
+  mac_pkg: "<name>-<version>-mac-10.13-x86_64.pkg"   # published beside the zip
+  packager: auto          # scripts where dpkg-deb + rpmbuild exist (not Windows), else nfpm
   nfpm_script: scripts/build-packages-nfpm.py
   previous_deb: auto       # nfpm: the last release's .deb from GitHub (checked by its SHA256SUMS) | PATH | none
   repo: gorillanobakaa-dot/Gorilla.Opencode

@@ -103,7 +103,7 @@ def cmd_task(argv):
     from . import joblease, routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "lease", "adapters"])
+    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "lease", "adapters", "truth"])
     ap.add_argument("arg", nargs="?", help="start: the brief file; report: the task id")
     ap.add_argument("more", nargs="*", help="watch: more task ids")
     ap.add_argument("--on", help="start, stop, status: a device of the household (the job runs there, over the cable)")
@@ -197,7 +197,7 @@ def cmd_task(argv):
         try:
             rec = tasks.start(a.arg, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
-                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True, need_question=True,
+                              pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True, need_question=True, need_accept=True,
                               difficulty=a.difficulty)
         except routing.ModeRefused as e:               # heat, slot or mode: saved, never dropped; the keeper starts it
             _wait(a, str(e))
@@ -232,6 +232,8 @@ def cmd_task(argv):
             try:
                 from . import watchguard
                 watchguard.note_start(rec["id"])
+                if os.environ.get("FIELDKIT_AUTOWATCH", "on") != "off":   # G15.4: nobody has to remember the watcher
+                    watchguard.start_watcher(rec["id"])
             except Exception:  # noqa: BLE001 - a note that cannot be written never stops a job
                 pass
             if not a.json:
@@ -241,6 +243,14 @@ def cmd_task(argv):
         if not (a.arg and a.status):
             print("task report ID --status done|failed|blocked [--branch B] [--pr URL] [--note TEXT]")
             return 2
+        if a.status == "done":                         # G15.4: done needs the work on GitHub, green or pending, not red
+            from . import donegate
+            why = donegate.refusal(a.branch, a.pr)
+            if why:
+                print(f"NOT REPORTED  {why}")
+                from .. import refusals
+                refusals.record("task", f"not reported done: {why}")
+                return 3
         try:
             rec = tasks.report(a.arg, a.status, a.branch, a.pr, a.note)
         except tasks.E2EMissing as e:
@@ -250,7 +260,14 @@ def cmd_task(argv):
             return 3
         print(f"TASK {rec['id']}  {rec['status']}" + (f"  verdict {rec['verdict']}: {rec['verdict_why']}"
                                                        if rec.get("verdict") else ""))
+        if a.status == "done" and rec["status"] == "done":    # G15.4: old open plan rows this change touched, said once
+            from . import donegate
+            for line in donegate.old_rows_lines(a.branch):
+                print(line)
         return 0 if rec["status"] == a.status else 3
+    if a.action == "truth":                            # G15.4: done = reached main (lifecycle/jobtruth.py)
+        from . import jobtruth
+        return jobtruth.main((["--json"] if a.json else []) + (["--since", a.since] if getattr(a, "since", None) else []))
     if a.action == "stop":
         if not a.arg:
             print("task stop ID: stops the task's runner and its worker (process group and worktree)")

@@ -453,7 +453,7 @@ def agent_run(agent, prompt, cwd=None, timeout=None, env_extra=None, model=None,
             tune.prepare_for_launch(chosen_model)
         except Exception:
             pass
-        args = [exe, "run", "--model", chosen_model, "--thinking", chosen_thinking, "-"]
+        args = [exe, "-q", "-f", "json", "-c", str(cwd or os.getcwd()), "-p", prompt]
     else:
         return {"ok": False, "rc": 1, "why": f"unsupported agent {ag!r}"}
     from ..core import contain, liveness
@@ -463,7 +463,7 @@ def agent_run(agent, prompt, cwd=None, timeout=None, env_extra=None, model=None,
     own = liveness.beacon("autopilot", Path(cwd or os.getcwd()).name, label).start() if liveness.current() is None else None
     try:
         o = contain.run(args, label=label, deadline_s=timeout, cwd=cwd or os.getcwd(), env=env,
-                        stdin_text="" if ag in ("agy", "antigravity") else prompt, popen=popen, idle_s=idle)
+                        stdin_text="" if ag in ("agy", "antigravity", "gorilla-opencode") else prompt, popen=popen, idle_s=idle)
     finally:
         if own:
             own.close()

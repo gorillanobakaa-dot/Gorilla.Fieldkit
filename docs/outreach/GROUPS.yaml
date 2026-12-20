@@ -1,0 +1,21 @@
+# G16.10: who already helps the people Fieldkit is for. EMAIL ONLY. No forum, no social media account.
+# Nothing here is sent. The owner says yes per batch (state: draft -> approved -> sent).
+# Addresses are NOT filled in: take each one from the group's own contact page when the owner approves the batch.
+batches:
+  adhd:
+    - {name: "ADHD UK", country: UK}
+    - {name: "ADHD Foundation Neurodiversity Charity", country: UK}
+    - {name: "CHADD", country: US}
+  dyslexia:
+    - {name: "British Dyslexia Association", country: UK}
+    - {name: "International Dyslexia Association", country: US}
+    - {name: "Dyslexia Ireland", country: IE}
+  autism:
+    - {name: "National Autistic Society", country: UK}
+    - {name: "Autistica", country: UK}
+    - {name: "Autism Society of America", country: US}
+  digital_inclusion:
+    - {name: "Good Things Foundation", country: UK}
+    - {name: "Computer Aid International", country: UK}
+    - {name: "Digital Inclusion Alliance (local chapters)", country: US}
+state: draft

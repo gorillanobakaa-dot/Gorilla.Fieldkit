@@ -998,8 +998,12 @@ def cmd_privacy(a):
         if r["profile"]:
             print(f"BROWSER PROFILE DATA in {len(r['profile'])} file(s): bookmarks, history, cookies, passwords or "
                   "sessions are never published. Remove them from the commits (and add them to .gitignore).")
-        print(f"PUSH-CHECK {'REFUSED' if r['report'] else 'CLEAN'}: {sum(len(h) for h in r['report'].values())} "
-              f"finding(s) in {len(r['report'])} of {r['files']} pushed file(s), range {a.range}")
+        from .core import scanlist
+        print(scanlist.count_line("privacy-push-check", sum(len(h) for h in r["report"].values()),
+              f"PUSH-CHECK {'REFUSED' if r['report'] else 'CLEAN'}: {sum(len(h) for h in r['report'].values())} "
+              f"finding(s) in {len(r['report'])} of {r['files']} pushed file(s), range {a.range}",
+              scanlist.findings_rows(r["report"])) if r["report"] else
+              f"PUSH-CHECK CLEAN: 0 finding(s) in 0 of {r['files']} pushed file(s), range {a.range}")
         if not r["files"]:
             print("  (the range publishes no file: only deletions or nothing)")
         return 3 if r["report"] else 0
@@ -1033,8 +1037,10 @@ def cmd_privacy(a):
             for h in hits[:20]:
                 print(f"   line {h['line']:<5} {h['kind']:<26} {h['excerpt']}")
         scope = "git would publish" if a.git else "scanned"
-        print(f"\n{sum(len(h) for h in r.values())} finding(s) in {len(r)} file(s), "
-              f"out of {examined} file(s) {scope}")
+        from .core import scanlist
+        n = sum(len(h) for h in r.values())
+        line = f"\n{n} finding(s) in {len(r)} file(s), out of {examined} file(s) {scope}"
+        print(scanlist.count_line("privacy-scan", n, line, scanlist.findings_rows(r)) if r else line)
         if not r and not examined:
             print("NOTHING WAS EXAMINED. That is not a pass: check the path and whether "
                   "--git is excluding everything.")
@@ -2355,6 +2361,9 @@ def build_parser():
                         help="the scratch root: marked job folders, deleted fast and only when yours or stale; "
                              "report, doctor, the owner's Defender exclusion script (fieldkit scratch)")
     sc.add_argument("args", nargs=argparse.REMAINDER)
+    pg = sub.add_parser("pages", add_help=False,
+                        help="build or check the public site (site/ and llms.txt) from README.md (fieldkit pages)")
+    pg.add_argument("args", nargs=argparse.REMAINDER)
     for name, text in (("session-review", "find and export saved agent conversations to Markdown"),
                        ("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
                                         "Antigravity; fieldkit session-cost)"),
@@ -2980,6 +2989,11 @@ def build_parser():
     lp.add_argument("--claude-code", dest="claude_code", action="store_true", help="alerts install: Claude Code's hooks")
     lp.add_argument("--antigravity", action="store_true", help="alerts install: the watcher, started at login")
     lp.set_defaults(fn=cmd_laptop)
+
+    tp = sub.add_parser("tester-path", parents=[common], help="check the commands a tester will be given: each is run from an empty "
+                        "home folder and must read clearly (no path-only errors, tracebacks, cut words, ? counts)")
+    tp.add_argument("commands", nargs="+", help="the fk commands, each in quotes, e.g. 'next' 'sitrep'")
+    tp.set_defaults(fn=cmd_tester_path)
 
     vp = sub.add_parser("voice", parents=[common], help="voice alerts that speak only when there is something new for "
                                                         "you (status, on, off, mute); on Linux also a better voice")
@@ -3866,6 +3880,11 @@ def cmd_watchdog(a):
     raise SystemExit("fieldkit watchdog status|run|test|pause|install|uninstall")
 
 
+def cmd_tester_path(a):
+    from .ui import sweep
+    return sweep.main(["commands", *a.commands])
+
+
 def cmd_voice(a):
     from . import voice
     from .voice import hook as vh
@@ -4355,6 +4374,9 @@ def _main(argv=None):
     if args[:1] == ["kerneltweak"]:                   # the kernel value scripts as data (fieldkit/kerneltweak, G9.3)
         from .kerneltweak import cli as kerneltweak_cli
         return kerneltweak_cli.main(args[1:])
+    if args[:1] == ["pages"]:                         # the public site from README.md (fieldkit/pages, G16.4)
+        from . import pages
+        return pages.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
@@ -4493,6 +4515,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "reds"]:                   # G12.11: red CI jobs by signature, each with its gate
+            from .github import ghreds
+            return ghreds.main(args[2:])
         if args[:2] == ["gh", "runners"]:                # G12.9: self-hosted runner gate (threat model, switch, same-repo rule)
             from .github import runners
             return runners.main(args[2:])

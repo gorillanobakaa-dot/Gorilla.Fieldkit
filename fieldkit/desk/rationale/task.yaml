@@ -11,4 +11,4 @@ how_it_works: It reads a job description from a file and starts the chosen codin
   liveness, in IT terms), so nobody else may start it, resume it or write in its folder, and a finished job is only run again with a written reason.
 limits: The job is only as clear as the description file, and nobody watches it live. A runner on another computer
   counts as alive only while its heartbeat is fresh (30 minutes), so a far job that falls silent for longer can be taken
-  over; a session that edits files with a tool the hook does not see is not stopped.
+  over; a session that edits files with a tool the hook does not see is not stopped. A job's own done report is only a claim, so task truth (fk truth) checks it against GitHub and lists a job it cannot read as not verified.

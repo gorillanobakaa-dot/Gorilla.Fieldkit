@@ -533,6 +533,7 @@ command:trashmenu|Adds a move-to-trash choice to the Windows 11 right-click menu
 command:trashmenu build|Makes the package for the right-click menu choice.|Construiește pachetul pentru alegerea din meniul de clic dreapta.
 command:trashmenu install-admin|Tells Windows to trust the menu package, it needs an administrator.|Spune Windows să aibă încredere în pachetul de meniu, cere administrator.
 command:trashmenu recycle-dir|Shows what is in a folder, asks once, then moves it to the Recycle Bin.|Arată ce e într-un folder, întreabă o dată, apoi îl mută în Coșul de reciclare.
+command:trashmenu see|Opens the Recycle Bin right-click menu, reads its choices and closes it, never empties the bin.|Deschide meniul de clic dreapta al Coșului de reciclare, citește alegerile și îl închide, fără să golească coșul.
 command:trashmenu register|Adds the menu choice for your Windows account.|Adaugă alegerea în meniu pentru contul tău de Windows.
 command:trashmenu status|Says whether the menu choice is installed.|Spune dacă alegerea din meniu este instalată.
 command:web|Reads and searches web pages with a browser that shows no window.|Citește și caută pagini web cu un browser fără fereastră.
@@ -963,6 +964,7 @@ command:zero hooks|Checks other AI programs receive messages.|Verifică dacă al
 command:ship audit|Checks whether finished work is merged and released.|Verifică dacă munca terminată a fost integrată și publicată.
 command:ship ci-local|Runs the online checks on this computer when the online service is down.|Rulează aici verificările online când serviciul de verificare e căzut.
 command:ship ci-record|Remembers that the online checks passed for one change.|Ține minte că verificările online au trecut pentru o modificare.
+command:ship whoami|Says why GitHub shows no login for shipping, in one line.|Spune într-o linie de ce GitHub nu arată niciun cont la livrare.
 command:ship ci-wait|Waits for the online checks, runs them again after a network fault.|Așteaptă verificările online și le repornește după o problemă de rețea.
 command:ship commit|Saves the prepared changes into the project history.|Salvează modificările pregătite în istoria proiectului.
 command:ship freeze|Marks a project folder that must not change for now.|Marchează un folder de proiect care nu trebuie schimbat deocamdată.
@@ -1161,6 +1163,7 @@ command:task report|A side job says how it ended.|O lucrare secundară spune cum
 command:task start|Starts a side job that works on its own.|Pornește o lucrare secundară care merge singură.
 command:task status|Shows every side job and its report.|Arată toate lucrările secundare și rapoartele lor.
 command:task stop|Stops a side job.|Oprește o lucrare secundară.
+command:task truth|Checks every job that said done against what reached main.|Verifică fiecare lucrare declarată gata față de ce a ajuns în main.
 command:task watch|Waits for side jobs and flags the stuck or failed ones.|Așteaptă lucrările secundare și semnalează pe cele blocate sau căzute.
 command:agent|The safe way for an AI to find and run a tool.|Calea sigură prin care un AI găsește și rulează o unealtă.
 command:agent describe|Shows what one tool needs and what it changes.|Arată de ce are nevoie o unealtă și ce schimbă.
@@ -1181,6 +1184,10 @@ command:appcapture stop|Stops the traffic recorder and that app.|Oprește înreg
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook home|Shows which project a tool, recipe, skill or document belongs to.|Arată cărui proiect îi aparține o unealtă, o rețetă, o abilitate sau un document.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
+command:cookbook audit|Flags release steps whose check proves nothing the step made.|Arată pașii a căror verificare nu dovedește nimic din ce a făcut pasul.
+command:cookbook proof|Checks what a release step really produced.|Verifică ce a produs de fapt un pas de lansare.
+command:cookbook proof assets|Checks every installer exists once with its checksum.|Verifică dacă fiecare program de instalare există o dată, cu suma de control.
+command:cookbook proof workflow|Checks the newest run of a GitHub workflow for a commit succeeded.|Verifică dacă cea mai nouă rulare a unui flux GitHub pe un commit a reușit.
 command:cookbook new|Writes the start of a new project's record and cookbook.|Scrie începutul fișei și rețetarului unui proiect nou.
 command:cookbook next|Shows the one step of a project's procedure to do now.|Arată singurul pas dintr-o procedură a proiectului de făcut acum.
 command:cookbook reset|Starts a project's procedure again from its first step.|Ia de la capăt procedura unui proiect, de la primul pas.
@@ -1564,6 +1571,7 @@ tool:hub|Lets AI sessions talk on one live channel without waking each other.|La
 command:hub answer|Answers a comms check on the agents' net: I read you.|Răspunde la verificarea legăturii pe rețeaua agenților: te aud.
 command:hub check|Calls a comms check so every session on the net says it hears you.|Cere o verificare a legăturii, ca fiecare sesiune din rețea să spună că te aude.
 command:hub hook|Prints the new lines from the agents' net in a few bytes, for a hook.|Arată pe scurt rândurile noi din rețeaua agenților, pentru un hook.
+command:hub link|Points this computer at the agents' room on the other computer over the cable.|Îndreaptă acest calculator spre camera agenților de pe celălalt calculator, pe cablu.
 command:hub join|Signs this session in to the agents' net and shows the last lines.|Conectează sesiunea la rețeaua agenților și arată ultimele rânduri.
 command:hub read|Reads the new lines on the agents' net since you last looked.|Citește rândurile noi din rețeaua agenților de la ultima privire.
 command:hub say|Says one short line on the agents' net, to everyone or to one session.|Spune un rând scurt în rețeaua agenților, tuturor sau unei singure sesiuni.
@@ -1791,3 +1799,4 @@ command:voice say|Speaks one sentence using the configured voice.|Rostește o pr
 command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
+command:tester-path|Checks that the commands a tester gets read clearly, before they are handed over.|Verifică dacă comenzile date unui tester se citesc clar, înainte să fie predate.

@@ -37,6 +37,25 @@ LIVE = ("started", "waiting-auth")
 ENDED_SHOWN = 15                        # `task status` lists this many ended jobs; --all lists every one
 
 
+_SHELL_OPS = ("|", "||", "&&", ";", ">", ">>", "<", "&")
+
+
+def accept_shell_ops(cmd):
+    """G15.4: -> the shell operators an acceptance command uses outside quotes ([] when none or no command). The
+    reviewer runs the command with no shell, so `a | grep b` hands `|` to `a` as an argument and fails every time
+    (2026-12-20: three jobs sent back on `gh pr view N ... | grep`, `accepts at most 1 arg(s), received 4`)."""
+    if not cmd:
+        return []
+    import shlex
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:                               # unbalanced quotes: not ours to judge here
+        return []
+    return [t for t in toks if t in _SHELL_OPS]
+
+
 class BriefRefused(ValueError):
     """The brief fails the lint (brieflint): no plan id. The message says what to add."""
 
@@ -220,7 +239,8 @@ def start(*args, **kw):
 
 def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
-          park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False, difficulty=None):
+          park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False, difficulty=None,
+          need_accept=False):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive
     one, Parked when it names a parked branch or PR (strikes), BriefRefused when it names no plan id
     (HARNESS-PLAN O3; `plan` gives one from outside), AlreadyStarted when the same brief is still started somewhere
@@ -241,9 +261,18 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
     if any(sev == "refuse" for sev, _ in findings):
         raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
+    ops = accept_shell_ops(accept)
+    if ops:
+        raise BriefRefused(f"--accept uses {' '.join(ops)}, but the reviewer runs it as ONE program with no shell "
+                           "(roles.run_acceptance), so it can never pass: give one command, for example "
+                           "gh pr view N --json state --jq 'if .state==\"MERGED\" then 1 else error(\"open\") end'")
     plain, found = jobcard.plain_title(text, title)
     if not plain:
         raise BriefRefused(jobcard.refusal(p, found))
+    from . import acceptline
+    accept = accept or acceptline.find(text)          # G15.4: a brief alone is a suggestion; a command is binding
+    if need_accept and not accept:
+        raise BriefRefused(acceptline.refusal())
     if plan:
         text += f"\nPLAN ITEM: {plan}"
     tid = task_id(text, now)
@@ -577,6 +606,20 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             raise E2EMissing(why)
     verdict = {}
     if status == "done" and task.get("accept") and source != "verdict":
+        from . import acceptline                      # G15.4: the command runs here, never taken on the worker's word
+        from . import roles                           # a first failure is a plain send_back, no model; from the second the
+        need = int(roles.load()["verdict"]["worker_failures_before_fix"])      # gate below lets reviewer and fixer act
+        early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
+        ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
+        if not ok:
+            note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": note[:600], "source": source,
+                   "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
+                   "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
+            _append(rec)
+            _room(f"task:{tid}", f"task failed acceptance: {note[:200]}")
+            board(tid)
+            return rec
         verdict = gate(tid, task, note, reviewer, fixer) or {}
         if verdict and verdict["kind"] != "pass":
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)
@@ -681,7 +724,7 @@ def ingest(items=None):
     return out
 
 
-def settle(tasks, alive=None, merged=None):
+def settle(tasks, alive=None, merged=None, gate_fn=None):
     """A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report."""
@@ -709,26 +752,18 @@ def settle(tasks, alive=None, merged=None):
                     continue
                 fin = finished_ok(t.get("log"))
                 if fin:                                  # P59: exit 0 + "ok": true + a done: line is a finished job
-                    t.update(status=fin["status"], note=fin["note"], pr=fin["pr"] or t.get("pr", ""),
-                             source="log", reported=time.strftime("%Y-%m-%d %H:%M:%S"))
-                    _append({"id": t["id"], "status": fin["status"], "branch": t.get("branch", ""), "pr": t["pr"],
-                             "note": fin["note"], "source": "log", "reported": t["reported"]})
+                    _settle_end(t, fin["status"], fin["note"], fin["pr"] or t.get("pr", ""), "log", gate_fn)
                     out.append(t["id"])
                     continue
                 pr = merged_pr(t.get("log"), merged)
                 if pr:                                   # P120: its PR merged, the process ended before it reported
                     note = f"PR merged ({pr}); the process ended before its report, closed from the merged PR"
-                    t.update(status="done", note=note, pr=pr, source="merged-pr",
-                             reported=time.strftime("%Y-%m-%d %H:%M:%S"))
-                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": pr,
-                             "note": note, "source": "merged-pr", "reported": t["reported"]})
+                    _settle_end(t, "done", note, pr, "merged-pr", gate_fn)
                     out.append(t["id"])
                     continue
                 if _checkpoint_done(t):                  # keeper item 4: CHECKPOINT.json status done = done, never "died"
                     note = "CHECKPOINT.json says done; the process ended before its report"
-                    t.update(status="done", note=note, source="checkpoint", reported=time.strftime("%Y-%m-%d %H:%M:%S"))
-                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": t.get("pr", ""),
-                             "note": note, "source": "checkpoint", "reported": t["reported"]})
+                    _settle_end(t, "done", note, t.get("pr", ""), "checkpoint", gate_fn)
                     out.append(t["id"])
                     continue
                 t["status"] = "died"
@@ -736,6 +771,25 @@ def settle(tasks, alive=None, merged=None):
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+def _settle_end(t, status, note, pr, source, gate_fn=None):
+    """G15.4: every way settle() closes a job whose process ended (its log, its merged PR, its CHECKPOINT.json) is
+    only the worker's claim. A job with an acceptance command is done only when that command passes, as in report().
+    2026-12-20: the 0.1.187 publish job wrote "not published" and was settled done from its log; the acceptance job
+    was settled done from its checkpoint while its PR 2073 was red. In place on t; appends the ledger line."""
+    extra = {}
+    if status == "done" and t.get("accept"):
+        v = (gate_fn or gate)(t["id"], t, note) or {}
+        if v and v.get("kind") != "pass":
+            status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
+        if v:
+            extra = {"verdict": v["kind"], "verdict_why": str(v.get("why", ""))[:300],
+                     "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
+    note = note[:300]
+    t.update(status=status, note=note, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
+    _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, "note": note,
+             "source": source, "reported": t["reported"], **extra})
 
 
 def _checkpoint_done(t):
