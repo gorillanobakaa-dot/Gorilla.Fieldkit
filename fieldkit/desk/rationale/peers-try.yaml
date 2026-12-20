@@ -1,0 +1,7 @@
+problem: Trying a new program build on another computer took a long hand-made series of commands.
+without_it: Each try is explored again and may disturb the owner's open sessions.
+analogy: A test drive on a car park instead of the motorway.
+it_term: scripted remote smoke test
+protects_against: Touching live sessions and forgetting a step.
+how_it_works: It copies the binary, runs --version, opens a new window at 80x24 and full screen, types /help and /model into only the new session, and takes a screenshot each time.
+limits: macOS only so far; needs Accessibility for typing.

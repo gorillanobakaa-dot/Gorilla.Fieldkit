@@ -28,6 +28,11 @@ KITS = {
     "gohang": "find the Go test package that hangs",
     "hdmi-harness": "diagnose and connect an HDMI TV (Windows)",
     "black-gorilla-theme": "a pure black, high-contrast desktop theme (Linux)",
+    "agent-sandbox": "run an untrusted agent inside a locked-down folder",
+    "firefox-scripts": "working scripts for Firefox patch sets, call logs and privacy audits",
+    "windows-diagnostics": "read-only Windows 11 checks and citation verification",
+    "fan-installer": "build and install helpers for the ThinkPad fan controller",
+    "gpnh-bench": "network hub and hotspot bench tests",
 }
 
 

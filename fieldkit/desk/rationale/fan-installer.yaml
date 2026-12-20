@@ -1,0 +1,7 @@
+problem: Installing a fan driver by hand is easy to get wrong.
+without_it: A wrong step leaves the laptop hot.
+analogy: An assembly sheet beside the parts.
+it_term: packaging scripts
+protects_against: A half-installed fan driver left behind.
+how_it_works: It lists the build and install scripts; naming one runs it.
+limits: Some steps need an administrator and a ThinkPad.

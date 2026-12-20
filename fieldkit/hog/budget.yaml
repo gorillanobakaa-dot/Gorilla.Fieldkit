@@ -1,0 +1,29 @@
+# The memory and time budget of every Fieldkit hook and background loop (owner 2026-12-17, G11.38).
+# Fieldkit is for 4-8 GB laptops. The 64 GB L15 hid 85 duplicate session ears (about 570 MB each, 46.7 GB).
+# Numbers are for a 4 GB machine; fieldkit/hog/budget.py scales them DOWN from the real total RAM
+# (factor = min(1, RAM / 4 GB)); never assume 64 GB. Every new hook or loop must have an entry in `items`
+# (rules/rules.yaml, rule SMALL), or `fk hog budget check` and the CI gate refuse it.
+version: 1
+base_ram_gb: 4
+kinds:
+  hook:     {max_secs: 1.0, resident_mb: 0,  max_copies: 1, why: "runs per event, ends at once, keeps nothing resident"}
+  listener: {max_secs: 0,   resident_mb: 50, max_copies: 1, why: "long-lived, one per station"}
+  loop:     {max_secs: 0,   resident_mb: 50, max_copies: 1, why: "a scheduled or watching loop, one per station"}
+total_background_mb: 300
+# match = a text found in the process command line (all words must appear); station = what "one copy" is counted per
+items:
+  - {name: room-hook,        kind: hook,     match: ["fieldkit.autopilot.room", "--hook"], starts: "Claude/Gemini/Codex hook events", ends: "after the event (hookd client)"}
+  - {name: toolrouter-hook,  kind: hook,     match: ["fieldkit.autopilot.toolrouter", "--hook"], starts: "PreToolUse", ends: "after the event"}
+  - {name: tokens-trim-hook, kind: hook,     match: ["fieldkit.tokens.trim", "--hook"], starts: "PostToolUse", ends: "after the event"}
+  - {name: tokens-rotate-hook, kind: hook,   match: ["fieldkit.tokens.rotate", "--stop-hook"], starts: "Stop", ends: "after the event"}
+  - {name: capture-hook,     kind: hook,     match: ["fieldkit", "capture", "hook"], starts: "UserPromptSubmit, Stop", ends: "after the event"}
+  - {name: voice-hook,       kind: hook,     match: ["fieldkit", "voice", "hook"], starts: "Notification, Stop", ends: "after the event"}
+  - {name: zero-anchor-hook, kind: hook,     match: ["fieldkit.zero.anchor", "--hook"], starts: "SessionStart, PreCompact", ends: "after the event"}
+  - {name: ownercmd-hook,    kind: hook,     match: ["fieldkit.autopilot.ownercmd", "--stop-hook"], starts: "Stop", ends: "after the event"}
+  - {name: hookd,            kind: listener, match: ["fieldkit.hookd.server"], station: machine, starts: "first hook client", ends: "idle exit"}
+  - {name: station-ear,      kind: listener, match: ["fieldkit", "peers", "ear", "run"], station: machine, starts: "service manager (systemd unit / scheduled task)", ends: "service stop; a second copy exits at once (pid + creation-time lock)"}
+  - {name: session-ear,      kind: listener, match: ["peers", "link", "relay", "listen", "--as"], station: session, starts: "a session's background command", ends: "when its session ends (parent gone)"}
+  - {name: link-listener,    kind: listener, match: ["fieldkit", "peers", "link", "relay"], station: machine, starts: "link keepalive", ends: "link restart or stop"}
+  - {name: thermal-governor, kind: loop,     match: ["fieldkit", "thermal"], station: machine, starts: "fieldkit thermal ensure (keeper)", ends: "thermal stop"}
+  - {name: task-keeper,      kind: loop,     match: ["fieldkit", "task", "watch"], station: machine, starts: "scheduled pass / Zero", ends: "when no jobs remain or stop"}
+  - {name: hog-watch,        kind: loop,     match: ["fieldkit", "hog", "watch"], station: machine, starts: "scheduled task", ends: "stop"}

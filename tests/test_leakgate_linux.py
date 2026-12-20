@@ -51,8 +51,8 @@ DNSMASQ = '''Nov 12 10:00:00 dnsmasq[1]: 1 10.77.0.2/53211 query[A] www.anthropi
 Nov 12 10:00:00 dnsmasq[1]: 1 10.77.0.2/53211 forwarded www.anthropic.com to 1.1.1.1
 Nov 12 10:00:00 dnsmasq[1]: 1 10.77.0.2/53211 reply www.anthropic.com is 160.79.104.10
 Nov 12 10:00:00 dnsmasq[1]: 1 10.77.0.2/53211 reply www.anthropic.com is <CNAME>
-Nov 12 10:00:01 dnsmasq[1]: 2 10.77.0.2/53212 query[AAAA] incoming.telemetry.mozilla.org from 10.77.0.2
-Nov 12 10:00:01 dnsmasq[1]: 2 10.77.0.2/53212 config incoming.telemetry.mozilla.org is NXDOMAIN
+Nov 12 10:00:01 dnsmasq[1]: 2 10.77.0.2/53212 query[AAAA] incoming.telemetry.mozilla.org from 10.77.0.2  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
+Nov 12 10:00:01 dnsmasq[1]: 2 10.77.0.2/53212 config incoming.telemetry.mozilla.org is NXDOMAIN  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
 Nov 12 10:00:02 dnsmasq[1]: 3 10.77.0.2/53213 cached www.anthropic.com is 160.79.104.10
 '''  # telemetry-ok: test fixture of a refused lookup
 

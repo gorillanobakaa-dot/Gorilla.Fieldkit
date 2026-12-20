@@ -129,8 +129,13 @@ OVERRIDE = re.compile(r"#\s*toolrouter-ok:\s*\S", re.I)
 # -- 2026-10-26 (owner: "fa permanent"): a session pushes a repository the owner-wide mandate covers ONLY through
 #    fieldkit ship push (the gate, the log, fast-forward only), never by a hand-typed git push. The owner's own manual
 #    path (GORILLA_OWNER_APPROVED in the owner's PowerShell) never passes through this router and stays the owner's.
-GIT_PUSH = re.compile(r"(^|[;&|(]\s*|\bthen\s+|\bdo\s+)(?:[\w]+=\S*\s+)*(?:[\"'][^\"']*[\\/]|[^\s\"';&|]*[\\/])?"
-                      r"git(\.exe)?[\"']?"
+#: G15.46 (inbox 554 + 560): a push behind a wrapper word (nohup, timeout, env, xargs, start...), a shell or
+#: `cmd /c "..."` string, a brace group, a quoted `"git"` or a script file slipped past the router
+_WRAP = (r"(?:(?:nohup|command|sudo|time|exec|setsid|call|builtin|xargs|env|start(?:\s+/\w+)*|nice(?:\s+-n\s*\d+)?|"
+         r"timeout\s+\d+\S*|[!{])\s+)*")
+GIT_PUSH = re.compile(r"(^|[;&|(]\s*|\bthen\s+|\bdo\s+|\s(?:-c|-Command|/c)\s+[\"']\s*)" + _WRAP +
+                      r"(?:[\w]+=\S*\s+)*(?:[\"'][^\"']*[\\/]|[^\s\"';&|]*[\\/])?"
+                      r"[\"']?git(\.exe)?[\"']?"
                       r"((?:\s+-C\s+(\"[^\"]+\"|'[^']+'|\S+)|\s+-c\s+\S+|\s+--[\w-]+(=\S+)?)*)\s+push\b", re.I | re.M)
 CD = re.compile(r"(?:^|[;&|]\s*)(?:cd|Set-Location|pushd)\s+(\"[^\"]+\"|'[^']+'|[^\s;&|]+)", re.I | re.M)
 SHIP_PUSH = {"route": "git-push-by-hand",
@@ -157,12 +162,48 @@ def covered_names():
         return set()
 
 
+SCRIPT_REF = re.compile(r"(?:^|[\s;&|(\"'])((?:[\w.:~/\\-]*[\\/])?[\w.-]+\.(?:sh|bash|ps1|py|bat|cmd))(?=$|[\s;&|)\"'])", re.I)
+PY_PUSH = re.compile(r"[\"']git(?:\.exe)?[\"']\s*,\s*(?:[\"'][^\"']*[\"']\s*,\s*)*[\"']push[\"']")
+SCRIPT_MAX = 200_000
+#: text that is DATA, not a command (G15.46): the quoted note of a commit, an inbox note, echo/printf, a PR/issue body
+TEXT_ARG = re.compile(r"(\bgit\b[^\n;&|]*?\bcommit\b[^\n;&|]*?\s(?:-\w*m|--message)[ =]\s*"
+                      r"|\b(?:fieldkit|fk)(?:\.exe)?\s+inbox\s+add\b[^\n;&|]*?\s"
+                      r"|\b(?:echo|printf|Write-Host|Write-Output)\s+(?:-\w+\s+)*"
+                      r"|\s(?:--body|--title|--note|--why|--message)[ =]\s*)"
+                      r"(\"[^\"\n]*\"|'[^'\n]*')", re.I)
+
+
+def _text_out(command):
+    """-> the command with the quoted text of a note blanked, so words inside it are never read as a command."""
+    return TEXT_ARG.sub(lambda m: m.group(1) + '""', command)
+
+
+def script_push_folder(command, cwd=""):
+    """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
+    in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes."""
+    import os
+    where = cwd or os.getcwd()
+    for ref in SCRIPT_REF.finditer(command or ""):
+        f = os.path.join(_folder(command, ref.start(), where), os.path.expanduser(_unquote(ref.group(1))))
+        try:
+            if not os.path.isfile(f):
+                continue
+            with open(f, "r", encoding="utf-8", errors="replace") as fh:
+                text = fh.read(SCRIPT_MAX)
+        except OSError:
+            continue
+        if GIT_PUSH.search(text) or PY_PUSH.search(text):
+            return _folder(command, ref.start(), where)
+    return None
+
+
 def push_repo(command, cwd=""):
     """-> the folder a hand-typed `git push` in the command pushes from, or None when there is no git push."""
     import os
-    m = GIT_PUSH.search(command or "")
+    command = _text_out(command or "")
+    m = GIT_PUSH.search(command)
     if not m:
-        return None
+        return script_push_folder(command, cwd)
     dash_c = re.findall(r"-C\s+(\"[^\"]+\"|'[^']+'|\S+)", m.group(3) or "")
     cds = [x for x in CD.finditer(command) if x.start() < m.start()]
     where = cwd or os.getcwd()
@@ -628,7 +669,9 @@ def route(command, cwd="", shell=""):
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
     from . import loops
+    from ..method import releasedoor
     return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd, cwd)
+            or releasedoor.refusal_for_command(cmd, cwd)
             or loops.refusal(cmd))
 
 

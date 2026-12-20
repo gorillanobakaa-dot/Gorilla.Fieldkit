@@ -1,0 +1,7 @@
+problem: Another session's program has no door except its window, and a remote computer drops typed keys silently when a permission is missing.
+without_it: Text is believed typed but never was, or Enter is pressed over nothing.
+analogy: Reading your own words back off the page before you hand the letter over.
+it_term: remote keystroke injection with read-back verification
+protects_against: Silent dropped keystrokes and Enter on text that never arrived.
+how_it_works: It types the text, reads the window back, and presses Enter only if the text is there. If not, it says Accessibility is not granted and gives the exact steps.
+limits: Linux without tmux types into the focused window and cannot read back; check with a screenshot.

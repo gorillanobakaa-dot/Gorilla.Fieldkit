@@ -100,15 +100,21 @@ def native(tweak, op, params, repo, registry, runner, admin):
         return 3 if missing else 0
     if op == "undo":
         if not engine.backups(tweak["id"]):
-            return None                                  # applied by the old script: its own backups undo it
+            if data.module(tweak).get("no_script"):
+                print(f"{tweak['id']}: nothing to undo (no backup: it was never applied)")
+                return 0
+            return None                                 # applied by the old script: its own backups undo it
         r = engine.undo(tweak, registry, original=bool(params.get("original")))
         print(f"restored {len(r['restored'])} value(s) from {r['backups']} backup(s)")
         for e in r["refused"]:
             print(f"REFUSED  a backup names {e['key']}\\{e['name']}, which this tweak never sets")
         return 3 if r["refused"] else 0
     must = [v for v in tweak["values"] if v["key"].startswith("HKLM") and not v.get("admin_only")]
+    if must and not is_admin and data.module(tweak).get("no_script"):
+        print(f"FAILED: {tweak['id']} writes machine policy and needs administrator: run it from an elevated terminal")
+        return 1
     if must and not is_admin:
-        return None                                      # the module's script elevates and waits
+        return None                                   # the module's script elevates and waits
     r = engine.apply(tweak, params, registry, admin=is_admin)
     for x in r["changed"]:
         print(f"set      {x['key']}\\{x['name']} = {x['data']}")
@@ -195,6 +201,10 @@ def _param_specs():
 
 
 def main(argv=None, prog="fieldkit wintweak"):
+    raw = sys.argv[1:] if argv is None else list(argv)
+    if raw[:1] == ["win11"]:
+        from ..win11 import cli as win11_cli
+        return win11_cli.main(raw[1:])
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", help="list, show, a tweak id or an old card id")
     ap.add_argument("id", nargs="?", help="show: the tweak or old card id")

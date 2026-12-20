@@ -4,6 +4,8 @@
     fieldkit peers send NAME TEXT|--file F [--as NAME]             one message to one session
     fieldkit peers link ...                                        agents on the other computer on a direct cable
                                                                    (link.py: discover, pair, send, ask for a session)
+    fieldkit peers VERB --on HOST ...                              the same on another computer over ssh (remote.py):
+                                                                   list, send, type (like a person), shot, try BIN
     fieldkit peers wait [--seconds N] [--count N] [--as NAME] [--notify-when-idle NAME]
                                                                    be a session for N seconds and print what arrives
 
@@ -657,7 +659,7 @@ def main(argv=None, prog="fieldkit peers"):
         return ear_keep.main(argv[1:])
     ap = argparse.ArgumentParser(prog=prog, description="Messages between AI sessions on this computer "
                                                         "(Gorilla OpenCode's protocol).")
-    ap.add_argument("action", nargs="?", default="list", choices=["list", "send", "wait"])
+    ap.add_argument("action", nargs="?", default="list", choices=["list", "send", "wait", "type", "shot", "try"])
     ap.add_argument("to", nargs="?", help="send: the session's name (fieldkit peers list)")
     ap.add_argument("text", nargs="?", help="send: the message")
     ap.add_argument("--file", help="send: read the message from this file")
@@ -665,8 +667,22 @@ def main(argv=None, prog="fieldkit peers"):
     ap.add_argument("--seconds", type=int, default=600, help="wait: how long (default 600)")
     ap.add_argument("--count", type=int, default=1, help="wait: stop after this many messages (default 1)")
     ap.add_argument("--notify-when-idle", dest="notify", help="wait: ask this session to say when its turn ends")
+    ap.add_argument("--on", help="HOST (an ssh name, e.g. macair): run the verb on another computer, macOS or Linux "
+                                 "(remote.py, the OS harness)")
+    ap.add_argument("--pid", type=int, help="--on / type: the session with this pid")
+    ap.add_argument("--newest", action="store_true", help="--on / type: the newest session")
+    ap.add_argument("--oldest", action="store_true", help="--on / type: the oldest session")
+    ap.add_argument("--enter", action="store_true", help="type: press Enter after the text (only if it landed)")
+    ap.add_argument("--shot", help="type: take a screenshot into this file afterwards")
+    ap.add_argument("--out", help="shot: the file (default peers-shot-TIME.png); try: the file name prefix")
+    ap.add_argument("--binary", help="try: the Gorilla OpenCode binary to copy and try")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    if a.on or a.action in ("type", "shot", "try"):
+        from . import remote
+        r, code = remote.run(a)
+        print(json.dumps(r, indent=1, ensure_ascii=False, default=str) if a.json else "\n".join(remote.lines(r)))
+        return code
     if a.action == "list":
         r = {"ok": True, "sessions": [{k: v for k, v in e.items() if k != "key"} for e in sessions()]}
         code = 0

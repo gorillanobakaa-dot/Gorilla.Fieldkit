@@ -122,7 +122,7 @@ def test_every_academic_command_has_a_reviewed_card():
     # the reading tools carry other people's text; the checks of the student's own draft do not
     assert ids["academic-search"]["output"] == "third-party" and ids["academic-plagiarism"]["output"] == "third-party"
     assert ids["academic-refs"]["output"] == "own" and ids["academic-refs"]["exits"] == {3: "findings"}
-    assert ids["office-read"]["output"] == "third-party"
+    assert ids["office"]["output"] == "third-party"
 
 
 # -- a real session, the way mcp-go v0.17 (Gorilla OpenCode) opens one -----------------------------------------
