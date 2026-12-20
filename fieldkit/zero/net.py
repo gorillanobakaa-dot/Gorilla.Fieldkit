@@ -92,6 +92,7 @@ DEFAULTS = {"interval_min": 15, "answer_min": 10, "retries": 3, "quiet": "", "pe
 TRAFFIC = ("open", "handover", "close", "rollcall", "msg")
 COMMAND = ("open", "handover", "close", "rollcall")       # command traffic: never held by quiet hours
 OK, WARN, ALARM, NONET, REFUSED = 0, 1, 3, 5, 4          # 3 = findings, 2 stays bad usage (argparse)
+LEVELS = {OK: "OK", WARN: "WARN", ALARM: "ALARM"}          # by value: a tuple index crashed on every ALARM (2026-12-20)
 RENEW_EVERY_S = 60                                        # the hook renews a lease at most once a minute
 CABLE_HOOK_TIMEOUT_S = 4                                  # a hook check-in to a far Zero waits at most this long
 PENDING_TTL_S = 24 * 3600                                 # a rotated Zero's relief has a day to take over
@@ -2177,10 +2178,12 @@ def main(argv=None, prog="fieldkit zero"):
                 if not a.scheduled:
                     _emit(a, r, status_lines(status()))
                 return NONET
-            lines = [f"COMMS CHECK {('OK', 'WARN', 'ALARM')[r['level']]}: Zero {zero_of(r['net'])}, epoch "
+            lines = [f"COMMS CHECK {LEVELS[r['level']]}: Zero {zero_of(r['net'])}, epoch "
                      f"{r['net'].get('epoch')}"]
             lines += [f"  {x['state']:<8} {x['station']} (last {_when(x['last'])})"
-                      + (f" ear: {x['ear']}" if x.get("ear") else "") for x in r["rows"]]
+                      + (f" ear: {x['ear']}" if x.get("ear") else "") for x in r["rows"] if x["state"] != "ENDED"]
+            ended = sum(x["state"] == "ENDED" for x in r["rows"])
+            lines += [f"  ENDED    {ended} session(s) over, not listed"] if ended else []
             lines += [f"  DEAF     {x}: its ear is not running; notes reach it only at its next call (I-27: the "
                       "room hook gives it the line; an idle desktop session needs a nudge)" for x in r.get("deaf") or []]
             lines += [f"  WAITING  {x}: a note waits > 20 s on this deaf station; the ear supervisor sent Zero a WAKE "
