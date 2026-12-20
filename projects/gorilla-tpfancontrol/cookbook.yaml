@@ -13,18 +13,18 @@ procedures:
     title: "Change the fan control and test it"
     steps:
       - {id: C1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2}
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2, enforced_by: [gate:ship-push]}
       - {id: C2, does: "Build the program, the installer and the packages for this system.", run: "fieldkit emerge run gorilla-tpfancontrol",
-         check: "fieldkit emerge status gorilla-tpfancontrol", systems: [linux, windows], next: C3}
+         check: "fieldkit emerge status gorilla-tpfancontrol", systems: [linux, windows], next: C3, enforced_by: [gate:emerge-stages]}
       - {id: C3, does: "Prove the fans answer under load and the temperature stays under the limit.", run: "fieldkit thermal prove",
-         check: "fieldkit thermal status", systems: [linux, windows], next: C4}
+         check: "fieldkit thermal status", systems: [linux, windows], next: C4, enforced_by: [gap:G15.4]}
       - {id: C4, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows], next: null}
+         check: "fieldkit ship status", systems: [linux, windows], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: release
     title: "Release the fan control"
     steps:
       - {id: R1, does: "Run every build stage for release.", run: "fieldkit emerge run gorilla-tpfancontrol --mode release",
-         check: "fieldkit emerge status gorilla-tpfancontrol", systems: [linux, windows], next: R2}
+         check: "fieldkit emerge status gorilla-tpfancontrol", systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
       - {id: R2, does: "Publish the release through the one release door.", run: "fieldkit ship gh-release {v} -- --candidate {candidate}",
-         check: "git ls-remote --exit-code --tags origin {v}", systems: [linux, windows], next: null}
+         check: "git ls-remote --exit-code --tags origin {v}", systems: [linux, windows], next: null, enforced_by: [gate:release-door, gate:release-gate]}

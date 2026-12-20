@@ -218,6 +218,20 @@ entries:
       signature: "invalid int value: 'PR' -> fix the cookbook step to use {pr}"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
     status: open
+  - id: procedure.written-not-enforced
+    seen:
+      - "2026-12-20 J2 'start a watcher' existed as a rule (CORE.md WAITING) and was skipped repeatedly; the merge train existed and nothing ran it; the keeper 'woke' Zero by writing a file nobody read"
+    what_happened: "A written procedure step had no hook, loop or gate behind it, so it happened only when a model remembered."
+    cost: "hours of stalled queues overnight; the owner's trust"
+    rule_that_existed: "the cookbook step itself, CORE.md WAITING, the merge train method"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "every cookbook step names enforced_by (hook, loop, gate, ci test, or a person at a screen); the schema refuses a step without it (fieldkit/cookbook/schema.py)"
+      hook: "n/a: the cookbook audit is the barrier for the procedures themselves; each step names its own hook"
+      fail_fast: "fieldkit cookbook audit exits 3 when a step names nothing or names a hook, loop, gate or test that does not exist"
+      ci_test: "tests/test_cookbook_audit.py"
+      mutation: "tests/cookbook_steps_mutations.yaml (audit.py, watch.py)"
+      signature: "nothing enforces this step -> name its hook:, loop:, gate: or ci: in the cookbook, or build it (gap:ROW)"
   - id: zero.ended-turn-without-watcher
     seen:
       - "2026-12-20 04:45 Zero started headless jobs and ended its turn with no `task watch` or `ship ci-wait`; the owner asked 'You stopped again. Why?'"
