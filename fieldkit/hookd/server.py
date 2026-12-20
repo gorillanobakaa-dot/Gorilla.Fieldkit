@@ -54,6 +54,29 @@ def drop():
     return names
 
 
+CEILING_MB = 50      # = fieldkit/hog/budget.yaml, listener hookd (tests/test_hookd.py keeps the two equal)
+
+
+def resident_mb():
+    """This process's resident memory in MB, or 0 when it cannot be read."""
+    try:
+        import psutil
+        return psutil.Process().memory_info().rss / 1048576
+    except Exception:
+        return 0.0
+
+
+def drop_strangers(baseline):
+    """Forget the pure-Python modules a hook pulled in on its own (yaml, ast, inspect, email ...): they are not
+    needed for the next call and hold the most memory. Modules loaded at start (baseline) stay."""
+    import gc
+    for name in [n for n in sys.modules if n not in baseline and not n.startswith("fieldkit")]:
+        mod = sys.modules.get(name)
+        if str(getattr(mod, "__file__", "") or "").endswith(".py"):
+            sys.modules.pop(name, None)
+    gc.collect()
+
+
 def preload(names):
     for name in names:
         with contextlib.suppress(Exception):
@@ -199,6 +222,7 @@ def main():
     warmed = settled(os.environ)
     modules = [target(k)[0] for k in C.HOOKS]
     preload(modules)
+    baseline = set(sys.modules)
     source = mtimes()
     stats = Stats()
     while True:
@@ -215,11 +239,14 @@ def main():
         wall = time.monotonic() - wall0           # the call itself, before the re-import for the next one
         names = drop()
         os.chdir(home)
+        drop_strangers(baseline)
         preload(names or modules)
         stats.add(LAST.get("module"), time.process_time() - cpu0, wall)
         stats.write()
         if mtimes() != source:
             return 0                              # this file or the client changed on disk: the next call starts anew
+        if resident_mb() > CEILING_MB:
+            return 0                              # over its listener budget: end; the next call starts a fresh, small server
 
 
 if __name__ == "__main__":
