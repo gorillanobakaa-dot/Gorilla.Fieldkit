@@ -981,7 +981,8 @@ def test_a_repair_of_the_live_copy_works_in_its_own_worktree_on_a_new_branch(env
     assert "Work ONLY in" in fixer.prompts[0] and "fix/emerge-demo-one-2" in fixer.prompts[0]
     assert "already open there" not in fixer.prompts[0]
     assert rep["fixes"][0]["ok"] and rep["repair"] == "fix/emerge-demo-one-2" and not rep["ok"] and rep["llm_calls"] == 1
-    assert not (live / "fix.py").exists(), "the live copy gets it through main"
+    assert "sys.exit(1)" in (live / "fix.py").read_text(encoding="utf-8"), "the live copy gets it through main"
+    assert (live / ".git" / "HEAD").read_text(encoding="utf-8").strip() == "ref: refs/heads/main"
 
 
 def test_a_repair_that_moves_the_live_copy_is_refused(env, monkeypatch):
