@@ -1,0 +1,19 @@
+# G15.4: what makes a cookbook step HAPPEN, not just be written (owner 2026-12-20: "only writing a procedure does not help").
+# A step names, in `enforced_by`, entries from here (or `ci:TEST` = a file in tests/, `loop:RULE` = a rule of
+# fieldkit/lifecycle/keeper.yaml). `fieldkit cookbook audit` checks that every `file` exists and still holds its `needle`,
+# so a renamed or emptied hook fails CI instead of silently enforcing nothing. Repo-relative paths, forward slashes.
+hooks:   # something an agent or git runs by itself: no one has to remember
+  tool-router:   {file: fieldkit/autopilot/toolrouter.py, needle: "TOOL ROUTER", why: "refuses a hand-made command before it runs, for every agent"}
+  pre-commit:    {file: hooks/pre-commit, needle: "privacy", why: "git refuses a commit unless tests and the privacy scan pass"}
+  post-merge:    {file: hooks/post-merge, needle: "compileonce", why: "recompiles after a pull, a merge or a branch switch"}
+  cookbook-session-start: {file: fieldkit/cookbook/cli.py, needle: "SessionStart", why: "every session starts with the project's brief and cookbook"}
+gates:   # the command itself refuses to go on
+  ship-push:        {file: fieldkit/method/ship.py, needle: "REFUSED", why: "the push command refuses without the mandate, and main moves only by PR"}
+  ship-preflight:   {file: fieldkit/method/shippreflight.py, needle: "def ", why: "runs the CI static gates before a push"}
+  release-gate:     {file: fieldkit/method/releasegate.py, needle: "def ", why: "a release is refused unless main, CI, version and notes agree"}
+  release-door:     {file: fieldkit/method/releasedoor.py, needle: "def ", why: "the one release door"}
+  tag-guard:        {file: fieldkit/method/tagguard.py, needle: "def ", why: "a tag is never moved"}
+  integration-check: {file: fieldkit/integration/gate.py, needle: "def ", why: "a new feature that is not built in is refused"}
+  testcost:         {file: fieldkit/testcost.py, needle: "def ", why: "picks and runs the tests covering what changed"}
+  emerge-stages:    {file: fieldkit/emerge/stages.py, needle: "def ", why: "a build stage that fails stops the recipe"}
+  cookbook-done:    {file: fieldkit/cookbook/steps.py, needle: "rc != 0", why: "no next step until the check of this one passes"}

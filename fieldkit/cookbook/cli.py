@@ -158,6 +158,7 @@ def main(argv=None, prog="fieldkit cookbook"):
     sh = sub.add_parser("show", help="one project's record")
     sh.add_argument("id")
     sub.add_parser("check", help="validate every project and cookbook file")
+    sub.add_parser("audit", help="does every step name an enforcement (hook, loop, gate, test) that really exists?")
     hm = sub.add_parser("home", help="which project a tool or document belongs to")
     hm.add_argument("name", help="a project, tool, recipe, skill or document")
     for name in ("next", "done", "reset"):
@@ -229,6 +230,9 @@ def main(argv=None, prog="fieldkit cookbook"):
                 print(f"  {k}: {', '.join(vals)}")
         print(f"NEXT: fieldkit cookbook load {pid}")
         return 0
+    if a.cmd == "audit":
+        from . import audit
+        return audit.main(as_json=a.json)
     if a.cmd == "check":
         probs = registry.check()
         if a.json:
