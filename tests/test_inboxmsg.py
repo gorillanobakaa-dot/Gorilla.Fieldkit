@@ -11,8 +11,8 @@ def _item(**k):
 
 def test_the_first_two_lines_say_what_to_press_and_are_painted():
     lines = inboxmsg.message(_item())
-    assert inboxmsg.strip(lines[0])[0] == "press" and "1. WHAT TO PRESS" in lines[0]
-    assert inboxmsg.strip(lines[1])[0] == "press"
+    at = next(i for i, x in enumerate(lines) if "1. WHAT TO PRESS" in x)
+    assert inboxmsg.strip(lines[at])[0] == "press" and inboxmsg.strip(lines[at + 1])[0] == "press"
     assert inboxmsg.strip(lines[-1])[0] == "keys"
 
 
@@ -66,3 +66,34 @@ def test_review_explains_terms_and_points_to_the_source(tmp_path, monkeypatch):
     assert "CI = the automatic tests on GitHub" in text
     assert "I-07: Keep a receipt - Save the result. Keep its date." in text
     assert "state/ideas/ideas.json" in text and "docs/GLOSSARY-PLAIN.md" in text
+
+
+CONSEQ = dict(plain="Release proof on your own Mac: a choice.", approve_effect="Old-Mac releases can be proven on your Air.",
+              drop_effect="Every release is proven on GitHub only.", leave_effect="Nothing changes; the change stays parked.",
+              ties_to="No: you need not own a Mac.", worst_case="A wrong setting; nothing is lost.",
+              undo="Yes: set it back with one command.", story="Filed by job T-9 while proving the old-Mac browser.", recommend="Press a: it costs nothing.",
+              pros="Keeps the old-Mac browser; costs nothing", cons="One more setting to know about")
+
+def test_first_screen_shows_every_consequence_and_the_pinned_line_is_row_one():
+    lines = inboxmsg.message(_item(command="fieldkit sync", **CONSEQ))
+    assert lines[0].startswith(inboxmsg.PIN) and "Item 7: Allow the push" in lines[0]
+    assert "a approve" in lines[1] and "f drop" in lines[1] and "q back" in lines[1]
+    first = "\n".join(inboxmsg.strip(x)[1] for x in lines[:30])
+    for words in ("WHAT IT IS", "a (approve): Old-Mac", "f (drop): Every release", "nothing: Nothing changes",
+                  "No: you need not own a Mac", "WORST CASE: A wrong setting", "CAN IT BE UNDONE: Yes", "ZERO ADVISES", "Press a: it costs", "- Keeps the old-Mac browser"):
+        assert words in first, words
+
+def test_an_item_without_consequences_says_not_verified_never_invents():
+    text = "\n".join(inboxmsg.strip(x)[1] for x in inboxmsg.message(_item()))
+    assert "not verified" in text
+
+def test_the_pinned_line_stays_at_row_one_after_scrolling():
+    drawn = []
+    ix = inbox_index.Index(lambda: "q", __import__("io").StringIO(), root=None, size=lambda: (80, 12))
+    ix.draw = lambda body, foot, wrap=False: drawn.append(body)
+    lines = ix.wrapped(inboxmsg.message(_item(command="fieldkit sync", **CONSEQ)))
+    ix.page(lines, 0, ("q",))
+    ix.page(lines, 9, ("q",))
+    for body in drawn:
+        assert "Item 7: Allow the push" in body[0][0] and "f drop" in body[1][0]
+    assert drawn[0][2][0] != drawn[1][2][0]            # the rest did scroll
