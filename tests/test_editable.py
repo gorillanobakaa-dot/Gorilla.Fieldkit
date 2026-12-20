@@ -196,6 +196,22 @@ def test_repair_keeps_a_wheel_a_wheel(tmp_path, monkeypatch):
     assert called == [tmp_path]
 
 
+def test_a_wheel_is_rebuilt_from_the_tree_that_is_level_with_main_not_an_old_checkout(tmp_path):
+    # 2026-12-20: the repair rebuilt the wheel from a main checkout 67 commits behind; `fk relapse` ran old code
+    main, inst, other = tmp_path / "main", tmp_path / "inst", tmp_path / "other"
+    for d in (main, inst, other):
+        (d / ".git").mkdir(parents=True)
+    heads = {(str(main), "HEAD"): "old", (str(main), "refs/remotes/origin/main"): "new", (str(inst), "HEAD"): "new",
+             (str(other), "HEAD"): "older"}
+
+    def git(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, heads.get((cmd[2], cmd[-1]), "") + "\n", "")
+    assert editable.level_source(main, run=git, others=[other, inst]) == inst
+    assert editable.level_source(main, run=git, others=[other]) == main          # nothing level: as before
+    heads[(str(main), "HEAD")] = "new"
+    assert editable.level_source(main, run=git, others=[inst]) == main          # a level checkout is the source
+
+
 def test_doctor_starts_one_fresh_python_for_both_checks(tmp_path, monkeypatch):
     seen = []
     fake = _ran(0, out=str(tmp_path / "fieldkit" / "__init__.py") + "\n", seen=seen)

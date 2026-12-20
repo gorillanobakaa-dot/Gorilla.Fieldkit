@@ -164,6 +164,7 @@ groups:
       - compileonce.py
       - completion.py
       - demosvg.py
+      - deadend.py
       - front.py
       - ghpace.py
       - hung.py
