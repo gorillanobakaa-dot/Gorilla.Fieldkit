@@ -218,6 +218,23 @@ entries:
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/watchguard.py, tests/test_g154_barriers.py, tests/test_watchguard.py]
     ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: zero.stuck-command-as-watcher
+    seen:
+      - "2026-12-20 09:30-10:05 Zero ran `fieldkit guard -- git commit ... ; git merge` in the background; the pre-commit hook hung 30+ min, the Stop hook took the stuck command for a watcher, the owner found Zero idle"
+    what_happened: "Zero ended its turn with only a hung background command running, so nothing could wake it for half an hour."
+    cost: "35 minutes idle, owner noticed"
+    rule_that_existed: "rules/CORE.md WAITING and the G12.2 Stop hook (it counted any running command)"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "guard -- CMD prints which child step it is in every 60 s (buildguard.start_heartbeat); never kills"
+      hook: "Stop hook (tokens/rotate.py) refuses the turn end when only plain work runs and its output is older than 10 minutes; one NEXT: python -m fieldkit wait --until ... --timeout 900 line"
+      fail_fast: "n/a: reads the transcript and one file time"
+      ci_test: "tests/test_stuck_watcher.py"
+      mutation: "tests/stuck_watcher_mutations.yaml"
+      signature: "WATCHGUARD: only plain work runs in the background"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
+    status: barrier-built
+    enforced_by: [fieldkit/lifecycle/watchguard.py, tests/test_stuck_watcher.py]
   - id: report.said-done-unpushed
     seen:
       - "2026-12-06 to 2026-12-20: 1,120 end-of-turn hook stops (779 + 341) for 'said done with work uncommitted or unpushed'"
