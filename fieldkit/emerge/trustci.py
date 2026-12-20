@@ -22,10 +22,9 @@ MODES = ("ci", "local")
 def _runs(slug, sha, run=fkproc.run, public=sync._public_check_runs):
     """-> (check runs, why-not): each {name, status, conclusion, url}; gh first, the public API as the fallback."""
     try:
-        r = run(["gh", "api", f"repos/{slug}/commits/{sha}/check-runs", "--jq",
-                 "[.check_runs[] | {name, status, conclusion, url: .html_url}]"], capture_output=True, text=True)
+        r = run(sync.check_runs_cmd(slug, sha, "name, status, conclusion, url: .html_url"), capture_output=True, text=True)
         if r.returncode == 0:
-            return json.loads(r.stdout or "[]"), ""
+            return sync.check_runs(r.stdout), ""
         err = (r.stderr or "").strip()[:120]
     except OSError as e:
         err = str(e)[:120]

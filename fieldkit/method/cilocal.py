@@ -42,6 +42,7 @@ from fieldkit import proc as fkproc
 import sys
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 from . import emit
 
@@ -269,7 +270,7 @@ class Hub:
                           "number,headRefName,baseRefName,headRefOid,state")
 
     def check(self, sha, context):
-        runs = self._json("api", f"repos/{self.slug}/commits/{sha}/check-runs", "--jq",
+        runs = self._json("api", f"repos/{self.slug}/commits/{sha}/check-runs?per_page=100&check_name={quote(context)}", "--jq",
                           "[.check_runs[] | {id, name, status, conclusion, started_at, completed_at}]") or []
         mine = [c for c in runs if c.get("name") == context]
         return sorted(mine, key=lambda c: str(c.get("started_at") or ""))[-1] if mine else None

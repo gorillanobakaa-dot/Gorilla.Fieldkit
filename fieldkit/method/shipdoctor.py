@@ -123,7 +123,7 @@ def pr_checks(repo, api=None):
     try:
         prs = api("GET", f"repos/{repo}/pulls?state=all&sort=updated&direction=desc&per_page=5")
         for p in prs if isinstance(prs, list) else []:
-            r = api("GET", f"repos/{repo}/commits/{p['head']['sha']}/check-runs?per_page=100")
+            r = engine.check_runs(api, repo, p["head"]["sha"])
             names |= {c["name"] for c in (r or {}).get("check_runs") or []}
     except (engine.GhError, KeyError, TypeError):
         return names

@@ -66,7 +66,7 @@ def test_files_and_page_go_through(tmp_path, monkeypatch):
 
 def _gh(check_runs, release_suites):
     def run(argv, **k):
-        url = argv[2]
+        url = next(a for a in argv[2:] if "repos/" in a)   # --paginate may come first (every page is read)
         if "check-runs" in url:
             return R(json.dumps(check_runs))
         if "event=release" in url:

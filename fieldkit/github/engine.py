@@ -138,6 +138,19 @@ def _try(method, path, default=None):
         return default
 
 
+def check_runs(reader, repo, sha):
+    """-> {"check_runs": [...]} with every page: a full CI run has about 300, and one page hides names and red ones."""
+    rows, page = [], 1
+    while True:
+        r = reader("GET", f"repos/{repo}/commits/{sha}/check-runs?per_page=100&page={page}")
+        if not isinstance(r, dict) or "check_runs" not in r:
+            return r
+        rows += r["check_runs"]
+        if len(r["check_runs"]) < 100:
+            return {"check_runs": rows}
+        page += 1
+
+
 def read_state(repo):
     """Everything the checks need, as plain JSON-able data. Raises GhError when the repository itself cannot be read."""
     info = api("GET", f"repos/{repo}")
@@ -156,7 +169,7 @@ def read_state(repo):
     shas = [default] + [p["head"]["sha"] for p in closed[:5] if p.get("head", {}).get("sha")]
     ran, ok = set(), False
     for s in shas:
-        r = _try("GET", f"repos/{repo}/commits/{s}/check-runs?per_page=100")
+        r = check_runs(_try, repo, s)
         if isinstance(r, dict) and "check_runs" in r:
             ok = True
             ran |= {c["name"] for c in r["check_runs"]}
@@ -167,7 +180,7 @@ def read_state(repo):
     pr_shas = [p["head"]["sha"] for p in (prs if isinstance(prs, list) else []) if (p.get("head") or {}).get("sha")]
     counts, sampled, newest = {}, 0, None
     for s in pr_shas[:PR_SAMPLE]:
-        r = _try("GET", f"repos/{repo}/commits/{s}/check-runs?per_page=100")
+        r = check_runs(_try, repo, s)
         if isinstance(r, dict) and "check_runs" in r:
             sampled += 1
             names = {c["name"] for c in r["check_runs"]}
@@ -308,7 +321,7 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     runs, statuses, read = set(), set(), 0
     for c in commits if isinstance(commits, list) else []:
         try:
-            r = reader("GET", f"repos/{repo}/commits/{c['sha']}/check-runs?per_page=100")
+            r = check_runs(reader, repo, c["sha"])
             runs |= {x["name"] for x in r["check_runs"]}
         except (GhError, KeyError, TypeError):
             continue

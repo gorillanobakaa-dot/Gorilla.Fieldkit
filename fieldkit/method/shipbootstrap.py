@@ -9,6 +9,8 @@ Same on Windows, Linux and macOS.
 import json
 from pathlib import Path
 
+from ..core.sync import json_pages
+
 
 def green_names(rows):
     """rows: the check_runs of the PR head. -> (names green, why not ready or '')."""
@@ -38,11 +40,11 @@ def both_systems(names, repo):
 
 def bootstrap(gh, run, repo, slug, sha, doctor=None):
     """gh: ship._gh. -> {"ok": bool, "names": [...], "why": str}. Never raises for GitHub trouble."""
-    ok, out, err = gh(run, repo, "api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100")
+    ok, out, err = gh(run, repo, "api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100", "--paginate")
     if not ok:
         return {"ok": False, "names": [], "why": f"check runs unreadable: {err[:120]}"}
     try:
-        rows = (json.loads(out or "{}") or {}).get("check_runs") or []
+        rows = [x for page in json_pages(out) for x in page.get("check_runs") or []]
     except (ValueError, AttributeError):
         rows = []
     green, why = green_names(rows)
