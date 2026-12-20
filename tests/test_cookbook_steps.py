@@ -282,3 +282,16 @@ def test_json_is_taken_before_or_after_the_verb(argv, capsys):
     out = capsys.readouterr().out
     assert rc in (0, 3)
     json.JSONDecoder().raw_decode(out.lstrip())
+
+
+def test_no_cookbook_has_a_bare_capital_word_where_a_value_goes():
+    """release.placeholder-check: `ci-wait PR` could not be filled by --set and stopped a release."""
+    import glob
+    bad = [p for f in glob.glob("projects/*/cookbook.yaml") for p in schema.problems(schema.load(f)) if "bare word" in p]
+    assert not bad, bad
+
+
+def test_a_bare_capital_word_in_a_step_is_refused():
+    d = good()
+    d["procedures"][0]["steps"][0]["check"] = "fieldkit ship ci-wait PR"
+    assert any("bare word 'PR'" in p for p in schema.problems(d))
