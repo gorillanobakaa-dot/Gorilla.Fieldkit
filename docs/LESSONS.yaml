@@ -107,6 +107,6 @@ lessons:
   - id: L-20261220-1
     date: 2026-12-20
     what: A build's repair session was told to commit inside the live copy every hook runs from, checked out an old branch there, and locked the owner out of every Claude session for 43 minutes. The October guard covered the main checkout only. Story in docs/incidents/2026-12-20-live-copy-lockout.md.
-    tool: The checkout guard refuses git changes in the installed copy to everyone; every recipe is repaired by the emerge tool in a new worktree on a new branch; gorilla-hook uses the main checkout's hook, and never holds back the owner's message, when its file is gone
+    tool: The checkout guard refuses git changes in the installed copy to everyone; a repair made by `fieldkit emerge repair` runs in a new worktree on a new branch for every recipe; gorilla-hook uses the main checkout's hook, and never holds back the owner's message, when its file is gone
     pr: fix/live-copy-guard
     test: tests/test_emerge.py
