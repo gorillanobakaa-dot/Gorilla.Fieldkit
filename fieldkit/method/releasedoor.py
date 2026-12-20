@@ -3,6 +3,7 @@
 
     project_of(slug)              -> (project id, release procedure) of the repository, or (None, None)
     door(repo, tag, publish=True) -> None when open, else {"ok": False, "state": "use-the-procedure", "error", "next"}
+    door(repo, tag, draft=True)   -> the same for `--draft-inputs`: open only at a step that runs it, never for publishing
     refusal_for_command(command, cwd) -> the same refusal for the tool router (a hand-typed ship release/gh-release)
     quick(repo, tag, base)        -> [] or the cheap preconditions that fail (clean main, version, notes, tag free)
 
@@ -12,7 +13,8 @@ procedure has a step that runs `ship gh-release`. `ship gh-release` needs the ru
 import re
 from pathlib import Path
 
-PUBLISH = re.compile(r"ship\s+gh-release")
+DRAFT = re.compile(r"ship\s+gh-release\b.*\s--draft-inputs\b")
+PUBLISH = re.compile(r"ship\s+gh-release\b(?!.*\s--draft-inputs\b)")     # a draft step never opens publishing
 
 
 def project_of(slug):
@@ -41,7 +43,7 @@ def _slug(repo):
         return ""
 
 
-def door(repo, tag, publish=True, slug=None):
+def door(repo, tag, publish=True, slug=None, draft=False):
     """None when the release may go on; else the refusal dict with the exact next command."""
     from ..cookbook import steps
     pid, proc = project_of(_slug(repo) if slug is None else slug)
@@ -57,13 +59,15 @@ def door(repo, tag, publish=True, slug=None):
     verb = "gh-release" if publish else "release"
     at_publish = step is not None and PUBLISH.search(step.get("run", ""))
     ok = at_publish if publish else (started and step is not None)
+    if draft:
+        verb, ok = "gh-release --draft-inputs", step is not None and bool(DRAFT.search(step.get("run", "")))
     if ok and have.get("v") and have["v"].lstrip("v") != tag.lstrip("v"):
         return {"ok": False, "state": "use-the-procedure", "tag": tag,
                 "error": f"the {pid} release procedure is running for v{have['v'].lstrip('v')}, not {tag}", "next": nxt}
     if ok:
         return None
     where = f"step {step['id']}" if step else "no run in progress"
-    need = "at its publish step" if publish else "a run in progress"
+    need = "at its draft step" if draft else "at its publish step" if publish else "a run in progress"
     return {"ok": False, "state": "use-the-procedure", "tag": tag,
             "error": f"ship {verb} goes only through the {pid} release procedure ({need}; now: {where})", "next": nxt}
 
@@ -78,7 +82,8 @@ def refusal_for_command(command, cwd=""):
     if not m or "--check-candidate" in command or "--scaffold" in command:
         return None
     try:
-        r = door(cwd or ".", m.group(2) if m.group(2).startswith("v") else "v" + m.group(2), publish=m.group(1) == "gh-release")
+        r = door(cwd or ".", m.group(2) if m.group(2).startswith("v") else "v" + m.group(2), publish=m.group(1) == "gh-release",
+                 draft=bool(DRAFT.search(command)))
     except Exception:  # noqa: BLE001
         return None
     if not r:

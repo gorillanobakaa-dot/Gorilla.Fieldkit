@@ -1,10 +1,11 @@
 """G12.11: a release goes only through its project's written procedure, and fails before any queue."""
 import inspect
+from pathlib import Path
 
 import pytest
 
 from fieldkit.cookbook import steps
-from fieldkit.method import releasedoor, ship, shiprelease
+from fieldkit.method import releasedoor, releasedraft, ship, shiprelease
 
 SLUG = "gorillanobakaa-dot/Gorilla.Opencode"
 
@@ -83,3 +84,113 @@ def test_the_door_and_cheap_checks_come_before_queueing_and_network():
     assert src.index("releasedoor.door") < src.index('"fetch"') < src.index("check-runs") < src.index("releasegate")
     gsrc = inspect.getsource(ship.gh_release)
     assert gsrc.index("releasedoor.door") < gsrc.index("not found") < gsrc.index("releasecandidate.publish(")
+
+
+def _at_draft():
+    _, proc = releasedoor.project_of(SLUG)
+    for s in proc["steps"]:
+        if releasedoor.DRAFT.search(s["run"]):
+            return s
+        steps._write("gorilla-opencode", "release", {"event": "done", "step": s["id"]})
+
+
+def test_the_draft_step_opens_the_draft_and_never_publishing(journal):
+    assert releasedoor.door(".", "v0.1.185", draft=True, slug=SLUG)["state"] == "use-the-procedure"
+    assert _at_draft()
+    assert releasedoor.door(".", "v0.1.185", draft=True, slug=SLUG) is None
+    assert releasedoor.door(".", "v0.1.185", publish=True, slug=SLUG)
+
+
+def test_the_publish_step_does_not_open_the_draft(journal):
+    _at_publish()
+    assert releasedoor.door(".", "v0.1.185", draft=True, slug=SLUG)
+
+
+def test_the_opencode_release_needs_no_mac():
+    _, proc = releasedoor.project_of(SLUG)
+    for s in proc["steps"]:
+        assert "ssh" not in s["run"] + s["check"] and "offline" not in s, s["id"]
+
+
+class DraftGH:
+    slug = SLUG
+
+    def __init__(self, row=None):
+        self.row, self.calls = row, []
+
+    def pause(self, _):
+        pass
+
+    def release(self, tag):
+        return self.row
+
+    def api(self, path, *args):
+        self.calls.append(("api", path, *args))
+        if "PATCH" in args:
+            body = next(a for a in args if a.startswith("body=@"))[6:]
+            self.row["body"] = Path(body).read_text(encoding="utf-8")
+        return self.row
+
+    def gh(self, *args):
+        self.calls.append(args)
+        if args[1] == "create":
+            assert "--draft" in args and "--verify-tag" in args
+            page = Path(args[args.index("--notes-file") + 1]).read_text(encoding="utf-8")
+            self.row = {"id": 1, "draft": True, "name": args[args.index("--title") + 1], "body": page, "assets": [],
+                        "html_url": "u"}
+        else:
+            f = Path(args[3])
+            self.row["assets"] = [a for a in self.row["assets"] if a["name"] != f.name] + [
+                {"name": f.name, "state": "uploaded", "digest": "sha256:" + releasedraft.file_digest(f)}]
+
+
+@pytest.fixture
+def files(tmp_path):
+    a, page, sums = tmp_path / "a.deb", tmp_path / "page.md", tmp_path / releasedraft.LOCAL_SUMS
+    a.write_bytes(b"one")
+    page.write_bytes(b"# Page\r\n")
+    sums.write_text(f"{releasedraft.file_digest(a)}  a.deb\n", encoding="utf-8")
+    return a, page, sums
+
+
+def _fill(gh, page, *fs):
+    return releasedraft.fill(gh, "v0.1.185", "T", page, fs, lambda: None)
+
+
+def test_a_draft_is_made_filled_and_kept_on_a_second_run(files):
+    a, page, sums = files
+    gh = DraftGH()
+    assert _fill(gh, page, a, sums) == "u" and len(gh.row["assets"]) == 2
+    gh.calls.clear()
+    _fill(gh, page, a, sums)
+    assert not [c for c in gh.calls if c[0] == "release"]
+    page.write_text("# New page", encoding="utf-8")
+    _fill(gh, page)                                          # the page alone, later
+    assert gh.row["body"] == "# New page" and len(gh.row["assets"]) == 2
+    assert not any("draft=false" in str(c) for c in gh.calls)
+
+
+def test_a_published_release_is_never_written_to(files):
+    a, page, sums = files
+    gh = DraftGH({"id": 1, "draft": False, "name": "T", "body": "", "assets": [], "html_url": "u"})
+    with pytest.raises(releasedraft.Refused, match="already published"):
+        _fill(gh, page, a, sums)
+    assert gh.calls == []
+
+
+def test_sums_that_do_not_match_the_files_are_refused(files):
+    a, page, sums = files
+    a.write_bytes(b"changed")
+    with pytest.raises(releasedraft.Refused, match="does not list exactly"):
+        _fill(DraftGH(), page, a, sums)
+    with pytest.raises(releasedraft.Refused, match="must be among"):
+        _fill(DraftGH(), page, a)
+
+
+def test_no_mandate_means_no_github_call(files, monkeypatch):
+    a, page, sums = files
+    monkeypatch.setattr("fieldkit.core.sync._slug", lambda repo: SLUG)
+    gh = DraftGH()
+    r = releasedraft.run(".", "v0.1.185", ["--title", "T", "--notes-file", str(page), str(a), str(sums)],
+                         lambda *a, **k: ("ask", "not in the mandate", None), None, github=lambda slug: gh)
+    assert r["state"] == "draft-refused" and gh.calls == [] and gh.row is None

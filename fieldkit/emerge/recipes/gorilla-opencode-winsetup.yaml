@@ -2,7 +2,7 @@
 # built gorilla-opencode.exe) and LOCAL-BUILD-SHA256SUMS.txt (what release-inputs.yml checks). Run after
 # `fieldkit emerge run gorilla-opencode --mode release`:
 #   fieldkit emerge run gorilla-opencode-winsetup --var version=0.1.187 --var dist=<src>/dist/git-<commit>
-# The macOS files are listed only when they exist (the build Mac may be offline).
+# The macOS .pkg comes from scripts/packaging/build_mac_pkg.py on any computer: no Mac is needed.
 name: gorilla-opencode-winsetup
 description: >-
   Gorilla OpenCode Windows setup.exe from the built exe, and the LOCAL-BUILD-SHA256SUMS.txt of the release files.
