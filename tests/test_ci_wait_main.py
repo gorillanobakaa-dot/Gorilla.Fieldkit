@@ -85,3 +85,25 @@ def test_a_short_sha_finds_its_run():
     assert train.main_cover([run(2, "e" * 40), run(1, full)], "D4C6A0C0") == ("green", run(1, full))
     assert train.main_cover([run(1, full)], "d4c6")[0] == "pending"          # too short to name one commit
     assert not train._same_commit(full, "")
+
+
+def wrun(i, sha, wf, **k):
+    return dict(run(i, sha, **k), workflowName=wf)
+
+
+def test_every_workflow_of_the_repository_counts_not_a_guessed_tests_yml():
+    runs = [wrun(2, "a", "release-inputs", conclusion="failure"), wrun(1, "a", "CI")]
+    assert train.main_cover_all(runs, "a")[0] == "red"
+    assert train.main_cover_all([wrun(1, "a", "CI"), wrun(2, "a", "x", status="queued")], "a")[0] == "pending"
+    assert train.main_cover_all([wrun(1, "a", "ci")], "a")[0] == "green"
+
+
+def test_wait_main_never_asks_for_a_named_workflow():
+    seen = []
+
+    class G(_Gh):
+        def _json(self, *a):
+            seen.append(a)
+            return super()._json(*a)
+    r = train.wait_main(G([[wrun(1, "a", "ci")]]), sleep=lambda s: None, clock=lambda: 0)
+    assert r["state"] == "green" and "--workflow" not in seen[0]

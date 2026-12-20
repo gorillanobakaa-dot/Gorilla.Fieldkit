@@ -306,6 +306,18 @@ def lines(r):
     return out
 
 
+def restart_policy_finding(registry=None, platform=None):
+    """Windows only: a plain FINDING line when the no-automatic-restart policy is missing, else None."""
+    if (platform or sys.platform) != "win32":
+        return None
+    from ..wintweak import data as wdata, engine as wengine
+    missing = wengine.verify(wdata.tweaks()["update-no-restart"], {}, registry or wengine.WindowsRegistry())
+    if not missing:
+        return None
+    return (f"FINDING: Windows may restart this computer by itself ({len(missing)} policy value(s) missing): "
+            "fieldkit wintweak update-no-restart --apply (administrator)")
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="python -m fieldkit.core.doctor")
@@ -326,6 +338,12 @@ def main(argv=None):
     r = check(a.pipeline, lean=a.lean, way=way)
     print(json.dumps(r, indent=1) if a.json else "\n".join(lines(r)))
     if not a.json:
+        try:
+            line = restart_policy_finding()
+            if line:
+                print(line)
+        except Exception:  # noqa: BLE001 - informational, never fails the doctor
+            pass
         try:                                          # the copy every hook runs from: a plain line when behind main
             from . import installed
             row = installed.inspect_cached(installed.locate_cached())

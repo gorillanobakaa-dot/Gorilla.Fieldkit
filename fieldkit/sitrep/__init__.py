@@ -298,6 +298,27 @@ def roadblock_problems(sec):
     return out
 
 
+def conduct_claim_problems(sec, claims=None):
+    """FAIL lines for a report item that claims an overloaded machine without a measured number, or a lost / dead job
+    without its proof (G15.46: both were claimed without proof; the owner's own screenshot showed CPU 60 %, RAM 40 %)."""
+    c = (rules().get("conduct_claims") or {}) if claims is None else claims
+    if not c:
+        return []
+    rx = {k: re.compile(v, re.I) for k, v in c.items()}
+    out = []
+    for name, items in sec.items():
+        for line in items:
+            if rx["load_claim"].search(line) and not rx["load_number"].search(line):
+                out.append(f"FAIL unmeasured load claim under '{name}': '{line.strip()[:70]}'. Add the measured number "
+                           f"(percent, GB or degrees C) in the same item, or drop the claim")
+            if rx["lost_claim"].search(line):
+                gone = rx["gone"].search(line) and rx["no_checkpoint"].search(line)
+                if not (gone or rx["red_run"].search(line)):
+                    out.append(f"FAIL lost or dead job without proof under '{name}': '{line.strip()[:70]}'. Name the proof "
+                               f"in the same item: process gone and no checkpoint, or a red run")
+    return out
+
+
 def check(text, items=None, jobs=None):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
     hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
@@ -342,6 +363,7 @@ def check(text, items=None, jobs=None):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
     problems += roadblock_problems(sec)
+    problems += conduct_claim_problems(sec, r.get("conduct_claims"))
     from . import hidden                              # G15.47: running jobs listed; an ask that only counts fails
     problems += hidden.hidden_problems(sec, jobs) + hidden.ask_problems(asks)
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})

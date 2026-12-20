@@ -382,6 +382,14 @@ def _cell(s, n=110):
     return s if len(s) <= n else s[:n - 1].rstrip() + "…"
 
 
+def _where(evidence):
+    """The file a record points at, without its line number. 2026-12-19 (PR 2019, owner): a 4-line comment in
+    fieldkit/core/editable.py moved a line and the doc went stale, red on both systems; the same class went red 6 times
+    before. A generated doc must not change when an unrelated line moves: the file name says where to look."""
+    path, _, line = str(evidence).rpartition(":")
+    return path if path and line.isdigit() else evidence
+
+
 def markdown(inv, recs=None, routes=None):
     n = {s: sum(1 for r in inv if r["status"] == s) for s in STATUSES}
     lines = ["# Platforms: what runs on Windows, what runs on Linux", "",
@@ -414,7 +422,7 @@ def markdown(inv, recs=None, routes=None):
     for r in recs:
         lines.append(f"| `{_cell(r['id'], 60)}` | {','.join(r['present_on'])} | {','.join(r['missing_on'])} | {r['status']} | "
                      f"{r['action']} | {_cell(r['target'] or r['mechanism'], 90)} | {r['effort']} | {r['order'] or ''} | "
-                     f"{r['evidence']} |")
+                     f"{_where(r['evidence'])} |")
     lines.append("")
     # one doc, two generators joined (batch 2026-11-12): crossos (PR 468) owns how each single-system command is
     # routed; its test looks for its table inside this doc, so the parity doc carries it as its last section
@@ -422,6 +430,17 @@ def markdown(inv, recs=None, routes=None):
     lines += ["## How each single-system command is routed (core/crossos.py)", "",
               crossos.markdown(crossos.table() if routes is None else routes)]
     return "\n".join(lines)
+
+
+def _platform_index(desk, cards_file):
+    """-> the platform index. platform_index.json is generated and git-ignored, so a clean tree of a commit (the
+    release gate, tagguard.parity_row) has none: build it from that tree's own cards (v0.11.0 release, 2026-12-19)."""
+    f = desk / "platform_index.json"
+    if f.is_file():
+        return json.loads(f.read_text(encoding="utf-8"))
+    from ..core import platform_gate
+    data = yaml.safe_load(cards_file.read_text(encoding="utf-8")) or {}
+    return platform_gate.build_index(data.get("tools", []) if isinstance(data, dict) else data)
 
 
 def check(root=None):
@@ -439,7 +458,7 @@ def check(root=None):
     cards = platformcheck.cards([cards_file])
     rows, items, found = load(data), load_items(data), scan_all(root)
     findings = problems(cards, rows) + item_problems(items, found)
-    routes = crossos.table(json.loads((desk / "platform_index.json").read_text(encoding="utf-8")),
+    routes = crossos.table(_platform_index(desk, cards_file),
                            crossos.load(root / "fieldkit" / "core" / "crossos.yaml"))
     expected = markdown(inventory(cards, rows), records([], rows, items, found), routes)
     if not doc.is_file() or doc.read_text(encoding="utf-8").rstrip("\n") != expected.rstrip("\n"):

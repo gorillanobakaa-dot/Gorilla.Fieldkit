@@ -1,0 +1,7 @@
+problem: Twelve different commands send messages between sessions and computers, each with its own flags, and even Zero picked the wrong one four times in a row.
+without_it: You try one send command, it says unknown option, you try again with a file, it says missing prompt, and the message never leaves.
+analogy: 'One mail slot in the lobby instead of twelve doors: you write the name on the envelope and the post office picks the road.'
+it_term: a router with name resolution
+protects_against: a message lost because the sender guessed the wrong command, flag or route
+how_it_works: It lists every open session of every agent, finds the target by id, title, agent or computer, then picks same computer, cable, ssh or the net. With no arguments it asks you step by step.
+limits: A message cannot be unsent. Images and files go as a path in the text where the route has no upload, and the output says so.

@@ -100,3 +100,45 @@ def test_ear_write_retries_a_locked_target_and_never_raises(tmp_path, monkeypatc
     assert json.loads((tmp_path / "ears" / "me.json").read_text(encoding="utf-8")) == {"pid": 1}
     assert not list((tmp_path / "ears").glob("*.tmp"))
 
+
+
+def test_follow_owns_station_during_wake_and_releases_on_failure(home, monkeypatch):
+    from types import SimpleNamespace
+    from fieldkit.zero import net
+
+    monkeypatch.setattr(net, "log_size", lambda: 0)
+    monkeypatch.setattr("fieldkit.peers.ear_wake.WAKE_EVERY_S", 0)
+    args = SimpleNamespace(as_station=ME, since=0, seconds=0)
+
+    def wake():
+        assert link_relay.ear_read(ME)["pid"] == os.getpid()
+        assert run(FakeNet(), alive=lambda pid: False)[0] == 2
+        assert link_relay.station_follow(args, out=lambda line: None, wake=lambda: []) == 2
+        raise RuntimeError("wake failed")
+
+    with pytest.raises(RuntimeError, match="wake failed"):
+        link_relay.station_follow(args, wake=wake)
+    assert "pid" not in link_relay.ear_read(ME)
+    assert run(FakeNet())[0] == 1
+
+
+def test_station_claim_precedes_pid_publication(home, monkeypatch):
+    publish = link_relay._ear_write
+    attempts = []
+
+    def record(station, state):
+        if state.get("pid"):
+            attempts.append(run(FakeNet())[0])
+        return publish(station, state)
+
+    monkeypatch.setattr(link_relay, "_ear_write", record)
+    assert run(FakeNet())[0] == 1
+    assert attempts == [2]
+
+
+def test_failed_pid_publication_releases_claim(home, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(link_relay, "_ear_write", lambda station, state: False)
+        with pytest.raises(OSError, match="publish ear"):
+            run(FakeNet())
+    assert run(FakeNet())[0] == 1

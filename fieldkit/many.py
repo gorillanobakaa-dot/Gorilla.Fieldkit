@@ -540,8 +540,11 @@ def run(calls, cwd=None, workers=None, timeout=TIMEOUT_S, out=None):
 
 
 def new_out():
+    import secrets
     from . import scratch
-    return scratch.new(f"many-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}", purpose="fieldkit many: output files")[0]
+    # pid + second alone collided: two runs in one process within a second (CI main red, 2026-12-19, test_who)
+    return scratch.new(f"many-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}-{secrets.token_hex(2)}",
+                       purpose="fieldkit many: output files")[0]
 
 
 # ---- the command -------------------------------------------------------------------------------------------------

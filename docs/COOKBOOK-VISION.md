@@ -65,7 +65,7 @@ release, then goes.
 3. **P41c Audit and consolidate Firefox first** (owner section 8): inventory every Firefox knowledge place, dedupe,
    turn lessons into rules, mark status. Done = 0 lessons without a rule or a reason, and FIREFOX.WORK's loose docs
    are archived.
-4. **P41d The same for OpenCode, the Hub and the kernel**, then every recipe.
+4. **P41d The same for OpenCode, the Hub and the kernel**, then every recipe. OpenCode: written, `docs/OPENCODE-COOKBOOK.md`.
 5. **P41e Tool merges** (section 3), one family per PR, smallest risk first: Mac, then release engine, then
    orchestration, then Firefox plugin.
 6. **P41f Test scope per project:** `testcost` reads the registry's test map.

@@ -51,3 +51,23 @@ def test_the_read_tool_opens_a_bounded_plain_file_only(tmp_path, capsys):
     tr.hook(io.StringIO(json.dumps({"tool_name": "Read", "tool_input": {"file_path": str(secret)}})))
     why = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["permissionDecisionReason"]
     assert "credential" in why
+
+
+@pytest.mark.parametrize("why", [
+    "HARD LINE 1: a push outside fieldkit ship. Second sentence.",
+    "HARD LINE 2: a delete outside size recycle",
+    "HARD LINE 3: this commit changes a hook (a hook or this guard)\nextra line",
+    "HARD LINE 4: kernel install is the owner's alone. More.",
+    "HARD LINE 5: a credential file is never read or written by a model",
+    "HARD LINE 9: some future line",
+    "GROUND CLAIM REFUSED Edit x: held by another. More.",
+])
+def test_every_guard_text_is_one_line_and_one_command(why):
+    lines = say.guard_line(why, {"tool_input": {"command": "rm x"}, "session_id": "s1"}).splitlines()
+    assert len(lines) == 2 and lines[0].endswith("Copy this:") and "{" not in lines[1] and lines[1].strip()
+
+
+def test_hard_lines_3_4_5_ask_the_owner_by_the_inbox():
+    for n in "345":
+        out = say.guard_line(f"HARD LINE {n}: x", {})
+        assert "inbox add" in out and "--kind hardline" in out

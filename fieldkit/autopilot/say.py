@@ -520,6 +520,9 @@ GUARDS = [
     ("ARCHIVE REFUSED (SITREP)", "no checked sitrep was shown in chat, so no archive", FK + " sitrep gather --render"),
     ("HARD LINE 1", "{why}", FK + " ship push --auto"),
     ("HARD LINE 2", "{why}", FK + " size recycle {path}"),
+    ("HARD LINE 3", "{why}", FK + ' inbox add "blocked by {tag}" "the owner decides this guard or mandate" --kind hardline'),
+    ("HARD LINE 4", "{why}", FK + ' inbox add "blocked by {tag}" "only the owner does this step" --kind hardline'),
+    ("HARD LINE 5", "{why}", FK + ' inbox add "blocked by {tag}" "a secret or credential step is the owner\'s" --kind hardline'),
     ("HARD LINE", "{why}", FK + ' inbox add "blocked by {tag}" "a model needs the owner for this"'),
 ]
 
@@ -532,7 +535,7 @@ def guard_line(why, call=None):
             continue
         tag = re.match(r"HARD LINE \d|[A-Z][A-Z ]*[A-Z]", why)[0]
         body = re.sub(r"^[^:]*:\s*", "", why)
-        first = re.split(r"(?<=[\w)])\.\s", body)[0].strip().rstrip(".")
+        first = re.split(r"(?<=[\w)])\.\s|\n", body)[0].strip().rstrip(".")
         target = re.search(r"REFUSED (.+?): ", why)
         ti = call.get("tool_input") or {}
         path = _last_path(str(ti.get("command") or ""))
