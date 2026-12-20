@@ -1,0 +1,41 @@
+# G15.26: which models are SMALL (the brief for them is spelled out step by step) and the words the checker reads.
+# Data first: change a name here, not in the code. Names match as lower-case substrings of the model name.
+# One list for every agent and provider (Claude, Codex, OpenCode, Gorilla OpenCode, Antigravity/Gemini, local).
+small_models:
+  - haiku
+  - gemini-4-hydrogen
+  - hydrogen
+  - gemini-3.8-flash
+  - flash
+  - gemma
+  - qwen
+  - llama
+  - local
+  - gpt-oss
+  - gpt-5-mini
+  - gpt-5.4-mini
+  - gpt-5.6-luna
+  - gpt-6-luna
+  - codex-mini
+  - o4-mini
+
+# A step is a line that starts with a number and a dot, or a dash and a dot-less word "Step". It holds ONE command.
+# These characters join two commands in one line (outside of a backtick-quoted example of what NOT to do).
+joiners: ["&&", "||", ";", "|", "$(", "`"]
+
+# A bare word "push" without the exact command is a finding: the exact command must be on the same line.
+push_commands: ["fieldkit ship push --auto", "fieldkit ship push", "fk ship push"]
+
+# The line that tells a small model what to do when a step is refused.
+refused_words: ["if refused", "if a step is refused", "if it is refused"]
+
+# A PR named in a brief must say whether to update its branch or open a new one.
+pr_words: ["update its branch", "update the branch", "in its branch", "open a new pr", "opens a new pr", "new pr"]
+
+rules_block: |
+  RULES FOR THIS BRIEF (small model, follow them exactly)
+  - ONE command per line. Never join commands with && or ; or |. Run each on its own.
+  - IF REFUSED: copy the refusal text word for word into your report and go to the next step. Never invent another way.
+  - To push, run only this, alone: fieldkit ship push --auto
+  - To update a PR, work in its branch and run fieldkit ship push --auto there; never start a new branch for an existing PR (that opens a new PR).
+  - Paths are written in full. A plan code always comes with its plain name.

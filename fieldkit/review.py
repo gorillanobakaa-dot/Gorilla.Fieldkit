@@ -538,6 +538,11 @@ NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|
                           r"|^\s*(?:fk|fieldkit)\s+review\b")      # G15.31: the review never runs itself (EOFError, nested)
 
 
+def _review_again(cmd):
+    from .autopilot import inbox
+    return bool(inbox.review_again_problem(cmd))
+
+
 def other_system(it):
     """-> one plain line when the item was made for another system than this one, else ''."""
     ib = _inbox()
@@ -606,6 +611,10 @@ def run_approved(raw, say=print, run=None):
     elif other_system(raw):
         say(f"  not run: {other_system(raw)}. The item stays open.")
         row["why"] = "made for another system"
+    elif _review_again(cmd):
+        say("  not run: this command opens the review, and the review cannot run itself (it would crash reading the "
+            "keyboard twice). The item stays open; do it by hand outside the review, then press d.")
+        row["why"] = "review inside review"
     elif not runnable(cmd):
         say(f"  not run: {cmd!r} is not a command a program can run; type it yourself if you meant it")
         row["why"] = "not runnable"
@@ -627,7 +636,7 @@ def run_approved(raw, say=print, run=None):
     except OSError:
         pass
     return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"],
-            "ran": row["ran"], "tail": row.get("tail", "")}
+            "ran": row["ran"], "failed": bool(row["ran"] and row["rc"] != 0) or row.get("why") == "review inside review", "tail": row.get("tail", "")}
 
 
 def idea_said(r):
