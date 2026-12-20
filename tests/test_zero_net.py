@@ -661,6 +661,24 @@ def run(argv, capsys):
     return rc, capsys.readouterr()
 
 
+@pytest.mark.parametrize("level,word", [(net.OK, "OK"), (net.WARN, "WARN"), (net.ALARM, "ALARM")])
+def test_comms_check_names_every_level(level, word, monkeypatch, capsys, tmp_path):
+    """2026-12-20: with a station MISSING the check crashed (IndexError) instead of saying ALARM."""
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "aaaaaaaa-1")
+    monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))
+    run(["establish", "--name", "command post", "--2ic", "claude:bbbbbbbb"], capsys)
+    real = net.check
+    over = [{"station": f"claude:{i:08d}@{HOST}", "state": "ENDED", "last": 1.0} for i in range(3)]
+
+    def check(**kw):
+        row = real(**kw)
+        return {**row, "level": level, "rows": row["rows"] + over}
+    monkeypatch.setattr(net, "check", check)
+    rc, out = run(["check"], capsys)
+    assert rc == level and out.out.startswith(f"COMMS CHECK {word}:")
+    assert "3 session(s) over, not listed" in out.out and "claude:00000001@" not in out.out
+
+
 def test_cli_alias_words_reach_the_same_verbs(monkeypatch, capsys, tmp_path):
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "aaaaaaaa-1")
     monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))        # no household: the real cable is never touched

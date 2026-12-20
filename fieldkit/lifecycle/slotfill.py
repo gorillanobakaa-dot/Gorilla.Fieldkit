@@ -106,6 +106,15 @@ def master_rows(text):
     return rows
 
 
+def row_of_text(row_id, txt):
+    """-> one row from the text of its docs/plan/rows/<ID>.md file."""
+    m = re.match(r"---\s*\n(.*?)\n---\s*\n?(.*)", txt, re.S)
+    head, body = (m.group(1), m.group(2)) if m else ("", txt)
+    st = re.search(r"^state:\s*(.*)$", head, re.M)
+    what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+    return {"row": row_id, "repo": "Fieldkit", "state": _word(st.group(1)) if st else "", "line": "", "what": what}
+
+
 def file_rows(directory):
     """-> the rows of docs/plan/rows/<ID>.md (front matter `state:`, body = the row text); a file wins over the plan table."""
     out = []
@@ -116,11 +125,7 @@ def file_rows(directory):
             txt = f.read_text(encoding="utf-8")
         except OSError:
             continue
-        m = re.match(r"---\s*\n(.*?)\n---\s*\n?(.*)", txt, re.S)
-        head, body = (m.group(1), m.group(2)) if m else ("", txt)
-        st = re.search(r"^state:\s*(.*)$", head, re.M)
-        what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-        out.append({"row": f.stem, "repo": "Fieldkit", "state": _word(st.group(1)) if st else "", "line": "", "what": what})
+        out.append(row_of_text(f.stem, txt))
     return out
 
 
@@ -554,6 +559,23 @@ def outside_stops(led, row, cfg=None):
         return 0
 
 
+def row_mark(p, r):
+    """-> a short hash of everything the plan says about a row: the same mark means nothing about the work changed."""
+    import hashlib
+    with_ = getattr(p, "plan_row_text", None)
+    text = f"{r.get('what') or ''}\n{r.get('state') or ''}\n{(with_(r) or '') if with_ else ''}"
+    return hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def stuck_rows(p, st):
+    """-> the open rows whose tries AND fresh look are used while their text stayed the same: a person or Zero must say
+    what is missing, or close them. They are still tried once a day, never dropped."""
+    mine = st.get("rows") or {}
+    return [r["row"] for r in startable(p.plan_rows())
+            if (mine.get(r["row"]) or {}).get("tries", 0) >= MAX_TRIES and not mine[r["row"]].get("closed")
+            and mine[r["row"]].get("looked") == row_mark(p, r)]
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
@@ -609,8 +631,12 @@ def rule_slot_fill(p, cfg, st, ctx):
         # 2026-12-15: slots sat idle 17:55-22:00 with 56 open rows, 33 of them "all tries used" and waiting a whole day.
         # An idle slot does no work at all; a fresh look at the oldest such rows (tries given back, brief says read the
         # earlier reports) does. Proof, not time: the pool has a free slot and nothing else can start.
-        for _at, r in sorted(exhausted, key=lambda x: x[0])[:max(1, n_free) * per_job]:
-            rows[r["row"]] = {**(rows.get(r["row"]) or {}), "tries": 0, "reset_at": ctx["now"],
+        # One fresh look per row TEXT: the old loop gave G14.101 its tries back 22 times (93 jobs, 2026-12-14..20) and
+        # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
+        text_of = {r["row"]: row_mark(p, r) for _at, r in exhausted}
+        fresh = [x for x in exhausted if (rows.get(x[1]["row"]) or {}).get("looked") != text_of[x[1]["row"]]]
+        for _at, r in sorted(fresh, key=lambda x: x[0])[:max(1, n_free) * per_job]:
+            rows[r["row"]] = {**(rows.get(r["row"]) or {}), "tries": 0, "reset_at": ctx["now"], "looked": text_of[r["row"]],
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             ready.append(r)
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
@@ -693,7 +719,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at") if old.get(k)},
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked") if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             st.pop("slots_idle", None)
@@ -753,6 +779,10 @@ def _idle(p, st, ctx, cfg=None):
     msg = (f"SLOTS IDLE (keeper): a job slot is free, {rows} plan row(s) are open and nothing could be started "
            f"({idle_reasons(p, st, ctx) or 'queue is empty'}): fill the slots (`fk queue`)."
            + (f" {len(blank)} open row(s) have no definition and are never started: {', '.join(blank[:12])}." if blank else ""))
+    stuck = stuck_rows(p, st)
+    if stuck:
+        msg += (f" {len(stuck)} row(s) used every try and nothing in their text changed: write what is missing in the row, "
+                f"or close it: {', '.join(stuck[:12])}.")
     wake = getattr(p, "wake_zero", None)
     try:
         if wake:

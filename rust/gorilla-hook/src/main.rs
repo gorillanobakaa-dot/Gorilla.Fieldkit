@@ -15,7 +15,7 @@ mod sys;
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -124,9 +124,36 @@ fn key_of(rest: &[String]) -> Option<&'static str> {
     HOOKS.iter().copied().find(|k| argv_of(k) == rest)
 }
 
+/// The client named in the settings; when that file is gone, the same file of the main checkout beside the installed
+/// copy (the same hook, so the guard still decides). None = no client anywhere.
+fn living(client: &Path) -> Option<PathBuf> {
+    if client.is_file() {
+        return Some(client.to_path_buf());
+    }
+    let tree = client.ancestors().nth(3)?; // <tree>/fieldkit/hookd/client.py
+    let name = tree.file_name()?.to_str()?;
+    let sibling = tree.parent()?.join(name.strip_suffix("-installed")?).join("fieldkit").join("hookd").join("client.py");
+    sibling.is_file().then_some(sibling)
+}
+
+/// No client anywhere. Python would end with 2 for a missing file, and an agent app reads 2 as "refused": on 2026-12-20
+/// that silenced the owner in every session for 43 minutes. A tool call stays refused (fail closed); the owner's
+/// message and the end of a turn are never held back by a missing file.
+fn without_client(module: &str, client: &OsStr) -> i32 {
+    eprintln!(
+        "FIELDKIT HOOK MISSING: {} is gone, so the guard cannot run. Repair: git -C <the Fieldkit-installed folder> \
+         switch --detach origin/main",
+        client.to_string_lossy()
+    );
+    if module == "fieldkit.autopilot.toolrouter" { 2 } else { 1 }
+}
+
 fn fallback(python: &OsStr, client: &OsStr, module: &str, data: &[u8]) -> i32 {
+    let Some(client) = living(Path::new(client)) else {
+        return without_client(module, client);
+    };
     let child = command(python)
-        .args([OsStr::new("-S"), client])
+        .args([OsStr::new("-S"), client.as_os_str()])
         .args(argv_of(module))
         .stdin(Stdio::piped())
         .stdout(Stdio::inherit())
@@ -187,4 +214,28 @@ fn run() -> i32 {
 
 fn main() {
     std::process::exit(run());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn a_missing_client_never_silences_the_owner_and_the_guard_still_runs() {
+        let d = std::env::temp_dir().join(format!("gorilla-hook-{}", std::process::id()));
+        let at = |tree: &str| d.join(tree).join("fieldkit").join("hookd").join("client.py");
+        let (live, main) = (at("Fieldkit-installed"), at("Fieldkit"));
+        fs::create_dir_all(main.parent().unwrap()).unwrap();
+        assert_eq!(living(&live), None);
+        assert_eq!(without_client("fieldkit.autopilot.room", live.as_os_str()), 1, "the owner's message passes");
+        assert_eq!(without_client("fieldkit.autopilot.toolrouter", live.as_os_str()), 2, "a tool call stays refused");
+        fs::write(&main, "").unwrap();
+        assert_eq!(living(&live), Some(main.clone()), "the main checkout's guard takes over");
+        assert_eq!(living(&d.join("other").join("fieldkit").join("hookd").join("client.py")), None);
+        fs::create_dir_all(live.parent().unwrap()).unwrap();
+        fs::write(&live, "").unwrap();
+        assert_eq!(living(&live), Some(live.clone()), "the live copy comes first");
+        fs::remove_dir_all(d).unwrap();
+    }
 }

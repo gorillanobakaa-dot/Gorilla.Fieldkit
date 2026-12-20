@@ -26,6 +26,13 @@ a command takes, and `programs` names every program that is not Fieldkit.
 `fieldkit cookbook check` refuses a step with no command or no check, a fieldkit command that does not exist, and a
 cookbook entry that is missing, not in git, or in a repository with no public address (a new user could not read it).
 
+### The live copy is never a workplace (every project)
+
+`Fieldkit-installed` is the copy every hook of every session runs from. No procedure, build or repair of any project
+(OpenCode, Firefox, the kernel, any other) checks out, commits, resets or cherry-picks there. A repair gets its own
+worktree and a branch name that did not exist. The code enforces it: `fieldkit/zero/checkout_guard.py` for sessions,
+`fieldkit/emerge/runner.py` for builds. Why: `docs/incidents/2026-12-20-live-copy-lockout.md`.
+
 ## Installer releases
 
 Put `.github/fieldkit-release.yaml` in the repository and merge it through the default branch before tagging.
