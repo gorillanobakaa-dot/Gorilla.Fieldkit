@@ -289,6 +289,25 @@ entries:
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/donegate.py, tests/test_g154_barriers.py]
     ships_in: "G15.4 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/pull/2072"
+  - id: worker.gh-login-blocked
+    seen:
+      - "2026-12-20 T-20261220-083606-77f32e: push worked, then `gh pr list` in ship push --auto said 'gh auth login'; the worker filed an inbox item and stopped"
+      - "2026-12-20 T-20261220-075522-cc0862: 'tag push blocked' the same way; Zero ran the same push and it worked"
+    what_happened: "A headless worker stopped at 'gh has no login' and asked the owner, though the owner already allowed ship to use the login in a run."
+    cost: "two jobs stopped, owner inbox items, Zero re-ran the push by hand"
+    rule_that_existed: "inbox #145 (2026-10-28, 'Yes, ship only'): ship_env restores gh's folder inside a run"
+    why_it_was_skipped: other
+    barriers:
+      in_command: "ship._real_gh_config never takes the hidden no-credentials folder as the real one (a run started inside a run recorded it); ship push prints `ship whoami: VERDICT -> NEXT` when gh says no login"
+      hook: "n/a: ship's own environment, for every agent"
+      fail_fast: "`fieldkit ship whoami` prints which gh, which folder, autopilot yes/no and gh auth status exit, never a token"
+      ci_test: "tests/test_worker_ship_gh.py"
+      mutation: "tests/worker_ship_gh_mutations.yaml"
+      signature: "To get started with GitHub CLI, please run: gh auth login -> run `fieldkit ship whoami`"
+    every_project: [fieldkit]
+    status: barrier-built
+    enforced_by: [fieldkit/method/ship.py, fieldkit/method/shipwho.py, tests/test_worker_ship_gh.py]
+    ships_in: "G12.2 (this PR)"
   - id: job.brief-without-acceptance
     seen:
       - "2026-12-19 to 2026-12-20: Zero started about 25 jobs and used --accept on none; release jobs ended 'before its report' and still said done"
