@@ -41,6 +41,31 @@ def binaries() -> list[Path]:
     return first + [c for c in cands if c.is_file()]
 
 
+def update_itself(command: str, build=None, source=None) -> Path | None:
+    """A person at a terminal is never handed a build command (owner, 2026-12-20: `fk relapse FILE` answered "older
+    than this command" with two developer steps). Rebuild the program from the installed source, once, and say so.
+    -> the copy that now knows COMMAND, or None."""
+    from fieldkit.hookd import hookprogram
+    tree = source() if source else _source_tree()
+    if tree is None or not hookprogram.has_cargo():
+        return None
+    print("The audit program here is older than this command. Updating it now, once; this takes a few minutes.",
+          file=sys.stderr, flush=True)
+    if (build or hookprogram.build)(tree, recipe="gorilla-audit") != 0:
+        return None
+    return next((c for c in binaries() if knows(c, command)), None)
+
+
+def _source_tree() -> Path | None:
+    """The Fieldkit tree whose rust/gorilla-audit this Fieldkit was made from: this checkout, else the installed one."""
+    here = Path(__file__).resolve().parents[2]
+    if (here / "rust" / "gorilla-audit").is_dir() and (here / ".git").exists():
+        return here
+    from fieldkit.core import installed
+    tree = installed.locate()
+    return tree if tree and (tree / "rust" / "gorilla-audit").is_dir() else None
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] in (["relapse"], ["again"]):           # a screen for a person; the program's own verbs pass through
         from fieldkit.desk import relapse
@@ -53,8 +78,11 @@ def engine(argv: list[str]) -> int:
     if exe is not None and argv[:1] == ["relapse"] and not knows(exe, "relapse"):
         exe = next((c for c in binaries()[1:] if knows(c, "relapse")), None)
         if exe is None:
-            print("The gorilla-audit installed here is older than this command.\nNEXT: python -m fieldkit emerge run "
-                  "gorilla-audit, then rust/gorilla-audit/target/release/gorilla-audit install", file=sys.stderr)
+            exe = update_itself("relapse")
+        if exe is None:
+            print("The audit program here is older than this command, and it could not update itself.\n"
+                  "NEXT: fk installed sync   (brings Fieldkit and its programs up to date; then run the same command)",
+                  file=sys.stderr)
             return 1
     if exe is None and ("--help" in argv or "-h" in argv):
         print("fieldkit audit md PATH | sessions find|export|scan ID | deps scan|check|plan|install|list | "
