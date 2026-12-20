@@ -260,33 +260,30 @@ def is_commit(cmd):
 
 
 def hook_step(pid=None):
-    """-> the newest process under PID (the hook step a `git commit` is in), or "" when unknown (psutil missing)."""
+    """-> the newest child process name of this process (the pre-commit hook step a commit is in), or ''."""
     try:
         import psutil
         kids = psutil.Process(pid or os.getpid()).children(recursive=True)
-        kids.sort(key=lambda k: k.create_time())
-        return " ".join(kids[-1].cmdline())[:100] if kids else ""
-    except Exception:  # noqa: BLE001 - a status line is never a reason to fail
+        return " > ".join(k.name() for k in sorted(kids, key=lambda k: k.create_time())[-3:])
+    except Exception:  # noqa: BLE001 - a heartbeat never fails a command
         return ""
 
 
-@contextmanager
-def heartbeat(say, label, interval=60.0, step=hook_step):
-    """G15.4: while a guarded commit runs, say every INTERVAL s that it still runs and which step it is in, so a stuck
-    pre-commit is visible in the output file and not silent. Prints only; never kills on time (LONG HORIZON)."""
-    halt = threading.Event()
+def start_heartbeat(say, cmd, every=60, step=None):
+    """G15.4: while CMD runs, say every EVERY seconds that it still runs and which child step it is in, so a stuck
+    pre-commit shows in the output file and is not silent. Never kills anything. -> the Event that stops it."""
+    import threading
+    import time
+    stop = threading.Event()
     t0 = time.time()
 
     def beat():
-        while not halt.wait(interval):
-            s = step()
-            say(f"  still running {label}: {time.time() - t0:.0f} s" + (f", in step: {s}" if s else ""))
-    th = threading.Thread(target=beat, daemon=True)
-    th.start()
-    try:
-        yield
-    finally:
-        halt.set()
+        while not stop.wait(every):
+            where = (step or hook_step)()
+            say(f"  still running after {int(time.time() - t0)} s: {' '.join(cmd[:3])}"
+                + (f" (in: {where})" if where else "") + " - nothing is killed")
+    threading.Thread(target=beat, daemon=True).start()
+    return stop
 
 
 def run(cmd, cwd=None, say=None, check_fan=True):
@@ -299,9 +296,12 @@ def run(cmd, cwd=None, say=None, check_fan=True):
     try:
         with guard(say, label=Path(cmd[0]).stem, check_fan=check_fan, slot=not is_commit(cmd)) as gov:
             env = {k: v for k, v in os.environ.items() if k != GUARD_LOG}
-            with (heartbeat(say, "git commit") if is_commit(cmd) else nullcontext()):
+            beat = start_heartbeat(say, cmd)
+            try:
                 rc = rerun_if_paused(lambda: fkproc.run(cmd, cwd=cwd, env=env, **std_handles()).returncode,
                                      lambda r: r == 0, say, gov)
+            finally:
+                beat.set()
             if gov is not None and gov.verdict:
                 say(f"  STOPPED by the governor: {gov.verdict}")
                 return rc or 3
