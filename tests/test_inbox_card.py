@@ -103,7 +103,7 @@ def test_a_failed_command_keeps_the_item_open_and_says_what_to_do(env):
     e = next(x for x in review.entries(env) if x["type"] == "inbox")
     res = review.apply([e], "a", "", env, say=said.append, run=_failing)
     assert res[0]["status"] == "approved-open" and inbox.items("open")[0]["n"] == 1 and inbox.items("done") == []
-    assert any("STAYS OPEN" in s and "exit 3" in s for s in said)
+    assert any("still open" in s and "exit 3" in s for s in said)
 
 
 def test_a_command_that_works_still_closes_the_item(env):
