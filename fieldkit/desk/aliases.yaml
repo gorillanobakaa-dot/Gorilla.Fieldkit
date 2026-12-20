@@ -12,6 +12,7 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  wa: {run: "winadmin", does: "the Windows admin menu: type a number, it runs that one command (fk wa list for the list)"}
   has: {run: "software find {name}", does: "is this program installed here? one line: where, which version, which probe found it (fk has git)"}
   sw: {run: "software {verb=list}", does: "what programs are installed here: fk sw find NAME, fk sw list, fk sw audit"}
   # rental inventory for people who cannot type long text (I-81..I-83)
@@ -140,7 +141,9 @@ aliases:
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
+  preflight-audit: {run: "ship preflight --audit", does: "does every CI check have a quick check here that wakes on every file it reads?"}
   weaken:       {run: "ship preflight --only weaken", does: "did this branch quietly weaken its tests (asserts or tests removed, skips added)?"}
+  identity:     {run: "ship preflight --only identity", does: "does every commit of this branch carry the owner's noreply email, not a stranger's?"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
   gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
@@ -149,6 +152,7 @@ aliases:
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
+  mistake:      {run: "lessons mistake {id}", does: "a mistake happened again: record it from the template, then fill every barrier"}
   causes:       {run: "lessons causes", does: "the three mistakes that came back most this week, and whether a check stops each"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
@@ -418,6 +422,8 @@ aliases:
   win11-xbox-services: {run: "wintweak win11 run xbox-services apply", does: "Disable Xbox background services (old name kept)"}
   win11-services: {run: "wintweak win11 run services apply", does: "Disable background services by profile (old name kept)"}
   win11-update-deferral: {run: "wintweak win11 run update-deferral apply", does: "Hold Windows feature updates for 3, 6 or 12 months (old name kept)"}
+  update-no-restart: {run: "wintweak update-no-restart --apply", does: "Stop Windows Update restarting this computer by itself; updates still install (needs administrator; --undo puts it back)"}
+  update-no-restart-check: {run: "wintweak update-no-restart --verify", does: "Is the no-automatic-restart policy in place? Read-only"}
   win11-app-debloat: {run: "wintweak win11 run app-debloat apply", does: "Remove preinstalled Windows apps by tier (old name kept)"}
   win11-onedrive: {run: "wintweak win11 run onedrive apply", does: "Block OneDrive on this machine (old name kept)"}
   win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}

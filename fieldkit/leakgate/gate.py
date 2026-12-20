@@ -27,7 +27,7 @@ from ..buildh.proof import VENDOR_HOST, AD_HOSTS
 TELEMETRY_HOSTS = ("incoming.telemetry.mozilla.org", "*.telemetry.mozilla.org", "telemetry*.mozilla.org", "*glean*",  # telemetry-ok: block list: hosts the leak gate fails on
                    "crash-reports.mozilla.com", "crash-stats.mozilla.org", "*.crash-reports.mozilla.com")  # telemetry-ok: block list: hosts the leak gate fails on
 EXPERIMENT_HOSTS = ("normandy*.mozilla.org", "normandy.cdn.mozilla.net", "*experimenter*", "*nimbus*")
-REMOTE_SETTINGS_HOSTS = ("firefox.settings.services.mozilla.com", "firefox-settings-attachments.cdn.mozilla.net",
+REMOTE_SETTINGS_HOSTS = ("firefox.settings.services.mozilla.com", "firefox-settings-attachments.cdn.mozilla.net",  # telemetry-ok: a name in a block list, a host the leak gate blocks, or a test fixture; no telemetry is sent
                          "content-signature-2.cdn.mozilla.net", "*.settings.services.mozilla.com")
 UPDATE_HOSTS = ("aus5.mozilla.org", "aus*.mozilla.org", "download.mozilla.org", "*.cdn.mozilla.net", "archive.mozilla.org",
                 "versioncheck*.addons.mozilla.org")

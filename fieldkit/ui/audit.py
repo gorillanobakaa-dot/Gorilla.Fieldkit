@@ -108,21 +108,61 @@ def _argv(screen):
     mod = "fieldkit.aliases" if screen[0] == "fk" else "fieldkit.cli"
     return [sys.executable, "-m", mod, *screen[1:]]
 
+PAGE_LINES, MAX_W, LONG_LIST = 30, 100, 12     # cookbook handbook / comfort protocol; the list limit is Zero's brief (not in them)
+_HEADING = re.compile(r"^(?!NEXT:)[A-Z][A-Z0-9 ,'/()&.+-]{2,}(:.*)?$")
+_KEYLINE = ("Next:", "Type:", "Keys:", "Press")
+#: screens that are long by nature (a manual page, a full inbox): they are paged, so only the other rules apply
+PAGED = {("fk", "man", "inbox"), ("fk", "inbox"), ("fieldkit", "models", "menu")}
+
+def measure(text, name="screen", paged=False):
+    """-> [finding]: what a person SEES in `text` (NO_COLOR, width 100, one page 30 lines) breaks. Rules, each with a mutation:
+      too-long      the screen is over 30 lines and is not paged: a wall, group it
+      wide-line     a line over 100 characters: wrap it with a hanging indent
+      no-title      no title line (then a blank line) at the top
+      no-sections   more than 12 lines of body with no capital-letter heading: a long list must be grouped
+      no-gap        a heading with no blank line before it
+      no-keybox     no last line saying what to type next (Next:/Type:), after a rule line"""
+    lines = text.replace("\r\n", "\n").rstrip("\n").split("\n")      # a Windows pipe ends each line with CR LF
+    out = []
+    if len(lines) > PAGE_LINES and not paged:
+        out.append(f"{name}: too-long: {len(lines)} lines on the first screen (limit {PAGE_LINES}): group or page it")
+    wide = [n for n, ln in enumerate(lines, 1) if len(ln) > MAX_W]
+    if wide:
+        out.append(f"{name}: wide-line: {len(wide)} lines over {MAX_W} characters (first: line {wide[0]}): wrap with a hanging indent")
+    if not lines or not lines[0].strip() or (len(lines) > 1 and lines[1].strip()):
+        out.append(f"{name}: no-title: the screen must start with a title line, then a blank line")
+    heads = [n for n, ln in enumerate(lines) if n and _HEADING.match(ln.strip()) and not ln.startswith(" ")]
+    if sum(1 for ln in lines if ln.strip()) - 2 > LONG_LIST and not heads:
+        out.append(f"{name}: no-sections: a list over {LONG_LIST} items with no headed sections")
+    if any(lines[n - 1].strip() for n in heads):
+        out.append(f"{name}: no-gap: a heading has no blank line before it")
+    rules = [n for n, ln in enumerate(lines) if len(ln) >= 20 and set(ln.strip()) <= {"-", "="}]
+    key = lines[rules[-1] + 1:] if rules else []
+    if not key or not key[0].startswith(_KEYLINE) or any(not ln.strip() for ln in key):
+        out.append(f"{name}: no-keybox: the screen must end with a rule line, then what to type next (Next: ...), nothing after")
+    return out
+
 def audit_layout(screens=SCREENS, runner=None):
-    """-> [finding] for each screen that printed without going through fieldkit/ui/layout.py (layout.show records its
-    title in the file FK_LAYOUT_PROBE names; no record = a plain wall of text). `runner(argv, env)` is for the test."""
+    """-> [finding] for each screen that does not go through fieldkit/ui/layout.py (layout.show records its title in the
+    file FK_LAYOUT_PROBE names) or whose RUN text breaks a rule of measure(): the audit reads what a person sees.
+    `runner(argv, env)` is for the test and may return the screen text."""
     import os
     import tempfile
     from fieldkit import proc as fkproc
     out = []
     for screen in screens:
+        name = " ".join(screen)
         with tempfile.TemporaryDirectory() as d:
             probe = os.path.join(d, "probe.txt")
-            env = dict(os.environ, FK_LAYOUT_PROBE=probe, NO_COLOR="1", PYTHONIOENCODING="utf-8")
+            env = dict(os.environ, FK_LAYOUT_PROBE=probe, FK_LAYOUT_FORCE="1", NO_COLOR="1", PYTHONIOENCODING="utf-8",
+                       FIELDKIT_BUDGET="off", COLUMNS=str(MAX_W), LINES=str(PAGE_LINES))
             if runner:
-                runner(screen, env)
+                text = runner(screen, env)
             else:
-                fkproc.run(_argv(screen), env=env, stdin=-3, capture_output=True, timeout=120)
+                r = fkproc.run(_argv(screen), env=env, stdin=-3, capture_output=True, timeout=120)
+                text = (r.stdout or b"").decode("utf-8", "replace") if isinstance(r.stdout, bytes) else (r.stdout or "")
             if not os.path.exists(probe):
-                out.append(f"plain screen: {' '.join(screen)} does not go through fieldkit/ui/layout.py (use layout.show)")
+                out.append(f"plain screen: {name} does not go through fieldkit/ui/layout.py (use layout.show)")
+            if isinstance(text, str):
+                out += measure(text, name, paged=tuple(screen) in PAGED)
     return out

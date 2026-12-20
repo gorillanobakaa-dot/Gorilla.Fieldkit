@@ -1149,6 +1149,7 @@ command:parity preflight|Checks versions before a long job.|Verifică versiunile
 command:sitrep check|Checks that a status report is short and clear.|Verifică dacă un raport de stare e scurt și clar.
 command:sitrep doctor|Checks that the status report tool works.|Verifică dacă unealta de rapoarte merge.
 command:sitrep example|Shows a sample status report.|Arată un exemplu de raport de stare.
+command:sitrep numbers|Explains each number at the top of the status report and where to list it.|Explică fiecare număr de sus din raport și unde îl poți vedea în listă.
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
 command:sitrep open|Shows three lines of a long report, its full path and the command that opens it.|Arată trei rânduri dintr-un raport lung, calea completă și comanda care îl deschide.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
@@ -1470,6 +1471,7 @@ command:regress record|Runs tests and keeps which passed and failed.|Rulează te
 command:regress show|Shows a saved test result.|Arată un rezultat de teste salvat.
 command:release prove|Proves a release's claims with measurements.|Dovedește prin măsurători ce afirmă o versiune.
 command:release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
+command:release-page budget|Says if the next version's page still fits on GitHub.|Spune dacă pagina următoarei versiuni încă încape pe GitHub.
 command:release-page check|Checks the page of a new version.|Verifică pagina unei versiuni noi.
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
@@ -1543,6 +1545,7 @@ command:sitrep state|Writes, refreshes or checks the state file of a job folder,
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
+command:lessons mistake|Records a mistake that happened again from the template, so every barrier gets filled.|Notează o greșeală care s-a repetat din șablon, ca fiecare barieră să fie completată.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
 tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.
@@ -1693,6 +1696,10 @@ command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbeas
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
 command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.
+command:winadmin menu|Shows the numbered menu and runs the number you type.|Arată meniul numerotat și rulează numărul tastat.
+command:winadmin list|Prints the numbered menu without asking anything.|Tipărește meniul numerotat fără să întrebe nimic.
+command:winadmin run|Runs one menu entry by its key or number.|Rulează o intrare din meniu după nume sau număr.
+command:winadmin show|Shows what one menu entry runs and whether it changes the PC.|Arată ce rulează o intrare și dacă schimbă calculatorul.
 command:bugreport new|Starts a bug report or feature request draft from a template.|Începe o schiță de raport de eroare sau cerere de funcție dintr-un șablon.
 command:bugreport dupes|Searches for similar reports already filed.|Caută rapoarte asemănătoare deja depuse.
 command:bugreport check|Checks the draft is readable and has no secrets.|Verifică dacă schița se citește bine și nu are secrete.

@@ -1,13 +1,74 @@
 # Fieldkit
 
-<!-- WHO-THIS-IS-FOR: managed block, do not edit by hand -->
+<!-- WHO-THIS-IS-FOR -->
 
-**Tested tools that let a small AI model on your own laptop do real work: find code, check and clean documents, run builds, and refuse to publish anything it cannot prove.**
+# The first AI harness built for neurodivergent people.
 
-Built for the people every other tool prices out: kids with no credit
-card, 15-year-old laptops, data sold by the megabyte. Free forever, by
-design, not as a trial.
-Why, with the numbers: [PHILOSOPHY.md](https://github.com/gorillanobakaa-dot/Gorilla.Opencode/blob/main/PHILOSOPHY.md)
+### For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. We looked, and nothing else like it exists.
+
+Other AI "harnesses" (the layer that tells an AI agent how to work) are mostly **a rules file, a few skills and a
+connection to a paid cloud AI that bills you for every word.** The neurodivergent add-ons we found are the same
+thing: one more instructions file that changes how the AI *talks*, not what it can *do*.
+
+**Fieldkit is different in kind.** It is close to an operating system on top of your operating system:
+
+- **413 real, tested tools**, not instructions. Each one does the same thing every time and checks its own result.
+- **Built around how your brain works:** result first, one short screen, one next step, plain words, your own
+  colours, a short name for every command, and a manual that works offline.
+- **Free and offline.** It runs with a small AI model on your own laptop, or with no AI at all. No account,
+  no subscription, no bill that grows while you sleep.
+- **Made for old laptops.** If it does not run on a 2010 budget laptop with 4 GB of memory, we treat it as a bug.
+
+*Checked in December 2026 across agent harnesses, local agent apps and neurodivergent AI add-ons. If you know of
+something like it, tell us: we would rather be corrected than wrong.*
+
+## Computers were built by engineers, for engineers. Fieldkit is for everyone they left out.
+
+AI is meant to help everybody. In practice it is built by people with deep engineering backgrounds, for people
+who think like them. The manuals assume you already know. The error messages make you feel stupid. The good tools
+cost money every time you use them. If your brain works differently, if you never studied IT, or if your wallet
+is thin, the door is closed before you reach it.
+
+**Fieldkit holds that door open.** It is a free toolbox that does the hard, boring, exact parts of computer work
+with tested scripts, so you (or a small AI on your own laptop) only have to pick the right tool.
+
+### Who this is for
+
+- **You find it hard to focus (ADD, ADHD).** Every screen gives you the result first, on one short page,
+  then the one next step. Nothing to keep in your head.
+- **You are autistic or dyslexic.** Literal words, no idioms, short sentences, the same layout on every screen,
+  and colour themes you choose yourself (`fk theme`), each checked for readable contrast.
+- **You never studied IT.** Nobody here tells you "you should already know this". Say what you want in your own
+  words, `fk what my laptop is too hot`, and it finds the tool. Every short command prints the full command
+  before it runs, so you learn as you go.
+- **You have little or no money.** Free forever, by design, not as a trial. No account, no credit card, no cloud
+  subscription. It works offline with a small free AI model on your own laptop, or with no AI at all.
+- **Your computer is old.** It is designed for a 2010 budget laptop: two slow cores, 2 to 4 GB of memory, a slow
+  disk and a dusty fan. If it does not run there, we treat it as a bug.
+- **English is not your first language.** Plain words, short sentences, every technical term explained the first
+  time it appears. Status reports and the review screens also speak German, French, Spanish, Portuguese, Italian
+  and Romanian (`--lang de`).
+
+### Our promise
+
+> A gorilla in a cage is not short of strength or intelligence. It is held back by the bars around it.
+
+For most people the bars are jargon and assumed experience. Our rule is simple: **if a person cannot understand
+it, it is not finished.** A feature without a plain explanation is a feature that is not done.
+
+**Honestly:** today Fieldkit is still a terminal tool, and it still has rough edges. When someone hits one (a
+screen with no way forward, a page that says nothing useful), we treat it as a defect and fix it, not as the
+user's fault.
+
+### Your first three commands
+
+```sh
+fk                              # everything you can do, in plain words
+fk what my laptop is too hot    # say what you want; Fieldkit finds the tool
+fk inbox                        # everything that waits for you, in one list
+```
+
+The full story, with the numbers: [who it is for and why](docs/VISION.md) and [the philosophy in one page](PHILOSOPHY.md).
 
 <!-- /WHO-THIS-IS-FOR -->
 

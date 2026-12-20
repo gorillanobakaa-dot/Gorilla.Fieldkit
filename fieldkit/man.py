@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fieldkit" / "desk" / "man.yaml"
 TREE = ROOT / "fieldkit" / "core" / "cmdtree.json"
 CARDS = ROOT / "fieldkit" / "desk" / "tools.yaml"
+HELP_GROUPS = ROOT / "fieldkit" / "desk" / "help_groups.yaml"
 #: what an example may read: written fresh into its folder, so the output is the same on every computer
 FIXTURES = {"notes.txt": "first line\nsecond line\nthird line\n"}
 FOLDER = "any folder"
@@ -98,8 +99,48 @@ def why_section(run):
     return ["", "WHY"] + ["  " + x for x in rc.lines(r)] if r else []
 
 
+COMMON_FLAGS = {"--json": "print the answer as JSON, for a script or an agent", "--plain": "plain text, no colour or boxes",
+                "--all": "show everything, not only the first part", "--show": "only print the full command, do not run it",
+                "--repo": "the repository folder to use (default: this folder)", "--yes": "answer yes to the question"}
+
+def flag_help(words):
+    """-> {option: its help text} from the command's own parser (empty when it has none): the plain meaning of each option."""
+    import argparse
+    try:
+        from . import cli
+        parser = cli.build_parser()
+        for w in words:
+            sub = next((a for a in parser._actions if isinstance(a, argparse._SubParsersAction) and w in a.choices), None)
+            if sub is None:
+                break
+            parser = sub.choices[w]
+        return {o: " ".join((a.help or "").replace("%(default)s", "the default").split())
+                for a in parser._actions if a.help and a.help != argparse.SUPPRESS for o in a.option_strings}
+    except Exception:  # noqa: BLE001  a parser that cannot be read is no reason to lose the page
+        return {}
+
+def options_section(node, words):
+    """OPTIONS: one option per line with its plain meaning, switches first, then the ones that take a value."""
+    flags = {f: takes for f, takes in sorted(node.get("f", {}).items()) if f not in ("-h", "--help")}
+    if not flags:
+        return []
+    meaning = flag_help(words)
+    out = ["", "OPTIONS"]
+    for title, takes in (("Switches (no value):", False), ("Options that take a value:", True)):
+        group = [f for f, t in flags.items() if bool(t) == takes]
+        if not group:
+            continue
+        out.append("  " + title)
+        w = max(len(f) + (6 if takes else 0) for f in group)
+        for f in group:
+            head = f + (" VALUE" if takes else "")
+            what = meaning.get(f) or COMMON_FLAGS.get(f) or ("a value for this option" if takes else "turn this option on")
+            out += layout.wrap_line(f"    {head:<{w}}  {what}", layout.MAX_W, hang=w + 6)
+    return out
+
 def page(name, data=None, aliases=None):
-    """-> the page's text, or None when `name` is neither a short name nor a fieldkit command."""
+    """-> the page's text, or None when `name` is neither a short name nor a fieldkit command. Sections: NAME, WHAT IT DOES,
+    HOW, OPTIONS, WHY, ERRORS, SEE ALSO; every line is at most 100 characters (a hanging indent carries the rest)."""
     data = load() if data is None else data
     aliases = A.load_all()[0] if aliases is None else aliases
     entry = aliases.get(name)
@@ -109,28 +150,41 @@ def page(name, data=None, aliases=None):
         return None
     own = (data.get("pages") or {}).get(name) or {}
     does = entry.get("does", "") if entry else card_title(name) or "a fieldkit command"
-    out = ["NAME", f"  {'fk' if entry else 'fieldkit'} {name} - {does}", "", "SYNOPSIS"]
-    out += ["  " + x for x in synopsis(name, entry, node)]
+    wrap = layout.wrap_line
+    out = ["NAME", f"  {'fk' if entry else 'fieldkit'} {name}", "", "WHAT IT DOES"] + wrap("  " + does, layout.MAX_W, 2)
+    out += ["", "HOW", "  Run it in " + own.get("folder", FOLDER) + "."]
+    for x in synopsis(name, entry, node):
+        if x.strip().startswith("options:"):
+            continue                                   # the options have their own section
+        if x.strip().startswith(("subcommands:", "one of:")):
+            x = "  Then one of:" + x.split(":", 1)[1]
+        out += wrap("  " + x.strip() if x.startswith("  ") else "  Type:  " + x, layout.MAX_W, 6)
+    for ex in own.get("examples") or []:
+        out += ["", "  Example:  $ " + " ".join(["fk", *ex["args"]])]
+        out += wrap_all(["      " + x for x in ex.get("out", "").splitlines()])
+    if not own.get("examples"):
+        out += ["", f"  Example:  $ fieldkit {' '.join(used)} --help"]
     if words[0] == "size" and len(words) > 1:           # gorilla-size's own help, recorded in the repository
         recorded = ROOT / "fieldkit" / "desk" / "size_help" / f"{words[1]}.txt"
         if recorded.is_file():
-            out += ["", "OPTIONS"] + ["  " + x for x in recorded.read_text(encoding="utf-8").rstrip().splitlines()]
-    out += why_section(" ".join(words))
-    out += ["", "FOLDER", "  Run it in " + own.get("folder", FOLDER) + ".", "", "EXAMPLES"]
-    for ex in own.get("examples") or []:
-        out.append("  $ " + " ".join(["fk", *ex["args"]]))
-        out += ["    " + x for x in ex.get("out", "").splitlines()]
-    if not own.get("examples"):
-        out.append(f"  $ fieldkit {' '.join(used)} --help")
+            out += ["", "OPTIONS"] + wrap_all(["  " + x for x in recorded.read_text(encoding="utf-8").rstrip().splitlines()])
+    else:
+        out += options_section(node, used)
+    out += wrap_all(why_section(" ".join(words)))
     out += ["", "ERRORS"]
     for err in (own.get("errors") or []) + (data.get("errors") or []):
-        out += [f"  {err['when']}", f"    next: {err['next']}"]
+        out += wrap(f"  {err['when']}", layout.MAX_W, 4) + [f"    next: {err['next']}"]
     see = list(own.get("see") or [])
     if entry:
         see += sorted(f"fk {n}" for n, e in aliases.items() if n != name and e["run"].split()[0] == words[0])
     see += [f"fieldkit {used[0]} --help"] if used else []
-    out += ["", "SEE ALSO", "  " + ", ".join(dict.fromkeys(see))]
+    seen = list(dict.fromkeys(see))
+    out += ["", "SEE ALSO"] + (wrap_all(["  " + ", ".join(seen[:12])]) + ([f"  ... and {len(seen) - 12} more: fk help {words[0]}"]
+                                                                   if len(seen) > 12 else []))
     return "\n".join(out)
+
+def wrap_all(lines):
+    return layout.wrap_body(lines, layout.MAX_W)
 
 
 def run_example(args):
@@ -161,22 +215,80 @@ def record(path=DATA):
     return 0
 
 
+def help_groups(aliases):
+    """-> [{id, title, line, show, names}]: every short name in the group of its first word; the rest in "more"."""
+    groups = (yaml.safe_load(HELP_GROUPS.read_text(encoding="utf-8")) or {}).get("groups") or []
+    where = {v: g["id"] for g in groups for v in g["verbs"]}
+    out = [{**{k: g[k] for k in ("id", "title", "line", "show")}, "names": []} for g in groups]
+    out.append({"id": "more", "title": "Everything else", "line": "the rest", "show": [], "names": []})
+    by = {g["id"]: g for g in out}
+    for n, e in aliases.items():
+        by[where.get(e["run"].split()[0], "more")]["names"].append(n)
+    return [g for g in out if g["names"]]
+
+def _list_lines(aliases, names, title=None):
+    """The names of one group, a heading per verb, one name per line with its plain meaning, wrapped with a hanging indent."""
+    rows = {}
+    for n in names:
+        rows.setdefault(aliases[n]["run"].split()[0], []).append(n)
+    out = []
+    for verb, group in sorted(rows.items()):
+        w = max(len(n) for n in group)
+        out += ["", verb.upper()]
+        for n in group:
+            out += layout.wrap_line(f"  fk {n:<{w}}  {aliases[n].get('does', '')}", layout.MAX_W, hang=w + 6)
+    return out
+
+def help_screen(aliases, args=()):
+    """-> (title, body lines, hint, json data) for `fk help [GROUP | --all]`."""
+    groups = help_groups(aliases)
+    ids = {g["id"]: g for g in groups}
+    pick = next((a for a in args if a in ids), None)
+    if "--all" in args:
+        body = []
+        for g in groups:
+            body += ["", g["title"].upper()] + [x for x in _list_lines(aliases, g["names"])]
+        return ("fk help --all: every command", body, "Next: fk help GROUP     fk man NAME     fk what WORDS",
+                {g["id"]: g["names"] for g in groups})
+    if pick:
+        g = ids[pick]
+        return (f"fk help {pick}: {g['title']}", _list_lines(aliases, g["names"]),
+                "Next: fk man NAME shows one page     fk NAME runs it     fk help lists the groups",
+                {"id": pick, "title": g["title"], "names": g["names"]})
+    w = max(len(g["id"]) for g in groups)
+    body = ["What do you want to do? Pick a group:", ""]
+    for g in groups:
+        body.append(f"  fk help {g['id']:<{w}}  {g['title']} - {g['line']}")
+    body += [""] + layout.keybox([("fk help GROUP", "the commands of one group (a name from the list above)"),
+                                  ("fk man NAME", "one command, in full"), ("fk what WORDS", "find a command by saying what you want"),
+                                  ("fk help --all", "every command, grouped (long)")])
+    return ("fk help: what do you want to do?", body, "Next: fk help GROUP     fk what WORDS     fk --json for a script",
+            [{"id": g["id"], "title": g["title"], "line": g["line"], "count": len(g["names"]),
+              "examples": [n for n in g["show"] if n in aliases]} for g in groups])
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv == ["--record"]:
         return record()
-    aliases = A.load()[0]
-    if not argv:
-        layout.show("fk man: every manual page", [f"  fk man {n}  - {e.get('does', '')}" for n, e in aliases.items()],
-                    "Type: fk man NAME     fk what WORDS finds a name     Q or Ctrl+C leaves a pager")
+    aliases = A.load_all()[0]
+    as_json = "--json" in argv
+    argv = [a for a in argv if a not in ("--json", "--plain")]
+    if not argv or argv[0] == "--all" or argv[0] in {g["id"] for g in help_groups(aliases)}:
+        title, body, hint, data = help_screen(aliases, argv)
+        if as_json:
+            print(json.dumps(data, indent=1))
+        else:
+            layout.show(title, body, hint)
         return 0
-    text = page(argv[0], aliases=A.load_all()[0])
+    text = page(argv[0], aliases=aliases)
     if text is None:
-        print(f"fk man: no command '{argv[0]}'. Copy this:\n  fk man")
+        print(f"fk man: no command '{argv[0]}'. Copy this:\n  fk help")
         return 2
-    layout.show(f"fk man {argv[0]}", text.split("\n"), "Next: run it with fk NAME (it shows the full command first); fk man lists all")
+    if as_json:
+        print(json.dumps({"name": argv[0], "page": text.split("\n")}))
+        return 0
+    layout.show(f"fk man {argv[0]}", text.split("\n"), "Next: run it with fk NAME (it shows the full command first); fk help lists all")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
