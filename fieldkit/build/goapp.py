@@ -459,7 +459,11 @@ def _ver(s):
 
 
 def go_version(go):
-    r = fkproc.run([go, "env", "GOVERSION"], capture_output=True, text=True, timeout=60)
+    """The version of THIS go binary. GOTOOLCHAIN=local: inside a module whose go.mod asks for a newer go, a cached
+    go1.24 would otherwise switch itself to that newer toolchain and report it (2026-12-17: the Mac stage refused the
+    cached go1.24 toolchains because go.mod says 1.26)."""
+    env = dict(os.environ, GOTOOLCHAIN="local")
+    r = fkproc.run([go, "env", "GOVERSION"], capture_output=True, text=True, timeout=60, env=env)
     return r.stdout.strip().removeprefix("go") if r.returncode == 0 else None
 
 
