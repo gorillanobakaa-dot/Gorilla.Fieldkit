@@ -160,6 +160,19 @@ settings:
     set: "set strict_required_status_checks_policy in the rule"
     verify: "read the ruleset back"
     undo: "undo SNAPSHOT restores the rule"
+  merge_queue:
+    kind: ruleset
+    title: "Merge queue: GitHub tests merged results in parallel groups"
+    where: "Settings > Rules > Rulesets > your ruleset > Require merge queue"
+    url: "https://github.com/{repo}/settings/rules"
+    what: "Ready pull requests wait in a queue; GitHub tests several together as they would look after merging, many groups at once, and moves main when a group is green."
+    why: "Without it one pull request is updated, tested for about 20 minutes and merged, then the next one starts over: 2-3 merges an hour while the runners sit idle."
+    impact: "A pull request no longer merges itself the moment its own checks pass; it enters the queue and merges when its group is green. The same required checks run on the group, never fewer."
+    risk: "Low if every required check also runs for the queue (the merge_group trigger); the tool refuses to turn it on otherwise."
+    read: "ruleset rules contain type=merge_queue"
+    set: "add {type: merge_queue, parameters sized from the runner limit} to the ruleset rules"
+    verify: "read the ruleset back: the rule is there"
+    undo: "undo SNAPSHOT restores the rules list"
   freeze:
     kind: ruleset
     title: "Freeze: nothing can change main"

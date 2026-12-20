@@ -334,6 +334,19 @@ class GH:
         rc, out, err = self._gh("pr", "merge", str(n), "-R", self.slug, "--merge", "--match-head-commit", head)
         return rc == 0, (out + err).strip()[-300:]
 
+    def queue_on(self, base="main"):
+        """True when the base branch has a merge-queue rule (rulesets reaching it, G12.2)."""
+        rc, out, _ = self._gh("api", f"repos/{self.slug}/rules/branches/{base}")
+        try:
+            return rc == 0 and any(r.get("type") == "merge_queue" for r in json.loads(out or "[]"))
+        except (ValueError, AttributeError):
+            return False
+
+    def enqueue(self, n, head):
+        """Put the PR into the merge queue (auto-merge on a queued base joins the queue). -> (ok, message)."""
+        rc, out, err = self._gh("pr", "merge", str(n), "-R", self.slug, "--merge", "--auto", "--match-head-commit", head)
+        return rc == 0, (out + err).strip()[-300:]
+
     def files(self, n):
         return [f["path"] for f in (self._json("pr", "view", str(n), "-R", self.slug, "--json", "files")
                                     or {}).get("files") or []]
@@ -1244,6 +1257,8 @@ def _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_upda
     save_state(repo, st)
     done, left = [], []
     merged = set(st.get("merged", []))
+    if getattr(gh, "queue_on", None) and gh.queue_on(base):
+        return _enqueue_run(repo, gh, base, rows, st, mandate, merged, max_wait_s, gens, ci, may_update, push, sleep)
     for row in rows:
         n = row["pr"]
         if not row["ready"]:
@@ -1274,6 +1289,70 @@ def _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_upda
             "left_long": long_left,
             "ff_pending": st.get("ff_pending", []),
             "next": "" if not left else "each left PR says why; nothing was forced"}
+
+
+def _enqueue_run(repo, gh, base, rows, st, mandate, merged, max_wait_s=3600, gens=None, ci=None, may_update=None, push=None,
+                 sleep=time.sleep):
+    """G12.2: the base has a merge queue. Every declared-ready PR with green CI on its own head goes into the queue AT ONCE, in
+    dependency order; GitHub then tests merged groups in parallel and moves the base, so nothing updates and waits one PR at a
+    time. The same refusals as the serial path: not declared ready, red or pending CI, a real conflict, a head that moved, a
+    mandate that does not allow the merge. A queue entry GitHub later ejects shows as an open PR again and is handled next pass."""
+    queued, left, serial = [], [], []
+    inq = set(st.setdefault("queued", {}))
+    for row in rows:
+        n = row["pr"]
+        if not row["ready"]:
+            left.append({"pr": n, "why": row["why"]})
+            continue
+        waits = [d for d in row["after"] if d not in merged and str(d) not in inq]
+        if waits:
+            left.append({"pr": n, "why": f"waits for #{', #'.join(map(str, waits))}"})
+            _log(repo, st, n, "waits", on=waits)
+            continue
+        pr = gh.pr(n)
+        head = pr["headRefOid"]
+        ok, declared, why = readiness(pr, gh.markers(n), st.setdefault("made", {}).setdefault(str(n), []))
+        if not ok:
+            left.append({"pr": n, "why": f"not queued: {why}"})
+            continue
+        state, cwhy = gh.ci_state(head)
+        if state != "green":
+            left.append({"pr": n, "why": f"not queued: CI is {state} on its own head ({cwhy})"})
+            continue
+        need, paths = predict(repo, head, base)
+        if need == "conflict":
+            _log(repo, st, n, "conflict", paths=paths)
+            left.append({"pr": n, "why": "a real conflict with main: the session resolves it (" + ", ".join(paths[:5]) + ")"})
+            continue
+        if need == "update-local":       # generated files differ: the queue would eject it; the serial path updates it first
+            r = _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, push, sleep)
+            if r.get("merged"):
+                merged.add(n)
+                st["merged"] = sorted(merged)
+                serial.append(r)
+            else:
+                left.append(r)
+            continue
+        verdict, mwhy, mpath = mandate("merge_main", repo_path=repo, commit=head)
+        if verdict != "allow":
+            _log(repo, st, n, "refused", why=mwhy)
+            left.append({"pr": n, "why": f"the mandate does not allow the merge: {mwhy}"})
+            continue
+        okq, msg = gh.enqueue(n, head)
+        _log(repo, st, n, "enqueue", ok=okq, msg=msg, head=head)
+        if not okq:
+            left.append({"pr": n, "why": f"the merge queue refused it: {msg}"})
+            continue
+        if mpath is not None:
+            from .ship import _mandate_log
+            _mandate_log(mpath, "merge_main", mwhy, branch=row["branch"], commit=head, how="pull-request (merge queue)")
+        st["queued"][str(n)] = _now()
+        inq.add(str(n))
+        queued.append({"pr": n, "queued": True, "head": head})
+    save_state(repo, st)
+    return {"ok": not left, "state": "queued" if queued and not left else ("left" if left else "done"), "queued": queued,
+            "merged": serial, "left": left, "left_long": [], "ff_pending": st.get("ff_pending", []),
+            "next": "GitHub merges each queued PR when its group is green; a refused or ejected one shows here next pass"}
 
 
 def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, push, sleep, _depth=0):
