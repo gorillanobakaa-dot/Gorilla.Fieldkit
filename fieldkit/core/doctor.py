@@ -344,6 +344,13 @@ def main(argv=None):
                 print(line)
         except Exception:  # noqa: BLE001 - informational, never fails the doctor
             pass
+        try:
+            from . import launcher_guard
+            bad = launcher_guard.path_problem()
+            if bad:
+                print(bad)
+        except Exception:  # noqa: BLE001 - informational
+            pass
         try:                                          # the copy every hook runs from: a plain line when behind main
             from . import installed
             row = installed.inspect_cached(installed.locate_cached())

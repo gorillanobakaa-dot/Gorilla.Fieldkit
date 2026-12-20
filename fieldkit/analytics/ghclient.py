@@ -142,6 +142,9 @@ class Client:
         if wait > 0:
             self._sleep(wait)
             self.waited_s += wait
+        if self._open is _default_open:          # the machine-wide pace, shared with every `gh` child (P59)
+            from fieldkit import ghpace
+            self.waited_s += ghpace.wait("read")
         self._last = self._clock()
 
     def _tok(self):

@@ -396,9 +396,28 @@ def line(r, command=""):
     return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}"
 
 
+_ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\.gnupg/|\.aws/|\.config/(gh|gcloud)/)"
+                      r"|(^|/)(config|settings|auth|state)\.json$|oauth|token|credential|secret|\.env|id_(rsa|ed25519)|\.(pem|key|pfx|p12|kdbx)$"
+                      r"|/(user data|profiles?)/|\.vscdb$|cookies|login data")
+
+
 def _secret(path):
     from . import hardlines
-    return bool(hardlines.CREDENTIAL.search("/" + path.replace("\\", "/")))
+    from ..harvest.discover import is_secret
+    norm = "/" + path.replace("\\", "/")
+    return bool(hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm) or is_secret(os.path.basename(path)))
+
+
+def _same_project(folder, other):
+    """True when `other` (a parent folder) and `folder` sit in one project: a .git is at or above `folder`."""
+    cur = os.path.abspath(folder)
+    while True:
+        if os.path.exists(os.path.join(cur, ".git")):
+            return True
+        up = os.path.dirname(cur)
+        if up == cur:
+            return False
+        cur = up
 
 
 #: a stderr redirect that changes nothing about what is read
@@ -453,7 +472,7 @@ def close_paths(full, most=3, budget=3000):
         base = os.path.dirname(base)
     wide = os.path.dirname(base) == base or os.path.normcase(base) == os.path.normcase(os.path.expanduser("~"))
     want, found, seen = os.path.basename(full).lower(), {}, 0
-    queue = [(base, 0)] + ([] if wide else [(os.path.dirname(base), 1)])
+    queue = [(base, 0)] + ([] if wide or not _same_project(base, os.path.dirname(base)) else [(os.path.dirname(base), 1)])
     while queue and seen < budget:
         folder, depth = queue.pop(0)
         try:

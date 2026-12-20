@@ -1609,6 +1609,8 @@ def hook_line(call, event, now=None):
         tagline = ""
     try:                                              # I-54/I-55: new #main lines in a few bytes (fieldkit/hub)
         from ..hub import client as hub
+        if event == "SessionStart":
+            hub.ensure()                              # R9: the room starts by itself with the first session
         hubline = hub.hook_line()
     except Exception:  # noqa: BLE001
         hubline = ""
