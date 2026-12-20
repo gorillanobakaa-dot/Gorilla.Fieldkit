@@ -355,36 +355,82 @@ def bridge_send(entry, env=None):
 # ---------------------------------------------------------------- start
 
 def hub_binary(env=None):
-    """The Hub program: FIELDKIT_HUB_EXE, fieldkit.local.json "hub_exe", or `hub` on PATH."""
+    """A Hub program that has the `agents` verb: FIELDKIT_HUB_EXE or fieldkit.local.json "hub_exe". None -> the room
+    in Python (fieldkit/hub/server.py), which every computer has; no installed hub.exe speaks `agents` yet."""
     env = os.environ if env is None else env
     if env.get("FIELDKIT_HUB_EXE"):
         return env["FIELDKIT_HUB_EXE"]
     try:
         from ..core.settings import local_settings
-        local = local_settings() or {}
-        if local.get("hub_exe"):
-            return local["hub_exe"]
+        return (local_settings() or {}).get("hub_exe") or None
     except Exception:  # noqa: BLE001
-        pass
-    return shutil.which("hub")
+        return None
 
 
-def start(cable=None, window=True, port=None, env=None):
+def start(cable=None, window=True, port=None, env=None, wait=True):
+    """Start the room unless one is up (never touches a room it did not start). wait=False: return at once (hooks)."""
     if up(env):
         return {"started": False, "address": address(env), "why": "already up"}
+    from . import server
+    server.ensure_key(hub_dir(env))                       # the member key is made on first use
     exe = hub_binary(env)
-    if not exe:
-        raise HubError("no Hub program: set hub_exe in fieldkit.local.json, or put hub on PATH "
-                       "(fieldkit emerge run gorilla-portable-network-hub builds it)")
-    argv = [exe, "agents"] + (["--cable", cable] if cable else []) + (["--port", str(port)] if port else []) \
-        + ([] if window else ["--no-window"])
+    port = port or address(env).rpartition(":")[2]
+    if exe:
+        argv = [exe, "agents"] + (["--cable", cable] if cable else []) + (["--port", str(port)] if port else []) \
+            + ([] if window else ["--no-window"])
+    else:
+        argv = [sys.executable, "-m", "fieldkit.hub.server"] + (["--cable", cable] if cable else []) \
+            + (["--port", str(port)] if port else []) + ["--dir", str(hub_dir(env))]
     from fieldkit import proc as fkproc
-    # Windows: its own hidden console and process group, so it outlives this command and opens no console window
-    # (the Hub's own window still shows). Elsewhere: its own session.
+    # Windows: its own hidden console and process group, so it outlives this command and opens no console window.
+    # Elsewhere: its own session.
     flags = {"creationflags": fkproc.BACKGROUND} if sys.platform == "win32" else {"start_new_session": True}
     p = fkproc.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
+    if not wait:
+        return {"started": True, "pid": p.pid, "address": address(env)}
     for _ in range(50):
         if up(env, timeout=0.2):
             return {"started": True, "pid": p.pid, "address": address(env)}
         time.sleep(0.1)
     raise HubError(f"the Hub (pid {p.pid}) did not start listening at {address(env)}")
+
+
+def ensure(env=None):
+    """SessionStart: make sure the room runs, at once, no window. Reuses a room that is up. Never raises."""
+    try:
+        if up(env) or not address(env).startswith("127."):    # up, or the room is the other computer's: reuse it
+            return False
+        if (env or os.environ).get("FIELDKIT_HUB_NOAUTO") == "1":
+            return False
+        return bool(start(window=False, env=env, wait=False).get("started"))
+    except Exception:  # noqa: BLE001 - a down room never blocks work; the old path stays
+        return False
+
+
+def link(addr, key_file=None, env=None):
+    """The second computer on the cable joins the room the first one runs: point at ADDRESS:PORT (a private address)
+    and take over the first computer's key file. Nothing is started here: the room is one."""
+    import ipaddress
+    host, _, port = str(addr).strip().rpartition(":")
+    if not host or not port.isdigit():
+        raise HubError("give the room as ADDRESS:PORT, e.g. fk hub link 10.77.0.1:8099 --key-file FILE")
+    try:
+        a = ipaddress.ip_address(host)
+    except ValueError:
+        raise HubError(f"{host} is not an address")
+    if a.is_unspecified or a.is_multicast or not (a.is_private or a.is_link_local or a.is_loopback):
+        raise HubError(f"{host} is not a private cable address")
+    d = hub_dir(env)
+    d.mkdir(parents=True, exist_ok=True)
+    mine = d / "members.key"
+    if key_file:
+        raw = Path(key_file).read_text(encoding="utf-8").strip()
+        try:
+            bytes.fromhex(raw)
+        except ValueError:
+            raise HubError("that file is not the room's key file")
+        mine.write_text(raw, encoding="utf-8")
+    elif not mine.exists():
+        raise HubError("copy the key file from the computer that runs the room and pass --key-file")
+    (d / "agents-net.addr").write_text(f"{host}:{port}", encoding="utf-8")
+    return {"address": f"{host}:{port}", "dir": str(d)}

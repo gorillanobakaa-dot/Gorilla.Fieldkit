@@ -242,6 +242,7 @@ signatures:
   cause: On Windows a deleted tick.lock stays visible for a moment, so the one retry after a takeover could still find it and the lock came back None.
   fix: "retry the create up to 5 times after a takeover (test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment)"
   # third time: run 49443251275 (main red 7d59b434, the merge touched only slotfill); now up to 60 tries and also on PermissionError (test_a_takeover_survives_a_long_lingering_deleted_lock)
+  # fourth time: run 50404848892 (main red 3adbb360, the merge touched only brieflint); the retry now runs at least 30 s of wall time, not only a count (test_a_takeover_keeps_trying_for_wall_time_not_just_a_count)
 
 - id: ci-capture-hook-budget-flake
   pattern: "test_one_opencode_tool_call_lands_in_the_store|test_the_whole_hook_process_measured_and_loads_no_yaml"
@@ -700,3 +701,19 @@ signatures:
   source: "main red 2026-12-20, run 50621094733 at 0df55663 (e2e-override-linux)"
   cause: "Every check of the script had passed; a background child of the hook still wrote in the temporary home while Python removed it."
   fix: "the script opens its temporary folder with ignore_cleanup_errors=True, as find_new_computer.py does; the checks stay the same"
+
+- id: ci-workflow-runs-fieldkit-uninstalled
+  pattern: "Run python -m fieldkit pages check[\\s\\S]*ModuleNotFoundError: No module named 'yaml'"
+  whole_log: true
+  gate: tests/test_pages_workflow.py
+  source: "main red 2026-12-20, run 50633155169 at b4dfae23 (pages)"
+  cause: "The pages workflow runs only on main, so no PR ever ran it; it started Fieldkit without installing it, and PyYAML was missing."
+  fix: "the workflow runs `python -m pip install -e .` before the first `python -m fieldkit`"
+
+- id: ci-workflow-shared-concurrency-group
+  pattern: "\\.yml: a main, tag or schedule run must get its own group"
+  whole_log: true
+  gate: tests/test_ci_slots.py
+  source: "main red 2026-12-20, run 50633386536 (pages.yml, merged without this test being selected)"
+  cause: "A new workflow used one fixed concurrency group, so GitHub would cancel a waiting main run when a newer one came."
+  fix: "group: NAME-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress only for pull_request"
