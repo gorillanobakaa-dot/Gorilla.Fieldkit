@@ -1,0 +1,32 @@
+# Proof the conduct gates can fail (G15.46):
+#   fieldkit mutate --plan tests/conduct_gates_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_lessons_conduct.py tests/test_sitrep_conduct.py tests/test_command_strings.py
+- file: fieldkit/method/lessons.py
+  swap:
+  - '        if n < 2 or sid not in sigs:'
+  - '        if n < 99 or sid not in sigs:'
+  why: a conduct slip seen twice with no gate passes `lessons check`
+- file: fieldkit/method/lessons.py
+  swap:
+  - '    if sig not in sigs:'
+  - '    if False:'
+  why: a slip of an unknown signature is kept
+- file: fieldkit/sitrep/__init__.py
+  swap:
+  - '            if rx["load_claim"].search(line) and not rx["load_number"].search(line):'
+  - '            if False:'
+  why: an unmeasured "overloaded" claim passes the report check
+- file: fieldkit/sitrep/__init__.py
+  swap:
+  - '                if not (gone or rx["red_run"].search(line)):'
+  - '                if False:'
+  why: a lost or dead job with no proof passes the report check
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '    bad = [b for b in args_check(argv) if "is not a number" in b]'
+  - '    bad = []'
+  why: a word where a PR number goes (fk ci main) passes the printed-command check
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '            return f"`{command}`: no fk name `{argv[0]}` (fk lists every name)"'
+  - '            return ""'
+  why: a printed `fk NAME` that is no alias passes
