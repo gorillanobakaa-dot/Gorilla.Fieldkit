@@ -681,7 +681,7 @@ def ingest(items=None):
     return out
 
 
-def settle(tasks, alive=None, merged=None):
+def settle(tasks, alive=None, merged=None, gate_fn=None):
     """A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report."""
@@ -709,10 +709,22 @@ def settle(tasks, alive=None, merged=None):
                     continue
                 fin = finished_ok(t.get("log"))
                 if fin:                                  # P59: exit 0 + "ok": true + a done: line is a finished job
+                    extra = {}
+                    if fin["status"] == "done" and t.get("accept"):
+                        # G15.4: a done read from the log is still only the worker's claim. Its acceptance command
+                        # decides, as in report(); 2026-12-20 the 0.1.187 publish job wrote "not published" and was
+                        # settled done because this path skipped the gate.
+                        v = (gate_fn or gate)(t["id"], t, fin["note"]) or {}
+                        if v and v.get("kind") != "pass":
+                            fin = dict(fin, status="failed",
+                                       note=f"verdict {v['kind']}: {v['why']} | worker said: {fin['note']}"[:300])
+                        if v:
+                            extra = {"verdict": v["kind"], "verdict_why": str(v.get("why", ""))[:300],
+                                     "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
                     t.update(status=fin["status"], note=fin["note"], pr=fin["pr"] or t.get("pr", ""),
-                             source="log", reported=time.strftime("%Y-%m-%d %H:%M:%S"))
+                             source="log", reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
                     _append({"id": t["id"], "status": fin["status"], "branch": t.get("branch", ""), "pr": t["pr"],
-                             "note": fin["note"], "source": "log", "reported": t["reported"]})
+                             "note": fin["note"], "source": "log", "reported": t["reported"], **extra})
                     out.append(t["id"])
                     continue
                 pr = merged_pr(t.get("log"), merged)

@@ -163,6 +163,7 @@ groups:
       - buildh/worker.py
       - compileonce.py
       - completion.py
+      - demosvg.py
       - front.py
       - hung.py
       - once.py

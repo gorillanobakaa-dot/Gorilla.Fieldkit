@@ -364,7 +364,7 @@ def line(row):
 
 
 def plain_line(row):
-    """One plain sentence for `fieldkit sync` and `fk doctor`: 'installed copy N commits behind main' when it is."""
+    """One plain sentence for `fieldkit sync` and `fieldkit doctor`: 'installed copy N commits behind main' when it is."""
     if row.get("verdict") == "BEHIND":
         n = row.get("behind", 0)
         return f"installed copy {n} commit{'' if n == 1 else 's'} behind {BRANCH}: BEHIND. Fix: fieldkit installed sync (the keeper does it by itself)"

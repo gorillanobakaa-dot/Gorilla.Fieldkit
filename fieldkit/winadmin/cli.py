@@ -55,7 +55,7 @@ def render(path=None):
         out.append(groups[g])
         for n, it in rows:
             if it["group"] == g:
-                out.append(f"  {n}. {it['title']}   [fk winadmin run {it['key']}]")
+                out.append(f"  {n}. {it['title']}   [fk wa run {it['key']}]")
     out.append("Press a number and Enter; Enter alone leaves.")
     return out
 
@@ -63,7 +63,7 @@ def render(path=None):
 def run_item(item, value="", run=None):
     argv = command_for(item, value)
     if argv is None:
-        print(f"{item['key']} needs a value ({item['needs']}): fk winadmin run {item['key']} <{item['needs']}>")
+        print(f"{item['key']} needs a value ({item['needs']}): fk wa run {item['key']} <{item['needs']}>")
         return 2
     run = run or (lambda a: fkproc.run([sys.executable, "-m", "fieldkit", *a]).returncode)
     return run(argv)
@@ -78,12 +78,12 @@ def main(argv=None, ask=input, run=None):
     a = ap.parse_args(argv)
     if a.verb == "list":
         print("\n".join(render()))
-        print("NEXT: fk winadmin run KEY")
+        print("NEXT: fk wa run KEY")
         return 0
     if a.verb in ("run", "show"):
         n, it = find(a.key or "")
         if not it:
-            print(f"no entry {a.key!r}. NEXT: fk winadmin list")
+            print(f"no entry {a.key!r}. NEXT: fk wa list")
             return 2
         if a.verb == "show":
             print(f"{n}. {it['title']}\n  runs: fieldkit {it['run']}\n  changes the computer: {'yes' if it['changes'] else 'no'}")
@@ -98,7 +98,7 @@ def main(argv=None, ask=input, run=None):
         return 0
     n, it = find(said.split()[0])
     if not it:
-        print(f"no entry {said!r}. NEXT: fk winadmin list")
+        print(f"no entry {said!r}. NEXT: fk wa list")
         return 2
     value = " ".join(said.split()[1:])
     if it.get("needs") and not value:
