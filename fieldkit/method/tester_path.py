@@ -48,7 +48,7 @@ def argv_for(command):
 
 def run_fresh(command, timeout=60):
     """-> (exit code, output) of one command from an empty home folder, as a fresh install would."""
-    with tempfile.TemporaryDirectory(prefix="fk-tester-") as home:
+    with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
         env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1")
         try:
