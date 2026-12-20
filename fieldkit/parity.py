@@ -886,7 +886,18 @@ def align(version=None, repo=None, apply=False, sysname=None, run=_run, fetch_fn
         return {**base, "state": "PLAN", "why": f"would fetch {name} from {repo} {tag}, check it, and install it"}
     folder = state_dir() / "downloads" / f"{tag}-{time.strftime('%Y%m%d-%H%M%S')}"
     try:
-        f, sha = fetch_fn(tag, repo, name, folder, run=run)
+        try:
+            f, sha = fetch_fn(tag, repo, name, folder, run=run)
+        except RuntimeError as e:
+            # the public URL has no file (a private repo, or a CDN not caught up): the logged-in gh download checks
+            # the same SHA256SUMS and GitHub's digest; a mismatch still fails, nothing is accepted unchecked
+            if fetch_fn is not fetch_public or "no SHA256SUMS" not in str(e):
+                raise
+            shutil.rmtree(folder, ignore_errors=True)
+            try:
+                f, sha = fetch(tag, repo, name, folder, run=run)
+            except RuntimeError as e2:
+                raise RuntimeError(f"{e}; gh fallback: {e2}") from e2
     except RuntimeError as e:
         return {**base, "state": "FAILED", "why": str(e)}
     base.update(downloaded=str(f), sha256=sha)
