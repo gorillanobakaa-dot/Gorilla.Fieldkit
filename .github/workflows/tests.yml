@@ -53,6 +53,9 @@ jobs:
       - name: Every tracked file has covering tests
         if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit testcost unmapped --all
+      - name: Only the owner's identity on commits (R9; a placeholder email is credited to a stranger account)
+        if: github.event_name == 'pull_request'
+        run: python -m fieldkit.method.identity range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
       - name: No new loop starts a program per item
         if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit.loop_gate
