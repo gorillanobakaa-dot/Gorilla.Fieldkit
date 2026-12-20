@@ -709,38 +709,18 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                     continue
                 fin = finished_ok(t.get("log"))
                 if fin:                                  # P59: exit 0 + "ok": true + a done: line is a finished job
-                    extra = {}
-                    if fin["status"] == "done" and t.get("accept"):
-                        # G15.4: a done read from the log is still only the worker's claim. Its acceptance command
-                        # decides, as in report(); 2026-12-20 the 0.1.187 publish job wrote "not published" and was
-                        # settled done because this path skipped the gate.
-                        v = (gate_fn or gate)(t["id"], t, fin["note"]) or {}
-                        if v and v.get("kind") != "pass":
-                            fin = dict(fin, status="failed",
-                                       note=f"verdict {v['kind']}: {v['why']} | worker said: {fin['note']}"[:300])
-                        if v:
-                            extra = {"verdict": v["kind"], "verdict_why": str(v.get("why", ""))[:300],
-                                     "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-                    t.update(status=fin["status"], note=fin["note"], pr=fin["pr"] or t.get("pr", ""),
-                             source="log", reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
-                    _append({"id": t["id"], "status": fin["status"], "branch": t.get("branch", ""), "pr": t["pr"],
-                             "note": fin["note"], "source": "log", "reported": t["reported"], **extra})
+                    _settle_end(t, fin["status"], fin["note"], fin["pr"] or t.get("pr", ""), "log", gate_fn)
                     out.append(t["id"])
                     continue
                 pr = merged_pr(t.get("log"), merged)
                 if pr:                                   # P120: its PR merged, the process ended before it reported
                     note = f"PR merged ({pr}); the process ended before its report, closed from the merged PR"
-                    t.update(status="done", note=note, pr=pr, source="merged-pr",
-                             reported=time.strftime("%Y-%m-%d %H:%M:%S"))
-                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": pr,
-                             "note": note, "source": "merged-pr", "reported": t["reported"]})
+                    _settle_end(t, "done", note, pr, "merged-pr", gate_fn)
                     out.append(t["id"])
                     continue
                 if _checkpoint_done(t):                  # keeper item 4: CHECKPOINT.json status done = done, never "died"
                     note = "CHECKPOINT.json says done; the process ended before its report"
-                    t.update(status="done", note=note, source="checkpoint", reported=time.strftime("%Y-%m-%d %H:%M:%S"))
-                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": t.get("pr", ""),
-                             "note": note, "source": "checkpoint", "reported": t["reported"]})
+                    _settle_end(t, "done", note, t.get("pr", ""), "checkpoint", gate_fn)
                     out.append(t["id"])
                     continue
                 t["status"] = "died"
@@ -748,6 +728,25 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+def _settle_end(t, status, note, pr, source, gate_fn=None):
+    """G15.4: every way settle() closes a job whose process ended (its log, its merged PR, its CHECKPOINT.json) is
+    only the worker's claim. A job with an acceptance command is done only when that command passes, as in report().
+    2026-12-20: the 0.1.187 publish job wrote "not published" and was settled done from its log; the acceptance job
+    was settled done from its checkpoint while its PR 2073 was red. In place on t; appends the ledger line."""
+    extra = {}
+    if status == "done" and t.get("accept"):
+        v = (gate_fn or gate)(t["id"], t, note) or {}
+        if v and v.get("kind") != "pass":
+            status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
+        if v:
+            extra = {"verdict": v["kind"], "verdict_why": str(v.get("why", ""))[:300],
+                     "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
+    note = note[:300]
+    t.update(status=status, note=note, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
+    _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, "note": note,
+             "source": source, "reported": t["reported"], **extra})
 
 
 def _checkpoint_done(t):
