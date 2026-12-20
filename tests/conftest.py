@@ -131,6 +131,8 @@ _os.environ["FIELDKIT_BLOCKED_PEERS_LOG"] = _os.path.join(_tempfile.mkdtemp(pref
 _os.environ["FIELDKIT_FAKE_CABLE"] = _os.path.join(_tempfile.mkdtemp(prefix="fieldkit-test-cable-"), "sent.jsonl")
 # The net's hook also reads what came over the cable (C2): never the real link inbox (the owner's notes) in a test.
 _os.environ["FIELDKIT_LINK_HOME"] = _tempfile.mkdtemp(prefix="fieldkit-test-link-")
+# R9: SessionStart starts the agents' room (fieldkit/hub/client.py ensure); a test that runs the hook must not leave one.
+_os.environ["FIELDKIT_HUB_NOAUTO"] = "1"
 
 
 # Tests never look a name up on the real network (2026-10-06: during the build 27 release leak test the commit hook's
@@ -185,6 +187,21 @@ def _zero_switch_on(monkeypatch, tmp_path_factory):
     f = tmp_path_factory.mktemp("zeroswitch") / "switch.json"
     f.write_text('{"enabled": true, "offered": true}', encoding="utf-8")
     monkeypatch.setenv("FIELDKIT_ZERO_SWITCH", str(f))
+
+
+from fieldkit.core import settings as _settings  # noqa: E402
+_real_state_root = _settings.state_root
+
+
+@pytest.fixture(autouse=True)
+def _no_leaked_state_root():
+    """A module first imported while a test patches settings.state_root gets the real one back (tests/_patchleak.py)."""
+    import sys as _sys
+    before = set(_sys.modules)
+    yield
+    if len(_sys.modules) != len(before):
+        import _patchleak
+        _patchleak.rebind(before, _real_state_root)
 
 
 @pytest.fixture(autouse=True)

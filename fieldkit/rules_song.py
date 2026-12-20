@@ -384,9 +384,18 @@ def apply_cap(text, event, pol=None, session=None, held=None):
             room = -1                                     # keep the order: nothing after a held line jumps ahead
             hold.append(line)
     if hold:
+        out = _drop_empty_room(out)
         _hold(hold, event, session, held)
         out.append(HELD_TAIL.format(n=len(hold)))
     return "\n".join(out)
+
+
+def _drop_empty_room(out):
+    """P59 (owner 2026-12-18): when the cap held every ROOM row back, the 'ROOM:' header and the ASK FIRST line
+    that stayed are pure noise (a header over nothing). Drop both; the held tail still names the way to read them."""
+    if any(x.startswith("  ") and x[2:4].isdigit() and x[4:5] == ":" for x in out):
+        return out
+    return [x for x in out if not x.startswith(("ROOM:", "ASK FIRST"))]
 
 
 def probe(pol=None):
