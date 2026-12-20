@@ -148,7 +148,7 @@ procedures:
          run: "fieldkit emerge run gorilla-opencode-winsetup --var version={v} --var dist={dist}",
          check: "git hash-object {dist}/gorilla-opencode-{v}-windows-x86_64-setup.exe {dist}/LOCAL-BUILD-SHA256SUMS.txt", systems: [linux, windows, macos], next: B4}
       - {id: B4, does: "Put the six files and their sums in the DRAFT release, which release-inputs reads; a draft is not public and this step cannot publish.",
-         run: "fieldkit ship gh-release v{v} -- --draft-inputs --title \"Gorilla OpenCode {v}\" --notes-file ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md {dist}/gorilla-opencode-{v}-windows-x86_64-setup.exe {dist}/gorilla-opencode_{v}_amd64.deb {dist}/gorilla-opencode-{v}-1.x86_64.rpm {dist}/gorilla-opencode-linux-x86_64.tar.gz {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.zip {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.pkg {dist}/LOCAL-BUILD-SHA256SUMS.txt",
+         run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --draft-inputs --title \"Gorilla OpenCode {v}\" --notes-file ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md {dist}/gorilla-opencode-{v}-windows-x86_64-setup.exe {dist}/gorilla-opencode_{v}_amd64.deb {dist}/gorilla-opencode-{v}-1.x86_64.rpm {dist}/gorilla-opencode-linux-x86_64.tar.gz {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.zip {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.pkg {dist}/LOCAL-BUILD-SHA256SUMS.txt",
          check: "gh release view v{v} --json assets --jq \"if (.assets|length) < 7 then error(\\\"files are missing\\\") else .assets[].name end\"", systems: [linux, windows, macos], next: R8}
       - {id: R8, does: "Run release-inputs for the tag: it takes the files from the draft, checks every digest and adds the Arch package.",
          run: "gh workflow run release-inputs.yml --ref v{v} -f version={v}",
@@ -160,7 +160,7 @@ procedures:
          run: "gh workflow run release-candidate.yml --ref v{v} -f version={v} -f build_run={inputs} -f target={target}",
          check: "fieldkit cookbook proof workflow release-candidate.yml --tag v{v}", systems: [linux, windows, macos], next: R11}
       - {id: R11, does: "Write page.md (the notes plus the File, Bytes, SHA-256 table of fieldkit release table) and candidate.yaml (title, notes, assets, the five runs) in the candidate folder, then put that page in the draft.",
-         run: "fieldkit ship gh-release v{v} -- --draft-inputs --title \"Gorilla OpenCode {v}\" --notes-file {cand}/page.md",
+         run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --draft-inputs --title \"Gorilla OpenCode {v}\" --notes-file {cand}/page.md",
          check: "fieldkit release-page check {cand}/page.md", systems: [linux, windows, macos], next: R12}
       - {id: R12, does: "Publish the release with its candidate files, through the one release door; an owner-ordered release passes --hotfix WHY on EVERY ship step (the tag and gh-release), never only one (lesson 0.1.181-0.1.183).",
          run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --candidate {candidate}",

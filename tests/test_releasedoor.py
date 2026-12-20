@@ -194,3 +194,16 @@ def test_no_mandate_means_no_github_call(files, monkeypatch):
     r = releasedraft.run(".", "v0.1.185", ["--title", "T", "--notes-file", str(page), str(a), str(sums)],
                          lambda *a, **k: ("ask", "not in the mandate", None), None, github=lambda slug: gh)
     assert r["state"] == "draft-refused" and gh.calls == [] and gh.row is None
+
+
+def test_a_closed_release_window_means_no_draft(files, monkeypatch):
+    a, page, sums = files
+    monkeypatch.setattr("fieldkit.core.sync._slug", lambda repo: SLUG)
+    gh, args = DraftGH(), ["--title", "T", "--notes-file", str(page), str(a), str(sums)]
+    allow = lambda *a, **k: ("allow", "fits", None)  # noqa: E731
+    r = releasedraft.run(".", "v0.1.185", args, allow, lambda *a, **k: None, github=lambda slug: gh,
+                         gate=lambda *a, **k: {"ok": False, "state": "batch-window"})
+    assert r["state"] == "batch-window" and gh.calls == []
+    r = releasedraft.run(".", "v0.1.185", args, allow, lambda *a, **k: None, github=lambda slug: gh,
+                         gate=lambda *a, **k: {"ok": True})
+    assert r["state"] == "draft-ready" and gh.row["draft"]

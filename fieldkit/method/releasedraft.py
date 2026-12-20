@@ -2,8 +2,8 @@
 
 A project whose installers are built on the owner's computer hands them to GitHub in a draft: release-inputs.yml takes
 them from there and checks every digest. Nobody but the owner sees a draft. This module makes it or fills it and NEVER
-publishes: only `--candidate` does, after the installer proofs (releasecandidate.py). The same mandate as a release is
-asked first, and again before the first write.
+publishes: only `--candidate` does, after the installer proofs (releasecandidate.py). The same mandate and the same
+one-release-per-batch window as a release are asked first, the mandate again before the first write.
 
     run(repo, tag, args, mandate, log) -> the result dict of `ship gh-release`
     fill(gh, tag, title, page, files, authorize) -> the draft's address; raises Refused
@@ -85,8 +85,9 @@ def fill(gh, tag, title, page, files, authorize):
     return row["html_url"]
 
 
-def run(repo, tag, args, mandate, log, github=GitHub):
+def run(repo, tag, args, mandate, log, github=GitHub, hotfix="", gate=None):
     from ..core import sync
+    from . import releasegate
     ap = argparse.ArgumentParser(prog="--draft-inputs", add_help=False, exit_on_error=False, allow_abbrev=False)
     ap.add_argument("--title", required=True)
     ap.add_argument("--notes-file", required=True)
@@ -110,6 +111,9 @@ def run(repo, tag, args, mandate, log, github=GitHub):
     here = [p if p.is_absolute() else Path(repo) / p for p in map(Path, [a.notes_file, *a.files])]
     try:
         authorize()
+        window = (gate or releasegate.guard)(slug, tag, hotfix, published_only=True)   # no draft that could not be published
+        if not window["ok"]:
+            return window
         url = fill(github(slug), tag, a.title, here[0], here[1:], authorize)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
         return {"ok": False, "state": "draft-refused", "tag": tag, "error": str(exc),

@@ -776,7 +776,7 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
                 "next": "the tag's commit and the repository come from git, never from the caller"}
     if draft:
         from . import releasedraft
-        return releasedraft.run(repo, tag, extra[1:], mandate, _mandate_log)
+        return releasedraft.run(repo, tag, extra[1:], mandate, _mandate_log, hotfix=hotfix, gate=gate)
     if extra and extra[0] in ("--candidate", "--check-candidate"):
         try:
             slug = sync._slug(repo)
