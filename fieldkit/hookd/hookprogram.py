@@ -104,6 +104,12 @@ def install(new, program):
             raise
 
 
+def tail(proc, lines=4, width=400):
+    """-> the last non-empty lines a finished command printed (stdout, then stderr), one line, for the log."""
+    text = "\n".join(x for x in (getattr(proc, "stdout", "") or "", getattr(proc, "stderr", "") or "") if x)
+    return " | ".join([x.strip() for x in text.splitlines() if x.strip()][-lines:])[-width:]
+
+
 def build(tree, run=fkproc.run):
     """Run the recipe in a worktree of its own and record what the program on disk was really built from. -> exit code.
     The recipe waits for the commit's CI and holds the checkout it reads; run in the installed copy, it kept every
@@ -121,7 +127,11 @@ def build(tree, run=fkproc.run):
             why = f"no worktree to build in: {(made.stderr or '').strip()[:120]}"
         elif source_id(apart) != want:
             why = "the installed copy moved while the build started"
-        elif run([sys.executable, "-m", "fieldkit", "emerge", "run", RECIPE, "--no-fix"], cwd=str(apart)).returncode == 0:
+        # a cached build is "there" in the tree that built it, not in this one: drop the record, the build takes seconds
+        elif run([sys.executable, "-m", "fieldkit", "emerge", "forget", RECIPE], cwd=str(apart)).returncode:
+            why = "the cached build could not be dropped"
+        elif (made := run([sys.executable, "-m", "fieldkit", "emerge", "run", RECIPE, "--no-fix"], cwd=str(apart),
+                          capture_output=True, text=True)).returncode == 0:
             new = binary_path(apart)
             sha, sums = digest(new), new.with_name("SHA256SUMS")
             if sha and sums.is_file() and sha in sums.read_text(encoding="utf-8"):
@@ -129,12 +139,16 @@ def build(tree, run=fkproc.run):
                 shutil.copy2(sums, program.with_name("SHA256SUMS"))
                 ok = digest(program) == sha
             why = "the program is not the one SHA256SUMS pins"
+        else:                                          # the cause, not only "it failed" (2026-12-20: 3 silent failures)
+            why = "the recipe failed: " + (tail(made) or f"exit {made.returncode}, no output")
     except (OSError, subprocess.SubprocessError) as e:
         why = str(e)[:160]
     finally:
         fkproc.run(["git", "-C", str(tree), "worktree", "remove", "--force", str(apart)], capture_output=True, timeout=600)
         shutil.rmtree(tmp, ignore_errors=True)         # the folder this function made, nothing else
-    write(tree, source=want, state="ok" if ok else "failed", tries=tries, sha256=digest(program))
+    proven = row.get("state") == "ok" and row.get("source") == want and row.get("sha256") == digest(program)
+    if ok or not proven:                               # a failed rebuild says nothing about a program already proven
+        write(tree, source=want, state="ok" if ok else "failed", tries=tries, sha256=digest(program))
     print(f"hook program: {'PASS: built from source ' + want[:10] if ok else 'FAIL: ' + why}")
     return 0 if ok else 1
 

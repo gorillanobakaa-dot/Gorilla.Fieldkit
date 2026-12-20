@@ -182,14 +182,14 @@ def tool_table(repo=".", since=None, level="full") -> str:
     return "\n".join([TOOLS_BEGIN, *head, *table, *same_part, *why_part, TOOLS_END])
 
 
-def fit(opening, layman_md, developer_md, extra="", tools_at=None):
+def fit(opening, layman_md, developer_md, extra="", tools_at=None, who=None):
     """-> (page, tools, level): the page at the longest tool LEVEL that fits GitHub's limit. tools_at(level) builds
     the tool section. The two tracks are never cut: when even every tool by name does not fit, ValueError names the
     sizes, so the developer track is shortened by a person or dual_track.py, before any tag."""
     sizes = {}
     for level in LEVELS:
         tools = tools_at(level) if tools_at else ""
-        page = compose(opening, layman_md, developer_md, extra, tools=tools)
+        page = compose(opening, layman_md, developer_md, extra, tools=tools, who=WHO_BLOCK if who is None else who)
         sizes[level] = len(page)
         if len(page) <= GITHUB_BODY_MAX:
             return page, tools, level
@@ -213,9 +213,10 @@ def budget(repo=".", since=None):
         notes = have[-1] if have else notes
     read = lambda n: (notes / n).read_text(encoding="utf-8") if (notes / n).is_file() else ""
     opening, lay, dev = read("opening.md"), read("layman.md"), read("developer.md")
-    full = len(compose(opening, lay, dev, tools=tool_table(repo, since=since, level="full")))
+    who = who_block(repo)
+    full = len(compose(opening, lay, dev, tools=tool_table(repo, since=since, level="full"), who=who))
     try:
-        _, _, level = fit(opening, lay, dev, tools_at=lambda lv: tool_table(repo, since=since, level=lv))
+        _, _, level = fit(opening, lay, dev, tools_at=lambda lv: tool_table(repo, since=since, level=lv), who=who)
     except ValueError:
         level = None
     share = full / GITHUB_BODY_MAX
@@ -270,13 +271,36 @@ def defaults_section(repo=".") -> str:
 HEADLINE = "The first AI harness built for neurodivergent people"
 WHO_FOR = ("For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. "
            "Free, offline, made for old laptops.")
-WHO_BLOCK = f"# {HEADLINE}\n\n{WHO_FOR}\n"   # G16.3: every release page opens with this, before anything else
+WHO_BLOCK = f"# {HEADLINE}\n\n{WHO_FOR}\n"   # G16.3: Fieldkit's own release page opens with this, before anything else
 
 
-def compose(opening: str, layman_md: str, developer_md: str, extra: str = "", tools: str = "") -> str:
-    """Build the page. The order is the point and is not configurable."""
+def who_block(repo=".") -> str:
+    """The block a project's release page opens with. A project names its own in .github/fieldkit-release.yaml
+    (`headline:`, `who_for:`); Fieldkit's own repository gets Fieldkit's; any other project gets none.
+    2026-12-20: Fieldkit's tagline opened the public Gorilla OpenCode v0.1.190 page, because compose() stamped it on
+    every project's page."""
+    root = Path(repo)
+    policy = root / ".github" / "fieldkit-release.yaml"
+    if policy.is_file():
+        import yaml
+        try:
+            y = yaml.safe_load(policy.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            y = {}
+        head = str(y.get("headline") or "").strip() if isinstance(y, dict) else ""
+        if head:
+            who = str(y.get("who_for") or "").strip()
+            return f"# {head}\n\n{who}\n" if who else f"# {head}\n"
+    if (root / "fieldkit" / "gdocs" / "releasepage.py").is_file():
+        return WHO_BLOCK
+    return ""
+
+
+def compose(opening: str, layman_md: str, developer_md: str, extra: str = "", tools: str = "",
+            who: str = WHO_BLOCK) -> str:
+    """Build the page. The order is the point and is not configurable. `who`: who_block(repo) of the project."""
     parts = [
-        WHO_BLOCK,
+        *([who] if who.strip() else []),
         opening.replace("\r\n", "\n").strip(),
         # The blank line is load-bearing. A rule directly under a line of text is
         # SETEXT syntax, so GitHub rendered the opening's last sentence as a
@@ -370,9 +394,10 @@ def check_pictures(page: str, readme: str, version: str) -> list:
 
 
 def check(page: str, layman_md: str = "", developer_md: str = "", tools: str = "",
-          require_dual_track: bool = True, readme: str = None, version: str = "") -> list:
+          require_dual_track: bool = True, readme: str = None, version: str = "", who: str = WHO_BLOCK) -> list:
     """Every reason the page must not be published. Empty means none found. `tools`: the generated table that must
-    be on the page whole (a hand-edited or missing row is refused)."""
+    be on the page whole (a hand-edited or missing row is refused). `who`: who_block(repo) of the project the page
+    is for; "" means the project names no headline, and then Fieldkit's own must not be on it."""
     page = page.replace("\r\n", "\n")
     findings = []
     if readme is not None:
@@ -423,8 +448,14 @@ def check(page: str, layman_md: str = "", developer_md: str = "", tools: str = "
     for alt, target in _IMAGE.findall(page):
         if not target.startswith("https://"):
             findings.append(f"image ({target}) is relative: it does not show on a release page")
-    if HEADLINE not in page[:600] or "ADHD" not in page[:900]:
+    head = who.strip().split("\n", 1)[0].lstrip("# ").strip() if who.strip() else ""
+    if who == WHO_BLOCK and (HEADLINE not in page[:600] or "ADHD" not in page[:900]):
         findings.append(f'the page does not open with the headline "{HEADLINE}" and who it is for (G16.3)')
+    elif head and who != WHO_BLOCK and head not in page[:600]:
+        findings.append(f'the page does not open with the project\'s headline "{head}" (.github/fieldkit-release.yaml)')
+    elif who != WHO_BLOCK and HEADLINE in page:
+        findings.append(f'the page carries Fieldkit\'s own headline "{HEADLINE}", but it is not Fieldkit\'s page: '
+                        'a project names its own in .github/fieldkit-release.yaml (headline:, who_for:)')
     if re.search(r"(?im)^#{1,3} +full notes\b", page):
         findings.append('the page has a "Full notes" section: that is the closed door. The notes go on the page')
 
