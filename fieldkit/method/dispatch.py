@@ -460,7 +460,9 @@ def _once_slow(slug, pid):
 def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
-    for attempt in range(60):                # Windows keeps a deleted file visible for a moment (up to ~10 s on a loaded runner): retry after a takeover
+    t0, attempt = time.monotonic(), -1
+    while attempt < 60 or time.monotonic() - t0 < 30:   # Windows keeps a deleted file visible for a moment (up to ~10 s on a loaded runner): retry after a takeover, for at least 30 s of wall time
+        attempt += 1
         try:
             fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, json.dumps({"pid": os.getpid(), "at": now, "born": _born(os.getpid())}).encode())
