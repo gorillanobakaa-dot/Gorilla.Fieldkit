@@ -98,7 +98,7 @@ def test_without_the_owners_yes_the_spend_guard_still_refuses_opus_and_fable_wor
     for sp in ("claude-opus-5-5", "opus-5-5", "opus", "fable"):
         assert not models.check_model(sp, role="worker", log=False)["ok"]
     assert mx.standing() is None
-    assert session_choice.command_refusal(_launch("opus"), "no-record").startswith("ASK THE OWNER")
+    assert session_choice.command_refusal(_launch("opus"), "no-record") is None   # P78: no question; the spend guard above refuses
 
 
 def test_the_owners_allow_is_a_standing_choice_nobody_asks_again():

@@ -328,6 +328,34 @@ tweaks:
     name: DeferFeatureUpdatesPeriodInDays
     type: dword
     data: ${days}
+- id: update-no-restart
+  engine: registry
+  module:
+    folder: update-no-restart
+    title: "Windows Update never restarts the computer by itself (updates still install)"
+    check: []
+    apply: ""
+    undo: []
+    params: []
+    admin: true
+    no_script: true
+  values:
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU
+    name: NoAutoRebootWithLoggedOnUsers
+    type: dword
+    data: 1
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: SetActiveHours
+    type: dword
+    data: 1
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: ActiveHoursStart
+    type: dword
+    data: 6
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: ActiveHoursEnd
+    type: dword
+    data: 0
 - id: app-debloat
   engine: script
   apps:

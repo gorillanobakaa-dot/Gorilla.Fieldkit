@@ -10,6 +10,8 @@ from fieldkit.autopilot import inbox
 
 from test_review import PLAN, RAN, env  # noqa: F401
 
+
+
 CMD = "fieldkit ship gh-release v1"
 
 
@@ -260,7 +262,11 @@ def test_an_approved_idea_is_said_in_words_with_the_brief_dimmed():
     out = io.StringIO()
     ix = inbox_index.Index(lambda: "enter", out, size=lambda: (80, 24), view=_NoItems())
     ix.show_result(said, {said[1]}, {said[1]})
-    assert "\x1b[2mbrief: b/P51.md" in out.getvalue() and "Enter back to the list" in out.getvalue()
+    import re  # G15.49: dim is the theme's muted colour now, a different colour from the body text
+    text = out.getvalue()
+    body = re.search(r"(\x1b\[[0-9;]*m)Approved: I-43", text)
+    brief = re.search(r"(\x1b\[[0-9;]*m)brief: b/P51\.md", text)
+    assert body and brief and brief.group(1) != body.group(1) and "Enter back to the list" in text
 
 
 def test_only_an_explicit_claim_closes_an_idea_a_mention_is_partly_built():
@@ -303,3 +309,29 @@ def test_review_says_why_and_still_shows_the_list_when_the_full_screen_fails(bot
     assert review.review(root=both, ask=lambda p: "", say=said.append) == []
     shown = "\n".join(said)
     assert "New reboot" in shown and "no full-screen view: it failed (OSError: no screen)" in shown
+
+
+# ---- G15.50: highlight only the words, never edge to edge ------------------------------------------------------
+def _painted(frame):
+    """-> visible length of every run painted with a background colour (SGR 48)."""
+    import re
+    return [len(m.group(1)) for m in re.finditer(r"\x1b\[[0-9;]*48;[0-9;]*m([^\x1b]*)\x1b\[", frame)]
+
+
+def test_no_painted_run_reaches_the_screen_edge_at_width_160(box, monkeypatch):
+    monkeypatch.setattr("fieldkit.ui.theme.enabled", lambda *a, **k: True)
+    for keys in (["q"], ["enter", "q", "q"]):
+        ix, out = _index(box, keys, size=(160, 30))
+        ix.loop()
+        frame = out.getvalue()
+        assert "\x1b[K" not in frame
+        runs = _painted(frame)
+        assert runs and max(runs) <= 80
+
+
+def test_a_heading_paints_its_words_plus_one_space_each_side(box, monkeypatch):
+    import re
+    monkeypatch.setattr("fieldkit.ui.theme.enabled", lambda *a, **k: True)
+    ix, out = _index(box, ["enter", "pgdn", "pgdn", "pgdn", "pgdn", "pgdn", "q", "q"], size=(160, 30))
+    ix.loop()
+    assert re.search(r"48;[0-9;]*m 3. WHAT IT IS \x1b\[", out.getvalue())

@@ -1,0 +1,7 @@
+problem: Laptop hardware checks and fixes (CPU throttling, alert speech, Windows sound, volume, NVIDIA Control Panel) were split across separate cards.
+without_it: Users and models had to guess which laptop sub-card to open for sound, volume, CPU or GPU checks.
+analogy: One service bay for the laptop's hardware switches instead of five separate desks.
+it_term: unified laptop hardware, audio and display diagnostics
+protects_against: Firmware CPU throttling (BD PROCHOT), silent Windows speakers, and missing GPU control panels.
+how_it_works: It dispatches to cpu, alerts, sound, volume and video subcommands on Windows and Linux. Old subcard names stay listed as aliases on this card.
+limits: Windows driver fixes only apply on Windows; Linux prints not-this-platform for Windows-only subcommands.

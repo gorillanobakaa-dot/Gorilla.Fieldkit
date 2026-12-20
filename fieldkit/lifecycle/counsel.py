@@ -385,6 +385,11 @@ def climb(model, own_failures, data=None):
             continue
         v = m.check_model(r, role="reviewer", origin="ladder", data=data, log=False)
         if v["ok"]:
+            try:                                          # P78: the retry runs one difficulty level up; record it
+                from . import jobmodel
+                jobmodel.note_escalation(model, r)
+            except Exception:  # noqa: BLE001 - a journal line never stops the ladder
+                pass
             return dict(out, next=r)
         out["skipped"].append(r)
     return out

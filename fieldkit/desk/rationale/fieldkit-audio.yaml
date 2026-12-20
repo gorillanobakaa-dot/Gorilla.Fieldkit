@@ -3,5 +3,5 @@ without_it: Volume is boosted and then cut again, and music sounds distorted or 
 analogy: Tracing a water pipe to find two filters installed one after the other.
 it_term: audio processing chain diagnosis
 protects_against: Double processing and unexplained poor sound.
-how_it_works: It shows each stage the sound passes through and what is done twice. It suggests the fix and changes nothing.
+how_it_works: 'It shows each stage the sound passes through and what is done twice. Modes: loudness-fix and loudness-status (old names speaker-loudness-fix and speaker-loudness-status stay aliases).'
 limits: It is for Linux and cannot fix weak speakers.

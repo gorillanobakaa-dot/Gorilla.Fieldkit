@@ -170,3 +170,34 @@ def test_the_find_plain_gate_reads_the_cards_of_the_branch_it_checks(tmp_path, m
     monkeypatch.setattr(findlist, "export", lambda root=None, strict=False: seen.append(root) or {})
     shippreflight.find_plain_gate(tmp_path)
     assert seen == [tmp_path]
+
+
+def test_preflight_respects_small_machine_capacity_without_skipping_failures(tmp_path, monkeypatch):
+    from fieldkit import admission
+
+    actual = admission.base_slots
+    assert actual(local={}, cores=2, ram_gb=16) == 1
+    assert actual(local={}, cores=8, ram_gb=4) == 1
+    monkeypatch.setattr(admission, "base_slots", lambda local=None: 8 if local is None else 1)
+    assert sp.worker_limit() == 1
+    gates = [{"id": name, "cmd": [name], "fix": "repair"} for name in ("a", "b", "c")]
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd[0])
+        return SimpleNamespace(returncode=int(cmd[0] != "b"), stdout="", stderr="")
+
+    result = sp.preflight(tmp_path, gates=gates, files=[], run=run)
+    assert calls == ["a", "b", "c"]
+    assert not result["ok"] and result["skipped"] == []
+    assert [x["id"] for x in result["failed"]] == ["a", "c"]
+
+
+def test_missing_capacity_probe_serializes_preflight(monkeypatch):
+    from fieldkit import admission
+
+    def unavailable(**kw):
+        raise OSError("probe unavailable")
+
+    monkeypatch.setattr(admission, "base_slots", unavailable)
+    assert sp.worker_limit() == 1

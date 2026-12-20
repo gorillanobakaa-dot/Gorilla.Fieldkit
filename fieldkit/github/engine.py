@@ -229,6 +229,7 @@ def values(st):
         "block_force_push": any(x.get("type") == "non_fast_forward" for x in rules),
         "linear_history": any(x.get("type") == "required_linear_history" for x in rules),
         "freeze": any(x.get("type") == "update" for x in rules),
+        "merge_queue": any(x.get("type") == "merge_queue" for x in rules),
         "pr_required": bool(pr),
         "approvals": max([p.get("required_approving_review_count", 0) for p in pr] or [0]),
         "dismiss_stale": any(p.get("dismiss_stale_reviews_on_push") for p in pr),
@@ -526,8 +527,24 @@ def _drop(body, t):
     body["rules"] = [x for x in body["rules"] if x["type"] != t]
 
 
+def queue_params(working=None, per_os_jobs=8, batch=10):
+    """The merge-queue rule parameters (G12.2). Parallel groups = how many whole CI runs the runner limit holds at once,
+    read from fieldkit/github/limits.py (`fk gh limits`, WORKING row), never a number from memory: one run needs up to
+    `per_os_jobs` shards per OS (.github/ci.yaml max_workers). `batch` PRs go into one group, tested once."""
+    if working is None:
+        from . import limits
+        working = limits.working()
+    groups = max(1, min(int(working.get("windows") or 0) // per_os_jobs, int(working.get("linux") or 0) // per_os_jobs, 100))
+    return {"check_response_timeout_minutes": 60, "grouping_strategy": "ALLGREEN", "max_entries_to_build": groups,
+            "max_entries_to_merge": batch, "merge_method": "MERGE", "min_entries_to_merge": 1,
+            "min_entries_to_merge_wait_minutes": 1}
+
 def _edit_ruleset(sid, value, body):
-    if sid in SIMPLE_RULES:
+    if sid == "merge_queue":
+        _drop(body, "merge_queue")
+        if value:
+            body["rules"].append({"type": "merge_queue", "parameters": queue_params()})
+    elif sid in SIMPLE_RULES:
         t = SIMPLE_RULES[sid]
         _drop(body, t)
         if value:

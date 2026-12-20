@@ -514,7 +514,7 @@ def test_inbox_add_is_undone_by_taking_the_item_out(root, person, monkeypatch):
     monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
     before = _tree(ib.INBOX) if ib.INBOX.is_dir() else {}
     cli.main(["inbox", "add", "Need a key", "why", "do it", "--kind", "hardline",
-              "--project", "Fieldkit", "--touches", "GitHub", "--plain", "A key is needed.", "--approve-effect", "It goes ahead.", "--leave-effect", "It waits.", "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key."])
+              "--project", "Fieldkit", "--touches", "GitHub", "--plain", "A key is needed.", "--approve-effect", "It goes ahead.", "--drop-effect", "It is cancelled.", "--leave-effect", "It waits.", "--ties-to", "No: nothing tied to a device or money.", "--worst-case", "Nothing.", "--undo", "Yes.", "--story", "Filed by a test job.", "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key."])
     assert list(ib.INBOX.glob("*.json"))
     row = undo.listing()[0]
     assert "inbox" in row["words"]

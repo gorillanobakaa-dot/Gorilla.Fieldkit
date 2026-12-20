@@ -7,6 +7,14 @@
 success: []
 
 signatures:
+- id: release-outside-the-procedure
+  pattern: "STOP\\s+candidate: publish with fieldkit ship gh-release|use-the-procedure|goes only through the .* release procedure"
+  whole_log: true
+  gate: tests/test_releasedoor.py
+  source: "G12.11, 2026-12-19: a hand-typed release of v0.1.185 waited 2170 s in the queue, then stopped at the candidate step"
+  cause: A release was typed by hand instead of following the project's written release procedure.
+  fix: "Run `fieldkit cookbook next PROJECT release` (fk step) and do the one step it shows; publish only at the publish step. --hotfix skips the 24 h window only, never the procedure."
+
 # The leak signature is FIRST on purpose: a log with a LEAK line also names registry tests (they ran); the first match is the one shown
 # as the known cause, and a leftover from a test must never be called registry drift (main, 2026-12-12).
 - id: ci-killed-by-another-tests-leftover
@@ -16,6 +24,14 @@ signatures:
   source: "PRs 1193 1197 (git exit 15, -9, empty child output, worker crashed; owner order 2026-12-12)"
   cause: A test fails that did not change the failing code. An EARLIER test in the same worker left a timer, a child process, an environment variable, the folder or a signal handler behind, and it killed or changed this test's child.
   fix: "Find the test before it: the leak guard (tests/conftest.py) names the leaking test and what it left (`LEAK:` line). Fix the leak at the source (cancel the timer, monkeypatch the env, kill only what you started). Never rerun."
+
+- id: commit-credited-to-stranger
+  pattern: "identity REFUSED|your-email@example\\.com|commit-identity"
+  whole_log: true
+  gate: identity
+  source: "R9, 2026-12-19: 4299 commits by your-email@example.com credited to renoschubert, 1 by a made-up noreply address to the account noreply, 35 by the Claude bot address to the account claude"
+  cause: A commit's author or committer email belongs to a GitHub account that is not the owner's, so the Contributors box shows a stranger.
+  fix: "git config user.email ID+LOGIN@users.noreply.github.com, then git commit --amend --reset-author; never rewrite published history"
 
 - id: ci-hook-process-loads-yaml
   pattern: "test_a_refused_premium_start_in_the_hook_process_loads_no_yaml"
@@ -197,13 +213,14 @@ signatures:
   pattern: "test_doc_is_generated_from_the_inventory|fieldkit parity os --write|OS parity inventory and generated documentation"
   whole_log: true
   gate: parity-os
-  source: "analytics clusters tests/test_osparity.py (14 jobs, 8 runs) and the shard-1 parity step (6 jobs, 3 runs)"
+  source: "analytics clusters tests/test_osparity.py (14 jobs, 8 runs) and the shard-1 parity step (6 jobs, 3 runs); PR 2019 (2026-12-19): a 4-line comment moved a module line number in the doc. Fixed at the root: the doc names files, never lines, and the parity-os gate wakes on every file the doc reads"
   cause: The OS parity inventory or its generated document was not rewritten after a card change.
   fix: "python -m fieldkit parity os --write, commit, push"
 
 - id: ci-cmdtree-check-slow
   pattern: "test_check_is_fast"
   whole_log: true
+  gate: tests/test_cmdtree.py
   source: "run 49103621892 (main red e7be2863): tests/test_cmdtree.py::test_check_is_fast, 0.12 s over a 0.1 s budget on a loaded runner"
   cause: A one-shot timing assertion failed on a busy CI runner; it was a flake, not a slow check.
   fix: "time the cold check as the best of three runs, never a single run"
@@ -592,3 +609,94 @@ signatures:
   source: "main red 2026-12-16 after PR 1803 (Zero offered once at the first `fk` screen)"
   cause: "a new one-time Y/N question read the next typed line, so the e2e search sentence became its answer and the menu got nothing; it asked with no person at the screen."
   fix: "a first-run question asks only when switch.at_screen() (real terminal, no agent, no autopilot, no job, no CI); else it asks and records nothing"
+
+- id: ci-find-third-fuzzy-keyword-steals
+  pattern: "dice que no hay espacio"
+  whole_log: true
+  gate: fieldkit/desk/find_golden.yaml
+  source: "main red 2026-12-17 after PR 1861 (fk send): run 49997155760"
+  cause: "the new send goal listed the Spanish keyword 'dile a'; fuzzy matching read 'dice que no hay espacio' as it, so the disk-space search found send and the third sentence set missed 4 (limit 3)."
+  fix: "a short common-word keyword in a goal is checked against the other languages' sentences (fk find) before merge; 'dile a' was removed."
+
+- id: ci-pattern-card-retired-by-merge
+  pattern: "test_every_pattern_card_is_a_public_card"
+  gate: tests/test_experience.py
+  source: "main red 2026-12-18 after PR 1950 (searchfox subcards merged into one searchfox card); again 2026-12-19 after PR 1954 (bh-binary-patches merged into build-harness): the merge PR's fast checks did not select tests/test_experience.py"
+  cause: "a tool merge retired card ids that fieldkit/experience/patterns.yaml still listed; the merge PR did not grep patterns.yaml."
+  fix: "a tool merge greps fieldkit/experience/patterns.yaml and every list of card ids for the retired ids and names the merged card instead"
+
+- id: ci-merge-target-alias
+  pattern: "merge target win11-services missing"
+  gate: .github/e2e/experience.py
+  source: "main red 2026-12-18 after PR 1950-1953 (win11-* cards merged into wintweak, e2e-experience red)"
+  cause: "a tool merge turned a card id into an alias; the cards distill check only knew live ids, so the rule's merge target counted as missing."
+  fix: "cards distill counts a merged card's aliases as merge targets (fieldkit/desk/distill.py)"
+
+- id: ci-office-convert-out-missing
+  pattern: "No such file or directory: 'conv.md'"
+  gate: .github/workflows/e2e.yml
+  source: "main red 2026-12-18 on eda2a800 (e2e-office-convert-darwin)"
+  cause: "the convert step and the check ran as two steps; on macOS the check ran under another python or folder and found no conv.md."
+  fix: "convert and check run in one step with the same interpreter, and the step prints which python and which files it saw"
+
+- id: ci-office-convert-darwin-not-this-platform
+  pattern: "not-this-platform: `fieldkit office` runs on linux, windows"
+  gate: .github/workflows/e2e.yml
+  source: "main red 2026-12-18, runs b9856713..c05455c2 (e2e-office-convert-darwin)"
+  cause: "the card merge left platforms: [windows, linux] on the office card, so fieldkit office printed not-this-platform on macOS, exit 0, and wrote no conv.md."
+  fix: "the office card lists darwin in platforms and e2e (fieldkit/desk/tools.yaml); a merged card keeps every platform and e2e key of the cards it absorbs"
+
+- id: ci-e2e-installed-stale-run
+  pattern: "STALE-RUN"
+  gate: tests/test_installed_runtime.py
+  source: "main red 2026-12-18 after PR 1970 (e2e-installed-linux and e2e-installed-windows)"
+  cause: "installed check gained a what-RUNS check (G15.46); the e2e's throwaway tree is no Fieldkit checkout, so sync ended STALE-RUN, exit 3, not 0. The PR ran only its own tests."
+  fix: "the e2e sets FIELDKIT_NO_RUNTIME_CHECK=1 (only it); a new check that changes a verdict is run through .github/e2e/installed.py before merge"
+
+- id: ci-kit-winonly-unbranched
+  pattern: "fieldkit/kits/\\S+ calls (powershell|tasklist|taskkill|netsh) with no OS branch"
+  whole_log: true
+  gate: tests/test_winonly_gate.py
+  source: "main red 2026-12-19 (run 50412190329), kits merged with PR 1852"
+  cause: A kit script called a Windows-only program (powershell, tasklist, taskkill, netsh) in a function with no sys.platform branch, and its stop function also tripped the timers inventory.
+  fix: "put an early sys.platform check that returns a not-this-platform result in each function; add a timers.yaml row for a stop function that acts only on its own process; never add the site to winonly_baseline.yaml"
+
+- id: ci-find-darwin-discover-fna
+  pattern: "no reviewed tool fits; try other words or --include-drafts"
+  whole_log: true
+  gate: tests/test_power_control_card.py
+  source: "main red 2026-12-19, run 50438829655 at 5521e924 (e2e-fieldkit-find-darwin)"
+  cause: "`fieldkit agent discover fna` on macOS offers only the one search's hits that run on a Mac; the card merges had put another card (bh-preflight) in power-control's place in that list, so nothing was offered. Only the Mac e2e saw it."
+  fix: "a test on every OS patches the system to darwin and asserts discover fna offers power-control; the e2e pins stay unchanged"
+
+
+- id: ci-many-scratch-name-collision
+  pattern: "scratch\\.Refused: job many-\\d{8}-\\d{6}-\\d+ already exists"
+  gate: tests/test_many.py
+  source: "main red 2026-12-19 (run 50473359395, shard ubuntu 8, tests/test_who.py)"
+  cause: fieldkit many named its scratch output folder from the second and the process id only, so two runs in one process within one second asked for the same folder.
+  fix: "the folder name carries a random part (secrets.token_hex); test_two_output_folders_in_one_second_never_collide proves it"
+
+- id: ci-inbox-add-missing-explain-fields
+  pattern: "--(drop-effect|ties-to) is missing"
+  whole_log: true
+  gate: tests/test_inbox_explain.py
+  source: "main red 2026-12-19, run 50525356262 at 20b24a35 (PR 2036, e2e mandate_inbox)"
+  cause: "PR 2036 made --drop-effect and --ties-to required for an owner inbox item, but .github/e2e/mandate_inbox.py still called inbox add without them; the PR ran only its own tests."
+  fix: "when a field becomes required, grep .github/e2e for every caller (inbox add) and pass it there too"
+
+- id: ci-fake-state-root-outlives-its-test
+  pattern: "stop hook failed \\(TypeError: \\w+\\.<locals>\\.<lambda>\\(\\) takes 0 positional arguments"
+  whole_log: true
+  gate: tests/test_patchleak.py
+  source: "main red 2026-12-20, run 50619832559 at 481e085d (shard 14, both systems, tests/test_nextorder.py)"
+  cause: "A test (tests/test_board_cost.py) patched settings.state_root with a fake. A module imported for the first time during that test bound the fake by name (from settings import state_root) and kept it after the patch was undone, so a later test failed."
+  fix: "tests/conftest.py gives every module first imported during a test the real state_root back when the test ends (tests/_patchleak.py)"
+
+- id: ci-e2e-temp-home-not-empty
+  pattern: "OSError: \\[Errno 39\\] Directory not empty: '/tmp/tmp\\w+/home'"
+  whole_log: true
+  gate: .github/workflows/e2e-l15.yml
+  source: "main red 2026-12-20, run 50621094733 at 0df55663 (e2e-override-linux)"
+  cause: "Every check of the script had passed; a background child of the hook still wrote in the temporary home while Python removed it."
+  fix: "the script opens its temporary folder with ignore_cleanup_errors=True, as find_new_computer.py does; the checks stay the same"

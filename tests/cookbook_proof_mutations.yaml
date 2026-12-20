@@ -1,0 +1,26 @@
+# G8.8: the hollow-check tests must fail when a check is weakened.
+#   fieldkit mutate --plan tests/cookbook_proof_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_proof.py
+- file: fieldkit/cookbook/proof.py
+  swap: ['    if r.get("conclusion") != "success":', '    if False:']
+  why: "a red workflow run must fail the check"
+- file: fieldkit/cookbook/proof.py
+  swap: ['    if r.get("status") != "completed":', '    if False:']
+  why: "a run still going must not pass"
+- file: fieldkit/cookbook/proof.py
+  swap: ['    mine = sorted((r for r in runs or [] if _same(r.get("headSha"), sha)),', '    mine = sorted((r for r in runs or []),']
+  why: "a green run of another commit must not pass"
+- file: fieldkit/cookbook/proof.py
+  swap: ['            elif want != real:', '            elif False:']
+  why: "a wrong checksum must fail"
+- file: fieldkit/cookbook/proof.py
+  swap: ['        if len(hit) != 1:', '        if len(hit) > 1:']
+  why: "a missing installer must fail"
+- file: fieldkit/cookbook/audit.py
+  swap: ['            if MAIN_ONLY.search(chk) and not ABOUT_MAIN.search(s.get("does", "")):', '            if False:']
+  why: "a check that reads only main's CI must be flagged"
+- file: fieldkit/cookbook/audit.py
+  swap: ['            if PR_ONLY.search(chk):', '            if False:']
+  why: "a PR-number wait must be flagged"
+- file: fieldkit/cookbook/audit.py
+  swap: ['            if chk and len(seen.get(chk, [])) > 1:', '            if False:']
+  why: "a check shared by two steps must be flagged"

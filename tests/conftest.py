@@ -19,6 +19,7 @@ _os_root.environ["FIELDKIT_BUDGET"] = "off"
 # `ship push --auto` of this checkout would take the merge train (batch.yaml train.repos); the older tests mean the
 # one-PR path. tests/test_train_mode.py turns the train on itself.
 _os_root.environ["FIELDKIT_TRAIN"] = "off"
+_os_root.environ["FIELDKIT_AUTOWATCH"] = "off"   # task start must not spawn a real watcher in tests
 
 from fieldkit.core.host import host  # noqa: E402
 
@@ -184,6 +185,21 @@ def _zero_switch_on(monkeypatch, tmp_path_factory):
     f = tmp_path_factory.mktemp("zeroswitch") / "switch.json"
     f.write_text('{"enabled": true, "offered": true}', encoding="utf-8")
     monkeypatch.setenv("FIELDKIT_ZERO_SWITCH", str(f))
+
+
+from fieldkit.core import settings as _settings  # noqa: E402
+_real_state_root = _settings.state_root
+
+
+@pytest.fixture(autouse=True)
+def _no_leaked_state_root():
+    """A module first imported while a test patches settings.state_root gets the real one back (tests/_patchleak.py)."""
+    import sys as _sys
+    before = set(_sys.modules)
+    yield
+    if len(_sys.modules) != len(before):
+        import _patchleak
+        _patchleak.rebind(before, _real_state_root)
 
 
 @pytest.fixture(autouse=True)
@@ -708,3 +724,14 @@ def _goal_worker_pool_closed():
 @pytest.fixture(autouse=True)
 def _own_ship_journal(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("FIELDKIT_SHIP_JOURNAL", str(tmp_path_factory.mktemp("shipjournal") / "ship-journal.jsonl"))
+
+
+
+@pytest.fixture(autouse=True)
+def _code_counts_as_current(request, monkeypatch):
+    """Test trees are no real checkout, so fieldkit.core.installed.running_behind would call every test's code "old"
+    and fk review would refuse to run approved commands. The check itself is tested in test_installed*.py."""
+    if request.module.__name__.rsplit(".", 1)[-1].startswith("test_installed"):
+        return
+    from fieldkit.core import installed
+    monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "")

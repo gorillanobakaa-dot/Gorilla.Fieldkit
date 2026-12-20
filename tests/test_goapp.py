@@ -130,8 +130,9 @@ def test_the_gorilla_opencode_preset_matches_how_releases_are_built():
     assert p.vars["packages"].split(",") == ["scripts/build-deb.sh", "scripts/build-tarball.sh",
                                              "scripts/build-rpm.sh"]
     assert p.vars["arch_script"] == "scripts/build-arch.sh"      # W6: its own stage, in every release's checksums
-    # and from Windows (v0.1.152, 2026-10-25): nfpm, the Mac on go1.24, the page's zip name, the last .deb compared
-    assert p.vars["packager"] == "auto" and p.vars["mac_go"] == "1.24" and p.vars["previous_deb"] == "auto"
+    # and from Windows (v0.1.152, 2026-10-25): nfpm, the page's zip name, the last .deb compared; the Mac on go1.26
+    # since 2026-12-20: the product go.mod requires go >= 1.26.0, go1.24 cannot read the module
+    assert p.vars["packager"] == "auto" and p.vars["mac_go"] == "1.26" and p.vars["previous_deb"] == "auto"
     assert p.vars["mac_zip"] == "<name>-<version>-mac-10.13-x86_64.zip" and p.vars["repo"]
     assert p.vars["tarball"] == "gorilla-opencode-linux-x86_64.tar.gz" and p.vars["tarball_member"] == "gorilla-opencode"
 
@@ -189,6 +190,45 @@ def test_opencode_release_proof_requires_full_ci_on_both_platforms(monkeypatch, 
     assert goapp.verify_test(ctx, mode="github-main")["ok"] is (fault is None)
     ctx.vars["git_ref"] = "HEAD"
     assert not goapp.verify_test(ctx, mode="github-main")["ok"]
+
+
+@pytest.mark.parametrize("proof_ok", [True, False])
+def test_auto_tests_take_the_ci_proof_and_run_locally_only_without_it(monkeypatch, proof_ok):
+    """Owner 2026-12-17: a release build must not rerun the suite GitHub CI already passed on that commit."""
+    ran = []
+    monkeypatch.setattr(goapp, "_src", lambda ctx, embeds=True: Path("."))
+    monkeypatch.setattr(goapp, "_opencode_ci_tests", lambda ctx, github=None: {"ok": proof_ok, "detail": "proof"})
+    monkeypatch.setattr(goapp, "_checked", lambda ctx, name, cmd, t, env=None: ran.append(cmd) or {"ok": True, "detail": "local"})
+    monkeypatch.setattr(goapp, "_fresh", lambda ctx, name: {"ok": True, "detail": "fresh"})
+    ctx = SimpleNamespace(vars={})
+    res = goapp.stage_test(ctx, mode="auto")
+    assert res["ok"]
+    assert (ran == []) is proof_ok
+    assert goapp.verify_test(ctx, mode="auto")["detail"] == ("proof" if proof_ok else "fresh")
+
+
+def test_the_opencode_recipe_tests_in_auto_mode():
+    import yaml
+    recipe = PIPE.parent / "gorilla-opencode.yaml"
+    assert yaml.safe_load(recipe.read_text(encoding="utf-8"))["vars"]["tests"] == "auto"
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
+def test_a_remote_ref_is_fetched_and_pinned_to_a_sha(tmp_path):
+    """2026-12-17: origin/main of the local checkout was a week old; the build must fetch it first."""
+    def git(cwd, *a):
+        return subprocess.run(["git", "-C", str(cwd), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    up = tmp_path / "up"
+    up.mkdir()
+    git(up, "init", "-q", "-b", "main")
+    git(up, "commit", "-q", "--allow-empty", "-m", "one")
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(up), str(clone)], check=True)
+    newest = (git(up, "commit", "-q", "--allow-empty", "-m", "two"), git(up, "rev-parse", "HEAD"))[1]
+    assert goapp._fresh_ref(clone, "origin/main") == newest
+    assert goapp._fresh_ref(clone, "a" * 40) == "a" * 40
+    assert goapp._fresh_ref(clone, "HEAD") == "HEAD"
 
 
 # -- a real Go build ----------------------------------------------------------------------------------------

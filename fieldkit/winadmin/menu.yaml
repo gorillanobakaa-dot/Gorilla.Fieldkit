@@ -1,0 +1,17 @@
+# The Windows admin menu (I-124/I-125): one numbered list of the admin and diagnostic commands Fieldkit already has.
+# A row is data: key = the number's name, title = one plain line, run = the fieldkit command after `fieldkit`,
+# changes = does it change the computer (false = only reads). Add a row here, never a new script.
+group_order: [look, fix, learn]
+groups:
+  look: "Look at this computer (changes nothing)"
+  fix: "Change something (always shows a preview first)"
+  learn: "Find out what Windows says"
+items:
+- {key: fit, group: look, title: "Which settings would be wrong on this PC?", run: "win11 fit", changes: false}
+- {key: oem, group: look, title: "Who made this PC and which button services it has", run: "win11 oem", changes: false}
+- {key: modules, group: look, title: "Is every Windows 11 tweak module complete?", run: "win11 modules", changes: false}
+- {key: tweaks, group: look, title: "The list of every Windows tweak", run: "wintweak list", changes: false}
+- {key: kbstatus, group: look, title: "Is the offline Microsoft help installed?", run: "win-kb status", changes: false}
+- {key: fixes, group: fix, title: "The documented Windows fixes (list; preview before apply)", run: "win-kb fix list", changes: false}
+- {key: tweakpreview, group: fix, title: "Preview one tweak: type its name after the number", run: "wintweak {name} --preview", changes: false, needs: name}
+- {key: find, group: learn, title: "Search Microsoft's Windows help by words", run: "win-kb find {words}", changes: false, needs: words}

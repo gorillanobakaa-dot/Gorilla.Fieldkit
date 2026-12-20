@@ -1,0 +1,16 @@
+# G15.4: each mutation must make tests/test_acceptline.py fail
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "    if need_accept and not accept:"
+  - "    if False and not accept:"
+  why: a brief with no acceptance command is no longer refused
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "        if not ok:\n            note = f\"NOT DONE"
+  - "        if False:\n            note = f\"NOT DONE"
+  why: a failing acceptance command no longer stops done
+- file: fieldkit/lifecycle/acceptline.py
+  swap:
+  - "    return bool(ok), text"
+  - "    return True, text"
+  why: the exit code no longer decides

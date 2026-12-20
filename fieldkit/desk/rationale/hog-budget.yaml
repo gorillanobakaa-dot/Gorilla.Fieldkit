@@ -1,0 +1,7 @@
+problem: A helper that runs in the background for every session quietly grew to 570 MB, and 85 of them ate 46 GB. A big computer hid it. A 4 GB laptop would have frozen.
+without_it: Old and cheap laptops freeze or crash and nobody can tell which Fieldkit helper is the cause.
+analogy: A guest list for a small flat. Each helper has a name, a size limit and a "one per room" rule, and the door check counts heads.
+it_term: per-process memory and time budget with duplicate detection
+protects_against: A hook or background loop that is too big, runs twice, or never ends.
+how_it_works: One data file lists every hook and loop with its limit. fk hog budget and fk procs check count what is running against it and say "over budget" in plain words. CI runs it under a 4 GB cap, and the limits shrink on a smaller machine.
+limits: It sees only Fieldkit's own processes. It reports; fk procs reap stops Fieldkit's own duplicates only. A new hook or loop with no entry in the file is refused.

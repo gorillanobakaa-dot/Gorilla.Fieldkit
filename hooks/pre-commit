@@ -67,6 +67,12 @@ if git diff --cached --name-only | grep -Eq '^fieldkit/desk/(rationale/|tools\.y
     exit 1
   fi
 fi
+# 2026-12-19 (R9): a commit by a placeholder or made-up email is credited to a stranger account on GitHub. Refused before it exists.
+if ! "$PY" -m fieldkit.method.identity config >"$OUT" 2>&1; then
+  cat "$OUT"
+  echo "pre-commit: this commit would carry a stranger's email - commit refused (one setting: git config user.email)"
+  exit 2
+fi
 # 2026-12-14 (P77, owner: "only one list ... only one master plan"): a second plan, to-do or status list is refused here,
 # with the one command that merges it. Cheap (one `git ls-files`), the same check CI and the keeper run.
 if ! "$PY" -m fieldkit plan master check >"$OUT" 2>&1; then
@@ -102,7 +108,11 @@ guarded() {
 # the suite does not run again on a tree that ALREADY PASSED it (a commit retried after a privacy refusal, an amend
 # of the message, a rebase replay): the key is the hash of exactly the files the tests see. Every run, skip and
 # refusal is logged (state/testcost/runs.jsonl), so `fieldkit testcost report` knows what the suite costs and catches.
-KEY="$("$PY" -m fieldkit.testcost key 2>/dev/null)" || KEY=""
+KEY=""
+# The CI-only path selects covering tests but consumes no local suite cache key.
+if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then
+  KEY="$("$PY" -m fieldkit.testcost key 2>/dev/null)" || KEY=""
+fi
 T0="$(date +%s)"
 SKIP=""
 # 2026-11-15 (owner order: "All the tests for all the projects run on GitHub's computers, so we do not overload our
@@ -257,8 +267,9 @@ if git diff --cached --name-only | grep -qE '^(fieldkit/repair/[^_][^/]+\.py|fie
   fi
   tail -1 "$OUT" | sed 's/^/pre-commit: /'
 fi
-if ! "$PY" -m fieldkit privacy scan . --git >/dev/null 2>&1; then
+PRIV_OUT=$("$PY" -m fieldkit privacy scan . --git 2>&1); PRIV_RC=$?
+if [ "$PRIV_RC" -ne 0 ]; then
   echo "pre-commit: privacy findings in files git would publish - commit refused"
-  "$PY" -m fieldkit privacy scan . --git; exit 1
+  printf '%s\n' "$PRIV_OUT"; exit 1
 fi
 exit 0

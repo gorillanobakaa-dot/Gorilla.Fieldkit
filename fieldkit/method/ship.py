@@ -43,6 +43,7 @@
     fieldkit ship train [--dry-run]        merge the declared PRs one at a time, dependencies first, never red, with
                                            --match-head-commit; resumable (train.py); --modes lists what it prevents
     fieldkit ship ci-wait PR [--merge]     one wake when the PR's CI ends (run it in the background): green, or red
+    fieldkit ship ci-wait --run ID         one wake when a workflow run (dispatched or pushed, any ref) completes: 0 success, 1 failed
     fieldkit ship ci-wait --main           one wake when main's own run of its head ends (a main run id works too)
                                            with the failed log tail; --merge merges on green (train.py); a runner
                                            DNS / apt / network red (build/signatures/ci-infra.yaml) is re-run by
@@ -262,6 +263,17 @@ def _gh(run, repo, *args):
     return r.returncode == 0, (r.stdout or "").strip(), (r.stderr or r.stdout or "").strip()[-500:]
 
 
+def _why_no_login(err):
+    """A gh call failed for want of a login: add ship whoami's one-line verdict, so the next worker reads the cause."""
+    if "gh auth login" not in (err or "") and "not logged" not in (err or "").lower():
+        return err
+    try:
+        from . import shipwho
+        return f"{err} | {shipwho.one_line(shipwho.facts())}"
+    except Exception:  # noqa: BLE001 - the original error stands
+        return err
+
+
 def _inbox_add(title, why, command=""):
     from ..autopilot import inbox
     return inbox.add(title, why, command)
@@ -422,6 +434,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     rep = dict(st, auto=False)
 
     def fail(what, err):
+        err = _why_no_login(err)
         return dict(rep, ok=False, state="auto-failed", error=f"{what}: {err}", gh_failed=True,
                     next="the push stands; fix the gh problem and run `fieldkit ship push --auto` again")
     # 2026-11-25: a fork's PR or a PR to another base may share the head branch NAME; only a PR from this repository
@@ -545,8 +558,16 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if not ok:
             return fail("gh pr edit --add-label", err)
         _gh(run, repo, "pr", "merge", number, "--disable-auto")            # an earlier push may have left it on
-        nxt = (f"the merge train takes {pr['url']} once its checks pass on {sha[:12]} (with the other green PRs); "
-               "nothing more to do")
+        from . import train as _train
+        try:                                       # P54: pushing with --auto IS the declaration of "final"
+            _train.record_pushed(repo, branch, sha)
+            d = _train.declare(repo, pr["number"], _train.GH(repo, run=run), sha, {})
+        except Exception as e:  # noqa: BLE001
+            d = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        if not d.get("ok"):
+            return fail("declare final", d.get("error", "refused"))
+        nxt = (f"declared final ({sha[:12]}); the merge train takes {pr['url']} once its checks pass "
+               "(with the other green PRs); nothing more to do")
     else:
         ok, out, err = _gh(run, repo, "pr", "merge", str(pr["number"]), "--auto", "--merge", "--match-head-commit", sha)
         if not ok:
@@ -591,14 +612,30 @@ def refused_not_network(out):
                                   "could not read username", "authentication failed", "terminal prompts disabled"))
 
 
-def _real_gh_config(env):
-    """gh's own config folder (where it keeps the account), as it was before an autopilot run hid it."""
+def _default_gh_config(env):
     import os
-    if env.get("FIELDKIT_REAL_GH_CONFIG_DIR"):
-        return env["FIELDKIT_REAL_GH_CONFIG_DIR"]
     if os.name == "nt":
         return os.path.join(env.get("APPDATA") or os.path.expanduser("~"), "GitHub CLI")
     return os.path.join(env.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "gh")
+
+
+def _hidden_folder(path):
+    """True for the empty folder an autopilot run points gh at (autopilot/run.py `no-credentials`)."""
+    import os
+    return os.path.basename(os.path.normpath(path or "")) == "no-credentials"
+
+
+def _real_gh_config(env):
+    """gh's own config folder (where it keeps the account), as it was before an autopilot run hid it.
+    G12.2 (2026-12-20): a job started from inside another run was handed the HIDDEN folder as "the real one", so
+    ship restored an empty folder and gh said "gh auth login". A hidden folder is never the real one; the first
+    candidate that holds hosts.yml wins, else the system default."""
+    import os
+    given = env.get("FIELDKIT_REAL_GH_CONFIG_DIR") or ""
+    for c in (given, _default_gh_config(env)):
+        if c and not _hidden_folder(c) and os.path.isfile(os.path.join(c, "hosts.yml")):
+            return c
+    return _default_gh_config(env) if (not given or _hidden_folder(given)) else given
 
 
 def ship_env():
@@ -725,8 +762,11 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
     """gh release create TAG --verify-tag -R <origin> EXTRA..., only when a mandate allows release_tag (the tag is on
     origin, matches, release: from_tag, CI green on its commit). Never creates or moves a tag (--verify-tag)."""
     from ..core import sync
-    from . import releasecandidate, releasegate
+    from . import releasecandidate, releasedoor, releasegate
 
+    refused = releasedoor.door(repo, tag, publish=True)       # G12.11: first, before any queue or network
+    if refused:
+        return refused
     bad = [x for x in extra if x in ("--target", "-t", "-R", "--repo") or x.startswith(("--target=", "--repo=", "-R"))]
     if bad:
         return {"ok": False, "state": "bad-input", "tag": tag, "error": f"not allowed here: {' '.join(bad)}",
@@ -738,7 +778,15 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
             return {"ok": False, "state": "bad-input", "tag": tag, "error": str(exc)}
         if len(extra) != 2 or not slug or not re.fullmatch(r"v[0-9][a-zA-Z0-9.+-]*", tag):
             return {"ok": False, "state": "bad-input", "error": "expected a GitHub repo, version tag and one candidate file"}
+        if extra[0] == "--candidate":
+            verdict, why, _ = mandate("release_tag", repo_path=repo, tag=tag, single_publisher=True)
+            if verdict != "allow":
+                return {"ok": False, "state": "candidate-refused", "tag": tag, "error": why,
+                        "next": "publishing a release is the owner's unless a mandate allows it"}
 
+        if not Path(repo, extra[1]).is_file() and not Path(extra[1]).is_file():     # fail fast: seconds, not a queue
+            return {"ok": False, "state": "candidate-refused", "tag": tag, "error": f"candidate file {extra[1]} not found",
+                    "next": "write the candidate file named in the release procedure, then run the same command"}
         def authorize():
             verdict, why, path = mandate("release_tag", repo_path=repo, tag=tag, single_publisher=True)
             if verdict != "allow":
@@ -1016,11 +1064,12 @@ def merge(repo=".", base="main", mandate=_mandate, run=fkproc.run, verdict_call=
 TRAIN = ("ready", "train", "overlap", "freeze", "unfreeze", "ci-wait")             # train.py
 BATCH = ("batch",)                                                                  # batch.py
 LOCAL = ("ci-local",)                                                               # cilocal.py
-DOCTOR = ("doctor", "numbers")                                                      # shipdoctor.py
+WHO = ("whoami",)                                                                  # shipwho.py
+DOCTOR = ("doctor", "numbers")                                                    # shipdoctor.py
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
 ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gaps", "gh-release",
-           "release-ready", "preflight", "watch", "doctor", "numbers", *TRAIN, *BATCH, *PROOF, *LOCAL)
+           "release-ready", "preflight", "watch", "doctor", "numbers", *WHO, *TRAIN, *BATCH, *PROOF, *LOCAL)
 
 
 def _doctor_later(repo):
@@ -1049,6 +1098,9 @@ def main(argv=None, prog="fieldkit ship"):
     if argv[:1] and argv[0] == "watch":
         from . import ciwatch
         return ciwatch.main(argv[1:], f"{prog} watch")
+    if argv[:1] and argv[0] in WHO:
+        from . import shipwho
+        return shipwho.main(argv[1:], f"{prog} whoami")
     if argv[:1] and argv[0] in LOCAL:
         from . import cilocal
         return cilocal.main(argv[1:], f"{prog} {argv[0]}")

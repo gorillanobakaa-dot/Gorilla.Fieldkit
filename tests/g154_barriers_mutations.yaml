@@ -1,0 +1,36 @@
+# G15.4: each mutation must make tests/test_g154_barriers.py fail
+- file: fieldkit/lifecycle/donegate.py
+  swap:
+  - "    elif ahead.strip() not in (\"\", \"0\"):"
+  - "    elif False:"
+  why: unpushed commits no longer refuse done
+- file: fieldkit/lifecycle/donegate.py
+  swap:
+  - "    if red:\n        return (f\"the pull request"
+  - "    if False:\n        return (f\"the pull request"
+  why: a red pull request no longer refuses done
+- file: fieldkit/lifecycle/donegate.py
+  swap:
+  - "        return f\"branch {branch} has no pull request."
+  - "        return \"\" if True else f\"branch {branch} has no pull request."
+  why: a missing pull request no longer refuses done
+- file: fieldkit/lifecycle/watchguard.py
+  swap:
+  - "\"FIELDKIT_AUTOWATCH\": \"off\"}}"
+  - "\"FIELDKIT_AUTOWATCH\": \"on\"}}"
+  why: a watcher could start a watcher
+- file: fieldkit/lifecycle/__init__.py
+  swap:
+  - "                    watchguard.start_watcher(rec[\"id\"])"
+  - "                    pass"
+  why: task start no longer starts its own watcher
+- file: fieldkit/core/scanlist.py
+  swap:
+  - "    return [f\"{f}:{h.get('line', 0)}  {h.get('kind', '')}  {h.get('excerpt', '')}\" for f, hits in report.items() for h in hits]"
+  - "    return [f\"{f}:{h.get('line', 0)}  {h.get('kind', '')}  {h.get('excerpt', '')}\" for f, hits in report.items() for h in hits[:20]]"
+  why: the list is cut to the 20 a screen shows
+- file: fieldkit/lifecycle/donegate.py
+  swap:
+  - "        if born is None or (now - born) / 86400 < age_days:"
+  - "        if born is None:"
+  why: a row younger than 7 days is listed

@@ -1,0 +1,7 @@
+# Locale numbers: 1 is the default. Add a language by adding a number; a missing key falls back to number 1.
+locales:
+  1: {name: English,   title: "Coding agents on this computer", none: "No coding agent found.", pick: "Pick one by number: fk signin NUMBER (shows its sign-in command; add --run to open it)", installed: installed, missing: "not installed", run: "Sign-in command"}
+  2: {name: Romana,    title: "Agenti de cod pe acest calculator", none: "Niciun agent de cod gasit.", pick: "Alege dupa numar: fk signin NUMAR (arata comanda de autentificare; adauga --run ca sa o deschizi)", installed: instalat, missing: "neinstalat", run: "Comanda de autentificare"}
+  3: {name: Deutsch,   title: "Coding-Agenten auf diesem Computer", none: "Kein Coding-Agent gefunden.", pick: "Nummer waehlen: fk signin NUMMER (zeigt den Anmeldebefehl; --run oeffnet ihn)", installed: installiert, missing: "nicht installiert", run: "Anmeldebefehl"}
+  4: {name: Espanol,   title: "Agentes de codigo en este equipo", none: "No hay agentes de codigo.", pick: "Elige por numero: fk signin NUMERO (muestra el comando de inicio de sesion; --run lo abre)", installed: instalado, missing: "no instalado", run: "Comando de inicio de sesion"}
+  5: {name: Francais,  title: "Agents de code sur cet ordinateur", none: "Aucun agent de code trouve.", pick: "Choisir par numero: fk signin NUMERO (montre la commande de connexion; --run l'ouvre)", installed: installe, missing: "non installe", run: "Commande de connexion"}

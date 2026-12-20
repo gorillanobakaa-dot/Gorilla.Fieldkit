@@ -21,6 +21,7 @@ of each one:
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
                     after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
+    job_truth       a job said done, its PR not merged after after_min: green -> ci-wait --merge, red -> repair job, no PR -> --again
     combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
     clean_merge     PR CLEAN, auto-merge on, CI green, still open after after_min -> `fieldkit ship ci-wait N --merge` (P59)
@@ -378,6 +379,27 @@ class Ports(HookPorts):
         r = dispatch.start_detached(self.repo, slug=slug)
         return None if r.get("skipped") else r
 
+    def train_running(self):                             # rule train_run: the train's own lock (a live pid), never an age
+        from ..method import train
+        return train.running(self.repo)
+
+    def train_start(self):                               # rule train_run: `fieldkit ship train` detached, no model
+        argv = [sys.executable, "-m", "fieldkit", "ship", "train"]
+        try:
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(self.repo),
+                  "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}
+            if os.name == "nt":
+                kw["creationflags"] = fkproc.BACKGROUND
+            else:
+                kw["start_new_session"] = True
+            pid = fkproc.Popen(argv, **kw).pid
+            with contextlib.suppress(Exception):
+                from ..core import procs
+                procs.record(pid, "ship-train", "fieldkit ship train started by the keeper (rule train_run)")
+            return {"ok": True, "pid": pid}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
     def merge_start(self, n):                            # rule clean_merge
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
         try:
@@ -643,6 +665,8 @@ class Ports(HookPorts):
     def progress(self):
         from .. import masterplan, plan_progress
         line = plan_progress.refresh(self.repo)
+        from . import jobtruth                            # G15.4: done jobs that reached main, never the raw "done" count
+        line = "\n".join(x for x in (line, jobtruth.last_line()) if x)
         try:                       # P77: a second list in the project is said once per tick, never acted on
             rc, lines = masterplan.check(self.repo)
             return line if rc == 0 else f"{line}\n{lines[0]}"
@@ -765,6 +789,12 @@ def rule_batch_join(p, cfg, st, ctx):
             out.append(_act("batch_join", key, f"PR {n} red at {head[:8]} by infrastructure ({strikes.infra(log)[:60]}): failed jobs re-run once" +
                             ("" if ok else f" (FAILED {msg[:80]})"), ok))
             continue
+        from ..method import mainred as _mr
+        if hasattr(p, "rerun_failed") and _mr.main_red_only(st, strikes.failed_tests(log), (st.get("main") or {}).get("state")):
+            ok, ids, msg = p.rerun_failed(head)            # red only because main was red: re-run the failed jobs once
+            out.append(_act("batch_join", key, f"PR {n} was red at {head[:8]} only because main was red (same failing tests): "
+                            "failed jobs re-run once" + ("" if ok else f" (FAILED {msg[:80]})"), ok))
+            continue
         note = batchwatch.red_note if batching else batchwatch.red_note_auto
         ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
         out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: {'not batched' if batching else 'GitHub will not merge it'}, "
@@ -843,6 +873,29 @@ def _green_unmerged(cfg, st, ctx, waiting):
     st["green_since"] = {k: v for k, v in seen.items() if k in keys}
 
 
+def rule_train_run(p, cfg, st, ctx):
+    """G12.2 (2026-12-20: ~60 finished PRs sat all night because nothing ever typed `fieldkit ship train`): a PR that
+    declared itself final (label fieldkit-ready), not a draft, not parked, with green CI, and no train running -> ONE
+    detached `fieldkit ship train`. No model. A running train is never stopped, however old: its own lock (a live pid)
+    is the proof; a second tick only waits. The same set of PR heads is not started again within again_after_min."""
+    from ..method import train as _train
+    ready = [pr for pr in ctx["prs"] if not pr.get("isDraft") and not p.parked(pr.get("headRefName") or "")
+             and any((x or {}).get("name") == _train.LABEL for x in pr.get("labels") or [])
+             and ctx["ci"](pr["headRefOid"])[0] == "green"]
+    if not ready:
+        return []
+    if p.train_running():
+        return []                                           # said by the run itself; never killed, never doubled
+    sig = ",".join(sorted(f"{pr['number']}:{pr['headRefOid'][:10]}" for pr in ready))
+    seen = st.setdefault("train_run", {})
+    if seen.get("sig") == sig and ctx["now"] - seen.get("at", 0) < float(cfg.get("again_after_min", 30)) * 60:
+        return []
+    r = p.train_start()
+    seen.update(sig=sig, at=ctx["now"])
+    return [_act("train_run", f"train:{sig[:60]}", f"{len(ready)} finished PR(s) wait and no train runs: `fieldkit ship train` started " +
+                 (f"(pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
+
+
 def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
@@ -913,6 +966,19 @@ def rule_stale_checkout(p, cfg, st, ctx):
         ctx["wake"].append({"key": key, "state": "STALE",
                             "line": f"checkout {Path(repo).name} is {row.get('verdict')} for {int((ctx['now'] - first) // 60)} min: {row.get('why', '')}"[:300],
                             "next": f'fieldkit sync --repo "{repo}" --apply'})
+        # G15.46: behind for repair_after_min (default 60): ONE repair job, no inbox item, once per target
+        if ctx["now"] - first >= float(cfg.get("repair_after_min", 60)) * 60 and getattr(p, "start", None) \
+                and key not in done:
+            bp = _brief_dir() / f"stale-checkout-{Path(repo).name}.md"
+            bp.write_text(f"# Repair a stale checkout\n\n{repo} is {row.get('verdict')}: {row.get('why', '')}\n\n"
+                          f"1. Run: fieldkit sync --repo \"{repo}\" --apply\n"
+                          "2. If it refuses, fix the cause in the source with a test (a dirty file, CI unreadable) "
+                          "and send it through the normal PR route.\n", encoding="utf-8")
+            a = _start(p, "stale_checkout", key, bp, f"repair job for the stale checkout {Path(repo).name}", ctx,
+                       model=cfg.get("model", "sonnet"))
+            if "no free slot" not in a["what"]:
+                done[key] = ctx["now"]
+            out.append(a)
     return out
 
 def rule_dispatch(p, cfg, st, ctx):
@@ -956,6 +1022,53 @@ def rule_throughput(p, cfg, st, ctx):
         out.append(a)
     return out
 
+
+def rule_job_truth(p, cfg, st, ctx):
+    """G15.4: a job that said done and whose PR is not merged after after_min: green PR -> `ship ci-wait N --merge`; red or
+    conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
+    job; nothing is killed, nothing repeats, an unreadable GitHub is skipped (unknown is not 'no PR')."""
+    from . import jobtruth
+    after, out = float(cfg.get("after_min", 60)) * 60, []
+    find = getattr(p, "truth_lookup", None) or jobtruth.lookup
+    for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE)):
+        if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) < after:
+            continue
+        if t.get("on") not in (None, "here"):
+            continue
+        prs = find(t)
+        if prs is None:
+            continue
+        kind, ok = jobtruth.classify(t, prs)
+        if ok or kind in ("merged", "acceptance failed"):
+            continue
+        if kind == "no PR":
+            key = f"truth:{t['id']}:nopr"
+            if key in st["done"] or not t.get("brief"):
+                continue
+            st["done"][key] = ctx["stamp"]
+            why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
+            out.append(_start(p, "job_truth", key, t["brief"], why, ctx, again=why))
+            continue
+        for pr in prs:
+            if pr["state"] != "OPEN":
+                continue
+            key = f"truth:{pr['url']}:{pr.get('head') or ''}"
+            if key in st["done"]:
+                continue
+            st["done"][key] = ctx["stamp"]
+            green = ctx["ci"](pr.get("head") or "")[0] == "green"
+            if green and getattr(p, "merge_start", None):
+                r = p.merge_start(pr["number"]) or {}
+                out.append(_act("job_truth", key, f"{t['id']} said done, PR {pr['number']} still open and green: ci-wait --merge "
+                                + (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started: {r.get('error')}"), r.get("ok", False)))
+            else:
+                bp = _brief_dir() / f"truthfix-{t['id']}.md"
+                bp.write_text(f"# Repair the PR of job {t['id']} so it merges\n\nPR {pr['url']} is open, CI red or conflicting "
+                              f"(head {(pr.get('head') or '')[:10]}). Fix only that, never weaken a test, "
+                              "then push with the ship command.\n\nPLAN ITEM: G15.4\n", encoding="utf-8")
+                out.append(_start(p, "job_truth", key, bp, f"repair job for {pr['url']} ({t['id']} said done)", ctx,
+                                  again=f"repair of the PR of {t['id']}"))
+    return out
 
 def rule_retire_idle(p, cfg, st, ctx):
     """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
@@ -1147,7 +1260,7 @@ def _conflict_repairs(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -1238,7 +1351,8 @@ def job_checkpoint_done(p, t):
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
-        if t.get("status") not in ("died", "blocked") or t.get("on") != "here" or watch.closed(t):
+        if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
+                or t.get("on") != "here" or watch.closed(t):
             continue
         ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
         if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
@@ -1282,6 +1396,8 @@ def rule_died_restart(p, cfg, st, ctx):
         note = (f"\n\nRESUME (keeper, {ctx['stamp']}): task {t['id']} {t['status']} before it finished. Its worktree {t['worktree']} "
                 f"still holds its work ({why}). Read " + (f"{h}" if h else "its git log and status") +
                 " first, carry on from there in that worktree, do not start over, commit what passes.")
+        if t.get("accept_failed"):                       # G15.4: said done, its acceptance command failed: once more, with the output
+            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{(t.get('note') or '')[:600]}"
         plan = t.get("plan") or ""
         if plan and "PLAN ITEM" not in text:
             note += f"\nPLAN ITEM: {plan}"
@@ -1340,20 +1456,44 @@ def rule_plan_flip(p, cfg, st, ctx):
 
 def rule_queue_start(p, cfg, st, ctx):
     from . import slotfill
+    why = ctx.setdefault("why", [])
     for it in slotfill.norm_queue(p.queue(cfg.get("file", "state/coordination/QUEUE.yaml"))):
         key = f"queue:{it['brief']}"
-        if key in st["queue"] or key in st["done"]:
+        name = Path(str(it["brief"])).name
+        ran = [t for t in ctx["led"].values() if Path(str(t.get("brief") or "")).name == name]
+        if key in st["done"]:
+            why.append(f"queued {it['brief']}: skipped, already done")
             continue
-        ok, why = p.admit(ctx["led"], it.get("on", it.get(True)))
+        if key in st["queue"]:
+            if ran:                                       # a job of this brief is in the ledger: died_restart owns it
+                why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
+                continue
+            if str(st["queue"][key]).startswith("refused "):
+                why.append(f"queued {it['brief']}: skipped, {st['queue'][key]}; fix the brief, then `fk queue retry`")
+                continue
+            st["queue"].pop(key)                          # remembered but no job ever existed (a cut-off or refused start): try again
+        ids = slotfill._row_ids_of_brief(it["brief"])
+        busy = [r for r in ids if slotfill._live(ctx["led"], r) or slotfill.ledger_jobs(ctx["led"], r) and any(
+            t.get("status") == "started" for t in slotfill.ledger_jobs(ctx["led"], r))]
+        if busy:
+            why.append(f"queued {it['brief']}: skipped, row {', '.join(busy)} already runs")
+            continue
+        ok, why_no = p.admit(ctx["led"], it.get("on", it.get(True)))
         if not ok:
             ctx["retry"].append(key)
-            return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why[:100]})", False)]
+            return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why_no[:100]})", False)]
         bp = Path(it["brief"])
         bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
         a = _start(p, "queue_start", key, bp, f"started queued brief {it['brief']}", ctx, on=it.get("on", it.get(True)), title=it.get("title"),
                    **({"plan": it["plan"]} if it.get("plan") else {}))
-        if a["ok"] or "not started" in a["what"]:
-            st["queue"][key] = ctx["stamp"]              # a refusal is said once, never retried blind
+        if a.get("capped"):
+            why.append(f"queued {it['brief']}: waits, daily limit of unasked jobs used; tried again next tick")
+            ctx["retry"].append(key)
+            return [a]
+        if a["ok"]:
+            st["queue"][key] = ctx["stamp"]
+        elif "not started" in a["what"]:                 # a refusal is remembered with its reason, said every tick, never retried blind
+            st["queue"][key] = "refused " + a["what"].split("not started", 1)[1].strip(" ()")[:120]
         return [a]                                        # one per tick: the router sees the new job next time
     return []
 
@@ -1419,8 +1559,11 @@ def rule_wake(p, cfg, st, ctx):
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
         poke = getattr(p, "wake_zero", None)          # item 3: a hook file is read only when Zero takes a turn; the net note starts one
         if poke:
-            with contextlib.suppress(Exception):
+            try:
                 poke("WAKE (keeper): " + " | ".join(f["line"][:140] for f in new[:5]))
+            except Exception as e:  # noqa: BLE001 - no Zero on the net: said once; the headless job below is the real waker
+                out.append(_act("wake", "poke:" + new[0]["key"], f"Zero could not be reached ({type(e).__name__}: {str(e)[:80]}): "
+                                "a headless job starts when the finding is old enough", False))
     after = float(cfg.get("headless_after_min", 45)) * 60
     red_after = float(cfg.get("red_after_min", 5)) * 60  # item 3: a red PR waits one keeper tick for Zero, then the keeper acts
     day = int(cfg.get("max_per_day", 0))                  # no number means none: a model costs money
@@ -1580,14 +1723,36 @@ def rule_inbox_clean(p, cfg, st, ctx):
     return [_act("inbox_clean", "inbox_clean", "; ".join(link_clean.lines(rows))[:300], True)] if moved else []
 
 
+def rule_device_pending(p, cfg, st, ctx):
+    """A release step skipped because its one device was off (fieldkit/cookbook/pending.py): when the device answers,
+    start ONE headless job that finishes it (build, verify, upload, SUMS, page note). Said once; a waiting device is
+    never an error and never expires (long horizon)."""
+    from ..cookbook import pending
+    ready = [i for i in pending.open_items() if pending.probe(i)]
+    if not ready:
+        return []
+    item = ready[0]                       # one job per tick; the others wait for the next tick (a Mac builds one thing at a time)
+    brief = Path(pending.folder()) / f"{item['id']}.brief.md"
+    brief.write_text("# " + item["brief"] + "\n\nDevice: " + item["device"] + " answers now. Build the package, verify it "
+                     "(starts, no dyld error, minimum OS 10.13), upload it to the same release, update SHA256SUMS, and remove the "
+                     "page note (" + item["note"] + "). When done, set the pending item " + item["id"] + " to done." + "\n", encoding="utf-8")
+    r = fkproc.run([sys.executable, "-m", "fieldkit", "task", "start", str(brief)], capture_output=True, text=True, timeout=120)
+    ok = r.returncode == 0
+    if ok:
+        pending.mark(item["id"], "started", item["note"])
+    return [_act("device_pending", item["id"], f"{item['device']} answers: finishing job {'started' if ok else 'FAILED to start (retry next tick)'}", ok)]
+
+
 def rule_progress(p, cfg, st, ctx):
     """Is the plan shrinking or growing (fieldkit plan progress)? Refreshed each tick; said in the room, so Zero sees it,
     when the numbers changed and at most every every_h hours."""
     read = getattr(p, "progress", None)
+    last = st.get("progress") or {}
+    if ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+        return []                                        # said less than every_h ago: reading the plan again (3 CPU-s) changes nothing
     line = read() if read else ""
     if not line:
         return []
-    last = st.get("progress") or {}
     if last.get("line") == line or ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
         return []
     st["progress"] = {"line": line, "at": ctx["now"]}
@@ -1624,11 +1789,11 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -1707,6 +1872,9 @@ def slots_alarm(p, cfg, st, ctx):
     ctx["wake"].insert(0, {"key": "slots-empty", "state": "STALLED", "line": line, "next": "fk queue; fk keeper tick"})
 
 
+SLOW_RULE_CPU_S = 1.0
+
+
 def tick(p=None, cfg=None, now=None, dry=False):
     """One pass. -> {"actions": [...], "open": bool, "timer": ..., "held": bool}. Never raises."""
     p = p or Ports()
@@ -1759,10 +1927,16 @@ def tick(p=None, cfg=None, now=None, dry=False):
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
                 continue
+            cpu0 = time.process_time()
             try:
                 ctx["actions"] += fn(p, rc, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
+            used = time.process_time() - cpu0
+            if used >= SLOW_RULE_CPU_S:                  # the next profile names the cost without a new run
+                st.setdefault("slow_rules", {})[name] = round(used, 1)
+            else:
+                st.get("slow_rules", {}).pop(name, None)
         for k in ctx["retry"]:
             st["done"].pop(k, None)
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])
@@ -1785,7 +1959,7 @@ def tick(p=None, cfg=None, now=None, dry=False):
         journal(p, ctx["actions"], now)
         if gh_err:
             ctx["actions"].append(_act("gh", "unreadable", gh_err, False))
-        return {"actions": ctx["actions"], "open": open_, "timer": timer, "held": True}
+        return {"actions": ctx["actions"], "open": open_, "timer": timer, "held": True, "why": ctx.get("why", [])}
 
 
 def journal(p, actions, now=None):
@@ -1909,13 +2083,29 @@ def main(argv=None):
               f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {len(d['running'])} task(s) running\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
-    r = tick(dry=a.dry_run)
+    try:
+        r = tick(dry=a.dry_run)
+    except Exception as e:  # noqa: BLE001 - the timer run never ends in an error code: the next tick is in 5 minutes
+        with contextlib.suppress(Exception):
+            journal(Ports(), [_act("keeper", "tick", f"tick crashed: {type(e).__name__}: {str(e)[:160]}", False)])
+        print(f"keeper: tick crashed ({type(e).__name__}: {str(e)[:160]})")
+        return 0 if a.scheduled else 1
+    if a.scheduled and r.get("held", True):
+        with contextlib.suppress(Exception):
+            from ..hog import registry as _hog
+            _hog.note_loop("keeper tick")              # what this run cost: `hog check` counts it like any process
+    if r.get("held") is False and a.scheduled:
+        print("keeper: a previous tick is still running (its PID is alive): this run ends at once")
+        return 0
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
     elif r["actions"] or not a.scheduled:
-        print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]) or
+        print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]
+                        + [f"keeper why: {x}" for x in r.get("why") or []]) or
               ("keeper: " + ("open work, nothing to move on" if r["open"] else "nothing open")))
         print("NEXT: fieldkit keeper status")
+    if a.scheduled:
+        return 0          # a refused action ("no free slot", "already done") is logged and said; it is no failure of the timer run
     return 3 if any(not x["ok"] for x in r["actions"]) else 0
 
 

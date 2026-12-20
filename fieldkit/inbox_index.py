@@ -251,6 +251,9 @@ class ReviewView(InboxView):
         return f"Approve all {len(entries)}? {running} command(s) run, {rows} idea(s) become plan rows. Press y or A = YES, any other key = cancel"
 
 
+COL_W, MARGIN = 80, "  "
+
+
 class Index:
     def __init__(self, key, out, root=None, size=None, flush=None, run=None, view=None):
         self.key, self.out, self.root, self.run = key, out, root, run
@@ -301,30 +304,53 @@ class Index:
                 rows.append(k)
         return rows
 
+    @staticmethod
+    def col(width):
+        """The content column: at most 80 cells, never the whole terminal (G15.50)."""
+        return min(width, COL_W)
+
     def draw(self, body, foot, wrap=False):
         _, height = self.size()
         gap = max(0, height - len(foot) - sum(rows for _, rows, _ in body))
-        styles = {True: "\x1b[7m", "dim": "\x1b[2m", **inboxmsg.PAINT}
-        lines = [(f"{styles[lit]}{self.text(s)}\x1b[0m" if lit else self.text(s)) + "\x1b[K" for s, _, lit in body]
-        lines += ["\x1b[K"] * gap + [self.text(f) + "\x1b[K" for f in foot]
+        from .ui import theme
+        role = {True: "row_focus", "dim": "muted", **inboxmsg.PAINT.ROLE}
+
+        col = self.col(self.size()[0])
+
+        def label(s, r, pad=0):               # highlight only the words: one space each side, never to the screen edge
+            s = self.text(s)
+            if not s:
+                return ""
+            if r == "press":                  # the key letter sits in its own high-contrast box
+                s = re.sub(r"\[ ([^\]]+) \]", lambda k: theme.sgr("key") + f" {k.group(1)} " + theme.sgr("press"), s, count=1)
+            if r in ("body", "muted"):         # plain words: colour covers the words only
+                return f"{MARGIN}{theme.sgr(r)}{s}\x1b[0m"
+            s = s.strip()                      # the painted block hugs its words: no indent inside the colour
+            return f"{MARGIN}{theme.sgr(r)} {s.ljust(pad)} \x1b[0m"
+        lines = [label(s, role.get(lit, "body"), col - 4 if lit is True else 0) for s, _, lit in body]
+        lines += [""] * gap
+        if foot:
+            lines.append(MARGIN + theme.sgr("muted") + "-" * (col - 2) + "\x1b[0m")
+        lines += [label(f, "footer") for f in foot]
+        lines = [ln + "\x1b[0m" if ln else ln for ln in lines]
         # autowrap only where a long command must stay one logical line, so that it copies whole
-        self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[J")
+        self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[0m\n" + "\x1b[J")
         self.out.flush()
 
     def draw_list(self):
         width, height = self.size()
-        foot = self.footer(self.view.keys, width)
+        foot = self.footer(self.view.keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
-            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
+            foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
         room = max(1, height - len(foot) - 2)
         self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
         head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
-        body = [(head[:width - 1], 1, False), ("", 1, False)]
+        body = [(head[:self.col(width) - 3], 1, False), ("", 1, False)]
         for i in range(self.top, min(self.top + room, len(self.items))):
             e = self.items[i]
             row = f"{'>' if i == self.sel else ' '}{'*' if e['ref'] in self.marked else ' '} {self.view.row(e)}"
-            body.append((row[:width - 1], 1, i == self.sel))
+            body.append((row[:self.col(width) - 3], 1, i == self.sel))
         if not self.items:
             body.append(("Nothing waits for you. Press q.", 1, False))
         self.draw(body, foot)
@@ -337,19 +363,27 @@ class Index:
     def page(self, lines, top, keys, dim=()):
         """Draw `lines` from `top`. -> how many lines fit."""
         width, height = self.size()
-        foot = self.footer(keys, width)
+        foot = self.footer(keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
-            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
+            foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
         room, body, used = height - len(foot) - 1, [], 0
+        pin = 0
+        while pin < len(lines) and lines[pin][:1] == inboxmsg.PIN:      # the "where am I" lines never scroll away
+            style, text = inboxmsg.strip(lines[pin])
+            rows = self.rows_of(text, width)
+            body.append((text, rows, style))
+            used += rows
+            pin += 1
+        top = max(top, pin)
         for line in lines[top:]:
-            rows = self.rows_of(inboxmsg.strip(line)[1], width)
+            rows = self.rows_of(inboxmsg.strip(line)[1], self.col(width) - 3)
             if body and used + rows > room:
                 break
             style, text = inboxmsg.strip(line)
             body.append((text, rows, style or ("dim" if line in dim else False)))
             used += rows
-        fit = len(body)
+        fit = len(body) - pin
         if top + fit < len(lines):
             foot = ["-- more below --"] + foot
         self.draw(body, foot, wrap=True)
@@ -357,7 +391,7 @@ class Index:
 
     def wrapped(self, lines, keep=()):
         """Prose is wrapped at words; a line in `keep` (a command to copy) is left whole."""
-        width = max(20, self.size()[0] - 1)
+        width = max(20, self.col(self.size()[0]) - 3)
         out = []
         for line in lines:
             mark = line[:1] if line[:1] in inboxmsg.MARKS else ""
@@ -448,7 +482,7 @@ class Index:
         def say(message):
             parts = [clean(p) for p in str(message).split("\n")]
             if not said:
-                self.out.write("\x1b[H\x1b[2J\x1b[?7h")
+                self.out.write("\x1b[?7h\n" + "-" * 40 + "\n")     # a rule, never a screen wipe
             said.extend(parts)
             self.out.write(self.text("\n".join(parts)) + "\n")      # shown at once: a command may take minutes
             self.out.flush()

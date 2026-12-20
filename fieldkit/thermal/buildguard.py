@@ -259,6 +259,33 @@ def is_commit(cmd):
     return c[i:i + 1] == ["commit"]
 
 
+def hook_step(pid=None):
+    """-> the newest child process name of this process (the pre-commit hook step a commit is in), or ''."""
+    try:
+        import psutil
+        kids = psutil.Process(pid or os.getpid()).children(recursive=True)
+        return " > ".join(k.name() for k in sorted(kids, key=lambda k: k.create_time())[-3:])
+    except Exception:  # noqa: BLE001 - a heartbeat never fails a command
+        return ""
+
+
+def start_heartbeat(say, cmd, every=60, step=None):
+    """G15.4: while CMD runs, say every EVERY seconds that it still runs and which child step it is in, so a stuck
+    pre-commit shows in the output file and is not silent. Never kills anything. -> the Event that stops it."""
+    import threading
+    import time
+    stop = threading.Event()
+    t0 = time.time()
+
+    def beat():
+        while not stop.wait(every):
+            where = (step or hook_step)()
+            say(f"  still running after {int(time.time() - t0)} s: {' '.join(cmd[:3])}"
+                + (f" (in: {where})" if where else "") + " - nothing is killed")
+    threading.Thread(target=beat, daemon=True).start()
+    return stop
+
+
 def run(cmd, cwd=None, say=None, check_fan=True):
     """fieldkit guard -- CMD: run CMD under the guard. -> exit code (2 when refused). The guard's own lines go to
     stderr: stdout is CMD's alone (2026-10-28, R4: `guard -- token-audit --json` gave invalid JSON); to the file
@@ -269,8 +296,12 @@ def run(cmd, cwd=None, say=None, check_fan=True):
     try:
         with guard(say, label=Path(cmd[0]).stem, check_fan=check_fan, slot=not is_commit(cmd)) as gov:
             env = {k: v for k, v in os.environ.items() if k != GUARD_LOG}
-            rc = rerun_if_paused(lambda: fkproc.run(cmd, cwd=cwd, env=env, **std_handles()).returncode,
-                                 lambda r: r == 0, say, gov)
+            beat = start_heartbeat(say, cmd)
+            try:
+                rc = rerun_if_paused(lambda: fkproc.run(cmd, cwd=cwd, env=env, **std_handles()).returncode,
+                                     lambda r: r == 0, say, gov)
+            finally:
+                beat.set()
             if gov is not None and gov.verdict:
                 say(f"  STOPPED by the governor: {gov.verdict}")
                 return rc or 3

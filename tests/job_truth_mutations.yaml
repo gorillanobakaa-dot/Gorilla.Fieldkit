@@ -1,0 +1,20 @@
+# G15.4: each mutation must make tests/test_job_truth.py fail
+- file: fieldkit/lifecycle/jobtruth.py
+  swap:
+  - '    return "no PR", acc == "pass"'
+  - '    return "no PR", True'
+  why: a done job with no PR and no passing acceptance would count as done
+- file: fieldkit/lifecycle/jobtruth.py
+  swap:
+  - '    return 3 if res["bad"] else 0'
+  - '    return 0'
+  why: the command would not exit 3 when a done job never reached main
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            if key in st["done"]:
+                continue
+            st["done"][key] = ctx["stamp"]
+            green ='
+  - '            st["done"][key] = ctx["stamp"]
+            green ='
+  why: the same PR head would be put through ci-wait again at every tick
