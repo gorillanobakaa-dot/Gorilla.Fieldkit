@@ -269,3 +269,35 @@ def test_one_gh_watch_covers_minutes_not_a_minute():
     t = iter(range(0, 100_000, 10))
     train.ci_wait(Slow(["pending", "green"]), 166, max_wait_s=3600, sleep=lambda s: None, clock=lambda: next(t))
     assert seen and seen[0] >= 300
+
+
+class _ConflictGH(GH):
+    def pr(self, n):
+        return dict(super().pr(n), mergeable="CONFLICTING", baseRefName="main")
+
+
+def test_a_conflicting_pr_stops_the_wait_at_once_and_says_what_to_do():
+    # mistake zero.stuck-command-as-watcher, 2026-12-20: a wait sat 40 minutes on a conflicting PR that had no CI
+    t = iter(range(0, 10_000, 10))
+    gh = _ConflictGH(["none"])
+    r = train.ci_wait(gh, 2134, merge=True, max_wait_s=3600, sleep=lambda s: None, clock=lambda: next(t))
+    assert not r["ok"] and r["state"] == "conflict" and gh.merges == []
+    assert "conflicts" in r["why"] and "merge origin/main" in r["next"]
+    assert next(t) < 100                                 # stopped on the first read, not after the budget
+
+
+def test_a_head_with_no_ci_run_stops_after_the_grace_not_the_whole_budget():
+    t = iter(range(0, 100_000, 60))
+    gh = GH(["none"])
+    r = train.ci_wait(gh, 166, max_wait_s=3600, sleep=lambda s: None, clock=lambda: next(t))
+    assert not r["ok"] and r["state"] == "no-ci" and "no CI run" in r["why"]
+    assert next(t) < 3600                                # it did not sit out the whole hour
+
+
+def test_unknown_mergeable_right_after_a_push_keeps_waiting():
+    class Unknown(GH):
+        def pr(self, n):
+            return dict(super().pr(n), mergeable="UNKNOWN")
+    gh = Unknown(["pending", "green"])
+    r = train.ci_wait(gh, 166, sleep=lambda s: None)
+    assert r["ok"] and r["state"] == "green"
