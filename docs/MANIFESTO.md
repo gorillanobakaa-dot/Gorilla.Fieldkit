@@ -122,8 +122,8 @@ limit, a timer, a retry wait, a guard, a rule, an owner setting, a missing tool,
 | Idle slots, a dead fix job | the keeper and the slot filler | `fieldkit task watch`, `fk hung` |
 | Hours lost with no name | overhead per cause | `fieldkit overhead` |
 
-Planned next, owned by Zero (row G15.40): the verdict compares the test ids that RAN with the ids PLANNED for each
-system, and fewer is red.
+Each CI shard compares the test ids that RAN with the ids PLANNED, and fewer is red (row G15.40, `planned_rc` in
+`.github/ci_tests.py`).
 
 ## 7. What we did not take from outside advice
 

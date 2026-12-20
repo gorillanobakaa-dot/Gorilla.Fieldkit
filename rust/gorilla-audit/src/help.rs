@@ -126,6 +126,23 @@ EXAMPLES
   JSON:     ga prs --repo . --format json
 NEXT: merge or push what is LOCAL-AHEAD
 ",
+        "relapse" => "ga relapse scan PATH ... --out DIR [--parts N] [--prices FILE] [--rules FILE]
+  aliases: relapse, again      privilege: none      network: none
+  Which failures came back after somebody promised to repair them. Reads session logs line by line, so a 1 GB file
+  needs little memory: md, txt, jsonl, SQLite (with its -wal file) and zip. It calls no AI model.
+    scan PATH ... --out DIR   writes relapse.md (for a person), relapse.json, failures.tsv, promises.tsv, owner.tsv
+    --parts N                 also cuts the text worth reading into N parts for N readers; `check DIR` then refuses
+                              every finding whose quote is not in its text
+    debts DIR --ledger FILE   failures seen twice become debts; prints the one to repair next
+    pay ID ... --commit SHA --test PATH   closes a debt only if the commit is on main and changes that test
+    rules                     the failure rules as text; change a copy and pass it with --rules
+  exit: 0 fine | 1 error | 2 bad usage | 3 something came back, a debt is open, or a file was not read whole
+EXAMPLES
+  Windows:  ga relapse scan \"C:\\Users\\me\\Desktop\\session.md\" --out \"C:\\Users\\me\\Desktop\\relapse\"
+  POSIX:    ga relapse scan ~/session.jsonl --out ~/relapse
+  JSON:     ga relapse scan ~/session.jsonl --out ~/relapse --format json
+NEXT: ga relapse debts DIR --ledger FILE
+",
         "triage" => "ga cleanup DIR --repo R ... [--plan FILE]   aliases: triage, admin, cleanup   privilege: none   network: none
   KEEP / REVIEW / RECYCLE per file from Git evidence; never deletes.   exit: 0 | 1 | 2 | 3
 EXAMPLES

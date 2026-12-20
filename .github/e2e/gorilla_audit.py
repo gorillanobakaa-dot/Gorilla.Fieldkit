@@ -275,4 +275,33 @@ with tempfile.TemporaryDirectory() as d:
     row = find(json.loads(g.stdout))
     assert g.returncode == 0 and row and row["state"] == "bare", (g.stdout, g.stderr)
     assert row["branch"] == "main" and row["recent_commits"] == 3 and row["staged"] == 0, row
+# relapse: a promise to repair, then the same failure again. The screen, a debt, and a payment that is refused.
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+    os.environ["FIELDKIT_RELAPSE_DIR"] = str(d / "state")
+
+    def said(minute, text):
+        return json.dumps({"type": "assistant", "timestamp": f"2026-12-0{1 + minute // 1440}T10:00:00Z",
+                           "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}})
+
+    def failed(minute, text):
+        """A command and its error: only a real error counts, never a sentence that talks about one."""
+        at = f"2026-12-0{1 + minute // 1440}T10:00:00Z"
+        call = {"type": "tool_use", "id": f"c{minute}", "name": "Bash", "input": {"command": "fk go"}}
+        back = {"type": "tool_result", "tool_use_id": f"c{minute}", "is_error": True, "content": text}
+        return "\n".join(json.dumps({"type": who, "timestamp": at, "message": {"role": who, "content": [part]}})
+                         for who, part in (("assistant", call), ("user", back)))
+
+    log = d / "session.jsonl"
+    log.write_text("\n".join([failed(0, "WARNING: main is RED at aaaaaaa (tests)"), said(1, "I will fix the red main now."),
+                              failed(1440, "WARNING: main is RED at bbbbbbb (tests)"), failed(2880, "WARNING: main is RED at ccccccc (tests)")])
+                   + "\n", encoding="utf-8")
+    r = fk("relapse", str(log))
+    assert r.returncode == 3 and "the main branch was broken" in r.stdout and "fk relapse debts" in r.stdout, "screen"
+    r = fk("relapse", "debts")
+    assert r.returncode == 3 and "main-red" in r.stdout, "a failure seen twice is a debt"
+    r = fk("relapse", "pay", "main-red", "--ledger", str(d / "state" / "debts.tsv"), "--repo", str(ROOT),
+           "--commit", "0" * 40, "--test", "tests/none.py")
+    assert r.returncode not in (0, 2), "a commit that does not exist pays nothing"
+    assert fk("relapse", str(d / "no-such-file.md")).returncode == 2, "a wrong name"
 print("E2E gorilla-audit: PASS")

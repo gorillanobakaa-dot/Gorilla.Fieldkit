@@ -9,7 +9,7 @@ description: >-
 baseline_minutes: 2
 vars:
   src: "${DOCUMENTS}/Gorilla.Opencode"
-  iscc: ISCC.exe
+  iscc: "${HOME}/AppData/Local/Programs/Inno Setup 6/ISCC.exe"   # per-user install; not on PATH (override: --var iscc=PATH)
   version: ""
   dist: ""
 sources:

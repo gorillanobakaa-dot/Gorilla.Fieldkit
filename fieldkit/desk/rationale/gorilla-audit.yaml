@@ -4,5 +4,6 @@ analogy: An auditor's briefcase holding the ledgers, the recorder and the magnif
 it_term: evidence audit and document conversion toolkit
 protects_against: Unverified claims and unreadable source material.
 how_it_works: It runs audits of requests, test results, claims and history. It also turns files, video links and sessions
-  into text and names any missing helper program.
-limits: Some features need extra programs, and audits judge only the evidence available.
+  into text and names any missing helper program. It also reads a long session log and lists the failures that came
+  back after somebody promised to repair them.
+limits: Some features need extra programs, and audits judge only the evidence available. A repeated failure is counted from words in the log, so a count can be wrong.
