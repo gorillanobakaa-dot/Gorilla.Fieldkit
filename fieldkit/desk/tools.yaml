@@ -5986,7 +5986,7 @@ tools:
   e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ci_gates.py"]
   skill: skills/fieldkit-ship/SKILL.md
-  notes: "Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
+  notes: "G15.4 (owner 2026-12-19): the same check also reads the mistake registry fieldkit/method/mistakes.yaml (fk mistake ID records one; a mistake seen twice needs every barrier or a written reason; tests/test_mistakes.py). Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
 
 - id: lessons-add
   title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
