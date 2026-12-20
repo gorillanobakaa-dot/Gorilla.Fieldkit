@@ -5,9 +5,9 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
 use crate::json::{self, Json};
+use crate::proc::command;
 use crate::relapse::secs;
 
 const HEAD: &str = "id\tstate\topened\tepisodes\tlast_seen\treopened\tpaid\tproof";
@@ -92,7 +92,7 @@ pub fn owed(b: &Book) -> Vec<&Debt> {
 }
 
 fn git(repo: &Path, a: &[&str]) -> Result<String, String> {
-    let o = Command::new("git").arg("-C").arg(repo).args(a).output().map_err(|e| format!("git did not start: {e}"))?;
+    let o = command("git").arg("-C").arg(repo).args(a).output().map_err(|e| format!("git did not start: {e}"))?;
     if o.status.success() { Ok(String::from_utf8_lossy(&o.stdout).trim().into()) } else { Err(String::from_utf8_lossy(&o.stderr).trim().into()) }
 }
 
