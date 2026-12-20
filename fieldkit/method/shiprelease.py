@@ -374,6 +374,11 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
         row("tag", False, f"{tag!r} is not vX.Y.Z")
         return {"ok": False, "rows": rows}
+    from . import releasedoor      # G12.11: one door, checked before anything is fetched, queued or waited for
+    refused = None if scaffold_notes else releasedoor.door(repo, tag, publish=False)
+    if refused:
+        row("procedure", False, refused["error"])
+        return {"ok": False, "rows": rows, "next": refused["next"]}
     git(repo, "fetch", "--quiet", "--tags", "origin")
     notes = Path(repo) / "releases" / "notes" / tag
     if scaffold_notes:

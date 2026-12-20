@@ -23,7 +23,8 @@ COPY = re.compile(r"^\s*(Copy this|COPY THIS)")
 #: words in the arguments after which the output is read by a machine, or must appear while the command still runs
 WHOLE = {"--json", "--hook", "--stop-hook", "hook", "completion", "merge-driver", "mcp", "serve", "primer", "trim",
          "watch", "ci-wait", "wait", "slate"}
-MORE = "-- page {} (more to come) · Enter/Space = next page, b = back, q = stop --"
+MORE = "-- page {} · Enter/Space = next page, b = back, q = stop --"   # only when no screen told the page count first (expect)
+DASHES = re.compile(r"^\s*-{3,}\s*$")
 END_PATIENCE = 20                # Enter pressed 20 times at THE END: the reader means to leave
 END = "-- THE END: page {} of {} · b = back, q = leave --"
 FOOT = "-- page {}/{}: Enter next · b back · q stop · or type your answer (a, f, 1,3 a) --"
@@ -166,6 +167,7 @@ class Budget:
         self.stopped = False
         self.starts_json = None
         self.run = 0                     # lines since the last blank one, at a terminal (G15.34)
+        self.pending = None              # the last line, not yet written: a heading is known by the dashes under it
         self.paused = False              # a page break was shown: the end waits for q, never drops back silently
         self.total = None                # the page count, when the whole text is known before it is printed
 
@@ -180,21 +182,41 @@ class Budget:
         *whole, self.part = (self.part + text).split("\n")
         for line in whole:
             self._line(line)
+        self._write_pending()                  # a heading and the dashes under it arrive in one write; a lone line is shown now
         return len(text)
+
+    def _write_pending(self, next_line=None):
+        """Write the held line. A line with a row of dashes under it is a heading: its words, and only its words, get the
+        heading colour (the approved words-only highlight, owner 2026-12-19: no wall of text)."""
+        if self.pending is None:
+            return
+        line, shown, writable = self.pending
+        self.pending = None
+        if not writable:
+            return
+        if next_line is not None and DASHES.match(next_line) and line.strip() and not DASHES.match(line):
+            from .readable import color_wanted, heading_words
+            shown = heading_words(line, color_wanted(True))
+        self.run = self.run + 1 if line.strip() else 0
+        if self.run > self.block_limit():      # a wall of text gets a breath every BLOCK_LIMIT lines
+            self.stream.write("\n")
+            self.run = 1
+        self.stream.write(shown + "\n")
+
+    @staticmethod
+    def block_limit():
+        from .readable import BLOCK_LIMIT
+        return BLOCK_LIMIT
 
     def _line(self, line):
         self.all.append(line)
         if self.tty:
-            from .readable import BLOCK_LIMIT, color_wanted, highlight
+            from .readable import color_wanted, highlight
             shown = highlight(line, color_wanted(True))
+            self._write_pending(line)
             if not self.stopped and self.where.add(line):
                 self._pause()
-            if not self.stopped or KEEP.search(line):
-                self.run = self.run + 1 if line.strip() else 0
-                if self.run > BLOCK_LIMIT:      # a wall of text gets a breath every BLOCK_LIMIT lines
-                    self.stream.write("\n")
-                    self.run = 1
-                self.stream.write(shown + "\n")
+            self.pending = (line, shown, not self.stopped or bool(KEEP.search(line)))
         elif not self.held and not self.where.add(line):
             self.stream.write(line + "\n")
         else:
@@ -241,6 +263,7 @@ class Budget:
     def flush(self):
         # a partial line is a prompt (input()): show it at once
         if self.part and self.tty:
+            self._write_pending()
             self.stream.write(self.part)
             self.part = ""
         self.stream.flush()
@@ -251,6 +274,7 @@ class Budget:
         if self.part:
             self._line(self.part)
             self.part = ""
+        self._write_pending()
         if final and self.tty and self.paused and not self.stopped:
             self.stream.flush()
             self._pause(end=True)
