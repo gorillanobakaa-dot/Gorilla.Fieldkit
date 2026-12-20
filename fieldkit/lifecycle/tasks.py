@@ -399,6 +399,9 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
         from . import models
         model = models.require(model, "worker", "task start" + (f" --on {on}" if on else ""))   # a hard refusal, logged
     money_gate(launch, now)
+    from . import smallbrief
+    if smallbrief.is_small(model):                     # G15.26: added after routing, so its words never pick the model
+        text = smallbrief.with_rules(text)
     brief = full_brief(text, tid, on, title)
     chosen_agent = agent or "claude"
     rec = {"id": tid, "title": title, "brief": str(p.resolve()), "on": on or "here", "tag": tag_for(on),
