@@ -406,12 +406,19 @@ def stop_pid(pid, ct, same=contain.same):
         if _foreign(p):
             return True, "protected or another user's process: never stopped"
         kids = [k for k in p.children(recursive=True) if not _foreign(k)]
+        from . import termreset
+        where = termreset.capture(pid)            # G14.69: the window the TUI ran in, read before it goes
+        try:
+            parent = [p.ppid()]
+        except contain.psutil.Error:
+            parent = []
         for x in kids + [p]:
             try:
                 x.kill()
             except contain.psutil.NoSuchProcess:
                 pass
         reset_terminal()
+        termreset.restore(where, survivors=parent)   # mouse/focus reporting off in that window again
         return True, f"stopped (+{len(kids)} child process(es))"
     except contain.psutil.AccessDenied:
         return False, "access denied (an elevated owner's process): its own owner stops it at its deadline"
