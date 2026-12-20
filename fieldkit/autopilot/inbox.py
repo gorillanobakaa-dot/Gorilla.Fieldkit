@@ -256,15 +256,6 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     opts, bad = parse_options(options, recommend)
     if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
         return _route_to_zero(title, why, command, facts)
-    if not bad and kind in OWNER_KINDS:                      # G15.50: no owner item without its labels and effects
-        miss = [n for n, v in (("KIND", kind), ("PROJECT", facts.get("project")), ("PLAIN line", facts.get("plain")),
-                               ("yes effect (approve_effect)", facts.get("approve_effect")),
-                               ("no effect (leave_effect)", facts.get("leave_effect"))) if not str(v or "").strip()]
-        if miss:
-            bad = "an owner item needs: " + ", ".join(miss) + " (fk inbox-explain writes them)"
-        elif command:
-            from fieldkit import review_view
-            bad = review_view.prompt_problem(command)       # a command that would stop and ask is refused
     if not bad and opts and command:
         bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
     if not bad and (opts or (plain and kind in OWNER_KINDS)):
@@ -273,6 +264,15 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
         if found:
             bad = ("not plain words for the owner (a lay person, maybe reading in a second language): " + "; ".join(found)
                    + ". Say what changes for them, in short everyday words; technical detail goes in WHY.")
+    if not bad and kind in OWNER_KINDS and not (one_system_problem(command, str(facts.get("platform") or "")) or read_only_problem(command)):                      # G15.50: no owner item without its labels and effects
+        miss = [n for n, v in (("KIND", kind), ("PROJECT", facts.get("project")), ("PLAIN line", facts.get("plain")),
+                               ("yes effect (approve_effect)", facts.get("approve_effect")),
+                               ("no effect (leave_effect)", facts.get("leave_effect"))) if not str(v or "").strip()]
+        if miss:
+            bad = "an owner item needs: " + ", ".join(miss) + " (fk inbox-explain writes them)"
+        elif command:
+            from fieldkit import review_view
+            bad = review_view.prompt_problem(command)       # a command that would stop and ask is refused
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     return _add(title, why, command, kind, files, plan, what, if_approve, if_leave, opts, **facts)
