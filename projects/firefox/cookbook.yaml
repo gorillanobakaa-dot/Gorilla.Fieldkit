@@ -8,6 +8,7 @@ project: firefox
 params:
   v: "the Firefox version, e.g. 160.0"
   task: "the Linux migration task, firefox-{major}-linux"
+  zip: "the staged Mac application ZIP file (full path)"
   batch_tag: "the one release tag of the version (v{version})"
   batch_title: "the one release title (Gorilla Unleashed {version})"
 programs: {}
@@ -43,9 +44,9 @@ procedures:
          check: "fieldkit macair preflight", systems: [macos], next: B-mac}
       - {id: B-mac, does: "Cross-build the macOS application.", run: "fieldkit macair recreate",
          check: "fieldkit macair status", systems: [macos], next: C-mac}
-      - {id: C-mac, does: "Check the staged ZIP against the Mac product decisions.", run: "fieldkit macair app-check ZIP",
-         check: "fieldkit macair app-check ZIP", systems: [macos], next: I-mac}
-      - {id: I-mac, does: "Install the checked ZIP over SSH and verify the installed application.", run: "fieldkit macair install ZIP",
+      - {id: C-mac, does: "Check the staged ZIP against the Mac product decisions.", run: "fieldkit macair app-check {zip}",
+         check: "fieldkit macair app-check {zip}", systems: [macos], next: I-mac}
+      - {id: I-mac, does: "Install the checked ZIP over SSH and verify the installed application.", run: "fieldkit macair install {zip}",
          check: "fieldkit macair verify", systems: [macos], next: S9}
       - {id: S9, does: "Publish: export-hand, replay = built tree, lessons ruled (S9.lessons), privacy, the owner's yes.", run: "fieldkit build-harness export-hand {task}",
          check: "fieldkit build-harness status {task}", systems: [linux], next: REL}
