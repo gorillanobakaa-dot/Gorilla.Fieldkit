@@ -45,6 +45,8 @@ def _write_console(pids):
     """Windows: attach to the console of the first live process of `pids` and write the reset there."""
     import ctypes
     k = ctypes.windll.kernel32
+    if k.GetConsoleWindow():      # we own a console window: detaching it would cut our own children off (CI leak); reset_terminal() covers it
+        return False
     for p in pids:
         k.FreeConsole()
         if not k.AttachConsole(int(p)):
@@ -57,7 +59,6 @@ def _write_console(pids):
             continue
         finally:
             k.FreeConsole()
-            k.AttachConsole(-1)          # back to our own parent's console, if it has one
     return False
 
 
