@@ -24,6 +24,8 @@ mod proc;
 mod sqlite;
 mod reader;
 mod sessions;
+mod feed;
+mod relapse;
 mod redact;
 mod deps;
 mod help;
@@ -129,6 +131,9 @@ struct Opts {
     fetch: bool,
     installed: Vec<PathBuf>,
     review_tool: Option<PathBuf>,
+    rules: Option<PathBuf>,
+    prices: Option<PathBuf>,
+    parts: usize,
     endpoint: Option<String>,
     model: Option<String>,
     max_calls: Option<usize>,
@@ -546,6 +551,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "sweep" | "sort" => "sweep",
         "convert" | "md" | "to-md" => "convert",
         "sessions" | "session" | "s" => "sessions",
+        "relapse" | "again" => "relapse",
         "deps" | "d" | "dependencies" | "dep" => "deps",
         "install" | "install-self" => "install",
         "doctor" | "check-install" => "doctor",
@@ -605,6 +611,9 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--max-input-tokens" => o.max_input_tokens = Some(val("--max-input-tokens")?.parse().map_err(|_| (2, "--max-input-tokens needs a number".to_string()))?),
             "--max-output-tokens" => o.max_output_tokens = Some(val("--max-output-tokens")?.parse().map_err(|_| (2, "--max-output-tokens needs a number".to_string()))?),
             "--review-tool" => o.review_tool = Some(PathBuf::from(val("--review-tool")?)),
+            "--rules" => o.rules = Some(PathBuf::from(val("--rules")?)),
+            "--prices" => o.prices = Some(PathBuf::from(val("--prices")?)),
+            "--parts" => o.parts = val("--parts")?.parse().ok().filter(|n| (1..=99).contains(n)).ok_or((2, "--parts needs a number from 1 to 99".to_string()))?,
             "--fresh" => o.fresh = true,
             "--finding" => o.finding = Some(val("--finding")?),
             "--limit" => o.limit = Some(val("--limit")?.parse().map_err(|_| (2, "--limit needs a number".to_string()))?),
@@ -938,6 +947,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
             emit_text(&o, &all)?;
             Ok(bad)
         }
+        "relapse" => relapse_cmd(&o, &rest),
         "sessions" => {
             let verb = match rest.first().map(String::as_str).unwrap_or("") { "f" | "search" => "find", "e" | "x" | "md" => "export", v => v };
             let id = rest.get(1).ok_or((2, "sessions find|export|scan ID (ga s --help)".to_string()))?;
@@ -1015,6 +1025,42 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
         }
         "install" => help::install_self(rest.first().map(String::as_str) == Some("--dry-run") || rest.first().map(String::as_str) == Some("dry-run")),
         _ => Err((2, "unreachable".into())),
+    }
+}
+
+fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
+    let usage = "relapse scan PATH... --out DIR [--parts N] [--prices FILE] [--rules FILE] | relapse check DIR | relapse rules [--rules FILE]";
+    match rest.first().map(String::as_str) {
+        Some("rules") => {
+            let r = relapse::load_rules(o.rules.as_deref()).map_err(|e| (1, e))?;
+            println!("{} rules, all readable", r.rules.len());
+            Ok(0)
+        }
+        Some("check") => {
+            let d = rest.get(1).ok_or((2, usage.to_string()))?;
+            let (good, bad) = relapse::check(Path::new(d)).map_err(|e| (1, e))?;
+            for b in &bad { println!("WRONG {b}"); }
+            println!("{good} findings quote their text; {} problems", bad.len());
+            Ok(if bad.is_empty() { 0 } else { 3 })
+        }
+        Some("scan") if rest.len() > 1 => {
+            let out = o.out.clone().ok_or((2, "relapse scan needs --out DIR for its findings".to_string()))?;
+            let paths: Vec<PathBuf> = rest[1..].iter().map(PathBuf::from).collect();
+            if let Some(p) = paths.iter().find(|p| !p.exists()) { return Err((1, format!("{}: not found", p.display()))); }
+            let j = relapse::scan(&relapse::Ask { paths, out: out.clone(), rules: o.rules.clone(), prices: o.prices.clone(), parts: o.parts }).map_err(|e| (1, e))?;
+            let f = j.get("failures").arr();
+            if o.format_json { println!("{}", j.pretty()); } else {
+                let back = f.iter().filter(|x| x.get("after_first_promise").num().unwrap_or(0.0) > 0.0).count();
+                println!("{} kinds of failure; {back} came back after a promise to fix them.", f.len());
+                println!("NEXT: read {}", out.join("relapse.md").display());
+            }
+            if j.get("sources").arr().iter().any(|x| ["NOT READ", "READ IN PART"].contains(&x.get("how").s())) {
+                eprintln!("some files were not read whole: see \"What was read\" in relapse.md");
+                return Ok(1);
+            }
+            Ok(if f.is_empty() { 0 } else { 3 })
+        }
+        _ => Err((2, usage.into())),
     }
 }
 
