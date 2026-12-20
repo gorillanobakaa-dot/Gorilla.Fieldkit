@@ -28,7 +28,11 @@ owner_decisions:
     why: "For every project, past, current and future, so we don't hit the same slowdowns and roadblocks anymore. You shouldn't even ask me anymore. Fieldkit works in a long-horizon, fully autonomous environment; by default, logic dictates that is a setting you don't want. Logic 101. (With it on, only about 4 PRs merged a day.)"
 
 # Per repository differences: OWNER/NAME pattern -> the settings that differ. null = leave that setting alone.
-overrides: {}
+overrides:
+  # G12.2: the merge queue (parallel groups, sized from `fk gh limits`). Only where the required workflow has the
+  # merge_group trigger; shipdoctor.plan refuses it otherwise (the queue would wait for a check that never runs).
+  "*/Gorilla.Fieldkit": {merge_queue: true}
+  "*/Gorilla.Opencode": {merge_queue: true}
 
 # How often `ship push` and the keeper look again at one repository.
 every_h: 24
