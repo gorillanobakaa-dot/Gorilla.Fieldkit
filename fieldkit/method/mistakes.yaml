@@ -132,3 +132,35 @@ entries:
       signature: "keeper line: 'Zero could not be reached ... a headless job starts when the finding is old enough'"
     every_project: [fieldkit]
     status: barrier-built
+  - id: release.placeholder-check
+    seen:
+      - "2026-12-20 04:20 OpenCode 0.1.186 release stopped at step 6: check `fieldkit ship ci-wait PR` could not be filled by --set"
+    what_happened: "A release step had the bare word PR instead of a {value}, so its check always failed."
+    cost: "a stuck release overnight, one stopped job"
+    rule_that_existed: "none"
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: "cookbook check refuses a bare capital word where a value goes (fieldkit/cookbook/schema.py)"
+      hook: "n/a: the cookbook check runs in CI and in cookbook check"
+      fail_fast: "cookbook next already says which --set name=... a step needs"
+      ci_test: "tests/test_cookbook_steps.py::test_no_cookbook_has_a_bare_capital_word_where_a_value_goes"
+      mutation: "tests/cookbook_steps_mutations.yaml (bare_placeholders)"
+      signature: "invalid int value: 'PR' -> fix the cookbook step to use {pr}"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
+    status: open
+  - id: zero.ended-turn-without-watcher
+    seen:
+      - "2026-12-20 04:45 Zero started headless jobs and ended its turn with no `task watch` or `ship ci-wait`; the owner asked 'You stopped again. Why?'"
+    what_happened: "Zero ended its turn while jobs it started ran with nobody watching, so their end went unseen for hours."
+    cost: "hours of silence overnight, the train unstarted, one owner question"
+    rule_that_existed: "rules/CORE.md WAITING (run task watch or ship ci-wait in background)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "task start prints the exact `fieldkit task watch ID` as its NEXT line; task watch takes several ids"
+      hook: "Stop hook (tokens/rotate.py, Zero included) refuses the turn once while a job this session started has no live watcher; a second stop passes"
+      fail_fast: "n/a: the check reads two small files and the ledger, no network"
+      ci_test: "tests/test_watchguard.py"
+      mutation: "pending: a plan job adds the mutation entry for watchguard.check"
+      signature: "WATCHGUARD: job T-... is still running and nothing watches it -> fieldkit task watch T-..."
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
+    status: open
