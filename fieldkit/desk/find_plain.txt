@@ -1181,6 +1181,10 @@ command:appcapture stop|Stops the traffic recorder and that app.|Oprește înreg
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook home|Shows which project a tool, recipe, skill or document belongs to.|Arată cărui proiect îi aparține o unealtă, o rețetă, o abilitate sau un document.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
+command:cookbook audit|Flags release steps whose check proves nothing the step made.|Arată pașii a căror verificare nu dovedește nimic din ce a făcut pasul.
+command:cookbook proof|Checks what a release step really produced.|Verifică ce a produs de fapt un pas de lansare.
+command:cookbook proof assets|Checks every installer exists once with its checksum.|Verifică dacă fiecare program de instalare există o dată, cu suma de control.
+command:cookbook proof workflow|Checks the newest run of a GitHub workflow for a commit succeeded.|Verifică dacă cea mai nouă rulare a unui flux GitHub pe un commit a reușit.
 command:cookbook new|Writes the start of a new project's record and cookbook.|Scrie începutul fișei și rețetarului unui proiect nou.
 command:cookbook next|Shows the one step of a project's procedure to do now.|Arată singurul pas dintr-o procedură a proiectului de făcut acum.
 command:cookbook reset|Starts a project's procedure again from its first step.|Ia de la capăt procedura unui proiect, de la primul pas.
@@ -1545,6 +1549,7 @@ command:sitrep state|Writes, refreshes or checks the state file of a job folder,
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
+command:lessons slip|Records that an agent made a known mistake again and counts repeats.|Notează că un agent a făcut din nou o greșeală cunoscută și numără repetările.
 command:lessons mistake|Records a mistake that happened again from the template, so every barrier gets filled.|Notează o greșeală care s-a repetat din șablon, ca fiecare barieră să fie completată.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.

@@ -61,7 +61,8 @@ def task_id(version):
 
 def step_values(version, task):
     return {"v": version, "task": task, "batch_tag": concepts.batch_tag(version),
-            "batch_title": concepts.batch_title(version)}
+            "batch_title": concepts.batch_title(version),
+            "zip": "{zip}"}  # given by --set zip=... when the Mac step runs; kept as the placeholder here
 
 
 def platform_patches(patchset, platform):
