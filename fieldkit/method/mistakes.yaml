@@ -34,6 +34,22 @@ template:
 # - a barrier may say "pending: WHO BUILDS IT" only while status is open; "n/a: WHY" is a written reason
 
 entries:
+  - id: release.single-device-step
+    seen:
+      - "2026-12-20 05:35 OpenCode 0.1.186: R10 (Mac build on the Air over SSH) failed, ssh could not resolve gos-macbook-air.local; the procedure had no path for an off device"
+    what_happened: "A release stopped because one build device (the MacBook Air) was off, though the other targets were ready."
+    cost: "the release held at R10; Linux and Windows users waited on one old laptop"
+    rule_that_existed: "CORE.md BUILDS: no release needs 1 device (text only; the procedure had no skip)"
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: "cookbook step field offline {device, probe, note, brief}: the step is skipped only when the probe (fieldkit mac find macair) fails; any other failure still stops"
+      hook: "n/a: the skip is made inside fieldkit cookbook done, the one release walker; there is no second path"
+      fail_fast: "the probe runs before the step's build command, so an off device costs seconds"
+      ci_test: "tests/test_cookbook_offline.py"
+      mutation: "pending: add tests/cookbook_offline_mutations.yaml entries (skip on any failure; keeper starting twice)"
+      signature: "ssh: Could not resolve hostname gos-macbook-air.local -> fieldkit cookbook done (skips device-offline and saves a pending item)"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: open
   - id: release.bypassed-procedure
     seen:
       - "2026-12-19 21:10 Zero typed ship release by hand for OpenCode 0.1.185; 2170 s queued, then STOP candidate"
@@ -99,6 +115,39 @@ entries:
       signature: "pending: a plan job builds it (G15.4 follow-up)"
     every_project: [fieldkit]
     status: open
+
+  - id: train.never-started
+    seen:
+      - "2026-12-20 04:30 about 60 finished, tested PRs sat unmerged all night: nothing but a model typing `fieldkit ship train` ever ran the train"
+    what_happened: "Finished work waited all night for a merge train that nobody and nothing started."
+    cost: "a night of merges (about 60 PRs), main red 7 h unnoticed, the owner's trust"
+    rule_that_existed: "merge-train card: Zero merges the declared PRs (a text, no timer)"
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: "fieldkit ship train takes a run lock (train.lock, a live pid): a second run ends at once, a dead pid's lock is stale"
+      hook: "n/a: the keeper timer (every 5 min, plain Python, every agent) is the hook; no model type-in is needed"
+      fail_fast: "keeper rule train_run starts one detached `fieldkit ship train` when a fieldkit-ready PR is green and no train runs; never kills a live one"
+      ci_test: "tests/test_train_by_itself.py"
+      mutation: "tests/train_by_itself_mutations.yaml"
+      signature: "keeper line: 'N finished PR(s) wait and no train runs: fieldkit ship train started'"
+    every_project: [fieldkit]
+    status: barrier-built
+  - id: zero.idle-with-work-waiting
+    seen:
+      - "2026-12-20 04:30 the keeper logged 'wake' for UNMERGED branches all night; the Zero session took no turn, so nobody woke"
+    what_happened: "The keeper said 'wake' into a file that is read only when Zero already takes a turn, so an idle Zero never saw the waiting work."
+    cost: "a night of idle time with finished work waiting; main red 7 h with no fix job told to anyone"
+    rule_that_existed: "keeper wake rule (said in the room and Zero's hook file)"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "keeper wake: a failed note to Zero is logged as a failed action; UNMERGED and UNPUSHED findings start a headless job after headless_after_min"
+      hook: "n/a: the keeper timer runs without a model; the headless job (fieldkit task start) is the real waker"
+      fail_fast: "main red for 15 min with no fix job: one RED line to Zero per streak (mainred said_after_min)"
+      ci_test: "tests/test_train_by_itself.py"
+      mutation: "tests/train_by_itself_mutations.yaml"
+      signature: "keeper line: 'Zero could not be reached ... a headless job starts when the finding is old enough'"
+    every_project: [fieldkit]
+    status: barrier-built
   - id: release.placeholder-check
     seen:
       - "2026-12-20 04:20 OpenCode 0.1.186 release stopped at step 6: check `fieldkit ship ci-wait PR` could not be filled by --set"
