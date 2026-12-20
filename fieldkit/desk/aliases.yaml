@@ -116,6 +116,7 @@ aliases:
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
   bh:           {run: "build-harness {verb=status}", does: "the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)"}
+  ac:           {run: "academic {verb=countries}", does: "school and university work: one tool, the step is the next word (fk ac countries, fk ac check, fk ac refs)"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}

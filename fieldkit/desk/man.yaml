@@ -4035,6 +4035,16 @@ pages:
     errors:
     - when: no build task is current
       next: fk bh start firefox
+  ac:
+    examples:
+    - args:
+      - ac
+      - --show
+      out: 'ac = school and university work: one tool, the step is the next word (fk ac countries, fk ac check, fk ac refs)
+        (full command: fieldkit academic countries)'
+    errors:
+    - when: no course is set up
+      next: fk ac init
   sandbox:
     examples:
     - args:
