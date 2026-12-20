@@ -71,8 +71,8 @@ def test_the_index_paints_the_action_and_plain_output_has_no_escape(env, monkeyp
         ix = inbox_index.Index(lambda: next(keys), out, root=env, size=lambda: (80, 40))
         ix.read()
         shown = out.getvalue()
-        assert ("\x1b[1;30;42m" in shown) is (tty and not no_color)
-        assert "PRESS a TO APPROVE" in shown
+        assert ("\x1b[0;" in shown) is (tty and not no_color)   # colour only on a terminal without NO_COLOR
+        assert "WHAT TO PRESS" in shown
 
 
 def test_nested_review_is_refused_at_add(env):

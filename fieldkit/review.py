@@ -627,7 +627,7 @@ def run_approved(raw, say=print, run=None):
     except OSError:
         pass
     return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"],
-            "ran": row["ran"], "tail": row.get("tail", "")}
+            "ran": row["ran"], "failed": bool(row["ran"] and row["rc"] != 0) or row.get("why") == "review inside review", "tail": row.get("tail", "")}
 
 
 def idea_said(r):
