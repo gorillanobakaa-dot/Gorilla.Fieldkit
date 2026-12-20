@@ -1162,6 +1162,18 @@ pages:
       next: fieldkit ship push --help
     see:
     - fieldkit ship ci-wait PR
+  truth:
+    examples:
+    - args:
+      - truth
+      - --show
+      out: 'truth = of the jobs that said done, how many reached main? (merged, open, closed, no PR) (full command:
+        fieldkit task truth)'
+    errors:
+    - when: it says not verified for some jobs
+      next: gh auth status
+    see:
+    - fk stop-job
   stop-job:
     examples:
     - args:
