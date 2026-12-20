@@ -146,12 +146,11 @@ def ci_green(repo_path, commit, cfg, run=fkproc.run):
     if (run is subprocess.run or run is fkproc.run):       # inside an autopilot run only ship's environment has gh's account back (#145)
         from ..method import ship
         env = ship.ship_env()
-    r = run(["gh", "api", f"repos/{slug}/commits/{commit}/check-runs", "--jq",
-             "[.check_runs[] | {name, status, conclusion, suite: .check_suite.id}]"], capture_output=True, text=True,
+    r = run(sync.check_runs_cmd(slug, commit, "name, status, conclusion, suite: .check_suite.id"), capture_output=True, text=True,
             **({"env": env} if env else {}))
     if r.returncode:
         return False, f"CI unreadable (gh): {(r.stderr or '').strip()[:160]}"
-    runs = json.loads(r.stdout or "[]")
+    runs = sync.check_runs(r.stdout)
     # Runs started by a GitHub release event test that release's published files, not the commit: they are not the
     # commit's CI. Counting them deadlocked v0.1.164 (2026-11-16): the release was created empty, its install checks
     # failed "no assets to download", and this proof then refused to let the files be added. They are re-run after
