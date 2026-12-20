@@ -133,3 +133,10 @@ def test_a_new_project_folder_without_project_yaml_fails(tmp_path):
     (root / "brand-new").mkdir()
     probs = registry.check(root=root, recipes=RECIPES, github=False)
     assert any("brand-new" in p and "no project.yaml" in p for p in probs), probs
+
+
+def test_a_project_with_an_empty_cookbook_fails(tmp_path):
+    import re
+    root = bad_registry(tmp_path, lambda t: re.sub(r"(?m)^cookbook:.*(\n[ \t-].*)*", "cookbook: []", t, count=1))
+    probs = registry.check(root=root, recipes=RECIPES, github=False)
+    assert any("missing field cookbook" in p for p in probs), probs

@@ -343,3 +343,15 @@ def test_this_repositorys_next_release_page_fits_github():
     root = Path(__file__).resolve().parent.parent
     b = RP.budget(root, since=gate.last_tag(root))
     assert not b["fails"], b
+
+
+def test_composed_page_opens_with_headline_and_who_for():
+    page = RP.compose("Opening text.", LAYMAN, DEVELOPER)
+    assert page.startswith("# " + RP.HEADLINE)
+    assert "ADHD" in page[:400]
+    assert page.index(RP.HEADLINE) < page.index(RP.LAYMAN_MARK)
+
+
+def test_check_flags_page_without_headline():
+    page = RP.compose("Opening text.", LAYMAN, DEVELOPER).replace(RP.HEADLINE, "Something else")
+    assert any("G16.3" in f for f in RP.check(page, LAYMAN, DEVELOPER))
