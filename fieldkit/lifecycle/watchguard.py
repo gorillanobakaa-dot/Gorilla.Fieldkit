@@ -75,3 +75,28 @@ def check(session, led, alive=None):
     open_ids = [t for t in dict.fromkeys(mine) if (led.get(t) or {}).get("status") == "started" and t not in covered]
     return [f"job {t} is still running and nothing watches it: a headless job never wakes this session, so its end "
             f"would go unseen (lost: hours). Start in the background: fieldkit task watch {t}" for t in open_ids]
+
+
+def start_watcher(tid):
+    """G15.4: `task start` starts its own background `task watch TID` (detached, no console, no model), so the end-of-turn
+    check finds a live watcher with nobody typing it. -> the pid, or 0 when it could not start (the check then still
+    names the command). The watcher only waits; it kills nothing."""
+    import contextlib
+    import subprocess
+    import sys
+
+    from .. import proc as fkproc
+    try:
+        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+              "env": {**os.environ, "FIELDKIT_BUDGET": "off", "FIELDKIT_AUTOWATCH": "off"}}
+        if os.name == "nt":
+            kw["creationflags"] = fkproc.BACKGROUND
+        else:
+            kw["start_new_session"] = True
+        pid = fkproc.Popen([sys.executable, "-m", "fieldkit", "task", "watch", tid], **kw).pid
+    except Exception:  # noqa: BLE001 - no watcher is never a reason to stop a job
+        return 0
+    with contextlib.suppress(Exception):
+        from ..core import procs
+        procs.record(pid, "task-watch", f"fieldkit task watch {tid} started by task start (G15.4)")
+    return pid

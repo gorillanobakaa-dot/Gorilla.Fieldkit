@@ -232,6 +232,8 @@ def cmd_task(argv):
             try:
                 from . import watchguard
                 watchguard.note_start(rec["id"])
+                if os.environ.get("FIELDKIT_AUTOWATCH", "on") != "off":   # G15.4: nobody has to remember the watcher
+                    watchguard.start_watcher(rec["id"])
             except Exception:  # noqa: BLE001 - a note that cannot be written never stops a job
                 pass
             if not a.json:
@@ -241,6 +243,14 @@ def cmd_task(argv):
         if not (a.arg and a.status):
             print("task report ID --status done|failed|blocked [--branch B] [--pr URL] [--note TEXT]")
             return 2
+        if a.status == "done":                         # G15.4: done needs the work on GitHub, green or pending, not red
+            from . import donegate
+            why = donegate.refusal(a.branch, a.pr)
+            if why:
+                print(f"NOT REPORTED  {why}")
+                from .. import refusals
+                refusals.record("task", f"not reported done: {why}")
+                return 3
         try:
             rec = tasks.report(a.arg, a.status, a.branch, a.pr, a.note)
         except tasks.E2EMissing as e:
@@ -250,6 +260,10 @@ def cmd_task(argv):
             return 3
         print(f"TASK {rec['id']}  {rec['status']}" + (f"  verdict {rec['verdict']}: {rec['verdict_why']}"
                                                        if rec.get("verdict") else ""))
+        if a.status == "done" and rec["status"] == "done":    # G15.4: old open plan rows this change touched, said once
+            from . import donegate
+            for line in donegate.old_rows_lines(a.branch):
+                print(line)
         return 0 if rec["status"] == a.status else 3
     if a.action == "stop":
         if not a.arg:
