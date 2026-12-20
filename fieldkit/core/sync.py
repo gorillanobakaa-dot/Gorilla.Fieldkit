@@ -128,25 +128,52 @@ def _slug(repo):
     return url.lstrip(":/").removesuffix(".git")
 
 
+def json_pages(text):
+    """-> every JSON value in `text`: `gh api --paginate` prints one per page, one after the other."""
+    out, at, read = [], 0, json.JSONDecoder()
+    text = (text or "").strip()
+    while at < len(text):
+        value, at = read.raw_decode(text, at)
+        out.append(value)
+        while at < len(text) and text[at].isspace():
+            at += 1
+    return out
+
+
+def check_runs_cmd(slug, sha, fields):
+    """The gh command for EVERY check run of a commit. Without --paginate GitHub answers with 30 of them: on 2026-12-20
+    a commit with 292 check runs and six red ones read as "30 check run(s) green". Read it with `check_runs`."""
+    return ["gh", "api", "--paginate", f"repos/{slug}/commits/{sha}/check-runs?per_page=100", "--jq",
+            f"[.check_runs[] | {{{fields}}}]"]
+
+
+def check_runs(text):
+    return [x for page in json_pages(text) for x in page]
+
+
 def _public_check_runs(slug, sha, timeout=15):
     """-> the check runs of a PUBLIC repository's commit from api.github.com, with no credential (the headless job on
     the other computer has none, 2026-10-31). Who learns what: GitHub sees this address ask about this commit, as a
     `git fetch` already tells it. Raises on any failure (the caller fails closed)."""
     import urllib.request
-    req = urllib.request.Request(f"https://api.github.com/repos/{slug}/commits/{sha}/check-runs?per_page=100",
-                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "fieldkit-sync"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed https host
-        data = json.loads(resp.read().decode("utf-8"))
-    return [{"name": x.get("name"), "status": x.get("status"), "conclusion": x.get("conclusion")}
-            for x in data.get("check_runs") or []]
+    rows, page = [], 1
+    while True:
+        req = urllib.request.Request(
+            f"https://api.github.com/repos/{slug}/commits/{sha}/check-runs?per_page=100&page={page}",
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "fieldkit-sync"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed https host
+            got = json.loads(resp.read().decode("utf-8")).get("check_runs") or []
+        rows += [{"name": x.get("name"), "status": x.get("status"), "conclusion": x.get("conclusion")} for x in got]
+        if len(got) < 100:
+            return rows
+        page += 1
 
 
 def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
     """-> (ok, evidence): every check run of `sha` completed with success, and NEED_OS each had one. Read with gh;
     when gh cannot (no login, not installed), from the public API without a credential; neither -> not green."""
     try:
-        r = run(["gh", "api", f"repos/{slug}/commits/{sha}/check-runs", "--jq",
-                 "[.check_runs[] | {name, status, conclusion}]"], capture_output=True, text=True)
+        r = run(check_runs_cmd(slug, sha, "name, status, conclusion"), capture_output=True, text=True)
         gh_err = (r.stderr or "").strip()[:160] if r.returncode else ""
     except OSError as e:
         r, gh_err = None, str(e)[:160]
@@ -158,7 +185,7 @@ def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
         except Exception as e:  # noqa: BLE001 - fail closed, say both
             return False, f"CI unreadable (gh: {gh_err}; public API: {str(e)[:120]})"
     else:
-        runs = json.loads(r.stdout or "[]")
+        runs = check_runs(r.stdout)
     if not runs:
         return False, f"no CI run for {sha[:10]}"
     bad = [x["name"] for x in runs if x["status"] != "completed" or x["conclusion"] not in ("success", "skipped")]

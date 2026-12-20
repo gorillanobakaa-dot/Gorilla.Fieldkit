@@ -36,7 +36,13 @@ def edit(tree, text="two"):
 
 
 def recipe(tree, code=0, content=b"program"):
+    calls = []
+
     def run(cmd, **kw):
+        if "forget" in cmd:
+            calls.append("forget")
+            return subprocess.CompletedProcess(cmd, 0)
+        assert calls.pop() == "forget", "a cached build leaves no program in the build's own worktree"
         assert "--no-fix" in cmd, "a failed build must not start a repair model inside the installed copy"
         apart = Path(kw["cwd"])
         assert apart != tree, "a build inside the installed copy keeps every update out while it waits for CI"
@@ -72,6 +78,13 @@ def test_a_changed_source_rebuilds_once_and_an_unrelated_commit_does_not(tree):
 def test_a_failed_build_leaves_the_working_program(tree):
     assert hp.build(tree, run=recipe(tree, code=1, content=b"broken")) == 1
     assert hp.binary_path(tree).read_bytes() == b"program one"
+
+
+def test_a_failed_rebuild_keeps_the_proof_of_the_program_in_place(tree):
+    assert hp.build(tree, run=recipe(tree)) == 0
+    proof = hp.read(tree)
+    assert hp.build(tree, run=recipe(tree, code=1)) == 1
+    assert hp.read(tree) == proof and follow(tree, []) == ""
 
 
 def test_a_running_program_is_renamed_out_of_the_way(tree, tmp_path, monkeypatch):
