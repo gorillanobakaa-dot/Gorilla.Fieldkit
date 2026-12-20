@@ -639,7 +639,9 @@ def test_main_moving_during_ci_means_update_first_not_a_merge_attempt(world):
         assert not gh.behind(n), "a merge was tried while the PR was BEHIND"
         return real_merge(n, head)
     gh.merge = merge
-    r = run_train(w, w["clone"]("zero"))
+    zero = w["clone"]("zero")
+    train.save_state(zero, dict(train.load_state(zero), noskip={"1": "x"}))   # the update-first path under test (G12.2)
+    r = run_train(w, zero)
     assert gh.merges == [1], r
 
 
