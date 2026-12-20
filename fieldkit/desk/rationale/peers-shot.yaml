@@ -1,0 +1,7 @@
+problem: You cannot see what a remote screen shows, and a sleeping display gives an empty picture.
+without_it: Someone walks to the other computer or guesses.
+analogy: Asking a neighbour to photograph your window and send it over.
+it_term: remote screenshot over ssh
+protects_against: Guessing the state of a screen nobody is looking at.
+how_it_works: It wakes the display, takes the picture on the remote computer, checks the file is not empty, copies it here and removes the remote copy.
+limits: A locked or sleeping screen may still give nothing; it then says so.

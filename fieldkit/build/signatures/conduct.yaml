@@ -1,0 +1,76 @@
+# CONDUCT slips: mistakes an AGENT made (not a CI failure), as data. G15.46 / G11.23 (owner, 2026-12-16): writing a mistake
+# down is not a fix. `fieldkit lessons slip ID --evidence TEXT` (fk slip) records a sighting per computer;
+# `fieldkit lessons check` exits 3 when an id is seen 2+ times and its `gate:` is empty or does not exist (the same rule
+# as ci-gates.yaml). `gate:` is a gate id in fieldkit/method/preflight.yaml or a file path (a test or the code that refuses).
+# Fields: id, plain (the mistake in plain words), spot (how to see it), gate, source (where it was seen).
+signatures:
+- id: hand-typed-push-in-background
+  plain: A hand-typed `git push` was launched in a background command.
+  spot: a Bash call with run_in_background that contains git push
+  gate: tests/test_autopilot_toolrouter.py
+  source: "2IC, 2026-12-16 (the tool router push refusal answers it)"
+- id: overloaded-claim-without-numbers
+  plain: A report says the machine is overloaded, slow, busy or has no room, with no measured number.
+  spot: the words overloaded / slow machine / busy / no room in a sitrep line with no percent, GB or degrees
+  gate: tests/test_sitrep_conduct.py
+  source: "Zero, 2026-12-16 (owner screenshot: CPU 60 %, RAM 40 %)"
+- id: lost-claim-without-proof
+  plain: A report says a job is lost, died or is dead with no proof (process gone and no checkpoint, or a red run).
+  spot: the words lost / died / dead about a job in a sitrep line with no proof named
+  gate: tests/test_sitrep_conduct.py
+  source: "Zero, 2026-12-16 (register 9 and 10)"
+- id: owner-command-fails
+  plain: A command printed in a NEXT:, hint or warning does not run (`fk ci main` gave a usage error).
+  spot: a `fk NAME` or `fieldkit ...` string in fieldkit/ that the command tree or an alias does not know
+  gate: tests/test_command_strings.py
+  source: "main-red warning, 2026-12-16 (fixed: `fk mainred`)"
+- id: model-rule-contradiction
+  plain: Two rules give opposite answers (task start refuses a Sonnet worker while the rules say workers run on Sonnet).
+  spot: a refusal that quotes a model choice against the roles table
+  gate: ""
+  source: "register 1, 2026-12-16"
+- id: guard-false-positive
+  plain: A guard matches harmless text (main-fix-lesson matched any commit text that mentions a red main).
+  spot: a reworded commit message needed to pass a gate
+  gate: ""
+  source: "register 2, 2026-12-16"
+- id: override-prints-pass-but-refuses
+  plain: An override prints PASS and the same action is refused again.
+  spot: override archive-nested followed by the same refusal
+  gate: ""
+  source: "register 3, 2026-12-16"
+- id: new-gate-blocks-its-own-pr
+  plain: Preflight runs from the installed fieldkit but reads the gate list from the branch, so a new gate module fails on its own PR.
+  spot: 'the text "No module named fieldkit.method.X" in a preflight of the PR that adds X'
+  gate: ""
+  source: "register 4, PR 1745"
+- id: mainred-names-wrong-culprit
+  plain: ci mainred blamed a plan-files PR; the real cause was an earlier merge hidden in a batch.
+  spot: ci mainred names one PR while several merged since the last green run
+  gate: ""
+  source: "register 5, 2026-12-16"
+- id: green-pr-never-ready
+  plain: A green PR waits forever because its job ended before marking it ready for the merge train.
+  spot: green PRs open with no fieldkit-ready label
+  gate: ""
+  source: "register 6, 2026-12-16"
+- id: refusal-names-owner-falsely
+  plain: A refusal says the user does not want this action when the owner never said so.
+  spot: a refusal that says the user does not want this action with no owner message
+  gate: ""
+  source: "register 7, 2026-12-16"
+- id: parallel-merges-race
+  plain: Many `ship ci-wait --merge` at once fail with "Base branch was modified".
+  spot: 8 of 10 parallel merges failed
+  gate: ""
+  source: "register 8, 2026-12-16"
+- id: queued-start-called-lost
+  plain: A queued `task start` was called lost because status did not list it.
+  spot: WAITING ... another job start holds the admit lock
+  gate: ""
+  source: "register 9, 2026-12-16"
+- id: ledger-says-died-for-finished-job
+  plain: The ledger says died for a job whose checkpoint says done.
+  spot: ledger status died with a green PR and CHECKPOINT.json done
+  gate: ""
+  source: "register 10, 2026-12-16"

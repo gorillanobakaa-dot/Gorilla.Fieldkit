@@ -21,7 +21,7 @@ def run_inputs(tmp_path):
     dot.mkdir()
     (dot / "fieldkit-release.yaml").write_text(
         "schema: 1\ndistribution: installers\ntargets:\n  mac:\n"
-        "    platform: macos\n    arch: x86_64\n    minimum_os: '10.13'\n"
+        "    platform: macos\n    kind: macos\n    arch: x86_64\n    minimum_os: '10.13'\n"
         "    installer: 'browser-{version}\\.pkg'\n    workflow: .github/workflows/candidate.yml\n",
         encoding="utf-8",
     )

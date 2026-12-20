@@ -94,6 +94,6 @@ fieldkit:
     package:
       discover:
         - {type: packages, dir: fieldkit}
-      changed: [{file: fieldkit, kind: packages_added}]
+      changed: [{file: fieldkit, kind: packages_added}, {file: fieldkit/desk/tools.yaml, kind: packages_lost_card}]
       surfaces:
         - {id: 1-card, type: package_card, what: "package has no card in fieldkit/desk/tools.yaml"}

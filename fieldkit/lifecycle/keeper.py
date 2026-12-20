@@ -913,6 +913,19 @@ def rule_stale_checkout(p, cfg, st, ctx):
         ctx["wake"].append({"key": key, "state": "STALE",
                             "line": f"checkout {Path(repo).name} is {row.get('verdict')} for {int((ctx['now'] - first) // 60)} min: {row.get('why', '')}"[:300],
                             "next": f'fieldkit sync --repo "{repo}" --apply'})
+        # G15.46: behind for repair_after_min (default 60): ONE repair job, no inbox item, once per target
+        if ctx["now"] - first >= float(cfg.get("repair_after_min", 60)) * 60 and getattr(p, "start", None) \
+                and key not in done:
+            bp = _brief_dir() / f"stale-checkout-{Path(repo).name}.md"
+            bp.write_text(f"# Repair a stale checkout\n\n{repo} is {row.get('verdict')}: {row.get('why', '')}\n\n"
+                          f"1. Run: fieldkit sync --repo \"{repo}\" --apply\n"
+                          "2. If it refuses, fix the cause in the source with a test (a dirty file, CI unreadable) "
+                          "and send it through the normal PR route.\n", encoding="utf-8")
+            a = _start(p, "stale_checkout", key, bp, f"repair job for the stale checkout {Path(repo).name}", ctx,
+                       model=cfg.get("model", "sonnet"))
+            if "no free slot" not in a["what"]:
+                done[key] = ctx["now"]
+            out.append(a)
     return out
 
 def rule_dispatch(p, cfg, st, ctx):
@@ -1147,7 +1160,7 @@ def _conflict_repairs(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("died_restart", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -1608,10 +1621,12 @@ def rule_progress(p, cfg, st, ctx):
     """Is the plan shrinking or growing (fieldkit plan progress)? Refreshed each tick; said in the room, so Zero sees it,
     when the numbers changed and at most every every_h hours."""
     read = getattr(p, "progress", None)
+    last = st.get("progress") or {}
+    if ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+        return []                                        # said less than every_h ago: reading the plan again (3 CPU-s) changes nothing
     line = read() if read else ""
     if not line:
         return []
-    last = st.get("progress") or {}
     if last.get("line") == line or ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
         return []
     st["progress"] = {"line": line, "at": ctx["now"]}
@@ -1731,6 +1746,9 @@ def slots_alarm(p, cfg, st, ctx):
     ctx["wake"].insert(0, {"key": "slots-empty", "state": "STALLED", "line": line, "next": "fk queue; fk keeper tick"})
 
 
+SLOW_RULE_CPU_S = 1.0
+
+
 def tick(p=None, cfg=None, now=None, dry=False):
     """One pass. -> {"actions": [...], "open": bool, "timer": ..., "held": bool}. Never raises."""
     p = p or Ports()
@@ -1783,10 +1801,16 @@ def tick(p=None, cfg=None, now=None, dry=False):
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
                 continue
+            cpu0 = time.process_time()
             try:
                 ctx["actions"] += fn(p, rc, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
+            used = time.process_time() - cpu0
+            if used >= SLOW_RULE_CPU_S:                  # the next profile names the cost without a new run
+                st.setdefault("slow_rules", {})[name] = round(used, 1)
+            else:
+                st.get("slow_rules", {}).pop(name, None)
         for k in ctx["retry"]:
             st["done"].pop(k, None)
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])
@@ -1934,6 +1958,13 @@ def main(argv=None):
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
     r = tick(dry=a.dry_run)
+    if a.scheduled and r.get("held", True):
+        with contextlib.suppress(Exception):
+            from ..hog import registry as _hog
+            _hog.note_loop("keeper tick")              # what this run cost: `hog check` counts it like any process
+    if r.get("held") is False and a.scheduled:
+        print("keeper: a previous tick is still running (its PID is alive): this run ends at once")
+        return 0
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
     elif r["actions"] or not a.scheduled:
