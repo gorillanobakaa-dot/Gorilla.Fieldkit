@@ -1724,7 +1724,7 @@ tool:firefox-scripts|Small helpers for Firefox patches and privacy checks.|Ajuto
 tool:windows-diagnostics|Looks at Windows settings and changes nothing.|Se uită la setările Windows și nu schimbă nimic.
 tool:fan-installer|Helpers that build and install the ThinkPad fan controller.|Ajutoare care construiesc și instalează controlul ventilatorului ThinkPad.
 tool:gpnh-bench|Tests how a small network hub and hotspot behave under load.|Testează cum se poartă un hub de rețea și un hotspot sub sarcină.
-command:tools measure|Shows how many tool cards are still left to merge into the base system, and how big the tool list is in tokens.|Arată câte unelte mai sunt de unit în sistemul de bază și cât de mare e lista uneltelor în tokeni.
+command:tools measure|Shows how many tool cards are left to merge into the base system, and the list size.|Arată câte unelte mai sunt de unit în sistemul de bază și cât e lista.
 command:connect|Connects to a saved Wi-Fi network and checks the internet.|Conectează la o rețea Wi-Fi salvată și verifică internetul.
 command:diagnose|Checks why the Wi-Fi or network is not working, offline.|Verifică de ce nu merge Wi-Fi-ul sau rețeaua, fără internet.
 command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.
