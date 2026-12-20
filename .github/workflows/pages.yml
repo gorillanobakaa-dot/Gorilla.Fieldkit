@@ -10,9 +10,9 @@ permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
+concurrency:                 # C3: a main run is never replaced by a newer one
+  group: pages-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   deploy:
     runs-on: ubuntu-latest
