@@ -333,9 +333,6 @@ class Index:
             lines.append(MARGIN + theme.sgr("muted") + "-" * (col - 2) + "\x1b[0m")
         lines += [label(f, "footer") for f in foot]
         lines = [ln + "\x1b[0m" if ln else ln for ln in lines]
-        from .autopilot import inbox_card
-        if not inbox_card.use_color(self.out):              # NO_COLOR or no terminal: the same words, no paint
-            lines = [re.sub(r"\x1b\[[0-9;]*m", "", ln) for ln in lines]
         # autowrap only where a long command must stay one logical line, so that it copies whole
         self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[0m\n" + "\x1b[J")
         self.out.flush()

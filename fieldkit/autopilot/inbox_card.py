@@ -19,8 +19,24 @@ import os
 import re
 import sys
 
-STYLES = {"action": "\x1b[1;30;42m", "how": "\x1b[1;36m", "head": "\x1b[1;33m", "cmd": "\x1b[1m",
-          "keys": "\x1b[1;7m", "label": "\x1b[1m", "bad": "\x1b[1;37;41m"}
+_ROLES = {"action": "press", "how": "how", "head": "head", "cmd": "body", "keys": "footer", "label": "head", "bad": "press"}
+
+
+class _Styles(dict):
+    """Style -> the theme's own colour pair (contrast-audited), looked up when painted so a theme change applies."""
+
+    def __missing__(self, key):
+        from ..ui import theme
+        return theme.sgr(_ROLES[key])
+
+    def __contains__(self, key):
+        return key in _ROLES
+
+    def __getitem__(self, key):
+        return self.__missing__(key)
+
+
+STYLES = _Styles()
 RESET = "\x1b[0m"
 WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "eleven": 11, "twelve": 12}
