@@ -1,0 +1,134 @@
+"""G12.2: the merge train starts by itself; a live train is never doubled or killed; main's red is said; independent PRs skip a CI re-run."""
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from fieldkit.lifecycle import keeper
+from fieldkit.method import mainred, train
+from tests.test_lifecycle_keeper import CFG, NOW, Fake, pr
+
+TCFG = {"every_min": 5, "hours": 24, "rules": dict(CFG["rules"], train_run={"enabled": True, "again_after_min": 30})}
+
+
+class TFake(Fake):
+    def __init__(self, tmp):
+        super().__init__(tmp)
+        self.live, self.trains = 0, 0
+
+    def train_running(self): return self.live
+    def train_start(self): self.trains += 1; return {"ok": True, "pid": 4242}
+
+
+@pytest.fixture
+def tenv(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    return TFake(tmp_path)
+
+
+def ready(n, head, **kw):
+    return dict(pr(n, head, **kw), labels=[{"name": train.LABEL}])
+
+
+def test_ready_green_pr_and_no_train_starts_the_train(tenv):
+    tenv.pr_list = [ready(7, "h1")]
+    tenv.ci = {"h1": ("green", "")}
+    r = keeper.tick(tenv, TCFG, NOW)
+    assert tenv.trains == 1 and any(a["rule"] == "train_run" and a["ok"] for a in r["actions"])
+
+
+def test_a_live_train_is_never_doubled_however_old(tenv):
+    tenv.pr_list = [ready(7, "h1")]
+    tenv.ci = {"h1": ("green", "")}
+    tenv.live = 999
+    keeper.tick(tenv, TCFG, NOW + 86400 * 30)
+    assert tenv.trains == 0
+
+
+def test_red_pending_draft_unlabelled_or_parked_never_start_a_train(tenv):
+    tenv.pr_list = [ready(1, "r"), ready(2, "p"), ready(3, "d", draft=True), pr(4, "u"), ready(5, "k", branch="feat/parked")]
+    tenv.parked_set = {"feat/parked"}
+    tenv.ci = {"r": ("red", ""), "p": ("pending", ""), "d": ("green", ""), "u": ("green", ""), "k": ("green", "")}
+    keeper.tick(tenv, TCFG, NOW)
+    assert tenv.trains == 0
+
+
+def test_same_heads_not_restarted_inside_the_pause_but_new_head_is(tenv):
+    tenv.pr_list = [ready(7, "h1")]
+    tenv.ci = {"h1": ("green", ""), "h2": ("green", "")}
+    keeper.tick(tenv, TCFG, NOW)
+    keeper.tick(tenv, TCFG, NOW + 600)
+    assert tenv.trains == 1
+    tenv.pr_list = [ready(7, "h2")]
+    keeper.tick(tenv, TCFG, NOW + 1200)
+    assert tenv.trains == 2
+
+
+def test_lock_live_pid_blocks_and_dead_pid_is_stale(tmp_path, monkeypatch):
+    monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
+    (tmp_path / "train.lock").write_text("123 now", encoding="utf-8")
+    assert train.running(".", alive=lambda p: True) == 123
+    assert train._take_lock(".", alive=lambda p: True) is False
+    assert train.running(".", alive=lambda p: False) == 0
+    assert train._take_lock(".", alive=lambda p: False) is True
+    train._drop_lock(".")
+    assert not (tmp_path / "train.lock").exists()
+
+
+def _git(cwd, *a):
+    subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True,
+                   env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+                        "GIT_COMMITTER_EMAIL": "t@t"})
+
+
+def test_independent_when_main_changed_other_folders_only(tmp_path):
+    r = str(tmp_path)
+    _git(r, "init", "-q", "-b", "main")
+    for f in ("a/x/one.txt", "b/y/two.txt"):
+        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / f).write_text("0")
+    _git(r, "add", "-A")
+    _git(r, "commit", "-qm", "base")
+    _git(r, "checkout", "-qb", "pr")
+    (tmp_path / "a/x/one.txt").write_text("1")
+    _git(r, "commit", "-qam", "pr")
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=r, capture_output=True, text=True).stdout.strip()
+    _git(r, "checkout", "-q", "main")
+    (tmp_path / "b/y/two.txt").write_text("1")
+    _git(r, "commit", "-qam", "main moved elsewhere")
+    _git(r, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert train.independent(r, head) is True
+    (tmp_path / "a/x/other.txt").write_text("1")
+    _git(r, "add", "-A")
+    _git(r, "commit", "-qm", "main touches the PR's folder")
+    _git(r, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert train.independent(r, head) is False
+
+
+def test_red_only_because_main_was_red():
+    st = {"main_failed": {"sha1": ["t::a", "t::b"]}}
+    assert mainred.main_red_only(st, {"t::a"}, "green") is True
+    assert mainred.main_red_only(st, {"t::a"}, "red") is False, "main still red: wait"
+    assert mainred.main_red_only(st, {"t::a", "t::own"}, "green") is False, "its own failure counts"
+    assert mainred.main_red_only(st, set(), "green") is False
+
+
+def test_main_red_said_once_after_fifteen_minutes():
+    r = {"state": "red", "first_red": "abcdef123456", "last_green": "1" * 40, "url": "u", "merges": []}
+    seen, ctx = {}, {"now": NOW, "wake": []}
+    mainred._said_red(r, {}, seen, ctx)
+    assert ctx["wake"] == [], "not yet"
+    ctx["now"] = NOW + 16 * 60
+    mainred._said_red(r, {}, seen, ctx)
+    mainred._said_red(r, {}, seen, ctx)
+    assert len(ctx["wake"]) == 1 and ctx["wake"][0]["state"] == "RED"
+    mainred._said_red(dict(r, state="green"), {}, seen, ctx)
+    assert not seen, "a green main forgets the streak"
+
+
+def test_unmerged_and_unpushed_are_alarms_that_start_a_job():
+    import yaml
+    states = yaml.safe_load((Path(keeper.__file__).parent / "keeper.yaml").read_text(encoding="utf-8"))["rules"]["wake"]["states"]
+    assert "UNMERGED" in states and "UNPUSHED" in states

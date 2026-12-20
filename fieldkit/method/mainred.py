@@ -149,6 +149,52 @@ def rerun_due(r, seen):
     return m.group(1) if m and f"rerun:{m.group(1)}" not in seen else ""
 
 
+def _said_red(r, cfg, seen, ctx):
+    """G12.2: main red for over said_after_min (15) with no fix job started: ONE line to Zero per streak (2026-12-19/20:
+    main was red 7 h and nobody was told). Said only; the fix job rule below acts. A green main forgets the streak."""
+    key = f"since:{r.get('first_red') or ''}"
+    if r["state"] != "red":
+        for k in [k for k in seen if str(k).startswith("since:")]:
+            seen.pop(k)
+        return
+    t0 = seen.setdefault(key, ctx["now"])
+    if ctx["now"] - t0 < float(cfg.get("said_after_min", 15)) * 60 or f"told:{key}" in seen:
+        return
+    if any(isinstance(v, dict) and v.get("job") for k, v in seen.items() if str(k).startswith("mainred:")):
+        return                                              # a fix job exists: its own report is the news
+    seen[f"told:{key}"] = ctx["now"]
+    ctx["wake"].append({"key": f"mainred-said:{key}", "state": "RED",
+                        "line": f"main has been red for {int((ctx['now'] - t0) / 60)} min and no fix job is running ({describe(r)[0]})",
+                        "next": "fieldkit ci mainred; the keeper starts the fix job when a slot is free"})
+
+
+def _remember_failures(p, r, st):
+    """G12.2: the test ids main failed on while red, kept (never more than 20 streaks): a PR red only because main was
+    red is re-run once main is green (keeper rule batch_join, `main_red_only`)."""
+    if r["state"] != "red" or not r.get("newest_red") or not hasattr(p, "failed_log"):
+        return
+    book = st.setdefault("main_failed", {})
+    if r["newest_red"] in book:
+        return
+    try:
+        from . import strikes
+        book[r["newest_red"]] = sorted(strikes.failed_tests(p.failed_log(r["newest_red"])))[:200]
+    except Exception:  # noqa: BLE001 - unreadable log: nothing recorded, the PR keeps its own red
+        return
+    for k in list(book)[:-20]:
+        book.pop(k)
+
+
+def main_red_only(st, tests, main_state):
+    """Pure: True when main is green NOW and every failed test of the PR (a non-empty set) failed on main while it was
+    red. Then the PR's red was main's, and re-running its failed jobs is the whole fix."""
+    mine = set(tests or [])
+    if not mine or main_state != "green":
+        return False
+    theirs = {t for v in (st.get("main_failed") or {}).values() for t in v}
+    return mine <= theirs
+
+
 def rule_main_red(p, cfg, st, ctx):
     """Keeper rule: one fix job per red streak of main."""
     from ..lifecycle import keeper
@@ -157,6 +203,8 @@ def rule_main_red(p, cfg, st, ctx):
     r = p.main_state()
     st["main"] = {"state": r["state"], "pending": r["pending"]}      # keeper.is_open: the timer stays on while main is open
     seen = st.setdefault("mainred", {})
+    _said_red(r, cfg, seen, ctx)
+    _remember_failures(p, r, st)
     rid = rerun_due(r, seen) if cfg.get("rerun_once", True) else ""
     if rid and hasattr(p, "rerun_failed"):
         seen[f"rerun:{rid}"] = ctx["now"]
