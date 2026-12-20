@@ -91,7 +91,25 @@ def pending(folder=None):
     return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def helper_installed(run=fkproc.run):
+def sudoers_rule(digest, user=None):
+    """Linux follow-up (G13.5): the one sudoers line a person adds once (visudo -f /etc/sudoers.d/fieldkit-ownership).
+    It lets USER run only the pinned queue drain as root, with no password; nothing else."""
+    user = user or os.environ.get("USER") or "user"
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]*", user):
+        raise ValueError(f"Not a plain user name: {user}")
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("The pin must be a SHA-256 hex digest")
+    return f"{user} ALL=(root) NOPASSWD: {helper_command(digest).replace(chr(34), '')}"
+
+def _linux_command(digest):
+    return ["sudo", "-n"] + helper_command(digest).replace('"', "").split()
+
+def helper_installed(run=fkproc.run, digest=None):
+    if sys.platform.startswith("linux"):         # sudoers rule set up once: `sudo -n -l CMD` succeeds without a prompt
+        if not digest:
+            return False
+        cmd = _linux_command(digest)
+        return run(cmd[:2] + ["-l"] + cmd[2:], capture_output=True).returncode == 0
     if sys.platform != "win32":
         return False
     return run(["schtasks", "/query", "/tn", TASK], capture_output=True).returncode == 0
