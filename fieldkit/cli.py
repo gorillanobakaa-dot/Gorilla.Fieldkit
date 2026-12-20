@@ -1545,7 +1545,8 @@ def cmd_inbox(a):
         if getattr(a, "json", False):
             print(json.dumps(its, indent=1, ensure_ascii=False))
         elif its:
-            print("\n".join(inbox.detail(its[0])))
+            from .autopilot import inbox_card
+            print("\n".join(inbox_card.painted(inbox_card.card(its[0], here=False), inbox_card.use_color())))
             if its[0].get("state") == "open":
                 _answer_inbox(its[0]["n"])
         else:
