@@ -98,6 +98,19 @@ def stale(root=ROOT, found=None, run=fkproc.run, mode=None, stamp=None):
             "install": f'"{sys.executable}" -m pip install --no-deps -e "{main}"'}
 
 
+def level_source(main, run=fkproc.run, others=None):
+    """-> the folder a wheel is built from: the main checkout when its HEAD is origin/main, else the tree that is.
+    2026-12-20: `stale` accepted a wheel of origin/main, then this repair rebuilt it from a main checkout 67 commits
+    behind, and `fk relapse` in the owner's terminal ran old code after `installed sync` said PASS (four times)."""
+    want = _commit(main, "refs/remotes/origin/main", run)
+    if not want or _commit(main, "HEAD", run) == want:
+        return main
+    if others is None:
+        from . import installed
+        others = [t for t in (installed._sibling_installed(os.environ),) if t]
+    return next((t for t in others if _commit(t, "HEAD", run) == want), main)
+
+
 def repair(row=None, main=None, run=fkproc.run):
     """Point the editable install back at the main checkout. -> exit code; one line, and the command when it fails."""
     row = row or stale(run=run)
@@ -105,7 +118,7 @@ def repair(row=None, main=None, run=fkproc.run):
         return 0
     main = main or main_checkout()
     if row.get("mode") == "wheel":            # a wheel stays a wheel: a sandboxed agent still needs it (G10.2)
-        return wheel(main, run=run)
+        return wheel(level_source(main, run=run), run=run)
     from . import launcher_guard as lg
     with lg.repair_lock(), (lg.keep_launchers() if run is fkproc.run else contextlib.nullcontext()):
         r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(main)), capture_output=True,

@@ -15,3 +15,8 @@
   - '            exe = update_itself("relapse")'
   - '            exe = None'
   why: an old program updates itself; a person never types a build command
+- file: fieldkit/core/editable.py
+  swap:
+  - '        return wheel(level_source(main, run=run), run=run)'
+  - '        return wheel(main, run=run)'
+  why: a wheel is rebuilt from the tree level with origin/main, never from an old main checkout
