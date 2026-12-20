@@ -129,3 +129,14 @@ def test_task_status_shows_saved_jobs_in_text_and_json(tmp_path, monkeypatch, ca
     assert "1 saved job(s) waiting" in capsys.readouterr().out
     assert lifecycle.cmd_task(["status", "--json"]) == 0
     assert '"status": "waiting"' in capsys.readouterr().out
+
+
+def test_a_waiting_start_shows_its_place_in_line(tmp_path):
+    """G15.46 item 9: `task status` must say where each queued start stands, oldest first."""
+    for i, name in enumerate(("one", "two", "three")):
+        p = tmp_path / f"{name}.md"
+        p.write_text(f"# {name}\n\nDo {name}.\n", encoding="utf-8")
+        waiting.add(p, "the admit lock is held", now=1000 + i, title=name)
+    got = waiting.lines()
+    assert [("place %d of 3" % n) in line for n, line in enumerate(got, 1)] == [True] * 3
+    assert "one" in got[0] and "three" in got[2]
