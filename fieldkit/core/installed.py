@@ -451,7 +451,10 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     tree = tree if tree is not None else locate()
     row = inspect(tree, fetch=fetch)
     row["action"] = "none"
-    if row["verdict"] in ("NOT-FOUND", "ERROR", "DIVERGED"):
+    parked = row["verdict"] == "DIVERGED" and not row["dirty"] and _git(tree, "symbolic-ref", "--quiet", "--short", "HEAD")[1]
+    if parked:                                # its commits are safe on that branch; the live copy belongs on main
+        row["parked"] = parked
+    elif row["verdict"] in ("NOT-FOUND", "ERROR", "DIVERGED"):
         return _fail(row, "refused: " + row["why"])
     if row["verdict"] == "DIRTY" or row.get("dirty"):
         return _fail(row, "refused: uncommitted changes in the installed tree (left alone)")

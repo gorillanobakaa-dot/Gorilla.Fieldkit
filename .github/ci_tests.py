@@ -199,6 +199,16 @@ def receipt_rc(rc, skip_nodes):
     return rc
 
 
+def planned_rc(rc, record):
+    """G15.40: a green run in which a planned test was never reached is red. The ids come from pytest itself."""
+    lost = record.get("not_run") or []
+    if rc == 0 and lost:
+        print(f"::error::ci-tests: {len(lost)} of {record.get('planned', '?')} planned tests never ran: "
+              + ", ".join(lost[:10]), flush=True)
+        return 1
+    return rc
+
+
 def flaky_skips(tests, head_ref=None, path=None):
     """-> pytest `--deselect` arguments for the listed flaky tests, in a batch run only; each is said out loud."""
     from fieldkit.method import flaky
@@ -486,7 +496,7 @@ def main(argv):
                 import shutil
                 Path(proof).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(report, Path(proof).parent / "junit.xml")
-            passed_nodes, ran = [], 0
+            passed_nodes, ran, record = [], 0, {}
             try:
                 record = json.loads(nodes_out.read_text(encoding="utf-8"))
                 passed_nodes = record.get("passed", [])
@@ -496,7 +506,7 @@ def main(argv):
             if status == 0 or passed_nodes:           # C5: a red run still records what passed
                 write_receipt(Path(proof), report, tests, identity, nodes=passed_nodes)
             summary(reused_files + len(skip_nodes), ran, len(skip_nodes), proof)
-            return status
+            return planned_rc(status, record)
     print("ci-tests:", " ".join(cmd), flush=True)
     return receipt_rc(run_checked(cmd, tests, shard), skip_nodes)
 

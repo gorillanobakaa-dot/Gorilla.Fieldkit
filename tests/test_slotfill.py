@@ -685,6 +685,26 @@ def test_a_row_with_no_definition_is_never_started(env):
     assert [b.name for b, _ in env.started] == ["row-F5.md"]
 
 
+def test_a_row_nobody_changed_gets_one_fresh_look_not_one_per_idle_slot(env):
+    """2026-12-20: G14.101 got its tries back 22 times from an idle slot, 93 jobs for a row that was finished."""
+    import re as _re
+    ids = sorted(set(_re.findall(r"^\| ([A-Z]\w*(?:\.\w+)?) \|", env.status.read_text(encoding="utf-8"), _re.M)))
+    used = {i: {"tries": slotfill.MAX_TRIES, "at": NOW} for i in ids}
+    keeper.save_state({"rows": dict(used)})
+    env.free = 1
+    keeper.tick(env, CFG, NOW + 600)
+    assert env.started
+    looked = {r["row"]: slotfill.row_mark(env, r) for r in env.plan_rows()}
+    env.started.clear()
+    keeper.save_state({"rows": {i: {**v, "looked": looked.get(i)} for i, v in used.items()}})
+    keeper.tick(env, CFG, NOW + 1200)
+    assert env.started == [], "the same text was looked at already"
+    assert set(slotfill.stuck_rows(env, keeper.load_state())) & set(ids)
+    keeper.save_state({"rows": {i: {**v, "looked": "an older text"} for i, v in used.items()}})
+    keeper.tick(env, CFG, NOW + 1800)
+    assert env.started, "a changed row is new work"
+
+
 def test_the_idle_note_names_the_rows_with_no_definition(env):
     env.status.write_text(STATUS.replace("One home for each project", "definition not recoverable")
                           .replace("Run each harness", "definition not recoverable"), encoding="utf-8")

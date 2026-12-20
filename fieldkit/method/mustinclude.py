@@ -1,0 +1,100 @@
+"""No release without every fix on the must-include list (plan W8, owner 2026-12-15).
+
+The list is a markdown table (state/coordination/RELEASE-MUST-INCLUDE.md, or "release": {"must_include": PATH} in
+fieldkit.local.json). A row's second cell names PRs and/or commits. A row passes when each commit is an ancestor of the
+release commit, or (PR only) the PR is merged and its merge commit is an ancestor. A row containing
+`NOT IN THIS RELEASE: WHY` is skipped and printed. No file = gate skipped (other users are never blocked).
+`--hotfix` does not skip this gate. The caller exits 3 when check() returns ok False.
+"""
+import json
+import re
+from pathlib import Path
+
+from .. import proc as fkproc
+
+DEFAULT = Path("state") / "coordination" / "RELEASE-MUST-INCLUDE.md"
+SKIP = re.compile(r"NOT IN THIS RELEASE\s*:?\s*(.*)", re.I)
+COMMIT = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b")
+PR = re.compile(r"(?<![0-9a-zA-Z])\d{1,5}(?![0-9a-zA-Z])")
+
+
+def checklist_path(repo="."):
+    try:
+        from ..handoff import find_local_json
+        f = find_local_json()
+        if f:
+            p = (json.loads(f.read_text(encoding="utf-8")).get("release") or {}).get("must_include")
+            if p:
+                return Path(p)
+    except Exception:  # noqa: BLE001 - an unreadable local file falls back to the default
+        pass
+    return Path(repo) / DEFAULT
+
+
+def parse(text):
+    """-> [{"fix", "commits", "prs", "skip"}] one per table row that names a PR or a commit."""
+    rows = []
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or set(cells[0]) <= set("-: "):
+            continue
+        m = SKIP.search(line)
+        ref = cells[1]
+        commits = COMMIT.findall(ref)
+        prs = [] if commits else PR.findall(COMMIT.sub(" ", ref))
+        if not commits and not prs:
+            continue
+        skip = (m.group(1).strip().rstrip("|").strip() or "no reason given") if m else ""
+        rows.append({"fix": cells[0], "commits": commits, "prs": prs, "skip": skip})
+    return rows
+
+
+def _git(repo, *args):
+    return fkproc.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+
+def _ancestor(repo, commit, release):
+    return _git(repo, "merge-base", "--is-ancestor", commit, release).returncode == 0
+
+
+def _pr_merge(slug, n):
+    r = fkproc.run(["gh", "pr", "view", str(n), "-R", slug, "--json", "state,mergeCommit"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return None, "unreadable on GitHub"
+    d = json.loads(r.stdout or "{}")
+    if d.get("state") != "MERGED":
+        return None, "not merged"
+    return (d.get("mergeCommit") or {}).get("oid"), ""
+
+
+def check(repo=".", slug="", release="HEAD", path=None, pr_merge=None):
+    """-> {"ok", "state", "failed", "skipped", "say"|"error"}. `release` is a tag or commit (HEAD if it does not resolve)."""
+    p = Path(path) if path else checklist_path(repo)
+    if not p.is_file():
+        return {"ok": True, "state": "must-include-skipped", "failed": [], "skipped": [],
+                "say": f"no must-include list at {p}: that check was skipped"}
+    if _git(repo, "rev-parse", "--verify", "--quiet", f"{release}^{{commit}}").returncode != 0:
+        release = "HEAD"
+    pr_merge = pr_merge or (lambda n: _pr_merge(slug, n))
+    failed, skipped = [], []
+    for row in parse(p.read_text(encoding="utf-8", errors="replace")):
+        if row["skip"]:
+            skipped.append(f"{row['fix']}: left out on purpose ({row['skip']})")
+            continue
+        for c in row["commits"]:
+            if not _ancestor(repo, c, release):
+                failed.append(f"{row['fix']}: commit {c} is not in this release")
+        for n in row["prs"]:
+            oid, why = pr_merge(n)
+            if not oid:
+                failed.append(f"{row['fix']}: pull request {n} is {why or 'not merged'}")
+            elif not _ancestor(repo, oid, release):
+                failed.append(f"{row['fix']}: pull request {n} merged as {oid[:8]}, which is not in this release")
+    if failed:
+        return {"ok": False, "state": "must-include-missing", "failed": failed, "skipped": skipped,
+                "error": f"{len(failed)} fix(es) on the must-include list are not in this release: " + "; ".join(failed[:20]),
+                "next": f"merge them, or mark the row in {p.name} with NOT IN THIS RELEASE: WHY"}
+    return {"ok": True, "state": "must-include-ok", "failed": [], "skipped": skipped,
+            "say": f"all must-include rows are in this release ({len(skipped)} left out on purpose)"}

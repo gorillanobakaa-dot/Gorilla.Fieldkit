@@ -453,3 +453,24 @@ def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monke
     monkeypatch.setenv("GITHUB_HEAD_REF", "night/batch-1")
     tests, why = ci.selection("abc123")
     assert tests is None and "whole suite" in why                    # None = every test file; the member selection is ignored
+
+
+def test_a_green_run_that_lost_a_planned_test_is_red(capsys):
+    assert ci.planned_rc(0, {"planned": 3, "not_run": ["tests/test_a.py::test_b"]}) == 1
+    assert "1 of 3 planned tests never ran: tests/test_a.py::test_b" in capsys.readouterr().out
+    assert ci.planned_rc(0, {"planned": 3, "not_run": []}) == 0 and ci.planned_rc(0, {}) == 0
+    assert ci.planned_rc(5, {"not_run": ["x"]}) == 5
+
+
+def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
+    """The real conftest in a real pytest process: -x stops after the first failure, so one planned test is not reached."""
+    import subprocess
+    conf = (Path(__file__).resolve().parent / "conftest.py").read_text(encoding="utf-8")
+    a, b = conf.index("_NODES = {"), conf.index("# ====", conf.index("def pytest_sessionfinish"))
+    (tmp_path / "conftest.py").write_text("import json, os, pytest\n" + conf[a:b], encoding="utf-8")
+    (tmp_path / "test_x.py").write_text("def test_1():\n    assert 0\ndef test_2():\n    pass\n", encoding="utf-8")
+    out = tmp_path / "nodes.json"
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "test_x.py"], cwd=tmp_path,
+                   env={**os.environ, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
+    rec = json.loads(out.read_text(encoding="utf-8"))
+    assert rec["planned"] == 2 and rec["not_run"] == ["test_x.py::test_2"]
