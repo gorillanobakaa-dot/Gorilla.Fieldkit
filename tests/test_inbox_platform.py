@@ -3,6 +3,8 @@ import sys
 
 import pytest
 
+from inbox_labels import LABELS  # noqa: E402
+
 from fieldkit import review
 from fieldkit.autopilot import inbox
 
@@ -17,18 +19,18 @@ def ledger(env, monkeypatch):  # noqa: F811
 @pytest.mark.parametrize("cmd", ["notepad C:\\x.txt", "explorer .", "xdg-open f", "open f", "powershell -c x",
                                  "cmd /c dir", "start x", "cat /home/me/a", "type C:\\a\\b"])
 def test_one_system_command_refused(cmd):
-    r = inbox.add("T", "W", cmd, kind="hardline")
+    r = inbox.add("T", "W", cmd, kind="hardline", explain=LABELS)
     assert r["routed"] == "refused" and "fieldkit command" in r["why"]
 
 
 def test_platform_flag_allows_and_is_recorded():
-    r = inbox.add("T2", "W", "notepad f.txt", kind="hardline", platform="windows")
+    r = inbox.add("T2", "W", "notepad f.txt", kind="hardline", explain=LABELS, platform="windows")
     assert r.get("routed") != "refused" and r["platform"] == "windows"
 
 
 def test_fieldkit_command_passes_and_records_system():
     assert inbox.one_system_problem("fieldkit review") == ""
-    r = inbox._add("T3", "W", "", kind="hardline")
+    r = inbox._add("T3", "W", "", kind="hardline", explain=LABELS)
     assert r["made_on"] == inbox.system_name(sys.platform)
 
 
@@ -64,7 +66,7 @@ def test_plain_sentence_shown_first():
 
 @pytest.mark.parametrize("cmd", ["fieldkit zero check", "fk zero check", "fieldkit status", "fieldkit show 3", "fieldkit list"])
 def test_read_only_command_refused(cmd):
-    r = inbox.add("T9", "W", cmd, kind="hardline")
+    r = inbox.add("T9", "W", cmd, kind="hardline", explain=LABELS)
     assert r["routed"] == "refused" and "only reads status" in r["why"]
 
 

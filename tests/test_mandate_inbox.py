@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+from inbox_labels import LABELS  # noqa: E402
+
 from fieldkit.autopilot import inbox
 from fieldkit.mandate import guarded
 from fieldkit.mandate import inboxauto as A
@@ -111,7 +113,7 @@ def test_door_reads_only_known_classes_and_the_screen_says_never():
 # ---- the inbox, filed and found open --------------------------------------------------------------------------------
 def test_filing_a_covered_item_approves_it_logs_it_and_makes_a_job_for_zero(env):
     p = env["sign"]()
-    it = inbox.add("Require status checks on Hub main", "adds a required check", kind="hardline",
+    it = inbox.add("Require status checks on Hub main", "adds a required check", kind="hardline", explain=LABELS,
                    covers="add-protection")
     a = it["mandate_approved"]
     assert a["by"] == "mandate:owner-wide" and a["class"] == "add-protection" and a["sha256"] == M._sha(p)
@@ -124,7 +126,7 @@ def test_filing_a_covered_item_approves_it_logs_it_and_makes_a_job_for_zero(env)
 
 def test_a_hard_line_filed_with_a_class_stays_for_the_owner(env):
     env["sign"]()
-    it = inbox.add("Disable the pre-push hook", "it is slow", kind="hardline", covers="add-protection")
+    it = inbox.add("Disable the pre-push hook", "it is slow", kind="hardline", explain=LABELS, covers="add-protection")
     assert not it.get("mandate_approved") and not env["told"]
     assert not inbox.ledger_file().exists()
 
@@ -132,21 +134,21 @@ def test_a_hard_line_filed_with_a_class_stays_for_the_owner(env):
 def test_no_mandate_in_force_approves_nothing(env):
     env["sign"]()
     env["in_force"]["ok"] = False
-    it = inbox.add("Require a check", "adds a required check", kind="hardline", covers="add-protection")
+    it = inbox.add("Require a check", "adds a required check", kind="hardline", explain=LABELS, covers="add-protection")
     assert not it.get("mandate_approved")
     assert A.judge(it)[1] == "no mandate here has an inbox door in force"
 
 
 def test_a_mandate_without_an_inbox_block_approves_nothing(env):
     env["sign"](dict(MANDATE, inbox=None))
-    it = inbox.add("Require a check", "adds a required check", kind="hardline", covers="add-protection")
+    it = inbox.add("Require a check", "adds a required check", kind="hardline", explain=LABELS, covers="add-protection")
     assert not it.get("mandate_approved")
 
 
 def test_revoke_closes_the_door_and_a_deleted_file_does_not_reopen_it(env):
     env["sign"]()
     assert A.main(["revoke", "--why", "enough"]) == 0
-    it = inbox.add("Require a check", "adds a required check", kind="hardline", covers="add-protection")
+    it = inbox.add("Require a check", "adds a required check", kind="hardline", explain=LABELS, covers="add-protection")
     assert not it.get("mandate_approved") and A.revoked().startswith("revoked")
     A._revoked_file().unlink()
     assert A.revoked().startswith("revoked (guarded list)") and A.open_doors() == []
@@ -167,9 +169,9 @@ def test_an_unreadable_stop_list_keeps_the_door_closed(env, monkeypatch):
 
 
 def test_sweep_approves_what_was_found_open_and_keeps_the_rest(env):
-    old = inbox.add("Parked row G11.40", "waits for the owner", kind="hardline", covers="parked-row", plan="G11.40")
-    hard = inbox.add("Delete the failed workflow runs", "clutter", kind="hardline", covers="parked-row", plan="G11.41")
-    bare = inbox.add("A question", "no class", kind="hardline")
+    old = inbox.add("Parked row G11.40", "waits for the owner", kind="hardline", explain=LABELS, covers="parked-row", plan="G11.40")
+    hard = inbox.add("Delete the failed workflow runs", "clutter", kind="hardline", explain=LABELS, covers="parked-row", plan="G11.41")
+    bare = inbox.add("A question", "no class", kind="hardline", explain=LABELS)
     assert not any(i.get("mandate_approved") for i in (old, hard, bare))            # no mandate yet
     env["sign"]()
     approved, kept = A.sweep()
@@ -182,8 +184,8 @@ def test_sweep_approves_what_was_found_open_and_keeps_the_rest(env):
 def test_the_review_lists_mandate_approvals_after_the_fact_and_does_not_ask_them(env, monkeypatch):
     from fieldkit import review
     env["sign"]()
-    ok = inbox.add("Require a check", "adds a required check", kind="hardline", covers="add-protection")
-    asked = inbox.add("Rotate the token", "it expired", kind="hardline")
+    ok = inbox.add("Require a check", "adds a required check", kind="hardline", explain=LABELS, covers="add-protection")
+    asked = inbox.add("Rotate the token", "it expired", kind="hardline", explain=LABELS)
     monkeypatch.setattr(review.ideas, "listing", lambda *a, **k: [])
     refs = [e["ref"] for e in review.entries()]
     assert f"#{asked['n']}" in refs and f"#{ok['n']}" not in refs
@@ -194,7 +196,7 @@ def test_the_review_lists_mandate_approvals_after_the_fact_and_does_not_ask_them
 
 def test_check_explains_and_changes_nothing(env, capsys):
     env["sign"]()
-    it = inbox.add("Push gorilla-size feat/x", "x", kind="hardline", covers="own-repo-push", repo="Gorilla.Web")
+    it = inbox.add("Push gorilla-size feat/x", "x", kind="hardline", explain=LABELS, covers="own-repo-push", repo="Gorilla.Web")
     assert A.main(["check", str(it["n"])]) == 0
     out = capsys.readouterr().out
     assert "KEPT for the review" in out and "Gorilla.Web is not in the mandate" in out
@@ -286,5 +288,5 @@ def test_both_owner_wide_drafts_cover_the_same_repos_and_keep_gorilla_web():
 
 
 def test_inbox_add_keeps_the_snapshot_fact(env):
-    it = inbox.add("Restore the ruleset", "x", kind="hardline", covers="undo-own-change", repo="o/r", snapshot="a-7-1.json")
+    it = inbox.add("Restore the ruleset", "x", kind="hardline", explain=LABELS, covers="undo-own-change", repo="o/r", snapshot="a-7-1.json")
     assert it["snapshot"] == "a-7-1.json" and it["repo"] == "o/r"

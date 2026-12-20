@@ -1,6 +1,8 @@
 """fieldkit review (owner 2026-10-31): parked ideas and inbox items in one list, one answer. Fixture stores only."""
 import pytest
 
+from inbox_labels import LABELS  # noqa: E402
+
 from fieldkit import ideas, review
 from fieldkit.autopilot import inbox
 
@@ -34,8 +36,8 @@ def env(tmp_path, monkeypatch):
 
 def _seed(root):
     ideas.add("Idea one", "does one", root=root, now=NOW)
-    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline")
-    inbox.add("Which pack?", "pick one", kind="hardline")
+    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline", explain=LABELS)
+    inbox.add("Which pack?", "pick one", kind="hardline", explain=LABELS)
 
 
 def _ask(*a):
@@ -61,8 +63,8 @@ def test_page_in_three_groups_in_plain_words(env):
     (env / "docs" / "HARNESS-PLAN.md").write_text(PLAN, encoding="utf-8")
     _seed(env)
     inbox.add("Toolbox size?", "why", plan="P5", what="Which tools ship inside the program.",
-              if_approve="Zero builds the core pack.", if_leave="The build waits.", kind="hardline")
-    inbox.add("Fan tray gone", "text mentions P9 only", what="w", if_approve="a", if_leave="l", kind="hardline")
+              if_approve="Zero builds the core pack.", if_leave="The build waits.", kind="hardline", explain=LABELS)
+    inbox.add("Fan tray gone", "text mentions P9 only", what="w", if_approve="a", if_leave="l", kind="hardline", explain=LABELS)
     es = review.entries(env)
     assert [e["ref"] for e in es] == ["#3", "#1", "#2", "#4", "I-01"]       # main goal, everyday, ideas
     text = "\n".join(review.render(es, env))
@@ -81,7 +83,7 @@ def test_page_in_three_groups_in_plain_words(env):
 def test_plan_is_inferred_from_text_when_no_field(env):
     (env / "docs").mkdir()
     (env / "docs" / "HARNESS-PLAN.md").write_text(PLAN, encoding="utf-8")
-    inbox.add("P5b toolbox", "grows it", kind="hardline")
+    inbox.add("P5b toolbox", "grows it", kind="hardline", explain=LABELS)
     assert review.entries(env)[0]["plan"] == "P5"
 
 
@@ -133,7 +135,7 @@ def test_refused_when_not_an_owner_terminal(env, monkeypatch):
 
 
 def test_the_page_is_rewritten_after_inbox_add_and_done(env):
-    inbox.add("Need a yes", "because", "do it", kind="hardline")
+    inbox.add("Need a yes", "because", "do it", kind="hardline", explain=LABELS)
     page = review.page_path(env)
     assert "Need a yes" in page.read_text(encoding="utf-8")
     inbox.done(1, "ok")
@@ -148,7 +150,7 @@ def test_open_writes_the_page_and_hands_it_to_the_viewer(env):
 
 
 def test_inbox_page_shows_owner_items_and_the_agent_ledger(env):
-    inbox.add("Owner must sign", "hard line", "do-it --now", kind="hardline")
+    inbox.add("Owner must sign", "hard line", "do-it --now", kind="hardline", explain=LABELS)
     inbox.add("Worker note", "agents handle it", "fieldkit doctor", kind="approval")
     text = review.inbox_page_path(env).read_text(encoding="utf-8")
     owner, _, agents = text.partition("## Handled by the agents")
@@ -180,7 +182,7 @@ def test_items_of_a_kind_that_no_longer_reaches_the_owner_move_to_the_ledger(env
     for n, kind in ((1, "build"), (2, "paused"), (3, "approval")):
         (inbox.INBOX / f"{n:04d}-{kind}.json").write_text(_json.dumps(
             {"n": n, "kind": kind, "title": f"old {kind}", "why": "w", "state": "open"}), encoding="utf-8")
-    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline")
+    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline", explain=LABELS)
     es = review.entries(env)
     assert [e["title"] for e in es if e["type"] == "inbox"] == ["Publish v1"]
     assert {r["title"] for r in map(_json.loads, inbox.ledger_file().read_text().splitlines())} >= {"old build", "old paused", "old approval"}
@@ -240,7 +242,7 @@ def test_a_defect_never_reaches_the_review(env):
     assert [e["id"] for e in ideas.defects(env)] == ["I-01", "I-02"]
 def test_an_approval_at_the_owners_terminal_runs_its_command_right_there(env):
     """Owner 2026-11-12: the review recorded 'a' and ran nothing; the owner then had to run the script by hand."""
-    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline")
+    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline", explain=LABELS)
     out = []
     res = review.review(env, ask=_ask("a"), say=out.append, now=NOW)
     assert RAN.calls == ["bash state/owner/x.sh"]
@@ -251,15 +253,15 @@ def test_an_approval_at_the_owners_terminal_runs_its_command_right_there(env):
 
 
 def test_a_dismissal_and_a_kept_item_run_nothing(env):
-    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline")
+    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline", explain=LABELS)
     review.review(env, ask=_ask("f"), say=lambda _x: None, now=NOW)
-    inbox.add("Another", "ruleset", "bash state/owner/y.sh", kind="hardline")
+    inbox.add("Another", "ruleset", "bash state/owner/y.sh", kind="hardline", explain=LABELS)
     review.review(env, ask=_ask("p"), say=lambda _x: None, now=NOW)
     assert RAN.calls == []
 
 
 def test_prose_in_the_command_field_is_not_run(env):
-    inbox.add("Think", "why", "the owner decides which pack", kind="hardline")
+    inbox.add("Think", "why", "the owner decides which pack", kind="hardline", explain=LABELS)
     out = []
     review.review(env, ask=_ask("a"), say=out.append, now=NOW)
     assert RAN.calls == [] and any("not run" in x for x in out)
