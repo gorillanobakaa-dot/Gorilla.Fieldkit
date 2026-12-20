@@ -34,6 +34,22 @@ template:
 # - a barrier may say "pending: WHO BUILDS IT" only while status is open; "n/a: WHY" is a written reason
 
 entries:
+  - id: procedure.hollow-check
+    seen:
+      - "2026-12-20 OpenCode 0.1.186: installers-proof failed on release PR 371 (windows exit 1, debian install failed, arch deps) yet R5 passed and the PR merged; R8 ran a command GitHub refuses (HTTP 422) and checked main's CI; R9 checked emerge status with nothing built"
+    what_happened: "Three release steps had checks that pass whether or not the step did its job, so a broken installer reached a tag."
+    cost: "tag v0.1.186 pushed on installers nobody proved; a version bump and a day of release work"
+    rule_that_existed: "cookbook schema: every step names ONE check (text only: nothing said the check must read what the step makes)"
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: "fieldkit cookbook proof workflow NAME --pr N|--tag vX (the newest run of that commit must have succeeded; no run is a failure) and cookbook proof assets V (every installer once, with its real checksum)"
+      hook: "n/a: the proofs run inside fieldkit cookbook done, the one release walker"
+      fail_fast: "cookbook audit flags a check identical to another step's, one that reads only main's CI, or a PR-number wait that a merge satisfies"
+      ci_test: "tests/test_cookbook_proof.py"
+      mutation: "tests/cookbook_proof_mutations.yaml"
+      signature: "installers-proof red on a release PR -> fieldkit cookbook proof workflow installers-proof.yml --pr N"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: barrier-built
   - id: release.single-device-step
     seen:
       - "2026-12-20 05:35 OpenCode 0.1.186: R10 (Mac build on the Air over SSH) failed, ssh could not resolve gos-macbook-air.local; the procedure had no path for an off device"
