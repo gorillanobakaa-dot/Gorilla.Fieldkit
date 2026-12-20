@@ -354,6 +354,7 @@ def test_an_asynchronous_update_branch_is_the_trains_own_head_and_merges(world):
     git(other, "push", "-q", "origin", "main")
     gh.lag = 3                                         # GitHub merges after the 202, a few reads later
     zero = w["clone"]("zero")
+    train.save_state(zero, dict(train.load_state(zero), noskip={"1": "x"}))   # the update path under test (an independent PR would skip it, G12.2)
     r = run_train(w, zero)
     assert gh.updates == [1] and gh.merges == [1] and not gh.pending, r
     assert train.load_state(zero)["made"]["1"], "the updated head was not recorded as the train's own"
@@ -370,6 +371,7 @@ def test_update_branch_lag_above_the_poll_budget_is_refused_not_tested_on_the_ol
     git(other, "push", "-q", "origin", "main")
     gh.lag = train.UPDATE_POLLS + 50                   # GitHub merges long after the train stops polling
     zero = w["clone"]("zero")
+    train.save_state(zero, dict(train.load_state(zero), noskip={"1": "x"}))   # the update path under test (an independent PR would skip it, G12.2)
     r = run_train(w, zero)
     assert gh.merges == [], r
     assert "did not move" in str(r), r
