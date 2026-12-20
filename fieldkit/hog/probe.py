@@ -61,6 +61,45 @@ def parse_meminfo(text):
     return {"used": kv["Committed_AS"], "limit": kv["CommitLimit"]}
 
 
+_SNAP = {"at": 0.0, "rows": None, "on": False}
+SNAP_TTL_S = 20.0
+
+
+def share(on=True):
+    """The scheduled watch pass turns sharing on; every other caller (a start-then-check, a hand run) scans fresh."""
+    _SNAP["on"], _SNAP["rows"] = on, None
+
+
+def table_iter(attrs, ttl=SNAP_TTL_S):
+    """psutil.process_iter(attrs) from ONE shared scan: the watch pass asks for the process table seven times (each
+    scan 0.5-6 CPU-s on Windows, measured 2026-12-17); every ask within `ttl` s reuses the first. ppid comes from the
+    kernel's whole-table map (one call), status only off Windows (zombies; suspended-check costs 1.4 s there)."""
+    from types import SimpleNamespace
+    now = time.monotonic()
+    if _SNAP["rows"] is None or not _SNAP["on"] or now - _SNAP["at"] > ttl:
+        want = ["pid", "name", "cmdline", "create_time", "memory_info", "cpu_times"]
+        ppids = None
+        if sys.platform == "win32":
+            try:
+                ppids = dict(psutil._ppid_map()) or None
+            except Exception:  # noqa: BLE001
+                ppids = None
+        else:
+            want.append("status")
+        if ppids is None:
+            want.append("ppid")
+        rows = []
+        for p in psutil.process_iter(want):
+            i = dict(p.info)
+            if ppids is not None:
+                if i["pid"] not in ppids:
+                    continue
+                i["ppid"] = ppids[i["pid"]]
+            rows.append(i)
+        _SNAP["rows"], _SNAP["at"] = rows, now
+    return [SimpleNamespace(pid=i["pid"], info={k: i.get(k) for k in attrs}) for i in _SNAP["rows"]]
+
+
 def processes(top=40, keep=()):
     """-> (procs, alive, rows): the `top` biggest by working set plus every (pid, ctime) in `keep`, the whole table's
     (pid, ctime) pairs (the orphan rule checks registry entries against it), and every row with its ppid (the
@@ -68,7 +107,7 @@ def processes(top=40, keep=()):
     same field `ps -o ppid` shows)."""
     rows, alive = [], []
     keep = set(keep)
-    for p in psutil.process_iter(["name", "memory_info", "create_time", "cpu_times", "ppid"]):
+    for p in table_iter(["name", "memory_info", "create_time", "cpu_times", "ppid"]):
         i = p.info
         if not i.get("create_time"):
             continue
@@ -278,7 +317,7 @@ def limits(rows=None):
     out = {}
     try:
         rows = rows if rows is not None else [{"pid": p.info["pid"], "name": p.info["name"]}
-                                              for p in psutil.process_iter(["pid", "name"])]
+                                              for p in table_iter(["pid", "name"])]
         names = {r["pid"]: r["name"] or "?" for r in rows}
         out["procs"] = len(rows)
         by = {}

@@ -1,0 +1,7 @@
+problem: Switching a coding agent to a free account means knowing each agent's own login command, in English.
+without_it: A new user stares at a terminal and gives up, or pastes a key where it does not belong.
+analogy: A hotel reception board that lists every door on the corridor by number, in your language, and walks you to the one you pick.
+it_term: agent sign-in launcher
+protects_against: Keys typed into the wrong place and agents left on a paid account by mistake.
+how_it_works: It looks for each known agent on PATH, lists them by number, and shows (or with --run starts) the agent's own sign-in command. The agents and the words are YAML data.
+limits: It never reads or stores a secret, and cannot create the account for you; the agent's own page does that.

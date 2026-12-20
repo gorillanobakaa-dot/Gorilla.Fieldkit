@@ -1,4 +1,14 @@
 rows:
+  # publish batch 1 (G11.36)
+  agent-sandbox: {status: NATIVE-ONLY, reason: "it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows"}
+  # ---- Windows-only cards: what Linux gets -----------------------------------------------------------------------
+  winadmin: {status: NATIVE-ONLY, reason: "starts Windows administration commands; list and show read the same data on Linux"}
+  # ---- Linux-only cards: what Windows gets -----------------------------------------------------------------------
+
+# ---- everything else single-system (owner spec 2026-11-12): key = kind:name, found by `fieldkit parity os` scanners
+# (stage = pipeline/recipe, skill, workflow step, hook, module = a sys.platform guard that returns nothing on one side).
+# status MISSING|PARTIAL|INCOMPATIBLE need action (CREATE|PORT|ADAPT|WRAP|DOCUMENT), target, mechanism, effort S|M|L,
+# proof, order (DOCUMENT needs only target); NATIVE-ONLY needs a reason.
   nettriage:
     status: EQUIVALENT
     counterpart: fieldkit network
@@ -151,6 +161,33 @@ items:
     status: NATIVE-ONLY
   module:fieldkit/kits/hdmi_harness/win/wifi.py:
     reason: it reads the Windows netsh wlan reports of the display adapter; the harness drives Windows only
+    status: NATIVE-ONLY
+  module:fieldkit/kits/agent_sandbox/agent_sandbox.py:
+    reason: it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/audit_privacy_claims.py:
+    reason: finds the Windows Gorilla Unleashed install through its Desktop shortcut (WScript.Shell); the Linux build is checked by the Debian package path
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/capture_call_log.py:
+    reason: reads the Windows process list (tasklist) of the Windows browser build under test; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/capture_chrome.py:
+    reason: captures the Windows browser window through PowerShell; Linux screenshots use fieldkit screen tools instead
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/make_decode_profile.py:
+    reason: drives the Windows browser build through PowerShell to make a decode profile; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/profile_prefs.py:
+    reason: stops and lists the Windows browser process (tasklist, taskkill) before editing prefs; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/verify_address_bar.py:
+    reason: checks the Windows browser window through PowerShell UI automation; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/firefox_scripts/verify_builtin_extension.py:
+    reason: reads the Windows install and window through PowerShell; elsewhere it returns not-this-platform
+    status: NATIVE-ONLY
+  module:fieldkit/kits/gpnh_bench/transfer-watch-windows.py:
+    reason: reads Windows netsh interface counters during a transfer benchmark (the file is the Windows half of the bench); elsewhere it returns not-this-platform
     status: NATIVE-ONLY
   module:fieldkit/kits/nettriage.py:
     reason: it reads Windows network adapters through PowerShell; Linux triage is fieldkit network

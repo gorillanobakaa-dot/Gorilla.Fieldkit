@@ -114,3 +114,11 @@ def test_rows_only_dirt_does_not_block_a_fast_forward(repos):
     assert sync._rows_only(tree)
     (tree / "a.txt").write_text("changed")
     assert not sync._rows_only(tree)
+
+
+def test_runtime_check_can_be_switched_off_for_the_e2e_tree(repos, monkeypatch, tmp_path):
+    """The e2e uses a throwaway tree that is no Fieldkit checkout (main red 934268a6); only the env switch skips."""
+    run = _fake_import(tmp_path / "site" / "fieldkit" / "__init__.py")
+    assert inst.runtime_check(repos[2], run)
+    monkeypatch.setenv("FIELDKIT_NO_RUNTIME_CHECK", "1")
+    assert inst.runtime_check(repos[2], run) == []

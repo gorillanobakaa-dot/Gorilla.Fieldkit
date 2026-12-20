@@ -265,11 +265,12 @@ core:
   - fieldkit tools find
   - fieldkit sweep
   - fieldkit/core/crossos.py (tests/test_crossos.py)
+  - fieldkit/hog/budget.yaml (tests/test_hog_budget.py)
   owner: 2026-10-28, 2026-12-14 (three conditions)
   public: |-
     USE THE HARNESS. Before you write a script, run `fieldkit tools find WORDS`: the tool may exist.
   text: |-
-    USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one.
+    USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one; loops: hog/budget.yaml.
 - id: SUB-AGENTS
   subject: session mode and sub-agents
   audience: all
@@ -375,8 +376,8 @@ core:
   - fieldkit cards show (the load, size, model and admit cards)
   owner: '2026-12-15 (G15.38: "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers")'
   text: |-
-    IMPROVE. Make the idea better (missed angles, tests, a cheaper way); push back with numbers when the machines
-    cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers come from the tools orchestrate-load,
+    IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when the machines
+    cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: orchestrate-load,
     gorilla-size-profile, models-gguf, admit (`fk man NAME`), never memory.
 - id: ASK FIRST
   subject: unexpected activity of another session

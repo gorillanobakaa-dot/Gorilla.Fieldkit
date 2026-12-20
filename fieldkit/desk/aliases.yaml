@@ -12,6 +12,7 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  wa: {run: "winadmin", does: "the Windows admin menu: type a number, it runs that one command (fk wa list for the list)"}
   has: {run: "software find {name}", does: "is this program installed here? one line: where, which version, which probe found it (fk has git)"}
   sw: {run: "software {verb=list}", does: "what programs are installed here: fk sw find NAME, fk sw list, fk sw audit"}
   # rental inventory for people who cannot type long text (I-81..I-83)
@@ -113,6 +114,7 @@ aliases:
   model-revoke: {run: "models policy revoke", does: "stop the signed model ladder now"}
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
+  bh:           {run: "build-harness {verb=status}", does: "the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
@@ -139,7 +141,9 @@ aliases:
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
+  preflight-audit: {run: "ship preflight --audit", does: "does every CI check have a quick check here that wakes on every file it reads?"}
   weaken:       {run: "ship preflight --only weaken", does: "did this branch quietly weaken its tests (asserts or tests removed, skips added)?"}
+  identity:     {run: "ship preflight --only identity", does: "does every commit of this branch carry the owner's noreply email, not a stranger's?"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
   gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
@@ -148,11 +152,14 @@ aliases:
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
+  mistake:      {run: "lessons mistake {id}", does: "a mistake happened again: record it from the template, then fill every barrier"}
   causes:       {run: "lessons causes", does: "the three mistakes that came back most this week, and whether a check stops each"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
+  tiny.data:    {run: "tinymodel dataset", does: "training pairs for a small local model, from your finished jobs, private data held back: fk tiny.data"}
   scorecard:    {run: "models scorecard", does: "what a finished job really costs per model you start it on, from your own logs: fk scorecard"}
+  hard:         {run: "task start {brief} --difficulty hard", does: "start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job stays cheap"}
   profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
   vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
@@ -188,6 +195,7 @@ aliases:
   distill:      {run: "cards distill", does: "sort your own tools: publish, keep private, or merge into an existing one"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
+  signin:       {run: "signin", does: "the coding agents installed here, by number; open one's free-account sign-in (--lang N for your language)"}
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
   harvest:        {run: "harvest", does: "read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts"}
@@ -396,6 +404,11 @@ aliases:
   mcp-remote: {run: "mcp mcp-remote", does: "Inspect tools or run one-shot calls against a remote HTTP/SSE MCP server (old name kept)"}
   mcp-eval: {run: "mcp mcp-eval", does: "Evaluate an MCP server with explicit opt-in model API calls (old name kept)"}
   win11-text-input-guard-check: {run: "win11 run text-input-guard check", does: "win11-text-input-guard --check: what is on now, read-only (old name kept)"}
+  sandbox: {run: "kit agent-sandbox", does: "run an untrusted agent inside a locked-down folder"}
+  ff-scripts: {run: "kit firefox-scripts", does: "working scripts for Firefox patch sets, call logs and privacy audits"}
+  win-checks: {run: "kit windows-diagnostics", does: "read-only Windows 11 checks and citation verification"}
+  fan-install: {run: "kit fan-installer", does: "build and install helpers for the ThinkPad fan controller"}
+  hub-bench: {run: "kit gpnh-bench", does: "network hub and hotspot bench tests"}
   # merge wintweak: win11 and win11-* -> wintweak
   win11: {run: "wintweak win11", does: "The Windows 11 tweaks framework: modules, fit, OEM check, run a module (old name kept)"}
   win11-modules: {run: "wintweak win11 modules", does: "The Windows 11 tweaks modules completeness check (old name kept)"}
@@ -409,6 +422,8 @@ aliases:
   win11-xbox-services: {run: "wintweak win11 run xbox-services apply", does: "Disable Xbox background services (old name kept)"}
   win11-services: {run: "wintweak win11 run services apply", does: "Disable background services by profile (old name kept)"}
   win11-update-deferral: {run: "wintweak win11 run update-deferral apply", does: "Hold Windows feature updates for 3, 6 or 12 months (old name kept)"}
+  update-no-restart: {run: "wintweak update-no-restart --apply", does: "Stop Windows Update restarting this computer by itself; updates still install (needs administrator; --undo puts it back)"}
+  update-no-restart-check: {run: "wintweak update-no-restart --verify", does: "Is the no-automatic-restart policy in place? Read-only"}
   win11-app-debloat: {run: "wintweak win11 run app-debloat apply", does: "Remove preinstalled Windows apps by tier (old name kept)"}
   win11-onedrive: {run: "wintweak win11 run onedrive apply", does: "Block OneDrive on this machine (old name kept)"}
   win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}
