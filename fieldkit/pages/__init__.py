@@ -189,4 +189,4 @@ def main(argv=None) -> int:
     if a[:1] == ["check"]:
         return check(root)
     print("usage: fieldkit pages build|check\nNEXT: fieldkit pages build")
-    return 2
+    return 0 if a[:1] in (["--help"], ["-h"]) else 2
