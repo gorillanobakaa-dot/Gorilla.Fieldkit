@@ -71,3 +71,8 @@
   - '            if not bad or not rest:'
   - '            if True:'
   why: one PR with an unmapped file never stops the others
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if _strangers(work, f"{before}..HEAD"):'
+  - '    if False:'
+  why: a placeholder identity never reaches the batch branch, where the guard refuses it for ever

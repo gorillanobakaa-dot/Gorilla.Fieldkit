@@ -315,6 +315,23 @@ def test_one_unmapped_pr_is_left_out_and_the_rest_merge(world, monkeypatch):
     assert asked and str(w["repo"]) not in asked                       # the joined tree is judged, not this checkout
 
 
+def test_a_member_with_a_placeholder_identity_joins_as_one_commit_of_the_owner(world, monkeypatch):
+    """2026-12-20: 89 of 104 open PRs had commits by your-email@example.com; the guard refused every batch with one."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate("ab", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    heads = {i: gh.head(f"feat/{c}") for i, c in enumerate("ab", 1)}
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    monkeypatch.setattr(batch, "_strangers", lambda work, rng: ["x"] if heads[1] in git(work, "rev-list", rng).split() else [])
+    r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
+    assert r["ok"] and r["merged"] == [1, 2], r
+    on_main = git(w["bare"], "rev-list", "main").split()
+    assert heads[1] not in on_main and heads[2] in on_main              # only the placeholder one is carried
+    assert json.loads(git(w["bare"], "show", "main:index.json"))["cards"] == ["a.txt", "b.txt", "m.txt"]
+    assert 1 in [n for n, _ in gh.closed]                               # GitHub cannot see it as merged: closed with a note
+    assert f"at {heads[1][:10]}" in git(w["bare"], "log", "--format=%B", "main")
+
+
 def test_a_batch_never_shares_the_merge_trains_clone(world, monkeypatch):
     """2026-12-20: the train switched branches in the shared clone and the batch left out 31 of 31 PRs."""
     asked = []
