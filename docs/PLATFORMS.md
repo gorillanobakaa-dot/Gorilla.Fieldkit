@@ -63,7 +63,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-62 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 45 native-only.
+61 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 44 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -89,7 +89,6 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/core/editable.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows refuses to overwrite a running .exe (a sharing violation); Linux replaces a… | M |  | fieldkit/core/editable.py |
 | `module:fieldkit/core/longpath.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows 260-character path limit and its registry switch have no Linux twin; Linux PA… | M |  | fieldkit/core/longpath.py |
 | `module:fieldkit/core/nowindow.py` | windows | linux | NATIVE-ONLY | CREATE | pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux… | M |  | fieldkit/core/nowindow.py |
-| `module:fieldkit/desk/ownership_helper.py` | linux | windows | NATIVE-ONLY | CREATE | UAC and the Windows Task Scheduler exist only on Windows; the Linux follow-up is polkit o… | M |  | fieldkit/desk/ownership_helper.py |
 | `module:fieldkit/desk/recyclebin.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linu… | M |  | fieldkit/desk/recyclebin.py |
 | `module:fieldkit/desk/saferemove.py` | windows | linux | NATIVE-ONLY | CREATE | only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts… | M |  | fieldkit/desk/saferemove.py |
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py |
