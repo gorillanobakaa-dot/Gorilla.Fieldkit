@@ -40,3 +40,8 @@
   - '    if sums != {name: sha for name, (_, sha) in got.items() if name != LOCAL_SUMS}:'
   - '    if False:'
   why: the local sums name exactly the files sent
+- file: fieldkit/method/shiprelease.py
+  swap:
+  - '    if any(r["state"] != "OK" for r in pre):'
+  - '    if False:'
+  why: a cheap precondition that fails stops before CI and the gate
