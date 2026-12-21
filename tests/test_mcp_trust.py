@@ -146,6 +146,6 @@ def test_a_real_stdio_session_as_mcp_go_speaks_it(tmp_path):
     names = [t["name"] for t in replies[1]["result"]["tools"]]
     assert "run" in names and "discover" in names
     text = replies[2]["result"]["content"][0]["text"]
-    assert text.startswith("academic:") and replies[2]["result"]["_meta"]["untrusted"] is True
+    assert text.startswith("academic:") and replies[2]["result"]["_meta"]["untrusted"] is False
     # the whole tool list costs little: a client that defers schemas pays even less
     assert len(json.dumps(replies[1]["result"])) < 6000
