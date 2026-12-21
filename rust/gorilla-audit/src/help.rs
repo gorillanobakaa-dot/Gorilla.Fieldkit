@@ -130,7 +130,9 @@ NEXT: merge or push what is LOCAL-AHEAD
   aliases: relapse, again      privilege: none      network: none
   Which failures came back after somebody promised to repair them. Reads session logs line by line, so a 1 GB file
   needs little memory: md, txt, jsonl, SQLite (with its -wal file) and zip. It calls no AI model.
-    scan PATH ... --out DIR   writes relapse.md (for a person), relapse.json, failures.tsv, promises.tsv, owner.tsv
+    scan PATH ... --out DIR   writes relapse.md (for a person), relapse.json, failures.tsv (each time, with what
+                              failed), worklist.tsv (each failure seen twice), promises.tsv, owner.tsv;
+                              `fk relapse export` turns them into CSV files for a spreadsheet
     --parts N                 also cuts the text worth reading into N parts for N readers; `check DIR` then refuses
                               every finding whose quote is not in its text
     debts DIR --ledger FILE   failures seen twice become debts; prints the one to repair next

@@ -496,7 +496,9 @@ impl State<'_> {
         }
         let v = self.sample.entry(rule).or_default();
         if new && v.len() < 5 { v.push(format!("{src}:{line} {shown}")); }
-        let r = writeln!(self.tsv, "{}\t{src}:{line}\t{}\t{}\t{shown}", stamp(t), self.rules.rules[rule].id, if new { "new" } else { "seen before" });
+        // The last column names the concrete failure, the same name as its row in worklist.tsv: a pivot table counts by it.
+        let r = writeln!(self.tsv, "{}\t{src}:{line}\t{}\t{}\t{shown}\t{}", stamp(t), self.rules.rules[rule].id, if new { "new" } else { "seen before" },
+            redact(what_name).0.replace(['\t', '\n'], " "));
         self.note(r);
     }
 
@@ -576,7 +578,7 @@ pub fn scan(a: &Ask) -> Result<Json, String> {
         unknown: HashMap::new(), unknown_lost: 0, errors: 0, unruled_errors: 0, compactions: 0, jobs: vec![], alive: vec![], last: 0, recent: None,
         from: 0, to: 0, n: 0, tsv: file("failures.tsv")?, text: file("reading.txt")?, marks: 0, io: None,
     };
-    let r = writeln!(st.tsv, "time\tsource:line\trule\tnew\ttext");
+    let r = writeln!(st.tsv, "time\tsource:line\trule\tnew\ttext\twhat");
     st.note(r);
     let mut sources: Vec<Source> = Vec::new();
     for p in feed::files(&a.paths) {
@@ -770,17 +772,22 @@ pub fn what_of(rule: &Rule, l: &str, text: &str, head: &str) -> String {
         });
         if let Some(x) = crash { return key_of(x); }
     }
-    key_of(l.trim())
+    // A plain log starts each line with its time; the time is not part of what failed.
+    let l = l.trim();
+    let s = crate::feed::stamp_in(l);
+    let l = match l.find(s) { Some(i) if !s.is_empty() && i <= 2 => l[i + s.len()..].trim_start_matches(|c: char| "Z]):,.- ".contains(c) || c.is_ascii_digit()), _ => l };
+    key_of(l)
 }
 
 /// The start of a command, the same each time it is typed: `fieldkit task show 12` is `fieldkit task show N`.
 fn head_of(tool: &str, input: &str) -> String {
     let Some(cmd) = json::parse(input).ok().map(|j| j.get("command").text()).filter(|c| !c.is_empty()) else { return tool.to_string() };
     let part = cmd.split(['\n', ';', '|']).flat_map(|x| x.split("&&")).map(str::trim)
-        .find(|x| !x.is_empty() && !x.starts_with("cd ") && !x.starts_with("export ") && !x.starts_with('#') && !x.split(' ').next().unwrap_or("").contains('='))
+        .find(|x| !x.is_empty() && !x.starts_with("cd ") && !x.starts_with("export ") && !x.starts_with('#') && !x.split_whitespace().all(|w| w.contains('=')))
         .unwrap_or("");
     // `timeout 60 fieldkit x 2>&1` is `fieldkit x`: the wrapper, its number and the redirection change nothing.
-    let words: Vec<&str> = part.split_whitespace()
+    // `A=1 fieldkit x` runs `fieldkit x`: the settings in front are not the command.
+    let words: Vec<&str> = part.split_whitespace().skip_while(|w| w.contains('=') && !w.starts_with('-'))
         .filter(|w| !w.starts_with('-') && !["python", "python3", "py", "timeout", "time", "env"].contains(w) && !w.contains(['<', '>']) && !w.bytes().all(|c| c.is_ascii_digit()))
         .take(3).collect();
     key_of(&words.join(" "))
@@ -886,10 +893,14 @@ fn worklist(st: &State, sources: &[Source]) -> Vec<(i64, Json)> {
 
 fn write_work(st: &State, sources: &[Source], out: &Path) -> std::io::Result<()> {
     let mut f = BufWriter::new(File::create(out.join("worklist.tsv"))?);
-    writeln!(f, "kind\twhat\ttimes\tdays\tfiles\tfirst\tlast\tfirst_at\tlast_at\tpromises\tcame_back_after_a_promise\tcalled_fixed\tcame_back_after_fixed\tlast_words")?;
+    // Every field of a row, in the order of relapse.json; `fk relapse export` turns it into a CSV file for a spreadsheet.
+    const COLS: [&str; 20] = ["kind", "area", "look_first_at", "what", "times", "days", "files_count", "first", "first_at", "last", "last_at",
+        "promises", "came_back_after_a_promise", "called_fixed", "came_back_after_fixed", "promises_for_the_kind",
+        "came_back_after_a_promise_for_the_kind", "first_words", "last_words", "kinds"];
+    writeln!(f, "{}", COLS.join("\t"))?;
     for (_, j) in worklist(st, sources) {
-        let g = |k: &str| j.get(k).text().replace(['\t', '\n'], " ");
-        writeln!(f, "{}", ["kind", "what", "times", "days", "files_count", "first", "last", "first_at", "last_at", "promises", "came_back_after_a_promise", "called_fixed", "came_back_after_fixed", "last_words"].map(g).join("\t"))?;
+        let g = |k: &str| match j.get(k) { Json::Arr(v) => v.iter().map(|x| x.text()).collect::<Vec<_>>().join(" "), x => x.text() }.replace(['\t', '\n', '\r'], " ");
+        writeln!(f, "{}", COLS.map(g).join("\t"))?;
     }
     f.flush()
 }
@@ -1112,6 +1123,25 @@ mod tests {
         assert_eq!(num(&j, "worklist_came_back"), 1);
         assert!(fs::read_to_string(d.join("out").join("worklist.tsv")).unwrap().lines().count() == 3);
         fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn plain_markdown_and_text_are_read_line_by_line_with_their_times() {
+        let d = std::env::temp_dir().join(format!("relapse-plain-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        let crash = "2026-12-20 10:01 Traceback (most recent call last):\nValueError: x\n2026-12-21 11:02 Traceback (most recent call last):\n";
+        fs::write(d.join("notes.md"), format!("# Notes\n\n{crash}")).unwrap();
+        fs::write(d.join("log.txt"), crash).unwrap();
+        let j = scan(&Ask { paths: vec![d.join("notes.md"), d.join("log.txt")], out: d.join("out"), rules: None, prices: None, parts: 2 }).unwrap();
+        assert!(j.get("sources").arr()[0].get("note").s().contains("plain log"), "{}", j.get("sources").dump());
+        let tsv = fs::read_to_string(d.join("out").join("failures.tsv")).unwrap();
+        let rows: Vec<Vec<&str>> = tsv.lines().map(|l| l.split('\t').collect()).collect();
+        assert_eq!(rows[0].last(), Some(&"what"), "every occurrence names what failed");
+        assert!(rows[1..].iter().any(|r| r[0].starts_with("2026-12-21T11:02")), "the time comes from the line: {tsv}");
+        assert!(rows[1..].iter().all(|r| r[5].starts_with("traceback")), "the time is not part of what failed: {tsv}");
+        let work = fs::read_to_string(d.join("out").join("worklist.tsv")).unwrap();
+        assert_eq!(work.lines().next().unwrap().split('\t').count(), 20, "every field of a row, for a spreadsheet");
     }
 
     #[test]
