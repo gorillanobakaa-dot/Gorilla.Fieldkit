@@ -17,6 +17,35 @@ signatures:
 
 # The leak signature is FIRST on purpose: a log with a LEAK line also names registry tests (they ran); the first match is the one shown
 # as the known cause, and a leftover from a test must never be called registry drift (main, 2026-12-12).
+- id: ci-leak-blames-fieldkit-console-holder
+  pattern: "left a child process running: pid \\d+ cmd\\.exe /d /q /c pause"
+  whole_log: true
+  gate: tests/test_leakguard.py
+  source: "main runs 50704012686 (test_ghpr) and 50709085885 (test_pycache), 2026-12-21"
+  cause: fieldkit.proc makes one hidden console (cmd.exe /c pause) per process on purpose and keeps it until the process exits; the leak guard blamed whichever test first started a program in a worker with no console, so main went red on a different test each run.
+  fix: "The leak guard skips exactly fieldkit.proc._holder's pid (fieldkit/method/leakguard.py); any other child a test leaves is still a leak."
+
+- id: ci-front-page-lost-report-languages
+  pattern: "the front page lost the sentence that lists the languages of the status reports"
+  gate: tests/test_readme_langs.py
+  source: "main run 50709085885, 2026-12-21 (README shortened to under 400 words)"
+  cause: A shorter README replaced the list of report languages with "six other languages", so the page no longer says which ones.
+  fix: "Name the languages in README.md (Reports and review screens also speak German, French, ...); shorten elsewhere."
+
+- id: ci-shortcut-verb-missing-from-command-tree
+  pattern: "unknown verb `deadend` after `fieldkit `"
+  gate: tests/test_cmdtree.py
+  source: "PR 2168 run 50711816549, 2026-12-21 (docs/METHODS.md names fieldkit deadend)"
+  cause: A verb answered by a shortcut in cli.py (args[:1] == [...]) has no sub.add_parser line, so the command tree never lists it and every document naming it fails.
+  fix: "Add sub.add_parser(NAME, add_help=False) with an args REMAINDER next to the pages entry in fieldkit/cli.py."
+
+- id: ci-dead-lock-name-held-on-windows
+  pattern: "test_lock_retries_while_windows_still_shows_a_deleted_lock"
+  gate: tests/test_dispatch_unjam.py
+  source: "PR 2168 run 50711816549, 2026-12-21 (windows-latest shard 8)"
+  cause: Windows keeps a deleted lock file's name taken while another program still holds it open, past the 30 s the takeover waits.
+  fix: "Free the name by renaming the dead lock first (dispatch._free), then create the new one."
+
 - id: ci-killed-by-another-tests-leftover
   pattern: "LEAK: |exit(?:ed)? (?:code|status) 15\\b|returned non-zero exit status 15|died with <Signals\\.SIGKILL|worker '?gw\\d+'? crashed|JSONDecodeError: Expecting value: line 1 column 1 \\(char 0\\)"
   whole_log: true
@@ -724,7 +753,7 @@ signatures:
   gate: tests/test_lessons_to_tools.py
   source: "main red 2026-12-20, run 50666081480 (LESSONS.yaml line 110 wrote `fieldkit emerge repairs`)"
   cause: "A lesson's prose put a made-up word after `fieldkit`, so the docs-command check found no such command."
-  fix: "write only real commands after `fieldkit` in docs/LESSONS.yaml, in backticks (`fieldkit emerge repair`); check with fk what WORDS"
+  fix: "write only real commands after `fieldkit` in docs/LESSONS.yaml, in backticks (`fieldkit emerge repair`); check with fieldkit tools find WORDS"
 
 - id: ci-doc-names-unknown-subcommand
   pattern: "unknown choice `\\S+` after `fieldkit [a-z-]+`; did you mean"

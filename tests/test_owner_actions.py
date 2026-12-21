@@ -160,3 +160,37 @@ def test_cli_exit_codes(tmp_path, monkeypatch, capsys):
     from fieldkit import lifecycle
     monkeypatch.setattr(oa, "count", lambda since: [])
     assert lifecycle.cmd_friction(["jobs"]) == 0
+
+
+def test_a_transcript_is_found_by_one_index_and_a_new_one_still_by_a_glob(tmp_path):
+    from fieldkit.lifecycle import desktop
+    proj = tmp_path / ".claude" / "projects" / "p1"
+    proj.mkdir(parents=True)
+    (proj / "aaa.jsonl").write_text("{}", encoding="utf-8")
+    env = {"HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
+    desktop._INDEX.clear()
+    assert desktop.transcript("aaa", env) == proj / "aaa.jsonl"
+    assert str(tmp_path / ".claude") in desktop._INDEX
+    (proj / "bbb.jsonl").write_text("{}", encoding="utf-8")         # born after the index
+    assert desktop.transcript("bbb", env) == proj / "bbb.jsonl"
+    assert desktop.transcript("ccc", env) is None
+    desktop._INDEX.clear()
+
+
+def test_a_status_read_reaps_at_most_every_ten_minutes(tmp_path):
+    from fieldkit import lifecycle
+    calls = []
+
+    class W:
+        @staticmethod
+        def reap(repo):
+            calls.append(repo)
+            return {"removed": ["x"], "kept": [], "told": []}
+    stamp = tmp_path / "reap.stamp"
+    assert lifecycle._reap_now(W, "r", now=1000.0, stamp=stamp)["removed"] == ["x"]
+    assert lifecycle._reap_now(W, "r", now=1000.0 + 60, stamp=stamp)["removed"] == []
+    assert len(calls) == 1
+    import os
+    os.utime(stamp, (0, 0))                                          # ten minutes and more ago
+    assert lifecycle._reap_now(W, "r", now=1000.0 + 700, stamp=stamp)["removed"] == ["x"]
+    assert len(calls) == 2
