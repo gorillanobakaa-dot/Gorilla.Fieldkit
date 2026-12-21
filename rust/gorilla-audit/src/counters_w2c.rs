@@ -828,7 +828,7 @@ fn kpi_judge(o: &Opt) -> Result<u8, Fail> {
     let rd = |p: &Option<PathBuf>, what: &str| -> Result<Json, Fail> {
         let p = p.as_ref().ok_or((2, format!("kpi judge needs {}", what)))?;
         let t = read_text(p).ok_or((1, format!("cannot read {}", p.display())))?;
-        if p.extension().map_or(false, |e| e == "yaml" || e == "yml") { crate::yaml::parse(&t).map_err(|e| (1, e)) } else { json::parse(&t).map_err(|e| (1, e)) }
+        if p.extension().map_or(false, |e| e == "yaml" || e == "yml") { Ok(parse_kpi_yaml(&t)) } else { json::parse(&t).map_err(|e| (1, e)) }
     };
     let facts = rd(&o.facts, "--facts FILE")?;
     let cfg = rd(&o.config, "--config FILE")?;
@@ -870,3 +870,72 @@ fn kpi_judge(o: &Opt) -> Result<u8, Fail> {
 }
 
 fn o_one(k: &str, v: Json) -> Json { Json::Obj(vec![(k.to_string(), v)]) }
+
+// ---- fieldkit/github/kpi.yaml: top-level keys, one level of nested keys, inline {maps} and [lists], quoted text ----
+
+fn cut_comment(l: &str) -> String {
+    let (mut q, mut prev, mut out) = (None::<char>, ' ', String::new());
+    for c in l.chars() {
+        match (c, q) {
+            ('"' | '\'', None) => { q = Some(c); }
+            (x, Some(o)) if x == o => { q = None; }
+            ('#', None) if prev == ' ' || out.is_empty() => break,
+            _ => {}
+        }
+        out.push(c);
+        prev = c;
+    }
+    out.trim_end().to_string()
+}
+
+fn split_top(s: &str, sep: char) -> Vec<String> {
+    let (mut q, mut depth, mut cur, mut out) = (None::<char>, 0i32, String::new(), vec![]);
+    for c in s.chars() {
+        match (c, q) {
+            ('"' | '\'', None) => { q = Some(c); cur.push(c); }
+            (x, Some(o)) if x == o => { q = None; cur.push(c); }
+            ('{' | '[', None) => { depth += 1; cur.push(c); }
+            ('}' | ']', None) => { depth -= 1; cur.push(c); }
+            (x, None) if x == sep && depth == 0 => out.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() { out.push(cur); }
+    out
+}
+
+fn yv(v: &str) -> Json {
+    let v = v.trim();
+    if let Some(i) = v.strip_prefix('{').and_then(|x| x.strip_suffix('}')) {
+        return Json::Obj(split_top(i, ',').iter().filter_map(|kv| split_top(kv, ':').split_first().map(|(k, r)| (yv(k).text(), yv(&r.join(":"))))).collect());
+    }
+    if let Some(i) = v.strip_prefix('[').and_then(|x| x.strip_suffix(']')) { return Json::Arr(split_top(i, ',').iter().map(|x| yv(x)).collect()); }
+    for qc in ['"', '\''] { if v.len() >= 2 && v.starts_with(qc) && v.ends_with(qc) { return Json::Str(v[1..v.len() - 1].to_string()); } }
+    match v {
+        "true" => Json::Bool(true),
+        "false" => Json::Bool(false),
+        "null" | "~" => Json::Null,
+        _ => v.parse::<f64>().map(Json::Num).unwrap_or_else(|_| Json::Str(v.to_string())),
+    }
+}
+
+fn parse_kpi_yaml(text: &str) -> Json {
+    let mut top: Vec<(String, Json)> = vec![];
+    let mut block: Option<(String, Vec<(String, Json)>)> = None;
+    for raw in text.lines() {
+        let l = cut_comment(raw);
+        if l.trim().is_empty() { continue; }
+        let indented = l.starts_with(' ');
+        let parts = split_top(l.trim(), ':');
+        let Some((k, rest)) = parts.split_first() else { continue };
+        let rest = rest.join(":");
+        if indented {
+            if let Some((_, m)) = block.as_mut() { m.push((k.trim().to_string(), yv(&rest))); }
+        } else {
+            if let Some((bk, m)) = block.take() { top.push((bk, Json::Obj(m))); }
+            if rest.trim().is_empty() { block = Some((k.trim().to_string(), vec![])); } else { top.push((k.trim().to_string(), yv(&rest))); }
+        }
+    }
+    if let Some((bk, m)) = block.take() { top.push((bk, Json::Obj(m))); }
+    Json::Obj(top)
+}
