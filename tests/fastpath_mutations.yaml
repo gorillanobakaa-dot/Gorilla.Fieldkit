@@ -55,3 +55,8 @@
   - '        if len(parts) > 2 and parts[0] == "rust":'
   - '        if False:'
   why: a change to a Rust program must run its own tests before the merge
+- file: fieldkit/emerge/trustci.py
+  swap:
+  - '    if runs is not None and only:'
+  - '    if False:'
+  why: a recipe's own CI jobs decide, not every red test of the commit
