@@ -42,3 +42,6 @@
 - {file: fieldkit/integration/core.py, swap: ['    if _words(d.get("tui_why")).strip():\n        return None\n    return None if str', '    return None if str'], why: "7-tui: a written reason excuses a missing screen"}
 - {file: fieldkit/integration/core.py, swap: ['    return None if str(card.get("id")) in _backlog_ids(repo, "fieldkit/desk/doors_baseline.txt") else what', '    return None'], why: "7-tui: a card with neither screen nor reason is refused"}
 - {file: fieldkit/integration/core.py, swap: ['    if _words(card.get("agents_why")).strip():\n        return None\n    return what', '    return None'], why: "7-agents: a list of agents needs its reason"}
+- {file: fieldkit/integration/core.py, swap: ['if a is None or (isinstance(a, str) and a.strip().lower() == "all"):', 'if a is None or isinstance(a, str):'], why: "7-agents: only the word all means every agent"}
+- {file: fieldkit/integration/core.py, swap: ['_words(d.get("tui")).strip().lower() != "null"', 'True'], why: "7-tui: a tui of null is no screen"}
+- {file: fieldkit/integration/cli.py, swap: ['r["gaps"] = [g for g in r["gaps"] if str(g["surface"]).startswith("7-")]', 'pass'], why: "fk doors shows only condition 7"}
