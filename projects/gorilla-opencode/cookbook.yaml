@@ -28,152 +28,152 @@ procedures:
     title: "Add a feature a person can see"
     steps:
       - {id: F1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: F2}
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: F2, enforced_by: [gate:ship-push]}
       - {id: F2, does: "Write the change with a GORILLA OVERRIDE comment that says what and why, and make it build.",
-         run: "go build ./...", check: "go vet ./...", systems: [linux, windows, macos], next: F3}
+         run: "go build ./...", check: "go vet ./...", systems: [linux, windows, macos], next: F3, enforced_by: [gap:G15.4]}
       - {id: F3, does: "Put the feature on the screens of B1 (/help, /arsenal, /settings, docs/COMMANDS.md) so a person can find it.",
          run: "go test ./internal/commands/ -count=1",
          check: "go test ./internal/commands/ -run \"TestEveryKeyBindingHasHelpText|TestEveryAutomaticBehaviorHasHelpLineAndSetting\" -count=1",
-         systems: [linux, windows, macos], next: F4}
+         systems: [linux, windows, macos], next: F4, enforced_by: [gap:G15.4]}
       - {id: F4, does: "Run every test of the program.", run: "go test ./... -count=1", check: "go vet ./...",
-         systems: [linux, windows, macos], next: F5}
+         systems: [linux, windows, macos], next: F5, enforced_by: [gap:G15.4]}
       - {id: F5, does: "Check the feature is built in: carried, known to the AI, visible, on the release page, on every system and tested.",
          run: "fieldkit integration check --repo . --changed origin/main",
-         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: F6}
+         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: F6, enforced_by: [gate:integration-check]}
       - {id: F6, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: new-tool
     title: "Add a tool the AI can call"
     steps:
       - {id: T1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: T2}
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: T2, enforced_by: [gate:ship-push]}
       - {id: T2, does: "Write the tool in internal/llm/tools with its own test file next to it.",
          run: "go test ./internal/llm/tools/ -count=1", check: "go vet ./internal/llm/tools/",
-         systems: [linux, windows, macos], next: T3}
+         systems: [linux, windows, macos], next: T3, enforced_by: [gap:G15.4]}
       - {id: T3, does: "Show the tool on /arsenal and /help and in docs/COMMANDS.md, so a person sees what the AI can do.",
          run: "go test ./internal/commands/ -count=1", check: "go test ./internal/commands/ -count=1",
-         systems: [linux, windows, macos], next: T4}
+         systems: [linux, windows, macos], next: T4, enforced_by: [gap:G15.4]}
       - {id: T4, does: "Build and test it the way a release does, on every system it runs on.",
          run: "fieldkit emerge run gorilla-opencode --only vet --only test", check: "fieldkit emerge status gorilla-opencode",
-         systems: [linux, windows, macos], next: T5}
+         systems: [linux, windows, macos], next: T5, enforced_by: [gate:emerge-stages]}
       - {id: T5, does: "Check the tool is built in: carried, known to the AI, visible, on every system and tested.",
          run: "fieldkit integration check --repo . --changed origin/main",
-         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: T6}
+         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: T6, enforced_by: [gate:integration-check]}
       - {id: T6, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: new-model
     title: "Add a model or a provider"
     steps:
       - {id: M1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: M2}
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: M2, enforced_by: [gate:ship-push]}
       - {id: M2, does: "Add the model to its provider file in internal/llm/models, with its price and limits stated.",
          run: "go test ./internal/llm/models/ -count=1", check: "go vet ./internal/llm/models/",
-         systems: [linux, windows, macos], next: M3}
+         systems: [linux, windows, macos], next: M3, enforced_by: [gap:G15.4]}
       - {id: M3, does: "Make the model choosable and shown in /settings, with the default unchanged unless the owner chose it.",
          run: "go test ./internal/config/ -count=1", check: "go test ./internal/commands/ -count=1",
-         systems: [linux, windows, macos], next: M4}
+         systems: [linux, windows, macos], next: M4, enforced_by: [gap:G15.4]}
       - {id: M4, does: "Check the model is built in and every test passes.", run: "go test ./... -count=1",
-         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: M5}
+         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: M5, enforced_by: [gap:G15.4]}
       - {id: M5, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: upstream-version
     title: "Take a new upstream version"
     steps:
       - {id: U1, does: "Fetch the upstream tags so the new version is here.", run: "git fetch upstream --tags",
-         check: "git rev-parse --verify --quiet {ref}^0", systems: [linux, windows, macos], next: U2}
+         check: "git rev-parse --verify --quiet {ref}^0", systems: [linux, windows, macos], next: U2, enforced_by: [gap:G15.4]}
       - {id: U2, does: "Read what would move, changing nothing: which patches apply clean, three-way, with fuzz or are already upstream.",
          run: "python internal/llm/tools/codereview/toolkit/patch_port.py --tree . --op inspect --onto {ref}",
-         check: "git diff --quiet", systems: [linux, windows, macos], next: U3}
+         check: "git diff --quiet", systems: [linux, windows, macos], next: U3, enforced_by: [gap:G15.4]}
       - {id: U3, does: "Start a branch for the new version from the newest main.", run: "git switch -c feat/upstream-{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/upstream-{name}", systems: [linux, windows, macos], next: U4}
+         check: "git rev-parse --verify --quiet refs/heads/feat/upstream-{name}", systems: [linux, windows, macos], next: U4, enforced_by: [gate:ship-push]}
       - {id: U4, does: "Merge the upstream version and resolve every conflict, keeping each GORILLA OVERRIDE.",
-         run: "git merge --no-ff {ref}", check: "git diff --diff-filter=U --quiet", systems: [linux, windows, macos], next: U5}
+         run: "git merge --no-ff {ref}", check: "git diff --diff-filter=U --quiet", systems: [linux, windows, macos], next: U5, enforced_by: [gap:G15.4]}
       - {id: U5, does: "Build and test the merged tree the way a release does.",
          run: "fieldkit emerge run gorilla-opencode --only vet --only test", check: "go test ./... -count=1",
-         systems: [linux, windows, macos], next: U6}
+         systems: [linux, windows, macos], next: U6, enforced_by: [gate:emerge-stages]}
       - {id: U6, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: move-patches
     title: "Move the Gorilla patches onto another base"
     steps:
       - {id: P1, does: "Inspect the tree and the patches against the new base, changing nothing.",
          run: "python internal/llm/tools/codereview/toolkit/patch_port.py --tree . --op inspect --onto {ref}",
-         check: "git diff --quiet", systems: [linux, windows, macos], next: P2}
+         check: "git diff --quiet", systems: [linux, windows, macos], next: P2, enforced_by: [gap:G15.4]}
       - {id: P2, does: "Carry the patches onto the new base, three-way, and build and test the result.",
          run: "python internal/llm/tools/codereview/toolkit/patch_port.py --tree . --op forward-port --onto {ref} --build \"go build ./...\" --test \"go test ./... -count=1\"",
-         check: "go vet ./...", systems: [linux, windows, macos], next: P3}
+         check: "go vet ./...", systems: [linux, windows, macos], next: P3, enforced_by: [gap:G15.4]}
       - {id: P3, does: "Check that no hunk landed with fuzz and every GORILLA OVERRIDE comment is still there.",
-         run: "git grep -c \"GORILLA OVERRIDE\"", check: "go test ./... -count=1", systems: [linux, windows, macos], next: P4}
+         run: "git grep -c \"GORILLA OVERRIDE\"", check: "go test ./... -count=1", systems: [linux, windows, macos], next: P4, enforced_by: [gap:G15.4]}
       - {id: P4, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: release
     title: "Release a new version on every system"
     steps:
       - {id: R0, does: "If the release page pins its screenshots to the tag, put them on main first; a tag cut before they are there shows broken pictures (lesson 0.1.181-0.1.183).",
          run: "git ls-tree -r --name-only origin/main -- docs/screenshots", check: "git ls-tree -r --name-only origin/main -- docs/screenshots",
-         systems: [linux, windows, macos], next: R1}
+         systems: [linux, windows, macos], next: R1, enforced_by: [gap:G15.4]}
       - {id: R1, does: "Bump the version in the one version file and the changelog, on a branch named release-{v} (never release/{v}).",
          run: "git switch -c release-{v} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/release-{v}", systems: [linux, windows, macos], next: R2}
+         check: "git rev-parse --verify --quiet refs/heads/release-{v}", systems: [linux, windows, macos], next: R2, enforced_by: [gate:ship-push]}
       - {id: R2, does: "Write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md: the plain-language part first, then the What is built in table, because the tag needs its notes at the tag commit.",
          run: "python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
-         check: "python scripts/release/build_release_page.py helpers --check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R3}
+         check: "python scripts/release/build_release_page.py helpers --check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R3, enforced_by: [gap:G15.4]}
       - {id: R3, does: "Check the release page puts the plain-language part first, in full.",
          run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
-         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R4}
+         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R4, enforced_by: [gate:release-gate]}
       - {id: R4, does: "Screenshot rule: a change a person sees needs a real screenshot on the device (taskbar, dock, the TUI), never only a file check, so take it now and let the release page link it.",
          run: "fieldkit shot",
-         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5}
+         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5, enforced_by: [gap:G15.4]}
       - {id: R5, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved and forces a version bump (set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch).",
          run: "fieldkit ship push --auto",
-         check: "fieldkit cookbook proof workflow ci.yml,installers-proof.yml --pr {pr}", systems: [linux, windows, macos], next: R6}
+         check: "fieldkit cookbook proof workflow ci.yml,installers-proof.yml --pr {pr}", systems: [linux, windows, macos], next: R6, enforced_by: [gate:ship-push, loop:batch_join]}
       - {id: R6, does: "Wait for main to be green on the merge commit, every workflow of the repository (ci-wait reads the real workflows, not tests.yml).",
          run: "fieldkit ship ci-wait --main",
-         check: "fieldkit ship preflight", systems: [linux, windows, macos], next: R7}
+         check: "fieldkit ship preflight", systems: [linux, windows, macos], next: R7, enforced_by: [loop:clean_merge]}
       - {id: R7, does: "See what the release build would do, then tag from the green main commit.",
          run: "fieldkit emerge plan gorilla-opencode --mode release",
-         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: B1}
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: B1, enforced_by: [gate:emerge-stages]}
       - {id: B1, does: "Build everything on this computer: the programs, the .deb, the .rpm, the tar.gz and the Mac program and zip ({dist} is the dist/git-<commit> folder it names); its last stage, align, fails until R12 publishes: expected, go on with B2, never repair it.",
          run: "fieldkit emerge run gorilla-opencode --mode release",
-         check: "git hash-object {dist}/gorilla-opencode_{v}_amd64.deb {dist}/gorilla-opencode-{v}-1.x86_64.rpm {dist}/gorilla-opencode-linux-x86_64.tar.gz {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.zip", systems: [linux, windows, macos], next: B2}
+         check: "git hash-object {dist}/gorilla-opencode_{v}_amd64.deb {dist}/gorilla-opencode-{v}-1.x86_64.rpm {dist}/gorilla-opencode-linux-x86_64.tar.gz {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.zip", systems: [linux, windows, macos], next: B2, enforced_by: [gap:G15.4]}
       - {id: B2, does: "Build the Mac installer on this computer: plain Python, no Mac needed (owner 2026-12-18: no release may need a physical device); GitHub's macOS machine installs it in R10.",
          run: "fieldkit guard -- python scripts/packaging/build_mac_pkg.py . {dist}/gorilla-opencode-v{v}-darwin-amd64-macos10.13 {v} {dist}",
-         check: "git hash-object {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.pkg", systems: [linux, windows, macos], next: B3}
+         check: "git hash-object {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.pkg", systems: [linux, windows, macos], next: B3, enforced_by: [gap:G15.4]}
       - {id: B3, does: "Build the Windows setup.exe and write LOCAL-BUILD-SHA256SUMS.txt over all six files.",
          run: "fieldkit emerge run gorilla-opencode-winsetup --var version={v} --var dist={dist}",
-         check: "git hash-object {dist}/gorilla-opencode-{v}-windows-x86_64-setup.exe {dist}/LOCAL-BUILD-SHA256SUMS.txt", systems: [linux, windows, macos], next: B4}
+         check: "git hash-object {dist}/gorilla-opencode-{v}-windows-x86_64-setup.exe {dist}/LOCAL-BUILD-SHA256SUMS.txt", systems: [linux, windows, macos], next: B4, enforced_by: [gap:G15.4]}
       - {id: B4, does: "Put the six files and their sums in the DRAFT release, which release-inputs reads; a draft is not public and this step cannot publish.",
          run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --draft-inputs --title \"Gorilla OpenCode {v}\" --notes-file ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md {dist}/gorilla-opencode-{v}-windows-x86_64-setup.exe {dist}/gorilla-opencode_{v}_amd64.deb {dist}/gorilla-opencode-{v}-1.x86_64.rpm {dist}/gorilla-opencode-linux-x86_64.tar.gz {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.zip {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.pkg {dist}/LOCAL-BUILD-SHA256SUMS.txt",
-         check: "gh release view v{v} --json assets --jq \"if (.assets|length) < 7 then error(\\\"files are missing\\\") else .assets[].name end\"", systems: [linux, windows, macos], next: R8}
+         check: "gh release view v{v} --json assets --jq \"if (.assets|length) < 7 then error(\\\"files are missing\\\") else .assets[].name end\"", systems: [linux, windows, macos], next: R8, enforced_by: [gap:G15.4]}
       - {id: R8, does: "Run release-inputs for the tag: it takes the files from the draft, checks every digest and adds the Arch package.",
          run: "gh workflow run release-inputs.yml --ref v{v} -f version={v}",
-         check: "fieldkit ship ci-wait --run latest --workflow release-inputs.yml && fieldkit cookbook proof workflow release-inputs.yml --tag v{v}", systems: [linux, windows, macos], next: R9}
+         check: "fieldkit ship ci-wait --run latest --workflow release-inputs.yml && fieldkit cookbook proof workflow release-inputs.yml --tag v{v}", systems: [linux, windows, macos], next: R9, enforced_by: [gap:G15.4]}
       - {id: R9, does: "Download the checked installers of that run ({inputs} is its number) into the candidate folder and write SHA256SUMS-v{v}.txt there.",
          run: "gh run download {inputs} -n release-inputs -D {cand}",
-         check: "fieldkit cookbook proof assets {v} --dir {cand} --policy .github/fieldkit-release.yaml", systems: [linux, windows, macos], next: R10}
+         check: "fieldkit cookbook proof assets {v} --dir {cand} --policy .github/fieldkit-release.yaml", systems: [linux, windows, macos], next: R10, enforced_by: [gate:emerge-stages]}
       - {id: R10, does: "Install, run and remove each installer on a GitHub machine of its system: run this once per target (windows-x86_64, debian-x86_64, rpm-x86_64, arch-x86_64, macos-x86_64) and write down the five run numbers.",
          run: "gh workflow run release-candidate.yml --ref v{v} -f version={v} -f build_run={inputs} -f target={target}",
-         check: "fieldkit cookbook proof workflow release-candidate.yml --tag v{v}", systems: [linux, windows, macos], next: R11}
+         check: "fieldkit cookbook proof workflow release-candidate.yml --tag v{v}", systems: [linux, windows, macos], next: R11, enforced_by: [gap:G15.4]}
       - {id: R11, does: "Write page.md (the notes plus the File, Bytes, SHA-256 table of fieldkit release table) and candidate.yaml (title, notes, assets, the five runs) in the candidate folder, then put that page in the draft.",
          run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --draft-inputs --title \"Gorilla OpenCode {v}\" --notes-file {cand}/page.md",
-         check: "fieldkit release-page check {cand}/page.md", systems: [linux, windows, macos], next: R12}
+         check: "fieldkit release-page check {cand}/page.md", systems: [linux, windows, macos], next: R12, enforced_by: [gate:release-gate]}
       - {id: R12, does: "Publish the release with its candidate files, through the one release door; an owner-ordered release passes --hotfix WHY on EVERY ship step (the tag and gh-release), never only one (lesson 0.1.181-0.1.183).",
          run: "fieldkit ship gh-release v{v} --hotfix \"owner ordered\" -- --candidate {candidate}",
-         check: "gh release view v{v} --json isDraft --jq \"if .isDraft then error(\\\"still a draft\\\") else .tagName end\"", systems: [linux, windows, macos], next: R13}
+         check: "gh release view v{v} --json isDraft --jq \"if .isDraft then error(\\\"still a draft\\\") else .tagName end\"", systems: [linux, windows, macos], next: R13, enforced_by: [gate:release-door, gate:release-gate]}
       - {id: R13, does: "Upload SHA256SUMS-v{v}.txt to the published release; without it the next build stops at packages (idea I-139).",
          run: "gh release upload v{v} SHA256SUMS-v{v}.txt --clobber", check: "gh release view v{v} --json assets --jq .assets[].name",
-         systems: [linux, windows, macos], next: R14}
+         systems: [linux, windows, macos], next: R14, enforced_by: [gap:G15.4]}
       - {id: R14, does: "Close a running app that holds the exe by its PID before the silent install, then reopen it.",
          run: "fieldkit installed check gorilla-opencode", check: "fieldkit installed check gorilla-opencode",
-         systems: [windows], next: R15}
+         systems: [windows], next: R15, enforced_by: [gap:G15.4]}
       - {id: R15, does: "Install on the L15, the VAIO and the Air; read the version back, show the gorilla icon on screen, and make sure which -a lists ONE copy (an old ~/.local/bin copy hides a fresh install).",
          run: "gorilla-opencode --version",
-         check: "which -a gorilla-opencode", systems: [linux, windows, macos], next: null}
+         check: "which -a gorilla-opencode", systems: [linux, windows, macos], next: null, enforced_by: [gap:G15.4]}
 
 
   - id: app-display
@@ -181,16 +181,16 @@ procedures:
     steps:
       - {id: D1, does: "Take every speed figure from one source, message.Speed, for every display; silent thinking (Gemini thoughtsTokenCount) is not writing speed, and live counts estimate tokens from text length, never one per chunk.",
          run: "git grep -n \"Speed\" -- internal", check: "go test ./internal/... -run Speed -count=1",
-         systems: [linux, windows, macos], next: D2}
+         systems: [linux, windows, macos], next: D2, enforced_by: [gap:G15.4]}
       - {id: D2, does: "Status messages wrap onto the next line; they are never cut off.",
          run: "go test ./internal/tui/... -count=1", check: "go vet ./internal/tui/...",
-         systems: [linux, windows, macos], next: D3}
+         systems: [linux, windows, macos], next: D3, enforced_by: [gap:G15.4]}
       - {id: D3, does: "A refusal names the real kind of file and never blocks public caches.",
          run: "go test ./internal/llm/tools/ -count=1", check: "go vet ./internal/llm/tools/",
-         systems: [linux, windows, macos], next: D4}
+         systems: [linux, windows, macos], next: D4, enforced_by: [gap:G15.4]}
       - {id: D4, does: "A missing-path hint never suggests a secrets file.",
          run: "go test ./internal/llm/tools/ -count=1", check: "fieldkit privacy scan . --git",
-         systems: [linux, windows, macos], next: null}
+         systems: [linux, windows, macos], next: null, enforced_by: [gap:G15.4]}
 
   - id: modern-agent
     title: "What a 2026 coding agent does: parallel reads, rewind, streamed output, code map (P149)"
@@ -198,28 +198,28 @@ procedures:
       - {id: M1, does: "Read-only tool calls of one turn run at once (at most 4), results keep their order, a write tool is never parallel.",
          run: "go test ./internal/llm/agent/ -run '^TestParallelReadsFasterAndOrdered$' -count=1",
          check: "go test ./internal/llm/agent/ -run '^TestParallelReadsFasterAndOrdered$' -count=1",
-         systems: [linux, windows, macos], next: M2}
+         systems: [linux, windows, macos], next: M2, enforced_by: [gap:G15.4]}
       - {id: M2, does: "Before the agent writes or edits a file its old content is kept per step; /rewind N puts the files back, a file the agent created is removed.",
          run: "go test ./internal/checkpoint/ -run '^TestRewindEditEditThenBackToFirstContent$' -count=1",
          check: "go test ./internal/checkpoint/ -run '^TestRewindRemovesFileTheAgentCreated$' -count=1",
-         systems: [linux, windows, macos], next: M3}
+         systems: [linux, windows, macos], next: M3, enforced_by: [gap:G15.4]}
       - {id: M3, does: "The checkpoints are size-capped and the oldest are dropped first.",
          run: "go test ./internal/checkpoint/ -run '^TestOldestDroppedFirstUnderCap$' -count=1",
          check: "go test ./internal/checkpoint/ -run '^TestOldestDroppedFirstUnderCap$' -count=1",
-         systems: [linux, windows, macos], next: M4}
+         systems: [linux, windows, macos], next: M4, enforced_by: [gap:G15.4]}
       - {id: M4, does: "--output-format stream-json writes one valid JSON line per event and ends with a done line.",
          run: "go test ./internal/streamjson/ -run '^TestFakeRunIsValidJSONAndEndsWithDone$' -count=1",
          check: "go test ./internal/streamjson/ -run '^TestFakeRunIsValidJSONAndEndsWithDone$' -count=1",
-         systems: [linux, windows, macos], next: M5}
+         systems: [linux, windows, macos], next: M5, enforced_by: [gap:G15.4]}
       - {id: M5, does: "The repomap tool lists files with their functions and types.",
          run: "go test ./internal/llm/tools/ -run '^TestRepomapListsExpectedNames$' -count=1",
          check: "go test ./internal/llm/tools/ -run '^TestRepomapListsExpectedNames$' -count=1",
-         systems: [linux, windows, macos], next: M6}
+         systems: [linux, windows, macos], next: M6, enforced_by: [gap:G15.4]}
       - {id: M6, does: "The repomap answer stays under its token limit and its cache follows the file's modification time.",
          run: "go test ./internal/llm/tools/ -run '^TestRepomapStaysUnderTokenLimit$' -count=1",
          check: "go test ./internal/llm/tools/ -run '^TestRepomapCacheFollowsMtime$' -count=1",
-         systems: [linux, windows, macos], next: M7}
+         systems: [linux, windows, macos], next: M7, enforced_by: [gap:G15.4]}
       - {id: M7, does: "/rewind and its alias /undo are on /help and in docs/COMMANDS.md.",
          run: "go test ./internal/commands/ -run '^TestRewindCommandHasUndoAliasAndWaitsForTheTurn$' -count=1",
          check: "go test ./internal/commands/ -run '^TestRewindCommandHasUndoAliasAndWaitsForTheTurn$' -count=1",
-         systems: [linux, windows, macos], next: null}
+         systems: [linux, windows, macos], next: null, enforced_by: [gap:G15.4]}
