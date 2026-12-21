@@ -134,7 +134,7 @@ def test_a_real_stdio_session_as_mcp_go_speaks_it(tmp_path):
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-         "params": {"name": "describe", "arguments": {"tool": "academic-refs"}}},
+         "params": {"name": "describe", "arguments": {"tool": "academic"}}},
     ]
     env = dict(os.environ, FIELDKIT_RECORDER=str(tmp_path / "rec.jsonl"))
     out = subprocess.run([PY, "-m", "fieldkit", "mcp"], input="".join(json.dumps(m) + "\n" for m in msgs),
@@ -146,6 +146,6 @@ def test_a_real_stdio_session_as_mcp_go_speaks_it(tmp_path):
     names = [t["name"] for t in replies[1]["result"]["tools"]]
     assert "run" in names and "discover" in names
     text = replies[2]["result"]["content"][0]["text"]
-    assert text.startswith("academic-refs:") and replies[2]["result"]["_meta"]["untrusted"] is False
+    assert text.startswith("academic:") and replies[2]["result"]["_meta"]["untrusted"] is True
     # the whole tool list costs little: a client that defers schemas pays even less
     assert len(json.dumps(replies[1]["result"])) < 6000
