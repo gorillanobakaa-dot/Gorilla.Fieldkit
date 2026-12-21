@@ -14,6 +14,14 @@ Why each rule:
 - Lanczos per size, never a nearest copy; a simplified small variant when 16 px turns to mush (edge score).
 - No dark or light fringe at the soft edge.
 
+## One mascot, a colour per product
+`fieldkit/icons/palettes.yaml` holds each product's flames ([dark, mid, light]), keyed by the product name (Gorilla
+Unleashed orange and blue, Gorilla OpenCode cyan, sensors.gorilla purple and pink, ...). Each project's `look.palettes`
+names its own product with the same colours. `crisp.palette_problems` (run by `fieldkit cookbook check`) fails when two
+products share a palette, a palette has no product name, or a project disagrees with the file. `crisp.recolour_profile`
+turns a look into an icon kit profile (`fieldkit icons build`); the offline fallback takes the flames as its second
+argument (`python gorilla_svg.py OUT.svg DARK,MID,LIGHT`).
+
 ## What not to do: PSUA (2026-12-21)
 Gorilla PSUA's old `psua.ico` had every frame (16, 24, 32, 48, 256) with all four corners at alpha 255, 0 % semi-transparent
 pixels, 26-39 % near-black opaque pixels. Check lines on it: `FAIL 256 px: corner pixels opaque (alpha 255, must be <= 8)`

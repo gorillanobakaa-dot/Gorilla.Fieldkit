@@ -20,6 +20,6 @@ cwd_markers: ["Gorilla.Opencode", "Gorilla.Opencode.Debs", "Gorilla.Opencode-rpm
 look:
   icon_description: fieldkit/icons/examples/worked-example-description.md
   icon_fallback: fieldkit/icons/examples/gorilla_svg.py
-  colours: ["#C94312", "#F06E18", "#FAAC28"]
+  colours: ["#00788C", "#00B8D4", "#7FF4FF"]
   must: ["transparent background", "subject fills at least 90 percent of the frame", "a Lanczos frame per size"]
-  palettes: {flames: ["#C94312", "#F06E18", "#FAAC28"]}
+  palettes: {"Gorilla OpenCode": ["#00788C", "#00B8D4", "#7FF4FF"]}   # one product, its own flames (fieldkit/icons/palettes.yaml)

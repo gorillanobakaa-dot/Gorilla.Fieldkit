@@ -320,5 +320,9 @@ def check(root=None, recipes=None, github=True, commands=True):
             if HOME_PATH.search(line.split("#", 1)[0]):
                 problems.append(f"{f}:{line_no}: a machine path (use ${{DOCUMENTS}} / ${{LOCAL:..}})")
     problems += home_problems(docs)
+    from ..icons import crisp      # one flame palette per product, every project's look agrees with the shared file
+    looks = {d.get("id"): d.get("look") for d in docs if "_error" not in d and isinstance(d.get("look"), dict)}
+    if any(isinstance(lk.get("palettes"), dict) and lk["palettes"] for lk in looks.values()):
+        problems += crisp.palette_problems(crisp.palettes_data(), looks)
     problems += recipe_problems([d for d in docs if "_error" not in d], recipes, Path(root or PROJECTS))
     return problems

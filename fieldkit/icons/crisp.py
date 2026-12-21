@@ -29,6 +29,68 @@ def sizes_data() -> dict:
     return yaml.safe_load((HERE / "sizes.yaml").read_text(encoding="utf-8"))
 
 
+# ---------------------------------------------------------------- per-product flame palettes
+BASE_FLAMES = ["#C94312", "#F06E18", "#FAAC28"]     # the orange the master and the SVG fallback are drawn in
+_HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def palettes_data(path=None) -> dict:
+    """{product name: {project|recipe, flames: [dark, mid, light]}} from fieldkit/icons/palettes.yaml."""
+    return yaml.safe_load(Path(path or HERE / "palettes.yaml").read_text(encoding="utf-8")) or {}
+
+
+def palette_problems(products: dict, looks: dict | None = None) -> list:
+    """Fail closed: a palette with no product name, a bad colour, two products sharing a palette, or a project's
+    `look.palettes` that differs from the shared file (looks = {project id: look block})."""
+    out, seen = [], {}
+    for name, entry in (products or {}).items():
+        if not isinstance(name, str) or not name.strip() or not isinstance(entry, dict):
+            out.append(f"palette with no product name: {entry!r}")
+            continue
+        flames = entry.get("flames")
+        if not isinstance(flames, list) or len(flames) != 3 or not all(isinstance(c, str) and _HEX.match(c) for c in flames):
+            out.append(f"{name}: flames must be three #RRGGBB colours (dark, mid, light)")
+            continue
+        key = tuple(c.upper() for c in flames)
+        if key in seen:
+            out.append(f"{name} and {seen[key]} share one palette: every product has its own flames")
+        seen.setdefault(key, name)
+    for pid, look in (looks or {}).items():
+        pals = (look or {}).get("palettes")
+        if pals is None:
+            continue
+        if not isinstance(pals, dict) or not pals:
+            out.append(f"{pid}: look.palettes must name its product")
+            continue
+        for name, flames in pals.items():
+            if name not in (products or {}):
+                out.append(f"{pid}: look.palettes product {name!r} is not in fieldkit/icons/palettes.yaml")
+            elif [c.upper() for c in flames or []] != [c.upper() for c in products[name].get("flames") or []]:
+                out.append(f"{pid}: look.palettes {name!r} differs from fieldkit/icons/palettes.yaml")
+            elif products[name].get("project") not in (None, pid):
+                out.append(f"{pid}: product {name!r} belongs to project {products[name]['project']}")
+    return out
+
+
+def recolour_profile(look: dict, source, crop=None, name="icon") -> dict:
+    """An icon kit profile (iconkit.load_profile shape) with one colour per product of this look: `fieldkit icons
+    build` then makes each product's variant from the one master. The mid flame tone is the recolour colour."""
+    pals = (look or {}).get("palettes") or {}
+    if not pals:
+        raise ValueError("look has no palettes: name the product and its flames in project.yaml")
+    slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+    return {"name": name, "source": str(source), "crop": list(crop or [0, 0, 1024, 1024]),
+            "colours": {slug(p): flames[1] for p, flames in pals.items()},
+            "flames": {slug(p): list(flames) for p, flames in pals.items()}}
+
+
+def recolour_svg(svg: str, flames) -> str:
+    """The offline fallback picture in a product's flames: the base orange tones swapped for the product's."""
+    for old, new in zip(BASE_FLAMES, flames):
+        svg = re.sub(re.escape(old), new, svg, flags=re.I)
+    return svg
+
+
 # ---------------------------------------------------------------- description
 def template(name, purpose="", words="") -> str:
     return (HERE / "description_template.md").read_text(encoding="utf-8").format(
@@ -271,7 +333,7 @@ def repair_ico(src, dst):
     return check_file(dst)
 
 
-def picture_plan(description_file, out_png, fallback=None) -> dict:
+def picture_plan(description_file, out_png, fallback=None, flames=None) -> dict:
     """The picture step: which image role makes the picture, from which whole description, and the offline fallback.
     A short or unfilled description is refused here, before any model is paid."""
     text = Path(description_file).read_text(encoding="utf-8")
@@ -282,6 +344,7 @@ def picture_plan(description_file, out_png, fallback=None) -> dict:
     role = roles.load().get("image") or {}
     return {"role": "image", "model": role.get("model"), "provider": role.get("provider"), "prompt": text,
             "background": role.get("background", "plain solid"), "out": str(out_png),
+<<<<<<< HEAD
             "fallback": f"python {fallback} {Path(out_png).with_suffix('.svg')}" if fallback else None}
 
 
@@ -327,3 +390,8 @@ def start(source, outdir, name="MyProgram", purpose="", words=""):
             "say": "No picture found. An image model can draw one from the description below (optional). "
                    "No model reachable? Use the offline vector sketch; nothing here waits for a model.",
             "problems": []}
+=======
+            "flames": list(flames) if flames else None,
+            "fallback": (f"python {fallback} {Path(out_png).with_suffix('.svg')}"
+                         + (f" {','.join(flames)}" if flames else "")) if fallback else None}
+>>>>>>> origin/feat/g17-32-icons-crisp
