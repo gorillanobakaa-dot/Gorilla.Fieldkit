@@ -19,6 +19,8 @@ A cookbook is `projects/<id>/cookbook.yaml`: procedures made of steps. The step 
             check: "fieldkit emerge status gorilla-opencode"   # exit 0 = the step is done
             systems: [linux, windows, macos]
             next: R2                     # the id of the next step, or null after the last one
+            enforced_by: [gate:release-gate]   # what makes it happen: hook:NAME, loop:NAME, gate:NAME, ci:TEST,
+                                         # gap:ROW (plan row that builds it) or [{none: "a person at a screen"}]
 
 problems(doc) -> the list of what is wrong ([] = sound). A step with no command or no check is refused, and so is a
 step that cannot be reached from the first, a loop, a {name} with no param, or a program nobody declared. With
@@ -30,9 +32,10 @@ from pathlib import Path
 import yaml
 
 SYSTEMS = {"linux", "windows", "macos"}
-STEP_KEYS = ("id", "does", "run", "check", "systems", "next")
+STEP_KEYS = ("id", "does", "run", "check", "systems", "next", "enforced_by")   # enforced_by: what enforces the step (G15.4)
 OPTIONAL_STEP_KEYS = ("offline",)   # offline: {device, probe, note, brief} - the step may be skipped ONLY when probe fails (G8.8)
 OFFLINE_KEYS = ("device", "probe", "note", "brief")
+KINDS = ("hook", "loop", "gate", "ci", "gap")      # gap:ROW = not enforced yet; the plan row that builds it (G15.4)
 PARAM = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -77,6 +80,23 @@ def bare_placeholders(cmd):
     return [w for w in words[1:] if len(w) > 1 and BARE.match(w)]
 
 
+def enforcement_problems(where, eb):
+    """-> the shape problems of one enforced_by (names are checked against the repo by the cookbook audit)."""
+    if not isinstance(eb, list) or not eb:
+        return [f"{where}: enforced_by must be a non-empty list (hook:NAME, loop:NAME, gate:NAME, ci:TEST, gap:ROW, "
+                f"or [{{none: REASON}}]): a step nothing enforces may not exist"]
+    out = []
+    for e in eb:
+        if isinstance(e, dict):
+            if list(e) != ["none"] or not _one_line(e["none"]):
+                out.append(f"{where}: enforced_by {e!r}: write {{none: REASON}} with one line of why a person does it")
+        elif not isinstance(e, str) or e.split(":", 1)[0] not in KINDS or not e.partition(":")[2].strip():
+            out.append(f"{where}: enforced_by {e!r} must be KIND:NAME with KIND one of {', '.join(KINDS)}")
+    if len(eb) > 1 and any(isinstance(e, dict) for e in eb):
+        out.append(f"{where}: enforced_by none: stands alone; a step is either done by a person at a screen or enforced")
+    return out
+
+
 def _step_problems(where, s, params, programs):
     out = []
     if not isinstance(s, dict):
@@ -89,6 +109,8 @@ def _step_problems(where, s, params, programs):
     for k in s:
         if k not in STEP_KEYS and k not in OPTIONAL_STEP_KEYS:
             out.append(f"{where}: unknown field {k} (a step has only {', '.join(STEP_KEYS + OPTIONAL_STEP_KEYS)})")
+    if "enforced_by" in s:
+        out += enforcement_problems(where, s["enforced_by"])
     if "offline" in s:
         o = s["offline"]
         if not isinstance(o, dict) or any(not _one_line(o.get(k)) for k in OFFLINE_KEYS) or set(o) - set(OFFLINE_KEYS):
@@ -248,7 +270,9 @@ def text(doc, name=None):
         for n, s in enumerate(p.get("steps") or [], 1):
             L += [f"{n}. **{s.get('id')}** ({', '.join(s.get('systems') or [])}): {s.get('does')}",
                   f"   - Run: `{s.get('run')}`", f"   - Done when this exits 0: `{s.get('check')}`",
-                  f"   - Next: {s.get('next') or 'the procedure is finished'}"]
+                  f"   - Next: {s.get('next') or 'the procedure is finished'}",
+                  "   - Enforced by: " + ", ".join(e if isinstance(e, str) else "a person (" + e["none"] + ")"
+                                                   for e in s.get("enforced_by") or [])]
         L.append("")
     if doc.get("programs"):
         L += ["## Programs that are not Fieldkit", ""] + [f"- `{k}`: {v}" for k, v in doc["programs"].items()] + [""]

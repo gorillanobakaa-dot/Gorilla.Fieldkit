@@ -1,0 +1,117 @@
+"""G15.4: a cookbook step that nothing enforces may not exist. The audit must FAIL on a step with no enforced_by, a hook
+or gate that is not in the table, a vanished hook file, a keeper rule that does not exist and a test that is missing."""
+import copy
+
+import pytest
+
+from fieldkit.cookbook import audit, schema
+
+BOOK = {"schema": 1, "project": "x", "params": {}, "programs": {}, "procedures": [{"id": "p", "title": "t", "steps": [
+    {"id": "A", "does": "Do it.", "run": "fieldkit ship preflight", "check": "fieldkit ship preflight",
+     "systems": ["linux"], "next": None, "enforced_by": ["gate:ship-preflight"]}]}]}
+
+
+def one(**over):
+    b = copy.deepcopy(BOOK)
+    b["procedures"][0]["steps"][0].update(over)
+    return {"x": b}
+
+
+def run(books, **kw):
+    return audit.audit(books=books, **kw)
+
+
+def test_shipped_cookbooks_are_all_enforced_by_something_real():
+    r = audit.audit()
+    assert r["problems"] == [] and r["steps"] > 50
+
+
+def test_sound_step_passes():
+    assert run(one())["problems"] == []
+
+
+def test_missing_enforced_by_fails():
+    b = one()
+    del b["x"]["procedures"][0]["steps"][0]["enforced_by"]
+    assert any("nothing enforces" in p for p in run(b)["problems"])
+    assert any("enforced_by" in p for p in schema.problems(b["x"]))
+
+
+@pytest.mark.parametrize("eb", [[], "gate:x", ["nonsense"], ["gate:"], ["foo:bar"], [{"none": ""}],
+                                [{"none": "at a screen"}, "gate:ship-push"], [{"why": "x"}]])
+def test_bad_shape_is_refused_by_the_schema(eb):
+    assert any("enforced_by" in p for p in schema.problems(one(enforced_by=eb)["x"]))
+
+
+def test_person_at_a_screen_is_allowed():
+    b = one(enforced_by=[{"none": "a person signs at the screen"}])
+    assert run(b)["problems"] == [] and schema.problems(b["x"]) == []
+
+
+def test_unknown_hook_and_gate_fail():
+    assert any("not in cookbook/enforcement.yaml" in p for p in run(one(enforced_by=["hook:no-such"]))["problems"])
+    assert any("not in cookbook/enforcement.yaml" in p for p in run(one(enforced_by=["gate:no-such"]))["problems"])
+
+
+def test_loop_must_be_an_enabled_keeper_rule():
+    assert any("keeper.yaml" in p for p in run(one(enforced_by=["loop:no-such"]))["problems"])
+    assert run(one(enforced_by=["loop:r"]), rules={"r": {"enabled": True}})["problems"] == []
+    assert any("switched off" in p for p in run(one(enforced_by=["loop:r"]), rules={"r": {"enabled": False}})["problems"])
+
+
+def test_ci_test_file_must_exist():
+    assert run(one(enforced_by=["ci:test_cookbook_audit.py"]))["problems"] == []
+    assert any("does not exist" in p for p in run(one(enforced_by=["ci:test_no_such_file.py"]))["problems"])
+
+
+def test_gap_is_listed_not_hidden():
+    r = run(one(enforced_by=["gap:G15.4"]))
+    assert r["problems"] == [] and len(r["gaps"]) == 1 and "x/p/A" in r["gaps"][0]
+
+
+def test_vanished_hook_file_or_needle_fails(tmp_path):
+    reg = {"hooks": {"h": {"file": "nope.txt", "needle": "x"}}, "gates": {"g": {"file": "a.py", "needle": "REFUSED"}}}
+    (tmp_path / "a.py").write_text("def f(): pass", encoding="utf-8")
+    out = audit.registry_problems(reg, tmp_path)
+    assert any("does not exist" in p for p in out) and any("no longer holds" in p for p in out)
+    (tmp_path / "a.py").write_text("REFUSED", encoding="utf-8")
+    assert len(audit.registry_problems(reg, tmp_path)) == 1
+
+
+def test_cli_exit_codes(capsys):
+    assert audit.main(root=audit.ROOT) == 0
+    assert "OK:" in capsys.readouterr().out
+
+
+# ---- item 4: the keeper checks its own enforcement every tick ------------------------------------------------------
+import json
+
+from fieldkit.cookbook import watch
+from fieldkit.lifecycle import keeper
+
+
+def j(rule, ok, what="x"):
+    return json.dumps({"rule": rule, "ok": ok, "what": what})
+
+
+def test_a_rule_whose_last_run_failed_is_a_finding():
+    lines = [j("tidy", False, "rule failed: OSError"), j("tidy", True), j("gaps", True), j("dispatch", False, "boom")]
+    assert set(watch.failing_rules(lines)) == {"dispatch"}                  # tidy recovered: only the LAST line counts
+    assert set(watch.failing_rules(lines, enabled={"tidy"})) == set()        # a switched-off rule is not blamed
+
+
+def test_audit_problem_and_failed_loop_become_wake_findings():
+    f = watch.findings([j("dispatch", False, "boom")], {"problems": ["a/b/C: nothing enforces this step"]})
+    keys = [x["key"] for x in f]
+    assert keys[0].startswith("enforcement:audit:") and "enforcement:loop:dispatch" in keys
+    assert watch.findings([j("dispatch", True)], {"problems": []}) == []
+
+
+def test_keeper_rule_is_registered_and_reports_through_wake(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    (tmp_path / "keeper.jsonl").write_text(j("dispatch", False, "boom") + "\n", encoding="utf-8")
+    cfg = keeper.load()
+    assert "enforcement" in keeper.RULES and cfg["rules"]["enforcement"]["enabled"]
+    ctx = {"wake": []}
+    assert keeper.rule_enforcement(None, cfg, {}, ctx) == []
+    assert any(w["key"] == "enforcement:loop:dispatch" for w in ctx["wake"])
