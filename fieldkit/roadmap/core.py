@@ -71,7 +71,8 @@ def language(cfg=None, env=None):
 
 
 def _run(args, cwd, timeout=20):
-    r = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True, encoding="utf-8", errors="replace",
+    from fieldkit import proc as fkproc
+    r = fkproc.run(args, cwd=str(cwd), capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=timeout)
     if r.returncode:
         raise SourceError((r.stderr or r.stdout or f"exit {r.returncode}").strip().splitlines()[-1][:160])
