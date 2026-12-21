@@ -217,6 +217,10 @@ goals:
   - dile a
   - díselo a
   - escribe a
+  flow:
+  - run a workflow with resume
+  - audit the week end to end
+  - speed test for big logs
   session:
   - one place for every AI session
   - list my sessions

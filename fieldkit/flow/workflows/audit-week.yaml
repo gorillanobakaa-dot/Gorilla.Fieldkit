@@ -1,0 +1,29 @@
+# The week audit, end to end, no model and no network needed. Each step writes its result to {out}/steps/<id>.log
+# and a checkpoint; a stopped run resumes at the first unfinished step.
+name: audit-week
+title: Audit of the week - every agent's sessions, calls, CI, promises, cost, model mixes, second reader, report
+vars:
+  since: 168h
+steps:
+  - id: discover
+    run: fieldkit session where
+    plain: find where every agent keeps its sessions
+  - id: read
+    run: fieldkit session audit
+    plain: read the sessions once, build the call ledger and find promises and relapses
+  - id: ci
+    run: fieldkit gh --since {since} --json
+    plain: CI and PR failures from the cached GitHub reads
+    optional: true
+  - id: cost
+    run: fieldkit session cost --week
+    plain: cost per agent, model and day
+  - id: mixes
+    run: fieldkit session models
+    plain: the same work recalculated on each model mix
+  - id: verify
+    run: fieldkit session verify
+    plain: the second reader recounts everything
+  - id: report
+    run: fieldkit flow report --out {out}
+    plain: the boss report as CSV, Markdown and JSON
