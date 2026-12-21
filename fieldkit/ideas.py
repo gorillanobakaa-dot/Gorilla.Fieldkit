@@ -17,7 +17,7 @@ Nothing is ever deleted: a forgotten idea stays in the file, struck through.
 
 Only a person at a terminal changes a status (the same guard as `build-harness decide`: task.owner_terminal(), which
 refuses an AI agent's shell even when it has a pty). Accepting assigns the next plan id (P1, P2, ...) and writes a
-small brief for `fieldkit task start`, which adds the row to docs/HARNESS-PLAN.md on its own branch. The store is
+its row of the master plan (docs/plan/rows/PNNN.md, OPEN) and a small brief for `fieldkit task start` naming it (P144). The store is
 never created by a read: `list`, `brief` and the hook on a missing store say so or stay silent.
 """
 import argparse
@@ -211,6 +211,9 @@ def _next_plan_id(data, root):
     p = Path(root or ROOT) / "docs" / "HARNESS-PLAN.md"
     if p.is_file():
         used += [int(x) for x in re.findall(r"^\|\s*P(\d+)\s*\|", p.read_text(encoding="utf-8"), re.M)]
+    rows = Path(root or ROOT) / "docs" / "plan" / "rows"       # P144: the master plan's row files count too
+    used += [int(m.group(1)) for f in (rows.glob("P*.md") if rows.is_dir() else ())
+             if (m := re.fullmatch(r"P(\d+)", f.stem))]
     return f"P{max(used or [0]) + 1}"
 
 
@@ -253,6 +256,7 @@ def _set_status(ids, status, root=None, now=None, note=""):
                 e["closed_as"] = "already built" if e.get("built") else f"already in the plan as {row}"
             else:
                 e["plan_id"] = _next_plan_id(data, root)
+                e["row"] = _write_row(e, root, partly)
                 b = _write_brief(e, root, partly)
         out.append({"id": i, "status": e["status"], "plan_id": e.get("plan_id"), "brief": b, "partly": partly,
                     "built": (e.get("built") or {}).get("pr", "")})
@@ -271,18 +275,27 @@ def _row_naming(iid, root, day):
     return ""
 
 
+def _write_row(e, root, partly=()):
+    """P144: an accepted idea becomes a row file of the master plan (docs/plan/rows/PNNN.md), state OPEN. -> its path."""
+    from . import planrows
+    text = " ".join(f"{e['title']}: {e['what']} Why: {e['why']} - idea {e['id']} accepted {e['decided']}".split())
+    if partly:
+        text += f" - partly built in PR {', '.join(partly)}"
+    p, _ = planrows.put(e["plan_id"], state="OPEN", text=text, root=root)
+    return f"{planrows.FOLDER}/{p.name}"
+
 def _write_brief(e, root, partly=()):
     d = store_dir(root) / "briefs"
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{e['plan_id']}.md"
+    row = e.get("row") or f"docs/plan/rows/{e['plan_id']}.md"
     p.write_text(
-        f"# Add plan item {e['plan_id']}: {e['title']}\n\n"
-        f"The owner accepted idea {e['id']} on {e['decided']}. Add ONE row for {e['plan_id']} to docs/HARNESS-PLAN.md "
-        f"(item table and the Order table, after the current phase), status PLANNED, with this text:\n\n{e['what']}\n\n"
-        f"Why: {e['why']}\n\n"
-        + (f"Already merged work names this idea (PR {', '.join(partly)}): the row records that and plans only what is "
-           "left.\n\n" if partly else "")
-        + f"Branch feat/plan-{e['plan_id'].lower()}, one small PR, `fieldkit ship push`. Do not build the item.\n",
+        f"# Plan item {e['plan_id']}: {e['title']}\n\n"
+        f"The owner accepted idea {e['id']} on {e['decided']}. Its row of the master plan is {row} (state OPEN, "
+        "written at the accept; `fk master` counts it). Do the row as that file says, on a fix/ or feat/ branch "
+        "with a test, then `fieldkit ship push --auto`. Do not edit docs/HARNESS-PLAN.md (history only).\n\n"
+        f"{e['what']}\n\nWhy: {e['why']}\n\n"
+        + (f"Already merged work names this idea (PR {', '.join(partly)}): do only what is left.\n\n" if partly else ""),
         encoding="utf-8", newline="\n")
     return str(p)
 

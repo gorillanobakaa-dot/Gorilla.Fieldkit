@@ -138,6 +138,13 @@ class BatchGH(train.GH):
         rc, out, err = self._gh("pr", "merge", str(n), "-R", self.slug, "--auto", "--merge", "--match-head-commit", head)
         return rc == 0, (out + err).strip()[-300:]
 
+    def main_moved(self, head, base="main"):
+        """-> (commits main has that `head` lacks, [files main changed since the merge base]); None when unreadable."""
+        d = self._json("api", f"repos/{self.slug}/compare/{head}...{base}") or {}
+        if "ahead_by" not in d:
+            return None
+        return int(d["ahead_by"]), [f.get("filename", "") for f in d.get("files") or []]
+
     def close(self, n, comment):
         rc, _, err = self._gh("pr", "close", str(n), "-R", self.slug, "--comment", comment)
         return rc == 0, err.strip()[-200:]
@@ -147,6 +154,40 @@ class BatchGH(train.GH):
                                 workflows=self._json("api", f"repos/{self.slug}/actions/runs?head_sha={head}", "--jq",
                                                      "[.workflow_runs[] | {name, status, conclusion}]") or [])
 
+
+# -- fresh run: a green CI that ran on an older main is not proof (G12.5, owner 2026-12-21) -------------------------------
+# Measured on the last 300 merges of main (git merge-base of each PR against main's head):
+#   always  300 of 300 PRs get a second run;  behind 175 (58%);  files meet 35 (12%);  behind + main changed code or docs
+#   171 (57%).  "files meet" is cheap but would have caught NEITHER 2026-12-21 red (METHODS.md vs the parser in another
+#   file; README.md vs tests/test_readme_langs.py: the files differ, the meaning meets). "matters" catches both and
+#   skips the 43% where main only moved plan/state files. At 1,000 merges a day the second run is shared by a joined
+#   group, so the cost is runs per group, not per PR.
+FRESH_AREAS = ("fieldkit/", "tests/", "docs/", "README", "rules/", ".github/")
+
+def needs_fresh_run(moved, pol=None):
+    """Pure. `moved` = (commits main is ahead, files main changed) or None (unreadable: test again, fail closed).
+    Rule from batch.yaml `train.fresh_rule`: always | behind | meet | matters (default)."""
+    rule = ((pol or {}).get("fresh_rule") or "matters")
+    if moved is None or rule == "always":
+        return True
+    ahead, files = moved
+    if ahead <= 0:
+        return False
+    if rule == "behind":
+        return True
+    return any(str(f).startswith(FRESH_AREAS) for f in files)
+
+def company_wait(repo, pr, pol=None, now=None):
+    """Item 2: a lone PR that needs a fresh run waits `company_min` minutes (default 10) for others. -> minutes left (0 =
+    go now). The first sight is journaled; a slow CI is never cancelled, only this waiter gives up."""
+    import time as _t
+    now = now or _t.time()
+    need = float((pol or {}).get("company_min", 10)) * 60
+    first = [x.get("at", now) for x in read_journal(repo) if x.get("kind") == "company-wait" and x.get("pr") == pr]
+    if not first:
+        journal(repo, "company-wait", pr=pr, at=now)
+        return math.ceil(need / 60)
+    return max(0, math.ceil((need - (now - min(first))) / 60))
 
 # -- 1. collect --------------------------------------------------------------------------------------------------------
 def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
@@ -660,13 +701,20 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     rep["collected"] = [m["pr"] for m in take]
     for x in rep["left"]:
         journal(repo, "not-collected", pr=x["pr"], why=x["why"])
-    if len(take) == 1 and not take[0].get("auto", True):       # alone in the train: nothing to join, it goes now
+    fresh = False
+    if len(take) == 1:
+        moved = gh.main_moved(take[0]["head"], base) if hasattr(gh, "main_moved") else (0, [])
+        fresh = needs_fresh_run(moved, pol)
+        if fresh and (left := company_wait(repo, take[0]["pr"], pol)):
+            return dict(rep, ok=True, state="company-wait", next=f"#{take[0]['pr']} waits {left} min for company: main "
+                        "moved since its CI ran, one joined run on the newest main is cheaper than one each")
+    if len(take) == 1 and not fresh and not take[0].get("auto", True):   # alone, main unchanged where it matters: goes now
         ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
         return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
                     next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
-    if len(take) < 2:
+    if len(take) < 2 and not fresh:
         return dict(rep, ok=False, state="nothing-to-batch",
-                    next="fewer than 2 PRs are ready: `fieldkit ship push --auto` and ci-wait one by one is the way")
+                    next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
     waiter = waiter or (lambda n: train.ci_wait(gh, n, 3600 * 3))
     queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
     while queue:
@@ -755,6 +803,34 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     return dict(rep, ok=ok, state="merged" if ok else "unexplained" if stopped else "none-merged",
                 unattributed=stopped, log=stopped[0]["log"] if stopped else [], next=nxt)
 
+
+def revert_merge(repo, gh, sha, pr, line, push=None, work=None):
+    """Item 3 (G12.5): a revert PR of ONE merge that turned main red. Never a force push, never a tag; main moves by this
+    PR. The reverted PR goes back to its author with the log line. -> {ok, branch, pr, state, next}."""
+    branch = f"revert/pr-{pr}-{sha[:8]}"
+    work = work or train.clone_for(repo, "revert-clone")
+    mp._git(work, "fetch", "--quiet", "origin", check=False)
+    mp._git(work, "reset", "--hard", "--quiet")
+    mp._git(work, "checkout", "--quiet", "-B", branch, "refs/remotes/origin/main")
+    parents = mp._git(work, "rev-list", "--parents", "-n1", sha).split()
+    flag = ["-m", "1"] if len(parents) > 2 else []
+    r = mp._git(work, *mp.identity(work), "revert", "--no-edit", *flag, sha, check=False)
+    if r.returncode:
+        mp._git(work, "revert", "--abort", check=False)
+        return {"ok": False, "state": "revert-conflict", "next": f"the revert of #{pr} conflicts: the fix job reads main's log"}
+    if push is None:
+        from .ship import push as push_
+        push = push_
+    p = push(work, "main")
+    if not p.get("ok"):
+        return {"ok": False, "state": "push-refused", "next": p.get("error") or p.get("state") or "read the refusal"}
+    n, err = gh.create_pr(branch, "main", f"Revert #{pr}: it turned main red",
+                          f"Revert of the merge of #{pr} ({sha[:8]}). Main's failing test names it:\n\n```\n{line}\n```\n")
+    if not n:
+        return {"ok": False, "state": "pr-failed", "next": err}
+    gh.comment(pr, f"Reverted by PR #{n}: main went red at its merge. Log line: `{line}`. Fix it, push, and it joins a later train.")
+    journal(repo, "reverted", pr=pr, revert_pr=n, sha=sha)
+    return {"ok": True, "state": "revert-opened", "branch": branch, "pr": n, "next": f"revert PR #{n} is open; the train merges it on green"}
 
 def status(repo="."):
     rows = read_journal(repo)

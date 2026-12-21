@@ -146,6 +146,13 @@ def win(monkeypatch):
     ("cd /c/x && go test ./...", "cd /c/x && python -m fieldkit guard -- go test ./..."),
     ("cargo build --release 2>&1", "python -m fieldkit guard -- cargo build --release 2>&1"),
     ('git commit -m "a; b"', None),            # not a fieldkit checkout here: not heavy, so nothing to fix
+    # relapse audit 2026-12-21: a chain loses no turn, only its heavy statement is guarded
+    ("git status && go test ./a", "git status && python -m fieldkit guard -- go test ./a"),
+    ("cargo build | tee log.txt", "python -m fieldkit guard -- cargo build | tee log.txt"),
+    ("cd /c/x; cargo test 2>&1 | tail -3; git log -1",
+     "cd /c/x; python -m fieldkit guard -- cargo test 2>&1 | tail -3; git log -1"),
+    ('go test ./a && echo "done; ok" && go vet ./b',
+     'python -m fieldkit guard -- go test ./a && echo "done; ok" && python -m fieldkit guard -- go vet ./b'),
 ])
 def test_guard_rewrite_prefixes_one_heavy_statement(win, cmd, fixed):
     got = tr.rewrite(cmd, cwd=".")
@@ -154,14 +161,27 @@ def test_guard_rewrite_prefixes_one_heavy_statement(win, cmd, fixed):
 
 @pytest.mark.parametrize("cmd", [
     "FOO=1 go test ./...",                     # the prefix would turn the variable into the program
-    "git status && go test ./a",               # only the heavy part is guarded, the rest is not ours to split
     "make -j4 &",                              # background
-    "cargo build | tee log.txt",
+    "make -j4 & echo started",                 # background, then more
+    "echo x | xargs cargo build",              # the heavy part is after a pipe
+    "if true; then go test ./...; fi",         # inside a compound command
+    "go test ./a && FOO=1 go test ./b",        # a VAR=value prefix in a chain
+    "git commit -F - <<'EOF'\nmsg\nEOF",      # a heredoc: the prefix would move its stdin
+    "go test ./a\\\n && go vet",              # a backslash outside quotes: the split would be a guess
+    'go test "./a',                            # an unclosed quote
     "go test ./... # toolrouter-ok: measured on purpose",
     "python -m fieldkit guard -- go test ./...",
 ])
 def test_guard_rewrite_leaves_what_it_cannot_do_safely(win, cmd):
     assert tr.guard_rewrite(cmd) is None
+
+
+def test_a_windows_path_in_a_chain_keeps_the_rest_of_the_command(win, tmp_path):
+    """Main red 2026-12-21: a backslash in `cd C:\\x` made the split give up, and the old answer lost the 2>&1."""
+    cmd = "cd C:\\Users\\me\\Gorilla.Web && cargo build --release 2>&1"
+    assert tr.guard_rewrite(cmd, str(tmp_path)) == (
+        "cd C:\\Users\\me\\Gorilla.Web && " + tr.GUARD_PREFIX + "cargo build --release 2>&1")
+    assert tr.guard_rewrite("echo a\\;b && cargo build", str(tmp_path)) == "echo a\\;b && " + tr.GUARD_PREFIX + "cargo build"
 
 
 def test_the_hook_allows_with_the_guarded_command(win, capsys):
@@ -176,3 +196,28 @@ def test_the_hook_allows_with_the_guarded_command(win, capsys):
     call["tool_name"] = "PowerShell"
     tr.hook(io.StringIO(json.dumps(call)))
     assert json.loads(capsys.readouterr().out)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+# relapse audit 2026-12-21: words that only look like heavy work are not heavy work
+@pytest.mark.parametrize("cmd", [
+    "python -m fieldkit mutate --help | grep -i plan",
+    "cargo test -h",
+    "python -c \"import re; print(re.findall(r'pytest|cargo test', open('f').read()))\"",
+])
+def test_help_and_python_text_are_not_heavy(cmd):
+    assert tr.heavy_refusal(cmd, platform="win32") is None
+
+
+@pytest.mark.parametrize("cmd", [
+    "python -c \"import pytest; pytest.main(['tests'])\"",
+    "bash -c 'cargo build --release'",
+    "python -m fieldkit mutate --plan x.yaml -- python -m pytest -q tests/test_a.py",
+])
+def test_a_real_run_inside_python_or_a_shell_is_still_heavy(cmd):
+    assert tr.heavy_refusal(cmd, platform="win32") is not None
+
+
+def test_a_folder_named_fieldkit_after_a_quoted_pattern_is_not_a_call():
+    from fieldkit.core import cmdtree
+    assert cmdtree.verb_refusal('grep -rn "_QUOTED" fieldkit tests') == ""
+    assert cmdtree.verb_refusal('echo "x" && fieldkit nosuchverbzz')

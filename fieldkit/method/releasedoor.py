@@ -75,6 +75,21 @@ def door(repo, tag, publish=True, slug=None, draft=False):
 _CMD = re.compile(r"\bfieldkit(?:\.exe)?[\"']?\s+(?:ship\s+(release|gh-release)|fk\s+ship)|\bship\s+(release|gh-release)\b")
 
 
+def _where(command, at, cwd):
+    """The folder the release runs in: its --repo, else the last `cd` before it, else the session's folder. A release
+    of another project typed after a `cd` to it was judged as Fieldkit's own (OpenCode 0.1.189, 2026-12-21)."""
+    import os
+    unq = lambda s: s[1:-1] if s[:1] in "\"'" and s[-1:] == s[:1] else s  # noqa: E731
+    m = re.search(r"--repo[ =](\"[^\"]+\"|'[^']+'|[^\s;&|]+)", command[at:])
+    if m:
+        return os.path.join(cwd or ".", unq(m.group(1)))
+    cds = re.findall(r"(?:^|[;&|\n(])\s*(?:cd|pushd)\s+(\"[^\"]+\"|'[^']+'|[^\s;&|)]+)", command[:at])
+    where = cwd or "."
+    for d in cds:                                   # each cd moves from where the one before it left
+        where = os.path.join(where, unq(d))
+    return where
+
+
 def refusal_for_command(command, cwd=""):
     """-> a router route dict when COMMAND is a hand-typed ship release/gh-release that the procedure's state does not
     allow, else None (fails open: no repo, no project, no tag)."""
@@ -84,7 +99,7 @@ def refusal_for_command(command, cwd=""):
     if re.search(r"\s--page\b", command):    # a published page corrected: its own checks (gh_release_page), no new release
         return None
     try:
-        r = door(cwd or ".", m.group(2) if m.group(2).startswith("v") else "v" + m.group(2), publish=m.group(1) == "gh-release",
+        r = door(_where(command, m.start(), cwd), m.group(2) if m.group(2).startswith("v") else "v" + m.group(2), publish=m.group(1) == "gh-release",
                  draft=bool(DRAFT.search(command)))
     except Exception:  # noqa: BLE001
         return None
