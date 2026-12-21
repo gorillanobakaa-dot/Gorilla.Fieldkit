@@ -4,8 +4,11 @@
 # Data first: add a kind here, then the gate it names. Patterns are case-insensitive regular expressions.
 marker: '\b(don''t|do not|never|stop|again|i told you|i said|wrong|why did you|not what i|instead)\b'
 # Not owner corrections: a job title or step an agent wrote, a hook echo, a plain approval.
-ignore: '^\s*("|(stop hook feedback|your response above|check|read|inspect|find|ask|withdraw|start|build|use|apply|handle|test|fix the|give|commit|register|restart|brief:|p\d+:|g\d+[.\d]*)\b)|^\s*(yes|ok|okay|go ahead)\b|wrong button'
+ignore: '^\s*("|(stop hook feedback|your response above|check|read|inspect|find|ask|withdraw|start|build|use|apply|handle|test|fix the|give|commit|register|restart|brief:|p\d+:|g\d+[.\d]*)\b)|^\s*(yes|ok|okay|go ahead)\b|wrong button|^\s*(you're the orchestrator|yeah, about that|it may not have been|before you go ahead|run the full test|copy the scripts|stop the relay|the worker failed this task|right ?, let'?s fix)'
 kinds:
+  - name: thermal-first
+    pattern: '\b(noise|temperat|fan|thermal)'
+    gate: fan failsafe to max (EC stall) and cpu thermal limits (pause only at 90 C)
   - name: ask-question
     pattern: '\b(ask(ing)? me|question|approv|permission|confirm)'
     gate: rules CORE.md WORK UNATTENDED (stop-on-question hook)
