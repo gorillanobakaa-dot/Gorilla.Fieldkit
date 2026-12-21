@@ -4191,6 +4191,19 @@ pages:
       next: fk deadend
     see:
     - fk theme
+  roadmap:
+    examples:
+    - args:
+      - roadmap
+      - --show
+      out: 'roadmap = one page of where this project or job stands (stages, PRs, commits), written by a program;
+        init makes roadmap.yaml, --write saves ROADMAP.md (full command: fieldkit roadmap)'
+    errors:
+    - when: 'roadmap: a source named in the file cannot be read'
+      next: fk roadmap   (the first line of the page says which source and why; fix the path in roadmap.yaml)
+    see:
+    - fk status
+    - fk sitrep
   session:
     examples:
     - args:
