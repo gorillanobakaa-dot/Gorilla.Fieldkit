@@ -167,6 +167,9 @@ OCCURRENCE_COLS = ["date", "time", "weekday", "hour", "file", "line", "kind_plai
 PROMISE_COLS = ["date", "time", "weekday", "file", "line", "said", "said_plain", "about", "about_plain", "how_linked",
                 "failures_of_that_kind_after_it", "words"]
 DAY_COLS = ["date", "kind_plain", "kind", "times"]
+CALL_COLS = ["call_id", "date", "time", "weekday", "hour", "file", "line", "tool", "command", "attempt", "failed_before",
+             "outcome", "exit_code", "failures_named", "result_text", "message_id", "message_usd"]
+MESSAGE_COLS = ["message_id", "model", "input", "output", "cache_read", "cache_write_5m", "cache_write_1h", "usd"]
 
 #: the column guide: one line for each column, for a person and for a model (README.md of the export)
 GUIDE = {
@@ -202,6 +205,23 @@ GUIDE = {
         "how_linked": "how the sentence was tied to that failure: its words named it, or only the failure just "
         "before it (a guess)", "failures_of_that_kind_after_it": "failures of that kind seen after the sentence",
         "words": "the sentence"}),
+    "calls.csv": ("The ledger: one row for EVERY tool call the agent made, with what came of it. Nothing is left out: "
+                  "VERIFY.md proves the count with a second reader.", {
+        "call_id": "the call's id in the log (search the log for it)", "date": "date (UTC)", "time": "hour:minute (UTC)",
+        "weekday": "Mon to Sun", "hour": "hour of the day, 0-23 (UTC)", "file": "log file", "line": "line in that file",
+        "tool": "the tool (Bash, Edit, Read ...)", "command": "what was run, cut at 300 characters, secrets taken out",
+        "attempt": "1 the first time this exact command ran, 2 the second time, and so on",
+        "failed_before": "how many earlier runs of this exact command had failed: above 0 is a retry after a failure",
+        "outcome": "ok, failed, refused by a guard, declined, timed out, or no result in the log",
+        "exit_code": "the exit code when the result gives one", "failures_named": "the rule ids that found a failure in "
+        "the result, also when the call itself ended ok (a test that failed inside a command that ran)",
+        "result_text": "the start of the result, cut at 300 characters", "message_id": "the model message that made "
+        "the call", "message_usd": "list price of that whole message; one message can make several calls"}),
+    "messages.csv": ("Every message of the model with its tokens and its list price: the money.", {
+        "message_id": "the message's id in the log", "model": "the model", "input": "input tokens", "output":
+        "output tokens", "cache_read": "tokens read from the cache", "cache_write_5m": "tokens written to the 5-minute "
+        "cache", "cache_write_1h": "tokens written to the 1-hour cache", "usd": "list price in US dollars "
+        "(fieldkit/tokens/prices.json); empty when the table has no price for the model"}),
     "by_day.csv": ("How many failures of each kind on each day: a ready-made pivot.", {
         "date": "date (UTC)", "kind_plain": "the kind in everyday words", "kind": "the rule id", "times": "count"}),
 }
@@ -286,15 +306,41 @@ def export(r: dict, where: Path, dest: Path, plain: dict, work: list[dict] | Non
                      "failures_of_that_kind_after_it": x.get("failures_of_that_rule_after_it", ""),
                      "words": x.get("text", "")})
     by_day = [{"date": d, "kind": k, "kind_plain": plain.get(k, k), "times": n} for (d, k), n in sorted(days.items())]
+    ledger = _ledger(r, where, dest)
     counts = {"failures.csv": _write(dest / "failures.csv", FAILURE_COLS, failures),
               "occurrences.csv": _write(dest / "occurrences.csv", OCCURRENCE_COLS, occ),
               "promises.csv": _write(dest / "promises.csv", PROMISE_COLS, prom),
-              "by_day.csv": _write(dest / "by_day.csv", DAY_COLS, by_day)}
+              "by_day.csv": _write(dest / "by_day.csv", DAY_COLS, by_day), **ledger}
+    import shutil
+    for name in ("VERIFY.md", "MANIFEST.json"):           # the proof travels with the tables
+        if (where / name).is_file():
+            shutil.copyfile(where / name, dest / name)
     (dest / "worklist.json").write_text(json.dumps({"period": r.get("period"), "items": len(failures),
                                                     "rows": failures}, ensure_ascii=False, indent=1), encoding="utf-8")
     (dest / "WORKLIST.md").write_text(markdown(r, work, plain), encoding="utf-8")
     (dest / "README.md").write_text(guide(r, counts), encoding="utf-8")
     return counts
+
+def _ledger(r: dict, where: Path, dest: Path) -> dict:
+    """calls.csv (every call joined to its result and its message) and messages.csv; nothing when the scan wrote no ledger."""
+    if not (where / "calls.tsv").is_file():
+        return {}
+    usd = {m["message_id"]: m.get("usd", "") for m in _tsv(where / "messages.tsv")}
+    made = {c["call_id"]: c.get("message_id", "") for c in _tsv(where / "call_messages.tsv")}
+    res = {x["call_id"]: x for x in _tsv(where / "results.tsv")}
+    rows = []
+    for c in _tsv(where / "calls.tsv"):
+        date, time, wd, hour = _when(c.get("time"))
+        file, line = _where(r, c.get("source:line"))
+        x = res.get(c["call_id"], {})
+        mid = made.get(c["call_id"], "")
+        rows.append({**c, "date": date, "time": time, "weekday": wd, "hour": hour, "file": file, "line": line,
+                     "outcome": x.get("outcome", "no result in the log"), "exit_code": x.get("exit_code", ""),
+                     "failures_named": x.get("failures_named", ""), "result_text": x.get("text", ""),
+                     "message_id": mid, "message_usd": usd.get(mid, "")})
+    msgs = list(_tsv(where / "messages.tsv"))
+    return {"calls.csv": _write(dest / "calls.csv", CALL_COLS, rows),
+            "messages.csv": _write(dest / "messages.csv", MESSAGE_COLS, msgs)}
 
 def guide(r: dict, counts: dict) -> str:
     """README.md of an export: what each file holds and what each column means."""
@@ -307,12 +353,17 @@ def guide(r: dict, counts: dict) -> str:
          "- A model reads `worklist.json` (the same rows as failures.csv) or the CSV files.",
          "- `WORKLIST.md` is the same work list as a document, with the agent's own sentences.",
          "- A cell that starts with = + - or @ gets a leading ' so a spreadsheet does not run it as a formula.",
-         "- Every row names its log file and line, so each count can be checked by hand.", ""]
+         "- Every row names its log file and line, so each count can be checked by hand.",
+         "- VERIFY.md and MANIFEST.json (when `fk relapse verify` ran): every count made twice by two separate "
+         "readers, and the SHA-256 of every file read and written.", ""]
     for name, (what, cols) in GUIDE.items():
         t += [f"## {name} ({counts.get(name, 0):,} rows)", "", what, "", "| Column | Meaning |", "|---|---|"]
         t += [f"| `{c}` | {m} |" for c, m in cols.items()]
         t.append("")
     t += ["## Ideas for a pivot table", "",
+          "- calls.csv: rows `command`, filter `failed_before` > 0: every retry after a failure, and how often.",
+          "- calls.csv: rows `date`, columns `outcome`, values count: what the agent did each day.",
+          "- messages.csv: sum of `usd` by `model`: the money; calls.csv `message_usd` ties it to the calls.",
           "- occurrences.csv: rows `date`, columns `kind_plain`, values count of `text`: which failures grow.",
           "- occurrences.csv: rows `what`, values count: the same as failures.csv, but with the failures seen once.",
           "- failures.csv: filter `came_back_after_fixed` > 0: what was called fixed and was not.",
