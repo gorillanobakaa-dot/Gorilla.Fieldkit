@@ -272,12 +272,12 @@ def is_seat(session):
     if is_zero(session):
         return True
     try:
-        from ..core.settings import ROOT
+        from ..core.rulesroot import rules_root
         from ..zero import net
         two = ((net.load_net() or {}).get("2ic") or {}).get("station") or ""
         if two and key(two) == key(session):
             return True
-        pz = json.loads((Path(ROOT) / "rules" / "permanent_zero.json").read_text(encoding="utf-8"))
+        pz = json.loads((Path(rules_root()) / "rules" / "permanent_zero.json").read_text(encoding="utf-8"))
         ids = [str(x) for x in (pz.get("transcripts") or [])] + [str((pz.get("windows_zero") or {}).get("transcript") or "")]
         sid = str(session).split(":", 1)[-1].split("@", 1)[0]
         return any(i and (i.startswith(sid) or sid.startswith(i[:8])) for i in ids) and len(sid) >= 8

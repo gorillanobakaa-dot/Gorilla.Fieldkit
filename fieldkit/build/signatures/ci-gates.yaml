@@ -731,6 +731,13 @@ signatures:
   cause: "A pull request changed rust/gorilla-audit, but the selector picked e2e jobs only by their script, so the program's own Rust tests ran first on main."
   fix: "the selector maps rust/NAME/... to .github/e2e/NAME.py (.github/ci_e2e.py), so the pull request runs them on Linux and Windows"
 
+- id: ci-plan-row-names-unknown-command
+  pattern: "docs/plan/rows/[^:]+\\.md:\\d+: line \\d+: `fieldkit [^`]+`: unknown verb"
+  gate: tests/test_cmdtree.py
+  source: "main red 2026-12-21, run 50767692722 (PR 2208, row G17.31)"
+  cause: "A new plan row named a command in backticks that does not exist; plan rows are checked like docs, and a docs-only PR merged before the check ran on main."
+  fix: "the row names the real command; write a planned command without backticks until it exists"
+
 - id: ci-relapse-screen-lost-debts
   pattern: "AssertionError: screen"
   whole_log: true

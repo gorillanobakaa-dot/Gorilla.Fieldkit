@@ -1,0 +1,11 @@
+# One mascot, a flame palette per product (G17.32, owner 2026-12-21). Keyed by the product name; each colour list is
+# [dark, mid, light] flame tones. A project's `look.palettes` names its own product and repeats its colours from here;
+# `crisp.palette_problems` fails when two products share a palette, a palette has no product name, or a project's
+# palette differs from this file. The icon kit's recolour profiles are made from it (`crisp.recolour_profile`).
+# Gorilla Unleashed, Gorilla OpenCode and sensors.gorilla colours: seen on the owner's desktop icons.
+# Gorilla.Web and Gorilla TPFanControl: chosen so every product differs; change here when the owner names them.
+Gorilla Unleashed:    {project: firefox, flames: ["#C94312", "#F06E18", "#2F8CFF"]}            # orange and blue flames
+Gorilla OpenCode:     {project: gorilla-opencode, flames: ["#00788C", "#00B8D4", "#7FF4FF"]}   # cyan
+sensors.gorilla:      {recipe: sensors-gorilla, flames: ["#5B1E9A", "#A23CD8", "#FF6EC7"]}     # purple and pink
+Gorilla.Web:          {project: gorilla-web, flames: ["#1B6E3A", "#2FB35A", "#A8F0B4"]}        # green
+Gorilla TPFanControl: {project: gorilla-tpfancontrol, flames: ["#8C1A1A", "#E0302A", "#FFD24A"]}  # red and gold
