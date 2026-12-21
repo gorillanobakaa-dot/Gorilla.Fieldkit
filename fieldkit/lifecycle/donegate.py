@@ -1,4 +1,4 @@
-# Version: 1.0.0 · updated 26-12-20
+# Version: 1.1.0 · updated 26-12-21
 """`fieldkit task report --status done` is refused when the job's work is not on GitHub (plan G15.4; mistake
 report.said-done-unpushed, 1,120 hook stops in two weeks).
 
@@ -15,8 +15,30 @@ from fieldkit import proc as fkproc
 PUSH = "fieldkit ship push --auto"
 
 
+READ_PR = ("gh", "pr", "view")
+
+
+def _gh_env(argv):
+    """The environment for ONE read: `gh pr view` inside an autopilot run gets ship's login back; else None (inherit).
+    An autopilot run hides gh's login (fieldkit/autopilot/run.py), so every job's `task report --status done` was
+    refused as "NOT verified" although its PR had merged. Owner decision 2026-12-21 (inbox hardline "Let a finished
+    job tell the harness it is finished", answered yes): the done check may read the pull request's state with the
+    login ship already uses (fieldkit/method/ship.py ship_env, owner decision inbox #145). Only `gh pr view`, which
+    reads; no other gh or git call gets it. ship's push markers are taken out: this is not a push."""
+    import os
+    if tuple(argv[:3]) != READ_PR or os.environ.get("FIELDKIT_AUTOPILOT") != "1":
+        return None
+    from fieldkit.method import ship
+    env = ship.ship_env()
+    env.pop("FIELDKIT_SHIP_PUSH", None)
+    env.pop("FIELDKIT_SHIP_PYTHON", None)
+    return env
+
+
 def _run(argv, cwd=None):
-    r = fkproc.run(argv, capture_output=True, text=True, timeout=60, cwd=cwd)
+    env = _gh_env(argv)
+    kw = {"env": env} if env is not None else {}
+    r = fkproc.run(argv, capture_output=True, text=True, timeout=60, cwd=cwd, **kw)
     return r.returncode, (r.stdout or ""), (r.stderr or "")
 
 

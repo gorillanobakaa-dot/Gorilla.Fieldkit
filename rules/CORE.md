@@ -1,5 +1,5 @@
 <!-- Version: 1.1.0 · generated from rules/rules.yaml by `fieldkit rules build` -->
-<!-- fieldkit-core-rules v1: the ONE source is Fieldkit rules/CORE.md; copied between these markers into every agent's global file; edit only the source -->
+<!-- fieldkit-core-rules v1: one source, Fieldkit rules/CORE.md; edit only the source -->
 # Core rules (every agent, every project, every machine)
 
 GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
@@ -7,7 +7,7 @@ VISION (check every decision): (1) long horizon, no approvals, questions go up t
 non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
 (5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model, no
 network, and models, same commands; (7) OLD HARDWARE: a 2010 laptop, Celeron/i3, 2 cores, 2-4 GB, 5400 rpm,
-dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. Full text: `fieldkit rules show TOPIC`.
+dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. More: `fieldkit rules show TOPIC`.
 
 LONG HORIZON. Before any hook, loop, timer, check or auto action, ask
 what it does to an unattended months-long run with 1,000 PRs queued. Slow, queued, idle or silent is not dead:
@@ -80,7 +80,7 @@ THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; on
 dependencies/services state who acts and learns.
 
 THE OWNER. Result and evidence first; repository artefacts in US English; commands for the owner: one
-copyable block, full paths, checked against the command tree first, sent via inbox and Zero, never chat alone.
+copyable block, full paths, checked against the command tree first, sent via inbox and Zero.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when slots fill.
 
