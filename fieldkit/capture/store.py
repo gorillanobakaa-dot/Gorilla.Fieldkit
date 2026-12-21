@@ -535,6 +535,9 @@ class Store:
         if rec.get("lesson_id") and event:
             chash = sha(canon([chash, event]))
         with self.tx() as st:
+            done = st["events"].get(event) if event else None
+            if done:                      # this event was already filed (hook and worker raced): once, never a dup
+                return done, False
             iid = st["by_hash"].get(chash)
             if iid:
                 self._append_locked(st, "dup", {"item": iid, "event": event, "session": rec.get("session"),
