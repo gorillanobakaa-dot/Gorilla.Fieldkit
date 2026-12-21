@@ -1,0 +1,8 @@
+# fieldkit model login wait (P9 f): each rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/modelauth_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_modelauth.py
+- file: fieldkit/lifecycle/modelauth.py
+  swap: ['r"^[^\w\n]*(?:error:\s*)?Not logged in",', 'r"Not logged in",']
+  why: "a sentence about another tool's login (gh is not logged in) is not the model login"
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['if t.get("log") and not finished_ok(t["log"]) and modelauth.log_says_auth(t["log"]):', 'if t.get("log") and modelauth.log_says_auth(t["log"]):']
+  why: "a job that finished is never held for the login"
