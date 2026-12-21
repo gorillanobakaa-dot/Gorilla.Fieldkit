@@ -99,6 +99,30 @@ def _wait(a, why):
                 require_choice=True, difficulty=a.difficulty)
     print(f"WAITING  {why}\n  It is saved and starts by itself; `fieldkit task status` shows it.")
 
+#: a status read reaps finished job worktrees at most this often: each check runs git in every one of them (39 s for
+#: 63 worktrees, relapse audit 2026-12-21); a worktree left a few minutes longer costs nothing
+REAP_EVERY_S = 600
+
+
+def _reap_now(worktrees, repo, now=None, stamp=None):
+    """-> worktrees.reap(repo), or an empty result when it ran less than REAP_EVERY_S ago (a stamp file)."""
+    import time
+    from ..core.settings import state_root
+    now = time.time() if now is None else now
+    stamp = Path(stamp or state_root() / "lifecycle" / "reap.stamp")
+    try:
+        if now - stamp.stat().st_mtime < REAP_EVERY_S:
+            return {"removed": [], "kept": [], "told": []}
+    except OSError:
+        pass
+    try:
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(str(now), encoding="utf-8")
+    except OSError:
+        pass
+    return worktrees.reap(repo)
+
+
 def cmd_task(argv):
     from . import joblease, routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
@@ -319,7 +343,7 @@ def cmd_task(argv):
     new = tasks.ingest()
     done = tasks.collect_jobs(tasks.ledger())          # run jobs whose signed result came back
     from . import worktrees
-    gone = worktrees.reap(a.cwd or os.getcwd())          # job worktrees whose work is on origin
+    gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     led = tasks.ledger()
     tasks.settle(led)
     resumed = tasks.resume_waiting(led)                  # P9 f: a job that waited for the claude login goes on

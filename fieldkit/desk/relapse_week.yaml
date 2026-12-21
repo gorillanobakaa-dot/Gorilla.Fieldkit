@@ -1,0 +1,18 @@
+# G17.28 (relapse plan step 7.1): the audited week, the yardstick `fk relapse week` compares each new week against.
+# 11,860 calls, 2026-12-10 to 2026-12-20. Never edit these numbers: a new baseline is a new decision of the owner.
+calls: 11860
+ok: 11104
+refused: 407
+failed: 187
+timed_out: 120
+declined: 41
+retries: 59
+dollars: 693.63          # the Zero session alone; all 1,874 Claude Code logs of that week came to 2275.85
+dollars_all_logs: 2275.85
+# the table's rows: key in this file, words on screen, key of the outcome in the result's ledger
+rows:
+  - {key: ok, words: "worked", ledger: "ok"}
+  - {key: refused, words: "refused by a guard", ledger: "refused by a guard"}
+  - {key: failed, words: "failed", ledger: "failed"}
+  - {key: timed_out, words: "ran out of time", ledger: "timed out"}
+  - {key: declined, words: "declined", ledger: "declined"}

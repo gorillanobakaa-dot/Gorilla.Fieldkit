@@ -278,20 +278,51 @@ def leak_reason(title, why):
     return ""
 
 
-PLACE_WORD = re.compile(r"\bsettings?\b", re.I)
+PLACE_WORD = re.compile(r"(?<![./\\\w])settings?\b(?![./\\]\w)", re.I)   # the word, not a file such as .claude/settings.json
 PLACE_GIVEN = re.compile(r"https?://\S+|ms-settings:\S+|\bsettings?\s*(>|->|\u203a|\u2192)\s*\S+", re.I)
+OWNER_TEST = re.compile(r"\b(test|try|tester)\b", re.I)
+FK_CMD = re.compile(r"^\s*(?:fk|fieldkit|python -m fieldkit)\s+(.+?)\s*$")
 
 
 def place_problem(*texts):
     """-> why an owner item that names "settings" gives no place, or "". The reader needs the direct link (for example
     https://github.com/settings/emails) or the exact Windows path (Settings > Privacy > General), and each tick's
-    exact label (owner 2026-12-19: "two ticks in GitHub settings" sent an autistic reader into nested menus)."""
+    exact label (G17.10; owner 2026-12-19: "two ticks in GitHub settings" sent an autistic reader into nested menus)."""
     text = " ".join(str(t or "") for t in texts)
     if PLACE_WORD.search(text) and not PLACE_GIVEN.search(text):
         return ("the text names 'settings' but gives no place: add the direct link (for example "
                 "https://github.com/settings/emails) or the exact path (Settings > Privacy > General), "
                 "and the exact label of each tick, word for word")
     return ""
+
+
+def tested_file():
+    return INBOX.parent / "tester-passed.jsonl"
+
+
+def mark_tested(command):
+    """Record that `fk tester-path` ran COMMAND from an empty HOME and its output left no open question."""
+    f = tested_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with open(f, "a", encoding="utf-8") as h:
+        h.write(json.dumps({"command": " ".join(str(command).split()), "at": time.strftime("%Y-%m-%d %H:%M:%S")}) + "\n")
+
+
+def untested_problem(title, what, command):
+    """-> why a test sent to the owner has not passed the tester path, or "" (G17.10: Zero sends no test before it
+    passes). Only an owner item that is a test (title or what says test/try) and whose COMMAND is an fk command."""
+    m = FK_CMD.match(str(command or ""))
+    if not m or not OWNER_TEST.search(f"{title} {what}"):
+        return ""
+    want = " ".join(m.group(1).split())
+    try:
+        done = {json.loads(l).get("command") for l in tested_file().read_text(encoding="utf-8").splitlines() if l.strip()}
+    except (OSError, ValueError):
+        done = set()
+    if want in done:
+        return ""
+    return (f"this test for the owner has not passed the tester path yet: run `fk tester-path \"{want}\"` first "
+            "(it runs the command from an empty home and checks no question is left open), then add the item again")
 
 
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
@@ -307,7 +338,8 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
         return _route_to_zero(title, why, command, facts)
     if not bad and kind in OWNER_KINDS:
-        bad = place_problem(title, why, what, if_approve, if_leave, command, *(o["label"] + " " + o["result"] for o in opts))
+        bad = place_problem(title, why, what, if_approve, if_leave, command,
+                            *(o["label"] + " " + o["result"] for o in opts)) or untested_problem(title, what, command)
     if not bad and opts and command:
         bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
     if not bad and (opts or (plain and kind in OWNER_KINDS)):

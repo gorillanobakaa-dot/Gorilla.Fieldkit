@@ -457,6 +457,25 @@ def _once_slow(slug, pid):
     return True
 
 
+def _free(p):
+    """Free the lock's name. A rename first: Windows keeps a deleted file's name taken while any program still holds
+    it open (a virus scanner reading the new file), up to past the 30 s the takeover waits (main red 2026-12-21,
+    test_lock_retries_while_windows_still_shows_a_deleted_lock); a renamed file frees the name at once. Old renamed
+    locks are removed when they can be."""
+    for old in p.parent.glob(p.name + ".dead-*"):
+        try:
+            old.unlink()
+        except OSError:
+            pass
+    try:
+        os.replace(p, p.with_name(f"{p.name}.dead-{os.getpid()}-{time.monotonic_ns()}"))
+    except OSError:
+        try:
+            p.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -476,10 +495,7 @@ def _lock(slug, now, wall_s=120, kill=None):
                 return None
             if h is not None:
                 journal(slug, "lock-taken-over", pid=h["pid"], age_s=round(now - h["at"]), alive=h["alive"])
-            try:
-                p.unlink(missing_ok=True)
-            except OSError:
-                pass
+            _free(p)
             time.sleep(min(0.05 * (attempt + 1), 0.25))
     return None
 

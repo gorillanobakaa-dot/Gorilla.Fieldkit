@@ -91,6 +91,9 @@ def plain(text):
     for pat in rules().get("banned", {}).get("plan_codes", []):
         text = re.sub(pat, "", text)
     text = re.sub(r"\(\s*\)|\[\s*\]", "", text)
+    text = re.sub(r"\s*:(?:\s*:)+", ":", re.sub(r"\s+:", ":", text))    # G17.9: "Carry : : every" -> "Carry: every"
+    text = re.sub(r",(?:\s*,)+", ",", re.sub(r"\s+,", ",", text))       # "Rows , , , x" -> "Rows, x"
+    text = re.sub(r"(?<![\w-])-(?=[a-z])", "", text)                     # "-rules-x" left by a removed code -> "rules-x"
     return re.sub(r"\s{2,}", " ", text).strip(" :-")
 
 
@@ -112,7 +115,7 @@ def short(title, n=70):
             break
         out = nxt
     out = out.rstrip(" ,;:-") or t
-    return " ".join(out.split()[:WORDS_MAX])           # a title is a few words, not a sentence of its own
+    return " ".join(out.split()[:WORDS_MAX]).rstrip(" ,;:-")   # never "page N of M,," in the report; a title is a few words, not a sentence of its own
 
 
 def _age_h(at, now):

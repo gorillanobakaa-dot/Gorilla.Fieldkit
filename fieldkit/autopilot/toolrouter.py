@@ -348,6 +348,24 @@ def _is_fieldkit_checkout(where):
         d = up
 
 
+#: a statement that only asks for help (`--help`, `-h` as a word of its own) runs no heavy work
+HELP = re.compile(r"\s(?:--help|-h)(?=\s|$)")
+#: interpreters whose -c / -Command text is a shell script, judged as a command of its own
+_SHELLS = re.compile(r"(?:^|[\\/])(?:bash|sh|zsh|dash|ksh|pwsh|powershell|cmd)(?:\.exe)?$", re.I)
+
+
+def _inner_script(m):
+    """-> the text of a -c / -Command argument to judge as a command. A shell's script is judged whole. Python's -c
+    is Python code: its words are data (relapse audit 2026-12-21: a read-only `python -c` whose regular expression
+    held the word pytest was refused as a test run), except a real test run inside it (`pytest.main(`)."""
+    prog, code = m.group(1), m.group(3)
+    if _SHELLS.search(prog.strip("\"'")):
+        return code
+    if re.search(r"(?:^|[\\/])(?:python[\d.]*|py)(?:\.exe)?$", prog.strip("\"'"), re.I):
+        return "pytest" if re.search(r"\bpytest\.main\s*\(", code) else ""
+    return code
+
+
 def heavy_refusal(command, cwd="", platform=None):
     """-> HEAVY_GUARD when, on Windows, the command runs heavy work outside `fieldkit guard` and not on the other
     computer; else None. Heavy: a pytest suite (no path, a folder, more than 3 files, -n), fieldkit mutate, fieldkit
@@ -359,11 +377,13 @@ def heavy_refusal(command, cwd="", platform=None):
         return None
     # quoted text is data (`grep -n "a\|go test" f` was refused 2026-10-27), except a shell's -c / -Command script,
     # which is judged as a command of its own
-    inner = [m.group(2) for m in re.finditer(r"\s-(?:c|Command)\s+([\"'])(.*?)\1", command, re.S)]
-    raw, command = command, "\n".join([re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", '""', command)] + inner)
+    inner = [_inner_script(m) for m in re.finditer(r"(\S*)\s+-(?:c|Command)\s+([\"'])(.*?)\2", command, re.S)]
+    raw, command = command, "\n".join([_quoted(command).sub('""', command)] + inner)
     # 2026-10-27 (#108 fix 5): the words of a search are its pattern, not a command (`grep -n -- pytest f`); a
     # search statement is dropped whole, the statements around it are still judged (`grep x f; pytest` is heavy)
-    command = "".join("" if SEARCH.match(p) else p for p in re.split(r"(;|&&|\|\||\||\n)", command))
+    # relapse audit 2026-12-21: asking a heavy tool for its help (`fieldkit mutate --help | grep plan`) runs nothing
+    command = "".join("" if SEARCH.match(p) or HELP.search(p) else p
+                      for p in re.split(r"(;|&&|\|\||\||\n)", command))
     if any(p.search(command) for _, p in HEAVY):
         return HEAVY_GUARD
     if any(_pytest_heavy(m.group(1)) for m in PYTEST.finditer(command)):
@@ -410,7 +430,7 @@ def _hit(name, pat, cmd):
     script is judged as a command of its own. The delete row reads the raw line (its exemption needs the quoted path)."""
     if name in RAW_ROWS:
         return bool(pat.search(cmd))
-    dead = [m.span() for m in re.finditer(r"\"[^\"\n]*\"|'[^'\n]*'", cmd)]
+    dead = [m.span() for m in _quoted(cmd).finditer(cmd)]
     searches = [(a, b) for a, b, t in _statements(cmd) if SEARCH.match(t)]
     if name not in SEARCH_ROWS:
         dead += searches
@@ -472,10 +492,21 @@ GO_BUILD = {"route": "go-build-by-hand",
             "example": FK + " emerge list"}
 
 
+_QUOTE_LINE = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'")
+_QUOTE_ANY = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", re.S)
+
+
+def _quoted(command):
+    """The quoted text of a command, as the shell sees it: a quote may span lines (a commit message on several lines
+    whose second line says `cargo test` was refused, relapse audit 2026-12-21). With a heredoc the body is not shell
+    quoting, so a stray apostrophe there must not hide the commands after it: quotes then end at the line end."""
+    return _QUOTE_LINE if "<<" in command else _QUOTE_ANY
+
+
 def _as_run(command):
     """The command without its data: quoted text and search statements are dropped, a shell's -c script is kept."""
     inner = [m.group(2) for m in re.finditer(r"\s-(?:c|Command)\s+([\"'])(.*?)\1", command, re.S)]
-    cmd = "\n".join([re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", '""', command)] + inner)
+    cmd = "\n".join([_quoted(command).sub('""', command)] + inner)
     return "".join("" if SEARCH.match(x) else x for x in re.split(r"(;|&&|\|\||\||\n)", cmd))
 
 
@@ -587,7 +618,7 @@ def _sweeps(statement, cwd=""):
 def search_route(command, cwd=""):
     """Find covered searches outside quoted data and inside recognized shell wrappers. Item 2: only a search that
     sweeps a broad folder (_sweeps) is routed; reads of a file (cat, head, tail) are never refused."""
-    quoted = [m.span() for m in re.finditer(r"\"[^\"\n]*\"|'[^'\n]*'", command)]
+    quoted = [m.span() for m in _quoted(command).finditer(command)]
     for offset, _, statement in _statements(command):
         if not _sweeps(statement, cwd):
             continue
@@ -603,8 +634,22 @@ def search_route(command, cwd=""):
                 if not any(left < start < right for left, right in quoted):
                     return route
     for wrapped in INNER.finditer(command):
-        if result := search_route(wrapped.group(2), cwd):
+        if result := search_route(wrapped.group(2), cwd) or _scripted_walk(wrapped.group(2), cwd):
             return result
+    return None
+
+#: P44: a scripted wrapper (python -c "os.walk(...)") is the same tree walk as `find`; judged like one
+_WALK = re.compile(r"\bos\.walk\s*\(|\.rglob\s*\(|\bglob(?:\.i?glob)?\s*\([^)]*\*\*|\bscandir\s*\(", re.I)
+
+def _scripted_walk(script, cwd=""):
+    """SIZE_FIND_ROUTE when interpreter code walks a tree from a broad folder (a literal path, or the cwd), else None."""
+    if not _WALK.search(script):
+        return None
+    paths = [m[1] or m[2] for m in re.finditer(r"\"([^\"\n]*)\"|'([^'\n]*)'", script)]
+    paths = [p for p in paths if re.search(r"[\\/~$:]", p) or p in (".", "..")]
+    here = not cwd or broad(cwd)
+    if any(here if p in (".", "./", ".\\") else broad(p) for p in paths) or (not paths and here):
+        return SIZE_FIND_ROUTE
     return None
 
 
@@ -691,31 +736,79 @@ def unknown_verb_refusal(command):
 #    agent loses no turn. Every other rule keeps refusing with its learned correction. The HARD LINE rules (push,
 #    delete, publish) are never rewritten.
 GUARD_PREFIX = FK + " guard -- "
-_QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", re.S)
 #: an expansion the shell would do in an unquoted heredoc body (a bare $name, ${...}, $(...) or a backtick)
 _EXPANDS = re.compile(r"(?<!\\)(\$[\w{(]|`)")
 
 
-def _one_statement(cmd):
-    """True when `cmd` is a single command: no ; && || | & or newline outside quotes (2>&1 and &> are redirects)."""
-    bare = re.sub(r"\d?>&\d|&>", "", _QUOTED.sub('""', cmd))
-    return not re.search(r"[;&|\n]", bare)
+#: a statement that opens a compound command: its body is not a statement of its own, so nothing is prefixed
+_COMPOUND = re.compile(r"^(?:[({!]|(?:if|then|else|elif|do|while|until|for|case|function|select|time|exec|xargs)\b)")
+
+
+def _split_top(command):
+    """-> [(statement, the separator after it)] split at ; && || | newline and a lone & outside quotes, or None when
+    a quote is not closed or a line ends in a backslash (the split would then be a guess). Any other backslash
+    outside quotes escapes the one character after it, as the shell does, so a Windows path stays one word."""
+    out, cur, q, i, n = [], [], "", 0, len(command)
+    while i < n:
+        c = command[i]
+        if q:
+            cur.append(c)
+            if c == "\\" and q == '"' and i + 1 < n:
+                cur.append(command[i + 1])
+                i += 1
+            elif c == q:
+                q = ""
+        elif c in "\"'":
+            q = c
+            cur.append(c)
+        elif c == "\\":
+            if command[i + 1:i + 2] in ("", "\n"):
+                return None
+            cur.append(command[i:i + 2])
+            i += 2
+            continue
+        elif command.startswith(("&&", "||"), i):
+            out.append(("".join(cur), command[i:i + 2]))
+            cur, i = [], i + 2
+            continue
+        elif c in ";|\n" or (c == "&" and command[i - 1:i] != ">" and command[i + 1:i + 2] != ">"):
+            out.append(("".join(cur), c))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    if q:
+        return None
+    out.append(("".join(cur), ""))
+    return out
 
 
 def guard_rewrite(command, cwd=""):
-    """-> `command` with `fieldkit guard --` in front of its heavy part, or None when it cannot be done safely: only
-    on Windows heavy work, one statement (optionally after a leading `cd DIR &&`), no VAR=value prefix."""
-    if not command or OVERRIDE.search(command) or heavy_refusal(command, cwd) is not HEAVY_GUARD:
+    """-> `command` with `fieldkit guard --` in front of each heavy statement, or None when it cannot be done safely.
+    Only on Windows heavy work. Each heavy statement must be a plain one: no VAR=value prefix, not inside an if/for/
+    subshell, not after a pipe, not in the background, and the command has no heredoc. The guard runs the statement
+    and returns its exit code, so `git add -A && git commit -m x && git log -1` keeps its meaning (relapse audit
+    2026-12-21: 25 refusals of chains like that in one week, each a lost turn)."""
+    if (not command or OVERRIDE.search(command) or "<<" in command
+            or heavy_refusal(command, cwd) is not HEAVY_GUARD):
         return None
-    head, tail = "", command
-    m = re.match(r"(\s*(?:cd|pushd)\s+(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|]+)\s*&&\s*)(.*)$", command, re.S)
-    if m:
-        head, tail = m.group(1), m.group(2)
-    tail = tail.lstrip()
-    if (not tail or not _one_statement(tail) or re.match(r"\S*=", tail.split(None, 1)[0])
-            or heavy_refusal(tail, cwd) is not HEAVY_GUARD):
+    parts = _split_top(command)
+    if parts is None:
         return None
-    return head + GUARD_PREFIX + tail
+    out, where, changed, prev = [], cwd or os.getcwd(), False, ""
+    for text, sep in parts:
+        body = text.strip()
+        cd = re.fullmatch(r"(?:cd|pushd)\s+(\"[^\"\n]*\"|'[^'\n]*'|\S+)", body)
+        if cd:
+            where = os.path.join(where, os.path.expanduser(_unquote(cd.group(1))))
+        elif body and heavy_refusal(body, where) is HEAVY_GUARD:
+            if (prev == "|" or sep == "&" or _COMPOUND.match(body) or re.match(r"\S*=", body.split(None, 1)[0])):
+                return None
+            text = text[:len(text) - len(text.lstrip())] + GUARD_PREFIX + text.lstrip()
+            changed = True
+        out.append(text + sep)
+        prev = sep
+    return "".join(out) if changed else None
 
 
 def heredoc_rewrite(command):
@@ -1453,8 +1546,17 @@ def hook(stdin=None):
     except ValueError:
         return 0
     deny = verdict(call)
+    try:
+        from . import repeatrefused                  # G17.25: an identical refused call is not retried unchanged
+        if deny:
+            repeatrefused.remember(call, (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason"))
+        else:
+            again = repeatrefused.repeat_reason(call)
+            deny = _deny(again) if again else None
+    except Exception:  # noqa: BLE001 - fails open
+        pass
     if deny:
-        from . import say                            # wording only (P18): the decision is already made
+        from . import say                           # wording only (P18): the decision is already made
         out = deny.get("hookSpecificOutput") or {}
         if out.get("permissionDecisionReason"):
             head, sep, tail = out["permissionDecisionReason"].partition(HINT)    # the way out survives the rewording

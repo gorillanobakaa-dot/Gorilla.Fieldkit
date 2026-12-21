@@ -1,5 +1,6 @@
 cannot_undo:
   send: a sent message cannot be unsent; the receiver has it
+  session: it reads sessions and routes to other tools; a note sent through it cannot be unsent
   bugreport: a post on a public tracker is public once made; the tool saves a backup of every body and comment it changes so the old text can be pasted back by hand
   power-control: a computer put to sleep, hibernated or switched off comes back only by waking it (fieldkit power wake) or the power button; without --apply it changes
     nothing
@@ -113,8 +114,6 @@ own_undo:
   dual-track: it only adds something new (a document, spec or trash move) and changes nothing that existed
   rotate: 'journaled: fk undo puts back the instruction file as it was before the rule was added; handover and takeover only write a new plan file or an acknowledgement'
   sessions: 'journaled: fk undo puts back the instruction file as it was before the rule was added; the sweep only lists sessions'
-  academic-accessed: 'journaled: fk undo puts back the assignment''s saved state without the new web source'
-  academic-record: 'journaled: fk undo puts back the marks record as it was before the add, set or link'
   citation-fixer: 'journaled: fk undo puts back each file as it was before its citations were rewritten'
   appcapture: 'its own undo: `appcapture stop` ends the proxy by PID and starts the app again without it, `recycle` removes the captured flows'
   capture: 'its own undo: `capture off` stops recording; what was recorded is new files only'
@@ -141,6 +140,7 @@ own_undo:
   bh-build-run: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the step you name'
   mandate-install-hooks: 'journaled: fk undo puts the earlier hook files back (owner only); the .bak-<date> copies stay'
   bh-request: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
+  fieldkit-icons-crisp: make writes only into the --out folder and repair writes a new .fixed.ico beside the old file, never over it; delete the new file to undo
   fieldkit-icons: set-icon keeps a backup and `icons restore BACKUP` puts the shortcuts back; cache --apply moves the old caches to a backup, never deletes them
   recycle-bin-viewer: 'it is itself the way back for the Recycle Bin: it puts items back where they were'
   review: fk undo takes back what you chose in the review (idea, inbox item)
@@ -219,9 +219,6 @@ nothing_to_undo:
   roundup: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   sessions-hidden: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   undo: "it is the way back itself: what it restores is the earlier state, so there is nothing new to put back"
-  academic-brief: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
-  academic-check: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
-  academic-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   evidence-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   evidence-sources-probe: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   dual-track-precheck: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -257,6 +254,7 @@ nothing_to_undo:
 writes_new_only:
   pages: "it only writes site/ and llms.txt, rebuilt from README.md each run; git restore them to undo"
   tinymodel-dataset: "it only writes state/tinymodel/train.jsonl, rebuilt from the job ledger each run; recycle that file to undo"
+  academic: it only adds something new (a course folder, a document, a report or a dated copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)
   agent-sandbox: "it writes only inside the locked-down folder it was given; recycle that folder"
   firefox-scripts: "each script writes only new log, report or copy files; recycle the new file"
   gpnh-bench: "the bench scripts write only new result files; recycle them"
@@ -327,16 +325,6 @@ writes_new_only:
     puts things back (fk size recycle)
   msdocs: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back
     (fk size recycle)
-  academic-init: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
-    back (fk size recycle)
-  academic-setup: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
-    back (fk size recycle)
-  academic-shortcut: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts
-    things back (fk size recycle)
-  academic-local: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
-    back (fk size recycle)
-  academic-extract: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts
-    things back (fk size recycle)
   compileonce: it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things
     back (fk size recycle)
   web-download: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
@@ -345,14 +333,6 @@ writes_new_only:
     recycle)
   release-verify: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
     recycle)
-  academic-build: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size
-    recycle)
-  academic-finish: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
-    size recycle)
-  academic-portfolio: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
-    size recycle)
-  academic-template: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
-    size recycle)
   evidence-render: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk
     size recycle)
   fieldkit-backup: it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk

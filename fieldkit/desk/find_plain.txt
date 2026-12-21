@@ -37,6 +37,7 @@ build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifi
 command:mac default-browser|Makes the Gorilla browser the one a Mac opens web links with, so sign-ins stop opening the old Safari.|Face ca navigatorul Gorilla să deschidă linkurile web pe un Mac, ca autentificările să nu mai deschidă vechiul Safari.
 command:mac retire-app|Moves an old app on a Mac into a Trash folder with a restore line, never deleting it.|Mută o aplicație veche de pe un Mac într-un dosar Trash cu linie de restaurare, fără s-o șteargă.
 command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
+command:deadend|Walks the first screens a new person sees and fails if one ends with nowhere to go.|Parcurge primele ecrane văzute de o persoană nouă și eșuează dacă unul se termină fără tastă sau comandă mai departe.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
 command:software debloat|Removes the apps Windows 11 comes with, by tier, and only shows the list until you add --apply.|Scoate aplicațiile din Windows 11, pe niveluri, și doar arată lista până adaugi --apply.
 command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.
@@ -98,33 +99,6 @@ skill:fieldkit-video-edit|Shortens, steadies and brightens a video, offline.|Scu
 skill:fieldkit-voice|Repairs the spoken warning voice on Linux.|Repară vocea care rostește avertismente pe Linux.
 skill:fieldkit-win11|Changes Windows 11 settings safely, with undo.|Schimbă setări Windows 11 în siguranță, cu anulare.
 skill:gorilla-documentation-ibm-style|Writes clear guides for beginners and programmers.|Scrie ghiduri clare pentru începători și programatori.
-tool:academic-accessed|Adds today's date to a web source you used.|Pune data de azi la o sursă web folosită.
-tool:academic-brief|Reads the assignment instructions and says what is asked.|Citește cerința temei și spune ce se cere.
-tool:academic-build|Makes the finished Word file, slides or poster.|Face documentul Word, prezentarea sau posterul final.
-tool:academic-check|Checks your work before you hand it in.|Verifică lucrarea înainte să o predai.
-tool:academic-countries|Shows the study rules for each of seven countries.|Arată regulile de studiu pentru șapte țări.
-tool:academic-dashes|Finds long dashes that may count against you.|Găsește liniile lungi care te pot dezavantaja.
-tool:academic-date|Finds the hand-in date in the instructions.|Găsește data de predare în cerință.
-tool:academic-extract|Reads all your study files so you can search them.|Citește fișierele de studiu ca să le poți căuta.
-tool:academic-finish|Adds your student number and page numbers to a Word file.|Adaugă numărul de student și numere de pagină în Word.
-tool:academic-init|Starts your student profile.|Creează profilul tău de student.
-tool:academic-language|Finds sentences in the wrong language or spelling.|Găsește propoziții în limba sau ortografia greșită.
-tool:academic-local|Copies assignments from cloud folders onto this computer.|Copiază temele din dosare cloud pe acest calculator.
-tool:academic-menu|Shows the student menu with numbers.|Arată meniul pentru studenți, cu numere.
-tool:academic-next|Shows days left and the next thing to do.|Arată zilele rămase și următorul pas.
-tool:academic-plagiarism|Finds text copied from your sources.|Găsește text copiat din surse.
-tool:academic-portfolio|Turns a portfolio draft into a Word document.|Face din ciorna de portofoliu un document Word.
-tool:academic-preflight|Checks that the student tools work here.|Verifică dacă uneltele de student merg aici.
-tool:academic-record|Keeps your marks and what markers keep saying.|Păstrează notele și observațiile care se repetă.
-tool:academic-refs|Checks that every citation is in the reference list.|Verifică dacă fiecare citare e în lista de referințe.
-tool:academic-search|Finds words in your study materials, with the page.|Găsește cuvinte în materiale, cu pagina.
-tool:academic-setup|Prepares a folder for a new assignment.|Pregătește un dosar pentru o temă nouă.
-tool:academic-shortcut|Puts a student menu shortcut on the desktop.|Pune pe desktop scurtătura meniului pentru studenți.
-tool:academic-structure|Shows which sections your document is missing.|Arată ce secțiuni lipsesc din document.
-tool:academic-style|Puts references in the style your school asks for.|Aranjează referințele în stilul cerut de școală.
-tool:academic-template|Makes an empty Word or slide template.|Face un șablon gol de Word sau prezentare.
-tool:academic-types|Lists the kinds of academic documents and their parts.|Listează tipurile de lucrări și părțile lor.
-tool:academic-words|Counts the words that are marked.|Numără cuvintele care se punctează.
 tool:accept|Tests Gorilla OpenCode with everyday jobs.|Testează Gorilla OpenCode cu treburi de zi cu zi.
 tool:admit|Lets only a few heavy jobs run at once.|Lasă doar câteva lucrări grele în același timp.
 command:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
@@ -1218,7 +1192,34 @@ command:strikes list|Shows failed rounds and which branches are set aside.|Arat�
 command:strikes park|Sets a branch aside by hand.|Pune de mână o ramură deoparte.
 command:strikes recount|Counts a branch's failures again, only those that are its own.|Renumără eșecurile unei ramuri, doar pe cele ale ei.
 command:strikes unpark|The owner lets a set aside branch be tried again.|Proprietarul permite o nouă încercare pentru o ramură pusă deoparte.
-command:academic|Helps with school work: deadline, references, style, language and the next step.|Ajută la lucrările de școală: termen, referințe, stil, limbă și pasul următor.
+tool:academic|Helps with school work: deadline, references, style, language and the next step.|Ajută la lucrările de școală: termen, referințe, stil, limbă și pasul următor.
+command:academic countries|Shows the study rules for each of seven countries.|Arată regulile de studiu pentru șapte țări.
+command:academic types|Lists the kinds of academic documents and their parts.|Listează tipurile de lucrări și părțile lor.
+command:academic init|Starts your student profile.|Creează profilul tău de student.
+command:academic setup|Prepares a folder for a new assignment.|Pregătește un dosar pentru o temă nouă.
+command:academic next|Shows days left and the next thing to do.|Arată zilele rămase și următorul pas.
+command:academic refs|Checks that every citation is in the reference list.|Verifică dacă fiecare citare e în lista de referințe.
+command:academic style|Puts references in the style your school asks for.|Aranjează referințele în stilul cerut de școală.
+command:academic language|Finds sentences in the wrong language or spelling.|Găsește propoziții în limba sau ortografia greșită.
+command:academic words|Counts the words that are marked.|Numără cuvintele care se punctează.
+command:academic dashes|Finds long dashes that may count against you.|Găsește liniile lungi care te pot dezavantaja.
+command:academic structure|Shows which sections your document is missing.|Arată ce secțiuni lipsesc din document.
+command:academic plagiarism|Finds text copied from your sources.|Găsește text copiat din surse.
+command:academic extract|Reads all your study files so you can search them.|Citește fișierele de studiu ca să le poți căuta.
+command:academic search|Finds words in your study materials, with the page.|Găsește cuvinte în materiale, cu pagina.
+command:academic accessed|Adds today's date to a web source you used.|Pune data de azi la o sursă web folosită.
+command:academic build|Makes the finished Word file, slides or poster.|Face documentul Word, prezentarea sau posterul final.
+command:academic template|Makes an empty Word or slide template.|Face un șablon gol de Word sau prezentare.
+command:academic finish|Adds your student number and page numbers to a Word file.|Adaugă numărul de student și numere de pagină în Word.
+command:academic check|Checks your work before you hand it in.|Verifică lucrarea înainte să o predai.
+command:academic brief|Reads the assignment instructions and says what is asked.|Citește cerința temei și spune ce se cere.
+command:academic record|Keeps your marks and what markers keep saying.|Păstrează notele și observațiile care se repetă.
+command:academic date|Finds the hand-in date in the instructions.|Găsește data de predare în cerință.
+command:academic portfolio|Turns a portfolio draft into a Word document.|Face din ciorna de portofoliu un document Word.
+command:academic menu|Shows the student menu with numbers.|Arată meniul pentru studenți, cu numere.
+command:academic shortcut|Puts a student menu shortcut on the desktop.|Pune pe desktop scurtătura meniului pentru studenți.
+command:academic local|Copies assignments from cloud folders onto this computer.|Copiază temele din dosare cloud pe acest calculator.
+command:academic preflight|Checks that the student tools work here.|Verifică dacă uneltele de student merg aici.
 command:accept list|Lists the everyday jobs used to test Gorilla OpenCode.|Arată treburile de zi cu zi cu care se testează Gorilla OpenCode.
 command:accept report|Shows which AI models passed the everyday jobs.|Arată ce modele AI au trecut treburile de zi cu zi.
 command:accept run|Tests one AI model on the everyday jobs.|Testează un model AI pe treburile de zi cu zi.
@@ -1802,3 +1803,10 @@ command:voice say|Speaks one sentence using the configured voice.|Rostește o pr
 command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
+command:icons crisp check|Checks an icon has transparent corners, fills its frame and has a sharp frame per size.|Verifică dacă o pictogramă are colțuri transparente, umple cadrul și are un cadru clar pentru fiecare mărime.
+command:icons crisp describe|Writes or checks the description of what an icon looks like.|Scrie sau verifică descrierea felului în care arată o pictogramă.
+command:icons crisp make|Turns a picture into a transparent, trimmed icon with every size.|Transformă o imagine într-o pictogramă transparentă, tăiată la margini, cu toate mărimile.
+command:icons crisp picture|Shows which image model makes the icon picture from the whole description, and the offline fallback.|Arată ce model de imagini face poza pictogramei din descrierea întreagă și varianta fără internet.
+command:icons crisp repair|Fixes an icon that has a solid square behind it and saves a new file.|Repară o pictogramă cu un pătrat plin în spate și salvează un fișier nou.
+command:icons crisp start|Makes the icon from your own picture or folder, or offers an image model when you have none.|Face pictograma din imaginea sau folderul tău, sau oferă un model de imagini dacă nu ai.
+command:icons crisp branding|Checks a program has every branding file its source tree lists, before the long build starts.|Verifică dacă un program are toate fișierele de branding din sursă, înainte să înceapă build-ul lung.

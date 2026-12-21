@@ -116,6 +116,7 @@ aliases:
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
   bh:           {run: "build-harness {verb=status}", does: "the Firefox build harness: one tool, the step is the next word (fk bh status, fk bh next, fk bh start)"}
+  ac:           {run: "academic {verb=countries}", does: "school and university work: one tool, the step is the next word (fk ac countries, fk ac check, fk ac refs)"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
@@ -138,6 +139,10 @@ aliases:
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}
   new:          {run: "project new", does: "start a project with its goal, vision and plan files already in place (fk new NAME --goal \"one sentence\")"}
   project:      {run: "project", does: "does this project have its goal, vision and plan files; an empty vision is a finding (draft, fix, interview are its verbs)"}
+  cost.week:    {run: "relapse cost --week", does: "what every AI agent session on this machine cost this week, one true number from one reader, per agent, model, day and session"}
+  cost.mixes:   {run: "relapse cost --week --mixes", does: "the real tokens of the same week re-priced under other model mixes, with the cost per merged pull request"}
+  cost.models:  {run: "relapse models --week", does: "one table per model and week: tool calls, failures split into blocked by our own harness and the own failures of the model, output per message"}
+  cost.keep:    {run: "relapse archive", does: "copy every agent session log into one folder so the evidence survives the own cleanup of the agent (never deletes)"}
   ag-export:    {run: "antigravity export", does: "save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
@@ -210,7 +215,33 @@ aliases:
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "send --list", does: "every open session of every agent, here and on linked computers: id, agent, model, device, last activity (the list view of fk send)"}
   send:           {run: "send", does: "message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a)"}
+  session:        {run: "session", does: "every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word opens a menu"}
+  session.list:   {run: "session list", does: "every open session of every agent, newest first"}
+  session.find:   {run: "session find {words}", does: "find a past session of any coding agent by id, title or project"}
+  session.read:   {run: "session read {id}", does: "print one session as readable text, read-only"}
+  session.export: {run: "session export {id}", does: "write one session to a file; --json or --csv for the audit tables"}
+  session.cost:   {run: "session cost", does: "what AI sessions cost in dollars: --week, --day, or one session id"}
+  session.audit:  {run: "session audit", does: "which failures came back after a promise to repair them"}
+  session.verify: {run: "session verify", does: "the second, independent check of the session audit"}
+  session.send:   {run: "session send {id}", does: "send a note to a session of any agent or a linked computer"}
   session.control: {run: "agent-sessions control", does: "control your AI sessions: pick, stop, pause, resume, restart, clear context; here and on linked computers"}
+  session.models:  {run: "session models", does: "which model did the work, and what it cost (scorecard)"}
+  session.keep:    {run: "session keep", does: "copy every agent's session logs into one folder (never deletes)"}
+  session.where:   {run: "session where", does: "where each coding agent keeps its sessions on this computer"}
+  session.id:      {run: "session id", does: "the id of this session, for any coding agent"}
+  session.review:  {run: "session review", does: "find and export saved agent conversations to Markdown"}
+  session.selection: {run: "session selection", does: "choose which sessions to keep, with the evidence"}
+  session.hidden:  {run: "session hidden", does: "desktop sessions the owner cannot see or stop (--stop, --sitrep ID)"}
+  session.sessions: {run: "session sessions", does: "finished or idle sessions with RAM and CPU: sweep, protocol, rule, doctor"}
+  session.rotate:  {run: "session rotate", does: "is a session too long: OK / WARN / ROTATE, hand-over, successor"}
+  session.handoff: {run: "session handoff", does: "find a saved session and prepare a cross-provider handoff"}
+  session.harvest: {run: "session harvest", does: "index every script and search the index"}
+  session.capture: {run: "session capture", does: "capture session records for one lesson: on, off, scan, find, ledger, verify"}
+  session.roundup: {run: "session roundup", does: "read every open session from disk: sitreps, hand-overs"}
+  session.teach:   {run: "session teach", does: "turn a session into teaching material"}
+  session.metrics: {run: "session metrics", does: "numbers about how sessions went"}
+  session.refusals: {run: "session refusals", does: "every refusal reason and how often it happened"}
+  session.kpi:     {run: "session kpi", does: "the KPIs of the 2000-merges goal"}
   sessions:       {run: "agent-sessions table", does: "your open AI sessions as one table: id, last active, agent, title; sessions another started sit under it"}
   id:             {run: "agent-sessions current", does: "the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...)"}
   sessions-where: {run: "agent-sessions agents", does: "where each coding agent keeps its sessions on this computer, and which of those exist"}

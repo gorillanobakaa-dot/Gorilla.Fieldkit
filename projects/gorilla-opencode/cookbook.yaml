@@ -142,7 +142,7 @@ procedures:
          run: "fieldkit emerge run gorilla-opencode --mode release",
          check: "git hash-object {dist}/gorilla-opencode_{v}_amd64.deb {dist}/gorilla-opencode-{v}-1.x86_64.rpm {dist}/gorilla-opencode-linux-x86_64.tar.gz {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.zip", systems: [linux, windows, macos], next: B2, enforced_by: [gap:G15.4]}
       - {id: B2, does: "Build the Mac installer on this computer: plain Python, no Mac needed (owner 2026-12-18: no release may need a physical device); GitHub's macOS machine installs it in R10.",
-         run: "fieldkit guard -- python scripts/packaging/build_mac_pkg.py . {dist}/gorilla-opencode-v{v}-darwin-amd64-macos10.13 {v} {dist}",
+         run: "fieldkit guard -- python scripts/packaging/build_mac_pkg.py . {dist}/gorilla-opencode-{v}-darwin-amd64-macos10.13 {v} {dist}",
          check: "git hash-object {dist}/gorilla-opencode-{v}-mac-10.13-x86_64.pkg", systems: [linux, windows, macos], next: B3, enforced_by: [gap:G15.4]}
       - {id: B3, does: "Build the Windows setup.exe and write LOCAL-BUILD-SHA256SUMS.txt over all six files.",
          run: "fieldkit emerge run gorilla-opencode-winsetup --var version={v} --var dist={dist}",
@@ -169,7 +169,7 @@ procedures:
          run: "gh release upload v{v} SHA256SUMS-v{v}.txt --clobber", check: "gh release view v{v} --json assets --jq .assets[].name",
          systems: [linux, windows, macos], next: R14, enforced_by: [gap:G15.4]}
       - {id: R14, does: "Close a running app that holds the exe by its PID before the silent install, then reopen it.",
-         run: "fieldkit installed check gorilla-opencode", check: "fieldkit installed check gorilla-opencode",
+         run: "fieldkit installed check", check: "fieldkit installed check",
          systems: [windows], next: R15, enforced_by: [gap:G15.4]}
       - {id: R15, does: "Install on the L15, the VAIO and the Air; read the version back, show the gorilla icon on screen, and make sure which -a lists ONE copy (an old ~/.local/bin copy hides a fresh install).",
          run: "gorilla-opencode --version",

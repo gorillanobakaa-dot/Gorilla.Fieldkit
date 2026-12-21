@@ -79,6 +79,20 @@ def test_tag_protection_needs_both_no_delete_and_no_move():
     assert not sd.tag_protected(st)
 
 
+def test_pages_off_is_switched_on_as_an_addition_and_set_one_calls_the_pages_api(monkeypatch):
+    c = [x for x in sd.plan(state(), {"pages": True}, set(BOTH)) if x["id"] == "pages"]
+    assert c and c[0]["kind"] == "adds" and c[0]["current"] is False
+    assert not [x for x in sd.plan(state(has_pages=True), {"pages": True}, set(BOTH)) if x["id"] == "pages"]
+    calls, on = [], {"has_pages": False}
+    def api(method, path, body=None):
+        calls.append((method, path, body)); on["has_pages"] = True
+    monkeypatch.setattr(engine, "api", api)
+    monkeypatch.setattr(engine, "read_state", lambda slug: {"info": dict(on)})
+    assert sd.set_one(SLUG, "pages", True) == ""
+    assert calls == [("POST", f"repos/{SLUG}/pages", {"build_type": "workflow"})]
+    assert "pages" in (sd.wanted("gorillanobakaa-dot/Gorilla.Fieldkit", checks=BOTH) or {})
+
+
 @pytest.fixture
 def world(monkeypatch):
     w = SimpleNamespace(st=state(strict=True), set=[], inbox=[], told=[], patch=monkeypatch)

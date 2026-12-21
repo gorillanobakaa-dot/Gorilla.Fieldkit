@@ -8,6 +8,8 @@
                                 README.md that explains every column (DIR: the result folder's export/)
     fk relapse verify           count every call, error and dollar again with a second, separate reader; record the
                                 SHA-256 of every file read and written (VERIFY.md, MANIFEST.json); exit 3 if they differ
+    fk relapse week             this week's outcomes (worked, refused, failed, timed out, declined, retries, dollars)
+                                against the audited week, per 1,000 calls; a class that grew is named (--json too)
     fk relapse PATH ...         read a session log (md, txt, jsonl, SQLite, zip; 1 GB is fine), then show the result
     fk relapse debts            what is owed: each failure seen twice, until a commit with a test repairs it
     fk relapse open             the whole report as text
@@ -61,6 +63,22 @@ PLAIN = {
     "tool-not-read": "a file was changed without being read", "tool-wrong-shell": "a command for the wrong shell",
     "peer-unreachable": "the other computer did not answer",
 }
+
+
+def cost(where: Path, argv: list[str], run) -> int:
+    """`fk relapse cost|models|archive`: every agent's sessions on this machine, one reader (the Rust engine), no model.
+    The price table is Fieldkit's own; the files go in the same folder as the relapse ledger."""
+    verb, rest = argv[0], list(argv[1:])
+    if "--prices" not in rest:
+        rest += ["--prices", str(PRICES)]                    # without the price table every dollar would be a guess
+    if verb == "archive" and "--dest" not in rest:
+        rest += ["--dest", str(where / "logs")]
+    elif verb != "archive" and "--out" not in rest:
+        where.mkdir(parents=True, exist_ok=True)
+        rest += ["--out", str(where)]
+    if verb != "archive" and not {"--week", "--from", "--to"} & set(rest):
+        rest.append("--week")                                # a bare `fk relapse cost` is this week, never "since the start"
+    return run(["relapse", verb, *rest])
 
 
 def folder() -> Path:
@@ -153,6 +171,7 @@ def screen(where: Path) -> int:
     body = lines(r) + [""] + layout.keybox([
         ("fk relapse todo", "the work list: each failure, its proof, what to do"),
         ("fk relapse export", "the same as tables for Excel or a database (CSV)"),
+        ("fk relapse debts", "what is owed: each failure seen twice, until a commit with a test repairs it"),
         ("fk relapse verify", "count it all again with a second reader, for an audit"),
         ("fk relapse open", "the whole count, as text"),
         ("fk relapse FILE", "read another file")])
@@ -161,6 +180,46 @@ def screen(where: Path) -> int:
         return 3 if r["worklist"] else 0
     return 3 if any(f.get("after_first_promise") or f.get("after_called_fixed") for f in r.get("failures", [])) else 0
 
+
+BASELINE = Path(__file__).resolve().parent / "relapse_week.yaml"
+
+def week_table(r: dict, base: dict | None = None) -> dict:
+    """G17.28: the outcome table of one result against the audited week. -> {rows, grew, calls}; a row has the count,
+    the count per 1,000 calls, the audited week's, and `grew` when the rate per 1,000 is higher than the audited one."""
+    if base is None:
+        import yaml
+        base = yaml.safe_load(BASELINE.read_text(encoding="utf-8"))
+    calls = max(int(r.get("calls") or 0), 1)
+    out = (r.get("ledger") or {}).get("outcomes") or {}
+    retries = sum(int(x.get("times") or 0) for x in r.get("same_command_again_after_it_failed") or [])
+    dollars = float((r.get("usage") or {}).get("usd_at_list_price") or 0)
+    items = [(row["words"], int(out.get(row["ledger"], 0)), base[row["key"]]) for row in base["rows"]]
+    items += [("retried unchanged", retries, base["retries"]), ("dollars (list price)", dollars, base["dollars"])]
+    rows = []
+    for words, n, was in items:
+        rate, was_rate = n * 1000 / calls, was * 1000 / base["calls"]
+        rows.append({"what": words, "now": n, "per_1000": round(rate, 1), "audited": was, "audited_per_1000": round(was_rate, 1),
+                     "grew": words not in ("worked",) and rate > was_rate})
+    return {"calls": calls, "audited_calls": base["calls"], "rows": rows, "grew": [x["what"] for x in rows if x["grew"]]}
+
+def week(where: Path, argv: list[str]) -> int:
+    r = result(where)
+    if r is None:
+        print("No week has been read yet.\nNEXT: fk relapse FULL-PATH-OF-THE-WEEK'S-SESSION-LOG")
+        return 1
+    t = week_table(r)
+    if "--json" in argv:
+        print(json.dumps(t, ensure_ascii=False))
+        return 0
+    print(f"{t['calls']:,} calls this week, {t['audited_calls']:,} in the audited week. Per 1,000 calls:")
+    for x in t["rows"]:
+        print(f"  {x['what']:<22} {x['now']:>9,}  {x['per_1000']:>7}/1000   audited {x['audited_per_1000']:>7}/1000"
+              + ("   GREW" if x["grew"] else ""))
+    if t["grew"]:
+        print("Grew: " + ", ".join(t["grew"]) + ".\nNEXT: each class that grew becomes a row of the plan (fk master)")
+    else:
+        print("No class grew.")
+    return 3 if t["grew"] else 0
 
 def todo(where: Path, argv: list[str]) -> int:
     """The work list: WORKLIST.md for a person (paged here), the rows with barrier and next step for a model."""
@@ -216,8 +275,12 @@ def main(argv: list[str], run=None) -> int:
         from . import audit
         run = audit.engine
     where = folder()
-    if argv and argv[0].lower() in (*ENGINE, "open", "debts", "todo", "export", "verify", "help") and not Path(argv[0]).exists():
+    if argv and argv[0].lower() in (*ENGINE, "open", "debts", "todo", "export", "verify", "week", "help") and not Path(argv[0]).exists():
         argv = [argv[0].lower(), *argv[1:]]                 # FK RELAPSE OPEN with Caps Lock on (owner, 2026-12-20)
+    if argv[:1] == ["week"]:
+        return week(where, argv[1:])
+    if argv[:1] in (["cost"], ["models"], ["archive"]):
+        return cost(where, argv, run)
     if argv[:1] == ["todo"]:
         return todo(where, argv[1:])
     if argv[:1] == ["export"]:
