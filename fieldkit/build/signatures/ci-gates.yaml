@@ -794,3 +794,11 @@ signatures:
   source: "main red 2026-12-20, run 50668037649 (PR 2125; the full e2e runs only on main)"
   cause: "A gate was added for every repository (shippreflight.EVERY_REPO) while the e2e still expected that a repository without gates runs none."
   fix: "the e2e names the gates every repository gets; a new one is added to that list in the same commit"
+
+- id: ci-main-red-from-green-prs
+  pattern: "docs/METHODS\\.md[\\s\\S]{0,300}deadend|test_readme_langs[\\s\\S]{0,200}(README|sentence)"
+  whole_log: true
+  gate: tests/test_train_fresh.py
+  source: "main red twice on 2026-12-21: each PR green alone, red joined (G12.5)"
+  cause: "A PR's green CI ran on an older main; another merge since then changed what its docs or README must agree with."
+  fix: "the train now tests a lone PR again on the newest main when main moved in code, tests or docs (batch.needs_fresh_run); a red main with one named merge gets a revert PR from the keeper"

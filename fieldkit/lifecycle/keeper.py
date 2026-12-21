@@ -356,6 +356,11 @@ class Ports(HookPorts):
     def comment(self, n, body):
         return self.gh().comment(n, body)
 
+    def open_revert(self, sha, pr, line):                # rule main_red (G12.5): a revert PR of the one merge that broke main
+        from ..method import batch
+        r = batch.revert_merge(self.repo, batch.BatchGH(self.repo), sha, pr, line)
+        return r.get('ok'), r.get('next', '')
+
     def rerun_failed(self, sha):
         return self.gh().rerun_failed(sha)
 
