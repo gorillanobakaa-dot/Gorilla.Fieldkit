@@ -320,7 +320,86 @@ def make_set(picture, outdir, small_picture=None, solid_background=True):
     master.save(mp)
     ico = out / "icon.ico"
     write_ico(master, ico, sizes_data()["windows_ico"], small=small)
-    return {"master": mp, "ico": ico}, check_master(mp) + check_file(ico)
+    paths = {"master": mp, "ico": ico}
+    paths.update(write_linux(master, out, small))
+    paths["icns"] = write_icns(master, out / "icon.icns")
+    probs = check_master(mp) + check_file(ico) + sizes_problems(ico, "windows")
+    probs += linux_problems(out) + icns_problems(paths["icns"])
+    return paths, probs
+
+
+def write_linux(master, outdir, small=None) -> dict:
+    """hicolor PNG per size (each its own Lanczos frame) + a scalable SVG that carries the master."""
+    import base64
+    import io
+    d = sizes_data()
+    out = {}
+    for s in d["linux_hicolor"]:
+        src = small if (small is not None and s <= d["small_variant_max"]) else master
+        f = Path(outdir) / "hicolor" / f"{s}x{s}" / "apps" / "icon.png"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        frame(src, s).save(f)
+        out[f"png{s}"] = f
+    if d.get("linux_scalable_svg"):
+        buf = io.BytesIO()
+        master.save(buf, "PNG")
+        svg = Path(outdir) / "hicolor" / "scalable" / "apps" / "icon.svg"
+        svg.parent.mkdir(parents=True, exist_ok=True)
+        svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+                       'width="256" height="256" viewBox="0 0 256 256"><image width="256" height="256" href="data:image/png;base64,'
+                       + base64.b64encode(buf.getvalue()).decode() + '"/></svg>\n', encoding="utf-8")
+        out["svg"] = svg
+    return out
+
+
+def write_icns(master, path):
+    """macOS .icns: every size its own Lanczos frame; the next size up doubles as the @2x of the one below."""
+    sizes = sorted(sizes_data()["macos_icns"])
+    frames = [frame(master, s) for s in sizes]
+    frames[-1].save(path, format="ICNS", append_images=frames[:-1], sizes=[(s, s) for s in sizes])
+    return Path(path)
+
+
+def linux_problems(outdir) -> list:
+    out = []
+    d = sizes_data()
+    for s in d["linux_hicolor"]:
+        f = Path(outdir) / "hicolor" / f"{s}x{s}" / "apps" / "icon.png"
+        if not f.is_file():
+            out.append(f"linux hicolor {s}x{s} missing")
+        else:
+            with Image.open(f) as im:
+                if im.size != (s, s):
+                    out.append(f"linux hicolor {s}x{s} has size {im.size}")
+    if d.get("linux_scalable_svg") and not (Path(outdir) / "hicolor" / "scalable" / "apps" / "icon.svg").is_file():
+        out.append("linux scalable svg missing")
+    return out
+
+
+def icns_problems(path) -> list:
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        return ["macos icns missing"]
+    if data[:4] != b"icns":
+        return ["macos icns is not an icns file"]
+    from PIL import IcnsImagePlugin
+    have = set()
+    for s in sizes_data()["macos_icns"]:
+        try:
+            with Image.open(path) as im:
+                im.size = (s, s)
+                im.load()
+                have.add(s)
+        except Exception:
+            pass
+    return [f"macos icns lacks size {s}" for s in sizes_data()["macos_icns"] if s not in have]
+
+
+def branding_check(source_folder, built_folder) -> list:
+    """A project's own required files: the list is read from its source tree; run before the build."""
+    return branding_problems(built_folder, branding_required(source_folder))
 
 
 def repair_ico(src, dst):

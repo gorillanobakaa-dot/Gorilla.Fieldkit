@@ -222,3 +222,32 @@ def test_palette_drives_recolour_profile_and_fallback(tmp_path):
     assert plan["fallback"].endswith("#00788C,#00B8D4,#7FF4FF")
     with pytest.raises(ValueError):
         crisp.recolour_profile({"palettes": {}}, tmp_path / "m.png")
+
+
+def test_make_writes_every_target_set(tmp_path):
+    pic = _png(tmp_path)
+    paths, probs = crisp.make_set(pic, tmp_path / "o")
+    assert probs == []
+    d = crisp.sizes_data()
+    for s in d["linux_hicolor"]:
+        assert Image.open(tmp_path / "o" / "hicolor" / f"{s}x{s}" / "apps" / "icon.png").size == (s, s)
+    assert (tmp_path / "o" / "hicolor" / "scalable" / "apps" / "icon.svg").read_text().startswith("<svg")
+    assert crisp.icns_problems(paths["icns"]) == []
+
+
+def test_missing_linux_and_icns_fail(tmp_path):
+    assert crisp.linux_problems(tmp_path)
+    assert crisp.icns_problems(tmp_path / "none.icns")
+    (tmp_path / "bad.icns").write_bytes(b"nope")
+    assert crisp.icns_problems(tmp_path / "bad.icns")
+
+
+def test_branding_check_reads_source_tree_and_fails_before_build(tmp_path):
+    src, built = tmp_path / "src", tmp_path / "built"
+    src.mkdir(); built.mkdir()
+    for n in ("default16.png", "firefox.ico"):
+        (src / n).write_bytes(b"x")
+    (built / "default16.png").write_bytes(b"x")
+    assert crisp.branding_check(src, built) == ["branding file missing: firefox.ico"]
+    (built / "firefox.ico").write_bytes(b"x")
+    assert crisp.branding_check(src, built) == []

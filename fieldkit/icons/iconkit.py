@@ -882,7 +882,7 @@ def build_parser(prog="iconkit.py"):
     p.set_defaults(func=cmd_install_fix_button)
     sub.add_parser("uninstall-fix-button", help="remove the fix button").set_defaults(func=cmd_uninstall_fix_button)
     p = sub.add_parser("crisp", help="transparent crisp icons for any project: describe, make, check, repair")
-    p.add_argument("what", choices=["describe", "make", "check", "repair", "picture", "start"]); p.add_argument("path", nargs="?")
+    p.add_argument("what", choices=["describe", "make", "check", "repair", "picture", "start", "branding"]); p.add_argument("path", nargs="?")
     p.add_argument("--out"); p.add_argument("--file"); p.add_argument("--name"); p.add_argument("--purpose"); p.add_argument("--words")
     p.add_argument("--fallback")
     p.set_defaults(func=cmd_crisp)
