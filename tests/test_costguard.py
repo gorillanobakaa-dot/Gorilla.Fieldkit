@@ -309,3 +309,12 @@ def test_a_flat_subscription_never_trips_a_dollar_brake():
     pol["billing"] = "subscription"
     assert not cg.capped(pol)
     assert cg.over(days(500), NOW, pol) == [] and cg.brake(NOW, pol, spend=days(500)) == []
+
+
+def test_seat_list_is_read_from_the_checkout_when_installed(tmp_path, monkeypatch):
+    """P139: an installed wheel has no rules/ next to the code: the seat file comes from the checkout (rules_root)."""
+    (tmp_path / "chk" / "rules").mkdir(parents=True)
+    (tmp_path / "chk" / "rules" / "permanent_zero.json").write_text(json.dumps({"transcripts": ["12345678-aaaa"]}), encoding="utf-8")
+    from fieldkit.core import rulesroot
+    monkeypatch.setattr(rulesroot, "rules_root", lambda *a, **k: tmp_path / "chk")
+    assert cg.is_seat("claude:12345678-aaaa@H") is True
