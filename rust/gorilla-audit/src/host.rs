@@ -216,3 +216,32 @@ mod tests {
         assert_eq!(machine_of("not json"), None);
     }
 }
+
+/// How many files are read at once, and why. One sequential reader on a spinning disk (parallel reads make its head
+/// run back and forth); parallel chunks only where gorilla-size's profile says SSD or NVMe. No profile: one reader.
+pub fn readers() -> (usize, String) {
+    let kind = fs::read_to_string(shared_path()).ok().and_then(|t| parse(&t).ok()).map(|j| disks_kind(&j.get("disks").dump().to_lowercase()));
+    match kind {
+        Some("hdd") => (1, "HDD: one sequential reader".into()),
+        Some("ssd") => (workers().0, "SSD/NVMe: parallel readers".into()),
+        _ => (1, "disk kind not in the machine profile: one sequential reader".into()),
+    }
+}
+
+fn disks_kind(disks: &str) -> &'static str {
+    if ["hdd", "rotational", "spinning"].iter().any(|k| disks.contains(k)) { "hdd" }
+    else if ["nvme", "ssd"].iter().any(|k| disks.contains(k)) { "ssd" }
+    else { "unknown" }
+}
+
+#[cfg(test)]
+mod reader_tests {
+    use super::disks_kind;
+
+    #[test]
+    fn a_spinning_disk_anywhere_means_one_reader() {
+        assert_eq!(disks_kind("[{\"kind\":\"nvme\"},{\"kind\":\"hdd\"}]"), "hdd");
+        assert_eq!(disks_kind("[{\"kind\":\"ssd\"}]"), "ssd");
+        assert_eq!(disks_kind("null"), "unknown");
+    }
+}
