@@ -81,4 +81,62 @@ def test_an_installed_copy_without_the_command_is_passed_over(monkeypatch, tmp_p
     monkeypatch.setattr(audit.fkproc, "call", lambda cmd, **kw: seen.append(cmd) or 0)
     assert audit.engine(["relapse", "rules"]) == 0 and seen == [[str(new), "relapse", "rules"]]
     monkeypatch.setattr(audit, "binaries", lambda: [old])
+    monkeypatch.setattr(audit, "update_itself", lambda command: None)    # a test never builds the real program
     assert audit.engine(["relapse", "rules"]) == 1 and "older than this command" in capsys.readouterr().err
+
+
+def test_a_file_with_no_session_in_it_is_never_shown_as_all_clear(where, capsys):
+    # owner, 2026-12-20: a written report (not a session log) read as "0 kinds of failure; 0 events"
+    (where / "relapse.json").write_text(json.dumps({"period": {}, "events": 0, "errors": 0, "failures": []}),
+                                        encoding="utf-8")
+    assert relapse.screen(where) == 3
+    out = capsys.readouterr().out
+    assert "No session was found" in out and "0 kinds of failure" not in out
+
+
+WORK = {"period": {"from": "2026-12-10T00:34Z", "to": "2026-12-20T10:53Z"}, "events": 49048, "errors": 637,
+        "failures": [], "worklist_items": 2,
+        "sources": [{"n": 0, "name": "a/zero.jsonl"}],
+        "worklist": [
+            {"kind": "ci-test-fail", "kinds": ["ci-test-fail"], "area": "ci", "look_first_at": "harness",
+             "what": "test tests/test_a.py::test_one", "times": 3, "days": 2,
+             "first": "2026-12-18T10:00Z", "first_at": "0:12", "first_words": "FAILED tests/test_a.py::test_one",
+             "last": "2026-12-19T12:00Z", "last_at": "0:90", "last_words": "FAILED tests/test_a.py::test_one 7 != 8",
+             "promises": 0, "came_back_after_a_promise": 0, "called_fixed": 1, "came_back_after_fixed": 2,
+             "promises_for_the_kind": 0, "came_back_after_a_promise_for_the_kind": 0,
+             "said": [{"kind": "Done", "time": "2026-12-18T10:01Z", "at": "0:20", "words": "test_one is fixed and merged."}]},
+            {"kind": "router-push-by-hand", "kinds": ["router-push-by-hand"], "area": "router", "look_first_at": "model",
+             "what": "router-push-by-hand: git push", "times": 6, "days": 3, "first": "2026-12-18T20:47Z", "first_at": "0:30",
+             "first_words": "refused", "last": "2026-12-20T10:09Z", "last_at": "0:99", "last_words": "refused",
+             "promises": 0, "came_back_after_a_promise": 0, "called_fixed": 0, "came_back_after_fixed": 0,
+             "promises_for_the_kind": 0, "came_back_after_a_promise_for_the_kind": 0, "said": []}]}
+
+
+def test_the_screen_says_each_count_in_a_sentence_and_shows_concrete_failures(where, capsys):
+    # owner, 2026-12-20: "47 kinds; 5 came back" on one line and "7 kinds came back" on the screen, and a table of ids
+    (where / "relapse.json").write_text(json.dumps(WORK), encoding="utf-8")
+    assert relapse.main([], run=none) == 3
+    out = capsys.readouterr().out
+    assert "2 failures happened more than once" in out and "1 came back after someone wrote, by name" in out
+    assert "test_a.py::test_one" in out and "fk relapse todo" in out and "kinds of failure came back" not in out
+
+
+def test_the_work_list_gives_a_model_the_proof_the_barrier_and_the_next_step(where, capsys):
+    (where / "relapse.json").write_text(json.dumps(WORK), encoding="utf-8")
+    assert relapse.main(["todo", "--json"], run=none) == 3
+    rows = json.loads(capsys.readouterr().out)["rows"]
+    assert rows[0]["what"] == "test tests/test_a.py::test_one" and "did not hold" in rows[0]["next"]
+    assert rows[1]["barrier"].startswith("yes") and "kept typing" in rows[1]["next"]
+
+
+def test_the_work_list_is_saved_for_a_person_with_file_and_line(where, capsys):
+    (where / "relapse.json").write_text(json.dumps(WORK), encoding="utf-8")
+    assert relapse.main(["TODO"], run=none) == 3                 # Caps Lock on is the same command
+    doc = (where / "WORKLIST.md").read_text(encoding="utf-8")
+    assert "zero.jsonl, line 90" in doc and "test_one is fixed and merged." in doc and "How to read a row" in doc
+
+
+def test_a_result_without_a_work_list_says_to_read_the_log_again(where, capsys):
+    (where / "relapse.json").write_text(json.dumps(RESULT), encoding="utf-8")
+    assert relapse.main(["todo"], run=none) == 1
+    assert "NEXT: fk relapse FILE" in capsys.readouterr().err

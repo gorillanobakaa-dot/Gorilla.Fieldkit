@@ -547,7 +547,8 @@ def _hook_program(tree):
     sib = base.parent / "Fieldkit-installed"
     trees = [base] + ([sib] if sib != base and (sib / ".git").exists() and _same_common_dir(base, sib) else [])
     try:
-        return "".join(dict.fromkeys(hookprogram.follow(t) for t in trees))
+        return "".join(dict.fromkeys(hookprogram.follow(t) if r == hookprogram.RECIPE else hookprogram.follow(t, recipe=r)
+                                     for r in hookprogram.PROGRAMS for t in trees))
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return f"; hook program not checked ({str(e)[:80]})"
 
