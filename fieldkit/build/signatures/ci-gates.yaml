@@ -736,8 +736,8 @@ signatures:
   whole_log: true
   gate: .github/e2e/gorilla_audit.py
   source: "main red 2026-12-21, run 50720919133 (e2e-gorilla-audit-linux and -windows)"
-  cause: "The relapse summary screen gained todo, export and verify and lost the line for fk relapse debts, the next step the e2e checks for."
-  fix: "the screen lists fk relapse debts again (fieldkit/desk/relapse.py)"
+  cause: "Two faults behind one assert: the relapse summary screen lost its debts line, and the e2e's fake commit heads (aaaaaaa, letters only) are words to the grouping key, so one failure seen three times counted as three."
+  fix: "the screen lists the debts step again (fieldkit/desk/relapse.py); the e2e uses real commit heads, and a Rust test proves one failure with different heads is one key"
 
 - id: ci-router-windows-path-chain-lost-redirect
   pattern: "test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command\\[\\d+-guard\\]"
