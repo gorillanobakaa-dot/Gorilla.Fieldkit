@@ -441,7 +441,7 @@ entries:
     barriers:
       in_command: 'to build (row G17.31): fieldkit task start and task start --again refuse a brief that has an "Owner addition" or "owner order" section naming no plan row id'
       hook: 'to build (row G17.31): the tool router warns when a Write or Edit adds an owner order to state/briefs/ with no plan row id in the same section'
-      fail_fast: 'to build (row G17.31): fieldkit master check lists owner orders in state/briefs that no docs/plan/rows file names'
+      fail_fast: 'to build (row G17.31): fieldkit plan master check also lists owner orders in state/briefs that no docs/plan/rows file names'
       ci_test: 'to build (row G17.31): a test feeds a brief with an unrowed owner addition and expects the refusal'
       mutation: 'to build (row G17.31): one mutation that removes the refusal'
       signature: 'n/a: this is not a CI failure'
