@@ -34,9 +34,12 @@ from pathlib import Path
 OK_TTL = 300                 # a good answer is trusted for 5 minutes
 RETRY_AFTER = 1800           # after an auth failure with an unchanged login, a job is retried every 30 minutes
 WAITING = "waiting-auth"
+# "Not logged in" only at the start of a line, as the CLI prints it: a job report that says "gh is not logged in"
+# held every model job in waiting-auth for hours (2026-12-21 00:28, task T-20261221-002729-6b3fcc).
 AUTH = re.compile(r"OAuth (?:session|token)[^\n]{0,40}(?:expired|revoked|invalid)|could not be refreshed|"
-                  r"Please run /login|Invalid API key|authentication_error|401 Unauthorized|Not logged in",
-                  re.I)
+                  r"Please run /login|Invalid API key|authentication_error|401 Unauthorized|"
+                  r"^[^\w\n]*(?:error:\s*)?Not logged in",
+                  re.I | re.M)
 TITLE = "Claude CLI login lost: model jobs are waiting"
 
 

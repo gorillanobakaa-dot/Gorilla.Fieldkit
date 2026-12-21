@@ -36,6 +36,13 @@ def test_auth_lines_are_recognised():
     assert modelauth.is_auth_failure("API Error: OAuth session expired and could not be refreshed")
     assert modelauth.is_auth_failure("Invalid API key · Please run /login")
     assert not modelauth.is_auth_failure("rate limited, retry after 30s")
+    assert modelauth.is_auth_failure("x\nNot logged in · Please run /login")
+    assert modelauth.is_auth_failure("Error: Not logged in")
+
+
+def test_a_sentence_about_another_login_is_not_the_model_login():
+    """2026-12-21: a report line about gh held every model job for hours."""
+    assert not modelauth.is_auth_failure("could not read GitHub because `gh` is not logged in (`gh auth login`)")
 
 
 def test_logged_out_is_a_wait_with_the_fix(iso):
@@ -85,6 +92,16 @@ def test_worker_dead_of_auth_is_waiting_not_died(iso, monkeypatch):
     tasks.settle(led, alive=lambda pid: False)
     assert led["T1"]["status"] == modelauth.WAITING
     assert led["T2"]["status"] == "died"
+
+
+def test_a_finished_job_is_never_held_for_the_login(iso, monkeypatch):
+    log = iso / "w.log"
+    log.write_text('{"ok": true}\nexit 0, 194 s; done: G16.1 done. Please run /login said a quoted log\nexit 0\n')
+    marked = []
+    monkeypatch.setattr(modelauth, "mark_failed", lambda *a, **k: marked.append(a))
+    led = {"T1": {"id": "T1", "status": "started", "on": "here", "pid": 4242, "log": str(log)}}
+    tasks.settle(led, alive=lambda pid: False)
+    assert led["T1"]["status"] == "done" and not marked
 
 
 def test_waiting_task_resumes_once_auth_works(iso, monkeypatch):

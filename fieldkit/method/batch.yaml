@@ -13,6 +13,8 @@ batch:
   train:
     label: train
     repos: [gorillanobakaa-dot/Gorilla.Fieldkit]
+  fresh_rule: matters                  # G12.5: always | behind | meet | matters: a lone green PR is tested again on the newest main when main moved where it matters
+  company_min: 10                      # minutes a lone PR waits for company before its own fresh run
   need_checks: [windows, ubuntu]       # a member is taken only when each of these is green at its current head
   # A conflict only in these paths is regenerated and the merge goes on. Any other conflict leaves the PR out of
   # this batch (journaled with the files); a model never hand-resolves a batch.
