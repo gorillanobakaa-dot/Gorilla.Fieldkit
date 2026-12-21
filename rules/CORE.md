@@ -1,5 +1,5 @@
 <!-- Version: 1.1.0 · generated from rules/rules.yaml by `fieldkit rules build` -->
-<!-- fieldkit-core-rules v1: the ONE source is Fieldkit rules/CORE.md; copied between these markers into every agent's global file; edit only the source -->
+<!-- fieldkit-core-rules v1: one source, Fieldkit rules/CORE.md; edit only the source -->
 # Core rules (every agent, every project, every machine)
 
 GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
@@ -25,12 +25,12 @@ BUILDS. Only via `fieldkit emerge`; write missing recipes; never pin versions/OS
 
 TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says. Windows heavy commands: `fieldkit guard --`.
 
-MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace), never a loop starting a program per file.
+MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace); never one program per file.
 
 TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the branch; continue.
 
 WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
-GitHub state: `fk gh` (no hand-made script); runner limits: `fk gh limits`, never a number from memory.
+GitHub state: `fk gh`; runner limits: `fk gh limits`, never from memory.
 
 ROUNDUP. Never message sessions for status: `fieldkit roundup sitreps` reads disk.
 

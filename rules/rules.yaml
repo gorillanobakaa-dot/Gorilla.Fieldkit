@@ -354,6 +354,9 @@ core:
   - rules/principles.yaml (the full principle, `fieldkit rules show improve`)
   - fieldkit cards show (the load, size, model and admit cards)
   owner: '2026-12-15 (G15.38: "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers")'
+  gaps:
+  - demand: a model that accepts an idea the machines cannot run is caught by a check
+    why: IMPROVE is judgment, not a gate; no test can tell a good push-back from silence yet, so the full principle (rules/principles.yaml) is the only anchor
   text: |-
     IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when the machines cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: `fk man` orchestrate-load, gorilla-size-profile, models-gguf, admit; never memory.
 - id: ASK FIRST
