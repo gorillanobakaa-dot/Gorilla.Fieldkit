@@ -44,11 +44,11 @@ def route(verb, rest, today=None):
             return mod, fn, ["report", "--since", (today - timedelta(days=7)).isoformat()] + rest
         if "--day" in rest:
             rest.remove("--day")
-            return mod, fn, ["--date", today.isoformat()] + rest
+            return mod, fn, ["daily", "--date", today.isoformat()] + rest
         pos = [a for a in rest if not a.startswith("-")]
         if pos:
             return "fieldkit.tokens.cost_daily", "main", ["session"] + rest
-        return mod, fn, rest
+        return mod, fn, ["daily"] + rest
     return mod, fn, lead + rest
 
 
