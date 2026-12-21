@@ -80,17 +80,17 @@ procedures:
     steps:
       - {id: I0, does: "Ask where the pictures are (a folder or a file) and go straight to transparency, trim, sizes and checks with no model or network.",
          run: "fieldkit icons crisp start {pictures} --out {out}", check: "fieldkit icons crisp check {out}/icon.ico",
-         systems: [linux, windows, macos], next: I1, enforced_by: [ci:tests/test_icons_look.py]}
+         systems: [linux, windows, macos], next: I1, enforced_by: [ci:test_icons_look.py]}
       - {id: I1, does: "Only when there is no picture: write the description from the template (a short line is refused); the project look points at it.",
          run: "fieldkit icons crisp describe --name {name}", check: "fieldkit icons crisp describe --file {out}/description.md",
-         systems: [linux, windows, macos], next: I2, enforced_by: [ci:tests/test_icons_look.py]}
+         systems: [linux, windows, macos], next: I2, enforced_by: [ci:test_icons_look.py]}
       - {id: I2, does: "Make the picture on a plain solid background from the whole description (image role of the models table, or the person).",
          run: "fieldkit models menu", check: "fieldkit icons crisp describe --file {out}/description.md",
          systems: [linux, windows, macos], next: I3, enforced_by: [{none: "the picture comes from an image model or a person"}]}
       - {id: I3, does: "Remove the background, trim the margin, write every Lanczos frame, then run the checks.",
          run: "fieldkit icons crisp make {picture} --out {out}", check: "fieldkit icons crisp check {out}/icon.ico",
-         systems: [linux, windows, macos], next: I4, enforced_by: [ci:tests/test_icons_look.py]}
+         systems: [linux, windows, macos], next: I4, enforced_by: [ci:test_icons_look.py]}
       - {id: I4, does: "A project with its own required branding files (for example Firefox): check them against its source tree before the build starts.",
          run: "fieldkit icons crisp branding {source_branding} --out {built_branding}", check: "fieldkit icons crisp branding {source_branding} --out {built_branding}",
-         systems: [linux, windows, macos], next: null, enforced_by: [ci:tests/test_icons_look.py]}
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_icons_look.py]}
 
