@@ -32,6 +32,20 @@ signatures:
   cause: A shorter README replaced the list of report languages with "six other languages", so the page no longer says which ones.
   fix: "Name the languages in README.md (Reports and review screens also speak German, French, ...); shorten elsewhere."
 
+- id: ci-shortcut-verb-missing-from-command-tree
+  pattern: "unknown verb `\\w[\\w-]*` after `fieldkit `"
+  gate: tests/test_cmdtree.py
+  source: "PR 2168 run 50711816549, 2026-12-21 (docs/METHODS.md names fieldkit deadend)"
+  cause: A verb answered by a shortcut in cli.py (args[:1] == [...]) has no sub.add_parser line, so the command tree never lists it and every document naming it fails.
+  fix: "Add sub.add_parser(NAME, add_help=False) with an args REMAINDER next to the pages entry in fieldkit/cli.py."
+
+- id: ci-dead-lock-name-held-on-windows
+  pattern: "test_lock_retries_while_windows_still_shows_a_deleted_lock"
+  gate: tests/test_dispatch_unjam.py
+  source: "PR 2168 run 50711816549, 2026-12-21 (windows-latest shard 8)"
+  cause: Windows keeps a deleted lock file's name taken while another program still holds it open, past the 30 s the takeover waits.
+  fix: "Free the name by renaming the dead lock first (dispatch._free), then create the new one."
+
 - id: ci-killed-by-another-tests-leftover
   pattern: "LEAK: |exit(?:ed)? (?:code|status) 15\\b|returned non-zero exit status 15|died with <Signals\\.SIGKILL|worker '?gw\\d+'? crashed|JSONDecodeError: Expecting value: line 1 column 1 \\(char 0\\)"
   whole_log: true
