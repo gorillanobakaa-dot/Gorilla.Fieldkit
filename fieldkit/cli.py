@@ -2376,9 +2376,6 @@ def build_parser():
     pg = sub.add_parser("pages", add_help=False,
                         help="build or check the public site (site/ and llms.txt) from README.md (fieldkit pages)")
     pg.add_argument("args", nargs=argparse.REMAINDER)
-    de = sub.add_parser("deadend", add_help=False,
-                        help="walk the first-run screens headless; fail when one ends with no key and no command")
-    de.add_argument("args", nargs=argparse.REMAINDER)
     for name, text in (("session-review", "find and export saved agent conversations to Markdown"),
                        ("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
                                         "Antigravity; fieldkit session-cost)"),
