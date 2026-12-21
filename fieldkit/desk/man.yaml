@@ -1079,6 +1079,45 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-where
+  session.read:
+    examples:
+    - args:
+      - session.read
+      - --show
+      out: "fk session.read needs: id.  Full command: fieldkit session read {id}\n  type it after the name (fk session.read\
+        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\aliases.yaml under defaults:"
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.send:
+    examples:
+    - args:
+      - session.send
+      - --show
+      out: "fk session.send needs: id.  Full command: fieldkit session send {id}\n  type it after the name (fk session.send\
+        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\aliases.yaml under defaults:"
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.verify:
+    examples:
+    - args:
+      - session.verify
+      - --show
+      out: 'session.verify = the second, independent check of the session audit (full command: fieldkit session
+        verify)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
   sessions-read:
     examples:
     - args:
