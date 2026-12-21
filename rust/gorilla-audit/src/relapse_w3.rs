@@ -7,7 +7,7 @@
 //!   relapse verify DIR [FILE ...] --prices FILE [--format json]
 
 use crate::json::{self, Json};
-use crate::{inflate, yaml};
+use crate::inflate;
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -245,9 +245,97 @@ fn flat(j: &Json, out: &mut String) {
         Json::Num(_) => {}
     }
 }
+// ---------- the YAML of the mistake register and of the audited week: maps, lists, flow maps, quotes, comments ----------
+
+fn uncomment(l: &str) -> String {
+    let (mut q, mut prev, mut out) = (None::<char>, ' ', String::new());
+    for c in l.chars() {
+        match q {
+            Some(x) => { if c == x && prev != '\\' { q = None; } }
+            None => {
+                if (c == '"' || c == '\'') && (out.is_empty() || prev == ' ' || prev == '[' || prev == '{' || prev == ',' || prev == ':') { q = Some(c); }
+                else if c == '#' && (prev == ' ' || out.is_empty()) { break; }
+            }
+        }
+        out.push(c);
+        prev = c;
+    }
+    out.trim_end().to_string()
+}
+fn split_top(x: &str) -> Vec<String> {
+    let (mut v, mut cur, mut q, mut depth) = (vec![], String::new(), None::<char>, 0);
+    for c in x.chars() {
+        match (c, q) {
+            ('"' | '\'', None) => { q = Some(c); cur.push(c); }
+            (c2, Some(o)) if c2 == o => { q = None; cur.push(c); }
+            ('[' | '{', None) => { depth += 1; cur.push(c); }
+            (']' | '}', None) => { depth -= 1; cur.push(c); }
+            (',', None) if depth == 0 => v.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() { v.push(cur); }
+    v
+}
+/// `key: value` -> (key, value text); the colon is the first one outside quotes that is followed by a space or the end.
+fn key_value(l: &str) -> Option<(String, String)> {
+    let (mut q, cs) = (None::<char>, l.char_indices().collect::<Vec<_>>());
+    for (n, (i, c)) in cs.iter().enumerate() {
+        match q {
+            Some(x) => if *c == x { q = None; },
+            None => if (*c == '"' || *c == '\'') && n == 0 { q = Some(*c); }
+                else if *c == ':' && cs.get(n + 1).map_or(true, |x| x.1 == ' ') {
+                    return Some((l[..*i].trim().trim_matches(['"', '\'']).to_string(), l[i + 1..].trim().to_string()));
+                }
+        }
+    }
+    None
+}
+fn yscalar(v: &str) -> Json {
+    let v = v.trim();
+    if let Some(i) = v.strip_prefix('[').and_then(|x| x.strip_suffix(']')) { return Json::Arr(split_top(i).iter().map(|x| yscalar(x)).collect()); }
+    if let Some(i) = v.strip_prefix('{').and_then(|x| x.strip_suffix('}')) {
+        return Json::Obj(split_top(i).iter().filter_map(|x| key_value(x.trim())).map(|(k, x)| (k, yscalar(&x))).collect());
+    }
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') { return Json::Str(v[1..v.len() - 1].replace("\\\"", "\"").replace("\\n", "\n").replace("\\\\", "\\")); }
+    if v.len() >= 2 && v.starts_with('\'') && v.ends_with('\'') { return Json::Str(v[1..v.len() - 1].replace("''", "'")); }
+    match v { "" | "~" | "null" => Json::Null, "true" => Json::Bool(true), "false" => Json::Bool(false), _ => v.parse::<f64>().ok().filter(|_| v.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '-' || c == '.')).map_or(Json::Str(v.to_string()), Json::Num) }
+}
+fn yblock(l: &mut Vec<(usize, String)>, i: &mut usize, indent: usize) -> Json {
+    if l[*i].1.starts_with("- ") || l[*i].1 == "-" {
+        let mut items = vec![];
+        while *i < l.len() && l[*i].0 == indent && (l[*i].1.starts_with("- ") || l[*i].1 == "-") {
+            let rest = l[*i].1[1..].trim_start().to_string();
+            if rest.is_empty() {
+                *i += 1;
+                items.push(if *i < l.len() && l[*i].0 > indent { let d = l[*i].0; yblock(l, i, d) } else { Json::Null });
+            } else if !rest.starts_with(['{', '[', '"', '\'']) && key_value(&rest).is_some() {
+                l[*i] = (indent + 2, rest);                                  // `- key: v` starts a map whose keys sit two columns in
+                items.push(yblock(l, i, indent + 2));
+            } else { items.push(yscalar(&rest)); *i += 1; }
+        }
+        return Json::Arr(items);
+    }
+    let mut m: Vec<(String, Json)> = vec![];
+    while *i < l.len() && l[*i].0 == indent && !l[*i].1.starts_with("- ") {
+        let Some((k, v)) = key_value(&l[*i].1) else { *i += 1; continue };
+        *i += 1;
+        if !v.is_empty() { m.push((k, yscalar(&v))); }
+        else if *i < l.len() && (l[*i].0 > indent || (l[*i].0 == indent && l[*i].1.starts_with("- "))) { let d = l[*i].0; let x = yblock(l, i, d); m.push((k, x)); }
+        else { m.push((k, Json::Null)); }
+    }
+    Json::Obj(m)
+}
+fn yaml_of(text: &str) -> Json {
+    let mut l: Vec<(usize, String)> = text.lines().map(uncomment).filter(|x| !x.trim().is_empty()).map(|x| (x.len() - x.trim_start().len(), x.trim().to_string())).collect();
+    if l.is_empty() { return Json::Obj(vec![]); }
+    let (mut i, d) = (0, l[0].0);
+    yblock(&mut l, &mut i, d)
+}
+
 pub fn known_mistakes(path: Option<&Path>) -> Vec<Known> {
     let Some(t) = path.and_then(read) else { return vec![] };
-    let Ok(d) = yaml::parse(&t) else { return vec![] };
+    let d = yaml_of(&t);
     d.get("entries").arr().iter().filter(|e| matches!(e, Json::Obj(_)) && truthy(e.get("id"))).map(|e| {
         let mut text = String::new();
         flat(e, &mut text);
@@ -861,10 +949,10 @@ pub fn run(verb: &str, rest: &[String], a: &Args) -> Result<u8, Fail> {
         "week" => {
             let Some(r) = result(&dir) else { say("No week has been read yet.\nNEXT: fk relapse FULL-PATH-OF-THE-WEEK'S-SESSION-LOG"); return Ok(1) };
             let b = a.baseline.as_ref().ok_or((2, "relapse week needs --baseline FILE (fieldkit/desk/relapse_week.yaml)".to_string()))?;
-            let base = yaml::parse(&read(b).ok_or((1, format!("{}: cannot be read", b.display())))?).map_err(|e| (1, e))?;
+            let base = yaml_of(&read(b).ok_or((1, format!("{}: cannot be read", b.display())))?);
             let t = week_table(&r, &base);
             let (text, code) = week_text(&t);
-            if a.json { say(&t.dump()); return Ok(code); }
+            if a.json { say(&t.dump()); return Ok(0); }
             say(&text);
             Ok(code)
         }
