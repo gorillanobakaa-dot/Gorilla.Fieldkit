@@ -140,3 +140,43 @@ def test_a_result_without_a_work_list_says_to_read_the_log_again(where, capsys):
     (where / "relapse.json").write_text(json.dumps(RESULT), encoding="utf-8")
     assert relapse.main(["todo"], run=none) == 1
     assert "NEXT: fk relapse FILE" in capsys.readouterr().err
+
+
+def test_export_writes_tables_a_spreadsheet_and_a_model_can_read(where, capsys):
+    # owner, 2026-12-21: "export things that can be processed like a CSV ... pivot tables ... both humans and models"
+    import csv
+    (where / "relapse.json").write_text(json.dumps(WORK), encoding="utf-8")
+    (where / "failures.tsv").write_text(
+        "time\tsource:line\trule\tnew\ttext\twhat\n"
+        "2026-12-18T10:00Z\t0:12\tci-test-fail\tnew\tFAILED tests/test_a.py::test_one\ttest tests/test_a.py::test_one\n"
+        "2026-12-19T12:00Z\t0:90\tci-test-fail\tseen before\t=HYPERLINK(\"x\")\ttest tests/test_a.py::test_one\n",
+        encoding="utf-8")
+    (where / "promises.tsv").write_text(
+        "time\tsource:line\tkind\tabout\thow_linked\tfailures_of_that_rule_after_it\ttext\n"
+        "2026-12-18T10:01Z\t0:20\tDone\tci-test-fail\tits words\t1\ttest_one is fixed and merged.\n", encoding="utf-8")
+    assert relapse.main(["EXPORT"], run=none) == 0
+    out = where / "export"
+    assert "failures.csv" in capsys.readouterr().out
+    raw = (out / "occurrences.csv").read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf"), "the BOM tells Excel the file is UTF-8"
+    occ = list(csv.DictReader((out / "occurrences.csv").open(encoding="utf-8-sig")))
+    assert [o["what"] for o in occ] == ["test tests/test_a.py::test_one"] * 2
+    assert (occ[1]["date"], occ[1]["time"], occ[1]["weekday"], occ[1]["file"], occ[1]["line"]) == (
+        "2026-12-19", "12:00", "Sat", "zero.jsonl", "90")
+    assert occ[1]["text"].startswith("'="), "a cell that looks like a formula is never run by the spreadsheet"
+    fails = list(csv.DictReader((out / "failures.csv").open(encoding="utf-8-sig")))
+    assert fails[0]["kind_plain"] == "a test failed on GitHub" and fails[0]["came_back_after_fixed"] == "2"
+    assert fails[0]["last_file"] == "zero.jsonl" and fails[0]["last_line"] == "90" and fails[1]["barrier"].startswith("yes")
+    prom = list(csv.DictReader((out / "promises.csv").open(encoding="utf-8-sig")))
+    assert prom[0]["said_plain"] == "said it was fixed" and prom[0]["file"] == "zero.jsonl"
+    day = list(csv.DictReader((out / "by_day.csv").open(encoding="utf-8-sig")))
+    assert [(d["date"], d["times"]) for d in day] == [("2026-12-18", "1"), ("2026-12-19", "1")]
+    assert json.loads((out / "worklist.json").read_text(encoding="utf-8"))["rows"][0]["what"] == fails[0]["what"]
+    guide = (out / "README.md").read_text(encoding="utf-8")
+    for name, cols in (("failures.csv", relapse_cols("failures")), ("occurrences.csv", relapse_cols("occurrences"))):
+        assert name in guide and all(f"`{c}`" in guide for c in cols), "every column is explained"
+
+
+def relapse_cols(table):
+    from fieldkit.desk import worklist
+    return {"failures": worklist.FAILURE_COLS, "occurrences": worklist.OCCURRENCE_COLS}[table]
