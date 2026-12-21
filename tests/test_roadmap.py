@@ -1,0 +1,169 @@
+"""fieldkit roadmap (G17.34): a stage changes and the page changes; a missing source shows the warning line; any project.
+Mutation plan: tests/roadmap_mutations.yaml."""
+import json
+import os
+import subprocess
+import time
+
+import pytest
+import yaml
+
+from fieldkit.roadmap import cli, core
+
+CFG = {"name": "Toy", "language": "en", "sources": {"git": True}, "stages": [
+    {"id": "A", "title": "Parse", "done_when": {"commit": "parse"}},
+    {"id": "B", "title": "Render", "doing_when": {"file": "render.txt"}},
+    {"id": "C", "title": "Ship"}]}
+
+
+def git(cwd, *a):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True, capture_output=True)
+
+
+@pytest.fixture
+def toy(tmp_path):
+    git(tmp_path, "init", "-q")
+    (tmp_path / "a.txt").write_text("x")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "first thing")
+    return tmp_path
+
+
+def test_a_stage_changes_and_the_page_changes(toy):
+    out = toy / "R.md"
+    before = core.write(CFG, toy, out)
+    assert "| A. Parse | NOT STARTED |" in before and "0/3" in before
+    (toy / "b.txt").write_text("y")
+    git(toy, "add", ".")
+    git(toy, "commit", "-qm", "parse works")
+    (toy / "render.txt").write_text("z")
+    after = core.write(CFG, toy, out)
+    assert "| A. Parse | DONE |" in after and "| B. Render | IN PROGRESS |" in after and "1/3" in after
+    assert before != after and "1. Render" in after and "1. Parse" not in after
+
+
+def test_explicit_state_wins_over_a_rule(toy):
+    cfg = dict(CFG, stages=[{"title": "Parse", "state": "todo", "done_when": {"commit": "first"}}])
+    assert "NOT STARTED" in core.write(cfg, toy, toy / "R.md")
+
+
+def test_a_missing_source_shows_the_warning_line_and_never_a_fresh_looking_page(toy):
+    out = toy / "R.md"
+    first = core.write(CFG, toy, out)
+    assert "NOT REFRESHED" not in first
+    stamp = core.last_ok(out)
+    assert stamp
+    bad = core.write(dict(CFG, sources={"git": True, "parity": {"file": "nope.yaml"}}), toy, out)
+    assert bad.splitlines()[0].startswith("NOT REFRESHED since " + stamp) and "nope.yaml" in bad.splitlines()[0]
+    assert core.last_ok(out) == stamp                 # a failed refresh never moves the "last good" time
+
+
+def test_never_refreshed_says_never(toy):
+    cfg = dict(CFG, sources={"parity": {"file": "nope.yaml"}})
+    assert core.write(cfg, toy, toy / "N.md").startswith("NOT REFRESHED since never")
+
+
+def test_a_crash_in_the_build_keeps_the_old_page_under_one_warning_line(toy, monkeypatch):
+    out = toy / "R.md"
+    core.write(CFG, toy, out)
+    monkeypatch.setattr(core, "model", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
+    bad = core.write(CFG, toy, out)
+    assert bad.startswith("NOT REFRESHED since ") and "boom" in bad.splitlines()[0] and "# ROADMAP: Toy" in bad
+    assert core.write(CFG, toy, out).count("NOT REFRESHED") == 1      # a second failure does not pile lines up
+    monkeypatch.undo()
+    assert "NOT REFRESHED" not in core.write(CFG, toy, out)
+
+
+def test_language_from_the_setting(toy):
+    assert "Etape" in core.write(dict(CFG, language="ro"), toy, toy / "ro.md")
+    assert core.language({}, env={"FK_LANG": "ro"}) == "ro"
+    assert core.language({"language": "en"}, env={"FK_LANG": "ro"}) == "en"
+
+
+def test_stranger_project_no_fieldkit_no_github_no_network(tmp_path, monkeypatch):
+    """A folder with only a README checklist and no git: init guesses, the page is sensible, nothing crashes."""
+    monkeypatch.setenv("FK_LANG", "en")
+    (tmp_path / "README.md").write_text("# Toy\n- [x] design\n- [ ] build\n- [ ] ship\n")
+    r = cli.init(tmp_path)
+    assert r["made"] and r["from"] == "README.md"
+    cfg = yaml.safe_load((tmp_path / "roadmap.yaml").read_text())
+    assert [s["state"] for s in cfg["stages"]] == ["done", "todo", "todo"]
+    assert cli.main(["--write", str(tmp_path)]) == 0
+    text = (tmp_path / "ROADMAP.md").read_text(encoding="utf-8")
+    assert "| design | DONE |" in text and "1/3" in text and "NOT REFRESHED" not in text
+    assert "not used" in text                           # git / github / plan rows: one plain line each, no crash
+    assert not cli.init(tmp_path)["made"]               # a second init leaves a hand-edited file alone
+
+
+def test_init_with_nothing_makes_three_empty_stages(tmp_path):
+    cli.init(tmp_path)
+    assert [s["state"] for s in yaml.safe_load((tmp_path / "roadmap.yaml").read_text())["stages"]] == ["todo"] * 3
+
+
+def test_init_reads_fieldkit_plan_rows(tmp_path):
+    rows = tmp_path / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    (rows / "G1.1.md").write_text("---\nstate: DONE (PR 1)\nplan: docs/P53-ACTION-PLAN.md\n---\nfirst\n")
+    (rows / "G1.2.md").write_text("---\nstate: OPEN\nplan: docs/P53-ACTION-PLAN.md\n---\nsecond\n")
+    stages, where = cli.guess_stages(tmp_path)
+    assert where == "plan rows" and {s["id"]: s["state"] for s in stages} == {"G1.1": "done", "G1.2": "todo"}
+
+
+def test_a_project_with_github_pull_requests(toy, monkeypatch):
+    prs = [{"number": 7, "title": "G9 parse works", "state": "MERGED", "headRefName": "feat/x", "url": "u7"},
+           {"number": 8, "title": "G9 render", "state": "OPEN", "headRefName": "feat/y", "url": "u8"}]
+    real = core._run
+
+    def fake(args, cwd, timeout=20):
+        if args[:2] == ["gh", "pr"]:
+            return json.dumps(prs)
+        if args[:2] == ["git", "remote"]:
+            return "origin\n"
+        return real(args, cwd, timeout)
+    monkeypatch.setattr(core, "_run", fake)
+    cfg = dict(CFG, sources={"git": True, "github": "auto"},
+               stages=[{"title": "Parse", "done_when": {"pr_merged": "parse"}},
+                       {"title": "Render", "doing_when": {"pr_open": "render"}}])
+    text = core.write(cfg, toy, toy / "G.md")
+    assert "| Parse | DONE |" in text and "| Render | IN PROGRESS |" in text and "[8](u8)" in text
+
+
+def test_parity_source_counts_moved_pieces(toy):
+    (toy / "parity.yaml").write_text(yaml.safe_dump(
+        {"commands": {"a": {"wave": 1, "entries": [{"status": "rust"}, {"status": "py"}]}}}))
+    cfg = dict(CFG, sources={"git": True, "parity": {"file": "parity.yaml", "done_status": "rust", "waves": {1: "costs"}}})
+    text = core.write(cfg, toy, toy / "P.md")
+    assert "1/2" in text and "costs: 1 / 2" in text
+
+
+def test_keeper_tick_refreshes_at_most_every_15_minutes(toy):
+    out = toy / "J.md"
+    jobs = {"j": dict(CFG, out=str(out), repo=str(toy))}
+    t0 = time.time()
+    assert cli.tick(now=t0, jobs=jobs)[0]["refreshed"]
+    os.utime(out, (t0, t0))
+    assert not cli.tick(now=t0 + 14 * 60, jobs=jobs)[0]["refreshed"]
+    assert cli.tick(now=t0 + 15 * 60 + 1, jobs=jobs)[0]["refreshed"]
+
+
+def test_keeper_rule_is_registered_and_enabled():
+    from fieldkit.lifecycle import keeper
+    assert "roadmap" in keeper.RULES and keeper.load()["rules"]["roadmap"]["enabled"]
+
+
+def test_a_thousand_commit_repo_is_fast(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    lines = "".join(f"commit refs/heads/main\ncommitter t <t@t> {1600000000 + i} +0000\ndata 2\nc{i % 10}\n\n"
+                    for i in range(1000))
+    subprocess.run(["git", "fast-import", "--quiet"], cwd=tmp_path, input=lines.encode(), check=True, capture_output=True)
+    t = time.time()
+    m = core.model(dict(CFG, sources={"git": True}), tmp_path)
+    assert len(m["facts"]["commits"]) == core.GIT_LIMIT and time.time() - t < 2
+
+
+def test_cli_json_and_unknown_job(capsys, toy):
+    assert cli.main(["init", str(toy), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["made"]
+    assert cli.main(["--json", str(toy)]) == 0
+    assert json.loads(capsys.readouterr().out)["stages"]
+    assert cli.main(["write", "--job", "no-such-job-xyz"]) == 1
