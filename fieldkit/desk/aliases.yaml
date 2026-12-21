@@ -215,7 +215,7 @@ aliases:
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "send --list", does: "every open session of every agent, here and on linked computers: id, agent, model, device, last activity (the list view of fk send)"}
   send:           {run: "send", does: "message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a)"}
-  session:        {run: "session", does: "everything about AI sessions in one place: list, find, read, export, cost, audit, verify, send, control, rotate, handoff, kpi and every other session tool; no word opens a numbered menu"}
+  session:        {run: "session", does: "every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word opens a menu"}
   session.list:   {run: "session list", does: "every open session of every agent, newest first"}
   session.find:   {run: "session find {words}", does: "find a past session of any coding agent by id, title or project"}
   session.read:   {run: "session read {id}", does: "print one session as readable text, read-only"}

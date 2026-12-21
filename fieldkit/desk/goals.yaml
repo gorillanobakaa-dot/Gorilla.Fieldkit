@@ -195,11 +195,6 @@ goals:
   - ce greseli se repeta
   send:
   - send a message to a session
-  session:
-  - one place for every AI session
-  - list my sessions
-  - what did my sessions cost
-  - menu of sessions
   - contact antigravity
   - contact claude
   - tell antigravity to
@@ -222,6 +217,11 @@ goals:
   - dile a
   - díselo a
   - escribe a
+  session:
+  - one place for every AI session
+  - list my sessions
+  - what did my sessions cost
+  - menu of sessions
   sitrep:
   - where are we and what is left
   - status report
