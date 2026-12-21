@@ -24,6 +24,7 @@ mod proc;
 mod sqlite;
 mod reader;
 mod sessions;
+mod sessions_w2b;
 mod feed;
 mod cost;
 mod relapse;
@@ -84,6 +85,7 @@ USAGE
                                    and YouTube subtitles via yt-dlp only when on PATH, else points to `ga deps plan`
   gorilla-audit sessions find|export|scan ID [--full] [--raw] [--out FILE.md]   one AI session as Markdown from the real
                                    stores: Claude Code, Codex, Kiro, Gorilla OpenCode, Antigravity, agy
+  gorilla-audit session-read ID | session-where | session-id   one session as text; where each agent keeps sessions; this session's id
   gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md]
                  (requirements)    requirements from plans and briefs (checkboxes, must/should lines, items under
                                    requirement/acceptance headings), each checked against code by the references
@@ -594,6 +596,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");

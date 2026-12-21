@@ -85,6 +85,7 @@ commands:
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/worklist.py
     - fieldkit/hookd/hookprogram.py
+    - fieldkit/session/core.py
     entries:
     - id: relapse:opt:--dest
       kind: option
@@ -267,6 +268,7 @@ commands:
     - fieldkit/desk/forensic.py
     - fieldkit/desk/relapse.py
     - fieldkit/desk/worklist.py
+    - fieldkit/session/core.py
     entries:
     - id: 'relapse-verify:verb:verify: count again with a second reader, exit 3 if they differ'
       kind: verb
@@ -304,6 +306,7 @@ commands:
     - fieldkit/lifecycle/costguard.yaml
     - fieldkit/metrics.py
     - fieldkit/peers/link.py
+    - fieldkit/session/core.py
     - fieldkit/skills/sets.py
     - fieldkit/tokens/first_call.py
     - fieldkit/tokens/keepwarm.py
@@ -571,6 +574,7 @@ commands:
     - fieldkit/lifecycle/sweep.py
     - fieldkit/method/honesty.py
     - fieldkit/metrics.py
+    - fieldkit/session/core.py
     - fieldkit/session_review.py
     - fieldkit/session_selection.py
     - fieldkit/tokens/budget.py
@@ -928,6 +932,7 @@ commands:
     - fieldkit/peers/machine.py
     - fieldkit/pycache/hotpath.yaml
     - fieldkit/rules.py
+    - fieldkit/session/core.py
     - fieldkit/tokens/budget.py
     - fieldkit/zero/anchor.py
     - fieldkit/zero/autoreport.py
@@ -1640,6 +1645,7 @@ commands:
     - fieldkit/lifecycle/scorecard.py
     - fieldkit/method/preflight.yaml
     - fieldkit/send/core.py
+    - fieldkit/session/core.py
     - fieldkit/session_review.py
     - fieldkit/sessioncontrol/cli.py
     - fieldkit/sessioncontrol/engine.py
@@ -2086,6 +2092,7 @@ commands:
     - fieldkit/peers/machine.py
     - fieldkit/plan.py
     - fieldkit/rules.py
+    - fieldkit/session/core.py
     - fieldkit/sessioncontrol/adapters.yaml
     - fieldkit/tokens/budget.py
     - fieldkit/zero/retire.py
@@ -2401,6 +2408,7 @@ commands:
     - fieldkit/cli.py
     - fieldkit/core/contain.py
     - fieldkit/lifecycle/antigravity_harness.py
+    - fieldkit/session/core.py
     - fieldkit/session_review.py
     - skills/fieldkit-tools/SKILL.md
     entries:
@@ -2826,6 +2834,7 @@ commands:
     - fieldkit/desk/man.yaml
     - fieldkit/harvest/__init__.py
     - fieldkit/harvest/events.py
+    - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
     - id: harvest:opt:--format
@@ -3153,6 +3162,7 @@ commands:
     - fieldkit/method/workflows/subgroup-test-python.procedure.yaml
     - fieldkit/method/workflows/sync.yaml
     - fieldkit/method/workflows/test.yaml
+    - fieldkit/session/core.py
     - skills/fieldkit-emerge/SKILL.md
     - skills/fieldkit-methods/SKILL.md
     - skills/fieldkit-tools/SKILL.md
@@ -3490,11 +3500,14 @@ commands:
     - fieldkit/desk/help_groups.yaml
     - fieldkit/desk/man.yaml
     - fieldkit/desk/platform_index.json
+    - fieldkit/desk/rationale/session.yaml
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/brevity.py
     - fieldkit/lifecycle/hidden.py
+    - fieldkit/session/cli.py
+    - fieldkit/session/core.py
     - skills/fieldkit-lifecycle/SKILL.md
     - skills/fieldkit-sitrep/SKILL.md
     entries:
@@ -3736,6 +3749,7 @@ commands:
     - docs/dual-track/teach/teach_developer.md
     - docs/dual-track/teach/teach_layman.md
     - fieldkit/cli.py
+    - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
     - id: teach:fn:__init__._text
@@ -3808,6 +3822,7 @@ commands:
     - docs/HARNESS-PLAN.md
     - docs/plan/rows/G14.1.md
     - fieldkit/cli.py
+    - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
     - id: metrics:opt:--json
@@ -3971,12 +3986,15 @@ commands:
     - fieldkit/capture/refusal_table.yaml
     - fieldkit/cli.py
     - fieldkit/core/cmdtree.json
+    - fieldkit/desk/aliases.yaml
     - fieldkit/desk/aliases_generated.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/help_groups.yaml
+    - fieldkit/desk/man.yaml
     - fieldkit/desk/platform_index.json
     - fieldkit/desk/rationale/brevity.yaml
     - fieldkit/desk/rationale/refusals.yaml
+    - fieldkit/desk/rationale/session.yaml
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/economy/core.py
@@ -4006,6 +4024,8 @@ commands:
     - fieldkit/refusals_policy.yaml
     - fieldkit/review_view.py
     - fieldkit/rules_song.py
+    - fieldkit/session/cli.py
+    - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
     - fieldkit/sitrep/gather_phrases.yaml
     - fieldkit/sitrep/numbers.yaml
@@ -4224,6 +4244,7 @@ commands:
     - fieldkit/github/traffic.py
     - fieldkit/lifecycle/keeper.py
     - fieldkit/reports/jobstate.py
+    - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
     - skills/fieldkit-github/SKILL.md
     entries:
@@ -4471,14 +4492,19 @@ commands:
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/man.yaml
+    - fieldkit/session/core.py
     - fieldkit/sessioncontrol/cli.py
     - fieldkit/sessioncontrol/engine.py
     entries:
     - id: 'sessions-read:alias:agent-sessions read ID: one session as readable text'
       kind: alias
       what: 'agent-sessions read ID: one session as readable text'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-read
+      flag: --depth
+      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
   sessions-where:
     modules: []
     modules_present: []
@@ -4488,13 +4514,18 @@ commands:
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/man.yaml
+    - fieldkit/session/core.py
     - skills/fieldkit-lifecycle/SKILL.md
     entries:
     - id: 'sessions-where:alias:agent-sessions agents: where each agent keeps sessions'
       kind: alias
       what: 'agent-sessions agents: where each agent keeps sessions'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-where
+      flag: --home
+      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
   id:
     modules: []
     modules_present: []
@@ -4505,9 +4536,14 @@ commands:
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/man.yaml
+    - fieldkit/session/core.py
     entries:
     - id: 'id:alias:agent-sessions current: the id of this session'
       kind: alias
       what: 'agent-sessions current: the id of this session'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-id
+      flag: --cwd
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
