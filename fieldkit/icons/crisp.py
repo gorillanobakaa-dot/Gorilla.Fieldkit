@@ -503,27 +503,26 @@ def rasterise_svg(svg, out_png, size=1024):
     import shutil
     from fieldkit import proc as fkproc
     svg, out_png = str(svg), str(out_png)
-    cargo_bin = str(Path.home() / ".cargo" / "bin")      # where `fk emerge run resvg` puts it
-    for exe, args in (("resvg", ["-w", str(size), "-h", str(size), svg, out_png]),
-                      ("rsvg-convert", ["-w", str(size), "-h", str(size), "-o", out_png, svg]),
-                      ("inkscape", [svg, "-w", str(size), "-h", str(size), "-o", out_png])):
-        found = shutil.which(exe) or shutil.which(exe, path=cargo_bin)
-        if found:
-            try:
-                fkproc.run([found, *args], check=True, capture_output=True, timeout=120)
-                if Path(out_png).is_file():
-                    return out_png
-            except Exception:
-                continue
-    try:                                                  # last resort, only when already present
+    try:
         import cairosvg
         cairosvg.svg2png(url=svg, write_to=out_png, output_width=size, output_height=size)
         return out_png
     except Exception:
-        return None
+        pass
+    for exe, args in (("resvg", ["-w", str(size), "-h", str(size), svg, out_png]),
+                      ("rsvg-convert", ["-w", str(size), "-h", str(size), "-o", out_png, svg]),
+                      ("inkscape", [svg, "-w", str(size), "-h", str(size), "-o", out_png])):
+        if shutil.which(exe):
+            try:
+                fkproc.run([exe, *args], check=True, capture_output=True, timeout=120)
+                if Path(out_png).is_file():
+                    return out_png
+            except Exception:
+                continue
+    return None
 
 
-RASTERISER_HINT = "Your picture is an SVG and no SVG rasteriser is built yet. Build it once: fk emerge run resvg, then run this again."
+RASTERISER_HINT = "Your picture is an SVG and no SVG rasteriser is installed. Install one: python -m pip install cairosvg  (or resvg), then run this again."
 
 
 def start(source, outdir, name="MyProgram", purpose="", words="", branding=None):

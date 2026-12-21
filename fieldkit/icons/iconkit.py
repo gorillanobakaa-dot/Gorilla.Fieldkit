@@ -797,7 +797,7 @@ def cmd_crisp(a):
         r = crisp.start(a.path, a.out or "icons-out", a.name or "MyProgram", a.purpose or "", a.words or "",
                         getattr(a, "branding", None))
         if r["mode"] == "no-rasteriser":
-            print(r["say"]); print("NEXT: fk emerge run resvg, then: fk icons crisp start", a.path)
+            print(r["say"]); print("NEXT: python -m pip install cairosvg, then: fk icons crisp start", a.path)
             return 3
         if r["mode"] == "offer":
             print(r["ask"]); print(r["say"]); print(r["description"])

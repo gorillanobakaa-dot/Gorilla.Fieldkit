@@ -88,11 +88,6 @@ projects:
     recipe: gui-probe
     seen: recipe
     builds: {lang: rust, outputs: [gui-probe, SHA256SUMS]}
-  resvg:
-    recipe: resvg
-    seen: recipe
-    path: crates.io (built by emerge)
-    builds: {lang: rust, outputs: [resvg]}
   gorilla-size:
     recipe: gorilla-size
     seen: recipe

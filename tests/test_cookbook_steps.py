@@ -228,7 +228,7 @@ def test_firefox_reads_its_steps_from_the_shared_cookbook():
 # ---- C7 / C8: every project and every recipe ------------------------------------------------------------------------------
 WITHOUT_PROJECT = {"apple-superdrive-enabler", "black-gorilla-theme", "code-review-toolkit", "dual-track-doc-generator",
                    "gorilla-hdmi-harness", "gorilla-portable-network-hub", "gorilla-size", "gorillanobakaa-dot", "gui-probe",
-                   "model-eval", "pfind", "respect-your-llms", "resvg", "searchfox-tools", "sensors-gorilla", "speaker-loudness-fix",
+                   "model-eval", "pfind", "respect-your-llms", "searchfox-tools", "sensors-gorilla", "speaker-loudness-fix",
                    "windows-11-tweaks"}
 
 
