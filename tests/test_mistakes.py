@@ -96,3 +96,17 @@ def test_the_two_week_review_ids_are_in_the_registry():
     for want in ("train.never-started", "zero.idle-with-work-waiting", "zero.ended-turn-without-watcher",
                  "release.placeholder-check", "done.ended-turn-unsaved-work", "worker.asks-owner"):
         assert want in ids
+
+
+def test_release_door_barriers_are_built_not_pending():
+    """G17.11: the release door is built (fieldkit/method/releasedoor.py); its record must say so, with real files."""
+    import re
+    from pathlib import Path
+    data = mistakes.load()
+    e = next(x for x in data["entries"] if x["id"] == "release.bypassed-procedure")
+    assert e["status"] != "open"
+    for k in ("ci_test", "mutation"):
+        v = e["barriers"][k]
+        assert not v.startswith("pending")
+        for f in re.findall(r"tests/[\w./-]+\.(?:py|yaml)", v):
+            assert Path(f).is_file(), f

@@ -78,11 +78,11 @@ entries:
       in_command: "ship release and ship gh-release refuse outside an active cookbook release run"
       hook: "tool router refuses a raw release command"
       fail_fast: "every cheap precondition runs before admission"
-      ci_test: "pending: job T-20261219-215117-4ffb1f adds it"
-      mutation: "pending: job T-20261219-215117-4ffb1f adds it"
+      ci_test: "tests/test_releasedoor.py and tests/test_one_release_door.py"
+      mutation: "tests/releasedoor_mutations.yaml (router line removed; door always open)"
       signature: "STOP candidate -> fieldkit cookbook next PROJECT release"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
-    status: open
+    status: barrier-built
   - id: owner-test.untested-commands
     seen:
       - "2026-12-19 19:45 Zero gave fk menu (does not exist) and fk next (fails from HOME) to the owner as tests"
