@@ -41,6 +41,16 @@ def test_same_content_is_counted_not_stored_twice(s):
     assert s.state()["counts"][a] == 2 and s.ledger()["deduplicated"] == 1
 
 
+def test_one_event_filed_twice_counts_once(s):
+    """The hook and the spool worker can both file the same event on a slow runner: one item, no dup row."""
+    a, new_a = s.record(rec(), event="ev-1")
+    b, new_b = s.record(rec(), event="ev-1")
+    assert a == b and new_a and not new_b
+    assert s.state()["counts"][a] == 1 and s.ledger()["deduplicated"] == 0
+    c, _ = s.record(rec(), event="ev-2")           # a real repeat (another event) still counts
+    assert c == a and s.state()["counts"][a] == 2
+
+
 def test_a_failed_and_a_passing_run_are_two_items(s):
     a, _ = s.record(rec(code=1))
     b, _ = s.record(rec(code=0))
