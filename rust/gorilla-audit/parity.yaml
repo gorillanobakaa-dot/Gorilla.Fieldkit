@@ -81,6 +81,7 @@ commands:
     - fieldkit/desk/audit.py
     - fieldkit/desk/forensic.py
     - fieldkit/desk/man.yaml
+    - fieldkit/desk/relapse_week.yaml
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/worklist.py
     - fieldkit/hookd/hookprogram.py
@@ -188,6 +189,16 @@ commands:
     - id: relapse:fn:relapse.todo
       kind: routine
       what: fieldkit/desk/relapse.py::todo
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.week
+      kind: routine
+      what: fieldkit/desk/relapse.py::week
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.week_table
+      kind: routine
+      what: fieldkit/desk/relapse.py::week_table
       status: gap
       wave: 3
     - id: relapse:fn:relapse.work_lines
