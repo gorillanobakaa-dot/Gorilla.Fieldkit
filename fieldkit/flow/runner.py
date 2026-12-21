@@ -17,6 +17,8 @@ import sys
 import time
 from pathlib import Path
 
+from fieldkit import proc
+
 try:
     import yaml
 except ImportError:                                # pragma: no cover
@@ -57,7 +59,7 @@ def repo_of(folder):
     except (OSError, ValueError):
         pass
     try:
-        url = subprocess.run(["git", "-C", str(folder), "remote", "get-url", "origin"], capture_output=True, text=True,
+        url = proc.run(["git", "-C", str(folder), "remote", "get-url", "origin"], capture_output=True, text=True,
                              timeout=20).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None
@@ -137,7 +139,7 @@ class Run:
         env = dict(os.environ, FK_FLOW_PROGRESS=str(self.progress.path), FK_FLOW_OUT=str(self.out), PYTHONUTF8="1")
         with open(log, "wb") as f:
             try:
-                return subprocess.run(argv, cwd=self.project, stdout=f, stderr=subprocess.STDOUT, env=env).returncode
+                return proc.run(argv, cwd=self.project, stdout=f, stderr=subprocess.STDOUT, env=env).returncode
             except OSError as e:
                 f.write(f"cannot start {argv[0]}: {e}\n".encode())
                 return 127
