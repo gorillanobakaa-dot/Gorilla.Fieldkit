@@ -41,7 +41,7 @@ ON_MEANS_PROTECTED = ("checks_up_to_date", "block_deletion", "block_force_push",
                       "last_push_approval", "code_owner_review")
 # required checks first: auto-merge is switched on only once something must be green
 ORDER = ("required_checks", "block_deletion", "block_force_push", "tag_protection", "checks_up_to_date",
-         "delete_branch_on_merge", "auto_merge", "merge_queue")
+         "delete_branch_on_merge", "auto_merge", "merge_queue", "pages")
 
 
 def policy(path=None):
@@ -142,7 +142,7 @@ def decided(pol=None):
 def plan(st, want, ran_on_prs, owner_decided=None, unreported=None, queue_ready=True):
     """-> [{id, current, wanted, kind, why}], only what differs. kind: adds (applied under the mandate), loosens (the
     owner's), blocked (would stall or merge unchecked: said, never applied). unreported: engine.unreported_required."""
-    cur = dict(engine.values(st), tag_protection=tag_protected(st))
+    cur = dict(engine.values(st), tag_protection=tag_protected(st), pages=bool(st["info"].get("has_pages")))
     out, have = [], set(cur.get("required_checks") or [])
     checks_after = set(have)
     unreported = unreported or {}
@@ -196,6 +196,11 @@ def covered(slug):
 def set_one(slug, sid, value):
     """Change one setting and read it back. -> '' or why it is not in force."""
     try:
+        if sid == "pages":                                # G16.4: publish site/ by the pages workflow
+            if value:
+                engine.api("POST", f"repos/{slug}/pages", {"build_type": "workflow"})
+            return "" if bool(engine.read_state(slug)["info"].get("has_pages")) == bool(value) else \
+                "GitHub does not report Pages after the change"
         if sid == "tag_protection":
             engine.api("POST", f"repos/{slug}/rulesets", {
                 "name": TAG_RULESET, "target": "tag", "enforcement": "active", "bypass_actors": [],
