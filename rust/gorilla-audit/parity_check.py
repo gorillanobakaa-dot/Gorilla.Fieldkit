@@ -32,7 +32,8 @@ def rust_help(verb, exe):
     if exe:
         r = subprocess.run([str(exe), "help", verb.split()[0]], capture_output=True, text=True, timeout=60)
         return r.stdout + r.stderr
-    return (CRATE / "src" / "help.rs").read_text(encoding="utf-8") + (CRATE / "src" / "main.rs").read_text(encoding="utf-8")
+    # no built program: the help text lives in help.rs, main.rs and the verb modules that own their HELP (sessions_w2.rs)
+    return "".join((CRATE / "src" / n).read_text(encoding="utf-8") for n in ("help.rs", "main.rs", "sessions_w2.rs"))
 
 
 def problems(data, exe=None, root=ROOT):
