@@ -793,6 +793,11 @@ def cmd_uninstall_fix_button(a):
 def cmd_crisp(a):
     """crisp check|describe|repair: transparent, filled, Lanczos icons (fieldkit/icons/crisp.py)."""
     from . import crisp
+    if not a.what:
+        from fieldkit.ui import message
+        print(message.say("No crisp step was named, so nothing ran", "crisp needs one word: describe, make, check, repair, picture, start or branding",
+                          "nothing is lost", "type: fk icons crisp start"))
+        return 2
     if a.what == "start":
         r = crisp.start(a.path, a.out or "icons-out", a.name or "MyProgram", a.purpose or "", a.words or "",
                         getattr(a, "branding", None))
@@ -895,7 +900,7 @@ def build_parser(prog="iconkit.py"):
     p.set_defaults(func=cmd_install_fix_button)
     sub.add_parser("uninstall-fix-button", help="remove the fix button").set_defaults(func=cmd_uninstall_fix_button)
     p = sub.add_parser("crisp", help="transparent crisp icons for any project: describe, make, check, repair")
-    p.add_argument("what", choices=["describe", "make", "check", "repair", "picture", "start", "branding"]); p.add_argument("path", nargs="?")
+    p.add_argument("what", nargs="?", choices=["describe", "make", "check", "repair", "picture", "start", "branding"]); p.add_argument("path", nargs="?")
     p.add_argument("--out"); p.add_argument("--file"); p.add_argument("--name"); p.add_argument("--purpose"); p.add_argument("--words")
     p.add_argument("--json", action="store_true"); p.add_argument("--fallback"); p.add_argument("--branding", help="the project branding folder (e.g. Firefox browser/branding/NAME): in-app images are made from it")
     p.set_defaults(func=cmd_crisp)
@@ -903,6 +908,11 @@ def build_parser(prog="iconkit.py"):
 
 
 def main(argv=None, prog="iconkit.py"):
+    if not (sys.argv[1:] if argv is None else argv):
+        from fieldkit.ui import message
+        print(message.say("No icon step was named, so nothing ran", "icons has several steps and needs to know which one",
+                          "nothing is lost", f"type: fk icons crisp PATH (crisp icons), or {prog} -h for the list"))
+        return 2
     a = build_parser(prog).parse_args(argv)
     if Image is None:
         print("REFUSED: icons needs Pillow and numpy (the Python packages Pillow and numpy are not installed here)")
