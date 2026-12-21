@@ -1000,6 +1000,85 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-where
+  session:
+    examples:
+    - args:
+      - session
+      - --show
+      out: 'session = everything about AI sessions in one place: list, find, read, export, cost, audit, verify,
+        send, control; no word opens a numbered menu (full command: fieldkit session)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.audit:
+    examples:
+    - args:
+      - session.audit
+      - --show
+      out: 'session.audit = which failures came back after a promise to repair them (full command: fieldkit session
+        audit)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.cost:
+    examples:
+    - args:
+      - session.cost
+      - --show
+      out: 'session.cost = what AI sessions cost in dollars: --week, --day, or one session id (full command: fieldkit
+        session cost)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.export:
+    examples:
+    - args:
+      - session.export
+      - --show
+      out: "fk session.export needs: id.  Full command: fieldkit session export {id}\n  type it after the name (fk\
+        \ session.export <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\aliases.yaml\
+        \ under defaults:"
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.find:
+    examples:
+    - args:
+      - session.find
+      - --show
+      out: "fk session.find needs: words.  Full command: fieldkit session find {words}\n  type it after the name\
+        \ (fk session.find <words>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\\
+        aliases.yaml under defaults:"
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.list:
+    examples:
+    - args:
+      - session.list
+      - --show
+      out: 'session.list = every open session of every agent, newest first (full command: fieldkit session list)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
   sessions-read:
     examples:
     - args:
