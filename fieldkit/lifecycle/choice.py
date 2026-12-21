@@ -481,6 +481,45 @@ def sign_in(ask=input, out=print, finder=None, run=fkproc.run):
         return 1
 
 
+def live_run(rows=None, data=None, finder=None, run=fkproc.run, now=None, where="this computer"):
+    """Run each installed agent once with a tiny prompt (choice.yaml run_cmd) and record PASS/FAIL per agent.
+
+    The proof that an agent offered in the menu really answers on THIS computer, not only that it is installed."""
+    d = data or load()
+    rows = rows if rows is not None else menu(data=d, finder=finder, run=run)
+    prompt = d.get("live_prompt") or "Reply with the single word OK."
+    cap = int(d.get("live_run_seconds") or 120)
+    ts = int(now if now is not None else time.time())
+    out = {}
+    for r in rows:
+        name = r.get("agent")
+        a = (d.get("agents") or {}).get(name) or {}
+        cmd = a.get("run_cmd")
+        if not r.get("installed"):
+            out[name] = {"result": "not installed", "at": ts, "where": where}
+            continue
+        if not cmd or not r.get("path"):
+            out[name] = {"result": "not run", "why": "no run_cmd in choice.yaml", "at": ts, "where": where}
+            continue
+        argv = [r["path"]] + [str(x).replace("{prompt}", prompt) for x in cmd]
+        try:
+            p = run(argv, capture_output=True, text=True, timeout=cap)
+            text = ((getattr(p, "stdout", "") or "") + (getattr(p, "stderr", "") or "")).strip()
+            ok = getattr(p, "returncode", 1) == 0 and "OK" in (getattr(p, "stdout", "") or "").upper()
+        except Exception as e:  # a hung or missing agent is a FAIL with its reason, never a crash
+            ok, text = False, f"{type(e).__name__}: {e}"
+        out[name] = {"result": "PASS" if ok else "FAIL", "at": ts, "where": where,
+                     "why": "" if ok else (text[-200:] or "no answer")}
+    try:
+        f = _state("choice-live.json")
+        old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        old.update(out)
+        f.write_text(json.dumps(old, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+    return out
+
+
 def main(argv):
     """fieldkit models menu [--json] [--refresh] [--check] [--device NAME] [--sign-in] | models remember JOB A P M R"""
     argv = list(argv)
@@ -494,6 +533,7 @@ def main(argv):
                   "  --refresh      measure again instead of the cached live lists\n"
                   "  --check        check choice.yaml (stale names, unknown providers); exit 3 on findings\n"
                   "  --sign-in      open the local account sign-in menu in this terminal\n"
+                  "  --live-run     each installed agent answers one tiny prompt; PASS/FAIL kept per computer\n"
                   "  --json         JSON")
         return 0
     if argv[:1] == ["remember"]:
@@ -513,6 +553,12 @@ def main(argv):
             print("Run fieldkit models menu --sign-in by itself in a visible terminal.")
             return 2
         return sign_in()
+    if "--live-run" in argv:
+        res = live_run()
+        for name, v in res.items():
+            print(f"{v['result']:<14} {name}  {v.get('why', '')}".rstrip())
+        print("NEXT: results kept in state/lifecycle/choice-live.json; run it on the other computer too")
+        return 3 if any(v["result"] == "FAIL" for v in res.values()) else 0
     if "--check" in argv:
         bad = check()
         for b in bad:
