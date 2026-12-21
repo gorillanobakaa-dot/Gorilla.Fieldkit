@@ -212,7 +212,15 @@ def main(argv):
             for c in d["commands"].values():
                 c.pop("callers", None)
             return d
-        return 0 if OUT.is_file() and core(yaml.safe_load(OUT.read_text(encoding="utf-8"))) == core(new) else 1
+        a, b = core(yaml.safe_load(OUT.read_text(encoding="utf-8"))), core(new)
+        for name in b["commands"]:
+            ia = {e["id"]: e for e in a["commands"].get(name, {}).get("entries", [])}
+            ib = {e["id"]: e for e in b["commands"][name]["entries"]}
+            for i in sorted(set(ia) ^ set(ib)):
+                print(f"parity: {i} is {'only in parity.yaml' if i in ia else 'only in the code'}", file=sys.stderr)
+            for i in sorted(k for k in set(ia) & set(ib) if ia[k] != ib[k]):
+                print(f"parity: {i} differs: {ia[i]} vs {ib[i]}", file=sys.stderr)
+        return 0 if a == b else 1
     OUT.write_text(text, encoding="utf-8", newline="\n")
     n = sum(len(c["entries"]) for c in new["commands"].values())
     print(f"parity.yaml: {len(new['commands'])} commands, {n} entries")
