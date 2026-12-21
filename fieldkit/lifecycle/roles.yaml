@@ -15,3 +15,10 @@ verdict:
   kinds: [pass, send_back, fix_itself]
   worker_failures_before_fix: 2   # two failed worker rounds, then the reviewer fixes it itself
   accept_timeout_s: 1800
+image:                         # G17.32: the picture step of the crisp-icon workflow; any provider by this data
+  model: gemini-image          # the default: a Gemini image model (a cheap one; the provider's own name goes here)
+  provider: google
+  alternatives: [openai-image, local-diffusion]
+  prompt: whole              # the description is passed whole, never summarised; a one-line prompt is refused
+  background: plain solid    # the workflow removes it to transparency afterwards
+  fallback: look.icon_fallback   # offline, no model: the project's picture script (a vector sketch), far below an image model

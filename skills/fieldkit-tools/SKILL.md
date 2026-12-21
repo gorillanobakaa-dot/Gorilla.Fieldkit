@@ -240,3 +240,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit send TARGET "text" [--file F] [--image PNG] [--attach FILE]` (card send, `fk send`): ONE command to message any open session of any agent (claude, antigravity, codex, opencode, gorilla-opencode) or a linked computer (vaio, macbook, l15); the route is picked for you. `fk send --list` (alias `fk sessions-list`) shows every open session; no arguments asks step by step. Use it instead of `peers send`, `zero send`, `peers link send` or `antigravity send`.
 
 `fieldkit pages build|check` (card pages, `fk site-build`, `fk site-check`): the public site (site/) and llms.txt are built from README.md; check fails on drift, a tracker, cookie, web font or script.
+
+`fieldkit session [VERB]` (card session, `fk session`): ONE front door for sessions: list, find WORDS, read ID, export ID [--md|--json|--csv], cost [--week|--day|SESSION], audit [FILE], verify, send ID TEXT, control; no verb opens a numbered menu; `--json` for models. Old names stay aliases.
+
+`fieldkit roadmap [init|write|tick|list]` (card roadmap, `fk roadmap`): where a job or project stands on ONE page, written by a program from git, GitHub PRs, plan rows and job states; no argument shows this folder's page (a screen, plain text in a pipe), `--write` saves ROADMAP.md, `init` makes roadmap.yaml, `--json` for models.

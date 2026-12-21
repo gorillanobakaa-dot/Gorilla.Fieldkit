@@ -217,6 +217,16 @@ goals:
   - dile a
   - díselo a
   - escribe a
+  session:
+  - one place for every AI session
+  - list my sessions
+  - what did my sessions cost
+  - menu of sessions
+  roadmap:
+  - where does my project stand
+  - what is done and what is left
+  - roadmap at a glance
+  - progress page
   sitrep:
   - where are we and what is left
   - status report
