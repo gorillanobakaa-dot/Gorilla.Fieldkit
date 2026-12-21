@@ -110,6 +110,14 @@ signatures:
   cause: A raw subprocess call can open a console window on Windows.
   fix: "use fieldkit.proc.run instead; the finding names the file and line"
 
+- id: ci-limit-gate
+  pattern: "a fixed time limit gives up on working code"
+  whole_log: true
+  gate: limit-gate
+  source: "owner 2026-12-21: CI reuse turned off by a 30 s limit on a slow runner"
+  cause: A new line stops work after a fixed number of seconds; on an old laptop or a slow network that is slow, not dead.
+  fix: "stop on no progress (CPU or bytes moved), or mark a waiter-only line `# waiter: REASON`"
+
 - id: ci-loop-gate
   pattern: "starts a program per item|loop_gate.*FAIL"
   whole_log: true
