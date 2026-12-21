@@ -132,7 +132,11 @@ NEXT: merge or push what is LOCAL-AHEAD
   needs little memory: md, txt, jsonl, SQLite (with its -wal file) and zip. It calls no AI model.
     scan PATH ... --out DIR   writes relapse.md (for a person), relapse.json, failures.tsv (each time, with what
                               failed), worklist.tsv (each failure seen twice), promises.tsv, owner.tsv;
-                              `fk relapse export` turns them into CSV files for a spreadsheet
+                              `fk relapse export` turns them into CSV files for a spreadsheet;
+                              the ledger: calls.tsv (every call, its attempt and earlier failures), results.tsv
+                              (every outcome), messages.tsv (tokens and price), call_messages.tsv; relapse.json
+                              `ledger` proves every entry is counted (`fk relapse verify` counts it all again)
+    --prices FILE             the price table (fieldkit/tokens/prices.json); without it every dollar is $0
     --parts N                 also cuts the text worth reading into N parts for N readers; `check DIR` then refuses
                               every finding whose quote is not in its text
     debts DIR --ledger FILE   failures seen twice become debts; prints the one to repair next
