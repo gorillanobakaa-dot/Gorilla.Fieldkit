@@ -19,13 +19,13 @@ runs:
         print("dir=" + subprocess.check_output([sys.executable, "-m", "pip", "cache", "dir"], text=True).strip())
         PY
     - if: github.ref == 'refs/heads/main'
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ${{ steps.key.outputs.dir }}
         key: pip-${{ runner.os }}-${{ steps.key.outputs.hash }}
         restore-keys: pip-${{ runner.os }}-
     - if: github.ref != 'refs/heads/main'
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ${{ steps.key.outputs.dir }}
         key: pip-${{ runner.os }}-${{ steps.key.outputs.hash }}

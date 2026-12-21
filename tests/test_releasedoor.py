@@ -253,3 +253,15 @@ def test_precheck_names_missing_notes_before_any_wait(tmp_path):
     assert [r["check"] for r in rows] == ["checkout", "version", "notes"]
     assert rows[-1]["check"] == "notes" and rows[-1]["state"] == "STOP"
     assert shiprelease.precheck("1.2", str(repo))[0]["check"] == "tag"
+
+
+def test_a_named_folder_that_is_another_repository_than_the_session_is_refused(monkeypatch, tmp_path):
+    """G17.18: --repo names one project, the session sits in another: stop, name both."""
+    monkeypatch.setattr(releasedoor, "_slug", lambda repo: "o/named" if repo == str(tmp_path) else "o/here")
+    r = releasedoor.folder_clash(str(tmp_path), "v1")
+    assert r and r["state"] == "folder-mismatch" and "o/named" in r["error"] and "o/here" in r["error"]
+    assert releasedoor.folder_clash(".", "v1") is None
+    monkeypatch.setattr(releasedoor, "_slug", lambda repo: "o/same")
+    assert releasedoor.folder_clash(str(tmp_path), "v1") is None
+    gsrc = inspect.getsource(ship.gh_release)
+    assert gsrc.index("folder_clash") < gsrc.index("releasedoor.door")
