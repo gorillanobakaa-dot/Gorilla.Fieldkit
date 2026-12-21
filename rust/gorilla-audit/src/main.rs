@@ -29,6 +29,7 @@ mod cost;
 mod relapse;
 mod relapse_w3;
 mod handoff_w5;
+mod counters_w2c;
 mod yaml;
 mod debt;
 mod redact;
@@ -599,6 +600,10 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
+    if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
+        return counters_w2c::run(&args);
+    }
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");
