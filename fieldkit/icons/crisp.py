@@ -307,7 +307,7 @@ def branding_problems(folder, required) -> list:
 
 
 # ---------------------------------------------------------------- the workflow
-def make_set(picture, outdir, small_picture=None, solid_background=True):
+def make_set(picture, outdir, small_picture=None, solid_background=True, svg=None):
     """picture -> transparent, trimmed master; writes master.png and icon.ico (windows set). -> (paths, problems)."""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
@@ -321,17 +321,16 @@ def make_set(picture, outdir, small_picture=None, solid_background=True):
     ico = out / "icon.ico"
     write_ico(master, ico, sizes_data()["windows_ico"], small=small)
     paths = {"master": mp, "ico": ico}
-    paths.update(write_linux(master, out, small))
+    paths.update(write_linux(master, out, small, svg))
     paths["icns"] = write_icns(master, out / "icon.icns")
     probs = check_master(mp) + check_file(ico) + sizes_problems(ico, "windows")
     probs += linux_problems(out) + icns_problems(paths["icns"])
     return paths, probs
 
 
-def write_linux(master, outdir, small=None) -> dict:
-    """hicolor PNG per size (each its own Lanczos frame) + a scalable SVG that carries the master."""
-    import base64
-    import io
+def write_linux(master, outdir, small=None, svg=None) -> dict:
+    """hicolor PNG per size (each its own Lanczos frame). The scalable SVG is written only when the user's master is
+    a real SVG (copied as is); a PNG inside an SVG is not scalable, so otherwise it is left out."""
     d = sizes_data()
     out = {}
     for s in d["linux_hicolor"]:
@@ -340,23 +339,27 @@ def write_linux(master, outdir, small=None) -> dict:
         f.parent.mkdir(parents=True, exist_ok=True)
         frame(src, s).save(f)
         out[f"png{s}"] = f
-    if d.get("linux_scalable_svg"):
-        buf = io.BytesIO()
-        master.save(buf, "PNG")
-        svg = Path(outdir) / "hicolor" / "scalable" / "apps" / "icon.svg"
-        svg.parent.mkdir(parents=True, exist_ok=True)
-        svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-                       'width="256" height="256" viewBox="0 0 256 256"><image width="256" height="256" href="data:image/png;base64,'
-                       + base64.b64encode(buf.getvalue()).decode() + '"/></svg>\n', encoding="utf-8")
-        out["svg"] = svg
+    if svg is not None and d.get("linux_scalable_svg"):
+        dst = Path(outdir) / "hicolor" / "scalable" / "apps" / "icon.svg"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(Path(svg).read_text(encoding="utf-8"), encoding="utf-8")
+        out["svg"] = dst
     return out
 
 
 def write_icns(master, path):
-    """macOS .icns: every size its own Lanczos frame; the next size up doubles as the @2x of the one below."""
-    sizes = sorted(sizes_data()["macos_icns"])
-    frames = [frame(master, s) for s in sizes]
-    frames[-1].save(path, format="ICNS", append_images=frames[:-1], sizes=[(s, s) for s in sizes])
+    """macOS .icns written here (Pillow's writer has no 16/32 at 1x): every entry its own Lanczos PNG frame."""
+    import io
+    import struct
+    entries = sizes_data()["macos_icns"]
+    cache, body = {}, b""
+    for typ, px in entries.items():
+        if px not in cache:
+            buf = io.BytesIO()
+            frame(master, px).save(buf, "PNG")
+            cache[px] = buf.getvalue()
+        body += typ.encode() + struct.pack(">I", 8 + len(cache[px])) + cache[px]
+    Path(path).write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
     return Path(path)
 
 
@@ -371,30 +374,67 @@ def linux_problems(outdir) -> list:
             with Image.open(f) as im:
                 if im.size != (s, s):
                     out.append(f"linux hicolor {s}x{s} has size {im.size}")
-    if d.get("linux_scalable_svg") and not (Path(outdir) / "hicolor" / "scalable" / "apps" / "icon.svg").is_file():
-        out.append("linux scalable svg missing")
+    svg = Path(outdir) / "hicolor" / "scalable" / "apps" / "icon.svg"
+    if svg.is_file() and "<image" in svg.read_text(encoding="utf-8", errors="replace"):
+        out.append("linux scalable svg is a picture in an svg, not a vector: write it only from a real svg master")
     return out
 
 
 def icns_problems(path) -> list:
+    """Read the container itself: every entry in sizes.yaml present, a PNG of exactly its size."""
+    import struct
     try:
-        with open(path, "rb") as fh:
-            data = fh.read()
+        data = Path(path).read_bytes()
     except OSError:
         return ["macos icns missing"]
     if data[:4] != b"icns":
         return ["macos icns is not an icns file"]
-    from PIL import IcnsImagePlugin
-    have = set()
-    for s in sizes_data()["macos_icns"]:
+    got, i = {}, 8
+    while i + 8 <= len(data):
+        typ, ln = data[i:i + 4].decode("latin1"), struct.unpack(">I", data[i + 4:i + 8])[0]
+        if ln < 8:
+            break
+        if data[i + 8:i + 12] == b"\x89PNG":
+            w, h = struct.unpack(">II", data[i + 24:i + 32])
+            got[typ] = (w, h)
+        i += ln
+    out = []
+    for typ, px in sizes_data()["macos_icns"].items():
+        if typ not in got:
+            out.append(f"macos icns lacks {typ} ({px} px)")
+        elif got[typ] != (px, px):
+            out.append(f"macos icns {typ} is {got[typ]}, want {px} px")
+    return out
+
+
+def write_branding(master, source_folder, outdir, small=None) -> tuple:
+    """In-app page images (e.g. Firefox about: logo): for every file of the project's branding folder, a file of the
+    same name and pixel size made from the master. Square .png and .ico are made; the rest is named in `left`.
+    -> (made names, left [(name, why)])"""
+    out = Path(outdir) / "branding"
+    out.mkdir(parents=True, exist_ok=True)
+    made, left = [], []
+    for f in sorted(p for p in Path(source_folder).iterdir() if p.is_file()):
+        ext = f.suffix.lower()
         try:
-            with Image.open(path) as im:
-                im.size = (s, s)
-                im.load()
-                have.add(s)
-        except Exception:
-            pass
-    return [f"macos icns lacks size {s}" for s in sizes_data()["macos_icns"] if s not in have]
+            if ext == ".png":
+                with Image.open(f) as im:
+                    w, h = im.size
+                if w != h:
+                    left.append((f.name, f"not square ({w}x{h}): needs your wordmark or text"))
+                    continue
+                frame(small if small is not None and w <= sizes_data()["small_variant_max"] else master, w).save(out / f.name)
+            elif ext == ".ico":
+                sizes = [s for s, _ in read_frames(f)]
+                write_ico(master, out / f.name, sizes, small=small)
+            else:
+                left.append((f.name, f"{ext or 'no extension'} is not made from a picture"))
+                continue
+        except Exception as e:
+            left.append((f.name, f"unreadable: {e}"))
+            continue
+        made.append(f.name)
+    return made, left
 
 
 def branding_check(source_folder, built_folder) -> list:
@@ -454,7 +494,7 @@ def find_pictures(source) -> list:
     return [p for a, p in sorted(sized, key=lambda t: (-t[0], str(t[1]))) if a > 0]
 
 
-def start(source, outdir, name="MyProgram", purpose="", words=""):
+def start(source, outdir, name="MyProgram", purpose="", words="", branding=None):
     """The one entry. SOURCE given and holding a picture -> straight to transparency, trim, sizes, checks.
     Otherwise OFFER an image model with the filled description template; never required, never hangs.
     -> dict(mode='own'|'offer', ...)"""
@@ -465,8 +505,16 @@ def start(source, outdir, name="MyProgram", purpose="", words=""):
             rgba = im.convert("RGBA")
         a = _alpha(rgba)
         solid = max(int(a[0, 0]), int(a[0, -1]), int(a[-1, 0]), int(a[-1, -1])) >= 250   # opaque corners = solid background
-        paths, probs = make_set(pic, outdir, solid_background=solid)
-        return {"mode": "own", "picture": str(pic), "found": len(pics), "paths": paths, "problems": probs}
+        svgs = sorted(Path(source).rglob("*.svg")) if Path(source).is_dir() else ([Path(source)] if str(source).lower().endswith(".svg") else [])
+        svg = next((p for p in svgs if "<image" not in p.read_text(encoding="utf-8", errors="replace")), None)
+        paths, probs = make_set(pic, outdir, solid_background=solid, svg=svg)
+        notes = [] if svg else ["Scalable SVG left out: your master is not an SVG (a picture inside an SVG would not scale)."]
+        res = {"mode": "own", "picture": str(pic), "found": len(pics), "paths": paths, "problems": probs, "notes": notes}
+        if branding:
+            made, left = write_branding(Image.open(Path(outdir) / "master.png"), branding, outdir)
+            res["branding"] = {"made": made, "left": left}
+            probs += branding_problems(Path(outdir) / "branding", branding_required(branding))
+        return res
     return {"mode": "offer", "ask": ASK, "description": template(name, purpose, words),
             "say": "No picture found. An image model can draw one from the description below (optional). "
                    "No model reachable? Use the offline vector sketch; nothing here waits for a model.",
