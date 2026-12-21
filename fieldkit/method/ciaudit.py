@@ -243,7 +243,73 @@ def replay_main(argv):
     return 3 if s["misses"] else 0
 
 
+def gate_costs(runs, merges_per_day=1000, days=30):
+    """G17.27 (relapse plan step 6.5): what each GitHub check costs and catches. RUNS: [{"id", "event", "jobs": [{"name",
+    "started_at", "completed_at", "conclusion", "run_attempt"}]}] (the shape of the Actions jobs API). A check's name
+    is its job name without a shard number. -> rows sorted by cost: runs, minutes per run, caught (a job that ended
+    red on a pull request's FIRST attempt), and minutes and runner slots per day when 1,000 merges a day each pay
+    for it (scaled from the pull-request runs seen: one run per merge)."""
+    pr_runs = [r for r in runs if r.get("event") in ("pull_request", "merge_group")] or list(runs)
+    n = max(len(pr_runs), 1)
+    stat = {}
+    for r in pr_runs:
+        for j in r.get("jobs") or []:
+            name = re.sub(r"\s*,\s*\d+(/\d+)?\)$", ")", str(j.get("name") or "?"))
+            name = re.sub(r"\s+\d+(/\d+)?$", "", name).strip() or "?"
+            t = stat.setdefault(name, {"check": name, "runs": 0, "minutes": 0.0, "caught": 0})
+            t["runs"] += 1
+            t["minutes"] += _secs(j.get("started_at"), j.get("completed_at")) / 60
+            if j.get("conclusion") == "failure" and int(j.get("run_attempt") or 1) == 1:
+                t["caught"] += 1
+    rows = []
+    for t in stat.values():
+        per_merge = t["minutes"] / n                      # runner minutes this check costs each merge
+        rows.append({**t, "minutes": round(t["minutes"], 1), "per_run_min": round(t["minutes"] / max(t["runs"], 1), 2),
+                     "per_day_min": round(per_merge * merges_per_day), "slots": round(per_merge * merges_per_day / 1440, 1),
+                     "caught_per_1000_runs": round(t["caught"] * 1000 / n, 1), "days": days,
+                     "min_per_catch": round(t["minutes"] / t["caught"], 1) if t["caught"] else None})
+    rows.sort(key=lambda x: -x["per_day_min"])
+    return rows
+
+def gates_main(argv):
+    ap = argparse.ArgumentParser(prog="fieldkit ciaudit gates", description="what every GitHub check costs per day at 1,000 merges a day, and what it caught")
+    ap.add_argument("--repo", default="")
+    ap.add_argument("--limit", type=int, default=60, help="how many recent runs to read")
+    ap.add_argument("--workflow", default="tests.yml")
+    ap.add_argument("--merges-per-day", type=int, default=1000)
+    ap.add_argument("--from-file", help="a JSON list of runs with their jobs, instead of asking GitHub")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        if a.from_file:
+            runs = json.loads(open(a.from_file, encoding="utf-8").read())
+        else:
+            rc, out, err = _gh(["run", "list", "--workflow", a.workflow, "--limit", str(a.limit), "--json", "databaseId,event"]
+                               + (["--repo", a.repo] if a.repo else []))
+            if rc:
+                raise RuntimeError(f"gh run list: {err.strip()[:300]}")
+            runs = []
+            for r in json.loads(out or "[]"):
+                rc, o, _ = _gh(["api", f"repos/{a.repo or '{owner}/{repo}'}/actions/runs/{r['databaseId']}/jobs?per_page=100"])
+                if rc == 0:
+                    runs.append({"id": r["databaseId"], "event": r.get("event"), "jobs": json.loads(o or "{}").get("jobs", [])})
+    except (OSError, RuntimeError, ValueError) as e:
+        print(f"ciaudit gates: {e}")
+        return 1
+    rows = gate_costs(runs, a.merges_per_day)
+    if a.json:
+        print(json.dumps({"merges_per_day": a.merges_per_day, "runs": len(runs), "gates": rows}, ensure_ascii=False))
+        return 0
+    print(f"{len(runs)} runs read; cost per day at {a.merges_per_day:,} merges a day")
+    for t in rows:
+        print(f"  {t['check'][:34]:<34} {t['per_day_min']:>8,} min/day {t['slots']:>6} slots  caught {t['caught']}/{t['runs']}"
+              + ("" if t["caught"] else "   CATCHES NOTHING in these runs: merge it into another or remove it"))
+    print("NEXT: put this table in the relapse plan and the sitrep; a gate that costs more than it catches goes by a PR with these numbers")
+    return 0
+
 def main(argv=None):
+    if argv and argv[0] == "gates":
+        return gates_main(argv[1:])
     if argv and argv[0] == "replay":
         return replay_main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit ciaudit", description=__doc__.split("\n\n")[0])
