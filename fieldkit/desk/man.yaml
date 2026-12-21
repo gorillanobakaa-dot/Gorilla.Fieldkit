@@ -4183,3 +4183,337 @@ pages:
       next: fk deadend
     see:
     - fk theme
+  session:
+    examples:
+    - args:
+      - session
+      - --show
+      out: 'session = every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no
+        word opens a menu (full command: fieldkit session)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.audit:
+    examples:
+    - args:
+      - session.audit
+      - --show
+      out: 'session.audit = which failures came back after a promise to repair them (full command: fieldkit session
+        audit)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.cost:
+    examples:
+    - args:
+      - session.cost
+      - --show
+      out: 'session.cost = what AI sessions cost in dollars: --week, --day, or one session id (full command: fieldkit
+        session cost)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.export:
+    examples:
+    - args:
+      - session.export
+      - abc123
+      - --show
+      out: 'session.export = write one session to a file; --json or --csv for the audit tables (full command: fieldkit
+        session export abc123)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.find:
+    examples:
+    - args:
+      - session.find
+      - abc123
+      - --show
+      out: 'session.find = find a past session of any coding agent by id, title or project (full command: fieldkit
+        session find abc123)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.list:
+    examples:
+    - args:
+      - session.list
+      - --show
+      out: 'session.list = every open session of every agent, newest first (full command: fieldkit session list)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.read:
+    examples:
+    - args:
+      - session.read
+      - abc123
+      - --show
+      out: 'session.read = print one session as readable text, read-only (full command: fieldkit session read abc123)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.send:
+    examples:
+    - args:
+      - session.send
+      - abc123
+      - --show
+      out: 'session.send = send a note to a session of any agent or a linked computer (full command: fieldkit session
+        send abc123)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.verify:
+    examples:
+    - args:
+      - session.verify
+      - --show
+      out: 'session.verify = the second, independent check of the session audit (full command: fieldkit session
+        verify)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.models:
+    examples:
+    - args:
+      - session.models
+      - --show
+      out: 'session.models = which model did the work, and what it cost (scorecard) (full command: fieldkit session
+        models)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.keep:
+    examples:
+    - args:
+      - session.keep
+      - --show
+      out: 'session.keep = copy every agent''s session logs into one folder (never deletes) (full command: fieldkit
+        session keep)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.where:
+    examples:
+    - args:
+      - session.where
+      - --show
+      out: 'session.where = where each coding agent keeps its sessions on this computer (full command: fieldkit
+        session where)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.id:
+    examples:
+    - args:
+      - session.id
+      - --show
+      out: 'session.id = the id of this session, for any coding agent (full command: fieldkit session id)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.review:
+    examples:
+    - args:
+      - session.review
+      - --show
+      out: 'session.review = find and export saved agent conversations to Markdown (full command: fieldkit session
+        review)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.selection:
+    examples:
+    - args:
+      - session.selection
+      - --show
+      out: 'session.selection = choose which sessions to keep, with the evidence (full command: fieldkit session
+        selection)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.hidden:
+    examples:
+    - args:
+      - session.hidden
+      - --show
+      out: 'session.hidden = desktop sessions the owner cannot see or stop (--stop, --sitrep ID) (full command:
+        fieldkit session hidden)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.sessions:
+    examples:
+    - args:
+      - session.sessions
+      - --show
+      out: 'session.sessions = finished or idle sessions with RAM and CPU: sweep, protocol, rule, doctor (full command:
+        fieldkit session sessions)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.rotate:
+    examples:
+    - args:
+      - session.rotate
+      - --show
+      out: 'session.rotate = is a session too long: OK / WARN / ROTATE, hand-over, successor (full command: fieldkit
+        session rotate)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.handoff:
+    examples:
+    - args:
+      - session.handoff
+      - --show
+      out: 'session.handoff = find a saved session and prepare a cross-provider handoff (full command: fieldkit
+        session handoff)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.harvest:
+    examples:
+    - args:
+      - session.harvest
+      - --show
+      out: 'session.harvest = index every script and search the index (full command: fieldkit session harvest)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.capture:
+    examples:
+    - args:
+      - session.capture
+      - --show
+      out: 'session.capture = capture session records for one lesson: on, off, scan, find, ledger, verify (full
+        command: fieldkit session capture)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.roundup:
+    examples:
+    - args:
+      - session.roundup
+      - --show
+      out: 'session.roundup = read every open session from disk: sitreps, hand-overs (full command: fieldkit session
+        roundup)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.teach:
+    examples:
+    - args:
+      - session.teach
+      - --show
+      out: 'session.teach = turn a session into teaching material (full command: fieldkit session teach)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.metrics:
+    examples:
+    - args:
+      - session.metrics
+      - --show
+      out: 'session.metrics = numbers about how sessions went (full command: fieldkit session metrics)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.refusals:
+    examples:
+    - args:
+      - session.refusals
+      - --show
+      out: 'session.refusals = every refusal reason and how often it happened (full command: fieldkit session refusals)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  session.kpi:
+    examples:
+    - args:
+      - session.kpi
+      - --show
+      out: 'session.kpi = the KPIs of the 2000-merges goal (full command: fieldkit session kpi)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where

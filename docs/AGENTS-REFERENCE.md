@@ -298,9 +298,9 @@ procedure, look there; when you invent one, add it there, and turn it into a too
 OWNER COMMANDS ARE PASTEABLE AS THEY ARE (owner, 2026-10-18). Every command the owner is to paste is a Windows PowerShell block that starts with cd to a full path (cd $HOME; ...), calls every program by its full real path (an MSIX app such as Claude Desktop keeps its files under $env:LOCALAPPDATA\Packages\<package>\LocalCache, not where the app itself sees them), uses PowerShell syntax only (no &&, export, $VAR, ~/), and says in words where anything typed AFTER it goes (for example: type /login inside Claude's prompt, not in PowerShell). Checked by fieldkit.autopilot.ownercmd; in Claude Code a Stop hook sends a failing answer back.
 
 <!-- fieldkit-lifecycle-rule v1 -->
-## Side sessions and DONE
+## Side jobs and DONE
 
-SIDE JOBS: a VISIBLE desktop session (`start_session`, `user_asked`, `fresh`); headless `fieldkit task start BRIEF.md` only for no-human jobs or app refusal; no `own_initiative` card.
+SIDE JOBS: start a VISIBLE desktop session (`start_session`, `user_asked`, `fresh`); headless `fieldkit task start BRIEF.md` only for no-human jobs or an app refusal; no `own_initiative` card.
 
 DONE PROTOCOL (unattended, in order; 1-3 if code changed):
 1. commit on your branch.
