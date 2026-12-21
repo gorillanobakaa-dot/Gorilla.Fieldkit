@@ -1,0 +1,17 @@
+# Each mutation must make tests/test_ci_tests.py fail
+#   fieldkit mutate --plan tests/ci_reuse_green_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_tests.py
+- file: .github/ci_file_proof.py
+  swap: ['reuse.update(n for n in proof["passed"] if isinstance(n, str) and n in wanted and n not in delta)', 'reuse.update(n for n in proof["passed"] if isinstance(n, str) and n in wanted)']
+  why: a green file whose sources changed would be reused (a change goes untested)
+- file: .github/ci_file_proof.py
+  swap: ['            pending = [name for name in pending if name not in same]', '            pass']
+  why: whole green files are run again after every push (the owner's bottleneck)
+- file: .github/ci_file_proof.py
+  swap: ['        same_environment = isinstance(prior, dict) and {k: v for k, v in prior.items() if k != "tree"} == environment', '        same_environment = True']
+  why: a result from another runner image or other packages would be reused
+- file: .github/ci_file_proof.py
+  swap: ['                if used != seen:', '                if False:']
+  why: a slow helper that still makes progress (old laptop, slow network) is stopped by a clock
+- file: .github/ci_file_proof.py
+  swap: ['                elif now - since >= idle:', '                elif False:']
+  why: a helper that makes no progress at all is waited on forever
