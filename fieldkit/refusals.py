@@ -495,7 +495,15 @@ def open_count(root=None):
 
 
 def hook_text(root=None):
-    """The room hook's line; "" when none is open. Never raises."""
+    """The room hook's line; "" when none is open. Never raises. G17.29 wave 2c: the Rust reader answers first."""
+    if root is None:
+        try:
+            from .desk import rust_w2c
+            got = rust_w2c.ask("refusals", ["refusals", "hook", "--state", state(None), "--policy", POLICY], quiet=True)
+            if got and got[0] == 0:
+                return got[1].strip()
+        except Exception:  # noqa: BLE001 - the old reader below answers
+            pass
     try:
         n = open_count(root)
     except Exception:
@@ -518,6 +526,12 @@ def main(argv=None):
     cp.add_argument("key")
     cp.add_argument("--test", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "list":                   # G17.29 wave 2c: the Rust reader, the Python one when it is not here
+        from .desk import rust_w2c
+        got = rust_w2c.ask("refusals", ["refusals", "list", "--state", state(None), "--policy", POLICY] + (["--json"] if a.json or a.json_list else []))
+        if got:
+            sys.stdout.write(got[1])
+            return 0
     if a.cmd == "record":
         num = record(a.tool, a.text, command=a.command)
         print(f"recorded; defect row {num} opened" if num else "recorded")

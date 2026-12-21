@@ -476,7 +476,7 @@ fn metrics(o: &Opt) -> Result<u8, Fail> {
 
 /// A small regex for refusals_policy.yaml: literals, \d \w \s \b, escapes, ., ^ $, and {n} {n,m} * + ? after one atom.
 #[derive(Clone, Debug)]
-enum Atom { Lit(char), Digit, Word, Space, Any }
+enum Atom { Lit(char), Digit, Word, Space, Any, Class(Vec<(char, char)>, bool) }
 #[derive(Clone, Debug)]
 enum Tk { Bound, Start, End, Rep(Atom, usize, usize) }
 
@@ -493,7 +493,21 @@ fn compile(p: &str) -> Option<Vec<Tk>> {
                 match *c.get(i)? { 'b' => { out.push(Tk::Bound); i += 1; continue; } 'd' => Atom::Digit, 'w' => Atom::Word, 's' => Atom::Space, x => Atom::Lit(x) }
             }
             '.' => Atom::Any,
-            '(' | ')' | '[' | ']' | '|' | '*' | '+' | '?' | '{' => return None,
+            '[' => {
+                let mut j = i + 1;
+                let neg = c.get(j) == Some(&'^');
+                if neg { j += 1; }
+                let mut set: Vec<(char, char)> = vec![];
+                loop {
+                    let mut ch = *c.get(j)?;
+                    if ch == ']' && !set.is_empty() { break; }
+                    if ch == '\\' { j += 1; ch = *c.get(j)?; }
+                    if c.get(j + 1) == Some(&'-') && c.get(j + 2).map_or(false, |x| *x != ']') { set.push((ch, c[j + 2])); j += 3; } else { set.push((ch, ch)); j += 1; }
+                }
+                i = j;
+                Atom::Class(set, neg)
+            }
+            '(' | ')' | ']' | '|' | '*' | '+' | '?' | '{' => return None,
             x => Atom::Lit(x),
         };
         i += 1;
@@ -520,7 +534,7 @@ fn compile(p: &str) -> Option<Vec<Tk>> {
 fn is_word(c: char) -> bool { c.is_alphanumeric() || c == '_' }
 
 fn atom_ok(a: &Atom, c: char) -> bool {
-    match a { Atom::Lit(x) => *x == c, Atom::Digit => c.is_ascii_digit(), Atom::Word => is_word(c), Atom::Space => c.is_whitespace(), Atom::Any => c != '\n' }
+    match a { Atom::Lit(x) => *x == c, Atom::Digit => c.is_ascii_digit(), Atom::Word => is_word(c), Atom::Space => c.is_whitespace(), Atom::Any => c != '\n', Atom::Class(set, neg) => set.iter().any(|(a, b)| *a <= c && c <= *b) != *neg }
 }
 
 fn here(t: &[Tk], ti: usize, s: &[char], pos: usize) -> bool {
