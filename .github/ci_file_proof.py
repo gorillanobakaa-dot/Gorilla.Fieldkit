@@ -24,8 +24,8 @@ RELEASE_FIXTURES = {
 }
 
 
-def command(*args, env=None):
-    return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=30, env=env).strip()
+def command(*args, env=None, timeout=30):
+    return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=timeout, env=env).strip()
 
 
 def context():
@@ -178,10 +178,39 @@ def skippable_nodes(files, identity, receipts, deltas):
     return skip
 
 
+DELTA_TIMEOUT = 180   # seconds; was the 30 s of every gh call, and a Windows testcost plan can take longer (no reuse, silently)
+
+
+def reusable_files(files, identity, receipts, deltas, why=None):
+    """Owner rule (2026-12-21): a test file that passed at an earlier head of this pull request is not run again when
+    nothing it covers changed since that head (it is not in that head's delta). A failed file is never in `passed`, so
+    it always runs. Same environment (image, python, git, packages) required; an unknown delta reuses nothing.
+    `why` (a dict) counts each reason a receipt gave nothing, so a shard says why it reused nothing."""
+    why = {} if why is None else why
+    wanted = set(files)
+    environment = {key: value for key, value in identity.items() if key != "tree"}
+    reuse = set()
+    for proof in receipts:
+        if not isinstance(proof, dict) or proof.get("schema") not in (2, 3) or not isinstance(proof.get("passed"), list):
+            why["old receipt"] = why.get("old receipt", 0) + 1
+            continue
+        prior = proof.get("context")
+        if not isinstance(prior, dict) or {k: v for k, v in prior.items() if k != "tree"} != environment:
+            why["other runner image or packages"] = why.get("other runner image or packages", 0) + 1
+            continue
+        delta = deltas.get(proof.get("_head"))
+        if delta is None:
+            why["change since that run could not be mapped"] = why.get("change since that run could not be mapped", 0) + 1
+            continue
+        reuse.update(n for n in proof["passed"] if isinstance(n, str) and n in wanted and n not in delta)
+    return reuse
+
+
 def delta_files(head):
     """Test files covering the change since `head`, or None when it cannot be told."""
     try:
-        plan = json.loads(command(sys.executable, "-m", "fieldkit", "testcost", "plan", "--base", head, "--json"))
+        plan = json.loads(command(sys.executable, "-m", "fieldkit", "testcost", "plan", "--base", head, "--json",
+                                  timeout=DELTA_TIMEOUT))
     except (subprocess.SubprocessError, ValueError, OSError):
         return None
     if plan.get("unmapped") or not isinstance(plan.get("tests"), list):
@@ -211,11 +240,18 @@ def reuse_plan(files, token="", repair=False):
             return files, set(), 0
         evidence = list(receipts(repo, heads, identity["image"]["RUNNER_OS"], token=token, red_ok=repair))
         pending = missing_files(files, identity, evidence, scoped_inputs(files))
-        skip = set()
+        skip, why = set(), {}
         if repair:
-            skip = skippable_nodes(pending, identity, evidence, deltas_of(evidence))
+            deltas = deltas_of(evidence)
+            same = reusable_files(pending, identity, evidence, deltas, why)
+            pending = [name for name in pending if name not in same]
+            skip = skippable_nodes(pending, identity, evidence, deltas)
         print(f"ci-tests: reused recorded passes for {len(files) - len(pending)} of {len(files)} test files, "
               f"{len(skip)} single tests, in {time.monotonic() - started:.2f} s", flush=True)
+        if repair and len(pending) == len(files):
+            reasons = "; ".join(f"{k}: {v}" for k, v in sorted(why.items())) or "no earlier run of this pull request left results"
+            print(f"ci-tests: nothing reused from {len(evidence)} earlier result file(s) of heads {', '.join(h[:9] for h in heads)}"
+                  f" - {reasons}", flush=True)
         return pending, skip, len(files) - len(pending)
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
         print("ci-tests: previous file evidence unavailable; running all selected checks", flush=True)
