@@ -239,6 +239,7 @@ e2e_smoke:
 - peers list --json
 - power sleep --json
 ci_steps:
+- {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}

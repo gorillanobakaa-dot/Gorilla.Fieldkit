@@ -25,7 +25,8 @@ SIGNATURE = "ci-reuse-stays-zero"
 
 
 def _gh(args, runner=None):
-    run = runner or (lambda a: subprocess.run(["gh", *a], capture_output=True, text=True, check=True).stdout)
+    from .. import proc as fkproc
+    run = runner or (lambda a: fkproc.run(["gh", *a], capture_output=True, text=True, check=True).stdout)
     return run(args)
 
 
@@ -33,7 +34,8 @@ def slug_of(path="."):
     """OWNER/NAME of a checkout's origin remote ('' when it has none)."""
     import re
     try:
-        url = subprocess.run(["git", "-C", str(path), "remote", "get-url", "origin"], capture_output=True, text=True,
+        from .. import proc as fkproc
+        url = fkproc.run(["git", "-C", str(path), "remote", "get-url", "origin"], capture_output=True, text=True,
                              check=True).stdout.strip()
     except (subprocess.SubprocessError, OSError):
         return ""
