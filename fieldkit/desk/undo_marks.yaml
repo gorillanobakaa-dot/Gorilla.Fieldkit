@@ -348,3 +348,4 @@ writes_new_only:
 baseline:
   models-scorecard: it only writes three report files under state/reports/model-scorecard; delete them with fk recycle. A schedule made with --apply is removed by
     fk scorecard --unschedule --apply
+  roadmap: it only writes ROADMAP.md pages (and roadmap.yaml with init); delete them with fk recycle
