@@ -1379,6 +1379,12 @@ def cmd_recipes(a):
     return 0
 
 
+def _ap_modelcheck(r, a):
+    """P143/P146: refuse a run that answered with another model; one line per run in state/autopilot/runs.jsonl."""
+    from .lifecycle import modelcheck
+    return modelcheck.checked(r, cwd=a.cwd, timeout=a.wall_minutes * 60 if a.wall_minutes else None)
+
+
 def cmd_autopilot(a):
     from .autopilot import run, quiet
     if a.action in ("on", "off"):
@@ -1394,6 +1400,7 @@ def cmd_autopilot(a):
             r = run.agent_run("antigravity", " ".join(a.rest), cwd=a.cwd,
                               timeout=a.wall_minutes * 60 if a.wall_minutes else None,
                               model=a.model, thinking=getattr(a, "thinking", None))
+            r = _ap_modelcheck(r, a)
         else:
             r = run.antigravity()
     elif a.action in ("agy", "gemini", "codex", "gorilla-opencode"):
@@ -1403,6 +1410,7 @@ def cmd_autopilot(a):
         r = run.agent_run(a.action, " ".join(a.rest), cwd=a.cwd, max_turns=a.max_turns or 10000,
                           timeout=a.wall_minutes * 60 if a.wall_minutes else None,
                           model=a.model, thinking=getattr(a, "thinking", None))
+        r = _ap_modelcheck(r, a)
     elif a.action == "login":
         if "--check" in a.rest or "check" in a.rest:
             r = {"logged_in": run.logged_in(), "command": run.paste_command()}
