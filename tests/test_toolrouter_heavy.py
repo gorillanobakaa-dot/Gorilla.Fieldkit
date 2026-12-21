@@ -176,6 +176,14 @@ def test_guard_rewrite_leaves_what_it_cannot_do_safely(win, cmd):
     assert tr.guard_rewrite(cmd) is None
 
 
+def test_a_windows_path_in_a_chain_keeps_the_rest_of_the_command(win, tmp_path):
+    """Main red 2026-12-21: a backslash in `cd C:\\x` made the split give up, and the old answer lost the 2>&1."""
+    cmd = "cd C:\\Users\\me\\Gorilla.Web && cargo build --release 2>&1"
+    assert tr.guard_rewrite(cmd, str(tmp_path)) == (
+        "cd C:\\Users\\me\\Gorilla.Web && " + tr.GUARD_PREFIX + "cargo build --release 2>&1")
+    assert tr.guard_rewrite("echo a\\;b && cargo build", str(tmp_path)) == "echo a\\;b && " + tr.GUARD_PREFIX + "cargo build"
+
+
 def test_the_hook_allows_with_the_guarded_command(win, capsys):
     import io
     import json

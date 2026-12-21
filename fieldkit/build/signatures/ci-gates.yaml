@@ -723,6 +723,30 @@ signatures:
   cause: "A test (tests/test_board_cost.py) patched settings.state_root with a fake. A module imported for the first time during that test bound the fake by name (from settings import state_root) and kept it after the patch was undone, so a later test failed."
   fix: "tests/conftest.py gives every module first imported during a test the real state_root back when the test ends (tests/_patchleak.py)"
 
+- id: ci-rust-test-only-on-main
+  pattern: "test relapse::tests::\\w+ \\.\\.\\. FAILED"
+  whole_log: true
+  gate: tests/test_fastpath.py
+  source: "main red 2026-12-21 after PR 2154 (relapse::tests::times_keys_and_numbers, e2e-gorilla-audit)"
+  cause: "A pull request changed rust/gorilla-audit, but the selector picked e2e jobs only by their script, so the program's own Rust tests ran first on main."
+  fix: "the selector maps rust/NAME/... to .github/e2e/NAME.py (.github/ci_e2e.py), so the pull request runs them on Linux and Windows"
+
+- id: ci-relapse-screen-lost-debts
+  pattern: "AssertionError: screen"
+  whole_log: true
+  gate: .github/e2e/gorilla_audit.py
+  source: "main red 2026-12-21, run 50720919133 (e2e-gorilla-audit-linux and -windows)"
+  cause: "The relapse summary screen gained todo, export and verify and lost the line for fk relapse debts, the next step the e2e checks for."
+  fix: "the screen lists fk relapse debts again (fieldkit/desk/relapse.py)"
+
+- id: ci-router-windows-path-chain-lost-redirect
+  pattern: "test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command\\[\\d+-guard\\]"
+  whole_log: true
+  gate: tests/test_refusal_replay.py
+  source: "main red 2026-12-21, run 50720919133 (test_refusal_replay 9, 10, 11, 15, 39) after the chain guard rewrite"
+  cause: "The statement splitter gave up on any backslash outside quotes, so a chain with a Windows path fell back to the old one-line answer, which drops 2>&1."
+  fix: "a backslash escapes only the next character; only a line that ends in one still makes the split give up (fieldkit/autopilot/toolrouter.py _split_top)"
+
 - id: ci-e2e-temp-home-not-empty
   pattern: "OSError: \\[Errno 39\\] Directory not empty: '/tmp/tmp\\w+/home'"
   whole_log: true

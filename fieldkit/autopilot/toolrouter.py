@@ -721,7 +721,8 @@ _COMPOUND = re.compile(r"^(?:[({!]|(?:if|then|else|elif|do|while|until|for|case|
 
 def _split_top(command):
     """-> [(statement, the separator after it)] split at ; && || | newline and a lone & outside quotes, or None when
-    a quote is not closed or a backslash escapes outside quotes (the split would then be a guess)."""
+    a quote is not closed or a line ends in a backslash (the split would then be a guess). Any other backslash
+    outside quotes escapes the one character after it, as the shell does, so a Windows path stays one word."""
     out, cur, q, i, n = [], [], "", 0, len(command)
     while i < n:
         c = command[i]
@@ -736,7 +737,11 @@ def _split_top(command):
             q = c
             cur.append(c)
         elif c == "\\":
-            return None
+            if command[i + 1:i + 2] in ("", "\n"):
+                return None
+            cur.append(command[i:i + 2])
+            i += 2
+            continue
         elif command.startswith(("&&", "||"), i):
             out.append(("".join(cur), command[i:i + 2]))
             cur, i = [], i + 2
