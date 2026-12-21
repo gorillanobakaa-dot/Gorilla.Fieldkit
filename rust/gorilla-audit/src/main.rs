@@ -26,6 +26,7 @@ mod reader;
 mod sessions;
 mod feed;
 mod cost;
+mod meter;
 mod relapse;
 mod yaml;
 mod debt;
@@ -575,6 +576,8 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "convert" | "md" | "to-md" => "convert",
         "sessions" | "session" | "s" => "sessions",
         "relapse" | "again" => "relapse",
+        "session-cost" | "meter" => "session-cost",
+        "cost-report" => "cost-report",
         "deps" | "d" | "dependencies" | "dep" => "deps",
         "install" | "install-self" => "install",
         "doctor" | "check-install" => "doctor",
@@ -594,6 +597,14 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    // G17.29 wave 1: the old session-cost and cost report options, parsed as the old readers parse them.
+    if !args.iter().any(|a| a == "-h" || a == "--help") {
+        match args.first().map(String::as_str) {
+            Some("session-cost" | "meter") => return meter::session_cost(&args[1..]),
+            Some("cost-report") => return meter::cost_report(&args[1..]),
+            _ => {}
+        }
+    }
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");
