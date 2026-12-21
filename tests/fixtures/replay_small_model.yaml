@@ -72,6 +72,7 @@
   input: cargo --version && cd /tmp/gorilla-web && cargo check 2>&1
   was: ERROR
   want: guard
+  gives: cargo --version && cd /tmp/gorilla-web && python -m fieldkit guard -- cargo check 2>&1
 - tool: bash
   input: ls -la /tmp/gorilla-web/
   was: exit 1
@@ -181,7 +182,7 @@
   input: cd /tmp/gorilla-web; cargo check 2>&1
   was: ERROR
   want: guard
-  gives: cd /tmp/gorilla-web; python -m fieldkit guard -- cargo check
+  gives: cd /tmp/gorilla-web; python -m fieldkit guard -- cargo check 2>&1
 - tool: view
   input: C:\Users\me\Desktop\Review\Gorilla.Web\Gorilla.Web_Implementation_Plan.md
   was: ERROR
