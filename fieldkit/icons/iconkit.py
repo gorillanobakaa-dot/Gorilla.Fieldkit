@@ -790,6 +790,74 @@ def cmd_uninstall_fix_button(a):
 
 
 # --------------------------------------------------------------------------
+def cmd_crisp(a):
+    """crisp check|describe|repair: transparent, filled, Lanczos icons (fieldkit/icons/crisp.py)."""
+    from . import crisp
+    if a.what == "start":
+        r = crisp.start(a.path, a.out or "icons-out", a.name or "MyProgram", a.purpose or "", a.words or "",
+                        getattr(a, "branding", None))
+        if r["mode"] == "no-rasteriser":
+            print(r["say"]); print("NEXT: fk emerge run resvg, then: fk icons crisp start", a.path)
+            return 3
+        if r["mode"] == "offer":
+            print(r["ask"]); print(r["say"]); print(r["description"])
+            print("NEXT: put your picture in a folder, then: fk icons crisp start THAT_FOLDER")
+            return 0
+        if getattr(a, "json", False):
+            import json
+            print(json.dumps(r, default=str)); return 3 if r["problems"] else 0
+        print(f"using your picture: {r['picture']} ({r['found']} found; the biggest is used)")
+        for n in r.get("notes", []):
+            print("NOTE", n)
+        if r.get("branding"):
+            print(f"in-app images made: {len(r['branding']['made'])}")
+            for n, why in r["branding"]["left"]:
+                print(f"LEFT {n}: {why}")
+        for p in r["problems"]:
+            print("FAIL", p)
+        if not r["problems"]:
+            print(f"PASS {r['paths']['ico']}: transparent corners, subject fills the frame, every size its own frame")
+        return 3 if r["problems"] else 0
+    if a.what == "describe":
+        if a.file:
+            probs = crisp.description_problems(Path(a.file).read_text(encoding="utf-8"))
+            for p in probs:
+                print("FAIL", p)
+            print("PASS description" if not probs else "")
+            return 3 if probs else 0
+        print(crisp.template(a.name or "MyProgram", a.purpose or "", a.words or ""))
+        return 0
+    if a.what == "picture":
+        plan = crisp.picture_plan(a.file, a.out or "picture.png", a.fallback)
+        print(f"image role: {plan['model']} ({plan['provider']}); background: {plan['background']}; description passed whole "
+              f"({len(plan['prompt'])} characters)")
+        if plan["fallback"]:
+            print("offline fallback:", plan["fallback"])
+        return 0
+    if a.what == "check":
+        probs = crisp.check_file(a.path)
+        for p in probs:
+            print("FAIL", p)
+        if not probs:
+            print(f"PASS {a.path}: transparent corners, subject fills the frame, no fringe, every size its own frame")
+        return 3 if probs else 0
+    if a.what == "repair":
+        dst = a.out or str(Path(a.path).with_suffix(".fixed.ico"))
+        before = crisp.check_file(a.path)
+        for p in before:
+            print("BEFORE FAIL", p)
+        after = crisp.repair_ico(a.path, dst)
+        for p in after:
+            print("AFTER FAIL", p)
+        if not after:
+            print(f"AFTER PASS {dst}")
+        return 3 if after else 0
+    probs = crisp.make_set(a.path, a.out or "icons-out")[1]
+    for p in probs:
+        print("FAIL", p)
+    return 3 if probs else 0
+
+
 def build_parser(prog="iconkit.py"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0],
                                  epilog="exit: 0 fine, 1 error, 2 bad input, 3 findings (a soft icon, a failed step)")
@@ -826,6 +894,11 @@ def build_parser(prog="iconkit.py"):
     p = sub.add_parser("install-fix-button", help="desktop shortcut + desktop right-click entry that rebuild the icon cache")
     p.set_defaults(func=cmd_install_fix_button)
     sub.add_parser("uninstall-fix-button", help="remove the fix button").set_defaults(func=cmd_uninstall_fix_button)
+    p = sub.add_parser("crisp", help="transparent crisp icons for any project: describe, make, check, repair")
+    p.add_argument("what", choices=["describe", "make", "check", "repair", "picture", "start", "branding"]); p.add_argument("path", nargs="?")
+    p.add_argument("--out"); p.add_argument("--file"); p.add_argument("--name"); p.add_argument("--purpose"); p.add_argument("--words")
+    p.add_argument("--json", action="store_true"); p.add_argument("--fallback"); p.add_argument("--branding", help="the project branding folder (e.g. Firefox browser/branding/NAME): in-app images are made from it")
+    p.set_defaults(func=cmd_crisp)
     return ap
 
 

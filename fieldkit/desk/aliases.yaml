@@ -215,7 +215,33 @@ aliases:
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "send --list", does: "every open session of every agent, here and on linked computers: id, agent, model, device, last activity (the list view of fk send)"}
   send:           {run: "send", does: "message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a)"}
+  session:        {run: "session", does: "every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word opens a menu"}
+  session.list:   {run: "session list", does: "every open session of every agent, newest first"}
+  session.find:   {run: "session find {words}", does: "find a past session of any coding agent by id, title or project"}
+  session.read:   {run: "session read {id}", does: "print one session as readable text, read-only"}
+  session.export: {run: "session export {id}", does: "write one session to a file; --json or --csv for the audit tables"}
+  session.cost:   {run: "session cost", does: "what AI sessions cost in dollars: --week, --day, or one session id"}
+  session.audit:  {run: "session audit", does: "which failures came back after a promise to repair them"}
+  session.verify: {run: "session verify", does: "the second, independent check of the session audit"}
+  session.send:   {run: "session send {id}", does: "send a note to a session of any agent or a linked computer"}
   session.control: {run: "agent-sessions control", does: "control your AI sessions: pick, stop, pause, resume, restart, clear context; here and on linked computers"}
+  session.models:  {run: "session models", does: "which model did the work, and what it cost (scorecard)"}
+  session.keep:    {run: "session keep", does: "copy every agent's session logs into one folder (never deletes)"}
+  session.where:   {run: "session where", does: "where each coding agent keeps its sessions on this computer"}
+  session.id:      {run: "session id", does: "the id of this session, for any coding agent"}
+  session.review:  {run: "session review", does: "find and export saved agent conversations to Markdown"}
+  session.selection: {run: "session selection", does: "choose which sessions to keep, with the evidence"}
+  session.hidden:  {run: "session hidden", does: "desktop sessions the owner cannot see or stop (--stop, --sitrep ID)"}
+  session.sessions: {run: "session sessions", does: "finished or idle sessions with RAM and CPU: sweep, protocol, rule, doctor"}
+  session.rotate:  {run: "session rotate", does: "is a session too long: OK / WARN / ROTATE, hand-over, successor"}
+  session.handoff: {run: "session handoff", does: "find a saved session and prepare a cross-provider handoff"}
+  session.harvest: {run: "session harvest", does: "index every script and search the index"}
+  session.capture: {run: "session capture", does: "capture session records for one lesson: on, off, scan, find, ledger, verify"}
+  session.roundup: {run: "session roundup", does: "read every open session from disk: sitreps, hand-overs"}
+  session.teach:   {run: "session teach", does: "turn a session into teaching material"}
+  session.metrics: {run: "session metrics", does: "numbers about how sessions went"}
+  session.refusals: {run: "session refusals", does: "every refusal reason and how often it happened"}
+  session.kpi:     {run: "session kpi", does: "the KPIs of the 2000-merges goal"}
   sessions:       {run: "agent-sessions table", does: "your open AI sessions as one table: id, last active, agent, title; sessions another started sit under it"}
   id:             {run: "agent-sessions current", does: "the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...)"}
   sessions-where: {run: "agent-sessions agents", does: "where each coding agent keeps its sessions on this computer, and which of those exist"}

@@ -11,6 +11,7 @@
 #   args     how many positional arguments it needs
 #   flags    flags it needs (each takes a value)
 #   one_of   at least one of these flags must be given
+#   max_args more positionals than this is a finding (cookbook steps check it)
 #   takes    other flags that take a value (so their value is not counted as a positional)
 #   values   kind of a value: positional index ("0") or flag -> model (modelnames.yaml)
 #            or a list of the allowed words
@@ -23,5 +24,6 @@ commands:
                    values: {--session-model: model, --model: model, --mode: [solo, multi]}}
   task start:     {args: 1, takes: [--on, --cwd, --wall, --title, --plan, --agent, --thinking, --accept, --unpark],
                    values: {--model: model}}
+  installed check: {args: 0, max_args: 0}   # G17.21: it takes no project name; a cookbook step once passed one
   inbox add:      {args: 2, takes: [--kind, --plan, --what, --if-approve, --if-leave]}
   ship ci-wait:   {args: 0, takes: [--sha, --pending, --max-wait, --only, --files, --reason, --checkout, --base, --repo], values: {"0": number}}   # `fk ci main` printed by the main-red warning: a PR number, never a word
