@@ -110,3 +110,12 @@ def test_numbers_explain_every_number_of_the_one_line(capsys):
     for name in ("running", "need a look", "pull requests", "waiting for you", "ideas", "defects", "merged today"):
         assert name in text
     assert text.count("list them:") == 7
+
+
+def test_short_title_never_ends_on_a_comma():
+    """Owner test 2 (G17.9): a title cut at WORDS_MAX ended on ',' and the hidden-session line read 'page N of M,, started'."""
+    from fieldkit.sitrep.gather import short
+    t = ("Owner test 2 (2026-12-19): fk sitrep on screen: page N of M, highlighted headings, asks answerable with keys, "
+         "every number in the first line, no cut words, no reading noise")
+    out = short(t)
+    assert not out.endswith((",", ";", ":", "-")), out

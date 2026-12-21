@@ -468,6 +468,14 @@ def _live_verb(word):
         return False
 
 
+def _short_name(word):
+    try:
+        from .. import aliases
+        return aliases.known(word)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def verb_refusal(command):
     """The tool router's check (a Bash or PowerShell command): a unique message for the first unknown VERB, else ''.
     Verbs only (never flags), fail open on any error: the router teaches, the hard lines are the safety."""
@@ -478,6 +486,8 @@ def verb_refusal(command):
             if f["kind"] == "verb":
                 if len(f.get("path") or []) == 1 and _live_verb(f["word"]):
                     continue                    # merged after this checkout built its tree: the code is the truth
+                if len(f.get("path") or []) == 1 and _short_name(f["word"]):
+                    continue                    # `fieldkit what` runs `fk what` (fieldkit/aliases.py fk_only)
                 return describe(f)
     except Exception:  # noqa: BLE001
         return ""

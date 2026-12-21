@@ -94,6 +94,21 @@ def test_accept_assigns_the_next_plan_id_and_writes_a_brief(root, person):
     assert e["status"] == "accepted" and e["decided"]
 
 
+def test_accept_writes_the_master_plan_row_and_the_brief_names_it(root, person):
+    """P144: on 2026-12-18 eleven accepted ideas had a brief but no row, so `fk master` never counted them."""
+    from fieldkit import planrows
+    rows = root / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    (rows / "P147.md").write_text("---\nstate: OPEN\nplan: x\n---\ntaken\n", encoding="utf-8")
+    ideas.add("Idea", "what it does", root=root, now=NOW)
+    r = ideas.set_status(["I-01"], "accepted", root, NOW)[0]
+    assert r["plan_id"] == "P148"
+    row = planrows.load(root, private=False)["P148"]
+    assert row["state"] == "OPEN" and "what it does" in row["text"] and "I-01" in row["text"]
+    brief = Path(r["brief"]).read_text(encoding="utf-8")
+    assert "docs/plan/rows/P148.md" in brief and "Add ONE row" not in brief
+
+
 def test_forgotten_stays_in_the_file_struck_through(root, person):
     ideas.add("Gone", "g", root=root, now=NOW)
     ideas.set_status(["I-01"], "forgotten", root, NOW)

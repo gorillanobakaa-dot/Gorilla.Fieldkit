@@ -112,7 +112,7 @@ def short(title, n=70):
             break
         out = nxt
     out = out.rstrip(" ,;:-") or t
-    return " ".join(out.split()[:WORDS_MAX])           # a title is a few words, not a sentence of its own
+    return " ".join(out.split()[:WORDS_MAX]).rstrip(" ,;:-")   # never "page N of M,," in the report; a title is a few words, not a sentence of its own
 
 
 def _age_h(at, now):
