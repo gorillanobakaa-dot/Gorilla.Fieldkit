@@ -501,7 +501,7 @@ def find_pictures(source) -> list:
 def rasterise_svg(svg, out_png, size=1024):
     """SVG -> PNG master with whatever rasteriser is installed (no runtime compile). -> path, or None."""
     import shutil
-    import subprocess
+    from fieldkit import proc as fkproc
     svg, out_png = str(svg), str(out_png)
     try:
         import cairosvg
@@ -514,7 +514,7 @@ def rasterise_svg(svg, out_png, size=1024):
                       ("inkscape", [svg, "-w", str(size), "-h", str(size), "-o", out_png])):
         if shutil.which(exe):
             try:
-                subprocess.run([exe, *args], check=True, capture_output=True, timeout=120)
+                fkproc.run([exe, *args], check=True, capture_output=True, timeout=120)
                 if Path(out_png).is_file():
                     return out_png
             except Exception:
