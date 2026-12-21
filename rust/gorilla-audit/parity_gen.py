@@ -134,6 +134,19 @@ MAPPED.update({
     'relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
 })
 
+# G17.29 wave 4 (rotate): the rule of rotate.py runs from rust/gorilla-audit/src/rotate_w4.rs, proven field by field.
+MAPPED.update({
+    'rotate:fn:rotate.verdict': ('rotate verdict', '--context', 'tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size'),
+    'rotate:fn:rotate._fmt': ('rotate verdict', '--usd', 'tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same'),
+    'rotate:fn:rotate.judged': ('rotate verdict', '--entrypoint', 'tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size'),
+    'rotate:fn:rotate.can_compact': ('rotate verdict', '--no-compact', 'tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate'),
+    'rotate:fn:rotate.window_of': ('rotate window', '--model', 'tests/test_session_parity_w4.py::test_window_and_lines_are_the_same'),
+    'rotate:fn:rotate.ctx_lines': ('rotate lines', '--model', 'tests/test_session_parity_w4.py::test_window_and_lines_are_the_same'),
+    'rotate:fn:rotate.surface': ('rotate surface', '--entrypoint', 'tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same'),
+    'rotate:fn:rotate.agent_rule': ('rotate surface', '--source', 'tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same'),
+})
+
+
 # What the Rust program does today (checked against `gorilla-audit relapse --help`; the test re-checks every one).
 RUST = {
     "relapse": ("relapse scan", "the Rust verb is the engine of fk relapse"),

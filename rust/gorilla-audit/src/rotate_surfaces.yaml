@@ -1,0 +1,58 @@
+# What happens when a session is too long, per application and place (docs/P53-ACTION-PLAN.md, A4).
+# fieldkit/tokens/rotate.py surface() reads it; the first row that fits is used. An application with no row: advise.
+#   source    the session adapter's name (fieldkit/tokens/session_cost.py)
+#   place     how the session's entrypoint begins; "*" fits every place
+#   how       sidebar   a new session in the application's own list; over the line only the handover runs
+#             handover  the same stop, where the place is not known (a Claude Code session with no terminal or desktop)
+#             window    a new, named terminal window; nothing is blocked before the new session has its first record
+#             in-place  summarized in the same window: no successor, no block, never more than WARN
+#             advise    a text only; never blocked
+#
+# agents: parity as data. ONE rule for every agent: WARN at 60%, ROTATE at 75% of the model's real context window
+# (rotate.py DEFAULTS), and context alone rotates only an agent that cannot compact.
+#   compacts  the application shortens its own conversation, so context alone is never ROTATE (WARN at most)
+#   window    the context window in tokens; `windows` by model name prefix; none: 200000
+#   rotate_at       an owner-approved hard line: at this context a compacting agent still hands over to a fresh
+#                   visible /goal session (WARN at 80% of it)
+#   successor_model the model that fresh session starts on (an explicit --model still wins)
+#   evidence  where the two above come from. `compacts: false` is stricter than the others: it needs `why`
+# ONE rule for every agent (owner order 2026-12-15 03:55, G15.33; 2026-12-14 inbox 509): a compacting agent still
+# hands over at rotate_at (WARN at 80% of it). The successor keeps the owner's model. An agent may carry its own
+# `rotate_at` only with a `rotate_at_why` the owner signed (tests/test_rotate_parity.py fails otherwise).
+# The Zero seat compacts, it never rotates.
+rotate_at: 400000
+agents:
+  claude-code:
+    compacts: true
+    evidence: "compact_boundary records in its transcripts"
+  antigravity:
+    compacts: true
+    window: 1000000
+    windows: {"claude-": 200000}
+    evidence: "antigravity.google/docs/commands/compact; antigravity-cli CHANGELOG 1.5.15-1.5.30 (auto-compaction ceiling); AntigravityCompactionConfig in language_server (read 2026-12-14)"
+  codex:
+    compacts: true
+    evidence: "model_auto_compact_token_limit, learn.chatgpt.com/docs/config-file/config-reference (read 2026-12-14)"
+  kiro:
+    compacts: true
+    evidence: "kiro.dev/docs/compaction: automatic at 80% (read 2026-12-14)"
+  ibm-bob:
+    compacts: true
+    evidence: "bob.ibm.com/docs/ide/core-concepts/context-window-management, automatic context condensation (read 2026-12-14)"
+  gorilla-opencode:
+    compacts: true
+    evidence: "its own automatic compaction (Stage B2.5)"
+  generic:
+    compacts: false
+    why: "an agent nothing is known about: advice only, never blocked"
+surfaces:
+  - {source: claude-code, place: claude-desktop, how: sidebar}
+  - {source: claude-code, place: cli, how: window}
+  - {source: claude-code, place: "*", how: handover}
+  - {source: antigravity, place: antigravity-cli, how: window}
+  - {source: antigravity, place: "*", how: sidebar}
+  - {source: gorilla-opencode, place: "*", how: in-place}
+  - {source: codex, place: "*", how: handover}
+  - {source: kiro, place: "*", how: handover}
+  - {source: ibm-bob, place: "*", how: handover}
+  - {source: generic, place: "*", how: advise}

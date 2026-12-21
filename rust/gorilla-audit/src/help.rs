@@ -126,6 +126,18 @@ EXAMPLES
   JSON:     ga prs --repo . --format json
 NEXT: merge or push what is LOCAL-AHEAD
 ",
+        "rotate" => "ga rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
+  rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
+  privilege: none   network: none
+  The rotate rule of fk rotate with no AI model: WARN at 60 %, ROTATE at 75 % of the model's real window; a compacting
+  agent is WARN only until the shared line. stop-allow says whether a command may still run past ROTATE (exit 0 yes, 3 no).
+  exit: 0 OK | 1 WARN or COMPACT | 2 ROTATE | 3 (stop-allow) not allowed
+EXAMPLES
+  Windows:  ga rotate verdict --context 130000 --usd 10 --source claude-code --json
+  POSIX:    ga rotate stop-allow git status
+  JSON:     ga rotate verdict --context 90000 --usd 1 --json
+NEXT: fk rotate check
+",
         "relapse" => "ga relapse scan PATH ... --out DIR [--parts N] [--prices FILE] [--rules FILE]
   aliases: relapse, again      privilege: none      network: none
   Which failures came back after somebody promised to repair them. Reads session logs line by line, so a 1 GB file
