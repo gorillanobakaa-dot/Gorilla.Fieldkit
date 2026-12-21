@@ -694,6 +694,14 @@ signatures:
   cause: "A test (tests/test_board_cost.py) patched settings.state_root with a fake. A module imported for the first time during that test bound the fake by name (from settings import state_root) and kept it after the patch was undone, so a later test failed."
   fix: "tests/conftest.py gives every module first imported during a test the real state_root back when the test ends (tests/_patchleak.py)"
 
+- id: ci-rust-test-only-on-main
+  pattern: "test relapse::tests::\\w+ \\.\\.\\. FAILED"
+  whole_log: true
+  gate: tests/test_fastpath.py
+  source: "main red 2026-12-21 after PR 2154 (relapse::tests::times_keys_and_numbers, e2e-gorilla-audit)"
+  cause: "A pull request changed rust/gorilla-audit, but the selector picked e2e jobs only by their script, so the program's own Rust tests ran first on main."
+  fix: "the selector maps rust/NAME/... to .github/e2e/NAME.py (.github/ci_e2e.py), so the pull request runs them on Linux and Windows"
+
 - id: ci-e2e-temp-home-not-empty
   pattern: "OSError: \\[Errno 39\\] Directory not empty: '/tmp/tmp\\w+/home'"
   whole_log: true
