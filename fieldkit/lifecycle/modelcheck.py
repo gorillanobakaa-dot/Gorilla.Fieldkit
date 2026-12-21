@@ -6,8 +6,9 @@ saved in its config.json. A run must use the model it was given, or refuse and s
 the result into a refusal (rc 3, `refused`, a plain `why`). No model named at all leaves `model_verified: false`.
 
 P146 stage 1: `record(result)` appends one JSON line per run to state/autopilot/runs.jsonl: a header (OS, Python,
-shell, folder), agent, model asked and answered, thinking level, exit code, timeout and seconds. The rest of P146
-(per-turn context, hooks, tool timings, tokens) needs Gorilla OpenCode's own session export.
+shell, folder), agent, model asked and answered, thinking level, exit code, timeout and seconds. P146 stage 2: the line also
+carries `trace` (runtrace.py: tokens, cost, tool calls with exit and ms, errors, thinking). Per-turn context kept/pruned
+and hook names need Gorilla OpenCode's own export (its repo).
 
 Applied by `fieldkit autopilot AGENT PROMPT --model M` (fieldkit/cli.py) around autopilot.run.agent_run.
 """
@@ -95,6 +96,12 @@ def record(result, cwd=None, timeout=None, path=None):
             "model_answered": result.get("model_answered", []), "thinking": result.get("thinking"),
             "rc": result.get("rc"), "timed_out": result.get("timed_out"), "deadline_s": timeout,
             "seconds": result.get("seconds"), "why": result.get("why", "")}
+    try:
+        from . import runtrace
+        line["trace"] = runtrace.summarize(result.get("stdout"))
+        line["stderr_tail"] = (result.get("stderr") or "")[-500:]
+    except Exception:
+        pass
     try:
         p = path or default_log()
         p.parent.mkdir(parents=True, exist_ok=True)

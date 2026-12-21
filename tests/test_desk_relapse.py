@@ -229,6 +229,33 @@ def test_verify_counts_every_call_error_and_dollar_again_and_records_the_hashes(
     assert "DIFFERS" in capsys.readouterr().out
 
 
+def test_verify_that_read_nothing_twice_is_not_verified_never_pass(where, tmp_path, capsys):
+    # owner, 2026-12-21: a run on the .md export alone printed PASS with 0 calls checked: a check that cannot fail
+    from fieldkit.desk import forensic
+    _ledger(where)
+    md = tmp_path / "REVIEW.md"
+    md.write_text("# a review, not a log\n", encoding="utf-8")
+    assert forensic.main(where, [str(md)], tmp_path / "none.json") == 3
+    out = capsys.readouterr().out
+    assert "NOT VERIFIED" in out and "PASS" not in out
+    assert json.loads((where / "MANIFEST.json").read_text(encoding="utf-8"))["verify"]["ok"] is False
+
+
+def test_verify_that_read_part_of_the_calls_twice_says_partly_with_the_numbers(where, tmp_path, capsys):
+    from fieldkit.desk import forensic
+    log = tmp_path / "s.jsonl"
+    _log(log)
+    _ledger(where)
+    with (where / "calls.tsv").open("a", encoding="utf-8") as f:     # a call only the .md export holds
+        f.write((where / "calls.tsv").read_text(encoding="utf-8").splitlines()[-1].replace("c1", "c9", 1) + "\n")
+    prices = tmp_path / "p.json"                   # the same list price as the ledger, so only the call count differs
+    prices.write_text(json.dumps({"providers": {"anthropic": {"models": {"m": [{"input": 4, "output": 20, "cache_read": 0.2,
+                      "cache_write_5m": 5, "cache_write_1h": 8}]}}}}), encoding="utf-8")
+    assert forensic.main(where, [str(log)], prices) == 0
+    out = capsys.readouterr().out
+    assert "PARTLY: 2 of the 3 calls were counted twice" in out and "PASS" not in out
+
+
 def test_verify_without_a_ledger_or_a_file_says_what_to_do(where, tmp_path, capsys):
     from fieldkit.desk import forensic
     assert forensic.main(where, [], tmp_path / "none.json") == 2
