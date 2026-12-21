@@ -430,3 +430,22 @@ entries:
       signature: "pending: plan row"
     every_project: [fieldkit]
     status: open
+  - id: order.kept-in-brief-not-plan
+    seen:
+    - '2026-12-16 21:25: owner asked for ONE session tool; written only as "Owner addition" in state/briefs/fk-send-one-command.md (job T-20261216-210706-947cbc)'
+    - '2026-12-21: owner had to ask again; no plan row existed, nothing was built (row G17.29 added in PR 2208)'
+    what_happened: The owner asked for one tool for everything about sessions, the order was written into one job's brief only, and five days later nothing existed.
+    cost: five days; ten session readers kept giving different numbers ($693.63 against $2,275.85 for one week); the owner had to ask twice
+    rule_that_existed: 'rules/CORE.md ONE SOURCE OF TRUTH: one master plan per project (fk master); merge a second list into it'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'to build (row G17.31): fieldkit task start and task start --again refuse a brief that has an "Owner addition" or "owner order" section naming no plan row id'
+      hook: 'to build (row G17.31): the tool router warns when a Write or Edit adds an owner order to state/briefs/ with no plan row id in the same section'
+      fail_fast: 'to build (row G17.31): fieldkit plan master check also lists owner orders in state/briefs that no docs/plan/rows file names'
+      ci_test: 'to build (row G17.31): a test feeds a brief with an unrowed owner addition and expects the refusal'
+      mutation: 'to build (row G17.31): one mutation that removes the refusal'
+      signature: 'n/a: this is not a CI failure'
+    every_project:
+    - fieldkit
+    ships_in: ''
+    status: open

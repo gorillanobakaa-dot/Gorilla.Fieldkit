@@ -381,6 +381,15 @@ def premium_wish_lines():
         return []
 
 
+def research_lines():
+    """G17.6: the research page's citations, when their three-month check is due."""
+    try:
+        from . import research_due
+        return research_due.review_lines()
+    except Exception:                                        # noqa: BLE001 - the review never fails on this line
+        return []
+
+
 def render(es, root=None):
     from . import inboxmsg as m
     titles = plan_titles(root)
@@ -403,6 +412,9 @@ def render(es, root=None):
     pw = premium_wish_lines()
     if pw:
         out += [""] + pw
+    rl = research_lines()
+    if rl:
+        out += [""] + rl
     if not es:
         return out + ["", "Nothing waits for you."]
     out += ["", f"{len(es)} item(s) wait for you, in three groups."]
