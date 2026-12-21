@@ -1,0 +1,32 @@
+# fieldkit session: each mutation must make tests/test_session_front_door.py fail
+#   fieldkit mutate --plan tests/session_front_door_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_session_front_door.py
+- file: fieldkit/session/core.py
+  swap: ['"fk session find zero control", "fk agent-sessions find"', '"fk session find zero control", "fk x"']
+  why: the old name is shown in help
+- file: fieldkit/session/core.py
+  swap: ['["table"], "every open', '["tabel"], "every open']
+  why: list reaches agent-sessions table
+- file: fieldkit/session/core.py
+  swap: ['["find"], "find a past', '["fnd"], "find a past']
+  why: find reaches agent-sessions find
+- file: fieldkit/session/core.py
+  swap: ['["read"], "print one', '["raed"], "print one']
+  why: read reaches agent-sessions read
+- file: fieldkit/session/core.py
+  swap: ['["relapse"], "which failures', '["relapes"], "which failures']
+  why: audit reaches audit relapse
+- file: fieldkit/session/core.py
+  swap: ['["relapse", "verify"], "the second', '["relapse"], "the second']
+  why: verify reaches audit relapse verify
+- file: fieldkit/session/core.py
+  swap: ['(today - timedelta(days=7))', '(today - timedelta(days=1))']
+  why: --week covers seven days
+- file: fieldkit/session/core.py
+  swap: ['return "fieldkit.auditall", "main", ["relapse", "export"] + rest', 'return mod, fn, lead + rest']
+  why: --json export reaches the audit tables
+- file: fieldkit/session/cli.py
+  swap: ['        return 2\n    if rest[:1]', '        return 0\n    if rest[:1]']
+  why: a typo exits 2
+- file: fieldkit/session/cli.py
+  swap: ['    if as_json:\n        out(json', '    if False:\n        out(json']
+  why: --json menu prints JSON

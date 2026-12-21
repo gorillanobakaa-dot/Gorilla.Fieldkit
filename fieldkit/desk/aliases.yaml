@@ -211,6 +211,15 @@ aliases:
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "send --list", does: "every open session of every agent, here and on linked computers: id, agent, model, device, last activity (the list view of fk send)"}
   send:           {run: "send", does: "message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a)"}
+  session:        {run: "session", does: "everything about AI sessions in one place: list, find, read, export, cost, audit, verify, send, control; no word opens a numbered menu"}
+  session.list:   {run: "session list", does: "every open session of every agent, newest first"}
+  session.find:   {run: "session find {words}", does: "find a past session of any coding agent by id, title or project"}
+  session.read:   {run: "session read {id}", does: "print one session as readable text, read-only"}
+  session.export: {run: "session export {id}", does: "write one session to a file; --json or --csv for the audit tables"}
+  session.cost:   {run: "session cost", does: "what AI sessions cost in dollars: --week, --day, or one session id"}
+  session.audit:  {run: "session audit", does: "which failures came back after a promise to repair them"}
+  session.verify: {run: "session verify", does: "the second, independent check of the session audit"}
+  session.send:   {run: "session send {id}", does: "send a note to a session of any agent or a linked computer"}
   session.control: {run: "agent-sessions control", does: "control your AI sessions: pick, stop, pause, resume, restart, clear context; here and on linked computers"}
   sessions:       {run: "agent-sessions table", does: "your open AI sessions as one table: id, last active, agent, title; sessions another started sit under it"}
   id:             {run: "agent-sessions current", does: "the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...)"}
