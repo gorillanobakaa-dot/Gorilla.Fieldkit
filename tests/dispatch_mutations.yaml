@@ -80,3 +80,8 @@
   swap: ['        if not state["done"]:', '        if False:']
 - file: fieldkit/method/dispatch.py
   swap: ['    return float((pol or policy()).get("tick_wall_s", 120))', '    return 480.0']
+- file: fieldkit/method/dispatch.py
+  swap:
+  - '        os.replace(p, p.with_name(f"{p.name}.dead-{os.getpid()}-{time.monotonic_ns()}"))'
+  - '        p.unlink(missing_ok=True)'
+  why: a dead lock that cannot be deleted must still free its name by a rename

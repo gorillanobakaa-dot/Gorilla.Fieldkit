@@ -15,3 +15,9 @@
 - file: fieldkit/migrate/landed.py
   swap: ['        if not ok:\n            continue\n        for h in', '        for h in']
   why: a stale landed quote is never accepted by verify
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    return _QUOTE_LINE if "<<" in command else _QUOTE_ANY', '    return _QUOTE_LINE']
+  why: a quote on several lines is data
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    return _QUOTE_LINE if "<<" in command else _QUOTE_ANY', '    return _QUOTE_ANY']
+  why: with a heredoc a stray apostrophe must not hide the commands after it

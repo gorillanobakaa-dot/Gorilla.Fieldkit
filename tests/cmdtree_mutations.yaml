@@ -25,3 +25,8 @@
   - '    return unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd)'
   - '    return heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd)'
   why: the router no longer refuses an unknown fieldkit verb (on Windows the heavy route used to answer first)
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '    return _QUOTED.sub("__", command)'
+  - '    return _QUOTED.sub(\'""\', command)'
+  why: a blanked quote must not look like the start of a quoted command

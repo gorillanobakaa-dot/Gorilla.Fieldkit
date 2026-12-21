@@ -451,8 +451,10 @@ _QUOTED = re.compile(r"(?<!-c )(?<!-lc )(?<!-Command )(?<!-command )(\"(?:\\.|[^
 
 def _unquoted(command):
     """A shell command with its quoted strings blanked, except what follows `bash -c` / `-Command` (that is a command):
-    a commit message or an echo that talks about `fieldkit nosuch` is text, not a call."""
-    return _QUOTED.sub('""', command)
+    a commit message or an echo that talks about `fieldkit nosuch` is text, not a call. A blank is a plain word, not
+    a quote mark: `grep -rn "x" fieldkit tests` read as `grep -rn "" fieldkit tests` made the folder name look like
+    a call after a quote (relapse audit 2026-12-21)."""
+    return _QUOTED.sub("__", command)
 
 
 def _live_verb(word):
@@ -462,6 +464,14 @@ def _live_verb(word):
         from .. import cli
         sub = next(a for a in cli.build_parser()._actions if a.dest == "cmd")
         return word in sub.choices
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _short_name(word):
+    try:
+        from .. import aliases
+        return aliases.known(word)
     except Exception:  # noqa: BLE001
         return False
 
@@ -476,6 +486,8 @@ def verb_refusal(command):
             if f["kind"] == "verb":
                 if len(f.get("path") or []) == 1 and _live_verb(f["word"]):
                     continue                    # merged after this checkout built its tree: the code is the truth
+                if len(f.get("path") or []) == 1 and _short_name(f["word"]):
+                    continue                    # `fieldkit what` runs `fk what` (fieldkit/aliases.py fk_only)
                 return describe(f)
     except Exception:  # noqa: BLE001
         return ""

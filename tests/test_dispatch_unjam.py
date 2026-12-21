@@ -96,6 +96,26 @@ def test_lock_retries_while_windows_still_shows_a_deleted_lock(monkeypatch):
     assert d._lock("o/r", now, 480) is not None
 
 
+def test_a_dead_lock_whose_file_cannot_be_deleted_is_still_taken_over(monkeypatch):
+    """A scanner holding the dead lock open: delete fails, the rename frees the name (main red 2026-12-21)."""
+    from pathlib import Path
+    now = time.time()
+    child = _sleeper()
+    born = d._born(child.pid)
+    child.kill()
+    child.wait()
+    _lock_of(child.pid, now, born)
+    real = Path.unlink
+
+    def held(self, *a, **k):
+        if self.name == "tick.lock":
+            raise PermissionError(str(self))
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "unlink", held)
+    got = d._lock("o/r", now, 480)
+    assert got is not None and json.loads(got.read_text(encoding="utf-8"))["pid"] == os.getpid()
+
+
 def test_a_takeover_survives_a_long_lingering_deleted_lock(monkeypatch):
     now = time.time()
     child = _sleeper()
