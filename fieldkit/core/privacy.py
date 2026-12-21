@@ -409,25 +409,47 @@ def _fingerprint(terms, kw):
     return h.hexdigest()
 
 
-def _load_clean(fp):
-    """{file: [size, mtime_ns]} of files proven clean under this fingerprint, else {}."""
+# P147 (2026-12-21): the cache was keyed by ABSOLUTE path and replaced by every scan, so each new worktree (every
+# job) and every scan of another checkout threw it away: a 9-line commit paid a full 140 s scan of 4,564 files.
+# Now a second key travels between checkouts: the hash of (path inside the repo, content). Same bytes at the same
+# relative path were already proven clean under the same fingerprint, so reading and hashing replaces scanning.
+CLEAN_SUMS_MAX = 400_000                              # about 30 MB of JSON at most; oldest dropped first
+
+
+def _content_key(rel, data):
+    import hashlib
+    return hashlib.sha256(rel.encode("utf-8", "replace") + b"\0" + data).hexdigest()[:32]
+
+
+def _load_cache(fp):
+    """(files, sums): {file: [size, mtime_ns]} and [content keys] proven clean under this fingerprint."""
     import json
     try:
         data = json.loads(_clean_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {}
+        return {}, []
     if not isinstance(data, dict) or data.get("fp") != fp or not isinstance(data.get("files"), dict):
-        return {}
-    return data["files"]
+        return {}, []
+    sums = data.get("sums")
+    return data["files"], (sums if isinstance(sums, list) else [])
 
 
-def _save_clean(fp, files):
+def _load_clean(fp):
+    """{file: [size, mtime_ns]} of files proven clean under this fingerprint, else {}."""
+    return _load_cache(fp)[0]
+
+
+def _save_clean(fp, files, sums=()):
+    """Write the cache. Content keys are MERGED with what is on disk now (another checkout may have written since),
+    so parallel scans of different worktrees add to one another instead of erasing each other."""
     import json
     p = _clean_path()
+    _, old = _load_cache(fp)
+    merged = list(dict.fromkeys(list(old) + list(sums)))[-CLEAN_SUMS_MAX:]
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps({"fp": fp, "files": files}), encoding="utf-8")
+        tmp.write_text(json.dumps({"fp": fp, "files": files, "sums": merged}), encoding="utf-8")
         os.replace(tmp, p)
     except OSError:
         pass                                          # a cache that cannot be written only costs the next scan its speed
@@ -480,8 +502,9 @@ def scan_path(path, terms=None, git_only=False, examined=None, **kw):
     # folder scans keep the cache; FIELDKIT_PRIVACY_FULL=1 reads everything once more.
     cached = path.is_dir() and not os.environ.get("FIELDKIT_PRIVACY_FULL")
     fp = _fingerprint(terms, kw) if cached else ""
-    clean = _load_clean(fp) if cached else {}
-    clean_now, changed = {}, False
+    clean, sums = _load_cache(fp) if cached else ({}, [])
+    known = set(sums)
+    clean_now, changed, new_sums = {}, False, []
     from . import lowprio
     for f in files:
         lowprio.cool_point("privacy scan")
@@ -514,6 +537,11 @@ def scan_path(path, terms=None, git_only=False, examined=None, **kw):
         except OSError as e:
             report[str(f)] = [not_scanned(f"unreadable ({e.strerror or type(e).__name__})")]
             continue
+        ckey = _content_key(f.relative_to(path).as_posix(), data) if stamp is not None else None
+        if ckey is not None and ckey in known:
+            clean_now[key] = stamp
+            changed = True
+            continue
         hits = scan_text(_as_text(data), terms, **kw)
         hits += profile_findings(f.relative_to(path).as_posix() if path.is_dir() else f.name, data)
         if data[:5] == b"%PDF-" or f.suffix.lower() == ".pdf":
@@ -531,8 +559,9 @@ def scan_path(path, terms=None, git_only=False, examined=None, **kw):
         elif stamp is not None and len(report) == before:
             clean_now[key] = stamp
             changed = True
+            new_sums.append(ckey)
     if cached and (changed or len(clean_now) != len(clean)):
-        _save_clean(fp, clean_now)
+        _save_clean(fp, clean_now, new_sums)
     return report
 
 

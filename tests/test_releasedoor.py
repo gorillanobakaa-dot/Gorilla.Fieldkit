@@ -71,6 +71,17 @@ def test_router_turns_back_a_hand_typed_release(journal, monkeypatch):
     assert releasedoor.refusal_for_command("fieldkit ship status", ".") is None
 
 
+def test_the_door_judges_the_folder_the_command_goes_to(monkeypatch):
+    """OpenCode 0.1.189 (2026-12-21): a release typed after a cd to its project was judged in the session's folder."""
+    seen = []
+    monkeypatch.setattr(releasedoor, "door", lambda repo, *a, **k: seen.append(repo))
+    releasedoor.refusal_for_command("cd /x/Gorilla.Opencode && fieldkit ship gh-release v0.1.189", "/s")
+    releasedoor.refusal_for_command('cd "/x/a b" ; cd y && fieldkit ship release v1.2.3', "/s")
+    releasedoor.refusal_for_command("fieldkit ship release v1.2.3 --repo /r/other", "/s")
+    releasedoor.refusal_for_command("fieldkit ship release v1.2.3", "/s")
+    assert [p.replace("\\", "/") for p in seen] == ["/x/Gorilla.Opencode", "/x/a b/y", "/r/other", "/s"]
+
+
 def test_the_tool_router_itself_turns_it_back(journal, monkeypatch):
     from fieldkit.autopilot import toolrouter
     monkeypatch.setattr(releasedoor, "_slug", lambda repo: SLUG)
@@ -207,3 +218,38 @@ def test_a_closed_release_window_means_no_draft(files, monkeypatch):
     r = releasedraft.run(".", "v0.1.185", args, allow, lambda *a, **k: None, github=lambda slug: gh,
                          gate=lambda *a, **k: {"ok": True})
     assert r["state"] == "draft-ready" and gh.row["draft"]
+
+
+
+def _clone(tmp_path, version):
+    import subprocess
+
+    def g(cwd, *a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True, capture_output=True)
+
+    src = tmp_path / "src"
+    src.mkdir()
+    g(src, "init", "-q", "-b", "main")
+    (src / "pyproject.toml").write_text(f'[project]\nname = "demo"\nversion = "{version}"\n', encoding="utf-8")
+    g(src, "add", "-A")
+    g(src, "commit", "-q", "-m", "x")
+    g(tmp_path, "clone", "-q", str(src), "repo")
+    return tmp_path / "repo"
+
+
+def test_a_wrong_version_stops_before_ci_or_the_gate(tmp_path):
+    """G17.11 fail fast: the version, notes and tag checks cost nothing, so they run before CI is waited for."""
+    repo = _clone(tmp_path, "1.0.0")
+    called = []
+    out = shiprelease.release("v1.2.3", str(repo), wait=0, gh=lambda *a, **k: called.append(a) or ("", ""),
+                              gate=lambda *a: called.append(a) or {"ok": True, "state": "open"})
+    assert not out["ok"] and not called, out
+    assert out["rows"][-1]["check"] == "version"
+
+
+def test_precheck_names_missing_notes_before_any_wait(tmp_path):
+    repo = _clone(tmp_path, "1.2.3")
+    rows = shiprelease.precheck("v1.2.3", str(repo))
+    assert [r["check"] for r in rows] == ["checkout", "version", "notes"]
+    assert rows[-1]["check"] == "notes" and rows[-1]["state"] == "STOP"
+    assert shiprelease.precheck("1.2", str(repo))[0]["check"] == "tag"

@@ -69,6 +69,40 @@ def test_github_unreachable_is_refused_as_not_verified_never_passed():
     assert "NOT verified" in why
 
 
+def _env_seen(monkeypatch, argv, autopilot):
+    """The env given to the child for argv, inside or outside an autopilot run (None = inherited)."""
+    from fieldkit.method import ship
+    seen = {}
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+
+    def run(a, **kw):
+        seen["env"] = kw.get("env")
+        return R()
+    monkeypatch.setattr(donegate.fkproc, "run", run)
+    monkeypatch.setattr(ship, "_real_gh_config", lambda env: "REAL-GH")
+    if autopilot:
+        monkeypatch.setenv("FIELDKIT_AUTOPILOT", "1")
+    else:
+        monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
+    monkeypatch.setenv("GH_CONFIG_DIR", "no-credentials")
+    donegate._run(argv)
+    return seen["env"]
+
+
+def test_inside_a_job_the_pull_request_is_read_with_ships_login(monkeypatch):
+    env = _env_seen(monkeypatch, ["gh", "pr", "view", "b", "--json", "state"], autopilot=True)
+    assert env["GH_CONFIG_DIR"] == "REAL-GH"
+    assert "FIELDKIT_SHIP_PUSH" not in env and "FIELDKIT_SHIP_PYTHON" not in env
+
+
+def test_only_the_pull_request_read_gets_the_login(monkeypatch):
+    assert _env_seen(monkeypatch, ["gh", "pr", "merge", "b"], autopilot=True) is None
+    assert _env_seen(monkeypatch, ["git", "push"], autopilot=True) is None
+    assert _env_seen(monkeypatch, ["gh", "pr", "view", "b"], autopilot=False) is None
+
+
 def test_the_report_command_is_wired_to_the_gate():
     import inspect
 
