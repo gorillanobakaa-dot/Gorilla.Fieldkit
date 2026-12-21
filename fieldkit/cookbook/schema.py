@@ -227,6 +227,10 @@ def command_problems(doc, tree=None):
                 words = shlex.split(PARAM.sub("X", cmd))
                 argv = words[3:] if words[0].startswith("python") else words[1:]
                 f = cmdtree.check_argv(argv, t, True)
+                if not f:
+                    for prob in cmdtree.args_check(argv):
+                        if "takes at most" in prob:
+                            out.append(f"{p.get('id')}/{s.get('id')}: {k} `{cmd}`: {prob}")
                 if f:
                     near = ", ".join(f.get("suggest") or []) or "-"
                     out.append(f"{p.get('id')}/{s.get('id')}: {k} `{cmd}`: unknown {f['kind']} {f['word']!r} after "

@@ -773,7 +773,7 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
     from . import releasecandidate, releasedoor, releasegate
 
     draft = bool(extra) and extra[0] == "--draft-inputs"
-    refused = releasedoor.door(repo, tag, publish=True, draft=draft)       # G12.11: first, before any queue or network
+    refused = releasedoor.folder_clash(repo, tag) or releasedoor.door(repo, tag, publish=True, draft=draft)       # G12.11: first, before any queue or network
     if refused:
         return refused
     bad = [x for x in extra if x in ("--target", "-t", "-R", "--repo") or x.startswith(("--target=", "--repo=", "-R"))]
