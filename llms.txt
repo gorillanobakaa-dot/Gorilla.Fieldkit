@@ -12,7 +12,7 @@ Fieldkit is a free, offline toolbox of tested tools that AI agents and people ru
 - You never studied IT. Say what you want in your own words, fk what my laptop is too hot, and it finds the tool. Every short command prints the full command before it runs.
 - You have little or no money. Free forever. No account, no credit card, no cloud subscription. It works offline with a small free AI model on your own laptop, or with no AI at all.
 - Your computer is old. It is designed for a 2010 budget laptop: two slow cores, 2 to 4 GB of memory, a slow disk and a dusty fan. If it does not run there, we treat it as a bug.
-- English is not your first language. Plain words, short sentences, every technical term explained the first time it appears. Reports and review screens also speak six other languages (--lang de).
+- English is not your first language. Plain words, short sentences, every technical term explained the first time it appears. Reports and review screens also speak German, French, Spanish, Portuguese, Italian and Romanian (--lang de).
 
 ## Get it
 
