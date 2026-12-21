@@ -344,8 +344,10 @@ def picture_plan(description_file, out_png, fallback=None, flames=None) -> dict:
     role = roles.load().get("image") or {}
     return {"role": "image", "model": role.get("model"), "provider": role.get("provider"), "prompt": text,
             "background": role.get("background", "plain solid"), "out": str(out_png),
-<<<<<<< HEAD
-            "fallback": f"python {fallback} {Path(out_png).with_suffix('.svg')}" if fallback else None}
+            "flames": list(flames) if flames else None,
+            "fallback": (f"python {fallback} {Path(out_png).with_suffix('.svg')}"
+                         + (f" {','.join(flames)}" if flames else "")) if fallback else None}
+
 
 
 # ---------------------------------------------------------------- step 1: the user's own pictures first
@@ -390,8 +392,3 @@ def start(source, outdir, name="MyProgram", purpose="", words=""):
             "say": "No picture found. An image model can draw one from the description below (optional). "
                    "No model reachable? Use the offline vector sketch; nothing here waits for a model.",
             "problems": []}
-=======
-            "flames": list(flames) if flames else None,
-            "fallback": (f"python {fallback} {Path(out_png).with_suffix('.svg')}"
-                         + (f" {','.join(flames)}" if flames else "")) if fallback else None}
->>>>>>> origin/feat/g17-32-icons-crisp
