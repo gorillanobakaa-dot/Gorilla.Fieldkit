@@ -293,6 +293,13 @@ def look_problems(look) -> list:
     for k in ("colours", "must"):
         if look.get(k) is not None and not isinstance(look[k], list):
             out.append(f"look.{k} must be a list")
-    if look.get("palettes") is not None and not isinstance(look["palettes"], dict):
+    pals = look.get("palettes")
+    if pals is not None and not isinstance(pals, dict):
         out.append("look.palettes must be a mapping (product: colours)")
+    elif pals:
+        for name, flames in pals.items():
+            if not isinstance(name, str) or not name.strip() or name.strip().lower() in ("flames", "colours", "palette"):
+                out.append(f"look.palettes key {name!r} must be a product name (for example Gorilla OpenCode)")
+            if not isinstance(flames, list) or not flames:
+                out.append(f"look.palettes {name!r} must be a list of colours")
     return out

@@ -154,3 +154,44 @@ def test_fallback_script_is_import_safe():
     import runpy
     src = (ROOT / "fieldkit/icons/examples/gorilla_svg.py").read_text(encoding="utf-8")
     assert '__main__' in src
+
+
+def _project_looks():
+    out = {}
+    for p in sorted((ROOT / "projects").glob("*/project.yaml")):
+        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        if isinstance(d.get("look"), dict):
+            out[d["id"]] = d["look"]
+    return out
+
+def test_every_product_has_its_own_named_palette():
+    products, looks = crisp.palettes_data(), _project_looks()
+    assert crisp.palette_problems(products, looks) == []
+    assert {"Gorilla Unleashed", "Gorilla OpenCode", "sensors.gorilla"} <= set(products)
+    owned = [name for lk in looks.values() for name in (lk.get("palettes") or {})]
+    assert len(owned) == len(set(owned)) and len(owned) >= 4          # one product per project, none shared
+    flames = [tuple(v) for lk in looks.values() for v in (lk.get("palettes") or {}).values()]
+    assert len(flames) == len(set(flames))
+
+def test_palette_check_fails_on_shared_or_unnamed():
+    base = {"A": {"flames": ["#111111", "#222222", "#333333"]}, "B": {"flames": ["#444444", "#555555", "#666666"]}}
+    assert crisp.palette_problems(base) == []
+    shared = dict(base, B={"flames": ["#111111", "#222222", "#333333"]})
+    assert any("share one palette" in x for x in crisp.palette_problems(shared))
+    unnamed = dict(base, **{"": {"flames": ["#777777", "#888888", "#999999"]}})
+    assert any("no product name" in x for x in crisp.palette_problems(unnamed))
+    assert crisp.palette_problems(base, {"p": {"palettes": {"C": ["#111111", "#222222", "#333333"]}}})   # unknown product
+    assert crisp.palette_problems(base, {"p": {"palettes": {"A": ["#000000", "#222222", "#333333"]}}})   # differs
+    assert schema.look_problems({"palettes": {"flames": ["#C94312"]}})        # a part name, not a product name
+
+def test_palette_drives_recolour_profile_and_fallback(tmp_path):
+    look = _project_looks()["gorilla-opencode"]
+    prof = crisp.recolour_profile(look, tmp_path / "m.png")
+    assert prof["colours"] == {"gorilla-opencode": "#00B8D4"} and set(prof) >= {"source", "crop", "colours"}
+    svg = crisp.recolour_svg('<stop stop-color="#F06E18"/><stop stop-color="#c94312"/>', look["palettes"]["Gorilla OpenCode"])
+    assert "#00B8D4" in svg and "#00788C" in svg and "F06E18" not in svg.upper()
+    plan = crisp.picture_plan(ROOT / look["icon_description"], tmp_path / "p.png", "x.py",
+                              flames=look["palettes"]["Gorilla OpenCode"])
+    assert plan["fallback"].endswith("#00788C,#00B8D4,#7FF4FF")
+    with pytest.raises(ValueError):
+        crisp.recolour_profile({"palettes": {}}, tmp_path / "m.png")

@@ -200,6 +200,10 @@ A(f'<path d="{d2}" stroke="#D70A53" stroke-width="6" fill="none" stroke-linecap=
 A(f'<path d="{d2}" stroke="#FF1E42" stroke-width="1.5" fill="none" transform="translate(-1,-1)"/>')
 A('</g>')
 A('</svg>')
-if __name__ == "__main__":      # offline fallback: python gorilla_svg.py OUT.svg
-    open(sys.argv[1], "w", encoding="utf-8").write("\n".join(out))
+if __name__ == "__main__":      # offline fallback: python gorilla_svg.py OUT.svg [DARK,MID,LIGHT]  (a product's flames)
+    svg = "\n".join(out)
+    if len(sys.argv) > 2:       # same swap as fieldkit.icons.crisp.recolour_svg; this script stays standalone
+        for old, new in zip(["#C94312", "#F06E18", "#FAAC28"], sys.argv[2].split(",")):
+            svg = svg.replace(old, new)
+    open(sys.argv[1], "w", encoding="utf-8").write(svg)
     print("ok", len(out))
