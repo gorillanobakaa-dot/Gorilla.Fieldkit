@@ -2280,6 +2280,11 @@ def build_parser():
                              "pictures, add, fold, status (fk bug.report)")
     bg.add_argument("args", nargs=argparse.REMAINDER)
     bg.set_defaults(fn=lambda a: __import__("fieldkit.bugreport.cli", fromlist=["main"]).main(a.args))
+    ses = sub.add_parser("session", add_help=False,
+                         help="one front door for every AI-session tool: list, find, read, export, cost, audit, verify, "
+                              "send, control; no verb opens a menu (fk session)")
+    ses.add_argument("args", nargs=argparse.REMAINDER)
+    ses.set_defaults(fn=lambda a: __import__("fieldkit.session.cli", fromlist=["main"]).main(a.args))
     sd = sub.add_parser("send", add_help=False,
                         help="send a note, file or picture to any agent or link: fieldkit send TARGET text (fk send)")
     sd.add_argument("args", nargs=argparse.REMAINDER)
@@ -4508,6 +4513,9 @@ def _main(argv=None):
     if args[:1] == ["handoff"]:
         from . import handoff
         return handoff.main(args[1:])
+    if args[:1] == ["session"]:                       # one front door for every session tool (fieldkit/session, G17.29)
+        from .session import cli as session_cli
+        return session_cli.main(args[1:])
     if args[:1] == ["send"]:                          # one send for every agent and link (fieldkit/send, G15.48)
         from .send import cli as send_cli
         return send_cli.main(args[1:])

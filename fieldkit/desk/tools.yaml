@@ -7089,3 +7089,32 @@ tools:
   e2e:
     linux: e2e-send-linux
     windows: e2e-send-windows
+
+- id: session
+  title: 'One front door for every AI-session tool: fk session list, find, read, export, cost, audit, verify, send, control, rotate, handoff, kpi and the rest; no verb opens a numbered menu'
+  harness: fieldkit
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - session
+  path: ${FIELDKIT}/fieldkit/session/cli.py
+  inputs: []
+  effects:
+  - reads-files
+  - network
+  safety: read-only
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: quick
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_session_front_door.py
+  e2e:
+    linux: e2e-session-linux
+    windows: e2e-session-windows

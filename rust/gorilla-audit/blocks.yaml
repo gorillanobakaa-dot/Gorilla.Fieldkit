@@ -1,0 +1,24 @@
+# Which tool failures were made by our own harness (a hook, the guard, the tool router, a refusal) and not by the model.
+# A failure whose text contains any `match` (lower case) is "blocked by the harness"; every other failure is the model's own.
+# Each pattern has an `example` that a test must classify as blocked, so a pattern cannot rot unseen.
+patterns:
+  hook-block:
+    why: "a PreToolUse or PostToolUse hook stopped the call"
+    match: ["hook blocking error", "pretooluse:", "posttooluse:", "blocked by hook"]
+    example: "PreToolUse:Bash hook blocking error from command: fieldkit hook"
+  tool-router:
+    why: "the tool router refused the command and named the Fieldkit one"
+    match: ["tool router", "use fieldkit", "never a hand-made script"]
+    example: "TOOL ROUTER: use fieldkit gh, never a hand-made script"
+  guard:
+    why: "fieldkit guard held a heavy command"
+    match: ["fieldkit guard", "guard refused"]
+    example: "fieldkit guard refused: the machine is at 90 C"
+  ship-refusal:
+    why: "fieldkit ship refused a push, merge or release"
+    match: ["ship refused", "refused by the mandate", "main moves only by pr"]
+    example: "ship refused: main moves only by PR"
+  permission-refusal:
+    why: "the permission layer declined the call"
+    match: ["permission to use", "the user doesn't want to proceed", "user does not want this action", "was denied by"]
+    example: "Permission to use Bash has been denied."

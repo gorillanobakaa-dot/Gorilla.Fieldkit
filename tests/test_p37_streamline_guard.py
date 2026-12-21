@@ -113,3 +113,48 @@ def test_bytecode_pth_keeps_writing_on():
     import yaml
     pth = yaml.safe_load((ROOT / "fieldkit" / "pycache" / "hotpath.yaml").read_text(encoding="utf-8"))["pth"]
     assert pth["marker"] in pth["line"] and "dont_write_bytecode = False" in pth["line"]
+
+
+# P37 stage 3: the keeper moves work on with no model turn. A free slot and an open plan row start the next job from
+# plain code (slot_fill), and a merged PR flips the plan row (plan_flip): neither waits for a model to be awake.
+MOVERS = ("slot_fill", "plan_flip", "queue_start")
+MODEL_SDKS = re.compile(r"^\s*(?:import|from)\s+(anthropic|openai|google\.generativeai|google\.genai|litellm)\b", re.M)
+
+
+def mover_problems(cfg_rules, table, sources):
+    """-> why the keeper would NOT move work on by itself ([] = it does).
+
+    cfg_rules: keeper.yaml `rules`; table: keeper.RULES; sources: {name: text} of the rule modules."""
+    out = []
+    for name in MOVERS:
+        if not (cfg_rules.get(name) or {}).get("enabled"):
+            out.append(f"{name} is not enabled in keeper.yaml")
+        if not callable(table.get(name)):
+            out.append(f"{name} is not in keeper.RULES")
+    for name, text in sources.items():
+        m = MODEL_SDKS.search(text)
+        if m:
+            out.append(f"{name} imports a model client ({m.group(1)}): moving work would need a model turn")
+    return out
+
+
+def _live():
+    import yaml
+    from fieldkit.lifecycle import keeper
+    cfg = yaml.safe_load((ROOT / "fieldkit" / "lifecycle" / "keeper.yaml").read_text(encoding="utf-8"))
+    srcs = {n: (ROOT / "fieldkit" / "lifecycle" / n).read_text(encoding="utf-8") for n in ("keeper.py", "slotfill.py")}
+    return cfg.get("rules") or {}, keeper.RULES, srcs
+
+
+def test_keeper_moves_work_on_with_no_model_turn():
+    assert mover_problems(*_live()) == []
+
+
+def test_mover_check_can_fail():
+    rules, table, srcs = _live()
+    off = {**rules, "slot_fill": {**rules["slot_fill"], "enabled": False}}
+    assert any("slot_fill" in p for p in mover_problems(off, table, srcs))
+    gone = {k: v for k, v in table.items() if k != "plan_flip"}
+    assert any("plan_flip" in p for p in mover_problems(rules, gone, srcs))
+    model = {**srcs, "slotfill.py": srcs["slotfill.py"] + "\nimport anthropic\n"}
+    assert any("model client" in p for p in mover_problems(rules, table, model))

@@ -634,8 +634,22 @@ def search_route(command, cwd=""):
                 if not any(left < start < right for left, right in quoted):
                     return route
     for wrapped in INNER.finditer(command):
-        if result := search_route(wrapped.group(2), cwd):
+        if result := search_route(wrapped.group(2), cwd) or _scripted_walk(wrapped.group(2), cwd):
             return result
+    return None
+
+#: P44: a scripted wrapper (python -c "os.walk(...)") is the same tree walk as `find`; judged like one
+_WALK = re.compile(r"\bos\.walk\s*\(|\.rglob\s*\(|\bglob(?:\.i?glob)?\s*\([^)]*\*\*|\bscandir\s*\(", re.I)
+
+def _scripted_walk(script, cwd=""):
+    """SIZE_FIND_ROUTE when interpreter code walks a tree from a broad folder (a literal path, or the cwd), else None."""
+    if not _WALK.search(script):
+        return None
+    paths = [m[1] or m[2] for m in re.finditer(r"\"([^\"\n]*)\"|'([^'\n]*)'", script)]
+    paths = [p for p in paths if re.search(r"[\\/~$:]", p) or p in (".", "..")]
+    here = not cwd or broad(cwd)
+    if any(here if p in (".", "./", ".\\") else broad(p) for p in paths) or (not paths and here):
+        return SIZE_FIND_ROUTE
     return None
 
 
@@ -1532,8 +1546,17 @@ def hook(stdin=None):
     except ValueError:
         return 0
     deny = verdict(call)
+    try:
+        from . import repeatrefused                  # G17.25: an identical refused call is not retried unchanged
+        if deny:
+            repeatrefused.remember(call, (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason"))
+        else:
+            again = repeatrefused.repeat_reason(call)
+            deny = _deny(again) if again else None
+    except Exception:  # noqa: BLE001 - fails open
+        pass
     if deny:
-        from . import say                            # wording only (P18): the decision is already made
+        from . import say                           # wording only (P18): the decision is already made
         out = deny.get("hookSpecificOutput") or {}
         if out.get("permissionDecisionReason"):
             head, sep, tail = out["permissionDecisionReason"].partition(HINT)    # the way out survives the rewording
