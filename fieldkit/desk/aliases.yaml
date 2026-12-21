@@ -68,6 +68,7 @@ aliases:
   # everyday work (I-41)
   bug.report:   {run: "bugreport", does: "report a bug or ask for a feature upstream, one step at a time"}
   integrate:    {run: "integration fix --repo {path=.}", does: "write the pieces a new tool still lacks: skill, help, alias, platforms"}
+  doors:        {run: "integration check --repo {path=.} --doors", does: "which tools lack a command door, a text-screen door, or work for one agent only"}
   push:         {run: "ship push", does: "send this branch to GitHub safely"}
   rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
   explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
