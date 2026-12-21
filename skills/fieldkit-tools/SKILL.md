@@ -241,10 +241,10 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 
 `fieldkit pages build|check` (card pages, `fk site-build`, `fk site-check`): the public site (site/) and llms.txt are built from README.md; check fails on drift, a tracker, cookie, web font or script.
 
-`fk session [VERB]`: ONE door for sessions: list, find, read, export, cost, audit, verify, send, control; `--json` for models; old names stay aliases.
+`fieldkit session [VERB]`: ONE door for sessions: list, find, read, export, cost, audit, verify, send, control; `--json` for models; old names stay aliases.
 
-`fk roadmap [init|write|tick|list]`: one page on where a project stands, from git, PRs, plan rows and jobs; `--write` saves ROADMAP.md.
+`fieldkit roadmap [init|write|tick|list]`: one page on where a project stands, from git, PRs, plan rows and jobs; `--write` saves ROADMAP.md.
 
 ## Hand a tester only commands that pass
 
-`fk tester-path "fk next" ...` runs commands from an empty home and says HAND OVER only when no message leaves an open question (`--sweep`: every fk name). Write messages with `fieldkit/ui/message.py` say().
+`fieldkit tester-path "fk next" ...` runs commands from an empty home and says HAND OVER only when no message leaves an open question (`--sweep`: every fk name). Write messages with `fieldkit/ui/message.py` say().
