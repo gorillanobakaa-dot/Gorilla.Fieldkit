@@ -199,6 +199,7 @@ groups:
       - planrows.py
       - proc.py
       - readable.py
+      - research_due.py
       - review_verdict.py
       - review_view.py
       - rules.py

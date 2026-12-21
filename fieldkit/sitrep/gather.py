@@ -91,6 +91,9 @@ def plain(text):
     for pat in rules().get("banned", {}).get("plan_codes", []):
         text = re.sub(pat, "", text)
     text = re.sub(r"\(\s*\)|\[\s*\]", "", text)
+    text = re.sub(r"\s*:(?:\s*:)+", ":", re.sub(r"\s+:", ":", text))    # G17.9: "Carry : : every" -> "Carry: every"
+    text = re.sub(r",(?:\s*,)+", ",", re.sub(r"\s+,", ",", text))       # "Rows , , , x" -> "Rows, x"
+    text = re.sub(r"(?<![\w-])-(?=[a-z])", "", text)                     # "-rules-x" left by a removed code -> "rules-x"
     return re.sub(r"\s{2,}", " ", text).strip(" :-")
 
 
