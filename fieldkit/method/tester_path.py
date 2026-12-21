@@ -46,22 +46,21 @@ def argv_for(command):
     return [sys.executable, "-m", "fieldkit", *words]
 
 
-def run_fresh(command, timeout=60):
+def run_fresh(command, idle=None):
     """-> (exit code, output) of one command from an empty home folder, as a fresh install would."""
     with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
         env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1")
         try:
-            r = fkproc.run(argv_for(command), cwd=home, env=env, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=timeout, stdin=subprocess.DEVNULL)
-        except subprocess.TimeoutExpired:
-            return 124, "timed out after %d s with no output a reader can use" % timeout
+            r = fkproc.run_idle(argv_for(command), idle=idle, cwd=home, env=env, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired as e:
+            return 124, "stopped: no progress for %d s (no CPU, no disk) and no output a reader can use" % e.timeout
         return r.returncode, (r.stdout + r.stderr).strip()
 
 
-def judge(command, timeout=60):
+def judge(command, idle=None):
     from fieldkit.ui import message
-    code, out = run_fresh(command, timeout)
+    code, out = run_fresh(command, idle)
     return {"command": command, "exit": code, "problems": message.problems(out), "output": out[:600]}
 
 
@@ -76,10 +75,10 @@ def names(shard=None):
     return kept, len(all_names) - len([n for n in all_names if n not in skip])
 
 
-def sweep(shard=None, workers=3, timeout=60):
+def sweep(shard=None, workers=3, idle=None):
     kept, skipped_n = names(shard)
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        results = list(ex.map(lambda n: judge("fk " + n, timeout), kept))
+        results = list(ex.map(lambda n: judge("fk " + n, idle), kept))
     return {"ran": len(results), "skipped": skipped_n, "offenders": [r for r in results if r["problems"]]}
 
 

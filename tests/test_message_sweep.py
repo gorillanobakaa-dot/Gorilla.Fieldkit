@@ -53,14 +53,14 @@ def test_a_tester_command_is_judged_from_an_empty_home():
 
 
 def test_hand_over_refused_while_a_question_is_left(monkeypatch, capsys):
-    monkeypatch.setattr(tester_path, "judge", lambda c, timeout=60: {"command": c, "exit": 1, "output": "x is missing",
+    monkeypatch.setattr(tester_path, "judge", lambda c, idle=None: {"command": c, "exit": 1, "output": "x is missing",
                                                                       "problems": ["no next step"]})
     assert tester_path.main(["fk next"]) == 3
     assert "HAND OVER" not in capsys.readouterr().out
 
 
 def test_hand_over_when_clean(monkeypatch, capsys):
-    monkeypatch.setattr(tester_path, "judge", lambda c, timeout=60: {"command": c, "exit": 0, "output": "ok", "problems": []})
+    monkeypatch.setattr(tester_path, "judge", lambda c, idle=None: {"command": c, "exit": 0, "output": "ok", "problems": []})
     assert tester_path.main(["fk next"]) == 0
     assert "HAND OVER: fk next" in capsys.readouterr().out
 

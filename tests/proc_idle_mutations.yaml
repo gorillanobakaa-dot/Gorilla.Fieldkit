@@ -1,0 +1,17 @@
+# Each mutation must make tests/test_proc_idle.py fail
+#   fieldkit mutate --plan tests/proc_idle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_proc_idle.py
+- file: fieldkit/proc.py
+  swap:
+  - "                if used != seen:\n                    seen, since = used, now\n                elif now - since >= idle:"
+  - '                if now - since >= idle:'
+  why: a slow child that still makes progress is killed on a wall clock (the 180 s mistake)
+- file: fieldkit/proc.py
+  swap:
+  - '                    raise subprocess.TimeoutExpired(args, idle, output="no progress")'
+  - '                    pass'
+  why: a child that is truly stuck is never reported as stuck
+- file: fieldkit/proc.py
+  swap:
+  - err.read().decode(enc or "utf-8", errs))
+  - out.read().decode(enc or "utf-8", errs))
+  why: the error output is lost
