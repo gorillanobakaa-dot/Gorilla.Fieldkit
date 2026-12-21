@@ -260,6 +260,9 @@ def home_of(name, docs=None):
                 return d["id"], kind[:-1] if kind != "docs" else "document"
     return ("fieldkit", "tool") if name in tool_ids() else (None, None)
 
+from .schema import look_problems  # noqa: E402  (the one definition lives in schema.py)
+
+
 def check(root=None, recipes=None, github=True, commands=True):
     """-> list of problem strings; [] when every project.yaml is sound. recipes: names `emerge list` knows."""
     if recipes is None:
@@ -285,6 +288,7 @@ def check(root=None, recipes=None, github=True, commands=True):
         for k in LISTS:
             if d.get(k) and not isinstance(d[k], list):
                 problems.append(f"{f}: {k} must be a list")
+        problems += [f"{f}: {x}" for x in look_problems(d.get("look"))]
         pid = d.get("id")
         if pid != f:
             problems.append(f"{f}: id {pid!r} must equal its folder name")
@@ -316,5 +320,9 @@ def check(root=None, recipes=None, github=True, commands=True):
             if HOME_PATH.search(line.split("#", 1)[0]):
                 problems.append(f"{f}:{line_no}: a machine path (use ${{DOCUMENTS}} / ${{LOCAL:..}})")
     problems += home_problems(docs)
+    from ..icons import crisp      # one flame palette per product, every project's look agrees with the shared file
+    looks = {d.get("id"): d.get("look") for d in docs if "_error" not in d and isinstance(d.get("look"), dict)}
+    if any(isinstance(lk.get("palettes"), dict) and lk["palettes"] for lk in looks.values()):
+        problems += crisp.palette_problems(crisp.palettes_data(), looks)
     problems += recipe_problems([d for d in docs if "_error" not in d], recipes, Path(root or PROJECTS))
     return problems

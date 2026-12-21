@@ -230,6 +230,31 @@ DEFAULTS_BEGIN, DEFAULTS_END = "<!-- defaults:begin (generated from docs/release
 DEFAULT_LAYMAN_FIELDS = ("what", "why", "how_to_change")
 
 
+ALIASES = Path("fieldkit") / "desk" / "aliases.yaml"   # the hand-written short names; each has a plain line (`does`)
+
+def commands_section(repo=".") -> str:
+    """P131 (idea I-136): every short command of the release in plain words, grouped by the program it starts, built
+    from fieldkit/desk/aliases.yaml. Refuses (ValueError) an alias with no plain line, so a command that new users
+    could never learn about cannot ship. "" when the repository has no alias file."""
+    import yaml
+    f = Path(repo) / ALIASES
+    if not f.is_file():
+        return ""
+    entries = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("aliases") or {}
+    bare = sorted(str(n) for n, e in entries.items() if not (isinstance(e, dict) and str(e.get("does") or "").strip()))
+    if bare:
+        raise ValueError("these short commands have no plain line (`does:` in fieldkit/desk/aliases.yaml): "
+                         + ", ".join(bare[:12]) + (f" and {len(bare) - 12} more" if len(bare) > 12 else ""))
+    groups = {}
+    for name, e in sorted(entries.items()):
+        words = str(e.get("run") or "").split()
+        groups.setdefault(words[0] if words else "other", []).append((name, " ".join(str(e["does"]).split())))
+    lines = ["## Every short command, in plain words", "",
+             "Type `fk NAME` (or `fk NAME value`): it shows the full command, then runs it. Grouped by what it starts.", ""]
+    for group, rows in sorted(groups.items()):
+        lines += [f"**{group}**", ""] + [f"- `fk {n}` - {d}" for n, d in rows] + [""]
+    return "\n".join(lines).rstrip() + "\n"
+
 def defaults_section(repo=".") -> str:
     """Every default chosen for the release, each explained to a lay reader first (what, why, how to change it),
     then to developers. Refuses (ValueError) a default without those three plain answers, a developer part or a
