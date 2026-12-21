@@ -151,3 +151,15 @@ def test_a_verb_newer_than_the_tree_is_not_refused_as_unknown(monkeypatch):
     for cmd in ("fieldkit override --help", "python -m fieldkit override --help", "fk override --help"):
         assert not_unknown(cmd), cmd
     assert not not_unknown("fieldkit nosuchverbxyz foo")                       # a verb in neither place stays refused
+
+
+def test_every_short_name_works_after_fieldkit_too(monkeypatch):
+    # one name space (owner, 2026-12-21): 93 calls of one audited week were refused as "no such fieldkit command"
+    # although fk knew the name; an unknown word is still refused
+    from fieldkit import aliases, cli
+    assert cmdtree.verb_refusal("fieldkit master") == "" and cmdtree.verb_refusal("fieldkit what my disk is full") == ""
+    assert "unknown verb" in cmdtree.verb_refusal("fieldkit nosuchverbzz")
+    assert aliases.fk_only("master") and not aliases.fk_only("ship") and not aliases.fk_only("nosuchverbzz")
+    seen = []
+    monkeypatch.setattr(aliases, "main", lambda argv=None, run=None: seen.append(argv) or 0)
+    assert cli.main(["master", "--help"]) == 0 and seen == [["master", "--help"]]
