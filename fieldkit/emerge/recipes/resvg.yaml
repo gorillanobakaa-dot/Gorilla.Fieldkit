@@ -15,7 +15,7 @@ toolchain:
 preflight: {disk_gb: 3, ram_gb: 2}
 stages:
   - id: build
-    run: {cmd: [cargo, install, resvg, --locked, --jobs, "1"]}
+    run: {cmd: [cargo, install, resvg, --locked, --jobs, "1", --root, "${HOME}/.cargo"]}
     timeout: 3600
     outputs: ["~/.cargo/bin/resvg${EXE}"]
     uses: [toolchain]
