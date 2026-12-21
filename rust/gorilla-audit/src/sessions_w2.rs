@@ -27,7 +27,7 @@ NEXT: ga agent-sessions read ID
 ";
 
 const HEAD: usize = 256 * 1024;
-const RUST_AGENTS: &[&str] = &["claude"];
+const RUST_AGENTS: &[&str] = &["claude", "codex"];
 const ALL_AGENTS: &[&str] = &["agy", "antigravity", "chatgpt", "claude", "codex", "gorilla-opencode", "bob", "kiro"];
 // agent, env variable, kind, note (the same data as fieldkit/agentsessions/current.yaml)
 const CURRENT: &[(&str, &str, &str, &str)] = &[
@@ -46,6 +46,13 @@ struct Sess {
     store: String,
     model: String,
     path: PathBuf,
+    readable: bool,
+    app_id: String,
+    parent: String,
+    archived: Option<bool>,
+    provider: String,
+    kind: String,
+    aux: String,
 }
 
 struct Msg {
@@ -67,10 +74,19 @@ struct Args {
     depth: String,
     max_chars: usize,
     cwd: String,
+    all: bool,
+    days: i64,
+    text: bool,
+    wide: bool,
+    out: Option<PathBuf>,
+    into: Option<PathBuf>,
+    chatgpt: Option<PathBuf>,
+    database: Option<PathBuf>,
+    dirs: Vec<PathBuf>,
 }
 
 fn parse(args: &[String]) -> Result<Args, (u8, String)> {
-    let mut a = Args { depth: "dialogue".into(), ..Default::default() };
+    let mut a = Args { depth: "dialogue".into(), days: 2, ..Default::default() };
     let mut i = 0;
     while i < args.len() {
         let x = args[i].as_str();
@@ -90,6 +106,15 @@ fn parse(args: &[String]) -> Result<Args, (u8, String)> {
                 if a.depth != "dialogue" && a.depth != "full" { return Err((2, "--depth: use dialogue or full".into())); }
             }
             "--cwd" => a.cwd = val("--cwd")?,
+            "--all" => a.all = true,
+            "--text" => a.text = true,
+            "--wide" => a.wide = true,
+            "--days" => a.days = val("--days")?.parse().map_err(|_| (2, "--days needs a number".to_string()))?,
+            "--out" => a.out = Some(PathBuf::from(val("--out")?)),
+            "--into" => a.into = Some(PathBuf::from(val("--into")?)),
+            "--chatgpt" => a.chatgpt = Some(PathBuf::from(val("--chatgpt")?)),
+            "--database" => a.database = Some(PathBuf::from(val("--database")?)),
+            "--dir" => a.dirs.push(PathBuf::from(val("--dir")?)),
             "--format" => a.json = val("--format")? == "json",
             s if s.starts_with("--") => return Err((2, format!("agent-sessions: unknown option {}", s))),
             s => if a.verb.is_empty() { a.verb = s.to_string() } else { a.pos.push(s.to_string()) },
@@ -291,7 +316,7 @@ fn title_from(t: &str) -> String {
 }
 
 fn clean(t: &str) -> String {
-    redact::redact(t).0.split_whitespace().collect::<Vec<_>>().join(" ")
+    redact_text(t).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 // ---------- the claude store ----------
@@ -318,6 +343,7 @@ fn claude_sessions(a: &Args) -> Vec<Sess> {
         }
     }
     files.sort();
+    let apps = if files.is_empty() { vec![] } else { claude_app_records(a) };
     let mut out = vec![];
     for path in files {
         let (mut title, mut summary, mut project, mut model) = (String::new(), String::new(), String::new(), String::new());
@@ -335,15 +361,24 @@ fn claude_sessions(a: &Args) -> Vec<Sess> {
             if !project.is_empty() && (!summary.is_empty() || !title.is_empty()) && !model.is_empty() { break; }
         }
         let parent = path.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let sid = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let app = apps.iter().find(|(k, _)| *k == sid).map(|(_, r)| r.clone());
+        let model = if model == "<synthetic>" { String::new() } else { model };
+        let (atitle, aactive, amodel) = app.as_ref().map(|r| (r.title.clone(), r.active.clone(), r.model.clone())).unwrap_or_default();
         out.push(Sess {
             agent: "claude".into(),
-            sid: path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
-            title: if summary.is_empty() { title } else { summary },
+            title: if !atitle.is_empty() { atitle } else if summary.is_empty() { title } else { summary },
             project: if project.is_empty() { parent } else { project },
-            updated: mtime_iso(&path),
+            updated: if aactive.is_empty() { mtime_iso(&path) } else { aactive },
             store: path.display().to_string(),
-            model: if model == "<synthetic>" { String::new() } else { model },
+            model: if amodel.is_empty() { model } else { amodel },
+            readable: true,
+            app_id: app.as_ref().map(|r| r.app_id.clone()).unwrap_or_default(),
+            parent: app.as_ref().map(|r| r.parent.clone()).unwrap_or_default(),
+            archived: app.as_ref().map(|r| r.archived),
+            sid,
             path,
+            ..Default::default()
         });
     }
     out
@@ -361,7 +396,13 @@ fn chosen(a: &Args) -> Result<Vec<String>, (u8, String)> {
 
 fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> {
     let mut found = vec![];
-    for g in chosen(a)? { if g == "claude" { found.extend(claude_sessions(a)); } }
+    for g in chosen(a)? {
+        match g.as_str() {
+            "claude" => found.extend(claude_sessions(a)),
+            "codex" => found.extend(codex_sessions(a)),
+            _ => {}
+        }
+    }
     if !a.project.is_empty() {
         let p = a.project.to_lowercase();
         found.retain(|s| s.project.to_lowercase().contains(&p));
@@ -370,13 +411,140 @@ fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> {
     Ok(found)
 }
 
+// ---------- codex: rollout JSONL under ~/.codex ----------
+
+fn codex_base(a: &Args) -> PathBuf { env_var(a, "CODEX_HOME").map(PathBuf::from).unwrap_or_else(|| home_of(a).join(".codex")) }
+
+/// codex_id: rollout-YYYY-MM-DDTHH-MM-SS-<uuid>.jsonl -> the uuid
+fn codex_id(name: &str) -> Option<String> {
+    let t = name.strip_prefix("rollout-")?.strip_suffix(".jsonl")?;
+    if t.len() < 20 + 36 { return None; }
+    let (stamp, rest) = t.split_at(19);
+    let sb = stamp.as_bytes();
+    let ok = |i: usize, c: u8| sb[i] == c;
+    if !(ok(4, b'-') && ok(7, b'-') && ok(10, b'T') && ok(13, b'-') && ok(16, b'-')) { return None; }
+    if !stamp.bytes().enumerate().all(|(i, c)| matches!(i, 4 | 7 | 10 | 13 | 16) || c.is_ascii_digit()) { return None; }
+    let id = rest.strip_prefix('-')?;
+    let groups: Vec<&str> = id.split('-').collect();
+    let lens = [8, 4, 4, 4, 12];
+    if groups.len() != 5 || !groups.iter().zip(lens).all(|(g, l)| g.len() == l && g.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))) { return None; }
+    Some(id.to_string())
+}
+
+fn rglob(dir: &Path, want: &dyn Fn(&str) -> bool, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let ft = e.file_type();
+        if ft.as_ref().map(|t| t.is_dir()).unwrap_or(false) { rglob(&p, want, out); }
+        else if want(&e.file_name().to_string_lossy()) { out.push(p); }
+    }
+}
+
+fn codex_sessions(a: &Args) -> Vec<Sess> {
+    let base = codex_base(a);
+    let mut titles: Vec<(String, String)> = vec![];
+    if let Ok(bytes) = fs::read(base.join("session_index.jsonl")) {
+        for line in String::from_utf8_lossy(&bytes).lines() {
+            let Ok(r) = json::parse(line.trim()) else { continue };
+            if matches!(r, Json::Obj(_)) {
+                if let Some(t) = r.get("thread_name").str() { titles.push((r.get("id").text(), t.to_string())); }
+            }
+        }
+    }
+    let mut out = vec![];
+    for folder in ["sessions", "archived_sessions"] {
+        let mut files = vec![];
+        rglob(&base.join(folder), &|n| n.starts_with("rollout-") && n.ends_with(".jsonl"), &mut files);
+        files.sort();
+        for path in files {
+            let Some(sid) = codex_id(&path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()) else { continue };
+            let (mut project, mut provider, mut model) = (String::new(), String::new(), String::new());
+            for row in jsonl(&path, Some(HEAD)) {
+                let payload = row.get("payload");
+                if !matches!(payload, Json::Obj(_)) { continue; }
+                if row.get("type").s() == "session_meta" {
+                    project = pystr(payload.get("cwd"));
+                    provider = pystr(payload.get("model_provider"));
+                }
+                let m = pystr(payload.get("model"));
+                if !m.is_empty() { model = m; }
+            }
+            let title = titles.iter().rev().find(|(k, _)| *k == sid).map(|(_, t)| t.clone()).unwrap_or_default();
+            out.push(Sess { agent: "codex".into(), sid, title, project, updated: mtime_iso(&path), store: path.display().to_string(),
+                model, provider, readable: true, path, ..Default::default() });
+        }
+    }
+    out
+}
+
+fn has_key(v: &Json, k: &str) -> bool { v.keys().contains(&k) }
+
+/// session_review.display
+fn display(v: &Json) -> String {
+    match v {
+        Json::Str(s) => s.clone(),
+        Json::Arr(a) => a.iter().map(display).collect::<Vec<_>>().join("\n\n"),
+        Json::Obj(_) if v.get("text").str().is_some() => v.get("text").s().to_string(),
+        o => o.pretty(),
+    }
+}
+
+fn codex_messages(s: &Sess) -> Vec<Msg> {
+    let mut out = vec![];
+    let Ok(bytes) = fs::read(&s.path) else { return out };
+    for line in bytes.split(|b| *b == b'\n') {
+        let Ok(t) = std::str::from_utf8(line) else { continue };
+        if t.trim().is_empty() { continue; }
+        let Ok(row) = json::parse(t.trim()) else { continue };
+        if row.get("type").s() != "response_item" { continue; }
+        let item = row.get("payload");
+        let ts = iso(row.get("timestamp"));
+        let ty = item.get("type").s().to_string();
+        let (role, body) = if ty == "message" {
+            (item.get("role").s().to_string(), if has_key(item, "content") { display(item.get("content")) } else { String::new() })
+        } else if ty != "reasoning" {
+            (if has_key(item, "type") { ty } else { "item".to_string() }, display(&redact_json(item)))
+        } else { continue };
+        if role == "user" || role == "assistant" {
+            out.push(Msg { role, text: body, kind: "text", ts });
+        } else {
+            let kind = if role.ends_with("call") { "tool_call" } else if role.ends_with("output") { "tool_result" } else { "other" };
+            out.push(Msg { role: "tool".into(), text: body, kind, ts });
+        }
+    }
+    out
+}
+
+fn messages_of(s: &Sess) -> Result<Vec<Msg>, (u8, String)> {
+    Ok(match s.agent.as_str() {
+        "claude" => jsonl(&s.path, None).iter().filter(|r| matches!(r, Json::Obj(_)) && !truthy(r.get("isMeta"))).flat_map(claude_row).collect(),
+        "codex" => codex_messages(s),
+        g => return Err((2, format!("agent-sessions: {} is not read by the Rust tool yet; use fieldkit agent-sessions --agent {}", g, g))),
+    })
+}
+
+fn pick<'a>(found: &'a [Sess], id: &str) -> Result<&'a Sess, (u8, String)> {
+    let mut hit: Vec<&Sess> = found.iter().filter(|s| s.sid == id).collect();
+    if hit.is_empty() && id.chars().count() >= 6 { hit = found.iter().filter(|s| s.sid.starts_with(id)).collect(); }
+    if hit.len() != 1 {
+        return Err((1, format!("agent-sessions: {} sessions match '{}'; give --agent or a longer id (find lists them)", hit.len(), id)));
+    }
+    Ok(hit[0])
+}
+
 // ---------- output ----------
 
 fn jq(s: &str) -> String { Json::Str(s.to_string()).dump() }
 
-fn dumps_row(s: &Sess) -> String {
-    format!("{{\"agent\": {}, \"id\": {}, \"title\": {}, \"project\": {}, \"updated\": {}, \"store\": {}, \"readable\": true, \"app_id\": \"\", \"parent\": \"\", \"archived\": null, \"model\": {}, \"provider\": \"\"}}",
-        jq(&s.agent), jq(&s.sid), jq(&clean(&s.title)), jq(&s.project), jq(&s.updated), jq(&s.store), jq(&s.model))
+fn dumps_row(s: &Sess) -> String { dumps_row_with(s, "") }
+
+/// Session.row(): `extra` is ", \"depth\": N" for the table (provider replaces the stored one in place).
+fn dumps_row_with(s: &Sess, extra: &str) -> String {
+    let prov = if extra.is_empty() { s.provider.clone() } else { provider_of(s) };
+    format!("{{\"agent\": {}, \"id\": {}, \"title\": {}, \"project\": {}, \"updated\": {}, \"store\": {}, \"readable\": {}, \"app_id\": {}, \"parent\": {}, \"archived\": {}, \"model\": {}, \"provider\": {}{}}}",
+        jq(&s.agent), jq(&s.sid), jq(&clean(&s.title)), jq(&s.project), jq(&s.updated), jq(&s.store), s.readable, jq(&s.app_id), jq(&s.parent),
+        match s.archived { None => "null", Some(true) => "true", Some(false) => "false" }, jq(&s.model), jq(&prov), extra)
 }
 
 fn splitlines(t: &str) -> Vec<&str> {
@@ -398,13 +566,13 @@ fn splitlines(t: &str) -> Vec<&str> {
 }
 
 fn render(s: &Sess, msgs: &[Msg], depth: &str) -> Result<String, (u8, String)> {
-    let title = redact::redact(&s.title).0;
+    let title = redact_text(&s.title);
     let mut lines: Vec<String> = vec![format!("# {}", if title.is_empty() { s.agent.clone() } else { title }), String::new(),
         format!("Session: {} / {}", s.agent, s.sid), String::new()];
     let mut count = 0;
     for m in msgs {
         if depth == "dialogue" && !(m.kind == "text" && (m.role == "user" || m.role == "assistant")) { continue; }
-        let body = redact::redact(&m.text).0;
+        let body = redact_text(&m.text);
         let literal = splitlines(&body).iter().map(|l| format!("    {}", l)).collect::<Vec<_>>().join("\n");
         let head = format!("## {} [{}] {}", m.role, m.kind, m.ts).replace(" [text]", "");
         lines.push(head.trim_end().to_string());
@@ -474,31 +642,37 @@ fn inner(args: &[String]) -> Result<u8, (u8, String)> {
             }
             Ok(0)
         }
-        "list" => {
+        "list" | "find" => {
             let mut found = sessions_of(&a)?;
+            if a.verb == "find" {
+                let q = a.pos.first().ok_or((2, "agent-sessions find WORDS".to_string()))?.to_lowercase();
+                found.retain(|s| matches(s, &q, a.text));
+            }
             if a.limit > 0 { found.truncate(a.limit); }
             if a.json {
                 println!("{{\"sessions\": [{}], \"problems\": []}}", found.iter().map(dumps_row).collect::<Vec<_>>().join(", "));
             } else {
                 for s in &found {
-                    println!("{}\t{}\t{}\treadable\t{}", s.agent, s.sid, s.updated.chars().take(19).collect::<String>(), clean(&s.title));
+                    println!("{}\t{}\t{}\t{}\t{}", s.agent, s.sid, s.updated.chars().take(19).collect::<String>(),
+                        if s.readable { "readable" } else { "native only" }, clean(&s.title));
                 }
             }
             Ok(0)
         }
-        "read" => {
-            let id = a.pos.first().ok_or((2, "agent-sessions read ID".to_string()))?;
+        "table" => table(&a),
+        "read" | "export" => {
+            let id = a.pos.first().ok_or((2, format!("agent-sessions {} ID", a.verb)))?;
             let found = sessions_of(&a)?;
-            let mut hit: Vec<&Sess> = found.iter().filter(|s| &s.sid == id).collect();
-            if hit.is_empty() && id.chars().count() >= 6 { hit = found.iter().filter(|s| s.sid.starts_with(id.as_str())).collect(); }
-            if hit.len() != 1 {
-                return Err((1, format!("agent-sessions: {} sessions match '{}'; give --agent or a longer id (find lists them)", hit.len(), id)));
-            }
-            let s = hit[0];
-            let msgs: Vec<Msg> = jsonl(&s.path, None).iter()
-                .filter(|r| matches!(r, Json::Obj(_)) && !truthy(r.get("isMeta")))
-                .flat_map(claude_row).collect();
+            let s = pick(&found, id)?;
+            let msgs = messages_of(s)?;
             let mut text = render(s, &msgs, &a.depth)?;
+            if a.verb == "export" {
+                let out = a.out.clone().ok_or((2, "agent-sessions export ID --out FILE.md".to_string()))?;
+                publish(&out, &text)?;
+                if a.json { println!("{{\"exported\": {}, \"agent\": {}, \"id\": {}}}", jq(&out.display().to_string()), jq(&s.agent), jq(&s.sid)); }
+                else { println!("Exported {}", out.display()); }
+                return Ok(0);
+            }
             if a.max_chars > 0 { text = text.chars().take(a.max_chars).collect(); }
             if a.json {
                 println!("{{\"agent\": {}, \"id\": {}, \"text\": {}}}", jq(&s.agent), jq(&s.sid), jq(&text));
@@ -507,6 +681,7 @@ fn inner(args: &[String]) -> Result<u8, (u8, String)> {
             }
             Ok(0)
         }
+        "export-all" => export_all(&a),
         "current" => {
             let want: Vec<String> = if a.agents.is_empty() { ["claude", "codex"].iter().map(|s| s.to_string()).collect() } else { a.agents.clone() };
             let mut rows: Vec<[String; 5]> = vec![];
@@ -546,7 +721,528 @@ fn inner(args: &[String]) -> Result<u8, (u8, String)> {
             }
             Ok(if rows.is_empty() { 3 } else { 0 })
         }
-        "" => Err((2, "agent-sessions agents|list|read|current (ga agent-sessions --help)".into())),
-        v => Err((2, format!("agent-sessions {}: use agents, list, read or current (the others: fieldkit agent-sessions)", v))),
+        "" => Err((2, "agent-sessions agents|list|find|read|export|export-all|table|current (ga agent-sessions --help)".into())),
+        v => Err((2, format!("agent-sessions {}: use agents, list, find, read, export, export-all, table or current", v))),
     }
+}
+
+// ---------- the old reader's redact_text, rule for rule (fieldkit/capture/store.py) ----------
+// The old reader's markers are "[REDACTED]" and it does not touch e-mail addresses or user names; this does the
+// same, so the Markdown and the JSON are equal to the old reader's, byte for byte.
+
+const REDACTED: &str = "[REDACTED]";
+
+fn is_word(c: char) -> bool { c.is_alphanumeric() || c == '_' }
+
+fn run_of(t: &[char], from: usize, ok: &dyn Fn(char) -> bool) -> usize {
+    let mut i = from;
+    while i < t.len() && ok(t[i]) { i += 1; }
+    i
+}
+
+fn starts_ci(t: &[char], i: usize, w: &str) -> Option<usize> {
+    let mut j = i;
+    for c in w.chars() {
+        if j >= t.len() || !t[j].to_lowercase().eq(c.to_lowercase()) { return None; }
+        j += 1;
+    }
+    Some(j)
+}
+
+fn value_at(t: &[char], q: usize) -> Option<usize> {
+    let c = *t.get(q)?;
+    if c == '"' || c == '\'' {
+        if let Some(k) = t[q + 1..].iter().position(|x| *x == c) { return Some(q + 1 + k + 1); }
+    }
+    let e = run_of(t, q, &|x| !x.is_whitespace());
+    if e > q { Some(e) } else { None }
+}
+
+fn tail(t: &[char], i: usize, ok: &dyn Fn(char) -> bool) -> Option<(usize, usize)> {
+    // [..]+ greedy, then the value; give characters back one at a time -> (where the value starts, where it ends)
+    let e = run_of(t, i, ok);
+    let mut k = e;
+    while k > i {
+        if let Some(v) = value_at(t, k) { return Some((k, v)); }
+        k -= 1;
+    }
+    None
+}
+
+fn arg_kw(t: &[char], i: usize) -> Vec<usize> {
+    let mut ends = vec![];
+    for w in ["password", "passwd", "pwd", "token", "secret"] {
+        if let Some(e) = starts_ci(t, i, w) { ends.push(e); }
+    }
+    if let Some(e) = starts_ci(t, i, "api") {
+        if e < t.len() && (t[e] == '-' || t[e] == '_') { if let Some(e2) = starts_ci(t, e + 1, "key") { ends.push(e2); } }
+        if let Some(e2) = starts_ci(t, e, "key") { ends.push(e2); }
+    }
+    if let Some(e) = starts_ci(t, i, "auth") { ends.push(e); }
+    if let Some(e) = starts_ci(t, i, "credential") {
+        if starts_ci(t, e, "s").is_some() { ends.push(e + 1); }
+        ends.push(e);
+    }
+    ends
+}
+
+/// One match of _SECRET_ARG at i: (end of group 1, end of the whole match).
+fn arg_match(t: &[char], i: usize) -> Option<(usize, usize)> {
+    let sp = |c: char| c.is_whitespace();
+    let eqsp = |c: char| c == '=' || c.is_whitespace();
+    // a: --?keyword[=\s]+value
+    if t[i] == '-' {
+        let mut starts = vec![i + 1];
+        if t.get(i + 1) == Some(&'-') { starts.insert(0, i + 2); }
+        for s in starts {
+            for e in arg_kw(t, s) {
+                if let Some((g, end)) = tail(t, e, &eqsp) { return Some((g, end)); }
+            }
+        }
+    }
+    // b: \b[A-Za-z_]*(password|...)[A-Za-z_]*\s*=\s*value
+    if is_word(t[i]) && !(i > 0 && is_word(t[i - 1])) {
+        let alpha = |c: char| c.is_ascii_alphabetic() || c == '_';
+        let run_end = run_of(t, i, &alpha);
+        for k in i..=run_end {
+            for e in arg_kw(t, k) {
+                let p = run_of(t, run_of(t, e, &alpha), &sp);
+                if p < t.len() && t[p] == '=' {
+                    let q = run_of(t, p + 1, &sp);
+                    if let Some(end) = value_at(t, q) { return Some((q, end)); }
+                }
+            }
+        }
+    }
+    // c: authorization:\s*(bearer|basic)\s+value
+    if let Some(e) = starts_ci(t, i, "authorization:") {
+        let s = run_of(t, e, &sp);
+        for w in ["bearer", "basic"] {
+            if let Some(e2) = starts_ci(t, s, w) {
+                if let Some((g, end)) = tail(t, e2, &sp) { return Some((g, end)); }
+            }
+        }
+    }
+    // d: bearer\s+value
+    if let Some(e) = starts_ci(t, i, "bearer") {
+        if let Some((g, end)) = tail(t, e, &sp) { return Some((g, end)); }
+    }
+    None
+}
+
+fn lit(t: &[char], i: usize, w: &str) -> Option<usize> {
+    let mut j = i;
+    for c in w.chars() { if t.get(j) != Some(&c) { return None; } j += 1; }
+    Some(j)
+}
+
+fn cls(t: &[char], i: usize, min: usize, ok: &dyn Fn(char) -> bool) -> Option<usize> {
+    let e = run_of(t, i, ok);
+    if e - i >= min { Some(e) } else { None }
+}
+
+fn value_match(t: &[char], i: usize, n: usize) -> Option<usize> {
+    let an = |c: char| c.is_ascii_alphanumeric();
+    let anu = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let anud = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    match n {
+        0 => { let e = lit(t, i, "gh")?; if !matches!(t.get(e), Some('p' | 'o' | 'u' | 's' | 'r')) { return None; } if t.get(e + 1) != Some(&'_') { return None; } cls(t, e + 2, 20, &an) }
+        1 => cls(t, lit(t, i, "github_pat_")?, 20, &anu),
+        2 => cls(t, lit(t, i, "sk-")?, 16, &anud),
+        3 => { let e = lit(t, i, "AKIA")?; if t.len() >= e + 16 && t[e..e + 16].iter().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) { Some(e + 16) } else { None } }
+        4 => cls(t, lit(t, i, "AIza")?, 30, &anud),
+        5 => { let e = lit(t, i, "xox")?; if !matches!(t.get(e), Some('a' | 'b' | 'p' | 'r' | 's')) || t.get(e + 1) != Some(&'-') { return None; } cls(t, e + 2, 10, &|c| c.is_ascii_alphanumeric() || c == '-') }
+        6 => { let e = cls(t, lit(t, i, "eyJ")?, 10, &anud)?; let e = cls(t, lit(t, e, ".")?, 10, &anud)?; Some(run_of(t, lit(t, e, ".")?, &anud)) }
+        _ => {
+            let e = lit(t, i, "-----BEGIN ")?;
+            let e = run_of(t, e, &|c| c.is_ascii_uppercase() || c == ' ');
+            let e = lit(t, e, "PRIVATE KEY-----")?;
+            // lazy up to the END line, or the end of the text (not a final newline)
+            for k in e..t.len() {
+                if let Some(x) = lit(t, k, "-----END ") {
+                    let x = run_of(t, x, &|c| c.is_ascii_uppercase() || c == ' ');
+                    if let Some(x) = lit(t, x, "PRIVATE KEY-----") { return Some(x); }
+                }
+            }
+            Some(if t.last() == Some(&'\n') { t.len() - 1 } else { t.len() })
+        }
+    }
+}
+
+pub fn redact_text(s: &str) -> String {
+    if s.is_empty() { return String::new(); }
+    let mut t: Vec<char> = s.chars().collect();
+    for n in 0..8 {
+        let mut out: Vec<char> = Vec::with_capacity(t.len());
+        let mut i = 0;
+        while i < t.len() {
+            match value_match(&t, i, n) {
+                Some(e) if e > i => { out.extend(REDACTED.chars()); i = e; }
+                _ => { out.push(t[i]); i += 1; }
+            }
+        }
+        t = out;
+    }
+    let mut out: Vec<char> = Vec::with_capacity(t.len());
+    let mut i = 0;
+    while i < t.len() {
+        match arg_match(&t, i) {
+            Some((g, end)) => { out.extend(&t[i..g]); out.extend(REDACTED.chars()); i = end; }
+            None => { out.push(t[i]); i += 1; }
+        }
+    }
+    out.into_iter().collect()
+}
+
+fn secret_key(k: &str) -> bool {
+    let l = k.to_lowercase();
+    ["key", "token", "secret", "passw", "credential", "auth", "cookie", "private", "bearer"].iter().any(|w| l.contains(w)) || l.ends_with("pat")
+}
+
+/// capture.store.redact: by key name, by value shape.
+fn redact_json(v: &Json) -> Json {
+    match v {
+        Json::Obj(o) => Json::Obj(o.iter().map(|(k, x)| (k.clone(), match x {
+            Json::Str(s) if !s.is_empty() && secret_key(k) => Json::Str(REDACTED.into()),
+            _ => redact_json(x),
+        })).collect()),
+        Json::Arr(a) => Json::Arr(a.iter().map(redact_json).collect()),
+        Json::Str(s) => Json::Str(redact_text(s)),
+        o => o.clone(),
+    }
+}
+
+// ---------- local time (datetime.astimezone().strftime, std only) ----------
+
+#[cfg(windows)]
+fn local_offset(utc_secs: i64) -> i64 {
+    #[repr(C)]
+    #[derive(Default, Clone, Copy)]
+    struct St { y: u16, mo: u16, dow: u16, d: u16, h: u16, mi: u16, s: u16, ms: u16 }
+    extern "system" {
+        fn SystemTimeToTzSpecificLocalTime(tz: *const u8, utc: *const St, local: *mut St) -> i32;
+    }
+    let (y, mo, d) = civil(utc_secs.div_euclid(86400));
+    let r = utc_secs.rem_euclid(86400);
+    let u = St { y: y as u16, mo: mo as u16, d: d as u16, h: (r / 3600) as u16, mi: (r % 3600 / 60) as u16, s: (r % 60) as u16, ..Default::default() };
+    let mut l = St::default();
+    if unsafe { SystemTimeToTzSpecificLocalTime(std::ptr::null(), &u, &mut l) } == 0 { return 0; }
+    let ls = days_from(l.y as i64, l.mo as u32, l.d as u32) * 86400 + l.h as i64 * 3600 + l.mi as i64 * 60 + l.s as i64;
+    ls - utc_secs
+}
+
+#[cfg(not(windows))]
+fn local_offset(utc_secs: i64) -> i64 {
+    // TZif (RFC 8536) version 1 block of /etc/localtime or $TZ under /usr/share/zoneinfo; UTC when unreadable.
+    let path = match std::env::var("TZ") {
+        Ok(z) if !z.is_empty() && z != "UTC" && !z.starts_with(':') || false => PathBuf::from("/usr/share/zoneinfo").join(z.trim_start_matches(':')),
+        _ => PathBuf::from("/etc/localtime"),
+    };
+    let Ok(b) = fs::read(&path) else { return 0 };
+    if b.len() < 44 || &b[..4] != b"TZif" { return 0; }
+    let n = |i: usize| u32::from_be_bytes([b[20 + i * 4], b[21 + i * 4], b[22 + i * 4], b[23 + i * 4]]) as usize;
+    let (isut, isstd, leap, time, typ, chars) = (n(0), n(1), n(2), n(3), n(4), n(5));
+    let _ = (isut, isstd, leap, chars);
+    let mut p = 44;
+    let times: Vec<i64> = (0..time).map(|k| i32::from_be_bytes([b[p + 4 * k], b[p + 4 * k + 1], b[p + 4 * k + 2], b[p + 4 * k + 3]]) as i64).collect();
+    p += 4 * time;
+    let idx: Vec<usize> = b[p..p + time].iter().map(|x| *x as usize).collect();
+    p += time;
+    let off = |k: usize| i32::from_be_bytes([b[p + 6 * k], b[p + 6 * k + 1], b[p + 6 * k + 2], b[p + 6 * k + 3]]) as i64;
+    if typ == 0 { return 0; }
+    let pos = times.iter().rposition(|t| *t <= utc_secs);
+    match pos { Some(k) => off(idx[k]), None => off(0) }
+}
+
+fn local_time(value: &str) -> String {
+    let Some(utc) = iso_text(value.trim()).and_then(|s| parse_utc_secs(&s)) else { return "-".into() };
+    let t = utc + local_offset(utc);
+    let (y, mo, d) = civil(t.div_euclid(86400));
+    let r = t.rem_euclid(86400);
+    format!("{:04}-{:02}-{:02} {:02}:{:02}", y, mo, d, r / 3600, r % 3600 / 60)
+}
+
+/// Seconds since 1970 of an ISO text that iso_utc made (always "...+00:00").
+fn parse_utc_secs(s: &str) -> Option<i64> {
+    let n = |a: usize, l: usize| s.get(a..a + l)?.parse::<i64>().ok();
+    Some(days_from(n(0, 4)?, n(5, 2)? as u32, n(8, 2)? as u32) * 86400 + n(11, 2)? * 3600 + n(14, 2)? * 60 + n(17, 2)?)
+}
+
+// ---------- the agent apps' own records (fieldkit/agentsessions/current.yaml `apps`, `providers`) ----------
+
+const APP_CLAUDE_WIN: &[&str] = &[
+    "{localappdata}/Claude-Data/*/claude-code-sessions/*/*/*.json",
+    "{localappdata}/Packages/Claude_*/LocalCache/Roaming/Claude/claude-code-sessions/*/*/*.json",
+    "{appdata}/Claude/claude-code-sessions/*/*/*.json",
+];
+const APP_CLAUDE_MAC: &[&str] = &["{home}/Library/Application Support/Claude/claude-code-sessions/*/*/*.json"];
+const APP_CLAUDE_LINUX: &[&str] = &["{home}/.config/Claude/claude-code-sessions/*/*/*.json"];
+const PROVIDERS: &[(&str, &[&str], &str)] = &[
+    // (provider, name starts with one of, or contains: see provider_of)
+    ("Anthropic", &["claude", "anthropic"], "p"),
+    ("OpenAI", &["gpt", "codex", "chatgpt", "openai"], "p"),
+    ("Google", &["gemini", "models/gemini", "google"], "p"),
+    ("xAI", &["grok", "xai"], "p"),
+    ("Mistral", &["mistral", "codestral", "devstral", "magistral"], "p"),
+    ("DeepSeek", &["deepseek"], "p"),
+    ("Local model", &["qwen", "llama", "gemma", "phi", "lmstudio", "ollama", "gguf", "local"], "c"),
+];
+
+fn provider_of(s: &Sess) -> String {
+    if !s.provider.is_empty() {
+        return match s.provider.to_lowercase().as_str() { "openai" => "OpenAI".into(), "anthropic" => "Anthropic".into(), "google" => "Google".into(), _ => s.provider.clone() };
+    }
+    let m = s.model.to_lowercase();
+    if !m.is_empty() {
+        for (prov, words, how) in PROVIDERS {
+            let hit = if *how == "c" { words.iter().any(|w| m.contains(w)) }
+                else { words.iter().any(|w| m.starts_with(w)) || (*prov == "OpenAI" && m.len() >= 2 && m.starts_with('o') && m.as_bytes()[1].is_ascii_digit()) };
+            if hit { return prov.to_string(); }
+        }
+    }
+    "unknown provider".into()
+}
+
+/// glob with `*` inside a path segment, sorted per folder; '/' only.
+fn glob(pattern: &str) -> Vec<PathBuf> {
+    let parts: Vec<&str> = pattern.split('/').collect();
+    let mut cur: Vec<PathBuf> = vec![PathBuf::from(if parts[0].is_empty() { "/" } else { parts[0] })];
+    let start = if parts[0].len() == 2 && parts[0].ends_with(':') { cur = vec![PathBuf::from(format!("{}/", parts[0]))]; 1 } else { 1 };
+    for part in &parts[start..] {
+        let mut next = vec![];
+        for base in &cur {
+            if !part.contains('*') {
+                let p = base.join(part);
+                if p.exists() { next.push(p); }
+                continue;
+            }
+            let Ok(rd) = fs::read_dir(base) else { continue };
+            let mut names: Vec<String> = rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+            names.sort();
+            for n in names { if wild(part, &n) { next.push(base.join(n)); } }
+        }
+        cur = next;
+    }
+    cur
+}
+
+fn wild(pat: &str, name: &str) -> bool {
+    let (p, n): (Vec<char>, Vec<char>) = (pat.chars().collect(), name.chars().collect());
+    fn go(p: &[char], n: &[char]) -> bool {
+        match p.first() {
+            None => n.is_empty(),
+            Some('*') => (0..=n.len()).any(|k| go(&p[1..], &n[k..])),
+            Some(c) => n.first() == Some(c) && go(&p[1..], &n[1..]),
+        }
+    }
+    go(&p, &n)
+}
+
+#[derive(Default, Clone)]
+struct AppRec { app_id: String, title: String, archived: bool, parent: String, active: String, model: String }
+
+fn slash(p: &Path) -> String { p.display().to_string().replace('\\', "/") }
+
+fn env_var(a: &Args, k: &str) -> Option<String> {
+    // `--home` drops the variables that point at the real home (as the old reader does), but not LOCALAPPDATA
+    if a.home.is_some() && matches!(k, "CODEX_HOME" | "CLAUDE_CONFIG_DIR" | "APPDATA" | "XDG_CONFIG_HOME" | "XDG_DATA_HOME") { return None; }
+    std::env::var(k).ok().filter(|v| !v.is_empty())
+}
+
+fn home_of(a: &Args) -> PathBuf { a.home.clone().unwrap_or_else(home) }
+
+/// ctx.app_data(): where VS Code style apps keep their User/ folder.
+fn app_data(a: &Args) -> PathBuf {
+    let h = home_of(a);
+    if cfg!(windows) { env_var(a, "APPDATA").map(PathBuf::from).unwrap_or_else(|| h.join("AppData").join("Roaming")) }
+    else if cfg!(target_os = "macos") { h.join("Library").join("Application Support") }
+    else { env_var(a, "XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| h.join(".config")) }
+}
+
+fn dig<'a>(v: &'a Json, dotted: &str) -> &'a Json { if dotted.is_empty() { &Json::Null } else { v.at(dotted) } }
+
+fn pystr(v: &Json) -> String { match v { Json::Null => String::new(), o if !truthy(o) => String::new(), o => o.text() } }
+
+fn claude_app_records(a: &Args) -> Vec<(String, AppRec)> {
+    let h = home_of(a);
+    let fill = |p: &str| p.replace("{home}", &slash(&h)).replace("{appdata}", &slash(&app_data(a)))
+        .replace("{localappdata}", &env_var(a, "LOCALAPPDATA").map(|v| v.replace('\\', "/")).unwrap_or_else(|| slash(&h.join("AppData").join("Local"))));
+    let pats = if cfg!(windows) { APP_CLAUDE_WIN } else if cfg!(target_os = "macos") { APP_CLAUDE_MAC } else { APP_CLAUDE_LINUX };
+    let mut found: Vec<(String, AppRec)> = vec![];
+    for pat in pats {
+        for f in glob(&fill(pat)) {
+            let Ok(text) = fs::read_to_string(&f) else { continue };
+            let Ok(d) = json::parse(text.trim_start_matches('\u{feff}')) else { continue };
+            if !matches!(d, Json::Obj(_)) || !truthy(d.get("cliSessionId")) { continue; }
+            let key = d.get("cliSessionId").text();
+            if found.iter().any(|(k, _)| *k == key) { continue; }
+            let parent = if truthy(dig(&d, "lineageDetached")) { String::new() } else { pystr(dig(&d, "spawnedFrom.sessionId")) };
+            found.push((key, AppRec { app_id: pystr(dig(&d, "sessionId")), title: pystr(dig(&d, "title")), archived: truthy(dig(&d, "isArchived")),
+                parent, active: iso(dig(&d, "lastActivityAt")), model: pystr(dig(&d, "model")) }));
+        }
+    }
+    found
+}
+
+// ---------- find, table, export, export-all ----------
+
+fn matches(s: &Sess, q: &str, text: bool) -> bool {
+    if format!("{} {} {}", s.sid, s.title, s.project).to_lowercase().contains(q) { return true; }
+    if text && s.readable {
+        return messages_of(s).map(|m| m.iter().any(|x| x.text.to_lowercase().contains(q))).unwrap_or(false);
+    }
+    false
+}
+
+fn publish(path: &Path, content: &str) -> Result<(), (u8, String)> {
+    if path.extension().map(|e| e.to_string_lossy().to_lowercase()) != Some("md".into()) {
+        return Err((1, "agent-sessions: output must be a new .md file".into()));
+    }
+    use std::io::Write;
+    let mut f = fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(|e| (1, format!("agent-sessions: {}: {}", e, path.display())))?;
+    f.write_all(content.as_bytes()).map_err(|e| (1, format!("agent-sessions: {}", e)))
+}
+
+fn safe(t: &str, limit: usize) -> String {
+    let mut out = String::new();
+    let mut gap = false;
+    for c in t.chars() {
+        if c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-' { out.push(c); gap = false; }
+        else if !gap { out.push('_'); gap = true; }
+    }
+    let cut: String = out.chars().take(limit).collect();
+    if cut.is_empty() { "x".into() } else { cut }
+}
+
+fn export_all(a: &Args) -> Result<u8, (u8, String)> {
+    let into = a.into.clone().ok_or((2, "agent-sessions export-all --into DIR".to_string()))?;
+    let found = sessions_of(a)?;
+    fs::create_dir_all(&into).map_err(|e| (1, format!("agent-sessions: {}", e)))?;
+    let mut manifest = vec![];
+    let mut ok = 0;
+    for s in &found {
+        let mut row = json::parse(&dumps_row(s)).unwrap_or(Json::Null);
+        let mut put = |k: &str, v: String| if let Json::Obj(o) = &mut row { o.push((k.to_string(), Json::Str(v))); };
+        match messages_of(s).and_then(|m| render(s, &m, &a.depth)) {
+            Ok(text) => {
+                let name = format!("{}__{}__{}.md", s.agent, safe(&s.sid, 48), safe(&s.title, 40));
+                match publish(&into.join(&name), &text) {
+                    Ok(()) => { put("file", name); put("sha256", crate::run::sha256(text.as_bytes())); ok += 1; }
+                    Err((_, m)) if m.contains("exists") || m.contains("Exists") || m.contains("(os error 80)") || m.contains("(os error 183)") => put("error", "file exists, not overwritten".into()),
+                    Err((_, m)) => put("error", m.trim_start_matches("agent-sessions: ").to_string()),
+                }
+            }
+            Err((_, m)) => put("error", m.trim_start_matches("agent-sessions: ").to_string()),
+        }
+        manifest.push(row);
+    }
+    let doc = Json::Obj(vec![("sessions".into(), Json::Arr(manifest.clone())), ("problems".into(), Json::Arr(vec![]))]);
+    fs::write(into.join("manifest.json"), doc.pretty()).map_err(|e| (1, format!("agent-sessions: {}", e)))?;
+    if a.json { println!("{{\"exported\": {}, \"total\": {}, \"into\": {}}}", ok, manifest.len(), jq(&into.display().to_string())); }
+    else { println!("Exported {} of {} sessions to {}", ok, manifest.len(), into.display()); }
+    Ok(0)
+}
+
+fn table_rows(found: &[Sess], all: bool, days: i64) -> Vec<(usize, usize)> {
+    let now = std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    let cutoff = iso_utc(now.as_secs() as i64 - days * 86400, now.subsec_micros());
+    let keep: Vec<usize> = (0..found.len()).filter(|&i| all || match found[i].archived { Some(x) => !x, None => found[i].updated >= cutoff }).collect();
+    let mut by_key: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for &i in &keep {
+        let s = &found[i];
+        by_key.insert(if s.app_id.is_empty() { &s.sid } else { &s.app_id }, i);
+        by_key.insert(&s.sid, i);
+    }
+    let mut children: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
+    let mut roots = vec![];
+    for &i in &keep {
+        let parent = if found[i].parent.is_empty() { None } else { by_key.get(found[i].parent.as_str()).copied() };
+        match parent { Some(p) if p != i => children.entry(p).or_default().push(i), _ => roots.push(i) }
+    }
+    let mut out = vec![];
+    let mut seen = std::collections::HashSet::new();
+    fn walk(i: usize, d: usize, children: &std::collections::HashMap<usize, Vec<usize>>, seen: &mut std::collections::HashSet<usize>, out: &mut Vec<(usize, usize)>) {
+        if !seen.insert(i) { return; }
+        out.push((d, i));
+        for &c in children.get(&i).map(|v| v.as_slice()).unwrap_or(&[]) { walk(c, d + 1, children, seen, out); }
+    }
+    for i in roots { walk(i, 0, &children, &mut seen, &mut out); }
+    out
+}
+
+fn adapter_label(g: &str) -> &'static str {
+    match g {
+        "claude" => "Claude Code (JSONL under ~/.claude/projects)",
+        "codex" => "OpenAI Codex (rollout JSONL under ~/.codex)",
+        "antigravity" => "Antigravity IDE (transcripts under ~/.gemini/antigravity)",
+        "agy" => "agy, the Antigravity CLI (transcripts under ~/.gemini/antigravity-cli)",
+        "gorilla-opencode" => "Gorilla OpenCode (SQLite gorilla-opencode.db)",
+        "chatgpt" => "ChatGPT data export (ZIP or conversations.json you downloaded)",
+        "kiro" => "Kiro IDE and CLI (workspace-sessions JSON, state.vscdb, ~/.kiro)",
+        _ => "IBM Bob (bob.db, task folders, exported bob-tasks-*.json, state.vscdb)",
+    }
+}
+
+fn table(a: &Args) -> Result<u8, (u8, String)> {
+    let found = sessions_of(a)?;
+    let mut rows = table_rows(&found, a.all, a.days);
+    if a.limit > 0 {
+        let tops: Vec<usize> = rows.iter().enumerate().filter(|(_, (d, _))| *d == 0).map(|(k, _)| k).collect();
+        if tops.len() > a.limit { rows.truncate(tops[a.limit]); }
+    }
+    let ids: Vec<&str> = rows.iter().map(|(_, i)| if found[*i].app_id.is_empty() { found[*i].sid.as_str() } else { found[*i].app_id.as_str() }).collect();
+    let width = ids.iter().map(|x| x.chars().count()).chain([2]).max().unwrap_or(2);
+    let mwidth = rows.iter().map(|(_, i)| if found[*i].model.is_empty() { 1 } else { found[*i].model.chars().count() }).chain([5]).max().unwrap_or(5);
+    // agent -> [(provider, [(depth, index, id)])] in first-seen order
+    let mut by_agent: Vec<(String, Vec<(String, Vec<(usize, usize, &str)>)>)> = vec![];
+    let mut cur: Option<(String, String)> = None;
+    for ((d, i), id) in rows.iter().zip(&ids) {
+        if *d == 0 { cur = Some((found[*i].agent.clone(), provider_of(&found[*i]))); }
+        let Some((ag, pv)) = &cur else { continue };
+        let ai = match by_agent.iter().position(|(n, _)| n == ag) { Some(k) => k, None => { by_agent.push((ag.clone(), vec![])); by_agent.len() - 1 } };
+        let pi = match by_agent[ai].1.iter().position(|(n, _)| n == pv) { Some(k) => k, None => { by_agent[ai].1.push((pv.clone(), vec![])); by_agent[ai].1.len() - 1 } };
+        by_agent[ai].1[pi].1.push((*d, *i, id));
+    }
+    let mut lines: Vec<String> = vec![];
+    for name in ALL_AGENTS {
+        let Some((_, providers)) = by_agent.iter().find(|(n, _)| n == name) else { continue };
+        let every: Vec<&(usize, usize, &str)> = providers.iter().flat_map(|(_, g)| g.iter()).collect();
+        let tops = every.iter().filter(|r| r.0 == 0).count();
+        let label = adapter_label(name).split(" (").next().unwrap_or("").to_string();
+        let head = format!("== {} ({}): {} session(s), {} started by another ", label, name, tops, every.len() - tops);
+        lines.push(String::new());
+        lines.push(format!("{}{}", head, "=".repeat(std::cmp::max(3, 100usize.saturating_sub(head.chars().count())))));
+        let mut order: Vec<&(String, Vec<(usize, usize, &str)>)> = providers.iter().collect();
+        order.sort_by_key(|(p, _)| (p == "unknown provider", p.to_lowercase()));
+        for (provider, group) in order {
+            lines.push(format!("  -- {}: {} session(s)", provider, group.iter().filter(|r| r.0 == 0).count()));
+            lines.push(format!("  {:w$}  {:16}  {:m$}  TITLE", "ID", "LAST ACTIVE", "MODEL", w = width, m = mwidth));
+            for (depth, i, id) in group {
+                let s = &found[*i];
+                let mut title = clean(&s.title).trim_start_matches(|c| c == '#' || c == ' ').to_string();
+                if title.is_empty() { title = "(no title)".into(); }
+                if *depth > 0 { title = format!("{}└ {}", "  ".repeat(depth - 1), title); }
+                if !a.wide && title.chars().count() > 70 { title = format!("{}…", title.chars().take(69).collect::<String>()); }
+                let mark = if s.archived == Some(true) { "  (archived)" } else { "" };
+                lines.push(format!("  {:w$}  {:16}  {:m$}  {}{}", id, local_time(&s.updated), if s.model.is_empty() { "-" } else { &s.model }, title, mark, w = width, m = mwidth));
+            }
+        }
+    }
+    let quiet: Vec<String> = if a.agents.is_empty() { ALL_AGENTS.iter().map(|s| s.to_string()).collect::<Vec<_>>() } else { a.agents.clone() }
+        .into_iter().filter(|n| !by_agent.iter().any(|(m, _)| m == n)).collect();
+    if rows.is_empty() {
+        lines = vec![format!("No open session found.{}", if a.all { "" } else { " NEXT: fk sessions --all" })];
+    } else {
+        lines.push(String::new());
+        if !quiet.is_empty() { lines.push(format!("No open sessions: {}.", quiet.join(", "))); }
+        lines.push(format!("{} session(s) in {} agent(s). Open = not archived in the agent's app, else active in the last {} day(s); --all shows every session.",
+            rows.iter().filter(|(d, _)| *d == 0).count(), by_agent.len(), a.days));
+    }
+    if a.json {
+        let items: Vec<String> = rows.iter().map(|(d, i)| dumps_row_with(&found[*i], &format!(", \"depth\": {}", d))).collect();
+        println!("{{\"sessions\": [{}], \"problems\": []}}", items.join(", "));
+    } else {
+        for l in &lines { println!("{}", l); }
+    }
+    Ok(0)
 }
