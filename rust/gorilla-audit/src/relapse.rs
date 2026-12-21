@@ -249,7 +249,25 @@ struct Pr { red: u32, flips: u32, conflict: u32, merged: bool, closed: bool, fir
 #[derive(Default)]
 struct Hook { runs: u64, cancelled: u64, late: u64, ms: u64, bytes: u64, refused: u64 }
 
-struct Call { msg: u64, shows: bool, input: u64, name: String, head: String }
+struct Call { msg: u64, shows: bool, input: u64, name: String, head: String, id: String, t: i64, src: usize, line: u64 }
+
+/// What came of one tool call, in the words of the ledger (results.tsv). Every call ends in one of these.
+const OUTCOMES: [&str; 6] = ["ok", "failed", "refused by a guard", "declined", "timed out", "no result in the log"];
+
+/// The outcome of one tool result, and its exit code when the text gives one.
+fn outcome(err: bool, text: &str) -> (&'static str, String) {
+    let head = clip(text, 400).to_lowercase();
+    let code = head.find("exit code ").map(|i| head[i + 10..].chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect::<String>()).unwrap_or_default();
+    let o = if head.contains("did not complete within") || head.contains("timed out after") { "timed out" }
+        else if !err { "ok" }
+        else if head.starts_with("pretooluse:") || head.contains("hook error") { "refused by a guard" }
+        else if head.contains("doesn't want to take this action") || head.contains("user rejected") || head.contains("user declined") { "declined" }
+        else { "failed" };
+    (o, code)
+}
+
+/// One cell of a ledger row: no tab, no line break, the secrets taken out, at most N characters.
+fn cell(x: &str, n: usize) -> String { clip(&redact(&clip(x, n + 200)).0, n).replace(['\t', '\n', '\r'], " ") }
 
 struct Gap { t: i64, len: i64, src: usize, line: u64, before: &'static str }
 
@@ -283,6 +301,18 @@ struct State<'r> {
     tools: BTreeMap<String, (u64, u64)>,
     failed: HashMap<u64, Failed>,
     usage: HashMap<u64, (String, [u64; 5])>,
+    /// The ledger: every call (calls.tsv) and every result (results.tsv), written as they are read.
+    ledger: BufWriter<File>,
+    results: BufWriter<File>,
+    msg_ids: HashMap<u64, String>,
+    /// For each exact command: how many times it was run, and how many of those failed.
+    runs: HashMap<u64, (u32, u32)>,
+    outcomes: BTreeMap<&'static str, u64>,
+    answered: HashSet<u64>,
+    results_without_a_call: u64,
+    timed_err: u64,
+    /// For each file: entries counted, entries already read from another file, token counts.
+    per_src: BTreeMap<usize, [u64; 3]>,
     unknown: HashMap<String, (u32, usize, u64)>,
     unknown_lost: u64,
     errors: u64,
@@ -317,6 +347,8 @@ impl State<'_> {
     fn take(&mut self, src: usize, e: Ev) {
         let t = secs(e.when);
         if e.kind == Kind::Usage {
+            self.per_src.entry(src).or_default()[2] += 1;
+            self.msg_ids.entry(hash(e.id)).or_insert_with(|| e.id.to_string());
             // The log repeats a message once per block; the highest count is the whole one.
             let u = self.usage.entry(hash(e.id)).or_insert_with(|| (e.name.to_string(), [0; 5]));
             for i in 0..5 { u.1[i] = u.1[i].max(e.usage[i]); }
@@ -331,11 +363,13 @@ impl State<'_> {
             _ => 0,
         };
         if same != 0 && !self.seen.insert(same) {
+            self.per_src.entry(src).or_default()[1] += 1;
             // An export names no message; its log does, and the message has the cost.
             if e.kind == Kind::Call && !e.msg.is_empty() { if let Some(c) = self.calls.get_mut(&hash(e.id)) { c.msg = hash(e.msg); } }
             return;
         }
         self.n += 1;
+        self.per_src.entry(src).or_default()[0] += 1;
         if t != 0 {
             if self.from == 0 || t < self.from { self.from = t; }
             self.to = self.to.max(t);
@@ -352,7 +386,14 @@ impl State<'_> {
                 self.tools.entry(e.name.into()).or_default().0 += 1;
                 let input = hash((e.name, e.text));
                 if let Some(f) = self.failed.get_mut(&input) { f.again += 1; }
-                self.calls.insert(hash(e.id), Call { msg: hash(e.msg), shows: shows(e.name, e.text), input, name: e.name.into(), head: head_of(e.name, e.text) });
+                let run = self.runs.entry(input).or_default();
+                run.0 += 1;
+                let (attempt, failed_before) = *run;
+                let cmd = json::parse(e.text).ok().map(|j| j.get("command").text()).filter(|c| !c.is_empty()).unwrap_or_else(|| e.text.to_string());
+                let r = writeln!(self.ledger, "{}\t{}\t{src}:{}\t{}\t{attempt}\t{failed_before}\t{}", cell(e.id, 80), stamp(t), e.line, cell(e.name, 80), cell(&cmd, 300));
+                self.note(r);
+                self.calls.insert(hash(e.id), Call { msg: hash(e.msg), shows: shows(e.name, e.text), input, name: e.name.into(), head: head_of(e.name, e.text),
+                    id: e.id.to_string(), t, src, line: e.line });
                 self.say(src, e.line, e.when, &format!("CALL {}", e.name), &clip(e.text, 170));
             }
             Kind::Result => self.result(src, t, &e),
@@ -420,7 +461,7 @@ impl State<'_> {
         let (quoted, name, input) = self.calls.get(&k).map_or((false, String::new(), 0), |c| (c.shows, c.name.clone(), c.input));
         if e.err {
             self.errors += 1;
-            self.tools.entry(name).or_default().1 += 1;
+            self.tools.entry(name.clone()).or_default().1 += 1;
             self.failed.entry(input).or_insert_with(|| Failed { again: 0, error: clip(&redact(&clip(e.text, 300)).0, 160), src, line: e.line });
             if let Some(h) = e.text.strip_prefix("PreToolUse:").and_then(|x| x.split(' ').next()) {
                 self.hooks.entry(format!("PreToolUse:{h}")).or_default().refused += 1;
@@ -432,6 +473,14 @@ impl State<'_> {
         ids.sort();
         // For the reader: the start, and the first line a rule knows.
         let mut body = clip_lines(e.text, if e.err { 600 } else if ids.is_empty() { 110 } else { 220 });
+        // The ledger: one row for each result, whatever a rule knows about it.
+        let (o, code) = outcome(e.err, e.text);
+        *self.outcomes.entry(o).or_default() += 1;
+        if e.err && o == "timed out" { self.timed_err += 1; }
+        if e.err { if let Some(r) = self.runs.get_mut(&input) { r.1 += 1; } }
+        if !self.answered.insert(k) || !self.calls.contains_key(&k) { self.results_without_a_call += 1; }
+        let r = writeln!(self.results, "{}\t{}\t{src}:{}\t{}\t{o}\t{code}\t{}\t{}", cell(e.id, 80), stamp(t), e.line, cell(&name, 80), ids.join(" "), cell(e.text, 300));
+        self.note(r);
         if ids.is_empty() {
             if e.err { self.unruled_errors += 1; }
         } else {
@@ -496,7 +545,9 @@ impl State<'_> {
         }
         let v = self.sample.entry(rule).or_default();
         if new && v.len() < 5 { v.push(format!("{src}:{line} {shown}")); }
-        let r = writeln!(self.tsv, "{}\t{src}:{line}\t{}\t{}\t{shown}", stamp(t), self.rules.rules[rule].id, if new { "new" } else { "seen before" });
+        // The last column names the concrete failure, the same name as its row in worklist.tsv: a pivot table counts by it.
+        let r = writeln!(self.tsv, "{}\t{src}:{line}\t{}\t{}\t{shown}\t{}", stamp(t), self.rules.rules[rule].id, if new { "new" } else { "seen before" },
+            redact(what_name).0.replace(['\t', '\n'], " "));
         self.note(r);
     }
 
@@ -575,21 +626,36 @@ pub fn scan(a: &Ask) -> Result<Json, String> {
         states: vec![], hooks: BTreeMap::new(), calls: HashMap::new(), tools: BTreeMap::new(), failed: HashMap::new(), usage: HashMap::new(),
         unknown: HashMap::new(), unknown_lost: 0, errors: 0, unruled_errors: 0, compactions: 0, jobs: vec![], alive: vec![], last: 0, recent: None,
         from: 0, to: 0, n: 0, tsv: file("failures.tsv")?, text: file("reading.txt")?, marks: 0, io: None,
+        ledger: file("calls.tsv")?, results: file("results.tsv")?, msg_ids: HashMap::new(), runs: HashMap::new(), outcomes: BTreeMap::new(),
+        answered: HashSet::new(), results_without_a_call: 0, timed_err: 0, per_src: BTreeMap::new(),
     };
-    let r = writeln!(st.tsv, "time\tsource:line\trule\tnew\ttext");
+    let r = writeln!(st.ledger, "call_id\ttime\tsource:line\ttool\tattempt\tfailed_before\tcommand")
+        .and_then(|_| writeln!(st.results, "call_id\ttime\tsource:line\ttool\toutcome\texit_code\tfailures_named\ttext"));
+    st.note(r);
+    let r = writeln!(st.tsv, "time\tsource:line\trule\tnew\ttext\twhat");
     st.note(r);
     let mut sources: Vec<Source> = Vec::new();
     for p in feed::files(&a.paths) {
         (st.last, st.recent) = (0, None);
         feed::read(&p, &mut sources, &mut |src, e| st.take(src, e));
     }
-    let r = st.tsv.flush().and_then(|_| st.text.flush());
+    // A call with no result in any file is in the ledger too: the log stops, or the result was never written.
+    let mut open: Vec<&Call> = st.calls.iter().filter(|(k, _)| !st.answered.contains(k)).map(|(_, c)| c).collect();
+    open.sort_by_key(|c| (c.src, c.line));
+    let mut rows = String::new();
+    for c in &open {
+        rows += &format!("{}\t{}\t{}:{}\t{}\tno result in the log\t\t\t\n", cell(&c.id, 80), stamp(c.t), c.src, c.line, cell(&c.name, 80));
+    }
+    let gone = open.len() as u64;
+    if gone > 0 { *st.outcomes.entry("no result in the log").or_default() += gone; }
+    let r = st.results.write_all(rows.as_bytes()).and_then(|_| st.tsv.flush()).and_then(|_| st.text.flush()).and_then(|_| st.ledger.flush()).and_then(|_| st.results.flush());
     st.note(r);
     if let Some(e) = &st.io { return Err(format!("cannot write the findings: {e}")); }
     st.hits.sort_by_key(|h| h.t);
     let (prs, gaps) = (lives(&mut st), silences(&mut st));
     let j = report(&st, &sources, &prices, &prs, &gaps);
     write_tables(&st, &a.out).map_err(|e| e.to_string())?;
+    write_money(&st, &prices, &a.out).map_err(|e| e.to_string())?;
     write_work(&st, &sources, &a.out).map_err(|e| e.to_string())?;
     fs::write(a.out.join("relapse.json"), j.pretty()).map_err(|e| e.to_string())?;
     fs::write(a.out.join("relapse.md"), human(&j)).map_err(|e| e.to_string())?;
@@ -640,6 +706,7 @@ fn report(st: &State, sources: &[Source], prices: &Json, prs: &BTreeMap<u32, Pr>
         ("sources", list(sources.iter().enumerate(), |(i, x)| obj(vec![("n", n(i)), ("name", s(redact(&x.name).0)), ("how", s(x.how)), ("bytes", n(x.bytes)),
             ("lines", n(x.lines)), ("events", n(x.events)), ("unreadable_lines", n(x.bad)), ("cut_lines", n(x.cut)), ("note", s(&x.note))]))),
         ("events", n(st.n)), ("calls", n(st.calls.len())), ("errors", n(st.errors)), ("errors_no_rule_knows", n(st.unruled_errors)),
+        ("ledger", ledger(st, sources)),
         ("failures", Json::Arr(fam.into_iter().map(|x| x.1).collect())),
         ("worklist", Json::Arr(work.iter().take(WORK_SHOWN).map(|x| x.1.clone()).collect())),
         ("worklist_items", n(work.len())),
@@ -667,6 +734,49 @@ fn report(st: &State, sources: &[Source], prices: &Json, prs: &BTreeMap<u32, Pr>
         ("failing_lines_no_rule_knows", list(unk.iter().take(60), |(k, v)| obj(vec![("times", n(v.0)), ("at", s(format!("{}:{}", v.1, v.2))), ("text", s(redact(k).0))]))),
         ("failing_lines_not_kept", n(st.unknown_lost)),
         ("reading_marks", n(st.marks)),
+    ])
+}
+
+/// messages.tsv: every message of the model with its tokens and its price; call_messages.tsv: which message made which call.
+fn write_money(st: &State, prices: &Json, out: &Path) -> std::io::Result<()> {
+    let mut f = BufWriter::new(File::create(out.join("messages.tsv"))?);
+    writeln!(f, "message_id\tmodel\tinput\toutput\tcache_read\tcache_write_5m\tcache_write_1h\tusd")?;
+    let mut v: Vec<(&u64, &(String, [u64; 5]))> = st.usage.iter().collect();
+    v.sort_by(|a, b| st.msg_ids.get(a.0).cmp(&st.msg_ids.get(b.0)));
+    for (k, (m, u)) in v {
+        let p = price(prices, m, u).map_or(String::new(), |x| format!("{x:.6}"));
+        writeln!(f, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{p}", cell(st.msg_ids.get(k).map_or("", |s| s.as_str()), 80), cell(m, 60), u[0], u[1], u[2], u[3], u[4])?;
+    }
+    f.flush()?;
+    let mut f = BufWriter::new(File::create(out.join("call_messages.tsv"))?);
+    writeln!(f, "call_id\tmessage_id")?;
+    let mut c: Vec<&Call> = st.calls.values().collect();
+    c.sort_by_key(|c| (c.src, c.line));
+    for c in c { writeln!(f, "{}\t{}", cell(&c.id, 80), st.msg_ids.get(&c.msg).map_or("", |s| s.as_str()))?; }
+    f.flush()
+}
+
+/// The proof that nothing was left out: every count of the ledger against the count it must equal.
+fn ledger(st: &State, sources: &[Source]) -> Json {
+    let rows: u64 = st.outcomes.values().sum();
+    let fails: u64 = ["failed", "refused by a guard", "declined"].iter().map(|o| st.outcomes.get(o).copied().unwrap_or(0)).sum::<u64>() + st.timed_err;
+    let read: u64 = sources.iter().map(|x| x.events).sum();
+    let per: [u64; 3] = st.per_src.values().fold([0; 3], |a, x| [a[0] + x[0], a[1] + x[1], a[2] + x[2]]);
+    let checks = [
+        ("every entry the files hold is counted once, or named as a copy of one already read", read, per[0] + per[1] + per[2]),
+        ("every call has one row in results.tsv", st.calls.len() as u64 + st.results_without_a_call, rows),
+        ("every result the app marked as an error is in the ledger", st.errors, fails),
+    ];
+    let bad: Vec<&str> = checks.iter().filter(|c| c.1 != c.2).map(|c| c.0).collect();
+    obj(vec![
+        ("calls", n(st.calls.len())), ("results", n(rows - st.outcomes.get("no result in the log").copied().unwrap_or(0))),
+        ("outcomes", Json::Obj(OUTCOMES.iter().map(|o| (o.to_string(), n(st.outcomes.get(o).copied().unwrap_or(0)))).collect())),
+        ("results_without_a_call", n(st.results_without_a_call)),
+        ("errors_marked_by_the_app", n(st.errors)),
+        ("commands_run_again_after_they_failed", n(st.runs.values().filter(|r| r.1 > 0 && r.0 > 1).count())),
+        ("entries_in_the_files", n(read)), ("entries_counted", n(per[0])), ("entries_already_read_from_another_file", n(per[1])), ("token_counts", n(per[2])),
+        ("checks", list(checks.iter(), |c| obj(vec![("check", s(c.0)), ("expected", n(c.1)), ("found", n(c.2)), ("ok", Json::Bool(c.1 == c.2))]))),
+        ("verdict", s(if bad.is_empty() { "PASS: every entry is accounted for" } else { "FAIL: the counts do not add up" })),
     ])
 }
 
@@ -770,17 +880,22 @@ pub fn what_of(rule: &Rule, l: &str, text: &str, head: &str) -> String {
         });
         if let Some(x) = crash { return key_of(x); }
     }
-    key_of(l.trim())
+    // A plain log starts each line with its time; the time is not part of what failed.
+    let l = l.trim();
+    let s = crate::feed::stamp_in(l);
+    let l = match l.find(s) { Some(i) if !s.is_empty() && i <= 2 => l[i + s.len()..].trim_start_matches(|c: char| "Z]):,.- ".contains(c) || c.is_ascii_digit()), _ => l };
+    key_of(l)
 }
 
 /// The start of a command, the same each time it is typed: `fieldkit task show 12` is `fieldkit task show N`.
 fn head_of(tool: &str, input: &str) -> String {
     let Some(cmd) = json::parse(input).ok().map(|j| j.get("command").text()).filter(|c| !c.is_empty()) else { return tool.to_string() };
     let part = cmd.split(['\n', ';', '|']).flat_map(|x| x.split("&&")).map(str::trim)
-        .find(|x| !x.is_empty() && !x.starts_with("cd ") && !x.starts_with("export ") && !x.starts_with('#') && !x.split(' ').next().unwrap_or("").contains('='))
+        .find(|x| !x.is_empty() && !x.starts_with("cd ") && !x.starts_with("export ") && !x.starts_with('#') && !x.split_whitespace().all(|w| w.contains('=')))
         .unwrap_or("");
     // `timeout 60 fieldkit x 2>&1` is `fieldkit x`: the wrapper, its number and the redirection change nothing.
-    let words: Vec<&str> = part.split_whitespace()
+    // `A=1 fieldkit x` runs `fieldkit x`: the settings in front are not the command.
+    let words: Vec<&str> = part.split_whitespace().skip_while(|w| w.contains('=') && !w.starts_with('-'))
         .filter(|w| !w.starts_with('-') && !["python", "python3", "py", "timeout", "time", "env"].contains(w) && !w.contains(['<', '>']) && !w.bytes().all(|c| c.is_ascii_digit()))
         .take(3).collect();
     key_of(&words.join(" "))
@@ -886,10 +1001,14 @@ fn worklist(st: &State, sources: &[Source]) -> Vec<(i64, Json)> {
 
 fn write_work(st: &State, sources: &[Source], out: &Path) -> std::io::Result<()> {
     let mut f = BufWriter::new(File::create(out.join("worklist.tsv"))?);
-    writeln!(f, "kind\twhat\ttimes\tdays\tfiles\tfirst\tlast\tfirst_at\tlast_at\tpromises\tcame_back_after_a_promise\tcalled_fixed\tcame_back_after_fixed\tlast_words")?;
+    // Every field of a row, in the order of relapse.json; `fk relapse export` turns it into a CSV file for a spreadsheet.
+    const COLS: [&str; 20] = ["kind", "area", "look_first_at", "what", "times", "days", "files_count", "first", "first_at", "last", "last_at",
+        "promises", "came_back_after_a_promise", "called_fixed", "came_back_after_fixed", "promises_for_the_kind",
+        "came_back_after_a_promise_for_the_kind", "first_words", "last_words", "kinds"];
+    writeln!(f, "{}", COLS.join("\t"))?;
     for (_, j) in worklist(st, sources) {
-        let g = |k: &str| j.get(k).text().replace(['\t', '\n'], " ");
-        writeln!(f, "{}", ["kind", "what", "times", "days", "files_count", "first", "last", "first_at", "last_at", "promises", "came_back_after_a_promise", "called_fixed", "came_back_after_fixed", "last_words"].map(g).join("\t"))?;
+        let g = |k: &str| match j.get(k) { Json::Arr(v) => v.iter().map(|x| x.text()).collect::<Vec<_>>().join(" "), x => x.text() }.replace(['\t', '\n', '\r'], " ");
+        writeln!(f, "{}", COLS.map(g).join("\t"))?;
     }
     f.flush()
 }
@@ -1112,6 +1231,55 @@ mod tests {
         assert_eq!(num(&j, "worklist_came_back"), 1);
         assert!(fs::read_to_string(d.join("out").join("worklist.tsv")).unwrap().lines().count() == 3);
         fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn the_ledger_holds_every_call_its_outcome_its_retries_and_its_price_and_proves_the_sum() {
+        let refused = "PreToolUse:Bash hook error: TOOL ROUTER: push by hand refused";
+        let (d, j) = scan_of("ledger", &log_of(&[
+            ("18T10:00", "run", refused),
+            ("18T10:01", "run", refused),
+            ("18T10:02", "out", "all fine"),
+            ("18T10:03", "run", "Exit code 2\nboom"),
+            ("18T10:04", "cat", "Command did not complete within its 120s timeout"),
+        ]));
+        let num = |j: &Json, k: &str| j.at(k).num().unwrap_or(-1.0) as i64;
+        let l = j.get("ledger");
+        assert_eq!(l.get("verdict").s(), "PASS: every entry is accounted for", "{}", l.dump());
+        assert!(l.get("checks").arr().iter().all(|c| c.get("ok") == &Json::Bool(true)));
+        let o = |k: &str| num(l.get("outcomes"), k);
+        assert_eq!([o("refused by a guard"), o("failed"), o("ok"), o("timed out")], [2, 1, 1, 1], "{}", l.dump());
+        assert!(num(&l, "entries_already_read_from_another_file") > 0, "the copy of the log is named, not counted twice");
+        let out = d.join("out");
+        let calls: Vec<Vec<String>> = fs::read_to_string(out.join("calls.tsv")).unwrap().lines().skip(1).map(|x| x.split('\t').map(String::from).collect()).collect();
+        assert_eq!(calls.len(), 5, "one row for every call, the copy not again");
+        // `fk go` ran 4 times (the 3rd one ended ok): the 4th run had 2 failures before it
+        let go: Vec<&Vec<String>> = calls.iter().filter(|c| c[6] == "fk go").collect();
+        assert_eq!((go[3][4].as_str(), go[3][5].as_str()), ("4", "2"), "{calls:?}");
+        let res = fs::read_to_string(out.join("results.tsv")).unwrap();
+        assert!(res.lines().any(|x| x.contains("\tfailed\t2\t")), "the exit code is its own column: {res}");
+        let money = fs::read_to_string(out.join("messages.tsv")).unwrap();
+        assert!(money.lines().nth(1).unwrap().ends_with("\t4.000000"), "1 M input tokens at $4: {money}");
+        assert_eq!(fs::read_to_string(out.join("call_messages.tsv")).unwrap().lines().count(), 6);
+    }
+
+    #[test]
+    fn plain_markdown_and_text_are_read_line_by_line_with_their_times() {
+        let d = std::env::temp_dir().join(format!("relapse-plain-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        let crash = "2026-12-20 10:01 Traceback (most recent call last):\nValueError: x\n2026-12-21 11:02 Traceback (most recent call last):\n";
+        fs::write(d.join("notes.md"), format!("# Notes\n\n{crash}")).unwrap();
+        fs::write(d.join("log.txt"), crash).unwrap();
+        let j = scan(&Ask { paths: vec![d.join("notes.md"), d.join("log.txt")], out: d.join("out"), rules: None, prices: None, parts: 2 }).unwrap();
+        assert!(j.get("sources").arr()[0].get("note").s().contains("plain log"), "{}", j.get("sources").dump());
+        let tsv = fs::read_to_string(d.join("out").join("failures.tsv")).unwrap();
+        let rows: Vec<Vec<&str>> = tsv.lines().map(|l| l.split('\t').collect()).collect();
+        assert_eq!(rows[0].last(), Some(&"what"), "every occurrence names what failed");
+        assert!(rows[1..].iter().any(|r| r[0].starts_with("2026-12-21T11:02")), "the time comes from the line: {tsv}");
+        assert!(rows[1..].iter().all(|r| r[5].starts_with("traceback")), "the time is not part of what failed: {tsv}");
+        let work = fs::read_to_string(d.join("out").join("worklist.tsv")).unwrap();
+        assert_eq!(work.lines().next().unwrap().split('\t').count(), 20, "every field of a row, for a spreadsheet");
     }
 
     #[test]
