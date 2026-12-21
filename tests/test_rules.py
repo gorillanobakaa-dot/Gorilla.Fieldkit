@@ -201,3 +201,15 @@ def test_core_block_leaves_room_for_each_agent_own_section():
     and OpenCode global files cannot carry an agent-specific section."""
     size = len(rules.core_block(ROOT).encode("utf-8"))
     assert rules.LIMIT - size >= 1024, f"core is {size} bytes of {rules.LIMIT}"
+
+
+def test_every_installed_global_file_leaves_room_for_the_local_block(home):
+    """G11.45: core + agent tail + lifecycle + rotate, as installed, must leave 340 bytes under the limit
+    for the machine's local block (owner and devices, about 336 bytes), or Codex/Gemini/Kiro pass 8192."""
+    for p in rules.global_files(home).values():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("", encoding="utf-8")
+    rules.install_all(home, ROOT, backup_dir=home / "bk", profile="full")
+    for agent, p in rules.global_files(home).items():
+        size = len(p.read_bytes())
+        assert rules.LIMIT - size >= 340, f"{agent}: {size} bytes of {rules.LIMIT}"

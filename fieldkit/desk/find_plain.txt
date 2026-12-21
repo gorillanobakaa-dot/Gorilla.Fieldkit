@@ -1803,3 +1803,10 @@ command:release init|Gives a program project its installer files: a setup for ev
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
 command:tester-path|Checks that the commands a tester gets read clearly, before they are handed over.|Verifică dacă comenzile date unui tester se citesc clar, înainte să fie predate.
+command:icons crisp check|Checks an icon has transparent corners, fills its frame and has a sharp frame per size.|Verifică dacă o pictogramă are colțuri transparente, umple cadrul și are un cadru clar pentru fiecare mărime.
+command:icons crisp describe|Writes or checks the description of what an icon looks like.|Scrie sau verifică descrierea felului în care arată o pictogramă.
+command:icons crisp make|Turns a picture into a transparent, trimmed icon with every size.|Transformă o imagine într-o pictogramă transparentă, tăiată la margini, cu toate mărimile.
+command:icons crisp picture|Shows which image model makes the icon picture from the whole description, and the offline fallback.|Arată ce model de imagini face poza pictogramei din descrierea întreagă și varianta fără internet.
+command:icons crisp repair|Fixes an icon that has a solid square behind it and saves a new file.|Repară o pictogramă cu un pătrat plin în spate și salvează un fișier nou.
+command:icons crisp start|Makes the icon from your own picture or folder, or offers an image model when you have none.|Face pictograma din imaginea sau folderul tău, sau oferă un model de imagini dacă nu ai.
+command:icons crisp branding|Checks a program has every branding file its source tree lists, before the long build starts.|Verifică dacă un program are toate fișierele de branding din sursă, înainte să înceapă build-ul lung.

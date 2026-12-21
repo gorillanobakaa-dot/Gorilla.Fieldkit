@@ -26,6 +26,7 @@ def files(pid, name, purpose, github, recipe, platforms=("linux", "windows"), lo
         "tests": [{"cmd": f"fieldkit emerge run {recipe}", "paths": ["."]}],
         "platforms": plats, "plan_words": [name], "cwd_markers": [github.split("/")[-1]],
     }
+    record["look"] = {"icon_description": None, "colours": [], "must": []}   # write what the icon looks like: fieldkit icons crisp describe --name NAME
     if len(plats) == 1:
         record["platforms_why"] = why
     book = {
