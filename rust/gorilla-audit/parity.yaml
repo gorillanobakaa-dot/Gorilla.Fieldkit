@@ -85,6 +85,7 @@ commands:
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/worklist.py
     - fieldkit/hookd/hookprogram.py
+    - fieldkit/session/core.py
     entries:
     - id: relapse:opt:--dest
       kind: option
@@ -267,6 +268,7 @@ commands:
     - fieldkit/desk/forensic.py
     - fieldkit/desk/relapse.py
     - fieldkit/desk/worklist.py
+    - fieldkit/session/core.py
     entries:
     - id: 'relapse-verify:verb:verify: count again with a second reader, exit 3 if they differ'
       kind: verb
@@ -304,6 +306,7 @@ commands:
     - fieldkit/lifecycle/costguard.yaml
     - fieldkit/metrics.py
     - fieldkit/peers/link.py
+    - fieldkit/session/core.py
     - fieldkit/skills/sets.py
     - fieldkit/tokens/first_call.py
     - fieldkit/tokens/keepwarm.py
@@ -571,6 +574,7 @@ commands:
     - fieldkit/lifecycle/sweep.py
     - fieldkit/method/honesty.py
     - fieldkit/metrics.py
+    - fieldkit/session/core.py
     - fieldkit/session_review.py
     - fieldkit/session_selection.py
     - fieldkit/tokens/budget.py
@@ -928,6 +932,7 @@ commands:
     - fieldkit/peers/machine.py
     - fieldkit/pycache/hotpath.yaml
     - fieldkit/rules.py
+    - fieldkit/session/core.py
     - fieldkit/tokens/budget.py
     - fieldkit/zero/anchor.py
     - fieldkit/zero/autoreport.py
@@ -1640,6 +1645,7 @@ commands:
     - fieldkit/lifecycle/scorecard.py
     - fieldkit/method/preflight.yaml
     - fieldkit/send/core.py
+    - fieldkit/session/core.py
     - fieldkit/session_review.py
     - fieldkit/sessioncontrol/cli.py
     - fieldkit/sessioncontrol/engine.py
@@ -1649,8 +1655,12 @@ commands:
     - id: agent-sessions:opt:--agent
       kind: option
       what: --agent
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --agent
+      proof: test_list_json_is_the_same_field_by_field; other agents exit 2 so the caller falls back to Python [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--all
       kind: option
       what: --all
@@ -1664,8 +1674,11 @@ commands:
     - id: agent-sessions:opt:--cwd
       kind: option
       what: --cwd
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --cwd
+      proof: test_current_from_the_environment_and_as_a_guess [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--database
       kind: option
       what: --database
@@ -1679,8 +1692,11 @@ commands:
     - id: agent-sessions:opt:--depth
       kind: option
       what: --depth
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --depth
+      proof: test_read_text_is_the_same (dialogue and full) [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--dir
       kind: option
       what: --dir
@@ -1689,8 +1705,11 @@ commands:
     - id: agent-sessions:opt:--home
       kind: option
       what: --home
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --home
+      proof: every test uses --home on the fixture [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--into
       kind: option
       what: --into
@@ -1699,18 +1718,28 @@ commands:
     - id: agent-sessions:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --json
+      proof: test_list_json_is_the_same_field_by_field, test_read_text_is_the_same, test_current..., test_agents... [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--limit
       kind: option
       what: --limit
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --limit
+      proof: test_list_options_project_and_limit_and_plain_text [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--max-chars
       kind: option
       what: --max-chars
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --max-chars
+      proof: test_read_plain_and_max_chars [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--out
       kind: option
       what: --out
@@ -1719,8 +1748,11 @@ commands:
     - id: agent-sessions:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --project
+      proof: test_list_options_project_and_limit_and_plain_text [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:opt:--text
       kind: option
       what: --text
@@ -2019,8 +2051,12 @@ commands:
     - id: agent-sessions:verb:list
       kind: verb
       what: list
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: list
+      proof: 'test_list_json_is_the_same_field_by_field: id, title, project, model, updated, store equal for 3 sessions [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]'
     - id: agent-sessions:verb:table
       kind: verb
       what: table
@@ -2029,18 +2065,29 @@ commands:
     - id: agent-sessions:verb:read
       kind: verb
       what: read
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_text_is_the_same: Markdown text equal, dialogue and full, full id and prefix; errors equal [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]'
     - id: agent-sessions:verb:agents
       kind: verb
       what: agents
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: agents
+      proof: test_agents_names_the_same_stores (claude, codex, agy, antigravity) [tests/test_session_w2_parity.py (claude agent, synthetic home
+        tests/fixtures/session_w2)]
     - id: agent-sessions:verb:current
       kind: verb
       what: current
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: current
+      proof: test_current_from_the_environment_and_as_a_guess [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
     - id: agent-sessions:verb:export
       kind: verb
       what: export
@@ -2086,6 +2133,7 @@ commands:
     - fieldkit/peers/machine.py
     - fieldkit/plan.py
     - fieldkit/rules.py
+    - fieldkit/session/core.py
     - fieldkit/sessioncontrol/adapters.yaml
     - fieldkit/tokens/budget.py
     - fieldkit/zero/retire.py
@@ -2401,6 +2449,7 @@ commands:
     - fieldkit/cli.py
     - fieldkit/core/contain.py
     - fieldkit/lifecycle/antigravity_harness.py
+    - fieldkit/session/core.py
     - fieldkit/session_review.py
     - skills/fieldkit-tools/SKILL.md
     entries:
@@ -2826,6 +2875,7 @@ commands:
     - fieldkit/desk/man.yaml
     - fieldkit/harvest/__init__.py
     - fieldkit/harvest/events.py
+    - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
     - id: harvest:opt:--format
@@ -3153,6 +3203,7 @@ commands:
     - fieldkit/method/workflows/subgroup-test-python.procedure.yaml
     - fieldkit/method/workflows/sync.yaml
     - fieldkit/method/workflows/test.yaml
+    - fieldkit/session/core.py
     - skills/fieldkit-emerge/SKILL.md
     - skills/fieldkit-methods/SKILL.md
     - skills/fieldkit-tools/SKILL.md
@@ -3490,11 +3541,14 @@ commands:
     - fieldkit/desk/help_groups.yaml
     - fieldkit/desk/man.yaml
     - fieldkit/desk/platform_index.json
+    - fieldkit/desk/rationale/session.yaml
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/brevity.py
     - fieldkit/lifecycle/hidden.py
+    - fieldkit/session/cli.py
+    - fieldkit/session/core.py
     - skills/fieldkit-lifecycle/SKILL.md
     - skills/fieldkit-sitrep/SKILL.md
     entries:
@@ -3736,6 +3790,7 @@ commands:
     - docs/dual-track/teach/teach_developer.md
     - docs/dual-track/teach/teach_layman.md
     - fieldkit/cli.py
+    - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
     - id: teach:fn:__init__._text
@@ -3808,6 +3863,7 @@ commands:
     - docs/HARNESS-PLAN.md
     - docs/plan/rows/G14.1.md
     - fieldkit/cli.py
+    - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
     - id: metrics:opt:--json
@@ -3971,12 +4027,15 @@ commands:
     - fieldkit/capture/refusal_table.yaml
     - fieldkit/cli.py
     - fieldkit/core/cmdtree.json
+    - fieldkit/desk/aliases.yaml
     - fieldkit/desk/aliases_generated.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/help_groups.yaml
+    - fieldkit/desk/man.yaml
     - fieldkit/desk/platform_index.json
     - fieldkit/desk/rationale/brevity.yaml
     - fieldkit/desk/rationale/refusals.yaml
+    - fieldkit/desk/rationale/session.yaml
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/economy/core.py
@@ -4006,6 +4065,8 @@ commands:
     - fieldkit/refusals_policy.yaml
     - fieldkit/review_view.py
     - fieldkit/rules_song.py
+    - fieldkit/session/cli.py
+    - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
     - fieldkit/sitrep/gather_phrases.yaml
     - fieldkit/sitrep/numbers.yaml
@@ -4224,6 +4285,7 @@ commands:
     - fieldkit/github/traffic.py
     - fieldkit/lifecycle/keeper.py
     - fieldkit/reports/jobstate.py
+    - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
     - skills/fieldkit-github/SKILL.md
     entries:
@@ -4471,14 +4533,18 @@ commands:
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/man.yaml
+    - fieldkit/session/core.py
     - fieldkit/sessioncontrol/cli.py
     - fieldkit/sessioncontrol/engine.py
     entries:
     - id: 'sessions-read:alias:agent-sessions read ID: one session as readable text'
       kind: alias
       what: 'agent-sessions read ID: one session as readable text'
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: same as agent-sessions:verb:read
   sessions-where:
     modules: []
     modules_present: []
@@ -4488,13 +4554,17 @@ commands:
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/man.yaml
+    - fieldkit/session/core.py
     - skills/fieldkit-lifecycle/SKILL.md
     entries:
     - id: 'sessions-where:alias:agent-sessions agents: where each agent keeps sessions'
       kind: alias
       what: 'agent-sessions agents: where each agent keeps sessions'
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: agents
+      proof: same as agent-sessions:verb:agents
   id:
     modules: []
     modules_present: []
@@ -4505,9 +4575,13 @@ commands:
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
     - fieldkit/desk/man.yaml
+    - fieldkit/session/core.py
     entries:
     - id: 'id:alias:agent-sessions current: the id of this session'
       kind: alias
       what: 'agent-sessions current: the id of this session'
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: current
+      proof: same as agent-sessions:verb:current

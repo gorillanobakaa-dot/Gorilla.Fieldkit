@@ -24,6 +24,7 @@ mod proc;
 mod sqlite;
 mod reader;
 mod sessions;
+mod sessions_w2; // wave 2: agent-sessions agents|list|read|current --agent --home --json --project --limit --depth --max-chars --cwd
 mod feed;
 mod cost;
 mod relapse;
@@ -594,6 +595,8 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
+    if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");

@@ -1,0 +1,2 @@
+{"type": "user", "cwd": "/syn/beta", "message": {"role": "user", "content": "Only a title from the first user line that is long word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "}, "timestamp": "2026-01-03T00:00:00Z"}
+{"type": "assistant", "message": {"role": "assistant", "model": "claude-syn-2", "content": [{"type": "text", "text": "Reply beta"}]}, "timestamp": "2026-01-03T00:00:01Z"}
