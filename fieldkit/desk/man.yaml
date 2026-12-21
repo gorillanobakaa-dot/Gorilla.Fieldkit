@@ -104,6 +104,42 @@ pages:
       next: fk scorecard
     - when: GitHub not read
       next: gh auth login
+  cost.week:
+    examples:
+    - args:
+      - cost.week
+      - --show
+      out: 'cost.week = what every AI agent session on this machine cost this week, one true number from one reader, per agent, model, day and session (full command: fieldkit relapse cost --week)'
+    errors:
+    - when: the price table or the audit program is missing
+      next: fk installed sync
+  cost.mixes:
+    examples:
+    - args:
+      - cost.mixes
+      - --show
+      out: 'cost.mixes = the real tokens of the same week re-priced under other model mixes, with the cost per merged pull request (full command: fieldkit relapse cost --week --mixes)'
+    errors:
+    - when: the price table or the audit program is missing
+      next: fk installed sync
+  cost.models:
+    examples:
+    - args:
+      - cost.models
+      - --show
+      out: 'cost.models = one table per model and week: tool calls, failures split into blocked by our own harness and the own failures of the model, output per message (full command: fieldkit relapse models --week)'
+    errors:
+    - when: the price table or the audit program is missing
+      next: fk installed sync
+  cost.keep:
+    examples:
+    - args:
+      - cost.keep
+      - --show
+      out: 'cost.keep = copy every agent session log into one folder so the evidence survives the own cleanup of the agent (never deletes) (full command: fieldkit relapse archive)'
+    errors:
+    - when: the price table or the audit program is missing
+      next: fk installed sync
   ag-export:
     examples:
     - args:

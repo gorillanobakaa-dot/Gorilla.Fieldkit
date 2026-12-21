@@ -25,7 +25,9 @@ mod sqlite;
 mod reader;
 mod sessions;
 mod feed;
+mod cost;
 mod relapse;
+mod yaml;
 mod debt;
 mod redact;
 mod deps;
@@ -140,6 +142,13 @@ struct Opts {
     review_tool: Option<PathBuf>,
     rules: Option<PathBuf>,
     prices: Option<PathBuf>,
+    week: bool,
+    from: Option<String>,
+    to: Option<String>,
+    mixes: bool,
+    adapters: Option<PathBuf>,
+    home: Option<PathBuf>,
+    dest: Option<PathBuf>,
     parts: usize,
     ledger: Option<PathBuf>,
     commit: Option<String>,
@@ -624,6 +633,13 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--review-tool" => o.review_tool = Some(PathBuf::from(val("--review-tool")?)),
             "--rules" => o.rules = Some(PathBuf::from(val("--rules")?)),
             "--prices" => o.prices = Some(PathBuf::from(val("--prices")?)),
+            "--week" => o.week = true,
+            "--from" => o.from = Some(val("--from")?),
+            "--to" => o.to = Some(val("--to")?),
+            "--mixes" => o.mixes = true,
+            "--adapters" => o.adapters = Some(PathBuf::from(val("--adapters")?)),
+            "--home" => o.home = Some(PathBuf::from(val("--home")?)),
+            "--dest" => o.dest = Some(PathBuf::from(val("--dest")?)),
             "--ledger" => o.ledger = Some(PathBuf::from(val("--ledger")?)),
             "--commit" => o.commit = Some(val("--commit")?),
             "--test" => o.test = Some(val("--test")?),
@@ -671,7 +687,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
         "audit" | "status" | "resume" | "report" | "evidence" | "review" => run::command(cmd, &rest, &o),
         "schema" => {
             println!(
-                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\",\"relapse scan|check|rules|debts|pay\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\",\"relapse scan|check|rules|debts|pay|cost|models|archive\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
                 js(SCHEMA)
             );
             Ok(0)
@@ -1044,9 +1060,31 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
 }
 
 fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
-    let usage = "relapse scan PATH... --out DIR [--parts N] [--prices FILE] [--rules FILE] | relapse check DIR | relapse rules [--rules FILE]
+    let usage = "relapse scan PATH... --out DIR [--parts N] [--prices FILE] [--rules FILE] | relapse cost|models --prices FILE --out DIR [--week | --from DATE --to DATE] [--mixes] | relapse archive --dest DIR | relapse check DIR | relapse rules [--rules FILE]
        relapse debts DIR --ledger FILE | relapse pay ID --ledger FILE --repo DIR --commit SHA --test PATH [--main origin/main]";
     match rest.first().map(String::as_str) {
+        Some(verb @ ("cost" | "models" | "archive")) => {
+            let day = |t: &str| -> Result<i64, (u8, String)> {
+                match relapse::secs(&format!("{t}T00:00:00Z")) { 0 => Err((2, format!("`{t}` is not a date: use YYYY-MM-DD"))), s => Ok(s / 86400) }
+            };
+            let today = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64 / 86400);
+            let (from, to) = match (&o.from, &o.to) {
+                (Some(f), Some(t)) => (day(f)?, day(t)?),
+                (Some(f), None) => (day(f)?, today),
+                (None, Some(t)) => (day(t)? - 6, day(t)?),
+                (None, None) if o.week => (today - 6, today),
+                (None, None) => (0, today),
+            };
+            let out = o.out.clone().unwrap_or_else(|| PathBuf::from("."));
+            let ask = cost::Ask { out, from, to, prices: o.prices.clone(), adapters: o.adapters.clone(), home: o.home.clone(), mixes: o.mixes, jobs: None };
+            let text = match verb {
+                "cost" => cost::cost(&ask),
+                "models" => cost::models(&ask),
+                _ => cost::archive(&ask, o.dest.as_deref().ok_or((2, "relapse archive needs --dest DIR".to_string()))?),
+            }.map_err(|e| (1, e))?;
+            println!("{text}");
+            Ok(0)
+        }
         Some("rules") => {
             let r = relapse::load_rules(o.rules.as_deref()).map_err(|e| (1, e))?;
             println!("{} rules, all readable", r.rules.len());
