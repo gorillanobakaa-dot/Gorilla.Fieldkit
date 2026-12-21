@@ -76,3 +76,18 @@
   - '    if _strangers(work, f"{before}..HEAD"):'
   - '    if False:'
   why: a placeholder identity never reaches the batch branch, where the guard refuses it for ever
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return any(str(f).startswith(FRESH_AREAS) for f in files)'
+  - '    return False'
+  why: main moving README/docs/code must force a fresh run
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if moved is None or rule == "always":'
+  - '    if rule == "always":'
+  why: an unreadable compare fails closed
+- file: fieldkit/method/mainred.py
+  swap:
+  - '    return code[0] if len(code) == 1 else None'
+  - '    return code[0] if code else None'
+  why: two merges in doubt are never reverted blind

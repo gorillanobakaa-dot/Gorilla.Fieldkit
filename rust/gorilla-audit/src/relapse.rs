@@ -1141,6 +1141,7 @@ mod tests {
         assert_eq!(secs("1970-01-02T00:00:01Z"), 86401);
         assert_eq!(secs(""), 0);
         assert_eq!(key_of("head moved (a1b2c3d4 -> 99aabb11) in 12 s"), key_of("head moved (ffee0011 -> 1234567) in 7 s"));
+        assert_eq!(key_of("WARNING: main is RED at 3f2a9c1 (tests)"), key_of("WARNING: main is RED at c51e6a0 (tests)"));
         assert_eq!(prs("PR 12 and #13, pull/12, x9"), [12, 13]);
         assert_eq!(head_of("Bash", r#"{"command":"cd C:/x && python -m fieldkit task show 12 --json"}"#), "fieldkit task show");
         assert_eq!(head_of("Bash", r#"{"command":"A=1 fieldkit zero anchor add-job T-20261219-1 x"}"#), "fieldkit zero anchor");

@@ -34,3 +34,13 @@
   - "        if born is None or (now - born) / 86400 < age_days:"
   - "        if born is None:"
   why: a row younger than 7 days is listed
+- file: fieldkit/lifecycle/donegate.py
+  swap:
+  - "    env = _gh_env(argv)\n"
+  - "    env = None\n"
+  why: inside a job the done check reads the pull request without a login and says NOT verified
+- file: fieldkit/lifecycle/donegate.py
+  swap:
+  - "    if tuple(argv[:3]) != READ_PR or "
+  - "    if "
+  why: every gh call in a job gets the login, not only the read

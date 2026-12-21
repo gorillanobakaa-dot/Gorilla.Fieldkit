@@ -16,8 +16,9 @@ def doc():
     return {"schema": 1, "project": "demo", "params": {"v": "a version"}, "programs": {"git": "Git"},
             "procedures": [{"id": "p", "title": "T", "steps": [
                 {"id": "A", "does": "Build on the Air.", "run": "git fetch", "check": "git status", "systems": ["linux"],
-                 "next": "B", "offline": dict(OFF)},
-                {"id": "B", "does": "Publish.", "run": "git tag -l v{v}", "check": "git status", "systems": ["linux"], "next": None}]}]}
+                 "next": "B", "offline": dict(OFF), "enforced_by": ["gap:G15.4"]},
+                {"id": "B", "does": "Publish.", "run": "git tag -l v{v}", "check": "git status", "systems": ["linux"], "next": None,
+                 "enforced_by": ["gap:G15.4"]}]}]}
 
 
 @pytest.fixture

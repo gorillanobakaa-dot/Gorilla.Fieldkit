@@ -24,6 +24,9 @@ docs_only: {source: src}
 stages:
   - id: test
     tests: ci
+    # its own tests are the e2e-gorilla-audit jobs (cargo test, Linux and Windows): a red Python test elsewhere on main
+    # must not stop the owner's audit program from being rebuilt (relapse ACTION-PLAN step 0.3, 2026-12-21)
+    ci_only: [e2e-gorilla-audit]
     run: {cmd: [cargo, test, --release, --offline, --locked, -q], cwd: "{src}/rust/gorilla-audit"}
     timeout: 1800
     inputs: ["{src}/rust/gorilla-audit/src/**/*.rs"]
