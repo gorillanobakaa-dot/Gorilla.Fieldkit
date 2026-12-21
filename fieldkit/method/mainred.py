@@ -226,6 +226,28 @@ def main_red_only(st, tests, main_state):
     return mine <= theirs
 
 
+def revert_target(r):
+    """Pure (G12.5 item 3): the ONE merge to revert, or None. The bisect's culprit, else the only code merge in the red
+    range (plan-only merges never turn main red). Two or more in doubt: no revert, the fix job reads the log."""
+    b = r.get("bisect") or {}
+    ms = r.get("merges") or []
+    if b.get("culprit"):
+        return next((m for m in ms if m["pr"] == b["culprit"]), None)
+    code = [m for m in ms if not m.get("plan_only")]
+    return code[0] if len(code) == 1 else None
+
+def rule_main_revert(p, r, ctx, seen):
+    """One revert PR per red streak when the red range names one merge. [] when none or already done."""
+    t = revert_target(r)
+    key = f"revert:{r['first_red']}"
+    if not t or key in seen or not hasattr(p, "open_revert"):
+        return []
+    from ..lifecycle import keeper
+    line = r.get("log_line") or f"main red since {r['first_red'][:8]}: {r.get('url', '')}"
+    ok, why = p.open_revert(t["full"], t["pr"], line)
+    seen[key] = ctx["now"]
+    return [keeper._act("main_red", key, f"main red: revert PR of #{t['pr']} ({t['sha']}): {why}", bool(ok))]
+
 def rule_main_red(p, cfg, st, ctx):
     """Keeper rule: one fix job per red streak of main."""
     from ..lifecycle import keeper
@@ -236,6 +258,10 @@ def rule_main_red(p, cfg, st, ctx):
     seen = st.setdefault("mainred", {})
     _said_red(r, cfg, seen, ctx)
     _remember_failures(p, r, st)
+    if cfg.get("revert_one", True) and r["state"] == "red" and not r["pending"]:
+        got = rule_main_revert(p, r, ctx, seen)
+        if got:
+            return got
     rid = rerun_due(r, seen) if cfg.get("rerun_once", True) else ""
     if rid and hasattr(p, "rerun_failed"):
         seen[f"rerun:{rid}"] = ctx["now"]

@@ -1,12 +1,17 @@
-"""G8.8 `fieldkit cookbook audit [ID]`: a step whose check never touches what the step produces is hollow.
+"""G15.4 (owner 2026-12-20): "a procedure step that nothing enforces may not exist".
 
-A hollow check passes with nothing done (lesson 0.1.186: R5 read a merged PR, R8 read main's CI, R9 read a status that
-needs no build). Flagged, per step:
-  same-check    its check is the same command as another step's check (one proof cannot prove two steps)
-  main-only     its check reads only main's CI (`ship ci-wait --main`) though the step is not about main
-  pr-only       its check is `ship ci-wait N`: a merged PR passes it, and a check that is not required is never read
-There is no way to excuse a step: write a check that reads what the step made."""
+`fieldkit cookbook audit` reads every projects/*/cookbook.yaml and, for each step, checks that what `enforced_by` names is
+real: hook:NAME / gate:NAME is in fieldkit/cookbook/enforcement.yaml AND its file exists AND still holds its needle;
+loop:NAME is an enabled rule of fieldkit/lifecycle/keeper.yaml; ci:TEST is a file under tests/. gap:ROW is allowed (a
+plan row builds it) but listed, so the gap count is always visible. Exit 3 on any step that names nothing or names
+something that does not exist; a test runs this in CI, so a new procedure without enforcement cannot merge."""
 import re
+from pathlib import Path
+
+import yaml
+
+from . import schema
+
 
 MAIN_ONLY = re.compile(r"\bship\s+ci-wait\s+--main\b")
 PR_ONLY = re.compile(r"\bship\s+ci-wait\s+\{?\w+\}?\s*$")
@@ -45,3 +50,92 @@ def hollow(doc):
 def audit_all(docs):
     """docs: {project: cookbook dict} -> every hollow row with its project."""
     return [dict(r, project=p) for p, d in docs.items() for r in hollow(d)]
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _yaml(path):
+    try:
+        return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+
+
+def registry():
+    return _yaml(Path(__file__).with_name("enforcement.yaml"))
+
+
+def keeper_rules(root=ROOT):
+    return {k: v for k, v in (_yaml(Path(root) / "fieldkit" / "lifecycle" / "keeper.yaml").get("rules") or {}).items()}
+
+
+def registry_problems(reg=None, root=ROOT):
+    """-> hooks and gates whose file is gone or no longer holds its needle (they would enforce nothing)."""
+    reg, root, out = reg or registry(), Path(root), []
+    for kind in ("hooks", "gates"):
+        for name, e in (reg.get(kind) or {}).items():
+            f = root / str(e.get("file", ""))
+            if not f.is_file():
+                out.append(f"{kind[:-1]}:{name}: file {e.get('file')} does not exist")
+            elif str(e.get("needle", "")) not in f.read_text(encoding="utf-8", errors="replace"):
+                out.append(f"{kind[:-1]}:{name}: {e.get('file')} no longer holds {e.get('needle')!r}")
+    return out
+
+
+def step_findings(entry, reg, rules, root):
+    """-> (problem or None) for one enforced_by entry; the registry file itself is judged once, by registry_problems."""
+    if isinstance(entry, dict):
+        return None
+    kind, _, name = entry.partition(":")
+    if kind in ("hook", "gate"):
+        return None if name in (reg.get(kind + "s") or {}) else f"{entry} is not in cookbook/enforcement.yaml"
+    if kind == "loop":
+        if name not in rules:
+            return f"{entry} is not a rule of lifecycle/keeper.yaml"
+        r = rules[name]
+        return None if not isinstance(r, dict) or r.get("enabled", True) else f"{entry} is switched off in keeper.yaml"
+    if kind == "ci":
+        return None if (Path(root) / "tests" / name).is_file() else f"{entry}: tests/{name} does not exist"
+    return None if kind == "gap" else f"{entry}: unknown kind"
+
+
+def audit(root=ROOT, books=None, reg=None, rules=None):
+    """-> {"problems": [...], "gaps": [...], "steps": N}. books: {project: cookbook dict} (default every projects/*/)."""
+    root = Path(root)
+    reg = registry() if reg is None else reg
+    rules = keeper_rules(root) if rules is None else rules
+    if books is None:
+        books = {p.parent.name: schema.load(p) for p in sorted((root / "projects").glob("*/cookbook.yaml"))}
+    problems, gaps, n = list(registry_problems(reg, root)), [], 0
+    for proj, doc in books.items():
+        for p in doc.get("procedures") or []:
+            for s in p.get("steps") or []:
+                n += 1
+                where = f"{proj}/{p.get('id')}/{s.get('id')}"
+                eb = s.get("enforced_by")
+                if not isinstance(eb, list) or not eb:
+                    problems.append(f"{where}: nothing enforces this step")
+                    continue
+                for e in eb:
+                    if isinstance(e, str) and e.startswith("gap:"):
+                        gaps.append(f"{where}: not enforced yet, plan row {e[4:]}")
+                    why = step_findings(e, reg, rules, root)
+                    if why:
+                        problems.append(f"{where}: {why}")
+    return {"problems": problems, "gaps": gaps, "steps": n}
+
+
+def main(as_json=False, root=ROOT):
+    import json
+    r = audit(root)
+    if as_json:
+        print(json.dumps(r, indent=1))
+    else:
+        print("\n".join(r["problems"]) or f"OK: all {r['steps']} steps name an enforcement that exists")
+        if r["gaps"]:
+            print(f"{len(r['gaps'])} step(s) still have no enforcement built (plan rows):")
+            print("\n".join("  " + g for g in r["gaps"]))
+        print("NEXT: " + ("fix the lines above, then fieldkit cookbook audit" if r["problems"] else
+                          "build the missing enforcement for each gap above" if r["gaps"] else "nothing to do"))
+    return 3 if r["problems"] else 0
