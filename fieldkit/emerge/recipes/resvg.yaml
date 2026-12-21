@@ -17,6 +17,6 @@ stages:
   - id: build
     run: {cmd: [cargo, install, resvg, --locked, --jobs, "1", --root, "${HOME}/.cargo"]}
     timeout: 3600
-    outputs: ["~/.cargo/bin/resvg${EXE}"]
+    outputs: ["${HOME}/.cargo/bin/resvg${EXE}"]
     uses: [toolchain]
     needs: []
