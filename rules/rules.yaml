@@ -29,7 +29,8 @@ core:
   text: |-
     GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
     VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD and
-    non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
+    non-IT people, offline, no AI: TWO DOORS, a command line AND a text screen (TUI); (3) as easy for small and large
+    models; (4) every agent and provider (Claude, Antigravity, ChatGPT/Codex, Kiro, OpenCode, local), never one only;
     (5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model, no
     network, and models, same commands; (7) OLD HARDWARE: a 2010 laptop, Celeron/i3, 2 cores, 2-4 GB, 5400 rpm,
     dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. More: `fieldkit rules show TOPIC`.
