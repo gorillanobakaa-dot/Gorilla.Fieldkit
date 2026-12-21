@@ -1,0 +1,12 @@
+# Kiro: found and named in every output; its tokens are not counted yet, and the output says why.
+agent: kiro
+label: Kiro
+family: other
+format: json
+roots:
+  windows: ["~/.kiro/sessions"]
+  linux: ["~/.kiro/sessions"]
+  macos: ["~/.kiro/sessions"]
+ext: [json]
+depth: 4
+not_read: "session.json holds metadata only, no token counts"

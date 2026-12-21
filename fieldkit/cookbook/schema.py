@@ -227,6 +227,10 @@ def command_problems(doc, tree=None):
                 words = shlex.split(PARAM.sub("X", cmd))
                 argv = words[3:] if words[0].startswith("python") else words[1:]
                 f = cmdtree.check_argv(argv, t, True)
+                if not f:
+                    for prob in cmdtree.args_check(argv):
+                        if "takes at most" in prob:
+                            out.append(f"{p.get('id')}/{s.get('id')}: {k} `{cmd}`: {prob}")
                 if f:
                     near = ", ".join(f.get("suggest") or []) or "-"
                     out.append(f"{p.get('id')}/{s.get('id')}: {k} `{cmd}`: unknown {f['kind']} {f['word']!r} after "
@@ -277,3 +281,29 @@ def text(doc, name=None):
     if doc.get("programs"):
         L += ["## Programs that are not Fieldkit", ""] + [f"- `{k}`: {v}" for k, v in doc["programs"].items()] + [""]
     return "\n".join(L)
+
+
+def look_problems(look) -> list:
+    """The optional `look:` block of a project.yaml (G17.32): icon_description (path to a markdown file), colours, must,
+    palettes (product: colours), icon_fallback (path to an offline picture script). -> problems; [] = sound."""
+    if look in (None, {}):
+        return []
+    if not isinstance(look, dict):
+        return ["look must be a mapping (icon_description, colours, must)"]
+    out = [f"look: unknown key {k}" for k in look if k not in ("icon_description", "colours", "must", "palettes", "icon_fallback")]
+    for k in ("icon_description", "icon_fallback"):
+        if look.get(k) is not None and not isinstance(look[k], str):
+            out.append(f"look.{k} must be a path")
+    for k in ("colours", "must"):
+        if look.get(k) is not None and not isinstance(look[k], list):
+            out.append(f"look.{k} must be a list")
+    pals = look.get("palettes")
+    if pals is not None and not isinstance(pals, dict):
+        out.append("look.palettes must be a mapping (product: colours)")
+    elif pals:
+        for name, flames in pals.items():
+            if not isinstance(name, str) or not name.strip() or name.strip().lower() in ("flames", "colours", "palette"):
+                out.append(f"look.palettes key {name!r} must be a product name (for example Gorilla OpenCode)")
+            if not isinstance(flames, list) or not flames:
+                out.append(f"look.palettes {name!r} must be a list of colours")
+    return out
