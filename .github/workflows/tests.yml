@@ -27,11 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
@@ -81,11 +81,11 @@ jobs:
       matrix_windows: ${{ steps.runners.outputs.matrix_windows }}
       matrix_ubuntu: ${{ steps.runners.outputs.matrix_ubuntu }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
@@ -114,7 +114,7 @@ jobs:
         id: runners
         shell: bash
         run: python -m fieldkit ci plan --selection "$RUNNER_TEMP/fieldkit-selection.json" --check --github-output
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fieldkit-selection
           path: |
@@ -159,10 +159,10 @@ jobs:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_windows) }}
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
@@ -181,7 +181,7 @@ jobs:
         timeout-minutes: 8
         shell: bash
         run: bash .github/desktop-file-utils.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: fieldkit-selection
           path: ${{ runner.temp }}
@@ -191,7 +191,7 @@ jobs:
       - name: hot path compiled once (fieldkit pycache) - the hook modules import from bytecode within the budget
         shell: bash
         run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth --out hook-startup-ms.json
-      - uses: actions/upload-artifact@v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
         if: ${{ !cancelled() && matrix.shard == 1 }}
         with:
           name: hook-startup-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
@@ -215,7 +215,7 @@ jobs:
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
         run: python .github/ci_tests.py --read-selection "$RUNNER_TEMP/fieldkit-selection.json" --shard "${{ matrix.shard }}/${{ needs.selection.outputs.n_windows }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           name: test-pass-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
@@ -223,14 +223,14 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
       - name: keep the shard log (G10.4 d - a cancelled or frozen job keeps no run log, the file ci_tests.py writes as it runs does)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: shard-log-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/fieldkit-pytest-*.log
           if-no-files-found: ignore
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.event_name != 'pull_request'
         with:
           name: junit-${{ runner.os }}-${{ matrix.shard }}
@@ -255,10 +255,10 @@ jobs:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_ubuntu) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
@@ -277,7 +277,7 @@ jobs:
         timeout-minutes: 8
         shell: bash
         run: bash .github/desktop-file-utils.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: fieldkit-selection
           path: ${{ runner.temp }}
@@ -287,7 +287,7 @@ jobs:
       - name: hot path compiled once (fieldkit pycache) - the hook modules import from bytecode within the budget
         shell: bash
         run: python -m fieldkit pycache warm && python -m fieldkit pycache audit --timing --no-pth --out hook-startup-ms.json
-      - uses: actions/upload-artifact@v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4   # I-44 step 0: the startup ms of every hook module, per OS, kept as the baseline
         if: ${{ !cancelled() && matrix.shard == 1 }}
         with:
           name: hook-startup-ms-${{ runner.os }}-attempt-${{ github.run_attempt }}
@@ -310,14 +310,14 @@ jobs:
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
         run: python .github/ci_tests.py --read-selection "$RUNNER_TEMP/fieldkit-selection.json" --shard "${{ matrix.shard }}/${{ needs.selection.outputs.n_ubuntu }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           name: test-pass-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: .ci-proof/proof.json
           include-hidden-files: true
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.event_name != 'pull_request'
         with:
           name: junit-${{ runner.os }}-${{ matrix.shard }}
@@ -334,19 +334,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
       - run: python -m pip install -e .
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: fieldkit-selection
           path: sel
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: junit-*
           path: junit
@@ -377,7 +377,7 @@ jobs:
           done
           test -f durations.json
       - if: steps.merge.outputs.skip != '1'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-durations
           path: durations.json

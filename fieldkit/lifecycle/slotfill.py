@@ -414,7 +414,7 @@ def ledger_jobs(led, row):
 
 
 NEVER_RAN = re.compile(r"prepare|not-this-platform|start gate|gate refused|refused at the start", re.I)
-PART_WORDS = re.compile(r"\b(stage\s*\d+|slice|part\s*\d+|step\s*\d+\s*of|partial(ly)?|first half|WIP)\b", re.I)
+PART_WORDS = re.compile(r"\b(stage\s*\d+|slice|part\s*\d+|step\s*\d+\s*of|partial(ly)?|first half|WIP|first stage|next stages?|remaining (?:stages?|parts?|work)|still (?:left|open)|to follow)\b", re.I)
 
 
 def says_part(text):

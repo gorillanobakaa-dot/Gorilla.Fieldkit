@@ -39,9 +39,10 @@ ROOT = rules_root(Path(__file__).resolve().parents[1])
 DATA = "rules/rules.yaml"
 RULE_BUDGET = 1000                       # bytes per core rule (HARD LINES, the longest, is about 900)
 FILE_LIMIT = 8 * 1024
-LOCAL_RESERVE = 400                      # bytes kept free for the install's local-rules block (owner, devices: 336 on L15)
+LOCAL_RESERVE = 340                      # bytes kept free for a user's own local block (~/.fieldkit/rules-local.md;
+                                         # the household one is 334): without it every install went over FILE_LIMIT
 CORE_HEAD = ("<!-- Version: 1.1.0 · generated from rules/rules.yaml by `fieldkit rules build` -->\n"
-             "<!-- fieldkit-core-rules v1: the ONE source is Fieldkit rules/CORE.md; edit only the source -->\n"
+             "<!-- fieldkit-core-rules v1: one source, Fieldkit rules/CORE.md; edit only the source -->\n"
              "# Core rules (every agent, every project, every machine)\n")
 CORE_END = "<!-- /fieldkit-core-rules -->"
 TAIL_BEGIN, TAIL_END = "<!-- fieldkit-agent-tail v1 -->", "<!-- /fieldkit-agent-tail -->"
@@ -320,10 +321,10 @@ def lint(data=None, root=None):
             if not ok:
                 found.append(_f("enforcer", rid, f"the public text names {cmd!r}: {what}"))
     for agent in AGENTS:
-        size = len(assembled(data, agent).encode("utf-8"))
-        if size + LOCAL_RESERVE > FILE_LIMIT:
-            found.append(_f("budget", f"FILE {agent}", f"its global file would be {size} bytes plus {LOCAL_RESERVE} "
-                                                       f"for the local-rules block, over {FILE_LIMIT}"))
+        size = len(assembled(data, agent).encode("utf-8")) + LOCAL_RESERVE
+        if size > FILE_LIMIT:
+            found.append(_f("budget", f"FILE {agent}", f"its global file would be {size} bytes with a {LOCAL_RESERVE}-byte "
+                                                        f"local block, over {FILE_LIMIT}"))
     return found
 
 

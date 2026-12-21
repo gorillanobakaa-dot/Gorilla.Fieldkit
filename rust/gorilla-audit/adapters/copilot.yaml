@@ -1,0 +1,12 @@
+# GitHub Copilot: found and named in every output; its tokens are not counted yet, and the output says why.
+agent: copilot
+label: GitHub Copilot
+family: other
+format: json
+roots:
+  windows: ["~/.copilot/session-state"]
+  linux: ["~/.copilot/session-state"]
+  macos: ["~/.copilot/session-state"]
+ext: [jsonl]
+depth: 4
+not_read: "the log has no token counts; there is nothing to price"

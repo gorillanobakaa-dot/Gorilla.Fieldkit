@@ -39,3 +39,6 @@
 - file: fieldkit/method/shipdoctor.py
   swap: ["            kind, why = \"decided\", \"standing owner decision (owner_decisions in the settings file)\"", "            kind, why = \"loosens\", \"this removes a protection\""]
   why: "a standing owner decision (I-86, P118) is applied by the program, never filed as an inbox hardline"
+- file: fieldkit/method/shipdoctor.py
+  swap: ["pages=bool(st[\"info\"].get(\"has_pages\"))", "pages=True"]
+  why: "G16.4: Pages that are off are switched on"

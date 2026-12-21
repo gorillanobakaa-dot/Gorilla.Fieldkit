@@ -22,6 +22,11 @@
   why: a run releases its hold, even when it fails
 - file: fieldkit/core/checkout_hold.py
   swap:
-  - '        if _alive(rec.get("pid")):'
+  - '        if _alive(rec.get("pid"), rec.get("born"), rec.get("since")):'
   - '        if True:'
   why: a dead run's hold is stale and never blocks
+- file: fieldkit/core/checkout_hold.py
+  swap:
+  - '            return written is None or p.create_time() <= written + 2'
+  - '            return True'
+  why: an old lock without born stays live forever once its PID is reused
