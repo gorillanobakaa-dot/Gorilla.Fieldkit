@@ -293,8 +293,9 @@ with tempfile.TemporaryDirectory() as d:
                          for who, part in (("assistant", call), ("user", back)))
 
     log = d / "session.jsonl"
-    log.write_text("\n".join([failed(0, "WARNING: main is RED at aaaaaaa (tests)"), said(1, "I will fix the red main now."),
-                              failed(1440, "WARNING: main is RED at bbbbbbb (tests)"), failed(2880, "WARNING: main is RED at ccccccc (tests)")])
+    # real commit heads: a word of letters only (aaaaaaa) is a word, not a commit, so it would split one failure in three
+    log.write_text("\n".join([failed(0, "WARNING: main is RED at 3f2a9c1 (tests)"), said(1, "I will fix the red main now."),
+                              failed(1440, "WARNING: main is RED at 8be04d7 (tests)"), failed(2880, "WARNING: main is RED at c51e6a0 (tests)")])
                    + "\n", encoding="utf-8")
     r = fk("relapse", str(log))
     assert r.returncode == 3 and "the main branch was broken" in r.stdout and "fk relapse debts" in r.stdout, "screen"

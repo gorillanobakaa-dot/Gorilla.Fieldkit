@@ -6,6 +6,15 @@ runs `fieldkit ship batch run`: one PR ready goes alone, several are joined, tes
 arrive during a test wait for the next train. A red train drops the PR the failing tests name; when they name none or
 several, the group is split in halves. Switch off: empty `train.repos`, or `FIELDKIT_TRAIN=off` for one command.
 
+**Main moved since the CI ran (G12.5, 2026-12-21).** A green CI that ran on an older main is not proof: twice that day two PRs,
+each green alone, turned main red together (a doc named a command another PR added; a README lost a sentence a test reads).
+Now a lone ready PR is tested again on the newest main when main changed code, tests, docs, README or rules since the PR's
+base (`train.fresh_rule: matters` in batch.yaml). Measured on the last 300 merges: always 100%, behind 58%, files meet 12%
+(catches neither red), matters 57%. A lone PR first waits `company_min` (10) minutes for company: a joined group is tested
+once. A slow CI is never cancelled. When main goes red and the red range names ONE merge, the keeper opens a revert PR of
+it (never a force push; main moves by that PR) and comments the log line on the reverted PR; two or more in doubt still
+get the fix job. Switch off the revert: `main_red.revert_one: false` in keeper.yaml.
+
 GitHub's own merge queue is not used: it needs a repository owned by an organization, and this one belongs to a person.
 
 # The merge dispatcher (`fk dispatch`, `fk enqueue`)

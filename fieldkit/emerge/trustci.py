@@ -34,15 +34,18 @@ def _runs(slug, sha, run=fkproc.run, public=sync._public_check_runs):
         return None, f"gh: {err}; public API: {str(e)[:100]}"
 
 
-def ci_state(slug, sha, run=fkproc.run, public=sync._public_check_runs, ignore=()):
-    """-> (state, text, url) for the commit; state is green | red | waiting | nocheck."""
+def ci_state(slug, sha, run=fkproc.run, public=sync._public_check_runs, ignore=(), only=()):
+    """-> (state, text, url) for the commit; state is green | red | waiting | nocheck. `only`: judge just the check runs
+    whose name holds one of these words (recipe `ci_only`)."""
     runs, why = _runs(slug, sha, run, public)
     if runs is not None and ignore:   # recipe `ci_ignore`: a job that waits for this very build (release-inputs local-build)
         runs = [x for x in runs if x.get("name") not in ignore]
+    if runs is not None and only:     # recipe `ci_only`: a program's own tests; an unrelated red test never blocks it
+        runs = [x for x in runs if any(o in str(x.get("name") or "") for o in only)]
     if runs is None:
         return "nocheck", f"CI unreadable ({why})", ""
     if not runs:
-        return "waiting", f"no CI run yet for {sha[:10]}", ""
+        return "waiting", f"no CI run yet for {sha[:10]}" + (f" ({', '.join(only)})" if only else ""), ""
     red = [x for x in runs if x.get("status") == "completed" and x.get("conclusion") not in ("success", "skipped", "neutral")]
     if red:
         return "red", f"CI red for {sha[:10]}: {', '.join(str(x.get('name')) for x in red[:4])}", red[0].get("url") or ""
@@ -58,7 +61,8 @@ def gate(repo, git, local_tests=False, env=None, **kw):
         return "run-local", "inside GitHub CI: the tests run here"
     return decide(repo, git, local_tests=local_tests, **kw)
 
-def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state, sleep=time.sleep, clock=time.monotonic, ignore=()):
+def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state, sleep=time.sleep, clock=time.monotonic, ignore=(),
+           only=()):
     """The verdict for one `tests: ci` stage of the checkout `repo`. `git(*args)` -> text or None.
     -> (verdict, line): verdict is run-local | skip | fail; line is the report text."""
     if local_tests:
@@ -76,7 +80,8 @@ def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state
         return "run-local", "no GitHub remote: no CI for this repository, the stage runs here"
     t0 = clock()
     while True:
-        st, text, url = state(slug, sha, ignore=tuple(ignore)) if ignore else state(slug, sha)
+        kw = {k: tuple(v) for k, v in (("ignore", ignore), ("only", only)) if v}
+        st, text, url = state(slug, sha, **kw)
         if st == "green":
             return "skip", f"TRUSTED-CI {url} ({text})"
         if st == "red":
