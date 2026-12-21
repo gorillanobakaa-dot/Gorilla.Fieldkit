@@ -777,10 +777,11 @@ pub fn what_of(rule: &Rule, l: &str, text: &str, head: &str) -> String {
 fn head_of(tool: &str, input: &str) -> String {
     let Some(cmd) = json::parse(input).ok().map(|j| j.get("command").text()).filter(|c| !c.is_empty()) else { return tool.to_string() };
     let part = cmd.split(['\n', ';', '|']).flat_map(|x| x.split("&&")).map(str::trim)
-        .find(|x| !x.is_empty() && !x.starts_with("cd ") && !x.starts_with("export ") && !x.starts_with('#') && !x.split(' ').next().unwrap_or("").contains('='))
+        .find(|x| !x.is_empty() && !x.starts_with("cd ") && !x.starts_with("export ") && !x.starts_with('#') && !x.split_whitespace().all(|w| w.contains('=')))
         .unwrap_or("");
     // `timeout 60 fieldkit x 2>&1` is `fieldkit x`: the wrapper, its number and the redirection change nothing.
-    let words: Vec<&str> = part.split_whitespace()
+    // `A=1 fieldkit x` runs `fieldkit x`: the settings in front are not the command.
+    let words: Vec<&str> = part.split_whitespace().skip_while(|w| w.contains('=') && !w.starts_with('-'))
         .filter(|w| !w.starts_with('-') && !["python", "python3", "py", "timeout", "time", "env"].contains(w) && !w.contains(['<', '>']) && !w.bytes().all(|c| c.is_ascii_digit()))
         .take(3).collect();
     key_of(&words.join(" "))
