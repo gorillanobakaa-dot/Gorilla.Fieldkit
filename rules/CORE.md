@@ -1,5 +1,5 @@
 <!-- Version: 1.1.0 · generated from rules/rules.yaml by `fieldkit rules build` -->
-<!-- fieldkit-core-rules v1: the ONE source is Fieldkit rules/CORE.md; copied between these markers into every agent's global file; edit only the source -->
+<!-- fieldkit-core-rules v1: one source, Fieldkit rules/CORE.md; edit only the source -->
 # Core rules (every agent, every project, every machine)
 
 GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
@@ -7,7 +7,7 @@ VISION (check every decision): (1) long horizon, no approvals, questions go up t
 non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
 (5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model, no
 network, and models, same commands; (7) OLD HARDWARE: a 2010 laptop, Celeron/i3, 2 cores, 2-4 GB, 5400 rpm,
-dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. Full text: `fieldkit rules show TOPIC`.
+dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. More: `fieldkit rules show TOPIC`.
 
 LONG HORIZON. Before any hook, loop, timer, check or auto action, ask
 what it does to an unattended months-long run with 1,000 PRs queued. Slow, queued, idle or silent is not dead:
@@ -34,18 +34,18 @@ BUILDS. Only via `fieldkit emerge`; write missing recipes; never pin versions/OS
 
 TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says so. Windows heavy commands: `fieldkit guard --`.
 
-MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace), never a loop starting a program per file.
+MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace), never a program per file in a loop.
 
 TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the branch; continue.
 
 WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
-GitHub state: `fk gh` (no hand-made script); runner limits: `fk gh limits`, never a number from memory.
+GitHub state: `fk gh`, runner limits: `fk gh limits`; no hand-made script, no number from memory.
 
 ROUNDUP. Never message sessions for status: `fieldkit roundup sitreps` reads disk.
 
 UNREAD. Ack or answer every note (`fieldkit peers unread`); keep `fieldkit peers ear` up.
 
-REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
+REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`: brief, order, state, aar); keep each
 job folder's state file fresh: `fieldkit sitrep state write DIR`.
 
 MODELS. Use the roles table, never ask (`fieldkit models menu`); the spend guard gates premium.
@@ -80,14 +80,14 @@ THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; on
 dependencies/services state who acts and learns.
 
 THE OWNER. Result and evidence first; repository artefacts in US English; commands for the owner: one
-copyable block, full paths, checked against the command tree first, sent via inbox and Zero, never chat alone.
+copyable block, full paths, checked against the command tree first, sent via inbox and Zero.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when slots fill.
 
 CLEAN UP. Remove your job's leftovers; name anything uncertain.
 
-IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when the machines
-cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: orchestrate-load,
+IMPROVE. Make the idea better (missed angles, tests, cheaper); when the machines cannot run it (RAM, CPU,
+disk, heat, money), push back with numbers and offer what fits. Numbers: orchestrate-load,
 gorilla-size-profile, models-gguf, admit (`fk man NAME`), never memory.
 
 ASK FIRST. Unexpected peer activity: message that session; keep working.
