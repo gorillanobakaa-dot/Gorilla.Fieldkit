@@ -218,3 +218,38 @@ def test_a_closed_release_window_means_no_draft(files, monkeypatch):
     r = releasedraft.run(".", "v0.1.185", args, allow, lambda *a, **k: None, github=lambda slug: gh,
                          gate=lambda *a, **k: {"ok": True})
     assert r["state"] == "draft-ready" and gh.row["draft"]
+
+
+
+def _clone(tmp_path, version):
+    import subprocess
+
+    def g(cwd, *a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True, capture_output=True)
+
+    src = tmp_path / "src"
+    src.mkdir()
+    g(src, "init", "-q", "-b", "main")
+    (src / "pyproject.toml").write_text(f'[project]\nname = "demo"\nversion = "{version}"\n', encoding="utf-8")
+    g(src, "add", "-A")
+    g(src, "commit", "-q", "-m", "x")
+    g(tmp_path, "clone", "-q", str(src), "repo")
+    return tmp_path / "repo"
+
+
+def test_a_wrong_version_stops_before_ci_or_the_gate(tmp_path):
+    """G17.11 fail fast: the version, notes and tag checks cost nothing, so they run before CI is waited for."""
+    repo = _clone(tmp_path, "1.0.0")
+    called = []
+    out = shiprelease.release("v1.2.3", str(repo), wait=0, gh=lambda *a, **k: called.append(a) or ("", ""),
+                              gate=lambda *a: called.append(a) or {"ok": True, "state": "open"})
+    assert not out["ok"] and not called, out
+    assert out["rows"][-1]["check"] == "version"
+
+
+def test_precheck_names_missing_notes_before_any_wait(tmp_path):
+    repo = _clone(tmp_path, "1.2.3")
+    rows = shiprelease.precheck("v1.2.3", str(repo))
+    assert [r["check"] for r in rows] == ["checkout", "version", "notes"]
+    assert rows[-1]["check"] == "notes" and rows[-1]["state"] == "STOP"
+    assert shiprelease.precheck("1.2", str(repo))[0]["check"] == "tag"
