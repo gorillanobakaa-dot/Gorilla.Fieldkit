@@ -100,6 +100,16 @@ def test_init_with_nothing_makes_three_empty_stages(tmp_path):
     assert [s["state"] for s in yaml.safe_load((tmp_path / "roadmap.yaml").read_text())["stages"]] == ["todo"] * 3
 
 
+def test_init_readme_heading_is_not_a_stage(tmp_path):
+    # a stranger's README: the heading "## TODO" names the list; only the checklist lines are stages
+    (tmp_path / "README.md").write_text("# My app\n\n## TODO\n- [x] make the window\n- [ ] save files\n"
+                                        "TODO: print\n", encoding="utf-8")
+    stages, where = cli.guess_stages(tmp_path)
+    assert where == "README.md"
+    assert [(s["title"], s["state"]) for s in stages] == [("make the window", "done"), ("save files", "todo"),
+                                                          ("print", "todo")]
+
+
 def test_init_reads_fieldkit_plan_rows(tmp_path):
     rows = tmp_path / "docs" / "plan" / "rows"
     rows.mkdir(parents=True)

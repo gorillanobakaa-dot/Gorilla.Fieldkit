@@ -61,6 +61,8 @@ def guess_stages(folder):
             m = re.match(r"\s*[-*]\s*\[( |x|X)\]\s*(.+)", line)
             if m:
                 stages.append({"title": m.group(2).strip()[:80], "state": "todo" if m.group(1) == " " else "done"})
+            elif line.lstrip().startswith("#"):
+                continue                                # a heading ("## TODO") names a list, it is not a step
             elif re.search(r"\bTODO\b", line):
                 stages.append({"title": re.sub(r"^[\s#*\-]*(TODO:?)?\s*", "", line).strip()[:80] or "TODO", "state": "todo"})
         if stages:
