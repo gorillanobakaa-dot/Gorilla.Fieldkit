@@ -32,13 +32,13 @@ def toy(tmp_path):
 def test_a_stage_changes_and_the_page_changes(toy):
     out = toy / "R.md"
     before = core.write(CFG, toy, out)
-    assert "| Parse | NOT STARTED |" in before and "0/3" in before
+    assert "| A. Parse | NOT STARTED |" in before and "0/3" in before
     (toy / "b.txt").write_text("y")
     git(toy, "add", ".")
     git(toy, "commit", "-qm", "parse works")
     (toy / "render.txt").write_text("z")
     after = core.write(CFG, toy, out)
-    assert "| Parse | DONE |" in after and "| Render | IN PROGRESS |" in after and "1/3" in after
+    assert "| A. Parse | DONE |" in after and "| B. Render | IN PROGRESS |" in after and "1/3" in after
     assert before != after and "1. Render" in after and "1. Parse" not in after
 
 
@@ -80,8 +80,9 @@ def test_language_from_the_setting(toy):
     assert core.language({"language": "en"}, env={"FK_LANG": "ro"}) == "en"
 
 
-def test_stranger_project_no_fieldkit_no_github_no_network(tmp_path):
+def test_stranger_project_no_fieldkit_no_github_no_network(tmp_path, monkeypatch):
     """A folder with only a README checklist and no git: init guesses, the page is sensible, nothing crashes."""
+    monkeypatch.setenv("FK_LANG", "en")
     (tmp_path / "README.md").write_text("# Toy\n- [x] design\n- [ ] build\n- [ ] ship\n")
     r = cli.init(tmp_path)
     assert r["made"] and r["from"] == "README.md"

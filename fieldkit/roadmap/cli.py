@@ -175,7 +175,7 @@ def main(args):
         target = Path(out) if out else job_out(name, job)
         text = core.write(job, repo, target)
         return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")
-    folder = rest[0] if rest and not rest[0].startswith("-") else "."
+    folder = next((a for a in rest if not a.startswith("-")), ".")
     if "--write" in rest:
         cfg = project_cfg(folder)
         target = Path(folder).resolve() / (cfg.get("out") or "ROADMAP.md")
