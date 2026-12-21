@@ -490,6 +490,28 @@ def summary(root=None):
     return sorted(by.values(), key=lambda e: -e["count"])
 
 
+def _hook_rust():
+    """The room hook runs on every tool call, so the Rust program is started only when the ledger, the defects, the problems
+    table or the policy changed since the last answer (kept in state/refusals-hook.json); else that answer is returned.
+    Raises when Rust is not here, and the caller reads the old way (the fallback is logged by rust_w2c)."""
+    from .desk import rust_w2c
+    d = state(None)
+    key = []
+    for p in (d / LEDGER, d / DEFECTS, d / PROBLEMS, POLICY):
+        try:
+            st = p.stat()
+            key.append([p.name, st.st_mtime_ns, st.st_size])
+        except OSError:
+            key.append([p.name, 0, 0])
+    cache = _load(None, "refusals-hook.json", {})
+    if cache.get("key") == key and isinstance(cache.get("text"), str):
+        return cache["text"]
+    got = rust_w2c.ask("refusals", ["refusals", "hook", "--state", d, "--policy", POLICY], quiet=True)
+    if not got or got[0] != 0:
+        raise OSError("no Rust answer")
+    _save(None, "refusals-hook.json", {"key": key, "text": got[1].strip()})
+    return got[1].strip()
+
 def open_count(root=None):
     return sum(1 for e in summary(root) if e["row_open"])
 
@@ -498,10 +520,7 @@ def hook_text(root=None):
     """The room hook's line; "" when none is open. Never raises. G17.29 wave 2c: the Rust reader answers first."""
     if root is None:
         try:
-            from .desk import rust_w2c
-            got = rust_w2c.ask("refusals", ["refusals", "hook", "--state", state(None), "--policy", POLICY], quiet=True)
-            if got and got[0] == 0:
-                return got[1].strip()
+            return _hook_rust()
         except Exception:  # noqa: BLE001 - the old reader below answers
             pass
     try:

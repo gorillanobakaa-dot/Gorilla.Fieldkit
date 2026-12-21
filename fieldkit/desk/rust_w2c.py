@@ -29,19 +29,20 @@ def _log(word: str, why: str, quiet: bool) -> None:
 
 
 def program(word: str):
-    """The built gorilla-audit that has the verb `word` (metrics, refusals or kpi), else None."""
+    """The built gorilla-audit that has the verb `word` (metrics, refusals or kpi), else None. One probe per program per
+    process: the first copy on the list is the one that answers (no loop starts a program per item)."""
     from . import audit
-    for exe in audit.binaries():
-        key = (str(exe), word)
-        if key not in _HAS:
-            try:
-                r = fkproc.run([str(exe), "help", word], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
-                _HAS[key] = f"{word} " in r.stdout and "wave 2c" in r.stdout
-            except (OSError, ValueError):
-                _HAS[key] = False
-        if _HAS[key]:
-            return exe
-    return None
+    exe = next(iter(audit.binaries()), None)
+    if exe is None:
+        return None
+    key = (str(exe), word)
+    if key not in _HAS:
+        try:
+            r = fkproc.run([str(exe), "help", word], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+            _HAS[key] = f"{word} " in r.stdout and "wave 2c" in r.stdout
+        except (OSError, ValueError):
+            _HAS[key] = False
+    return exe if _HAS[key] else None
 
 
 def ask(word: str, args: list, quiet: bool = False):
