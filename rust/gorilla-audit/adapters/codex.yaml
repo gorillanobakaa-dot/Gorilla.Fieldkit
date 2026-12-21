@@ -1,0 +1,22 @@
+# Codex: rollout JSONL; the token counts are running totals, so each message is the difference from the one before.
+agent: codex
+label: Codex
+family: other
+format: jsonl
+roots:
+  windows: ["~/.codex/sessions"]
+  linux: ["~/.codex/sessions"]
+  macos: ["~/.codex/sessions"]
+ext: [jsonl]
+depth: 5
+read:
+  time: timestamp
+  model_when: type=turn_context
+  model: payload.model
+  usage_when: payload.type=token_count
+  cumulative: "true"
+  input_includes_cache_read: "true"
+  input: payload.info.total_token_usage.input_tokens
+  output: payload.info.total_token_usage.output_tokens
+  cache_read: payload.info.total_token_usage.cached_input_tokens
+  cwd: payload.cwd
