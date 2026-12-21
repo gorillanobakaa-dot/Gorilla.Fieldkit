@@ -1,0 +1,32 @@
+# Model mixes: what the same real tokens would have cost if each role had used other models.
+# Roles are measured from the logs: orchestrator (a main interactive session), worker (a headless -p or state/jobs job),
+# helper (a subagent log). Prices come only from fieldkit/tokens/prices.json. An advisor reads only a share of the
+# orchestrator's work: that share is an assumption (advisor_share) and is printed next to the result.
+mixes:
+  advisor-opus-haiku:
+    label: "Fable 5.2 advisor + Opus 5.5 worker + Haiku 5.5 helpers"
+    advisor: claude-fable-5-2
+    advisor_share: "0.1"
+    orchestrator: claude-opus-5-5
+    worker: claude-opus-5-5
+    helper: claude-haiku-5-5
+  fable-orchestrator-opus-worker:
+    label: "Fable 5.2 orchestrator + Opus 5.5 worker"
+    orchestrator: claude-fable-5-2
+    worker: claude-opus-5-5
+    helper: claude-opus-5-5
+  opus-haiku:
+    label: "Opus 5.5 + Haiku 5.5"
+    orchestrator: claude-opus-5-5
+    worker: claude-opus-5-5
+    helper: claude-haiku-5-5
+  sonnet-haiku:
+    label: "Sonnet 5.5 + Haiku 5.5"
+    orchestrator: claude-sonnet-5-5
+    worker: claude-sonnet-5-5
+    helper: claude-haiku-5-5
+alone:
+  - claude-fable-5-2
+  - claude-opus-5-5
+  - claude-sonnet-5-5
+  - claude-haiku-5-5
