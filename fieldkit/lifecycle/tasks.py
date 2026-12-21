@@ -172,15 +172,36 @@ class AlreadyDone(AlreadyStarted):
     """The same brief (or plan row) already has a finished job; --again WHY runs it once more, logged."""
 
 
-def finished_twin(h, brief, plan="", tasks=None):
-    """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59)."""
+def row_still_open(plan, root=None):
+    """-> True when the plan row's file (docs/plan/rows/ROW.md in root, else in Fieldkit) says it is not DONE.
+
+    A row with many stages (G17.29: front door, cost, waves 1-5) gets one job per stage; one finished stage
+    must not refuse the next. An unknown row keeps the old guard (I-59): False."""
+    for base in (Path(root) if root else None, Path(__file__).resolve().parents[2]):
+        if base is None:
+            continue
+        f = base / "docs" / "plan" / "rows" / f"{plan}.md"
+        try:
+            text = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        m = re.search(r"^state:\s*(.+)$", text, re.M)
+        return bool(m) and not m.group(1).strip().upper().startswith("DONE")
+    return False
+
+
+def finished_twin(h, brief, plan="", tasks=None, root=None):
+    """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
+
+    The same plan row counts only while the row is not known to be open: a stage of an open row is new work."""
     tasks = ledger() if tasks is None else tasks
     want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
+    row_counts = bool(plan and ROW_ID.match(plan)) and not row_still_open(plan, root)
     for t in tasks.values():
         if t.get("status") != "done":
             continue
         same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want
-        same_row = bool(plan and ROW_ID.match(plan)) and t.get("plan") == plan
+        same_row = row_counts and t.get("plan") == plan
         if t.get("hash") == h or same_file or same_row:
             return t
     return None
@@ -291,7 +312,7 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
                              "--again WHY starts it anyway")
     why_again = again_why(again)
     row = plan or (re.search(r"PLAN ITEM:\s*(\S+)", text) or [None, ""])[1]
-    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row)
+    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row, root=cwd)
     if done:                                           # I-59: a finished job is never run twice by accident
         raise AlreadyDone(f"already done: {done['id']} at {done.get('at')} ({done.get('title', '')[:60]})"
                           + (f", branch {done['branch']}" if done.get("branch") else "")
