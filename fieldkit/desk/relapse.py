@@ -269,14 +269,71 @@ def export(where: Path, argv: list[str]) -> int:
     print("NEXT: open failures.csv in Excel or LibreOffice; README.md says what each column means")
     return 0
 
+MISTAKES = Path(__file__).resolve().parents[1] / "method" / "mistakes.yaml"
+_RUST_HAS: dict = {}
+
+
+def _rust_program(verb: str):
+    """G17.29 wave 3: the built gorilla-audit that has this relapse verb, else None. Said once to stderr when it is missing."""
+    from . import audit
+    for exe in audit.binaries():
+        key = (str(exe), verb)
+        if key not in _RUST_HAS:
+            try:
+                r = audit.fkproc.run([str(exe), "help", "relapse"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+                _RUST_HAS[key] = f"{verb} DIR" in r.stdout or f"{verb} DIR" in r.stderr
+            except (OSError, ValueError):
+                _RUST_HAS[key] = False
+        if _RUST_HAS[key]:
+            return exe
+    return None
+
+
+def _rust_args(where: Path, argv: list[str]) -> list[str] | None:
+    """The Rust spelling of one of the old screens (todo, export, week, open, verify, --json), or None when it has none."""
+    verb, rest = (argv[0], list(argv[1:])) if argv and argv[0] != "--json" else ("json", [])
+    fmt = ["--format", "json"] if "--json" in rest else []
+    pos = [a for a in rest if not a.startswith("-")]
+    if verb == "todo":
+        return ["relapse", "todo", str(where), "--mistakes", str(MISTAKES), *fmt]
+    if verb == "export":
+        return ["relapse", "export", str(where), *(["--dest", pos[0]] if pos else []), "--mistakes", str(MISTAKES), *fmt]
+    if verb == "week":
+        return ["relapse", "week", str(where), "--baseline", str(BASELINE), *fmt]
+    if verb == "verify":
+        return ["relapse", "verify", str(where), *pos, "--prices", str(PRICES), *fmt]
+    if verb in ("open", "json"):
+        return ["relapse", verb, str(where)]
+    return None
+
+
+def _rust_first(where: Path, argv: list[str]):
+    """The Rust program answers; when it is not here, one line says so and the old reader answers (never a silent switch).
+    -> the exit code, or None to let the Python reader do it."""
+    args = _rust_args(where, argv)
+    if args is None:
+        return None
+    exe = _rust_program(args[1])
+    if exe is None:
+        print(f"relapse: the Rust reader for `{args[1]}` is not installed here; the Python reader answers (fk installed sync)", file=sys.stderr)
+        return None
+    from . import audit
+    return audit.fkproc.run([str(exe), *args]).returncode
+
+
 def main(argv: list[str], run=None) -> int:
     """`run(args) -> exit code` runs the Rust program (fieldkit/desk/audit.py gives it)."""
+    own = run is None                                       # the real engine, not a test's stand-in
     if run is None:
         from . import audit
         run = audit.engine
     where = folder()
     if argv and argv[0].lower() in (*ENGINE, "open", "debts", "todo", "export", "verify", "week", "help") and not Path(argv[0]).exists():
         argv = [argv[0].lower(), *argv[1:]]                 # FK RELAPSE OPEN with Caps Lock on (owner, 2026-12-20)
+    if own and (argv[:1] in (["todo"], ["export"], ["week"], ["verify"], ["open"]) or argv == ["--json"]):
+        code = _rust_first(where, argv)
+        if code is not None:
+            return code
     if argv[:1] == ["week"]:
         return week(where, argv[1:])
     if argv[:1] in (["cost"], ["models"], ["archive"]):
