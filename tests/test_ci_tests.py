@@ -342,6 +342,53 @@ def test_c5_no_reuse_when_the_delta_is_unknown_or_the_environment_differs():
     assert proof.skippable_nodes(["tests/test_a.py"], context, [{"schema": 2, "context": context, "_head": "h1"}], {"h1": set()}) == set()
 
 
+def test_owner_rule_a_green_file_whose_sources_did_not_change_is_not_run_again():
+    # owner 2026-12-21: after a red, only what failed and what the new change covers runs again
+    proof = _file_proof()
+    context = {"image": "x", "python": "3.12", "tree": "t1"}
+    receipt = {"schema": 3, "context": context, "_head": "h1", "nodes": [],
+               "passed": ["tests/test_a.py", "tests/test_b.py"]}         # test_c.py failed: it is not in passed
+    files = ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"]
+    why = {}
+    same = proof.reusable_files(files, {**context, "tree": "t2"}, [receipt], {"h1": {"tests/test_b.py"}}, why)
+    assert same == {"tests/test_a.py"}                 # b is covered by the new change, c failed: both run
+    assert proof.reusable_files(files, context, [receipt], {}, why) == set()                    # unknown delta
+    assert proof.reusable_files(files, {**context, "python": "3.13"}, [receipt], {"h1": set()}, why) == set()
+    assert why == {"change since that run could not be mapped": 1, "other runner image or packages": 1}
+
+
+def test_reuse_plan_takes_whole_green_files_out_of_the_run(monkeypatch, capsys):
+    proof = _file_proof()
+    context = {"image": {"RUNNER_OS": "Linux"}, "python": "3.12", "tree": "t2"}
+    monkeypatch.setattr(proof, "context", lambda: context)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(proof, "command", lambda *a, **k: "a" * 40)
+    old = {**context, "tree": "t1"}
+    monkeypatch.setattr(proof, "receipts", lambda *a, **k: iter([{"schema": 3, "context": old, "_head": "a" * 40,
+                                                                    "nodes": [], "passed": ["tests/test_a.py"]}]))
+    monkeypatch.setattr(proof, "scoped_inputs", lambda files: {})
+    monkeypatch.setattr(proof, "delta_files", lambda head: set())
+    pending, skip, reused = proof.reuse_plan(["tests/test_a.py", "tests/test_b.py"], repair=True)
+    assert pending == ["tests/test_b.py"] and reused == 1
+    assert "reused recorded passes for 1 of 2" in capsys.readouterr().out
+
+
+def test_a_shard_that_reuses_nothing_says_why(monkeypatch, capsys):
+    proof = _file_proof()
+    context = {"image": {"RUNNER_OS": "Linux"}, "python": "3.12", "tree": "t2"}
+    monkeypatch.setattr(proof, "context", lambda: context)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(proof, "command", lambda *a, **k: "a" * 40)
+    monkeypatch.setattr(proof, "receipts", lambda *a, **k: iter([]))
+    monkeypatch.setattr(proof, "scoped_inputs", lambda files: {})
+    proof.reuse_plan(["tests/test_a.py"], repair=True)
+    assert "no earlier run of this pull request left results" in capsys.readouterr().out
+
+
+def test_the_change_map_gets_more_than_30_seconds():
+    assert _file_proof().DELTA_TIMEOUT >= 120
+
+
 def test_c5_the_delta_is_planned_once_per_head_not_once_per_receipt(monkeypatch):
     proof = _file_proof()
     asked = []
@@ -474,3 +521,17 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
                    env={**os.environ, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
     rec = json.loads(out.read_text(encoding="utf-8"))
     assert rec["planned"] == 2 and rec["not_run"] == ["test_x.py::test_2"]
+
+
+def test_leftover_processes_names_a_child_that_outlived_its_parent(tmp_path):
+    """G17.26: a pytest-looking process begun after `since` is a leftover; before it, or this very process, is not."""
+    import subprocess, sys, time
+    since = time.time() - 1
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)  # pytest-leak"])
+    try:
+        time.sleep(0.5)
+        assert any(str(child.pid) == line.split()[0] for line in ci.leftover_processes(since, root=str(tmp_path)))
+        assert ci.leftover_processes(time.time() + 60, root=str(tmp_path)) == []
+    finally:
+        child.kill()
+        child.wait()
