@@ -5,6 +5,7 @@ peers-link listener's self_update fast-forwarded Fieldkit main under the build. 
 import contextlib
 import os
 import subprocess
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -77,6 +78,23 @@ def test_a_dead_pid_handed_to_a_new_process_is_still_stale(tmp_path):
     mine = checkout_hold.hold("emerge now", [co])
     assert checkout_hold.busy(co) and "emerge now" in checkout_hold.busy(co)
     checkout_hold.release(mine)
+
+
+def test_an_old_lock_without_born_is_stale_when_its_pid_started_after_it(tmp_path):
+    # 2026-12-21: a lock of 2026-12-08 had no `born`; its PID now belonged to a conhost.exe started on 12-20, so the
+    # main checkout stayed 233 commits behind. A process born after the lock was written cannot be its writer.
+    import json
+    co = tmp_path / "co"
+    co.mkdir()
+    old = checkout_hold.hold("emerge old", [co], pid=os.getpid())
+    rec = json.loads(old.read_text(encoding="utf-8"))
+    rec.pop("born", None)
+    rec["since"] = "2001-01-01T00:00:00"                                  # written long before this process started
+    old.write_text(json.dumps(rec), encoding="utf-8")
+    assert checkout_hold.busy(co) is None
+    rec["since"] = time.strftime("%Y-%m-%dT%H:%M:%S")                   # written after this process started: live
+    old.write_text(json.dumps(rec), encoding="utf-8")
+    assert "emerge old" in checkout_hold.busy(co)
 
 
 def test_the_listener_self_update_leaves_a_held_checkout_alone(tmp_path):

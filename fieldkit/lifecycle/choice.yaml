@@ -73,12 +73,14 @@ agents:
     finder: claude
     providers: [anthropic]
     live: aliases
+    run_cmd: [-p, "{prompt}", --model, haiku]                 # `models menu --live-run`: one tiny real answer
     reasoning: [low, medium, high, xhigh, max]
   codex:
     title: OpenAI Codex CLI
     finder: codex
     providers: [openai, lmstudio, ollama]                    # codex --oss runs on a local server
     live: codex-cache
+    run_cmd: [exec, --skip-git-repo-check, "{prompt}"]
     reasoning: [low, medium, high, xhigh, max]
   agy:
     title: Antigravity CLI (agy)
@@ -100,6 +102,7 @@ agents:
     providers: [google]
     live: none
     models: [auto, pro, flash]                               # Gemini CLI's own aliases
+    run_cmd: [-p, "{prompt}"]
     reasoning: [medium]
   gorilla-opencode:
     title: Gorilla OpenCode
@@ -117,4 +120,8 @@ agents:
 # Headless jobs (no person present) use the owner's pre-recorded choice for that job type (state/lifecycle/choices.json,
 # `fieldkit models remember JOB_TYPE AGENT PROVIDER MODEL REASONING`), else they stop with an owner inbox item. Never a
 # hidden fallback, never "claude unless told".
+# `fieldkit models menu --live-run`: each installed agent with a run_cmd answers one tiny prompt; the result (PASS or
+# the error) is kept per computer in state/lifecycle/choice-live.json and shown in the menu. No run_cmd = "not run".
+live_prompt: "Reply with the single word OK."
+live_run_seconds: 120
 cache_minutes: 60            # a live model list is re-read after this long (choice-cache.json in state/lifecycle/)

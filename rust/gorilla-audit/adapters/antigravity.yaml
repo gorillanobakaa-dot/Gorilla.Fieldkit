@@ -1,0 +1,18 @@
+# Antigravity IDE: the brain transcript (one JSONL per conversation) carries the model and the tokens of each planner reply.
+agent: antigravity
+label: Antigravity IDE
+family: other
+format: jsonl
+roots:
+  windows: ["~/.gemini/antigravity/brain"]
+  linux: ["~/.gemini/antigravity/brain"]
+  macos: ["~/.gemini/antigravity/brain"]
+ext: [jsonl]
+depth: 4
+read:
+  time: created_at
+  usage_when: type=PLANNER_RESPONSE
+  model: model
+  input: input_tokens
+  output: output_tokens
+  cache_read: cache_read_tokens
