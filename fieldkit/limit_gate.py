@@ -15,9 +15,10 @@ What to write instead: stop on NO PROGRESS (CPU time or bytes moved), never on a
 code written before this gate is untouched until someone edits that line.
 """
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+from fieldkit import proc as fkproc
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXED = re.compile(r"\b(timeout|timeout_s|deadline|wall)\s*=\s*\d+(\.\d+)?\b")
@@ -38,7 +39,7 @@ def scan_lines(lines):
 
 def added_lines(base, root=ROOT):
     """-> {path: [(number, text)]} of the lines the change adds since `base`, in the gate's scope."""
-    diff = subprocess.run(["git", "diff", "-U0", "--no-color", f"{base}...HEAD", "--", "*.py"], cwd=root,
+    diff = fkproc.run(["git", "diff", "-U0", "--no-color", f"{base}...HEAD", "--", "*.py"], cwd=root,
                           capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
     out, path, number = {}, None, 0
     for line in diff.splitlines():

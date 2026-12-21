@@ -19,7 +19,7 @@ def test_only_lines_the_change_adds_in_scope_are_read(tmp_path, monkeypatch):
 
     class Done:
         stdout = diff
-    monkeypatch.setattr(limit_gate.subprocess, "run", lambda *a, **k: Done)
+    monkeypatch.setattr(limit_gate.fkproc, "run", lambda *a, **k: Done)
     lines = limit_gate.added_lines("origin/main")
     assert lines == {"fieldkit/x.py": [(7, "a = run(timeout=30)"), (8, "b = 2")]}   # tests are not in scope
 
