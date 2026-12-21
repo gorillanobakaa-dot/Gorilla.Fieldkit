@@ -53,7 +53,8 @@ with tested scripts, so you (or a small AI on your own laptop) only have to pick
 - **Your computer is old.** It is designed for a 2010 budget laptop: two slow cores, 2 to 4 GB of memory, a slow
   disk and a dusty fan. If it does not run there, we treat it as a bug.
 - **English is not your first language.** Plain words, short sentences, every technical term explained the first
-  time it appears. Reports and review screens also speak six other languages (`--lang de`).
+  time it appears. Reports and review screens also speak German, French, Spanish, Portuguese, Italian
+  and Romanian (`--lang de`).
 
 ### Our promise
 

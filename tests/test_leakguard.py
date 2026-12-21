@@ -65,3 +65,20 @@ def test_pythons_own_multiprocessing_helpers_are_not_a_tests_child():
     assert leakguard._HELPER.search("python -c from multiprocessing.resource_tracker import main;main(5)")
     assert leakguard._HELPER.search("python -c from multiprocessing.forkserver import main; main([], 1)")
     assert not leakguard._HELPER.search("python -c import time; time.sleep(30)")
+
+
+def test_fieldkits_own_console_holder_is_not_a_tests_child_but_any_other_child_is(monkeypatch):
+    # main went red on test_ghpr, then test_pycache (2026-12-21): the first test in a console-less worker that starts a
+    # program makes fieldkit.proc's one hidden console, kept on purpose for the life of the process
+    from fieldkit import proc
+    b = leakguard.snapshot()
+    held = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(61)"])
+    monkeypatch.setattr(proc, "_holder", held)
+    try:
+        found = " | ".join(leakguard.leaks(b, grace_s=0))
+    finally:
+        for p in (held, other):
+            p.kill()
+            p.wait()
+    assert f"pid {held.pid} " not in found and f"pid {other.pid} " in found, found

@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import signal
+import sys
 import threading
 import time
 
@@ -21,15 +22,27 @@ _HELPER = re.compile(r"multiprocessing\.(resource_tracker|forkserver)")
 _SIGNALS = [n for n in ("SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP", "SIGUSR1", "SIGALRM") if hasattr(signal, n)]
 
 
+def _console_holder() -> int | None:
+    """The pid of fieldkit.proc's hidden console: made once per process, on purpose, and kept until it exits."""
+    holder = getattr(sys.modules.get("fieldkit.proc"), "_holder", None)
+    return getattr(holder, "pid", None)
+
+
 def _children():
     try:
         import psutil
         out = {}
+        holder = _console_holder()
         for c in psutil.Process().children(recursive=True):
             try:
                 cmd = " ".join(c.cmdline())
                 if _HELPER.search(cmd):
                     continue                  # Python's own helper, one per process for its whole life: never a test's doing
+                if c.pid == holder:
+                    # the first test in a worker with no console that starts a program made it; the red then moved
+                    # from test to test on main (test_ghpr, test_pycache, 2026-12-21). Only this pid: any other
+                    # `cmd /c pause` a test leaves is still a leak.
+                    continue
                 if c.status() != psutil.STATUS_ZOMBIE:
                     out[c.pid] = (c.create_time(), cmd[:80])
             except psutil.Error:
