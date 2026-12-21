@@ -1546,8 +1546,17 @@ def hook(stdin=None):
     except ValueError:
         return 0
     deny = verdict(call)
+    try:
+        from . import repeatrefused                  # G17.25: an identical refused call is not retried unchanged
+        if deny:
+            repeatrefused.remember(call, (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason"))
+        else:
+            again = repeatrefused.repeat_reason(call)
+            deny = _deny(again) if again else None
+    except Exception:  # noqa: BLE001 - fails open
+        pass
     if deny:
-        from . import say                            # wording only (P18): the decision is already made
+        from . import say                           # wording only (P18): the decision is already made
         out = deny.get("hookSpecificOutput") or {}
         if out.get("permissionDecisionReason"):
             head, sep, tail = out["permissionDecisionReason"].partition(HINT)    # the way out survives the rewording

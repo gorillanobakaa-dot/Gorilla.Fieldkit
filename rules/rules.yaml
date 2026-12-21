@@ -132,7 +132,7 @@ core:
   owner: "2026-12-07 (\"Trebuie ca asta să devină standard procedure\")"
   public: same
   text: |-
-    MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace), never a loop starting a program per file.
+    MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace); never one program per file.
 - id: TWO STRIKES
   subject: failed CI
   audience: all
@@ -153,7 +153,7 @@ core:
   owner: 2026-10-30; GitHub state via fk gh 2026-12-12; runner limits 2026-12-13
   text: |-
     WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
-    GitHub state: `fk gh` (no hand-made script); runner limits: `fk gh limits`, never a number from memory.
+    GitHub state: `fk gh`; runner limits: `fk gh limits`, never from memory.
 - id: ROUNDUP
   subject: roundup
   audience: all
@@ -384,13 +384,13 @@ generated:
     heading: |-
       ## Side sessions and DONE
     side_jobs: |-
-      SIDE JOBS: start a VISIBLE desktop session (`start_session`, `user_asked`, `fresh`); headless `fieldkit task start BRIEF.md` only for no-human jobs or app refusal; no `own_initiative` card.
+      SIDE JOBS: start a VISIBLE desktop session (`start_session`, `user_asked`, `fresh`); headless `fieldkit task start BRIEF.md` only for no-human jobs or an app refusal; no `own_initiative` card.
     done_head: |-
       DONE PROTOCOL (unattended, in order; 1-3 if code changed):
     steps: |-
       1. commit on your branch.
       2. `fieldkit ship push --auto` (PR, auto-merge on green CI).
-      3. Finish open requests; for Fieldkit changes check the public release has the merged commit. Record its URL with {report}.
+      3. Finish open requests; Fieldkit changes: check the public release has the merged commit; record its URL with {report}.
       4. `fieldkit size recycle` job leftovers.
       5. stop own background jobs by PID.
       6. {last}.
@@ -401,7 +401,7 @@ generated:
     last_headless: |-
       exit: the run ends here
     last_session: |-
-      show the checked `fieldkit sitrep check` report in chat. Owner conversations stay open until asked; completed unattended side sessions self-archive (`set_remote_control` off, `archive_session "self"`). {zero}
+      show the checked `fieldkit sitrep check` report in chat. Owner chats stay open until asked; finished unattended side sessions self-archive (`set_remote_control` off, `archive_session "self"`). {zero}
     zero_archive: |-
       Zero archives only into a new Zero: hand the seat over (`fieldkit zero handover --to ST`, or `fieldkit rotate handover` and the relief's `--take`), wait until the new Zero is UP, write state/coordination/HANDOFF.md, and `fieldkit zero retire` must exit 0 (the tool router refuses the archive until it does). A Zero that opens a PR turns the app's auto-archive off for it (`set_monitor auto_archive_on_close false`): the app archives on merge, where no hook sees it
     zero_pointer: |-
@@ -417,9 +417,9 @@ generated:
   uses: [fieldkit rotate check, fieldkit rotate handover]
   parts:
     heading: |-
-      ## Session rotation (fieldkit rotate)
+      ## Session rotation
     text: |-
-      At task start and at commits: `fieldkit rotate check --source <agent> --cwd . --newest` (Antigravity omits `--cwd .`). ROTATE: at the next safe point (SHORT SESSIONS) run `fieldkit rotate handover --session <id> --title T --done D --next N --not-verified V`, start the successor, end.
+      At start and each commit: `fieldkit rotate check --source <agent> --cwd . --newest` (Antigravity: no `--cwd .`). ROTATE: at the next safe point (SHORT SESSIONS) run `fieldkit rotate handover --session <id> --title T --done D --next N --not-verified V`, start the successor, end.
 
 # Each agent's own lines, after the core block (generated: `fieldkit rules install` replaces them).
 tails:

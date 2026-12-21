@@ -71,7 +71,7 @@ def fill(gh, tag, title, page, files, authorize):
             if row is None:
                 raise Refused("the new draft could not be confirmed; run the same command again")
         elif row["name"] != title or _lf(row.get("body")) != notes:
-            gh.api(f"releases/{row['id']}", "-X", "PATCH", "-f", f"name={title}", "-F", f"body=@{lf_page}")
+            gh.api(f"releases/{row['id']}", "-X", "PATCH", "-f", f"tag_name={tag}", "-f", f"name={title}", "-F", f"body=@{lf_page}")
     online = {a["name"]: a.get("digest") for a in row["assets"] if a.get("state") == "uploaded"}
     for name, (path, sha) in got.items():
         if online.get(name) != f"sha256:{sha}":
