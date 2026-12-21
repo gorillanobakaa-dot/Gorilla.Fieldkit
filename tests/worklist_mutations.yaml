@@ -30,3 +30,13 @@
   - '    with path.open("w", encoding="utf-8-sig", newline="") as f:'
   - '    with path.open("w", encoding="utf-8", newline="") as f:'
   why: without the BOM Excel shows Romanian letters as garbage
+- file: fieldkit/desk/forensic.py
+  swap:
+  - '        ("results the app marked as an error that the ledger does not count as one", len(seen["errors"] - failed), 0),'
+  - '        ("results the app marked as an error that the ledger does not count as one", 0, 0),'
+  why: an error the ledger lost is found by the second reader, entry by entry
+- file: fieldkit/desk/relapse.py
+  swap:
+  - '        argv = [*argv, "--prices", str(PRICES)]'
+  - '        pass'
+  why: without the price table every dollar of the ledger is $0

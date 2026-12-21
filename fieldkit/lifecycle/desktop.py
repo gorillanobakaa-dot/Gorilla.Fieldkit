@@ -101,11 +101,36 @@ def config_dirs(env=None):
     return out
 
 
+#: {config dir: {session id: transcript path}}, built once per process. A glob per lookup listed every project
+#: folder again: `fieldkit task status` spent 51 of its 118 s in 1,356 such globs (relapse audit 2026-12-21).
+_INDEX = {}
+
+
+def _index(c):
+    idx = _INDEX.get(str(c))
+    if idx is None:
+        idx = {}
+        try:
+            for d in (c / "projects").iterdir():
+                if d.is_dir():
+                    for f in d.iterdir():
+                        if f.suffix == ".jsonl":
+                            idx.setdefault(f.stem, f)
+        except OSError:
+            pass
+        _INDEX[str(c)] = idx
+    return idx
+
+
 def transcript(cli, env=None):
     if not cli:
         return None
     for c in config_dirs(env):
-        for p in c.glob(f"projects/*/{cli}.jsonl"):
+        p = _index(c).get(cli)
+        if p is not None and p.exists():
+            return p
+        for p in c.glob(f"projects/*/{cli}.jsonl"):     # a transcript born after the index was built
+            _index(c)[cli] = p
             return p
     return None
 

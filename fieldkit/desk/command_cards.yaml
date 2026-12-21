@@ -93,6 +93,9 @@ costguard retire:
 costguard sweep:
   draft: true
   title: retire sessions whose prompt cache expired
+deadend:
+  draft: true
+  title: 'walk the first-run screens; fails when one ends with no key or command to go on (fieldkit deadend)'
 debian-kernel-project:
   draft: true
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
