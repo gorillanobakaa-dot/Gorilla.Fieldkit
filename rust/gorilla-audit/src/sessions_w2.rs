@@ -1,8 +1,8 @@
 //! G17.29 wave 2: `agent-sessions` in Rust (read only, no model, no network, any OS, any user).
-//! Verbs: agents, list, read, current. Agents read here: claude (Claude Code JSONL under ~/.claude/projects).
-//! `agents` also names the stores of codex, antigravity and agy. The other agents stay in the old Python reader
-//! (`fieldkit agent-sessions`); asking for one here exits 2 so the caller falls back to it, never a silent gap.
-//! Output is field by field the same as the old reader (tests/test_session_parity.py compares them).
+//! Verbs: agents, list, find, read, export, export-all, table, current. Agents: claude, codex, antigravity, agy,
+//! gorilla-opencode, chatgpt (a downloaded export), kiro, bob. Output is field by field the same as the old reader
+//! (`fieldkit agent-sessions`): tests/test_session_w2_agents_parity.py runs both on synthetic stores and compares.
+//! The old reader's redact_text is reproduced rule for rule (redact_text below), so Markdown and JSON are equal.
 
 use crate::json::{self, Json};
 
@@ -11,16 +11,24 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-pub const HELP: &str = "ga agent-sessions agents|list|read|current [--agent A] [--home DIR] [--json] [--project WORDS] [--limit N] [--depth dialogue|full] [--max-chars N] [--cwd DIR]
+pub const HELP: &str = "ga agent-sessions agents|list|find|read|export|export-all|table|current [--agent A] [--home DIR] [--json] [--project WORDS] [--limit N] [--depth dialogue|full] [--max-chars N] [--cwd DIR]
   aliases: agent-sessions, as, sessions-w2     privilege: none   network: none
-  Every session of the coding agents on this computer, read only. Rust reads: claude. `agents` also lists the
-  stores of codex, antigravity and agy. Another agent: exit 2, use `fieldkit agent-sessions` (the Python reader).
-    agents   which agents and where their stores are     list    every session, newest first (--project, --limit)
-    read ID  one session as Markdown (--depth, --max-chars)   current  the id of the session running this command
+  Every session of every coding agent on this computer, read only, no model, no network: claude, codex, antigravity,
+  agy, gorilla-opencode, chatgpt (an export you downloaded), kiro, bob. Same answers as `fieldkit agent-sessions`.
+    agents        which agents and where their stores are
+    list          every session, newest first (--project, --limit)
+    find WORDS    by id, title or project (--text also searches the messages)
+    read ID       one session as Markdown (--depth dialogue|full, --max-chars N)
+    export ID     one session to a new private .md file (--out FILE.md, never overwrites)
+    export-all    one .md per session and a manifest.json (--into DIR)
+    table         open sessions in one table by agent and provider (--all, --days N, --wide, --limit N)
+    current       the id of the session running this command (--cwd DIR)
   --agent A repeats; --home DIR looks in that home folder; --json prints one JSON document.
-  exit: 0 fine | 1 no such session, or a store problem | 2 bad usage or an agent not read here | 3 current found nothing
+  --chatgpt FILE the downloaded ChatGPT export (ZIP or conversations.json); --database FILE a custom Gorilla OpenCode
+  database; --dir DIR a folder with exported bob-tasks-*.json (repeats).
+  exit: 0 fine | 1 no such session, or a store problem | 2 bad usage | 3 current found nothing
 EXAMPLES
-  Windows:  ga agent-sessions list --agent claude --limit 5
+  Windows:  ga agent-sessions table --all --agent claude
   POSIX:    ga agent-sessions read a0ec1e0d --depth full --max-chars 4000
   JSON:     ga agent-sessions list --json
 NEXT: ga agent-sessions read ID

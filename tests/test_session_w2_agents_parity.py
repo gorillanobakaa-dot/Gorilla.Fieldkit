@@ -204,3 +204,43 @@ def test_a_store_that_cannot_be_read_is_reported_the_same_way(world, tmp_path):
     o = run([sys.executable, "-m", "fieldkit", "agent-sessions", "list", "--agent", "chatgpt", "--chatgpt", str(bad), "--home", str(home), "--json"], env)
     n = run([str(EXE), "agent-sessions", "list", "--agent", "chatgpt", "--chatgpt", str(bad), "--home", str(home), "--json"], env)
     assert o[0] == n[0] == 0 and json.loads(o[1])["problems"] == json.loads(n[1])["problems"] != []
+
+
+def test_the_session_board_reads_through_rust_and_falls_back_with_a_log(world, monkeypatch, tmp_path):
+    from fieldkit.desk import audit
+    from fieldkit.sessioncontrol import engine
+    home = world[0]
+    monkeypatch.setenv("SESSION_CONTROL_HOME", str(tmp_path / "sc"))
+    for k, v in env_for(home).items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(audit, "binaries", lambda: [EXE])
+    engine._KNOWS.clear()
+    via_rust, _ = engine.read_local(days=36500, include_ended=True, home=home)
+    monkeypatch.setenv("FIELDKIT_SESSIONS_READER", "python")
+    via_python, _ = engine.read_local(days=36500, include_ended=True, home=home)
+    log = tmp_path / "sc" / "rust-fallback.log"
+    assert via_rust and "FIELDKIT_SESSIONS_READER=python" in log.read_text("utf-8")   # the switch is logged, not silent
+
+    def key(r):
+        return {k: v for k, v in r.items() if k not in ("age", "pids")}
+    assert sorted(map(lambda r: json.dumps(key(r), sort_keys=True), via_rust)) == sorted(
+        map(lambda r: json.dumps(key(r), sort_keys=True), via_python))
+    monkeypatch.delenv("FIELDKIT_SESSIONS_READER")
+    monkeypatch.setattr(audit, "binaries", lambda: [])                                 # no program: old reader, logged
+    engine._KNOWS.clear()
+    again, _ = engine.read_local(days=36500, include_ended=True, home=home)
+    assert len(again) == len(via_rust) and "no gorilla-audit here" in log.read_text("utf-8")
+
+
+def test_dir_option_reads_exported_bob_tasks(world, tmp_path):
+    folder = tmp_path / "exports"
+    folder.mkdir()
+    (folder / "bob-tasks-1.json").write_text(json.dumps({"workspace": "/syn/ws", "tasks": [
+        {"task": {"id": "t-1", "title": "Exported task", "created_at": 1767323045},
+         "messages": [{"role": "user", "data": {"content": "SYN-bob-EXPORTED"}, "createdAt": 1767323046},
+                      {"role": "assistant", "data": {"content": "SYN-bob-REPLY", "reasoning": "think"}, "createdAt": 1767323047}]}]}),
+        encoding="utf-8")
+    (r1, o1, _), (r2, o2, _) = both(world, "list", "--agent", "bob", "--dir", str(folder), "--json")
+    assert r1 == r2 == 0 and js(o1) == js(o2) and any(s["id"] == "t-1" for s in js(o2)["sessions"])
+    (r3, a, _), (r4, b, _) = both(world, "read", "t-1", "--agent", "bob", "--dir", str(folder), "--depth", "full", "--json")
+    assert r3 == r4 == 0 and js(a) == js(b)
