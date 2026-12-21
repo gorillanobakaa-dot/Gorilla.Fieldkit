@@ -357,4 +357,4 @@ def test_svg_only_folder_is_rasterised_never_offers_a_model(tmp_path, monkeypatc
     assert r["mode"] == "own" and r["problems"] == []
     monkeypatch.setattr(crisp, "rasterise_svg", lambda *a, **k: None)      # mutation: no rasteriser
     r = crisp.start(art, tmp_path / "o2")
-    assert r["mode"] == "no-rasteriser" and "pip install" in r["say"] and "image model" not in r["say"]
+    assert r["mode"] == "no-rasteriser" and "fieldkit emerge run resvg" in r["say"] and "pip" not in r["say"] and "image model" not in r["say"]
