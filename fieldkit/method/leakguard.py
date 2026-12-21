@@ -33,12 +33,19 @@ def _children():
         import psutil
         out = {}
         holder = _console_holder()
+        mine = set()                          # the holder and what Windows starts under it (its conhost.exe)
+        if holder:
+            try:
+                h = psutil.Process(holder)
+                mine = {holder} | {k.pid for k in h.children(recursive=True)}
+            except psutil.Error:
+                mine = {holder}
         for c in psutil.Process().children(recursive=True):
             try:
                 cmd = " ".join(c.cmdline())
                 if _HELPER.search(cmd):
                     continue                  # Python's own helper, one per process for its whole life: never a test's doing
-                if c.pid == holder:
+                if c.pid in mine:
                     # the first test in a worker with no console that starts a program made it; the red then moved
                     # from test to test on main (test_ghpr, test_pycache, 2026-12-21). Only this pid: any other
                     # `cmd /c pause` a test leaves is still a leak.

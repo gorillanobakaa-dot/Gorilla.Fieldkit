@@ -22,6 +22,11 @@
   why: a wheel is rebuilt from the tree level with origin/main, never from an old main checkout
 - file: fieldkit/method/leakguard.py
   swap:
-  - '                if c.pid == holder:'
+  - '                if c.pid in mine:'
   - '                if False:'
   why: Fieldkit's own hidden console is kept for the life of a process; blaming the test that first made it turned main red at random
+- file: fieldkit/method/leakguard.py
+  swap:
+  - '                mine = {holder} | {k.pid for k in h.children(recursive=True)}'
+  - '                mine = {holder}'
+  why: the console holder's own conhost.exe is part of it, not a test's leak
