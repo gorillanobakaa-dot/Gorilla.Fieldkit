@@ -145,6 +145,9 @@ struct Opts {
     week: bool,
     from: Option<String>,
     to: Option<String>,
+    until: Option<String>,
+    date: Option<String>,
+    since_given: Option<String>,
     mixes: bool,
     adapters: Option<PathBuf>,
     home: Option<PathBuf>,
@@ -616,7 +619,9 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
                 "human" => o.format_json = false,
                 f => return Err((2, format!("--format {}: use human or json", f))),
             },
-            "--since" => o.since = val("--since")?,
+            "--since" => { o.since = val("--since")?; o.since_given = Some(o.since.clone()); }
+            "--until" => o.until = Some(val("--until")?),
+            "--date" => o.date = Some(val("--date")?),
             "--repo" => o.repos.push(PathBuf::from(val("--repo")?)),
             "--repos-under" => o.repos_under.push(PathBuf::from(val("--repos-under")?)),
             "--plan" => o.plan = Some(PathBuf::from(val("--plan")?)),
@@ -1068,7 +1073,18 @@ fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
                 match relapse::secs(&format!("{t}T00:00:00Z")) { 0 => Err((2, format!("`{t}` is not a date: use YYYY-MM-DD"))), s => Ok(s / 86400) }
             };
             let today = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64 / 86400);
-            let (from, to) = match (&o.from, &o.to) {
+            // G17.29 wave 1: the old readers' window words. --date D = that one day; --since D = --from D;
+            // --until D = up to but not including D (what `fk session-cost --until` always meant).
+            let (from_a, to_a) = match &o.date {
+                Some(d) => (Some(d.clone()), Some(d.clone())),
+                None => (o.from.clone().or(o.since_given.clone()), o.to.clone()),
+            };
+            let until_prev = match &o.until {
+                Some(u) if to_a.is_none() => Some(day(u)? - 1),
+                _ => None,
+            };
+            let (from, to) = match (&from_a, &to_a) {
+                _ if until_prev.is_some() => (match &from_a { Some(f) => day(f)?, None => 0 }, until_prev.unwrap_or(0)),
                 (Some(f), Some(t)) => (day(f)?, day(t)?),
                 (Some(f), None) => (day(f)?, today),
                 (None, Some(t)) => (day(t)? - 6, day(t)?),
@@ -1082,7 +1098,13 @@ fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
                 "models" => cost::models(&ask),
                 _ => cost::archive(&ask, o.dest.as_deref().ok_or((2, "relapse archive needs --dest DIR".to_string()))?),
             }.map_err(|e| (1, e))?;
-            println!("{text}");
+            if o.format_json && verb != "archive" {
+                // the same numbers as the file, on stdout, for a script or an agent (old `--json`)
+                let f = ask.out.join(if verb == "cost" { "cost.json" } else { "models.json" });
+                println!("{}", fs::read_to_string(&f).map_err(|e| (1, format!("{}: {e}", f.display())))?.trim_end());
+            } else {
+                println!("{text}");
+            }
             Ok(0)
         }
         Some("rules") => {
