@@ -4243,6 +4243,10 @@ def _main(argv=None):
         else:
             print(f"fieldkit {__version__}")
         return 0
+    if args and not args[0].startswith("-"):
+        from . import aliases as _fk
+        if _fk.fk_only(args[0]):                     # `fieldkit what WORDS` is `fk what WORDS`: one name space
+            return _fk.main(args)
     if len(args) > 1 and sys.stdin and sys.stdin.isatty():        # "fieldkit wifi merge prost" from a person
         from .desk import finder
         if finder.not_a_subcommand(args):
