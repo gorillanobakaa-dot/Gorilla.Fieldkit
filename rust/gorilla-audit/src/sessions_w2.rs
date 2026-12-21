@@ -5,7 +5,7 @@
 //! Output is field by field the same as the old reader (tests/test_session_parity.py compares them).
 
 use crate::json::{self, Json};
-use crate::redact;
+
 use crate::sessions::home;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -27,7 +27,7 @@ NEXT: ga agent-sessions read ID
 ";
 
 const HEAD: usize = 256 * 1024;
-const RUST_AGENTS: &[&str] = &["claude", "codex"];
+const RUST_AGENTS: &[&str] = &["agy", "antigravity", "chatgpt", "claude", "codex", "gorilla-opencode", "bob", "kiro"];
 const ALL_AGENTS: &[&str] = &["agy", "antigravity", "chatgpt", "claude", "codex", "gorilla-opencode", "bob", "kiro"];
 // agent, env variable, kind, note (the same data as fieldkit/agentsessions/current.yaml)
 const CURRENT: &[(&str, &str, &str, &str)] = &[
@@ -385,21 +385,24 @@ fn claude_sessions(a: &Args) -> Vec<Sess> {
 }
 
 fn chosen(a: &Args) -> Result<Vec<String>, (u8, String)> {
-    let v: Vec<String> = if a.agents.is_empty() { RUST_AGENTS.iter().map(|s| s.to_string()).collect() } else { a.agents.clone() };
-    for g in &v {
-        if !RUST_AGENTS.contains(&g.as_str()) {
-            return Err((2, format!("agent-sessions: {} is not read by the Rust tool yet; use fieldkit agent-sessions --agent {}", g, g)));
-        }
-    }
-    Ok(v)
+    Ok(if a.agents.is_empty() { RUST_AGENTS.iter().map(|s| s.to_string()).collect() } else { a.agents.clone() })
 }
 
-fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> {
+fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> { gather(a).map(|g| g.0) }
+
+/// Every session of the chosen agents (all by default), newest first, and one line per store that could not be read.
+fn gather(a: &Args) -> Result<(Vec<Sess>, Vec<String>), (u8, String)> {
     let mut found = vec![];
+    let mut problems = vec![];
     for g in chosen(a)? {
         match g.as_str() {
             "claude" => found.extend(claude_sessions(a)),
             "codex" => found.extend(codex_sessions(a)),
+            "antigravity" | "agy" => found.extend(gemini_sessions(a, &g)),
+            "gorilla-opencode" => found.extend(opencode_sessions(a)),
+            "chatgpt" => found.extend(chatgpt_sessions(a, &mut problems)),
+            "kiro" => found.extend(kiro_sessions(a)),
+            "bob" => found.extend(bob_sessions(a)),
             _ => {}
         }
     }
@@ -408,7 +411,7 @@ fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> {
         found.retain(|s| s.project.to_lowercase().contains(&p));
     }
     found.sort_by(|x, y| (&y.updated, &y.agent, &y.sid).cmp(&(&x.updated, &x.agent, &x.sid)));
-    Ok(found)
+    Ok((found, problems))
 }
 
 // ---------- codex: rollout JSONL under ~/.codex ----------
@@ -478,6 +481,8 @@ fn codex_sessions(a: &Args) -> Vec<Sess> {
     out
 }
 
+static EMPTY_OBJ: Json = Json::Obj(Vec::new());
+
 fn has_key(v: &Json, k: &str) -> bool { v.keys().contains(&k) }
 
 /// session_review.display
@@ -520,7 +525,11 @@ fn messages_of(s: &Sess) -> Result<Vec<Msg>, (u8, String)> {
     Ok(match s.agent.as_str() {
         "claude" => jsonl(&s.path, None).iter().filter(|r| matches!(r, Json::Obj(_)) && !truthy(r.get("isMeta"))).flat_map(claude_row).collect(),
         "codex" => codex_messages(s),
-        g => return Err((2, format!("agent-sessions: {} is not read by the Rust tool yet; use fieldkit agent-sessions --agent {}", g, g))),
+        "antigravity" | "agy" => gemini_messages(s)?,
+        "gorilla-opencode" => opencode_messages(s),
+        "chatgpt" => chatgpt_messages(s)?,
+        "kiro" => kiro_messages(s)?,
+        _ => bob_messages(s),
     })
 }
 
@@ -594,16 +603,28 @@ fn same_folder(a: &str, b: &str) -> bool {
 }
 
 fn agent_stores(g: &str, a: &Args) -> (&'static str, Vec<(&'static str, PathBuf)>) {
-    let h = a.home.clone().unwrap_or_else(home);
-    let env = |k: &str| if a.home.is_none() { std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from) } else { None };
+    let h = home_of(a);
     match g {
         "claude" => ("Claude Code (JSONL under ~/.claude/projects)", vec![("projects", claude_root(a))]),
         "codex" => {
-            let b = env("CODEX_HOME").unwrap_or_else(|| h.join(".codex"));
+            let b = codex_base(a);
             ("OpenAI Codex (rollout JSONL under ~/.codex)", vec![("sessions", b.join("sessions")), ("archived", b.join("archived_sessions")), ("titles", b.join("session_index.jsonl"))])
         }
         "antigravity" => ("Antigravity IDE (transcripts under ~/.gemini/antigravity)", vec![("antigravity", h.join(".gemini").join("antigravity")), ("antigravity-ide", h.join(".gemini").join("antigravity-ide"))]),
-        _ => ("agy, the Antigravity CLI (transcripts under ~/.gemini/antigravity-cli)", vec![("antigravity-cli", h.join(".gemini").join("antigravity-cli"))]),
+        "agy" => ("agy, the Antigravity CLI (transcripts under ~/.gemini/antigravity-cli)", vec![("antigravity-cli", h.join(".gemini").join("antigravity-cli"))]),
+        "gorilla-opencode" => (adapter_label(g), vec![("database", opencode_db(a))]),
+        "chatgpt" => (adapter_label(g), chatgpt_path(a).map(|p| vec![("export", p)]).unwrap_or_default()),
+        "kiro" => {
+            let user = app_data(a).join("Kiro").join("User");
+            (adapter_label(g), vec![("workspace-sessions", kiro_agent_root(a).join("workspace-sessions")), ("global-state", user.join("globalStorage").join("state.vscdb")),
+                ("workspace-state", user.join("workspaceStorage")), ("cli", kiro_cli_root(a))])
+        }
+        _ => {
+            let mut v = vec![("database", bob_db(a))];
+            v.extend(bob_task_roots(a).into_iter().map(|r| ("tasks", r)));
+            v.extend(a.dirs.iter().map(|d| ("exports", d.clone())));
+            (adapter_label(g), v)
+        }
     }
 }
 
@@ -623,12 +644,7 @@ fn inner(args: &[String]) -> Result<u8, (u8, String)> {
     let a = parse(args)?;
     match a.verb.as_str() {
         "agents" => {
-            let names: Vec<String> = if a.agents.is_empty() { ["agy", "antigravity", "claude", "codex"].iter().map(|s| s.to_string()).collect() } else { a.agents.clone() };
-            for g in &names {
-                if !["agy", "antigravity", "claude", "codex"].contains(&g.as_str()) {
-                    return Err((2, format!("agent-sessions: {} is not read by the Rust tool yet; use fieldkit agent-sessions agents --agent {}", g, g)));
-                }
-            }
+            let names: Vec<String> = if a.agents.is_empty() { ALL_AGENTS.iter().map(|s| s.to_string()).collect() } else { a.agents.clone() };
             let rows: Vec<(String, &str, Vec<(&str, PathBuf)>)> = names.iter().map(|g| { let (l, s) = agent_stores(g, &a); (g.clone(), l, s) }).collect();
             if a.json {
                 let items: Vec<String> = rows.iter().map(|(g, l, s)| format!("{{\"agent\": {}, \"what\": {}, \"stores\": [{}]}}", jq(g), jq(l),
@@ -643,20 +659,21 @@ fn inner(args: &[String]) -> Result<u8, (u8, String)> {
             Ok(0)
         }
         "list" | "find" => {
-            let mut found = sessions_of(&a)?;
+            let (mut found, problems) = gather(&a)?;
             if a.verb == "find" {
                 let q = a.pos.first().ok_or((2, "agent-sessions find WORDS".to_string()))?.to_lowercase();
                 found.retain(|s| matches(s, &q, a.text));
             }
             if a.limit > 0 { found.truncate(a.limit); }
             if a.json {
-                println!("{{\"sessions\": [{}], \"problems\": []}}", found.iter().map(dumps_row).collect::<Vec<_>>().join(", "));
+                println!("{{\"sessions\": [{}], \"problems\": [{}]}}", found.iter().map(dumps_row).collect::<Vec<_>>().join(", "), problems.iter().map(|p| jq(p)).collect::<Vec<_>>().join(", "));
             } else {
                 for s in &found {
                     println!("{}\t{}\t{}\t{}\t{}", s.agent, s.sid, s.updated.chars().take(19).collect::<String>(),
                         if s.readable { "readable" } else { "native only" }, clean(&s.title));
                 }
             }
+            for p in &problems { eprintln!("agent-sessions: {}", p); }
             Ok(0)
         }
         "table" => table(&a),
@@ -769,15 +786,17 @@ fn tail(t: &[char], i: usize, ok: &dyn Fn(char) -> bool) -> Option<(usize, usize
     None
 }
 
-fn arg_kw(t: &[char], i: usize) -> Vec<usize> {
+fn arg_kw(t: &[char], i: usize, long: bool) -> Vec<usize> {
     let mut ends = vec![];
     for w in ["password", "passwd", "pwd", "token", "secret"] {
+        if w == "pwd" && !long { continue; }
         if let Some(e) = starts_ci(t, i, w) { ends.push(e); }
     }
     if let Some(e) = starts_ci(t, i, "api") {
         if e < t.len() && (t[e] == '-' || t[e] == '_') { if let Some(e2) = starts_ci(t, e + 1, "key") { ends.push(e2); } }
         if let Some(e2) = starts_ci(t, e, "key") { ends.push(e2); }
     }
+    if !long { return ends; }
     if let Some(e) = starts_ci(t, i, "auth") { ends.push(e); }
     if let Some(e) = starts_ci(t, i, "credential") {
         if starts_ci(t, e, "s").is_some() { ends.push(e + 1); }
@@ -795,7 +814,7 @@ fn arg_match(t: &[char], i: usize) -> Option<(usize, usize)> {
         let mut starts = vec![i + 1];
         if t.get(i + 1) == Some(&'-') { starts.insert(0, i + 2); }
         for s in starts {
-            for e in arg_kw(t, s) {
+            for e in arg_kw(t, s, true) {
                 if let Some((g, end)) = tail(t, e, &eqsp) { return Some((g, end)); }
             }
         }
@@ -805,7 +824,7 @@ fn arg_match(t: &[char], i: usize) -> Option<(usize, usize)> {
         let alpha = |c: char| c.is_ascii_alphabetic() || c == '_';
         let run_end = run_of(t, i, &alpha);
         for k in i..=run_end {
-            for e in arg_kw(t, k) {
+            for e in arg_kw(t, k, false) {
                 let p = run_of(t, run_of(t, e, &alpha), &sp);
                 if p < t.len() && t[p] == '=' {
                     let q = run_of(t, p + 1, &sp);
@@ -841,6 +860,12 @@ fn cls(t: &[char], i: usize, min: usize, ok: &dyn Fn(char) -> bool) -> Option<us
     if e - i >= min { Some(e) } else { None }
 }
 
+/// `[A-Z ]*PRIVATE KEY-----` from i, giving the greedy class back as a regex does.
+fn key_tail(t: &[char], i: usize) -> Option<usize> {
+    let run = run_of(t, i, &|c| c.is_ascii_uppercase() || c == ' ');
+    (i..=run).rev().find_map(|k| lit(t, k, "PRIVATE KEY-----"))
+}
+
 fn value_match(t: &[char], i: usize, n: usize) -> Option<usize> {
     let an = |c: char| c.is_ascii_alphanumeric();
     let anu = |c: char| c.is_ascii_alphanumeric() || c == '_';
@@ -855,13 +880,11 @@ fn value_match(t: &[char], i: usize, n: usize) -> Option<usize> {
         6 => { let e = cls(t, lit(t, i, "eyJ")?, 10, &anud)?; let e = cls(t, lit(t, e, ".")?, 10, &anud)?; Some(run_of(t, lit(t, e, ".")?, &anud)) }
         _ => {
             let e = lit(t, i, "-----BEGIN ")?;
-            let e = run_of(t, e, &|c| c.is_ascii_uppercase() || c == ' ');
-            let e = lit(t, e, "PRIVATE KEY-----")?;
+            let e = key_tail(t, e)?;
             // lazy up to the END line, or the end of the text (not a final newline)
             for k in e..t.len() {
                 if let Some(x) = lit(t, k, "-----END ") {
-                    let x = run_of(t, x, &|c| c.is_ascii_uppercase() || c == ' ');
-                    if let Some(x) = lit(t, x, "PRIVATE KEY-----") { return Some(x); }
+                    if let Some(x) = key_tail(t, x) { return Some(x); }
                 }
             }
             Some(if t.last() == Some(&'\n') { t.len() - 1 } else { t.len() })
@@ -1116,7 +1139,7 @@ fn safe(t: &str, limit: usize) -> String {
 
 fn export_all(a: &Args) -> Result<u8, (u8, String)> {
     let into = a.into.clone().ok_or((2, "agent-sessions export-all --into DIR".to_string()))?;
-    let found = sessions_of(a)?;
+    let (found, problems) = gather(a)?;
     fs::create_dir_all(&into).map_err(|e| (1, format!("agent-sessions: {}", e)))?;
     let mut manifest = vec![];
     let mut ok = 0;
@@ -1136,14 +1159,14 @@ fn export_all(a: &Args) -> Result<u8, (u8, String)> {
         }
         manifest.push(row);
     }
-    let doc = Json::Obj(vec![("sessions".into(), Json::Arr(manifest.clone())), ("problems".into(), Json::Arr(vec![]))]);
+    let doc = Json::Obj(vec![("sessions".into(), Json::Arr(manifest.clone())), ("problems".into(), Json::Arr(problems.iter().map(|p| Json::Str(p.clone())).collect()))]);
     fs::write(into.join("manifest.json"), doc.pretty()).map_err(|e| (1, format!("agent-sessions: {}", e)))?;
     if a.json { println!("{{\"exported\": {}, \"total\": {}, \"into\": {}}}", ok, manifest.len(), jq(&into.display().to_string())); }
     else { println!("Exported {} of {} sessions to {}", ok, manifest.len(), into.display()); }
     Ok(0)
 }
 
-fn table_rows(found: &[Sess], all: bool, days: i64) -> Vec<(usize, usize)> {
+fn layout_rows(found: &[Sess], all: bool, days: i64) -> Vec<(usize, usize)> {
     let now = std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
     let cutoff = iso_utc(now.as_secs() as i64 - days * 86400, now.subsec_micros());
     let keep: Vec<usize> = (0..found.len()).filter(|&i| all || match found[i].archived { Some(x) => !x, None => found[i].updated >= cutoff }).collect();
@@ -1184,8 +1207,8 @@ fn adapter_label(g: &str) -> &'static str {
 }
 
 fn table(a: &Args) -> Result<u8, (u8, String)> {
-    let found = sessions_of(a)?;
-    let mut rows = table_rows(&found, a.all, a.days);
+    let (found, problems) = gather(a)?;
+    let mut rows = layout_rows(&found, a.all, a.days);
     if a.limit > 0 {
         let tops: Vec<usize> = rows.iter().enumerate().filter(|(_, (d, _))| *d == 0).map(|(k, _)| k).collect();
         if tops.len() > a.limit { rows.truncate(tops[a.limit]); }
@@ -1240,9 +1263,766 @@ fn table(a: &Args) -> Result<u8, (u8, String)> {
     }
     if a.json {
         let items: Vec<String> = rows.iter().map(|(d, i)| dumps_row_with(&found[*i], &format!(", \"depth\": {}", d))).collect();
-        println!("{{\"sessions\": [{}], \"problems\": []}}", items.join(", "));
+        println!("{{\"sessions\": [{}], \"problems\": [{}]}}", items.join(", "), problems.iter().map(|p| jq(p)).collect::<Vec<_>>().join(", "));
     } else {
         for l in &lines { println!("{}", l); }
     }
+    for p in &problems { eprintln!("agent-sessions: {}", p); }
     Ok(0)
+}
+
+// ---------- shared readers: protobuf strings, state.vscdb, history shapes ----------
+
+use crate::sqlite::{Db, Val};
+use std::collections::HashMap;
+
+fn val_json(v: &Val) -> Json {
+    match v { Val::Null => Json::Null, Val::Int(i) => Json::Num(*i as f64), Val::Real(f) => Json::Num(*f), Val::Text(s) => Json::Str(s.clone()), Val::Blob(b) => Json::Str(String::from_utf8_lossy(b).into_owned()) }
+}
+
+type Row = HashMap<String, Val>;
+
+/// Rows of a table as column-name maps (a read of the file and its -wal; never written). [] when unreadable.
+fn table_rows(path: &Path, table: &str) -> Vec<Row> {
+    let Ok(db) = Db::open(path) else { return vec![] };
+    let Some(t) = db.table(table) else { return vec![] };
+    db.select(&t, usize::MAX)
+}
+
+fn table_cols(path: &Path, table: &str) -> Vec<String> {
+    Db::open(path).ok().and_then(|d| d.table(table)).map(|t| t.cols).unwrap_or_default()
+}
+
+/// Length-delimited fields `number` of one protobuf message; stops at anything it cannot read.
+fn pb_strings(data: &[u8], number: u64) -> Vec<Vec<u8>> {
+    let mut out = vec![];
+    let mut i = 0usize;
+    fn varint(data: &[u8], i: &mut usize) -> Option<u64> {
+        let (mut v, mut shift) = (0u64, 0u32);
+        loop {
+            let b = *data.get(*i)?;
+            *i += 1;
+            v |= ((b & 127) as u64).checked_shl(shift).unwrap_or(0);
+            shift += 7;
+            if b < 128 { return Some(v); }
+        }
+    }
+    while i < data.len() {
+        let Some(tag) = varint(data, &mut i) else { return out };
+        match tag & 7 {
+            2 => {
+                let Some(size) = varint(data, &mut i) else { return out };
+                let size = size as usize;
+                if tag >> 3 == number { out.push(data.get(i..i.saturating_add(size).min(data.len())).unwrap_or(&[]).to_vec()); }
+                i = i.saturating_add(size);
+            }
+            0 => { if varint(data, &mut i).is_none() { return out; } }
+            1 => i += 8,
+            5 => i += 4,
+            _ => return out,
+        }
+    }
+    out
+}
+
+fn unquote(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() + 0 + 1 && s.is_char_boundary(i + 1) && s.is_char_boundary((i + 3).min(s.len())) && i + 3 <= s.len() {
+            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) { out.push(v); i += 3; continue; }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The local path in a file:// URI, else "".
+fn file_uri(data: &[u8]) -> String {
+    let text = String::from_utf8_lossy(data).into_owned();
+    let Some(rest) = text.strip_prefix("file://") else { return String::new() };
+    let path = rest.find('/').map(|k| &rest[k..]).unwrap_or("");
+    let path = path.split(|c| c == '?' || c == '#').next().unwrap_or("");
+    let local = unquote(path);
+    let lb = local.as_bytes();
+    if lb.len() >= 3 && lb[0] == b'/' && lb[1].is_ascii_alphabetic() && lb[2] == b':' { local[1..].to_string() } else { local }
+}
+
+fn utf8l(b: &[u8]) -> String { String::from_utf8_lossy(b).into_owned() }
+
+fn is_history(v: &Json) -> bool {
+    match v {
+        Json::Arr(a) => !a.is_empty() && a.iter().all(|i| matches!(i, Json::Obj(_)) && (has_key(i, "role") || has_key(i, "message") || has_key(i, "request"))),
+        _ => false,
+    }
+}
+
+fn pystr_or(v: Option<&Json>, default: &str) -> String { match v { Some(x) => x.text(), None => default.to_string() } }
+
+/// core._vscdb_histories -> (id, title, history)
+fn vscdb_histories(key: &str, data: &Json) -> Vec<(String, String, Json)> {
+    let mut out = vec![];
+    if is_history(data) {
+        out.push((key.to_string(), key.to_string(), data.clone()));
+    } else if let Json::Obj(items) = data {
+        for name in ["history", "messages", "entries"] {
+            if is_history(data.get(name)) {
+                out.push((pystr_or(first(data, &["sessionId", "id"]), key), pystr_or(first(data, &["title", "name"]), ""), data.get(name).clone()));
+                return out;
+            }
+        }
+        for (name, value) in items {
+            if matches!(value, Json::Obj(_)) { out.extend(vscdb_histories(&format!("{}/{}", key, name), value)); }
+            else if is_history(value) { out.push((format!("{}/{}", key, name), name.clone(), value.clone())); }
+        }
+    } else if let Json::Arr(items) = data {
+        for (k, item) in items.iter().enumerate() {
+            if matches!(item, Json::Obj(_)) { out.extend(vscdb_histories(&format!("{}[{}]", key, k), item)); }
+        }
+    }
+    out
+}
+
+fn chatlike(k: &str) -> bool {
+    let l = k.to_lowercase();
+    ["chat", "session", "conversation", "history", "task", "thread"].iter().any(|w| l.contains(w))
+}
+
+fn vscdb_sessions(db: &Path, agent: &str) -> Vec<Sess> {
+    let mut out = vec![];
+    for row in table_rows(db, "ItemTable") {
+        let Some(Val::Text(key)) = row.get("key") else { continue };
+        if !chatlike(key) { continue; }
+        let Some(v) = row.get("value") else { continue };
+        let text = match v { Val::Text(s) => s.clone(), Val::Blob(b) => utf8l(b), _ => continue };
+        let Ok(data) = json::parse(&text) else { continue };
+        for (sid, title, _) in vscdb_histories(key, &data) {
+            let mut s = mk(agent, sid, title, String::new(), mtime_iso(db), db, "vscdb");
+            s.aux = key.clone();
+            out.push(s);
+        }
+    }
+    out
+}
+
+fn vscdb_messages(s: &Sess) -> Vec<Msg> {
+    for row in table_rows(&s.path, "ItemTable") {
+        if row.get("key").map(|k| k.text()) != Some(s.aux.clone()) { continue; }
+        let Some(v) = row.get("value") else { continue };
+        let text = match v { Val::Text(t) => t.clone(), Val::Blob(b) => utf8l(b), _ => continue };
+        let Ok(data) = json::parse(&text) else { return vec![] };
+        for (sid, _, h) in vscdb_histories(&s.aux, &data) {
+            if sid == s.sid { return history_messages(&h); }
+        }
+        return vec![];
+    }
+    vec![]
+}
+
+fn entry_pairs(entry: &Json) -> Vec<(String, Json)> {
+    if !matches!(entry, Json::Obj(_)) { return vec![("unknown".into(), entry.clone())]; }
+    let role_of = |v: &Json| if has_key(v, "role") { v.get("role").text() } else { "unknown".to_string() };
+    let content_of = |v: &Json| if has_key(v, "content") { v.get("content").clone() } else { Json::Str(String::new()) };
+    if matches!(entry.get("message"), Json::Obj(_)) {
+        let m = entry.get("message");
+        return vec![(role_of(m), content_of(m))];
+    }
+    if has_key(entry, "role") { return vec![(role_of(entry), content_of(entry))]; }
+    let ty = entry.get("type").s();
+    if ty == "say" || ty == "ask" { return vec![(if ty == "say" { "assistant" } else { "user" }.into(), entry.clone())]; }
+    let mut pairs = vec![];
+    for (side, role) in [("request", "user"), ("response", "assistant")] {
+        let part = entry.get(side);
+        if !part.is_null() {
+            pairs.push((role.to_string(), if matches!(part, Json::Obj(_)) { if has_key(part, "content") { part.get("content").clone() } else { part.clone() } } else { part.clone() }));
+        }
+    }
+    if pairs.is_empty() { vec![("unknown".into(), entry.clone())] } else { pairs }
+}
+
+fn history_messages(h: &Json) -> Vec<Msg> {
+    let mut out = vec![];
+    for entry in h.arr() {
+        for (role, content) in entry_pairs(entry) { out.extend(block_messages(&role, &content, "")); }
+    }
+    out
+}
+
+fn load_json(p: &Path) -> Json {
+    fs::read_to_string(p).ok().and_then(|t| json::parse(t.trim_start_matches('\u{feff}')).ok()).unwrap_or(Json::Null)
+}
+
+fn dir_entries(dir: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = fs::read_dir(dir).map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+    v.sort();
+    v
+}
+
+fn name_of(p: &Path) -> String { p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() }
+fn stem_of(p: &Path) -> String { p.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() }
+fn ext_of(p: &Path) -> String { p.extension().map(|n| format!(".{}", n.to_string_lossy())).unwrap_or_default() }
+
+fn mk(agent: &str, sid: String, title: String, project: String, updated: String, store: &Path, kind: &str) -> Sess {
+    Sess { agent: agent.into(), sid, title, project, updated, store: store.display().to_string(), readable: true, kind: kind.into(), path: store.to_path_buf(), ..Default::default() }
+}
+
+// ---------- Antigravity IDE and agy ----------
+
+fn gemini_stores(a: &Args) -> Vec<(&'static str, PathBuf)> {
+    let g = home_of(a).join(".gemini");
+    vec![("antigravity", g.join("antigravity")), ("antigravity", g.join("antigravity-ide")), ("agy", g.join("antigravity-cli"))]
+}
+
+fn db_workspace(path: &Path) -> String {
+    for row in table_rows(path, "trajectory_metadata_blob") {
+        if row.get("id").map(|v| v.text()).as_deref() != Some("main") { continue; }
+        let data = row.get("data").map(|v| v.bytes()).unwrap_or_default();
+        for w in pb_strings(&data, 1) {
+            for u in pb_strings(&w, 1) {
+                let l = file_uri(&u);
+                if !l.is_empty() { return l; }
+            }
+        }
+        return String::new();
+    }
+    String::new()
+}
+
+fn gemini_sessions(a: &Args, source: &str) -> Vec<Sess> {
+    use std::collections::BTreeMap;
+    let mut transcripts: HashMap<(String, String), (usize, PathBuf)> = HashMap::new();
+    let mut inventory: BTreeMap<(String, String), PathBuf> = BTreeMap::new();
+    let mut titles: HashMap<(String, String), (String, String)> = HashMap::new();
+    for (src, root) in gemini_stores(a) {
+        for idx in dir_entries(&root).into_iter().filter(|p| name_of(p).ends_with("_summaries_proto.pb")) {
+            let Ok(data) = fs::read(&idx) else { continue };
+            for entry in pb_strings(&data, 1) {
+                let sid = utf8l(&pb_strings(&entry, 1).into_iter().next().unwrap_or_default());
+                for value in pb_strings(&entry, 2) {
+                    let title = utf8l(&pb_strings(&value, 1).into_iter().next().unwrap_or_default());
+                    let uri = pb_strings(&value, 9).iter().flat_map(|w| pb_strings(w, 1)).map(|u| file_uri(&u)).find(|u| !u.is_empty()).unwrap_or_default();
+                    if !sid.is_empty() { titles.insert((src.to_string(), sid.clone()), (title, uri)); }
+                }
+            }
+        }
+        for brain in dir_entries(&root.join("brain")) {
+            let logs = brain.join(".system_generated").join("logs");
+            let cands = [logs.join("transcript_full.jsonl"), logs.join("transcript.jsonl"), brain.join("transcript_full.jsonl"), brain.join("transcript.jsonl")];
+            for (rank, p) in cands.iter().enumerate() {
+                if fs::metadata(p).map(|m| m.is_file() && m.len() > 0).unwrap_or(false) {
+                    let key = (src.to_string(), name_of(&brain));
+                    if transcripts.get(&key).map(|(r, _)| rank < *r).unwrap_or(true) { transcripts.insert(key, (rank, p.clone())); }
+                    break;
+                }
+            }
+        }
+        for f in dir_entries(&root.join("conversations")) {
+            if matches!(ext_of(&f).as_str(), ".db" | ".pb") { inventory.entry((src.to_string(), stem_of(&f))).or_insert(f); }
+        }
+    }
+    let mut keys: Vec<(String, String)> = inventory.keys().cloned().chain(transcripts.keys().cloned()).collect();
+    keys.sort();
+    keys.dedup();
+    let mut out = vec![];
+    for (src, sid) in keys {
+        if src != source { continue; }
+        let m = transcripts.get(&(src.clone(), sid.clone()));
+        let db = inventory.get(&(src.clone(), sid.clone()));
+        let (mut title, mut workspace) = titles.get(&(src.clone(), sid.clone())).cloned().unwrap_or_default();
+        if let Some(d) = db {
+            if ext_of(d) == ".db" { let w = db_workspace(d); if !w.is_empty() { workspace = w; } }
+        }
+        let path = m.map(|(_, p)| p.clone()).or_else(|| db.cloned()).unwrap_or_default();
+        let available = m.is_some();
+        if title.is_empty() && available {
+            for row in jsonl(&path, Some(HEAD)) {
+                if row.get("type").s() == "USER_INPUT" {
+                    title = title_from(&text_of(first(&row, &["content", "text", "message"]).unwrap_or(&Json::Str(String::new()))));
+                    break;
+                }
+            }
+        }
+        let mut s = mk(source, sid, title, workspace, mtime_iso(&path), &path, "file");
+        s.readable = available;
+        out.push(s);
+    }
+    out
+}
+
+fn gemini_messages(s: &Sess) -> Result<Vec<Msg>, (u8, String)> {
+    if !s.readable { return Err((1, "agent-sessions: native conversation found, but no readable transcript is present".into())); }
+    let mut out = vec![];
+    let Ok(bytes) = fs::read(&s.path) else { return Ok(out) };
+    for line in bytes.split(|b| *b == b'\n') {
+        let Ok(t) = std::str::from_utf8(line) else { continue };
+        if t.trim().is_empty() { continue; }
+        let Ok(row) = json::parse(t.trim()) else { continue };
+        let kind = if has_key(&row, "type") { row.get("type").text() } else { "step".to_string() };
+        let body = ["response", "content", "text", "message", "tool_calls", "tool_result", "output"].iter()
+            .filter(|k| truthy(row.get(k))).map(|k| display(&redact_json(row.get(k)))).collect::<Vec<_>>().join("\n\n");
+        if body.is_empty() { continue; }
+        let ts = iso(row.get("created_at"));
+        out.push(match kind.as_str() {
+            "USER_INPUT" => Msg { role: "user".into(), text: body, kind: "text", ts },
+            "PLANNER_RESPONSE" => Msg { role: "assistant".into(), text: body, kind: "text", ts },
+            k => Msg { role: "tool".into(), text: format!("{}\n{}", k, body), kind: "other", ts },
+        });
+    }
+    Ok(out)
+}
+
+// ---------- Gorilla OpenCode (SQLite) ----------
+
+fn opencode_db(a: &Args) -> PathBuf {
+    if let Some(d) = &a.database { return d.clone(); }
+    let h = home_of(a);
+    let share = h.join(".local").join("share");
+    let norm = |p: &Path| p.display().to_string().replace('\\', "/").trim_end_matches('/').to_string();
+    let lower = |s: String| if cfg!(windows) { s.to_lowercase() } else { s };
+    if let Some(x) = std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()).map(PathBuf::from) {
+        if lower(norm(&x)) != lower(norm(&share)) { return x.join("gorilla-opencode").join("gorilla-opencode.db"); }
+    }
+    let root = h.join(".gorilla-opencode");
+    let old = share.join("gorilla-opencode");
+    fn has_files(d: &Path) -> bool {
+        fs::read_dir(d).map(|rd| rd.flatten().any(|e| e.file_type().map(|t| t.is_file() || (t.is_dir() && has_files(&e.path()))).unwrap_or(false))).unwrap_or(false)
+    }
+    if !root.join(".migrated").exists() && (has_files(&h.join(".config").join("gorilla-opencode")) || has_files(&old)) { return old.join("gorilla-opencode.db"); }
+    root.join("gorilla-opencode.db")
+}
+
+fn val_f64(v: &Val) -> f64 { match v { Val::Int(i) => *i as f64, Val::Real(f) => *f, _ => 0.0 } }
+
+/// SQLite's order across types: NULL, numbers, text, blobs.
+fn cmp_val(x: &Val, y: &Val) -> std::cmp::Ordering {
+    let rank = |v: &Val| match v { Val::Null => 0, Val::Int(_) | Val::Real(_) => 1, Val::Text(_) => 2, Val::Blob(_) => 3 };
+    match (x, y) {
+        (Val::Int(_) | Val::Real(_), Val::Int(_) | Val::Real(_)) => val_f64(x).partial_cmp(&val_f64(y)).unwrap_or(std::cmp::Ordering::Equal),
+        (Val::Text(p), Val::Text(q)) => p.cmp(q),
+        _ => rank(x).cmp(&rank(y)),
+    }
+}
+
+fn opencode_sessions(a: &Args) -> Vec<Sess> {
+    let db = opencode_db(a);
+    if !db.is_file() { return vec![]; }
+    let cols = table_cols(&db, "sessions");
+    if cols.is_empty() { return vec![]; }
+    let col = |n: &str| if cols.iter().any(|c| c == n) { Some(n.to_string()) } else { None };
+    let (project, changed, parent) = (col("started_in"), col("updated_at"), col("parent_session_id"));
+    let msgs = table_rows(&db, "messages");
+    // the model of each session's newest message that names one (the old query's MAX(created_at) sub-select)
+    let key = |r: &Row| (r.get("session_id").map(|v| v.text()).unwrap_or_default(), r.get("created_at").cloned().unwrap_or(Val::Null));
+    let named = |r: &Row| r.get("model").map(|v| v.text()).unwrap_or_default();
+    let mut newest: Vec<(String, Val)> = vec![];
+    for r in msgs.iter().filter(|r| !named(r).is_empty()) {
+        let (sid, ca) = key(r);
+        match newest.iter_mut().find(|(k, _)| *k == sid) {
+            Some(e) => if cmp_val(&ca, &e.1) == std::cmp::Ordering::Greater { e.1 = ca; },
+            None => newest.push((sid, ca)),
+        }
+    }
+    let mut models: Vec<(String, String)> = vec![];
+    for r in msgs.iter().filter(|r| !named(r).is_empty()) {
+        let (sid, ca) = key(r);
+        if newest.iter().any(|(k, mx)| *k == sid && cmp_val(&ca, mx) == std::cmp::Ordering::Equal) {
+            match models.iter_mut().find(|(k, _)| *k == sid) { Some(e) => e.1 = named(r), None => models.push((sid, named(r))) }
+        }
+    }
+    let mut rows = table_rows(&db, "sessions");
+    rows.sort_by(|x, y| cmp_val(x.get("id").unwrap_or(&Val::Null), y.get("id").unwrap_or(&Val::Null)));
+    let g = |r: &Row, c: &Option<String>| c.as_ref().and_then(|c| r.get(c)).cloned().unwrap_or(Val::Null);
+    rows.iter().map(|r| {
+        let sid = r.get("id").map(|v| v.text()).unwrap_or_default();
+        let mut s = mk("gorilla-opencode", sid.clone(), r.get("title").map(|v| v.text()).unwrap_or_default(), g(r, &project).text(), iso(&val_json(&g(r, &changed))), &db, "db");
+        s.parent = g(r, &parent).text();
+        s.model = models.iter().find(|(k, _)| *k == sid).map(|(_, m)| m.clone()).unwrap_or_default();
+        s
+    }).collect()
+}
+
+fn opencode_messages(s: &Sess) -> Vec<Msg> {
+    let mut rows: Vec<Row> = table_rows(&s.path, "messages").into_iter().filter(|r| r.get("session_id").map(|v| v.text()).as_deref() == Some(s.sid.as_str())).collect();
+    rows.sort_by(|x, y| cmp_val(x.get("created_at").unwrap_or(&Val::Null), y.get("created_at").unwrap_or(&Val::Null))
+        .then(x.get("_rowid").map(|v| v.int()).unwrap_or(0).cmp(&y.get("_rowid").map(|v| v.int()).unwrap_or(0))));
+    let mut out = vec![];
+    for r in rows {
+        let role = r.get("role").map(|v| v.text()).unwrap_or_default();
+        let ts = iso(&val_json(r.get("created_at").unwrap_or(&Val::Null)));
+        let Ok(parts) = json::parse(&r.get("parts").map(|v| v.text()).unwrap_or_default()) else { continue };
+        let parts = redact_json(&parts);
+        for part in parts.arr() {
+            let kind = part.get("type");
+            let data = part.get("data");
+            if kind.s() == "text" {
+                let d = if matches!(data, Json::Obj(_)) { if has_key(data, "text") { data.get("text") } else if has_key(data, "Text") { data.get("Text") } else { data } } else { data };
+                out.push(Msg { role: if role == "user" || role == "assistant" { role.clone() } else { "tool".into() }, text: text_of(d), kind: "text", ts: ts.clone() });
+            } else {
+                let k = if kind.is_null() { "None".to_string() } else { kind.text() };
+                out.push(Msg { role: "tool".into(), text: format!("{}\n{}", k, pretty(data)),
+                    kind: if k.contains("call") { "tool_call" } else if k.contains("result") { "tool_result" } else { "other" }, ts: ts.clone() });
+            }
+        }
+    }
+    out
+}
+
+// ---------- ChatGPT data export ----------
+
+fn chatgpt_path(a: &Args) -> Option<PathBuf> {
+    a.chatgpt.clone().or_else(|| std::env::var_os("FIELDKIT_CHATGPT_EXPORT").filter(|v| !v.is_empty()).map(PathBuf::from))
+}
+
+fn chat_file_name(n: &str) -> bool {
+    let base = n.rsplit('/').next().unwrap_or(n);
+    let Some(stem) = base.strip_suffix(".json") else { return false };
+    let Some(rest) = stem.strip_prefix("conversations") else { return false };
+    rest.is_empty() || (rest.len() > 1 && (rest.starts_with('-') || rest.starts_with('_')) && rest[1..].bytes().all(|c| c.is_ascii_digit()))
+}
+
+fn chat_id(r: &Json) -> String { if truthy(r.get("conversation_id")) { r.get("conversation_id").text() } else { r.get("id").text() } }
+
+fn chat_rows(path: &Path) -> Result<Vec<Json>, String> {
+    let data = fs::read(path).map_err(|e| format!("OSError: {}", e))?;
+    let mut docs: Vec<String> = vec![];
+    if path.extension().map(|e| e.to_string_lossy().to_lowercase()) == Some("zip".into()) {
+        let entries = crate::inflate::zip_list(&data).map_err(|e| format!("BadZipFile: {}", e))?;
+        let mut names: Vec<_> = entries.iter().filter(|e| chat_file_name(&e.name)).collect();
+        names.sort_by(|x, y| x.name.cmp(&y.name));
+        if names.is_empty() { return Err("ValueError: ZIP contains no conversations JSON".into()); }
+        for e in names { docs.push(utf8l(&crate::inflate::zip_read(&data, e).map_err(|e| format!("BadZipFile: {}", e))?)); }
+    } else {
+        docs.push(utf8l(&data));
+    }
+    let mut rows = vec![];
+    for d in docs {
+        let j = json::parse(d.trim_start_matches('\u{feff}')).map_err(|e| format!("JSONDecodeError: {}", e))?;
+        let Json::Arr(items) = j else { return Err("ValueError: expected an array of exported conversations".into()) };
+        for r in items {
+            if !truthy(&Json::Str(chat_id(&r))) || chat_id(&r) == "null" || !matches!(r.get("mapping"), Json::Obj(_)) { return Err("ValueError: unrecognized ChatGPT conversation".into()); }
+            rows.push(r);
+        }
+    }
+    Ok(rows)
+}
+
+fn chatgpt_sessions(a: &Args, problems: &mut Vec<String>) -> Vec<Sess> {
+    let Some(path) = chatgpt_path(a).filter(|p| p.is_file()) else { return vec![] };
+    let rows = match chat_rows(&path) { Ok(r) => r, Err(e) => { problems.push(format!("chatgpt: {}", e)); return vec![] } };
+    rows.iter().map(|r| {
+        let activity = if truthy(r.get("update_time")) { r.get("update_time") } else { r.get("create_time") };
+        let project = if truthy(r.get("project_name")) { r.get("project_name").text() } else { pystr(r.get("project_id")) };
+        mk("chatgpt", chat_id(r), pystr(r.get("title")), project, iso(activity), &path, "chat")
+    }).collect()
+}
+
+fn chatgpt_messages(s: &Sess) -> Result<Vec<Msg>, (u8, String)> {
+    let rows = chat_rows(&s.path).unwrap_or_default();
+    let Some(row) = rows.iter().find(|r| chat_id(r) == s.sid) else { return Ok(vec![]) };
+    let Json::Obj(mapping) = row.get("mapping") else { return Ok(vec![]) };
+    let mut children: Vec<(String, Vec<String>)> = vec![];
+    let mut roots: Vec<String> = vec![];
+    for (id, node) in mapping {
+        match node.get("parent") {
+            Json::Str(p) if mapping.iter().any(|(k, _)| k == p) => match children.iter_mut().find(|(k, _)| k == p) {
+                Some(e) => e.1.push(id.clone()),
+                None => children.push((p.clone(), vec![id.clone()])),
+            },
+            _ => roots.push(id.clone()),
+        }
+    }
+    let mut pending: Vec<String> = roots.into_iter().rev().collect();
+    let mut seen = 0;
+    let mut out = vec![];
+    while let Some(id) = pending.pop() {
+        seen += 1;
+        let node = mapping.iter().find(|(k, _)| *k == id).map(|(_, v)| v).unwrap_or(&Json::Null);
+        if let Some((_, c)) = children.iter().find(|(k, _)| *k == id) { pending.extend(c.iter().rev().cloned()); }
+        let msg = node.get("message");
+        if truthy(msg) {
+            let role = msg.at("author.role").s().to_string();
+            let content = if matches!(msg.get("content"), Json::Obj(_)) { msg.get("content") } else { &Json::Null };
+            let body = display(if has_key(content, "parts") { content.get("parts") } else if has_key(content, "text") { content.get("text") } else { content });
+            let text = format!("{}\n\n[Node {}, parent {}]", body, id, if node.get("parent").is_null() { "None".to_string() } else { node.get("parent").text() });
+            let dialogue = role == "user" || role == "assistant";
+            out.push(Msg { role: if dialogue { role } else { "tool".into() }, text, kind: if dialogue { "text" } else { "other" }, ts: iso(msg.get("create_time")) });
+        }
+    }
+    if seen != mapping.len() { return Err((1, "agent-sessions: cyclic ChatGPT conversation mapping".into())); }
+    Ok(out)
+}
+
+// ---------- Kiro and Bob ----------
+
+fn b64(s: &str, url: bool) -> Option<Vec<u8>> {
+    let mut out = vec![];
+    let (mut acc, mut bits, mut n) = (0u32, 0u32, 0usize);
+    for c in s.chars() {
+        let v = match c {
+            'A'..='Z' => c as u32 - 65, 'a'..='z' => c as u32 - 71, '0'..='9' => c as u32 + 4,
+            '+' if !url => 62, '/' if !url => 63, '-' if url => 62, '_' if url => 63,
+            '=' => break,
+            _ => return None,
+        };
+        acc = (acc << 6) | v;
+        bits += 6;
+        n += 1;
+        if bits >= 8 { bits -= 8; out.push((acc >> bits) as u8); acc &= (1 << bits) - 1; }
+    }
+    if n % 4 == 1 { None } else { Some(out) }
+}
+
+/// Kiro names a workspace folder by the base64 of its path (standard, URL-safe, padded or not).
+fn workspace_name(folder: &str) -> String {
+    let padded = format!("{}{}", folder, "=".repeat((4 - folder.len() % 4) % 4));
+    for url in [false, true] {
+        for cand in [folder.to_string(), padded.clone(), folder.replace('_', "="), padded.replace('_', "=")] {
+            let Some(bytes) = b64(&cand, url) else { continue };
+            let Ok(d) = String::from_utf8(bytes) else { continue };
+            if !d.trim().is_empty() && !d.chars().any(|c| c.is_control()) { return d; }
+        }
+    }
+    folder.to_string()
+}
+
+fn kiro_cli_root(a: &Args) -> PathBuf { env_var(a, "KIRO_HOME").map(PathBuf::from).unwrap_or_else(|| home_of(a).join(".kiro")).join("sessions") }
+fn kiro_agent_root(a: &Args) -> PathBuf { app_data(a).join("Kiro").join("User").join("globalStorage").join("kiro.kiroagent") }
+
+fn glob_files(dir: &Path, ext: &str) -> Vec<PathBuf> { dir_entries(dir).into_iter().filter(|p| p.is_file() && ext_of(p) == ext).collect() }
+
+fn kiro_sessions(a: &Args) -> Vec<Sess> {
+    let mut out = vec![];
+    let root = kiro_agent_root(a);
+    let sessions = root.join("workspace-sessions");
+    if sessions.is_dir() {
+        for folder in dir_entries(&sessions).into_iter().filter(|p| p.is_dir()) {
+            let workspace = workspace_name(&name_of(&folder));
+            let mut meta: Vec<(String, Json)> = vec![];
+            let data = load_json(&folder.join("sessions.json"));
+            let entries: Vec<Json> = match &data { Json::Arr(x) => x.clone(), Json::Obj(_) => vec![data.clone()], _ => vec![] };
+            for e in entries {
+                if matches!(e, Json::Obj(_)) {
+                    if let Some(sid) = first(&e, &["sessionId", "id", "session_id"]).filter(|v| truthy(v)) { meta.push((sid.text(), e.clone())); }
+                }
+            }
+            for p in glob_files(&folder, ".json") {
+                if name_of(&p) == "sessions.json" { continue; }
+                let e = meta.iter().rev().find(|(k, _)| *k == stem_of(&p)).map(|(_, v)| v.clone()).unwrap_or(Json::Null);
+                let when = iso(first(&e, &["dateCreated", "createdAt", "timestamp"]).unwrap_or(&Json::Null));
+                out.push(mk("kiro", stem_of(&p), pystr_or(first(&e, &["title", "name"]), ""), workspace.clone(), if when.is_empty() { mtime_iso(&p) } else { when }, &p, "file"));
+            }
+        }
+    }
+    for pat in ["sessions", "chats"] {
+        for d in dir_entries(&root).into_iter().filter(|p| p.is_dir()) {
+            for p in glob_files(&d.join(pat), ".json") {
+                out.push(mk("kiro", stem_of(&p), String::new(), name_of(&d), mtime_iso(&p), &p, "file"));
+            }
+        }
+    }
+    let cli = kiro_cli_root(a);
+    for d1 in dir_entries(&cli).into_iter().filter(|p| p.is_dir()) {
+        for d2 in dir_entries(&d1).into_iter().filter(|p| p.is_dir() && name_of(p).starts_with("sess_")) {
+            let meta = d2.join("session.json");
+            if !meta.is_file() { continue; }
+            let data = load_json(&meta);
+            let log = d2.join("messages.jsonl");
+            let paths = if truthy(data.get("workspacePaths")) { data.get("workspacePaths") } else { data.get("rootPaths") };
+            let first_path = match paths { Json::Arr(p) if !p.is_empty() => p[0].text(), _ => String::new() };
+            let when = iso(if truthy(data.get("lastModifiedAt")) { data.get("lastModifiedAt") } else { data.get("createdAt") });
+            let sid = if truthy(data.get("id")) { data.get("id").text() } else { name_of(&d2) };
+            let mut s = mk("kiro", sid, pystr(data.get("title")), first_path, if when.is_empty() { mtime_iso(&meta) } else { when }, &d2, "kiro3");
+            s.readable = log.is_file();
+            s.aux = log.display().to_string();
+            out.push(s);
+        }
+    }
+    let mut flat: Vec<PathBuf> = glob_files(&cli, ".json").into_iter().chain(glob_files(&cli, ".jsonl")).collect();
+    flat.sort();
+    for p in flat { out.push(mk("kiro", stem_of(&p), String::new(), String::new(), mtime_iso(&p), &p, "file")); }
+    let user = app_data(a).join("Kiro").join("User");
+    let mut dbs = vec![user.join("globalStorage").join("state.vscdb")];
+    for w in dir_entries(&user.join("workspaceStorage")) { dbs.push(w.join("state.vscdb")); }
+    for db in dbs { if db.is_file() { out.extend(vscdb_sessions(&db, "kiro")); } }
+    out
+}
+
+fn file_history(p: &Path) -> Json {
+    if ext_of(p) == ".jsonl" { return Json::Arr(jsonl(p, None).into_iter().filter(|r| matches!(r, Json::Obj(_))).collect()); }
+    let d = load_json(p);
+    match &d {
+        Json::Arr(_) => d.clone(),
+        Json::Obj(_) => first(&d, &["history", "messages", "entries", "conversation"]).cloned().unwrap_or(Json::Arr(vec![])),
+        _ => Json::Arr(vec![]),
+    }
+}
+
+fn kiro_messages(s: &Sess) -> Result<Vec<Msg>, (u8, String)> {
+    match s.kind.as_str() {
+        "kiro3" => {
+            if !s.readable { return Err((1, "agent-sessions: session folder found, but it holds no messages.jsonl".into())); }
+            let mut out = vec![];
+            for row in jsonl(Path::new(&s.aux), None) {
+                let payload = row.get("payload");
+                if !matches!(payload, Json::Obj(_)) { continue; }
+                let ts = iso(row.get("timestamp"));
+                let m = |role: &str, text: String, kind: &'static str| Msg { role: role.into(), text, kind, ts: ts.clone() };
+                let c = pystr(payload.get("content"));
+                match payload.get("type").s() {
+                    k @ ("user" | "assistant") => out.push(m(k, c, "text")),
+                    "tool_call" => out.push(m("tool", format!("{} {}", if has_key(payload, "toolName") { payload.get("toolName").text() } else { "tool".into() },
+                        pretty(if has_key(payload, "args") { payload.get("args") } else { &EMPTY_OBJ })), "tool_call")),
+                    "tool_result" => out.push(m("tool", c, "tool_result")),
+                    "agent_note" => out.push(m("assistant", c, "other")),
+                    "sub_agent_start" => out.push(m("tool", format!("sub-agent {}: {}", pystr(payload.get("subAgentName")), pystr(payload.get("prompt"))), "tool_call")),
+                    "sub_agent_complete" => out.push(m("tool", if truthy(payload.get("response")) { pystr(payload.get("response")) } else { pystr(payload.get("errorMessage")) }, "tool_result")),
+                    _ => {}
+                }
+            }
+            Ok(out)
+        }
+        "vscdb" => Ok(vscdb_messages(s)),
+        _ => Ok(history_messages(&file_history(&s.path))),
+    }
+}
+
+const BOB_APP_NAMES: &[&str] = &["IBM Bob", "Bob-IDE", "ibm-bob", "Bob"];
+
+fn bob_db(a: &Args) -> PathBuf { home_of(a).join(".bob").join("db").join("bob.db") }
+
+fn bob_task_roots(a: &Args) -> Vec<PathBuf> {
+    let h = home_of(a);
+    let tail = |p: PathBuf| p.join("User").join("globalStorage").join("ibm.bob-code").join("tasks");
+    let mut roots: Vec<PathBuf> = BOB_APP_NAMES.iter().map(|n| tail(app_data(a).join(n))).collect();
+    roots.extend(BOB_APP_NAMES.iter().map(|n| tail(h.join(".config").join(n))));
+    roots.push(tail(h.join("snap").join("ibm-bob").join("current").join(".config").join("IBM Bob")));
+    roots.push(tail(h.join(".var").join("app").join("com.ibm.Bob").join("config").join("IBM Bob")));
+    let mut seen: Vec<PathBuf> = vec![];
+    for r in roots { if !seen.contains(&r) { seen.push(r); } }
+    seen
+}
+
+fn bob_sessions(a: &Args) -> Vec<Sess> {
+    let mut out = vec![];
+    let db = bob_db(a);
+    if db.is_file() {
+        let mut tasks = table_rows(&db, "tasks");
+        tasks.sort_by(|x, y| cmp_val(x.get("created_at").unwrap_or(&Val::Null), y.get("created_at").unwrap_or(&Val::Null)));
+        for t in tasks {
+            let tj = |k: &str| val_json(t.get(k).unwrap_or(&Val::Null));
+            let obj = Json::Obj(["title", "first_message", "updated_at", "created_at"].iter().map(|k| (k.to_string(), tj(k))).collect());
+            let id = match t.get("id") { None | Some(Val::Null) => "None".to_string(), Some(v) => v.text() };
+            out.push(mk("bob", id, pystr_or(first(&obj, &["title", "first_message"]), ""), pystr(&tj("directory")),
+                iso(first(&obj, &["updated_at", "created_at"]).unwrap_or(&Json::Null)), &db, "db"));
+        }
+    }
+    for root in bob_task_roots(a) {
+        if !root.is_dir() { continue; }
+        for folder in dir_entries(&root).into_iter().filter(|p| p.is_dir()) {
+            let (api, ui) = (folder.join("api_conversation_history.json"), folder.join("ui_messages.json"));
+            if api.is_file() || ui.is_file() {
+                let meta = load_json(&folder.join("task_metadata.json"));
+                let when = iso(first(&meta, &["createdAt", "created_at", "timestamp"]).unwrap_or(&Json::Null));
+                let mut s = mk("bob", name_of(&folder), pystr_or(first(&meta, &["title", "task", "name"]), ""), String::new(),
+                    if when.is_empty() { mtime_iso(&folder) } else { when }, &folder, "store");
+                s.aux = format!("{}\n{}", api.display(), ui.display());
+                out.push(s);
+            }
+        }
+    }
+    for folder in &a.dirs {
+        for p in dir_entries(folder).into_iter().filter(|p| name_of(p).starts_with("bob-tasks-") && name_of(p).ends_with(".json")) {
+            let data = load_json(&p);
+            if let Json::Obj(_) = data {
+                for entry in data.get("tasks").arr() {
+                    let task = if matches!(entry.get("task"), Json::Obj(_)) { entry.get("task") } else { &Json::Null };
+                    out.push(mk("bob", if has_key(task, "id") { task.get("id").text() } else { "None".into() }, pystr_or(first(task, &["title", "first_message"]), ""),
+                        pystr(data.get("workspace")), iso(first(task, &["updated_at", "created_at"]).unwrap_or(&Json::Null)), &p, "files"));
+                }
+            }
+        }
+    }
+    for n in BOB_APP_NAMES {
+        let v = app_data(a).join(n).join("User").join("globalStorage").join("state.vscdb");
+        if v.is_file() { out.extend(vscdb_sessions(&v, "bob")); }
+    }
+    out
+}
+
+fn bob_row(role: &str, data: &Json, ts: &str) -> Vec<Msg> {
+    let m = |r: &str, t: String, k: &'static str| Msg { role: r.into(), text: t, kind: k, ts: ts.into() };
+    if !matches!(data, Json::Obj(_)) { return vec![m(role, pretty(data), "other")]; }
+    let mut out = vec![];
+    if role == "tool" {
+        let usage = if matches!(data.get("toolUsage"), Json::Obj(_)) { data.get("toolUsage") } else { &Json::Null };
+        let sig = if matches!(usage.get("signature"), Json::Obj(_)) { usage.get("signature") } else { &Json::Null };
+        out.push(m("tool", format!("{} {}", if has_key(sig, "name") { sig.get("name").text() } else { "tool".into() },
+            pretty(if has_key(sig, "arguments") { sig.get("arguments") } else { &EMPTY_OBJ })), "tool_call"));
+        out.push(m("tool", text_of(data.get("content")), "tool_result"));
+        for nested in data.get("messages").arr() {
+            if matches!(nested, Json::Obj(_)) {
+                let body = if has_key(nested, "content") { nested.clone() } else { nested.get("data").clone() };
+                out.extend(bob_row(&if has_key(nested, "role") { nested.get("role").text() } else { "unknown".into() }, &body, ts));
+            }
+        }
+        return out;
+    }
+    if let Some(r) = first(data, &["reasoning", "thinking"]).filter(|v| truthy(v)) { out.push(m(role, text_of(r), "thinking")); }
+    out.extend(block_messages(role, data.get("content"), ts));
+    let calls = data.get("toolCalls");
+    let list: Vec<&Json> = match calls { Json::Arr(a) => a.iter().collect(), c if !truthy(c) => vec![], c => vec![c] };
+    for call in list {
+        if matches!(call, Json::Obj(_)) {
+            let name = first(call, &["name", "toolName", "tool_name"]).map(|v| v.text()).unwrap_or_else(|| "tool".into());
+            let args = first(call, &["arguments", "input", "parameters", "args"]).cloned().unwrap_or(Json::Obj(vec![]));
+            out.push(m("tool", format!("{} {}", name, pretty(&args)), "tool_call"));
+        } else {
+            out.push(m("tool", pretty(call), "tool_call"));
+        }
+    }
+    out
+}
+
+fn bob_messages(s: &Sess) -> Vec<Msg> {
+    match s.kind.as_str() {
+        "vscdb" => vscdb_messages(s),
+        "db" => {
+            let mut rows: Vec<Row> = table_rows(&s.path, "messages").into_iter().filter(|r| r.get("task_id").map(|v| v.text()).as_deref() == Some(s.sid.as_str())).collect();
+            rows.sort_by(|x, y| cmp_val(x.get("created_at").unwrap_or(&Val::Null), y.get("created_at").unwrap_or(&Val::Null))
+                .then(cmp_val(x.get("id").unwrap_or(&Val::Null), y.get("id").unwrap_or(&Val::Null))));
+            let mut out = vec![];
+            for r in rows {
+                let raw = r.get("data").map(|v| v.text()).unwrap_or_default();
+                let data = json::parse(&raw).unwrap_or(Json::Str(raw));
+                out.extend(bob_row(&r.get("role").map(|v| v.text()).unwrap_or_default(), &data, &iso(&val_json(r.get("created_at").unwrap_or(&Val::Null)))));
+            }
+            out
+        }
+        "files" => {
+            let data = load_json(&s.path);
+            let mut out = vec![];
+            for entry in data.get("tasks").arr() {
+                if entry.at("task.id").text() == s.sid {
+                    for message in entry.get("messages").arr() {
+                        out.extend(bob_row(&if has_key(message, "role") { message.get("role").text() } else { "unknown".into() },
+                            &if has_key(message, "data") { message.get("data").clone() } else { Json::Obj(vec![]) }, &iso(message.get("createdAt"))));
+                    }
+                }
+            }
+            out
+        }
+        _ => {
+            for p in s.aux.split('\n') {
+                let path = Path::new(p);
+                if path.is_file() {
+                    let data = load_json(path);
+                    let h = if matches!(data, Json::Arr(_)) { data } else { first(&data, &["messages", "history"]).cloned().unwrap_or(Json::Arr(vec![])) };
+                    return history_messages(&h);
+                }
+            }
+            vec![]
+        }
+    }
 }
