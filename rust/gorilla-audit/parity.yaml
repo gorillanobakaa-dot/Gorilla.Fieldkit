@@ -87,146 +87,264 @@ commands:
     - fieldkit/hookd/hookprogram.py
     - fieldkit/session/core.py
     entries:
+    - id: relapse:opt:--baseline
+      kind: option
+      what: --baseline
+      status: rust
+      wave: 3
+      rust: relapse
+      flag: '--baseline'
+      proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--dest
       kind: option
       what: --dest
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --dest
+      proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:opt:--format
       kind: option
       what: --format
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --format
+      proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--from
       kind: option
       what: --from
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --from
+      proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--help
       kind: option
       what: --help
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: ''
+      proof: tests/test_session_parity_w3.py::test_every_word_table_of_the_python_readers_is_in_the_rust_file
     - id: relapse:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --format
+      proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:opt:--ledger
       kind: option
       what: --ledger
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --ledger
+      proof: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
+    - id: relapse:opt:--mistakes
+      kind: option
+      what: --mistakes
+      status: rust
+      wave: 3
+      rust: relapse
+      flag: '--mistakes'
+      proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--out
       kind: option
       what: --out
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --out
+      proof: tests/test_session_parity_w3.py::test_the_scan_of_the_fixture_has_work_to_compare
     - id: relapse:opt:--prices
       kind: option
       what: --prices
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --prices
+      proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse:opt:--to
       kind: option
       what: --to
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --to
+      proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--week
       kind: option
       what: --week
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: --week
+      proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse._clip
       kind: routine
       what: fieldkit/desk/relapse.py::_clip
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._day
       kind: routine
       what: fieldkit/desk/relapse.py::_day
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._rest
       kind: routine
       what: fieldkit/desk/relapse.py::_rest
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+    - id: relapse:fn:relapse._rust_args
+      kind: routine
+      what: fieldkit/desk/relapse.py::_rust_args
+      status: keep-python
+      wave: 3
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+    - id: relapse:fn:relapse._rust_first
+      kind: routine
+      what: fieldkit/desk/relapse.py::_rust_first
+      status: keep-python
+      wave: 3
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+    - id: relapse:fn:relapse._rust_program
+      kind: routine
+      what: fieldkit/desk/relapse.py::_rust_program
+      status: keep-python
+      wave: 3
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
     - id: relapse:fn:relapse.cost
       kind: routine
       what: fieldkit/desk/relapse.py::cost
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: cost
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.export
       kind: routine
       what: fieldkit/desk/relapse.py::export
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: export
+      proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:fn:relapse.folder
       kind: routine
       what: fieldkit/desk/relapse.py::folder
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.lines
       kind: routine
       what: fieldkit/desk/relapse.py::lines
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.main
       kind: routine
       what: fieldkit/desk/relapse.py::main
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.result
       kind: routine
       what: fieldkit/desk/relapse.py::result
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: json
+      proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:fn:relapse.screen
       kind: routine
       what: fieldkit/desk/relapse.py::screen
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.todo
       kind: routine
       what: fieldkit/desk/relapse.py::todo
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: todo
+      proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
     - id: relapse:fn:relapse.week
       kind: routine
       what: fieldkit/desk/relapse.py::week
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: week
+      proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse.week_table
       kind: routine
       what: fieldkit/desk/relapse.py::week_table
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: week
+      proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse.work_lines
       kind: routine
       what: fieldkit/desk/relapse.py::work_lines
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: show
+      proof: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
     - id: relapse:verb:todo
       kind: verb
       what: todo
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: todo
+      proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
     - id: relapse:verb:export
       kind: verb
       what: export
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: export
+      proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:verb:verify
       kind: verb
       what: verify
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: verify
+      proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse:verb:open
       kind: verb
       what: open
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: open
+      proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:verb:debts
       kind: verb
       what: debts
@@ -246,18 +364,27 @@ commands:
     - id: relapse:output:--json (last result as data)
       kind: output
       what: --json (last result as data)
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: json
+      proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:output:WORKLIST.md / worklist.json
       kind: output
       what: WORKLIST.md / worklist.json
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: todo
+      proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:output:export/*.csv + README.md
       kind: output
       what: export/*.csv + README.md
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: export
+      proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
   relapse-verify:
     modules: []
     modules_present: []
@@ -273,18 +400,27 @@ commands:
     - id: 'relapse-verify:verb:verify: count again with a second reader, exit 3 if they differ'
       kind: verb
       what: 'verify: count again with a second reader, exit 3 if they differ'
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: verify
+      proof: tests/test_session_parity_w3.py::test_a_ledger_that_does_not_match_the_log_is_caught_by_both
     - id: relapse-verify:output:VERIFY.md
       kind: output
       what: VERIFY.md
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: verify
+      proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)
       kind: output
       what: MANIFEST.json (SHA-256 of every file read and written)
-      status: gap
+      status: rust
       wave: 3
+      rust: relapse
+      flag: verify
+      proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
   cost:
     modules:
     - fieldkit/tokens/cost_daily.py

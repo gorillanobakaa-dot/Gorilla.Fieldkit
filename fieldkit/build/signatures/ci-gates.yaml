@@ -13,7 +13,7 @@ signatures:
   gate: tests/test_command_strings.py
   source: "PR 2258 run on 2026-12-21: icons round 6 printed `fk emerge run resvg`; fk has no short name emerge"
   cause: Code printed a command with the fk short form for a verb that has no fk short name.
-  fix: "Print the full form (`fieldkit VERB ...`) or a real fk name (`fk` lists every name); tests/test_command_strings.py checks every printed command."
+  fix: "Print the full form (`fieldkit VERB ...`) or a short name that plain `fk` lists; tests/test_command_strings.py checks every printed command."
 
 - id: release-outside-the-procedure
   pattern: "STOP\\s+candidate: publish with fieldkit ship gh-release|use-the-procedure|goes only through the .* release procedure"
@@ -785,6 +785,14 @@ signatures:
   source: "main red 2026-12-20, run 50633386536 (pages.yml, merged without this test being selected)"
   cause: "A new workflow used one fixed concurrency group, so GitHub would cancel a waiting main run when a newer one came."
   fix: "group: NAME-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress only for pull_request"
+
+- id: ci-workflow-no-concurrency-block
+  pattern: "KeyError: 'concurrency'|has no concurrency block"
+  whole_log: true
+  gate: tests/test_ci_slots.py
+  source: "PR 2258 run 50882374438 on 2026-12-21: flaky-repeat.yml (P134) merged with no concurrency block; second workflow of this kind after pages.yml"
+  cause: "A new workflow has no concurrency block at all, so tests/test_ci_slots.py cannot read its group and every PR goes red."
+  fix: "Add concurrency: group: NAME-${{ github.event.pull_request.number || github.run_id }}, cancel-in-progress only for pull_request (a manual-only workflow: NAME-${{ github.run_id }}, false)"
 
 - id: lesson-names-unknown-command
   pattern: "docs/LESSONS\\.yaml:\\d+: .*unknown choice"

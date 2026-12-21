@@ -28,6 +28,7 @@ mod sessions_w2b;
 mod feed;
 mod cost;
 mod relapse;
+mod relapse_w3;
 mod yaml;
 mod debt;
 mod redact;
@@ -167,6 +168,8 @@ struct Opts {
     fresh: bool,
     finding: Option<String>,
     limit: Option<usize>,
+    mistakes: Option<PathBuf>,
+    baseline: Option<PathBuf>,
 }
 
 // ---------- JSON (hand-rolled: std only) ----------
@@ -641,6 +644,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--review-tool" => o.review_tool = Some(PathBuf::from(val("--review-tool")?)),
             "--rules" => o.rules = Some(PathBuf::from(val("--rules")?)),
             "--prices" => o.prices = Some(PathBuf::from(val("--prices")?)),
+            "--mistakes" => o.mistakes = Some(PathBuf::from(val("--mistakes")?)),
+            "--baseline" => o.baseline = Some(PathBuf::from(val("--baseline")?)),
             "--week" => o.week = true,
             "--from" => o.from = Some(val("--from")?),
             "--to" => o.to = Some(val("--to")?),
@@ -1069,6 +1074,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
 
 fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
     let usage = "relapse scan PATH... --out DIR [--parts N] [--prices FILE] [--rules FILE] | relapse cost|models --prices FILE --out DIR [--week | --from DATE --to DATE] [--mixes] | relapse archive --dest DIR | relapse check DIR | relapse rules [--rules FILE]
+       relapse show|open|json|todo|export|verify|week DIR [--mistakes FILE] [--baseline FILE] [--dest OUT] [--prices FILE] [--format json]
        relapse debts DIR --ledger FILE | relapse pay ID --ledger FILE --repo DIR --commit SHA --test PATH [--main origin/main]";
     match rest.first().map(String::as_str) {
         Some(verb @ ("cost" | "models" | "archive")) => {
@@ -1159,6 +1165,8 @@ fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
             }
             Ok(if f.is_empty() { 0 } else { 3 })
         }
+        Some(v @ ("show" | "open" | "json" | "todo" | "export" | "verify" | "week")) => relapse_w3::run(v, &rest[1..], &relapse_w3::Args {
+            json: o.format_json, dest: o.dest.clone(), prices: o.prices.clone(), mistakes: o.mistakes.clone(), baseline: o.baseline.clone() }),
         _ => Err((2, usage.into())),
     }
 }
