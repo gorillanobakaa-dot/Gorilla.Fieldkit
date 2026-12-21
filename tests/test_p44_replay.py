@@ -70,6 +70,18 @@ def test_each_agent_routes_its_own_search_tool(agent, row):
     assert _native(agent, row["tool"], row["input"]) == (row["expect"] == "routed"), (agent, row)
 
 
+@pytest.mark.parametrize("tool,routed", [("grep", True), ("glob", True), ("read", False)])
+def test_opencode_plugin_tool_flag(tool, routed):
+    assert (shell_hook.main(["--tool", tool], stderr=io.StringIO()) == 2) is routed
+
+
+def test_installed_kiro_and_opencode_configs_cover_every_native_search_tool():
+    kiro = {h["matcher"] for h in json.loads(shell_hook.config("kiro"))["hooks"]["preToolUse"]}
+    assert set(shell_hook.NATIVE_SEARCH) <= kiro
+    plugin = shell_hook.config("opencode")
+    assert all(f'"{t}"' in plugin for t in shell_hook.NATIVE_SEARCH)
+
+
 def test_antigravity_native_search_in_a_project_folder_passes(tmp_path):
     assert agy.toolroute({"toolCall": {"name": "grep_search", "args": {"Query": "x", "SearchPath": str(tmp_path)}},
                           "cwd": str(tmp_path)}) is None

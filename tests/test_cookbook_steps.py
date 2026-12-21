@@ -295,3 +295,19 @@ def test_a_bare_capital_word_in_a_step_is_refused():
     d = good()
     d["procedures"][0]["steps"][0]["check"] = "fieldkit ship ci-wait PR"
     assert any("bare word 'PR'" in p for p in schema.problems(d))
+
+
+def test_a_command_with_too_many_arguments_is_refused():
+    """G17.21: `fieldkit installed check gorilla-opencode` took an argument the command does not have."""
+    d = good()
+    d["procedures"][0]["steps"][1]["check"] = "fieldkit installed check gorilla-opencode"
+    probs = schema.problems(d, "demo", commands=True)
+    assert any("takes at most 0 argument" in p for p in probs), probs
+    d["procedures"][0]["steps"][1]["check"] = "fieldkit installed check"
+    assert schema.problems(d, "demo", commands=True) == []
+
+
+def test_cookbook_file_names_in_dist_carry_no_stray_v():
+    """G17.19: asset names are gorilla-opencode-{v}-..., never gorilla-opencode-v{v}-... (the tag has the v, the file not)."""
+    text = (registry.PROJECTS / "gorilla-opencode" / "cookbook.yaml").read_text(encoding="utf-8")
+    assert "{dist}/gorilla-opencode-v{v}" not in text

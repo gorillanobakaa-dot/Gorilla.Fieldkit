@@ -302,7 +302,7 @@ class GitHub:
             head, _, body = result.stdout.replace("\r\n", "\n").partition("\n\n")
             status = re.match(r"HTTP/\S+\s+(\d{3})\b", head)
             if not result.returncode and status:
-                return json.loads(body)
+                return json.loads(body) if body.strip() else None   # an empty 204 reads as None
             headers = {name.lower(): value.strip() for line in head.splitlines()[1:]
                        for name, sep, value in [line.partition(":")] if sep}
             delay = retry_delay(int(status[1]), headers, body, self.now(), attempt) if status else None

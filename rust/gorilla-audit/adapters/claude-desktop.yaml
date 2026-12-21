@@ -1,0 +1,29 @@
+# Claude Desktop (Code tab and local agent mode): the same JSONL shape as Claude Code, kept under the app's own folder.
+# A message found in both places is counted once (message id + request id).
+agent: claude-desktop
+label: Claude Desktop
+family: claude
+format: jsonl
+roots:
+  windows: ["%APPDATA%/Claude/local-agent-mode-sessions", "%APPDATA%/Claude/claude-code-sessions"]
+  linux: ["~/.config/Claude/local-agent-mode-sessions"]
+  macos: ["~/Library/Application Support/Claude/local-agent-mode-sessions"]
+ext: [jsonl]
+depth: 8
+tools: claude
+helper_path: ["/subagents/"]
+worker_cwd: ["state/jobs", "wt-job-"]
+worker_entrypoint: ["sdk-cli"]
+read:
+  time: timestamp
+  model: message.model
+  id: message.id
+  request: requestId
+  input: message.usage.input_tokens
+  output: message.usage.output_tokens
+  cache_read: message.usage.cache_read_input_tokens
+  cache_write: message.usage.cache_creation_input_tokens
+  cache_write_1h: message.usage.cache_creation.ephemeral_1h_input_tokens
+  speed: message.usage.speed
+  cwd: cwd
+  entrypoint: entrypoint
