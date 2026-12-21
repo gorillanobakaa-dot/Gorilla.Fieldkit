@@ -96,6 +96,44 @@ HOOKS = [
 SCAN_DIRS = ["fieldkit", "hooks", ".claude", "skills", "docs", "scripts", ".github"]
 HAND = ("status", "rust", "flag", "wave", "why", "proof", "proven_by")
 
+# G17.29 wave 3 (relapse, relapse-verify): each row is proven by a field-by-field test of the old Python reader against the Rust verb.
+MAPPED.update({
+    'relapse:opt:--dest': ('relapse', '--dest', 'tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte'),
+    'relapse:opt:--format': ('relapse', '--format', 'tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field'),
+    'relapse:opt:--from': ('relapse', '--from', 'tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same'),
+    'relapse:opt:--help': ('relapse', '', 'tests/test_session_parity_w3.py::test_every_word_table_of_the_python_readers_is_in_the_rust_file'),
+    'relapse:opt:--json': ('relapse', '--format', 'tests/test_session_parity_w3.py::test_json_and_open_are_the_same'),
+    'relapse:opt:--ledger': ('relapse', '--ledger', 'tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result'),
+    'relapse:opt:--out': ('relapse', '--out', 'tests/test_session_parity_w3.py::test_the_scan_of_the_fixture_has_work_to_compare'),
+    'relapse:opt:--prices': ('relapse', '--prices', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
+    'relapse:opt:--to': ('relapse', '--to', 'tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same'),
+    'relapse:opt:--week': ('relapse', '--week', 'tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same'),
+    'relapse:fn:relapse._clip': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse._day': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse._rest': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse.cost': ('relapse', 'cost', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse.export': ('relapse', 'export', 'tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte'),
+    'relapse:fn:relapse.folder': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse.lines': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse.main': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse.result': ('relapse', 'json', 'tests/test_session_parity_w3.py::test_json_and_open_are_the_same'),
+    'relapse:fn:relapse.screen': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_the_screen_is_the_same'),
+    'relapse:fn:relapse.todo': ('relapse', 'todo', 'tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same'),
+    'relapse:fn:relapse.week': ('relapse', 'week', 'tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same'),
+    'relapse:fn:relapse.week_table': ('relapse', 'week', 'tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same'),
+    'relapse:fn:relapse.work_lines': ('relapse', 'show', 'tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result'),
+    'relapse:verb:todo': ('relapse', 'todo', 'tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same'),
+    'relapse:verb:export': ('relapse', 'export', 'tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte'),
+    'relapse:verb:verify': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
+    'relapse:verb:open': ('relapse', 'open', 'tests/test_session_parity_w3.py::test_json_and_open_are_the_same'),
+    'relapse:output:--json (last result as data)': ('relapse', 'json', 'tests/test_session_parity_w3.py::test_json_and_open_are_the_same'),
+    'relapse:output:WORKLIST.md / worklist.json': ('relapse', 'todo', 'tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field'),
+    'relapse:output:export/*.csv + README.md': ('relapse', 'export', 'tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte'),
+    'relapse-verify:verb:verify: count again with a second reader, exit 3 if they differ': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_a_ledger_that_does_not_match_the_log_is_caught_by_both'),
+    'relapse-verify:output:VERIFY.md': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
+    'relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
+})
+
 # What the Rust program does today (checked against `gorilla-audit relapse --help`; the test re-checks every one).
 RUST = {
     "relapse": ("relapse scan", "the Rust verb is the engine of fk relapse"),

@@ -503,7 +503,7 @@ def rasterise_svg(svg, out_png, size=1024):
     import shutil
     from fieldkit import proc as fkproc
     svg, out_png = str(svg), str(out_png)
-    cargo_bin = str(Path.home() / ".cargo" / "bin")      # where `fk emerge run resvg` puts it
+    cargo_bin = str(Path.home() / ".cargo" / "bin")      # where `fieldkit emerge run resvg` puts it
     for exe, args in (("resvg", ["-w", str(size), "-h", str(size), svg, out_png]),
                       ("rsvg-convert", ["-w", str(size), "-h", str(size), "-o", out_png, svg]),
                       ("inkscape", [svg, "-w", str(size), "-h", str(size), "-o", out_png])):
@@ -523,7 +523,7 @@ def rasterise_svg(svg, out_png, size=1024):
         return None
 
 
-RASTERISER_HINT = "Your picture is an SVG and no SVG rasteriser is built yet. Build it once: fk emerge run resvg, then run this again."
+RASTERISER_HINT = "Your picture is an SVG and no SVG rasteriser is built yet. Build it once: fieldkit emerge run resvg, then run this again."
 
 
 def start(source, outdir, name="MyProgram", purpose="", words="", branding=None):
