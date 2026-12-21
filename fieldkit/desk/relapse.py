@@ -65,6 +65,22 @@ PLAIN = {
 }
 
 
+def cost(where: Path, argv: list[str], run) -> int:
+    """`fk relapse cost|models|archive`: every agent's sessions on this machine, one reader (the Rust engine), no model.
+    The price table is Fieldkit's own; the files go in the same folder as the relapse ledger."""
+    verb, rest = argv[0], list(argv[1:])
+    if "--prices" not in rest:
+        rest += ["--prices", str(PRICES)]                    # without the price table every dollar would be a guess
+    if verb == "archive" and "--dest" not in rest:
+        rest += ["--dest", str(where / "logs")]
+    elif verb != "archive" and "--out" not in rest:
+        where.mkdir(parents=True, exist_ok=True)
+        rest += ["--out", str(where)]
+    if verb != "archive" and not {"--week", "--from", "--to"} & set(rest):
+        rest.append("--week")                                # a bare `fk relapse cost` is this week, never "since the start"
+    return run(["relapse", verb, *rest])
+
+
 def folder() -> Path:
     return Path(os.environ.get("FIELDKIT_RELAPSE_DIR") or (settings.state_root() / "state" / "relapse"))
 
@@ -263,6 +279,8 @@ def main(argv: list[str], run=None) -> int:
         argv = [argv[0].lower(), *argv[1:]]                 # FK RELAPSE OPEN with Caps Lock on (owner, 2026-12-20)
     if argv[:1] == ["week"]:
         return week(where, argv[1:])
+    if argv[:1] in (["cost"], ["models"], ["archive"]):
+        return cost(where, argv, run)
     if argv[:1] == ["todo"]:
         return todo(where, argv[1:])
     if argv[:1] == ["export"]:
