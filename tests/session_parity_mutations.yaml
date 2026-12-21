@@ -1,0 +1,10 @@
+# Rules the parity check must hold (G17.29 D0). Run: fieldkit mutate --plan tests/session_parity_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_session_parity.py
+- file: rust/gorilla-audit/parity_check.py
+  swap: ['            if not (root / m).is_file() and gaps:', '            if False:']
+  why: an old reader deleted while a gap is open is refused
+- file: rust/gorilla-audit/parity_check.py
+  swap: ['            if o not in have:', '            if False:']
+  why: a capability missing from parity.yaml is refused
+- file: rust/gorilla-audit/parity_check.py
+  swap: ['                    if e["rust"].split()[0] not in text or (e.get("flag") and e["flag"] not in text):', '                    if False:']
+  why: a Rust verb or flag that is not in the built help is refused
