@@ -40,3 +40,13 @@
   - '        argv = [*argv, "--prices", str(PRICES)]'
   - '        pass'
   why: without the price table every dollar of the ledger is $0
+- file: fieldkit/desk/forensic.py
+  swap:
+  - '    elif not seen["calls"] and not seen["messages"]:'
+  - '    elif False:'
+  why: a verify that read no call twice prints PASS again
+- file: fieldkit/desk/forensic.py
+  swap:
+  - '    elif once:'
+  - '    elif False:'
+  why: calls counted only once hide behind a full PASS
