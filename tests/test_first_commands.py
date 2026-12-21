@@ -69,6 +69,8 @@ def test_a_short_name_typed_in_capitals_runs_the_same_command(capsys, monkeypatc
     seen = []
     monkeypatch.setattr(aliases, "load_all", lambda *a, **k: ({"relapse": {"run": "relapse"}}, {}))
     monkeypatch.setattr(aliases, "_spoken_screen", lambda *a: seen.append(a))      # no spoken answer: an unknown name is refused
+    for name in ("FIELDKIT_PLAIN_USAGE", "FK_ECHO"):                 # fk sets them for the child: put back after
+        monkeypatch.setenv(name, "")
     ran = []
     aliases.main(["RELAPSE", "OPEN"], run=lambda cmd, **k: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0))
     assert "no short name" not in capsys.readouterr().out and ran[0][-2:] == ["relapse", "OPEN"]
