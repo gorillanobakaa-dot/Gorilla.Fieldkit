@@ -101,6 +101,7 @@ rules:
     enabled: true         # unless it is red
     again_h: 24           # still red this long after the job started: one more
     max_jobs_per_streak: 3  # a fix job that ENDED (failed, died, blocked, stopped, done without a PR) with main still red: the next starts at once, up to this many
+    revert_one: true      # G12.5: the red range names ONE merge: a revert PR of it within one CI cycle, the PR goes back to its author
     rerun_once: true      # a new red streak first re-runs its failed jobs once: a pass on the same commit is a flake
     said_after_min: 15    # G12.2: red this long with no fix job running: said to Zero once per streak
     plan: R7              # a row of docs/HARNESS-PLAN.md (G11.44 was not: no fix job ever started, 2026-12-12/13)
@@ -108,6 +109,8 @@ rules:
   milestone_aar:          # G15.47: main green after red, a batch of merges, or a job done: ONE draft after-action review (fk aar), never two, no model
     enabled: true         # said once in Zero's hook file; the writer fills the [WRITE] lines
     batch_min: 3          # new merges into main since the last draft that count as a batch
+  enforcement:            # G15.4: each tick, did every enforcement the keeper owns happen? the cookbook audit passes and no rule
+    enabled: true         # ended in a failure; said once in plain words (cookbook/watch.py), a repair job within the wake limit
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45

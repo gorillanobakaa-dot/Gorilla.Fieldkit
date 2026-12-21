@@ -742,7 +742,8 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                 gone = False
             if gone:
                 from . import modelauth
-                if t.get("log") and modelauth.log_says_auth(t["log"]):
+                # a job that finished (exit 0, a done: line) did not die of a lost login, whatever its report says
+                if t.get("log") and not finished_ok(t["log"]) and modelauth.log_says_auth(t["log"]):
                     # P9 f: a worker that died of a lost login waits for it and resumes (resume_waiting)
                     t["status"] = modelauth.WAITING
                     t["answer"] = f"process {t['pid']} lost the claude login; resumes from its checkpoint once the " \

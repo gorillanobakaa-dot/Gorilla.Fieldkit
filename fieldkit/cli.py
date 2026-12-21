@@ -2173,6 +2173,9 @@ def build_parser():
     sub.add_parser("signin", add_help=False,
                    help="list the coding agents installed here and open one's free-account sign-in, in your language "
                         "(fieldkit signin [NUMBER] [--lang N] [--run])").add_argument("args", nargs=argparse.REMAINDER)
+    sub.add_parser("deadend", add_help=False,
+                   help="walk the first-run screens; fails when one ends with no key or command to go on "
+                        "(fieldkit deadend)").add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("kit", add_help=False,
                    help="small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
                    ).add_argument("args", nargs=argparse.REMAINDER)
@@ -4714,6 +4717,11 @@ def _main(argv=None):
         answered = finder.spoken([])
         if answered is not None:
             return answered
+    if args and not args[0].startswith("-"):
+        from . import aliases as _fk
+        if _fk.fk_only(args[0]):                     # `fieldkit what WORDS` is `fk what WORDS`: one name space, after every
+            # shortcut above (`speaker-loudness-fix` is an old name that cli itself sends on)
+            return _fk.main(args)
     _p = build_parser()
     if args and not args[0].startswith("-"):          # a mistyped verb: one short line and the nearest names, never
         _sub = next(x for x in _p._actions if getattr(x, "dest", None) == "cmd")   # argparse's wall of 200 verbs
