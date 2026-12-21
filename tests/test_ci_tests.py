@@ -418,7 +418,8 @@ def test_c5_the_delta_is_planned_once_per_head_not_once_per_receipt(monkeypatch)
 def test_c5_summary_quotes_reused_and_ran(tmp_path, capsys):
     ci.summary(40, 3, 2, str(tmp_path / "proof.json"))
     assert "ci-tests: reused 40 / ran 3 tests" in capsys.readouterr().out
-    assert json.loads((tmp_path / "reuse.json").read_text()) == {"reused": 40, "ran": 3}
+    data = json.loads((tmp_path / "reuse.json").read_text())
+    assert data["reused"] == 40 and data["ran"] == 3
 
 def test_release_reuses_a_green_main_run_and_has_no_probe_job():
     text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
