@@ -153,6 +153,7 @@ def screen(where: Path) -> int:
     body = lines(r) + [""] + layout.keybox([
         ("fk relapse todo", "the work list: each failure, its proof, what to do"),
         ("fk relapse export", "the same as tables for Excel or a database (CSV)"),
+        ("fk relapse debts", "what is owed: each failure seen twice, until a commit with a test repairs it"),
         ("fk relapse verify", "count it all again with a second reader, for an audit"),
         ("fk relapse open", "the whole count, as text"),
         ("fk relapse FILE", "read another file")])
