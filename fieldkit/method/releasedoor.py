@@ -43,6 +43,22 @@ def _slug(repo):
         return ""
 
 
+def folder_clash(repo, tag=""):
+    """G17.18: -> the refusal dict when the folder a release command NAMES (--repo) is another repository than the
+    session's own folder, else None. The named folder is the one judged, but a release run from the wrong folder
+    reads the wrong project, so the command stops and says which two disagree."""
+    import os
+    if os.path.abspath(str(repo or ".")) == os.path.abspath("."):
+        return None
+    named, here = _slug(repo), _slug(".")
+    if not named or not here or named == here:
+        return None
+    return {"ok": False, "state": "folder-mismatch", "tag": tag,
+            "error": f"--repo names {named} but this session's folder is {here}: a release of one project is never run "
+                     f"from another project's folder",
+            "next": f"cd to the {named} folder and run the same command with --repo ."}
+
+
 def door(repo, tag, publish=True, slug=None, draft=False):
     """None when the release may go on; else the refusal dict with the exact next command."""
     from ..cookbook import steps

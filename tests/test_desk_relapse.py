@@ -278,3 +278,16 @@ def test_export_carries_the_ledger_every_call_with_its_outcome_and_price(where, 
     assert len(list(csv.DictReader((out / "messages.csv").open(encoding="utf-8-sig")))) == 2
     assert (out / "VERIFY.md").is_file(), "the proof travels with the tables"
     assert "`failed_before`" in (out / "README.md").read_text(encoding="utf-8")
+
+
+def test_week_table_compares_with_the_audited_week_and_names_a_class_that_grew():
+    """G17.28: the audited week's own numbers show nothing grew; 20 more refusals in the same calls does."""
+    from fieldkit.desk import relapse
+    r = {"calls": 11860, "ledger": {"outcomes": {"ok": 11104, "failed": 187, "refused by a guard": 407, "declined": 41,
+                                                  "timed out": 120}},
+         "same_command_again_after_it_failed": [{"times": 59}], "usage": {"usd_at_list_price": 693.63}}
+    assert relapse.week_table(r)["grew"] == []
+    r["ledger"]["outcomes"]["refused by a guard"] = 427
+    t = relapse.week_table(r)
+    assert t["grew"] == ["refused by a guard"]
+    assert [x for x in t["rows"] if x["what"] == "refused by a guard"][0]["per_1000"] == 36.0
