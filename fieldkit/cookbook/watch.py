@@ -1,0 +1,47 @@
+"""G15.4 item 4: the keeper checks, every tick, that each enforcement it owns really ran (`enforcement` rule of
+fieldkit/lifecycle/keeper.yaml). Two plain facts, both cheap (a few small files, no network, no model):
+
+1. the cookbook audit still passes (a hook file renamed, a gate emptied, a keeper rule switched off, a step with none);
+2. no keeper rule's LAST journal line is a failure ("rule failed: ..."): a loop that ends in an error enforces nothing.
+
+Each finding goes back as a wake finding; the keeper's wake rule says it once in plain words and, within its daily limit,
+starts one repair job. Nothing is changed here."""
+import json
+import re
+
+TAIL = 400          # journal lines read: the last few ticks are enough to see each rule's latest result
+
+
+def failing_rules(lines, enabled=None):
+    """-> {rule: its last failure text} for every rule whose most recent journal line failed (ok false)."""
+    last = {}
+    for ln in lines:
+        try:
+            a = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(a, dict) and a.get("rule") and a["rule"] not in ("timer", "gh", "wake"):
+            last[a["rule"]] = a
+    return {r: a.get("what", "")[:140] for r, a in last.items()
+            if a.get("ok") is False and (enabled is None or r in enabled)}
+
+
+def tail(path, n=TAIL):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.readlines()[-n:]
+    except OSError:
+        return []
+
+
+def findings(journal_lines, audit_result, enabled=None):
+    """-> wake findings (key, state, line, next) for a failed audit and for every rule whose last run failed."""
+    out = []
+    for p in (audit_result.get("problems") or [])[:5]:
+        out.append({"key": "enforcement:audit:" + re.sub(r"[^A-Za-z0-9]+", "-", p)[:60], "state": "UNHANDLED",
+                    "line": f"a procedure step is not enforced: {p}", "next": "fieldkit cookbook audit   (then build the hook, loop or gate it names)"})
+    for r, why in failing_rules(journal_lines, enabled).items():
+        out.append({"key": f"enforcement:loop:{r}", "state": "UNHANDLED",
+                    "line": f"the keeper rule {r} ran and failed, so what it enforces did not happen: {why}",
+                    "next": f"fieldkit keeper tick --dry   (find why rule {r} fails, fix it in the source with a test)"})
+    return out

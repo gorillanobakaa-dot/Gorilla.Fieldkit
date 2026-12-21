@@ -1158,8 +1158,8 @@ command:appcapture status|Says whether app traffic is being recorded.|Spune dac�
 command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook home|Shows which project a tool, recipe, skill or document belongs to.|Arată cărui proiect îi aparține o unealtă, o rețetă, o abilitate sau un document.
+command:cookbook audit|Checks that every procedure step has a real enforcer and a check that proves its work.|Verifică dacă fiecare pas are un impunător real și o verificare care îi dovedește munca.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
-command:cookbook audit|Flags release steps whose check proves nothing the step made.|Arată pașii a căror verificare nu dovedește nimic din ce a făcut pasul.
 command:cookbook proof|Checks what a release step really produced.|Verifică ce a produs de fapt un pas de lansare.
 command:cookbook proof assets|Checks every installer exists once with its checksum.|Verifică dacă fiecare program de instalare există o dată, cu suma de control.
 command:cookbook proof workflow|Checks the newest run of a GitHub workflow for a commit succeeded.|Verifică dacă cea mai nouă rulare a unui flux GitHub pe un commit a reușit.
