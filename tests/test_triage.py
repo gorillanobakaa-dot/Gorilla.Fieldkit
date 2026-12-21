@@ -122,6 +122,8 @@ AGENT_SHELL_SAMPLES = {
     'agent-classifier-stop': 'Interrupted: the response that made this tool call was stopped by a safety classifier while the call was running',
     'router-unknown-fieldkit-command': 'TOOL ROUTER: no such fieldkit command (unknown-fieldkit-command).',
     'router-hard-line': 'HARD LINE 5: re-arming a credential inside a run is not allowed',
+    'push-joined-refused': 'HARD LINE 1: the mandate was not asked: it is asked only about ONE plain statement `fieldkit ship push ...`',
+    'push-new-branch-new-pr': 'pushed to origin/fix/x. This opened a NEW PR from branch fix/x; the old PR stays unchanged.',
     'win-launcher-pythonw-silent': r'#!C:\Python312\pythonw.exe',
 }
 

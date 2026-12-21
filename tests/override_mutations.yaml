@@ -65,3 +65,8 @@
   - '        key = _fingerprint(gate, sess, call)'
   - '        key = ""'
   why: one fan-out pass must open both hook layers of one message (P111)
+- file: fieldkit/lifecycle/antigravity_harness.py
+  swap:
+  - '                if not _override_passes("archive-nested", text, caller):'
+  - '                if True:'
+  why: the Antigravity archive ignores the override its refusal advertises

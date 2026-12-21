@@ -335,6 +335,18 @@ pages:
       next: fk step
     see:
     - fk step
+  step-audit:
+    examples:
+    - args:
+      - step-audit
+      - --show
+      out: 'step-audit = does every procedure step have a real hook, loop, gate or test behind it? exit 3 if not (full
+        command: fieldkit cookbook audit)'
+    errors:
+    - when: a step names an enforcement that does not exist
+      next: fk step
+    see:
+    - fk step
   hub:
     examples:
     - args:
@@ -2113,6 +2125,12 @@ pages:
       - tools
       - --show
       out: 'tools = every tool Fieldkit knows (full command: fieldkit tools list)'
+  tools.measure:
+    examples:
+    - args:
+      - tools.measure
+      - --show
+      out: 'tools.measure = how many tool cards are left to merge, and the list size in tokens (full command: fieldkit tools measure)'
   sync:
     examples:
     - args:
@@ -4107,3 +4125,15 @@ pages:
     see:
     - fk next
     - docs/VISION.md
+  deadend:
+    examples:
+    - args:
+      - deadend
+      - --show
+      out: 'deadend = walk the first-run screens; fails when one ends with no key or command to go on (full command: fieldkit
+        deadend)'
+    errors:
+    - when: A screen ends with no key and no command.
+      next: fk deadend
+    see:
+    - fk theme

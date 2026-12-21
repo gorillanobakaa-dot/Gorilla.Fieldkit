@@ -38,6 +38,7 @@ command:mac default-browser|Makes the Gorilla browser the one a Mac opens web li
 command:mac retire-app|Moves an old app on a Mac into a Trash folder with a restore line, never deleting it.|Mută o aplicație veche de pe un Mac într-un dosar Trash cu linie de restaurare, fără s-o șteargă.
 command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
+command:software debloat|Removes the apps Windows 11 comes with, by tier, and only shows the list until you add --apply.|Scoate aplicațiile din Windows 11, pe niveluri, și doar arată lista până adaugi --apply.
 command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.
 command:software find|Says in one line if a program is installed here or on another computer, where, and which version.|Spune într-o linie dacă un program e instalat aici sau pe alt calculator, unde și ce versiune.
 command:software list|Lists everything installed, from the package managers and the application folders.|Arată tot ce este instalat, din managerii de pachete și din folderele de aplicații.
@@ -1184,8 +1185,8 @@ command:appcapture status|Says whether app traffic is being recorded.|Spune dac�
 command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook home|Shows which project a tool, recipe, skill or document belongs to.|Arată cărui proiect îi aparține o unealtă, o rețetă, o abilitate sau un document.
+command:cookbook audit|Checks that every procedure step has a real enforcer and a check that proves its work.|Verifică dacă fiecare pas are un impunător real și o verificare care îi dovedește munca.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
-command:cookbook audit|Flags release steps whose check proves nothing the step made.|Arată pașii a căror verificare nu dovedește nimic din ce a făcut pasul.
 command:cookbook proof|Checks what a release step really produced.|Verifică ce a produs de fapt un pas de lansare.
 command:cookbook proof assets|Checks every installer exists once with its checksum.|Verifică dacă fiecare program de instalare există o dată, cu suma de control.
 command:cookbook proof workflow|Checks the newest run of a GitHub workflow for a commit succeeded.|Verifică dacă cea mai nouă rulare a unui flux GitHub pe un commit a reușit.
@@ -1725,6 +1726,7 @@ tool:firefox-scripts|Small helpers for Firefox patches and privacy checks.|Ajuto
 tool:windows-diagnostics|Looks at Windows settings and changes nothing.|Se uită la setările Windows și nu schimbă nimic.
 tool:fan-installer|Helpers that build and install the ThinkPad fan controller.|Ajutoare care construiesc și instalează controlul ventilatorului ThinkPad.
 tool:gpnh-bench|Tests how a small network hub and hotspot behave under load.|Testează cum se poartă un hub de rețea și un hotspot sub sarcină.
+command:tools measure|Shows how many tool cards are left to merge into the base system, and the list size.|Arată câte unelte mai sunt de unit în sistemul de bază și cât e lista.
 command:connect|Connects to a saved Wi-Fi network and checks the internet.|Conectează la o rețea Wi-Fi salvată și verifică internetul.
 command:diagnose|Checks why the Wi-Fi or network is not working, offline.|Verifică de ce nu merge Wi-Fi-ul sau rețeaua, fără internet.
 command:net-webrtc-diag|Checks WebRTC CPU, UDP sockets and packets in Firefox.|Verifică procesorul, conexiunile UDP și pachetele WebRTC în Firefox.

@@ -36,6 +36,7 @@ template:
 entries:
   - id: procedure.hollow-check
     seen:
+      - "2026-12-20 Fieldkit ci_green/trustci read only GitHub's first page of check runs (30 of ~292): commit 248fa0c49 read '30 check run(s) green' while red; fixed by paging every reader (PR 2134)"
       - "2026-12-20 OpenCode 0.1.186: installers-proof failed on release PR 371 (windows exit 1, debian install failed, arch deps) yet R5 passed and the PR merged; R8 ran a command GitHub refuses (HTTP 422) and checked main's CI; R9 checked emerge status with nothing built"
     what_happened: "Three release steps had checks that pass whether or not the step did its job, so a broken installer reached a tag."
     cost: "tag v0.1.186 pushed on installers nobody proved; a version bump and a day of release work"
@@ -217,6 +218,24 @@ entries:
       signature: "invalid int value: 'PR' -> fix the cookbook step to use {pr}"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
     status: open
+  - id: procedure.written-not-enforced
+    seen:
+      - "2026-12-20 J2 'start a watcher' existed as a rule (CORE.md WAITING) and was skipped repeatedly; the merge train existed and nothing ran it; the keeper 'woke' Zero by writing a file nobody read"
+    what_happened: "A written procedure step had no hook, loop or gate behind it, so it happened only when a model remembered."
+    cost: "hours of stalled queues overnight; the owner's trust"
+    rule_that_existed: "the cookbook step itself, CORE.md WAITING, the merge train method"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "every cookbook step names enforced_by (hook, loop, gate, ci test, or a person at a screen); the schema refuses a step without it (fieldkit/cookbook/schema.py)"
+      hook: "n/a: the cookbook audit is the barrier for the procedures themselves; each step names its own hook"
+      fail_fast: "fieldkit cookbook audit exits 3 when a step names nothing or names a hook, loop, gate or test that does not exist"
+      ci_test: "tests/test_cookbook_audit.py"
+      mutation: "tests/cookbook_steps_mutations.yaml (audit.py, watch.py)"
+      signature: "nothing enforces this step -> name its hook:, loop:, gate: or ci: in the cookbook, or build it (gap:ROW)"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
+    status: barrier-built
+    enforced_by: [fieldkit/cookbook/audit.py, fieldkit/cookbook/schema.py, tests/test_cookbook_audit.py]
+    ships_in: "G15.4 (this PR)"
   - id: zero.ended-turn-without-watcher
     seen:
       - "2026-12-20 04:45 Zero started headless jobs and ended its turn with no `task watch` or `ship ci-wait`; the owner asked 'You stopped again. Why?'"
@@ -238,6 +257,7 @@ entries:
   - id: zero.stuck-command-as-watcher
     seen:
       - "2026-12-20 09:30-10:05 Zero ran `fieldkit guard -- git commit ... ; git merge` in the background; the pre-commit hook hung 30+ min, the Stop hook took the stuck command for a watcher, the owner found Zero idle"
+      - "2026-12-20 19:50-20:30 Zero's `ship ci-wait 2134 --merge` sat 40 min on a CONFLICTING PR with zero check runs and told the owner 'waiting for tests' without checking a test had started; barrier: ci-wait stops at once on conflict, and on no CI run after 10 min (train.wait_green)"
     what_happened: "Zero ended its turn with only a hung background command running, so nothing could wake it for half an hour."
     cost: "35 minutes idle, owner noticed"
     rule_that_existed: "rules/CORE.md WAITING and the G12.2 Stop hook (it counted any running command)"
@@ -343,3 +363,70 @@ entries:
     status: barrier-built
     enforced_by: [fieldkit/lifecycle/acceptline.py, fieldkit/lifecycle/tasks.py, tests/test_acceptline.py]
     ships_in: "G15.4 (this PR)"
+  - id: done.ended-turn-unsaved-work
+    seen:
+      - "2026-12-06 to 2026-12-20: the end-of-turn check fired 779 times for uncommitted files and 341 times for unpushed commits (one job had 93 commits unpushed on 12-12)"
+      - "2026-12-20 the owner counted 'done' said while the PR was red or unpushed"
+    what_happened: "A session said it was finished while its work was uncommitted, unpushed, or in a red PR."
+    cost: "work at risk on a disk, 1,100 extra turns, owner trust"
+    rule_that_existed: "DONE PROTOCOL in CLAUDE.md; ENDCHECK PERMANENCE hook"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "pending: task report --status done refuses while the branch has no PR or the PR is red (plan row)"
+      hook: "ENDCHECK PERMANENCE stop hook (exists, fires after the fact)"
+      fail_fast: "pending: ship push --auto commits and pushes in one step so there is no gap (plan row)"
+      ci_test: "pending: plan row"
+      mutation: "pending: plan row"
+      signature: "ENDCHECK: PERMANENCE: UNPUSHED -> fieldkit ship push --auto"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: open
+  - id: tool.fix-without-tool-update
+    seen:
+      - "2026-12-14 the owner: a job fixed the cost number, recorded the lesson, forgot to update the tool"
+      - "2026-12-16 the owner: sessions keep forgetting the jobs from the original plan and look only at recent ones"
+    what_happened: "A fix was done once and left out of the tool or the older plan rows that needed it."
+    cost: "the job redone; old plan rows stalled"
+    rule_that_existed: "DONE in CLAUDE.md: every fix goes into the source with a test"
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: "pending: task report --status done lists plan rows older than 7 days and refuses if none was touched when the job was a drain (plan row)"
+      hook: "pending: plan row"
+      fail_fast: "n/a: one list read"
+      ci_test: "pending: plan row"
+      mutation: "pending: plan row"
+      signature: "pending: plan row"
+    every_project: [fieldkit]
+    status: open
+  - id: worker.asks-owner
+    seen:
+      - "2026-12-14 to 2026-12-19: the worker-session hook fired 43 times; the owner said 16 times 'do not ask me'"
+    what_happened: "A worker ended a turn on a question for the owner instead of deciding or sending it to Zero."
+    cost: "stalled jobs, owner interruptions"
+    rule_that_existed: "WORK UNATTENDED in CLAUDE.md"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "n/a: a question is free text; only the hook can see it"
+      hook: "WORKER SESSION stop hook (exists, 43 fires)"
+      fail_fast: "n/a: runs at turn end"
+      ci_test: "existing hook tests"
+      mutation: "n/a: covered by the hook's own mutation entry"
+      signature: "WORKER SESSION -> fieldkit zero send --to ZERO"
+    every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
+    status: open
+  - id: sessions.left-idle-unarchived
+    seen:
+      - "2026-12-10 16 or 17 open sessions, some hidden, the owner could not tell which worked"
+      - "2026-12-12 sessions idle for 4 to 7 hours, not archived"
+    what_happened: "Finished sessions stayed open for hours, using memory and hiding what is live."
+    cost: "RAM on a 4 GB class laptop, owner confusion"
+    rule_that_existed: "DONE step 6: self-archive; fieldkit sessions"
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: "fieldkit sessions lists finished sessions and the one lawful way to close each (exists)"
+      hook: "n/a: closing on time alone is forbidden by LONG HORIZON; only on proof the job is done"
+      fail_fast: "n/a"
+      ci_test: "existing sessions tests"
+      mutation: "n/a: covered elsewhere"
+      signature: "pending: plan row"
+    every_project: [fieldkit]
+    status: open

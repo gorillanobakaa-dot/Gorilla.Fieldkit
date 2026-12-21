@@ -93,6 +93,40 @@ def read_only_problem(command):
             "if an agent acts on the answer.")
 
 
+#: a command that opens the review again: run from the review it would read the keyboard a second time and crash
+#: (inbox 511, 2026-12-15: `fk review` as the command, then `a` ended in EOFError). One segment of a command line.
+REVIEW_AGAIN = re.compile(r"^\s*(?:python\d*(?:\.exe)?\s+-m\s+)?(?:\S*[\\/])?(?:fieldkit|fk)(?:\.exe)?\s+"
+                          r"(?:review|ideas\s+review|inbox(?:\s+(?:review|show)\b.*)?)\s*$", re.I)
+ROW_COMMAND = re.compile(r"(?:^|[;&|]\s*)(?:\S*[\\/])?(?:fieldkit|fk)(?:\.exe)?\s+(?:plan\s+row|row)\s+([A-Z]{1,3}\d+(?:\.\d+)*[a-z]?)\b",
+                         re.I | re.M)
+
+
+def review_again_problem(command):
+    """-> why `command` may not be filed (it runs the review inside the review), or ''."""
+    for seg in re.split(r"[;&|]+", str(command or "")):
+        if REVIEW_AGAIN.match(seg):
+            return (f"COMMAND {seg.strip()!r} opens the review, and the review runs an approved command inside itself: "
+                    "two screens would read one keyboard and crash. File the action the owner approves (the command "
+                    "that does the work), or no COMMAND if the owner only reads.")
+    return ""
+
+
+def plan_row_problem(command, root=None):
+    """-> why `command` may not be filed (`fieldkit plan row ID` names a row that is in neither the plan nor docs/plan/rows:
+    inbox 513 filed `fieldkit plan row G13.3`, which exits 1 "no row"), or ''."""
+    ids = [m.group(1) for m in ROW_COMMAND.finditer(str(command or ""))]
+    if not ids:
+        return ""
+    try:
+        from .. import plan, planrows
+        known = set(plan.items(planrows.plan_text(plan.PLAN, root or plan.ROOT))) | set(planrows.load(root or plan.ROOT))
+    except Exception:  # noqa: BLE001 - the plan is a check, never a stop
+        return ""
+    missing = [i for i in ids if i not in known]
+    return (f"COMMAND names plan row {', '.join(missing)}, which is not in the plan or in docs/plan/rows, so the command "
+            "would fail with 'no row'. Use a row id that exists (fk rows lists them).") if missing else ""
+
+
 def command_unknown(command):
     """-> '' or what is wrong with the fieldkit commands in `command` (every verb, sub-verb and flag is looked up in the
     live command tree, fieldkit/core/cmdtree.json). A command that does not exist must never reach the owner."""
@@ -299,6 +333,9 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     bad = read_only_problem(command)
+    if bad:
+        return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
+    bad = review_again_problem(command) or plan_row_problem(command)
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     bad = command_unknown(command)

@@ -80,6 +80,8 @@ the zip over `scp macair:` and the SHA-256 is compared there. The Air is reached
 | 19 | A failed release tag cannot be moved: the fix forced a version bump (0.1.175 to 0.1.176). | Step R5 runs the installer build on the release PR before the tag. |
 | 20 | Self-hosted runners that never existed (`fieldkit-release-inputs`, `mac-bridge`) blocked every release two weeks. | `fk gh runners --repo O/R`: a label that `gh api repos/O/R/actions/runners` does not list is a finding (`runners.check_labels`, mutation in `tests/gh_runners_mutations.yaml`). |
 | 21 | An old copy in `~/.local/bin` shadowed a fresh install. | Branch `feat/installer-no-shadow` (merged in this PR): checklist item `no_shadow_copy`; step R13 runs `which -a`. Closes the OPEN of lesson 6. |
+| 22 | A tool printed nothing for 10 minutes behind an end-of-run filter. | Tools stream stage lines; never hide a long run's progress. |
+| 23 | A tool refusal or interrupt was reported as "the owner stopped me". | Memory `tool-refusal-is-not-the-owner`: a refusal is not an owner order. |
 
 Older OpenCode lessons live in `Gorilla.Opencode/Changelogs/` and `state/briefs/opencode-*.md` (git-ignored). A lesson
 found there that is not in the table is added to it in the same pull request that finds it.
