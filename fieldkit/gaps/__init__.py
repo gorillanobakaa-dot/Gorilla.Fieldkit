@@ -168,7 +168,8 @@ def scan_rules(home, bd):
         if x.get("kind") == "hooks" or x.get("missing") or x.get("ok") or not x.get("problems"):
             continue
         out.append(_gap("rules", Path(x["path"]).name, f"{x['path']}: {x['problems'][0]}",
-                        "run fieldkit rules sync, and put anything the file holds that rules/rules.yaml lacks into rules.yaml"))
+                        "run fieldkit rules install (rewrites the core block; rules sync only compares hashes), and put anything "
+                        "the file holds that rules/rules.yaml lacks into rules.yaml"))
     return out
 
 

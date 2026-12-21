@@ -24,3 +24,8 @@ native:
   opencode:
     - {tool: grep, input: {pattern: needle}, expect: routed}
     - {tool: glob, input: {pattern: "**/*.py"}, expect: routed}
+  kiro:
+    - {tool: grep, input: {pattern: needle}, expect: routed}
+    - {tool: glob, input: {pattern: "**/*.py"}, expect: routed}
+    - {tool: ls, input: {path: "."}, expect: routed}
+    - {tool: fs_read, input: {path: "README.md"}, expect: allowed}
