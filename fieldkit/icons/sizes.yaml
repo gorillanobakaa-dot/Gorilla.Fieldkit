@@ -1,0 +1,22 @@
+# Icon size sets per target, as data (G17.32). One master at 1024 px or more; every size is its own Lanczos frame.
+# A project's own required files are read from its source tree (see `branding_required` in crisp.py), never from here.
+windows_ico: [16, 20, 24, 32, 40, 48, 64, 256]
+linux_hicolor: [16, 22, 24, 32, 48, 64, 128, 256]   # plus a scalable SVG
+linux_scalable_svg: true
+# macOS .icns: every entry is its own Lanczos PNG; a full set is 16, 32, 128, 256, 512, each 1x and 2x (type: pixels).
+macos_icns:
+  icp4: 16      # 16x16
+  icp5: 32      # 32x32
+  ic11: 32      # 16x16@2x
+  ic12: 64      # 32x32@2x
+  ic07: 128     # 128x128
+  ic13: 256     # 128x128@2x
+  ic08: 256     # 256x256
+  ic14: 512     # 256x256@2x
+  ic09: 512     # 512x512
+  ic10: 1024    # 512x512@2x
+small_variant_max: 32          # sizes up to this use the simplified variant when the detailed one turns to mush
+min_master: 1024
+fill_min: 0.90                 # subject bounding box, share of the frame
+small_edge_min: 3.0            # edge score the 16 px silhouette must reach (a blank square scores 0)
+corner_alpha_max: 8

@@ -56,3 +56,20 @@ def test_attempt_timeline_counts_queue_and_rerun_gap_once(monkeypatch, capsys):
     assert (second["queue_s"], second["active_s"], second["gap_before_s"]) == (120, 720, 46800)
     attempt_two["created_at"] = "2026-11-01T14:51:03Z"
     assert ciaudit.timeline("o/r", 123)["attempts"][1]["queue_s"] is None
+
+
+def test_gate_costs_scales_to_a_thousand_merges_and_counts_first_attempt_catches():
+    """G17.27: shards of one check are one row; a red first attempt is a catch; a green gate shows zero catches."""
+    from fieldkit.method import ciaudit
+    job = lambda name, mins, conclusion, attempt=1: {
+        "name": name, "started_at": "2026-12-20T10:00:00Z", "completed_at": f"2026-12-20T10:{mins:02d}:00Z",
+        "conclusion": conclusion, "run_attempt": attempt}
+    runs = [{"event": "pull_request", "jobs": [job("shard (windows-latest, 1)", 10, "failure"), job("shard (windows-latest, 2)", 10, "success"),
+                                               job("sweep", 1, "success")]},
+            {"event": "pull_request", "jobs": [job("shard (windows-latest, 1)", 10, "failure", 2), job("sweep", 1, "success")]},
+            {"event": "push", "jobs": [job("nightly", 50, "success")]}]
+    rows = {r["check"]: r for r in ciaudit.gate_costs(runs, merges_per_day=1000)}
+    assert set(rows) == {"shard (windows-latest)", "sweep"}, "a push run is not a merge's cost"
+    shard = rows["shard (windows-latest)"]
+    assert shard["runs"] == 3 and shard["caught"] == 1, "only the first attempt's red counts as a catch"
+    assert shard["per_day_min"] == 15000 and rows["sweep"]["caught"] == 0

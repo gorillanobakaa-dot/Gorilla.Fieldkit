@@ -2280,6 +2280,11 @@ def build_parser():
                              "pictures, add, fold, status (fk bug.report)")
     bg.add_argument("args", nargs=argparse.REMAINDER)
     bg.set_defaults(fn=lambda a: __import__("fieldkit.bugreport.cli", fromlist=["main"]).main(a.args))
+    ses = sub.add_parser("session", add_help=False,
+                         help="one front door for every AI-session tool: list, find, read, export, cost, audit, verify, "
+                              "send, control; no verb opens a menu (fk session)")
+    ses.add_argument("args", nargs=argparse.REMAINDER)
+    ses.set_defaults(fn=lambda a: __import__("fieldkit.session.cli", fromlist=["main"]).main(a.args))
     sd = sub.add_parser("send", add_help=False,
                         help="send a note, file or picture to any agent or link: fieldkit send TARGET text (fk send)")
     sd.add_argument("args", nargs=argparse.REMAINDER)
@@ -2488,6 +2493,10 @@ def build_parser():
                         help="who started a program and why, why it crashed, who locks a file, where the memory went, "
                              "who talks on the network (fieldkit who NAME|started|crashed|locks|memory|talks|record|tools)")
     wh.add_argument("args", nargs=argparse.REMAINDER)
+    rm = sub.add_parser("roadmap", add_help=False,
+                        help="where a job or project stands on one page, written by a program: fieldkit roadmap "
+                             "[init|write|tick|list] (fk roadmap)")
+    rm.add_argument("args", nargs=argparse.REMAINDER)
     nx = sub.add_parser("next-order", add_help=False,
                         help="a worker's next order at the end of its turn: its held PR, Zero's unread order, an orphaned "
                              "order, the oldest free plan row with a lease (fieldkit next-order [leases|release|free])")
@@ -4500,6 +4509,9 @@ def _main(argv=None):
     if args[:1] == ["handoff"]:
         from . import handoff
         return handoff.main(args[1:])
+    if args[:1] == ["session"]:                       # one front door for every session tool (fieldkit/session, G17.29)
+        from .session import cli as session_cli
+        return session_cli.main(args[1:])
     if args[:1] == ["send"]:                          # one send for every agent and link (fieldkit/send, G15.48)
         from .send import cli as send_cli
         return send_cli.main(args[1:])
@@ -4578,6 +4590,9 @@ def _main(argv=None):
     if args[:1] == ["who"]:                           # I-63 one command per question about this computer
         from . import who
         return who.main(args[1:])
+    if args[:1] == ["roadmap"]:                       # G17.34 one page: where a job or project stands (fieldkit/roadmap)
+        from .roadmap import cli as roadmap_cli
+        return roadmap_cli.main(args[1:])
     if args[:1] == ["next-order"]:                    # G11.42 no worker sits idle with work left
         from .lifecycle import nextorder
         return nextorder.main(args[1:])

@@ -1,0 +1,12 @@
+# IBM Bob: found and named in every output; its tokens are not counted yet, and the output says why.
+agent: ibm-bob
+label: IBM Bob
+family: other
+format: json
+roots:
+  windows: ["~/.bob/sessions"]
+  linux: ["~/.bob/sessions"]
+  macos: ["~/.bob/sessions"]
+ext: [json]
+depth: 4
+not_read: "store format not yet measured on a real machine"
