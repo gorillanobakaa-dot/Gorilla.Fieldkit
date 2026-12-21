@@ -20,3 +20,13 @@
   - '        name = name.lower()  '
   - '        pass  '
   why: a short name typed in capitals runs the same command
+- file: fieldkit/desk/worklist.py
+  swap:
+  - '        s = "''" + s'
+  - '        pass'
+  why: a log line that starts like a formula must not run in the boss's spreadsheet
+- file: fieldkit/desk/worklist.py
+  swap:
+  - '    with path.open("w", encoding="utf-8-sig", newline="") as f:'
+  - '    with path.open("w", encoding="utf-8", newline="") as f:'
+  why: without the BOM Excel shows Romanian letters as garbage
