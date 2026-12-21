@@ -142,6 +142,13 @@ NEXT: merge or push what is LOCAL-AHEAD
     debts DIR --ledger FILE   failures seen twice become debts; prints the one to repair next
     pay ID ... --commit SHA --test PATH   closes a debt only if the commit is on main and changes that test
     rules                     the failure rules as text; change a copy and pass it with --rules
+    cost --prices FILE --out DIR [--week | --from DATE --to DATE] [--mixes] [--home DIR] [--adapters DIR]
+                              what every agent's sessions on this machine cost: per agent, model, day, session and
+                              role (orchestrator, worker, helper); each message once; no price shows NO PRICE;
+                              --mixes re-prices the same tokens under mixes.yaml; writes cost.md, cost.json, cost.csv
+    models (same flags)       one table per model and week: tool calls, failures blocked by our own harness (blocks.yaml)
+                              apart from the model's own, output per message; writes models.md, models.json, models.csv
+    archive --dest DIR        copies every agent's session logs into DIR (never deletes) so they outlive the agent's cleanup
   exit: 0 fine | 1 error | 2 bad usage | 3 something came back, a debt is open, or a file was not read whole
 EXAMPLES
   Windows:  ga relapse scan \"C:\\Users\\me\\Desktop\\session.md\" --out \"C:\\Users\\me\\Desktop\\relapse\"
