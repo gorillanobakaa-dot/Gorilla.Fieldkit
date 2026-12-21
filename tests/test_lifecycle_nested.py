@@ -187,3 +187,19 @@ def test_owner_ordered_archive_with_shown_report_skips_only_running(monkeypatch)
     assert "ZERO" in nested.pretool(call, recs=r, zero_cli="a522dfa2", now=NOW)
     monkeypatch.setattr(sitrepgate, "owner_order", lambda tp: "")
     assert "RUNNING" in nested.pretool(call, recs=r, zero_cli="ffffffff", now=NOW)
+
+
+def test_g17_24_nested_refusal_is_said_once_then_queued_and_drained(tmp_path, monkeypatch):
+    monkeypatch.setattr(nested, "_ok_dir", lambda: tmp_path / "lifecycle" / "detached")
+    me = "local_11111111-2222-3333-4444-555555555555"
+    recs = {me: {"sessionId": me, "cliSessionId": "abc"},
+            CHILD: {"sessionId": CHILD, "spawnedFrom": {"sessionId": me}}}
+    call = {**ARCH, "session_id": "abc", "transcript_path": ""}
+    first = nested.pretool(call, ok=set(), recs=recs)
+    second = nested.pretool(call, ok=set(), recs=recs)
+    assert "NESTED" in first and "QUEUED" in first
+    assert "NESTED" not in second and "stop retrying" in second
+    assert nested.drain(recs) == []
+    recs[CHILD]["isArchived"] = True
+    assert nested.drain(recs) == [me]
+    assert nested.drain(recs) == []
