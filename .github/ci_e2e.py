@@ -26,6 +26,14 @@ def select(paths):
     """A pull request runs only the e2e jobs whose own script it adds or changes, so a new proof proves itself before
     the merge. Every other e2e job runs on main after the merge and nightly (the GitHub fast path, G3)."""
     scripts = [p for p in paths or [] if p.startswith(".github/e2e/") and p.endswith(".py")]
+    # a Rust program's own tests run where its e2e script does (G17.22, 2026-12-21: PR 2154 changed rust/gorilla-audit,
+    # merged green and turned main red, because only main ran `cargo test`): rust/NAME/... selects .github/e2e/NAME.py
+    for p in paths or []:
+        parts = p.split("/")
+        if len(parts) > 2 and parts[0] == "rust":
+            own = f".github/e2e/{parts[1].replace('-', '_')}.py"
+            if Path(own).is_file() and own not in scripts:
+                scripts.append(own)
     return {name: sorted(job for job, run in jobs_of(name).items() if any(s in run for s in scripts))
             for name in WORKFLOWS}
 

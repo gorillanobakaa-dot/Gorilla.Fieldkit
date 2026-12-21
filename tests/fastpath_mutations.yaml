@@ -50,3 +50,8 @@
   - 'if not act["ok"]:'
   - 'if False:'
   why: a refused fix job is marked done for a day
+- file: .github/ci_e2e.py
+  swap:
+  - '        if len(parts) > 2 and parts[0] == "rust":'
+  - '        if False:'
+  why: a change to a Rust program must run its own tests before the merge
