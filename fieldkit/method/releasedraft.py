@@ -70,7 +70,7 @@ def fill(gh, tag, title, page, files, authorize):
                 gh.pause(2)
             if row is None:
                 raise Refused("the new draft could not be confirmed; run the same command again")
-        elif row["name"] != title or _lf(row.get("body")) != notes:
+        elif row["name"] != title or _lf(row.get("body")) != notes or row.get("tag_name") != tag:
             gh.api(f"releases/{row['id']}", "-X", "PATCH", "-f", f"tag_name={tag}", "-f", f"name={title}", "-F", f"body=@{lf_page}")
     online = {a["name"]: a.get("digest") for a in row["assets"] if a.get("state") == "uploaded"}
     for name, (path, sha) in got.items():
@@ -80,6 +80,8 @@ def fill(gh, tag, title, page, files, authorize):
     row = _draft(gh, tag)
     online = {a["name"]: a.get("digest") for a in row["assets"] if a.get("state") == "uploaded"}
     wrong = [name for name, (_, sha) in got.items() if online.get(name) != f"sha256:{sha}"]
+    if row.get("tag_name") != tag:                 # G17.16: a lost tag falls back to untagged-*
+        raise Refused(f"the draft's tag reads back as {row.get('tag_name')!r}, not {tag}")
     if wrong or row["name"] != title or _lf(row.get("body")) != notes:
         raise Refused(f"the draft does not hold what was sent: {', '.join(wrong) or 'title or page'}")
     return row["html_url"]
