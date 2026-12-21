@@ -60,7 +60,7 @@ def repo_of(folder):
         pass
     try:
         url = proc.run(["git", "-C", str(folder), "remote", "get-url", "origin"], capture_output=True, text=True,
-                             timeout=20).stdout.strip()
+                             timeout=20).stdout.strip()  # waiter: only this repo-name lookup gives up (returns None); no job is stopped
     except (OSError, subprocess.SubprocessError):
         return None
     m = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?/?$", url)
