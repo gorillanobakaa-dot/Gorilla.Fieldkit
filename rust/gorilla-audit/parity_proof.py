@@ -94,8 +94,12 @@ def pairs(exe, home_env, real):
         if real and name in ("--calls --json",):
             continue
         out.append(("session-cost " + name, py + src + args, ga + src + args))
+    if not real:       # the text a person reads must be the same bytes (--text-- marks these pairs)
+        for name, args in (("--list 5", ["--list", "5"]), ("--list 5 --calls", ["--list", "5", "--calls"]),
+                           ("--warn-usd 0.01", ["--list", "5", "--warn-usd", "0.01"])):
+            out.append(("session-cost text " + name, py + src + args, ga + src + args))
     if real:
-        out = [o for o in out if "--list" in o[1] or "--since" in o[1]]
+        out = [o for o in out if ("--list" in o[1] or "--since" in o[1]) and "text" not in o[0]]
     rep = ["--since", "2026-12-19T00:00:00Z", "--until", "2026-12-22T00:00:00Z", "--json"]
     out.append(("cost report --mine", [sys.executable, "-m", "fieldkit.tokens.cost_report", "--mine"] + rep,
                 [str(exe), "cost-report", "--prices", str(PRICES), "--mine"] + rep))
@@ -112,6 +116,12 @@ def compare(exe, env, real):
         (pc, po, pe), (rc, ro, re_) = run(pcmd, e), run(rcmd, e)
         if pc != rc:
             bad.append("%s: exit %d (Python) != %d (Rust)\n  %s\n  %s" % (name, pc, rc, pe.strip()[-300:], re_.strip()[-300:]))
+            continue
+        if " text " in name:
+            n += 1
+            print("%-34s %s  %d bytes" % (name, "SAME" if po == ro else "DIFFERENT", len(ro)))
+            if po != ro:
+                bad.append("%s: the text differs" % name)
             continue
         pj, rj = lines(po), lines(ro)
         if name.startswith("cost report") and real:

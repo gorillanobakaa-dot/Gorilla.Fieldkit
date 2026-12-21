@@ -397,9 +397,21 @@ impl Claude {
 
 // ---------- a session's summary (the old reader's summarize) ----------
 
+/// Python 3.12+ sum() of floats is compensated (Neumaier); the old reader's totals depend on it, so ours does the same.
+fn psum(it: impl Iterator<Item = f64>) -> f64 {
+    let (mut r, mut c) = (0.0f64, 0.0f64);
+    for x in it {
+        let t = r + x;
+        if !t.is_finite() { r = t; continue; }
+        c += if r.abs() >= x.abs() { (r - t) + x } else { (x - t) + r };
+        r = t;
+    }
+    if c != 0.0 && c.is_finite() { r + c } else { r }
+}
+
 pub fn summarize(calls: &[Call], ad: &Claude, path: Option<&Path>, prices: &Json) -> Json {
     let priced: Vec<&Call> = calls.iter().filter(|c| c.priced).collect();
-    let total: f64 = priced.iter().map(|c| c.usd).sum();
+    let total: f64 = psum(priced.iter().map(|c| c.usd));
     let mut unpriced: Vec<(String, i64, String)> = vec![];
     for c in calls.iter().filter(|c| !c.priced) {
         match unpriced.iter_mut().find(|u| u.0 == c.model) { Some(u) => u.1 += 1, None => unpriced.push((c.model.clone(), 1, c.reason.clone())) }
@@ -410,7 +422,7 @@ pub fn summarize(calls: &[Call], ad: &Claude, path: Option<&Path>, prices: &Json
         let inb: Vec<&&Call> = priced.iter().filter(|c| c.context >= lo && hi.is_none_or(|h| c.context < h)).collect();
         if !inb.is_empty() {
             bands.push(obj(vec![("from", n(lo)), ("to", hi.map_or(Json::Null, n)), ("calls", n(inb.len() as i64)),
-                ("usd_per_call", Json::Num(inb.iter().map(|c| c.usd).sum::<f64>() / inb.len() as f64))]));
+                ("usd_per_call", Json::Num(psum(inb.iter().map(|c| c.usd)) / inb.len() as f64))]));
         }
         lo = hi.unwrap_or(0);
     }
@@ -422,7 +434,7 @@ pub fn summarize(calls: &[Call], ad: &Claude, path: Option<&Path>, prices: &Json
     };
     let mut models: Vec<(String, i64)> = vec![];
     for c in calls { match models.iter_mut().find(|m| m.0 == c.model) { Some(m) => m.1 += 1, None => models.push((c.model.clone(), 1)) } }
-    let reread: f64 = priced.iter().map(|c| c.usd_reread).sum();
+    let reread: f64 = psum(priced.iter().map(|c| c.usd_reread));
     let np = priced.len() as i64;
     let tok = |i: usize| n(calls.iter().map(|c| c.tok[i]).sum());
     let pt = prices.get("providers").get(PROVIDER);
