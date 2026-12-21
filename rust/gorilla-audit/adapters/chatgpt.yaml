@@ -1,0 +1,12 @@
+# ChatGPT: found and named in every output; its tokens are not counted yet, and the output says why.
+agent: chatgpt
+label: ChatGPT
+family: other
+format: json
+roots:
+  windows: ["~/Downloads/chatgpt-export"]
+  linux: ["~/Downloads/chatgpt-export"]
+  macos: ["~/Downloads/chatgpt-export"]
+ext: [json]
+depth: 4
+not_read: "an export you download yourself (conversations.json); no token counts"

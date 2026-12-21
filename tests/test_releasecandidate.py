@@ -335,3 +335,29 @@ def test_policy_target_naming_a_host_or_device_is_refused(key, value):
     spec[key] = value
     with pytest.raises(rc.Refused, match="physical device"):
         rc.validate_policy(policy)
+
+
+def test_github_api_reads_an_empty_204_as_none():
+    ok = SimpleNamespace(returncode=0, stderr="", stdout="HTTP/2 204 No Content\r\nX-A: b\r\n\r\n")
+    gh = rc.GitHub("owner/repo", run=lambda args, **kw: ok)
+    assert gh.api("releases/assets/1", "-X", "DELETE") is None
+
+
+def test_draft_patch_sends_tag_name(tmp_path, monkeypatch):
+    from fieldkit.method import releasedraft
+    sent = []
+    page = tmp_path / "page.md"
+    page.write_text("new body", encoding="utf-8")
+    row = {"id": 7, "name": "old", "body": "x", "assets": [], "html_url": "u"}
+
+    class GH:
+        slug = "o/r"
+
+        def api(self, path, *args):
+            sent.append(args)
+            return {}
+
+    monkeypatch.setattr(releasedraft, "_draft", lambda gh, tag: row)
+    with pytest.raises(rc.Refused):
+        releasedraft.fill(GH(), "v1.0", "New", page, [], lambda: None)
+    assert "tag_name=v1.0" in sent[0]
