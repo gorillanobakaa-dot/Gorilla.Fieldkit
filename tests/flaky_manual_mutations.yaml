@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_flaky_repeat_workflow.py fail
+#   fieldkit mutate --plan tests/flaky_manual_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_flaky_repeat_workflow.py
+- file: .github/workflows/flaky-repeat.yml
+  swap: ["on:\n  workflow_dispatch:\n", "on:\n  push:\n  workflow_dispatch:\n"]
+  why: a push trigger makes the 50-times repeat run on every push
+- file: .github/workflows/flaky-repeat.yml
+  swap: ["on:\n  workflow_dispatch:\n", "on:\n  schedule:\n    - cron: '0 3 * * *'\n  workflow_dispatch:\n"]
+  why: a schedule trigger burns runners every night
