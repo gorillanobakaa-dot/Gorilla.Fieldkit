@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -385,8 +386,24 @@ def test_a_shard_that_reuses_nothing_says_why(monkeypatch, capsys):
     assert "no earlier run of this pull request left results" in capsys.readouterr().out
 
 
-def test_the_change_map_gets_more_than_30_seconds():
-    assert _file_proof().DELTA_TIMEOUT >= 120
+def test_a_slow_helper_that_still_makes_progress_is_never_stopped():
+    # owner 2026-12-21: old laptops, 4 GB, slow networks - no fixed time limit; slow is not dead
+    proof = _file_proof()
+    ticks = iter(range(10**6))
+    out = proof.command(sys.executable, "-c", "import time; time.sleep(1.5); print('done')",
+                        idle=0.3, tick=0.1, sample=lambda proc: next(ticks))      # progress on every sample
+    assert out == "done"                              # ran 5 idle windows long and was not stopped
+
+
+def test_a_helper_with_no_progress_at_all_is_stopped_after_the_idle_window():
+    proof = _file_proof()
+    with pytest.raises(subprocess.TimeoutExpired):
+        proof.command(sys.executable, "-c", "import time; time.sleep(30)", idle=0.3, tick=0.1, sample=lambda proc: 0)
+
+
+def test_the_idle_window_is_the_ci_watchdogs_own_setting_not_a_new_number():
+    from fieldkit.method import ciplan
+    assert _file_proof().idle_window() == float(ciplan.load_config()["hang"]["idle"])
 
 
 def test_c5_the_delta_is_planned_once_per_head_not_once_per_receipt(monkeypatch):
