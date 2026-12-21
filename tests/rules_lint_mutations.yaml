@@ -95,3 +95,8 @@
   - 'return (3 if found else 0), bool(over)'
   - 'return (3 if found else 0), False'
   why: C1 a watch on ids that all ended keeps sleeping
+- file: fieldkit/rules_lint.py
+  swap:
+  - '        size = len(assembled(data, agent).encode("utf-8")) + LOCAL_RESERVE'
+  - '        size = len(assembled(data, agent).encode("utf-8"))'
+  why: G11.45 an agent file with no room for the local block passes

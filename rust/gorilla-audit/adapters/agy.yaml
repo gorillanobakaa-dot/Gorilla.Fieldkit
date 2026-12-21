@@ -1,0 +1,18 @@
+# agy, the Antigravity command line: the same brain transcript shape, in its own folder.
+agent: agy
+label: agy (Antigravity CLI)
+family: other
+format: jsonl
+roots:
+  windows: ["~/.gemini/antigravity-cli/brain"]
+  linux: ["~/.gemini/antigravity-cli/brain"]
+  macos: ["~/.gemini/antigravity-cli/brain"]
+ext: [jsonl]
+depth: 4
+read:
+  time: created_at
+  usage_when: type=PLANNER_RESPONSE
+  model: model
+  input: input_tokens
+  output: output_tokens
+  cache_read: cache_read_tokens
