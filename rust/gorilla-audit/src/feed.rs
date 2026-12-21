@@ -95,6 +95,9 @@ impl Lines {
 #[derive(PartialEq, Clone, Copy)]
 enum Shape { Jsonl, Md, Text }
 
+/// How far into a Markdown file the first message head of a session export is looked for.
+const PEEK: u64 = 4 << 20;
+
 fn shape(name: &str) -> Option<Shape> {
     let n = name.to_ascii_lowercase();
     let ext = n.rsplit(['/', '\\']).next().and_then(|f| f.rsplit_once('.')).map_or("", |x| x.1);
@@ -140,9 +143,23 @@ pub fn read(p: &Path, sources: &mut Vec<Source>, sink: Sink) {
         }
         return;
     }
-    let Some(sh) = shape(&name) else { sources[i].how = "skipped"; sources[i].note = "not text".into(); return };
+    let Some(mut sh) = shape(&name) else { sources[i].how = "skipped"; sources[i].note = "not text".into(); return };
     let mut f = match File::open(p) { Ok(f) => f, Err(e) => return fail(&mut sources[i], e.to_string()) };
+    // A Markdown file that is no session export (a report, notes, a log pasted in) is read line by line, as text:
+    // the export's message heads (`### [time] role`) come in its first pages or not at all.
+    let mut peek = Vec::new();
+    if sh == Shape::Md {
+        if let Err(e) = f.by_ref().take(PEEK).read_to_end(&mut peek) { return fail(&mut sources[i], e.to_string()); }
+        if !peek.starts_with(b"### [") && !peek.windows(6).any(|w| w == b"\n### [") {
+            sh = Shape::Text;
+            sources[i].note = "Markdown without a session in it: read line by line, as a plain log".into();
+        }
+    }
     let mut r = Reader::new(sh, i);
+    if !peek.is_empty() {
+        if peek.contains(&0) { sources[i].how = "skipped"; sources[i].note = "binary".into(); return; }
+        r.piece(&peek, sink);
+    }
     let mut buf = vec![0u8; 1 << 18];
     let mut first = true;
     let mut end = None;
@@ -150,7 +167,7 @@ pub fn read(p: &Path, sources: &mut Vec<Source>, sink: Sink) {
         match f.read(&mut buf) {
             Ok(0) => break,
             Ok(n) => {
-                if first && buf[..n].contains(&0) { sources[i].how = "skipped"; sources[i].note = "binary".into(); return; }
+                if first && peek.is_empty() && buf[..n].contains(&0) { sources[i].how = "skipped"; sources[i].note = "binary".into(); return; }
                 first = false;
                 r.piece(&buf[..n], sink);
             }
@@ -181,7 +198,7 @@ impl Reader {
 fn one(shape: Shape, src: usize, n: u64, l: &str, md: &mut Md, events: &mut u64, bad: &mut u64, sink: Sink) {
     let mut f = |e: Ev| { *events += 1; sink(src, e) };
     match shape {
-        Shape::Text => if !l.trim().is_empty() { f(log(n, "", l)) },
+        Shape::Text => if !l.trim().is_empty() { f(log(n, stamp_in(l), l)) },
         Shape::Md => md.line(n, l, &mut f),
         Shape::Jsonl => {
             if l.trim().is_empty() { return; }
@@ -191,6 +208,22 @@ fn one(shape: Shape, src: usize, n: u64, l: &str, md: &mut Md, events: &mut u64,
             }
         }
     }
+}
+
+/// The first time written in a line of a plain log (`2026-12-21T00:02:23.16Z`, `2026-12-21 00:02:23`), or "".
+/// A server log of 100 MB has no session around it: its own times are the only clock.
+pub fn stamp_in(l: &str) -> &str {
+    let b = l.as_bytes();
+    let d = |i: usize| b.get(i).is_some_and(u8::is_ascii_digit);
+    for i in 0..b.len().min(200).saturating_sub(15) {
+        if d(i) && d(i + 1) && d(i + 2) && d(i + 3) && b[i + 4] == b'-' && d(i + 5) && d(i + 6) && b[i + 7] == b'-' && d(i + 8) && d(i + 9)
+            && matches!(b[i + 10], b'T' | b' ') && d(i + 11) && d(i + 12) && b[i + 13] == b':' && d(i + 14) && d(i + 15)
+            && (i == 0 || !b[i - 1].is_ascii_digit()) {
+            let end = if b.get(i + 16) == Some(&b':') && d(i + 17) && d(i + 18) { i + 19 } else { i + 16 };
+            return &l[i..end];
+        }
+    }
+    ""
 }
 
 fn log<'a>(line: u64, when: &'a str, text: &'a str) -> Ev<'a> {
@@ -412,6 +445,14 @@ mod tests {
         let (a, b) = (all(Shape::Md, md, 7), all(Shape::Jsonl, jl, 1000));
         assert_eq!(a[2].4, 20, "the line of the result itself");
         assert_eq!(cut(a), cut(b));
+    }
+
+    #[test]
+    fn a_plain_log_line_keeps_its_own_time() {
+        assert_eq!(stamp_in("2026-12-20 10:01 Traceback"), "2026-12-20 10:01");
+        assert_eq!(stamp_in("[2026-12-20T10:01:59Z] error"), "2026-12-20T10:01:59");
+        assert_eq!(stamp_in("build 12026-12-20 10:01"), "", "a longer number is not a date");
+        assert_eq!(stamp_in("no time here"), "");
     }
 
     #[test]
