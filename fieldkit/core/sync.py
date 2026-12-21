@@ -214,7 +214,7 @@ def state(repo, fetch=True):
     ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
     porc = _git(repo, "status", "--porcelain", "--untracked-files=no")
     row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=_git(repo, "rev-parse", up),
-               dirty_files=[ln[3:].strip().strip('"') for ln in porc.splitlines() if ln.strip()])
+               dirty_files=[ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2])
     if ahead and row.get("detached"):
         row["verdict"], row["why"] = "DIVERGED", f"detached HEAD has {ahead} commit(s) {MAIN} lacks: left alone"
     elif ahead and behind:
