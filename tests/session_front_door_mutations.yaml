@@ -19,8 +19,11 @@
   swap: ['["relapse", "verify"], "the second', '["relapse"], "the second']
   why: verify reaches audit relapse verify
 - file: fieldkit/session/core.py
-  swap: ['(today - timedelta(days=7))', '(today - timedelta(days=1))']
-  why: --week covers seven days
+  swap: ['return mod, fn, lead + ["--from", d, "--to", d] + rest', 'return mod, fn, lead + ["--from", d] + rest']
+  why: --day is one date
+- file: fieldkit/session/core.py
+  swap: ['return "fieldkit.cli", "main", ["session-cost"] + rest', 'return mod, fn, lead + rest']
+  why: one session cost reaches the per-session reader
 - file: fieldkit/session/core.py
   swap: ['return "fieldkit.auditall", "main", ["relapse", "export"] + rest', 'return mod, fn, lead + rest']
   why: --json export reaches the audit tables
@@ -30,3 +33,60 @@
 - file: fieldkit/session/cli.py
   swap: ['    if as_json:\n        out(json', '    if False:\n        out(json']
   why: --json menu prints JSON
+- file: fieldkit/session/core.py
+  swap: ['["models"], "which model', '["modls"], "which model']
+  why: models reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["archive"], "copy every', '["archiv"], "copy every']
+  why: keep reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["agents"], "where each', '["agent"], "where each']
+  why: where reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["current"], "the id', '["curent"], "the id']
+  why: id reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["session-review"], "find and', '["session-reviw"], "find and']
+  why: review reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["session-review", "select"]', '["session-review", "selct"]']
+  why: selection reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["sessions", "hidden"]', '["sessions", "hiden"]']
+  why: hidden reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["sessions"], "finished', '["sesions"], "finished']
+  why: sessions reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["rotate"], "is a', '["rotat"], "is a']
+  why: rotate reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["handoff"], "find a', '["handof"], "find a']
+  why: handoff reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["harvest"], "index', '["harvst"], "index']
+  why: harvest reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["capture"], "capture', '["captur"], "capture']
+  why: capture reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["roundup"], "read', '["roundp"], "read']
+  why: roundup reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["teach"], "turn', '["teech"], "turn']
+  why: teach reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["metrics"], "numbers', '["metrcs"], "numbers']
+  why: metrics reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["refusals"], "every', '["refusls"], "every']
+  why: refusals reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['["kpi"], "the KPIs', '["kp"], "the KPIs']
+  why: kpi reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['"fieldkit.send.cli", "main", [], "send', '"fieldkit.send.cli", "main", ["x"], "send']
+  why: send reaches its tool
+- file: fieldkit/session/core.py
+  swap: ['"fieldkit.sessioncontrol.cli", "main", [], "pick', '"fieldkit.sessioncontrol.cli", "main", ["x"], "pick']
+  why: control reaches its tool

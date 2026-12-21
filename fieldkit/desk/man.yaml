@@ -109,7 +109,8 @@ pages:
     - args:
       - cost.week
       - --show
-      out: 'cost.week = what every AI agent session on this machine cost this week, one true number from one reader, per agent, model, day and session (full command: fieldkit relapse cost --week)'
+      out: 'cost.week = what every AI agent session on this machine cost this week, one true number from one reader,
+        per agent, model, day and session (full command: fieldkit relapse cost --week)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -118,7 +119,8 @@ pages:
     - args:
       - cost.mixes
       - --show
-      out: 'cost.mixes = the real tokens of the same week re-priced under other model mixes, with the cost per merged pull request (full command: fieldkit relapse cost --week --mixes)'
+      out: 'cost.mixes = the real tokens of the same week re-priced under other model mixes, with the cost per merged
+        pull request (full command: fieldkit relapse cost --week --mixes)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -127,7 +129,8 @@ pages:
     - args:
       - cost.models
       - --show
-      out: 'cost.models = one table per model and week: tool calls, failures split into blocked by our own harness and the own failures of the model, output per message (full command: fieldkit relapse models --week)'
+      out: 'cost.models = one table per model and week: tool calls, failures split into blocked by our own harness
+        and the own failures of the model, output per message (full command: fieldkit relapse models --week)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -136,7 +139,8 @@ pages:
     - args:
       - cost.keep
       - --show
-      out: 'cost.keep = copy every agent session log into one folder so the evidence survives the own cleanup of the agent (never deletes) (full command: fieldkit relapse archive)'
+      out: 'cost.keep = copy every agent session log into one folder so the evidence survives the own cleanup of
+        the agent (never deletes) (full command: fieldkit relapse archive)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -1042,7 +1046,8 @@ pages:
       - session
       - --show
       out: 'session = everything about AI sessions in one place: list, find, read, export, cost, audit, verify,
-        send, control; no word opens a numbered menu (full command: fieldkit session)'
+        send, control, rotate, handoff, kpi and every other session tool; no word opens a numbered menu (full command:
+        fieldkit session)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1081,7 +1086,7 @@ pages:
       - session.export
       - --show
       out: "fk session.export needs: id.  Full command: fieldkit session export {id}\n  type it after the name (fk\
-        \ session.export <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\aliases.yaml\
+        \ session.export <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\aliases.yaml\
         \ under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
@@ -1095,7 +1100,7 @@ pages:
       - session.find
       - --show
       out: "fk session.find needs: words.  Full command: fieldkit session find {words}\n  type it after the name\
-        \ (fk session.find <words>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\\
+        \ (fk session.find <words>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\\
         aliases.yaml under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
@@ -1121,7 +1126,7 @@ pages:
       - session.read
       - --show
       out: "fk session.read needs: id.  Full command: fieldkit session read {id}\n  type it after the name (fk session.read\
-        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\aliases.yaml under defaults:"
+        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\aliases.yaml under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1134,7 +1139,7 @@ pages:
       - session.send
       - --show
       out: "fk session.send needs: id.  Full command: fieldkit session send {id}\n  type it after the name (fk session.send\
-        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-102646-415669\\local\\aliases.yaml under defaults:"
+        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\aliases.yaml under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where

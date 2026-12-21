@@ -1,7 +1,7 @@
 # Version: 1.0.0 · updated 26-12-21
 """fieldkit session [VERB] [ARGS]: one front door for every AI-session tool (G17.29 stage A).
 
-Verbs: list, find, read, export, cost, audit, verify, send, control. No verb: a guided menu.
+Verbs: list, find, read, export, cost, audit, verify, send, control, models, keep, where, id, review, selection, hidden, sessions, rotate, handoff, harvest, capture, roundup, teach, metrics, refusals, kpi. No verb: a guided menu.
 Every old command keeps working; `fieldkit session VERB --help` names it.
 """
 import difflib

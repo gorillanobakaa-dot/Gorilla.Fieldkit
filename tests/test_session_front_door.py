@@ -23,14 +23,31 @@ CASES = [
     (["read", "abc"], "fieldkit.agentsessions.cli", ["read", "abc"]),
     (["export", "abc", "--md"], "fieldkit.agentsessions.cli", ["export", "abc"]),
     (["export", "abc", "--json"], "fieldkit.auditall", ["relapse", "export", "abc", "--json"]),
-    (["cost", "--week"], "fieldkit.tokens.cost_daily", ["report", "--since"]),
-    (["cost", "--day"], "fieldkit.tokens.cost_daily", ["daily", "--date", date.today().isoformat()]),
-    (["cost"], "fieldkit.tokens.cost_daily", ["daily"]),
-    (["cost", "abc"], "fieldkit.tokens.cost_daily", ["session", "abc"]),
+    (["cost", "--week"], "fieldkit.desk.relapse", ["cost", "--week"]),
+    (["cost"], "fieldkit.desk.relapse", ["cost", "--week"]),
+    (["cost", "--from", "2026-12-01"], "fieldkit.desk.relapse", ["cost", "--from", "2026-12-01"]),
+    (["cost", "abc"], "fieldkit.cli", ["session-cost", "abc"]),
     (["audit", "F.md"], "fieldkit.auditall", ["relapse", "F.md"]),
     (["verify"], "fieldkit.auditall", ["relapse", "verify"]),
     (["send", "abc", "hi"], "fieldkit.send.cli", ["abc", "hi"]),
     (["control"], "fieldkit.sessioncontrol.cli", []),
+    (["models"], "fieldkit.desk.relapse", ["models"]),
+    (["keep"], "fieldkit.desk.relapse", ["archive"]),
+    (["where"], "fieldkit.agentsessions.cli", ["agents"]),
+    (["id"], "fieldkit.agentsessions.cli", ["current"]),
+    (["review", "find", "x"], "fieldkit.cli", ["session-review", "find", "x"]),
+    (["selection"], "fieldkit.cli", ["session-review", "select"]),
+    (["hidden", "--json"], "fieldkit.cli", ["sessions", "hidden", "--json"]),
+    (["sessions", "sweep"], "fieldkit.cli", ["sessions", "sweep"]),
+    (["rotate", "check"], "fieldkit.cli", ["rotate", "check"]),
+    (["handoff"], "fieldkit.cli", ["handoff"]),
+    (["harvest", "x"], "fieldkit.cli", ["harvest", "x"]),
+    (["capture", "state"], "fieldkit.cli", ["capture", "state"]),
+    (["roundup", "sitreps"], "fieldkit.cli", ["roundup", "sitreps"]),
+    (["teach", "--out", "d"], "fieldkit.cli", ["teach", "--out", "d"]),
+    (["metrics"], "fieldkit.cli", ["metrics"]),
+    (["refusals", "list"], "fieldkit.cli", ["refusals", "list"]),
+    (["kpi", "--line"], "fieldkit.cli", ["kpi", "--line"]),
 ]
 
 
@@ -45,8 +62,26 @@ def test_every_route_row_is_tested():
     assert {c[0][0] for c in CASES} == set(core.ROUTES)
 
 
-def test_week_window_is_seven_days_back():
-    assert core.route("cost", ["--week"], today=date(2026, 12, 21))[2] == ["report", "--since", "2026-12-14"]
+def test_day_is_one_date_for_the_one_reader():
+    assert core.route("cost", ["--day"], today=date(2026, 12, 21))[2] == ["cost", "--from", "2026-12-21", "--to", "2026-12-21"]
+
+
+# every command of the capability inventory (G17.29 round 2): old name -> the verb that reaches it
+INVENTORY = {"audit relapse": "audit", "audit relapse verify": "verify", "cost": "cost", "session-cost": "cost",
+             "rotate": "rotate", "agent-sessions": "list", "sessions": "sessions", "handoff": "handoff",
+             "harvest": "harvest", "capture": "capture", "roundup": "roundup", "teach": "teach", "metrics": "metrics",
+             "refusals": "refusals", "kpi": "kpi", "sessions-read": "read", "sessions-where": "where", "id": "id"}
+
+
+def test_every_inventory_command_is_reachable():
+    import pathlib
+    import re
+    brief = pathlib.Path(__file__).resolve().parents[1] / "state" / "briefs" / "session-harness-capability-inventory.md"
+    if brief.exists():                                   # the owner's copy, when this checkout has it
+        found = {m.replace("fieldkit ", "", 1) for m in re.findall(r"^## (fieldkit [^\n]*?) --help", brief.read_text("utf-8"), re.M)}
+        assert found <= set(INVENTORY), f"inventory commands with no verb: {found - set(INVENTORY)}"
+    for old, verb in INVENTORY.items():
+        assert verb in core.ROUTES, old
 
 
 def test_typo_names_closest_and_exits_2(calls, capsys):

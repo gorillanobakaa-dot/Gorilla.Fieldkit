@@ -7070,7 +7070,7 @@ tools:
     windows: e2e-send-windows
 
 - id: session
-  title: 'One front door for every AI-session tool: fk session list, find, read, export, cost, audit, verify, send, control; no verb opens a numbered menu'
+  title: 'One front door for every AI-session tool: fk session list, find, read, export, cost, audit, verify, send, control, rotate, handoff, kpi and the rest; no verb opens a numbered menu'
   harness: fieldkit
   entry:
   - python

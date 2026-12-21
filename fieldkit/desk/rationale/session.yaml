@@ -3,5 +3,5 @@ without_it: You guess a tool name, it says unknown option, you try another, and 
 analogy: 'One reception desk for the whole building instead of ten doors with ten signs: you say what you want and the desk walks you to the right office.'
 it_term: a command facade that routes each verb to the existing implementation
 protects_against: a wrong or forgotten tool name, and a session question that is never answered
-how_it_works: Each verb (list, find, read, export, cost, audit, verify, send, control) calls the tool that does it today, in the same process. With no verb it shows a numbered list of sessions, then a numbered list of what to do. A typo prints the closest verb.
+how_it_works: Each verb (list, find, read, export, cost, audit, verify, send, control, models, keep, where, id, review, selection, hidden, sessions, rotate, handoff, harvest, capture, roundup, teach, metrics, refusals, kpi) calls the tool that does it today, in the same process. With no verb it shows a numbered list of sessions, then a numbered list of what to do. A typo prints the closest verb.
 limits: It rewrites no reader, so the numbers are only as good as the tool behind each verb; one shared reader is stage B. The old names stay.
