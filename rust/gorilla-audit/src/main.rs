@@ -29,6 +29,7 @@ mod feed;
 mod cost;
 mod relapse;
 mod relapse_w3;
+mod counters_w2c;
 mod yaml;
 mod debt;
 mod redact;
@@ -600,6 +601,10 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
     if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
+    // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
+    if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
+        return counters_w2c::run(&args);
+    }
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");

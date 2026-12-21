@@ -1,0 +1,2 @@
+{"type": "assistant", "timestamp": "2026-12-11T10:00:00Z", "message": {"id": "sa1", "content": [{"type": "tool_use", "name": "Grep", "input": {"q": 1}}], "usage": {"input_tokens": 10, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 3000, "output_tokens": 55}}}
+{"type": "user", "timestamp": "2026-12-11T10:00:01Z", "message": {"content": [{"type": "tool_result", "is_error": true, "content": "user rejected it"}]}}
