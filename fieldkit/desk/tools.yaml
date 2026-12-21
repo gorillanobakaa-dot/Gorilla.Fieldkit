@@ -7142,3 +7142,32 @@ tools:
   e2e:
     linux: e2e-flow-linux
     windows: e2e-flow-windows
+
+- id: roadmap
+  title: 'Where a job or project stands on one page, written by a program: fk roadmap, init, write, tick; plain words, any project, ro/en, no model'
+  harness: fieldkit
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - roadmap
+  path: ${FIELDKIT}/fieldkit/roadmap/cli.py
+  inputs: []
+  effects:
+  - reads-files
+  - writes-files
+  safety: reversible
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: quick
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_roadmap.py
+  e2e:
+    linux: e2e-roadmap-linux
+    windows: e2e-roadmap-windows

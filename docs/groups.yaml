@@ -72,6 +72,9 @@ groups:
   - name: flow
     title: The one runner - workflows as YAML with checkpoints, resume, an event log, triage-first failures, a machine-fitted plan, incremental reading and a speed curve (G17.29 stage C)
     sources: [flow/*.py]
+  - name: roadmap
+    title: One page that shows where a job or project stands - fk roadmap, init, write, tick; plain words, any project, no model (G17.34)
+    sources: [roadmap/*.py]
   - name: session
     title: One front door for every AI-session tool - fk session list, find, read, export, cost, audit, verify, send, control, and a guided menu; each verb calls the tool that does it today (G17.29 stage A)
     sources: [session/*.py]

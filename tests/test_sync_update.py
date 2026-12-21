@@ -176,3 +176,32 @@ def test_a_wheel_copy_is_rebuilt_when_it_runs_another_commit():
     assert installed._wheel_level(check=lambda run: None, fix=lambda r, run: fixed.append(r)) == ""
     assert "FAILED" in installed._wheel_level(check=lambda run: row, fix=lambda r, run: 1)
     assert installed._wheel_level(check=lambda run: dict(row, mode=None), fix=lambda r, run: fixed.append(r)) == ""
+
+
+def test_g17_30_dirty_main_checkout_is_a_finding_naming_the_files(pair):
+    here, _ = pair
+    (here / "a").write_text("edited", encoding="utf-8")
+    row = sync.state(here)
+    assert row["dirty_files"] == ["a"]
+    assert "FINDING" in row["why"] and "a" in row["why"] and not row["ok"]
+
+
+def test_g17_30_keeper_flips_write_nothing_in_the_main_checkout(tmp_path):
+    from fieldkit.lifecycle import slotfill
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    row = tmp_path / "docs" / "plan" / "rows" / "X1.md"
+    row.write_text("OPEN", encoding="utf-8")
+    shipped = {}
+
+    class P:
+        repo = str(tmp_path)
+
+        def ship_flips(self, files, rows):
+            shipped.update(files)
+            return True, "pr"
+
+    pend = slotfill._Pending(P())
+    pend.write(row, "DONE", "X1")
+    assert row.read_text(encoding="utf-8") == "OPEN"
+    assert pend.flush() is not None
+    assert shipped == {"docs/plan/rows/X1.md": "DONE"} and row.read_text(encoding="utf-8") == "OPEN"
