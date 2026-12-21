@@ -371,6 +371,8 @@ def args_check(argv, spec=None):
     need = int(s.get("args") or 0)
     if len(pos) < need:
         out.append(f"`fieldkit {best}` needs {need} argument(s), got {len(pos)}")
+    if "max_args" in s and len(pos) > int(s["max_args"]):
+        out.append(f"`fieldkit {best}` takes at most {s['max_args']} argument(s), got {len(pos)}: {' '.join(pos)}")
     for f in s.get("flags") or []:
         if f not in given:
             out.append(f"`fieldkit {best}` needs `{f} VALUE`")

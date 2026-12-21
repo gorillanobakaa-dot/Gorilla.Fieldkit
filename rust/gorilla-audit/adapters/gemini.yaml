@@ -1,0 +1,12 @@
+# Gemini CLI: found and named in every output; its tokens are not counted yet, and the output says why.
+agent: gemini
+label: Gemini CLI
+family: other
+format: json
+roots:
+  windows: ["~/.gemini/tmp"]
+  linux: ["~/.gemini/tmp"]
+  macos: ["~/.gemini/tmp"]
+ext: [json]
+depth: 4
+not_read: "chat files hold no token counts; there is nothing to price"
