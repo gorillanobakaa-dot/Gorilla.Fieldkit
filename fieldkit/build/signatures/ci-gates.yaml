@@ -33,7 +33,7 @@ signatures:
   fix: "Name the languages in README.md (Reports and review screens also speak German, French, ...); shorten elsewhere."
 
 - id: ci-shortcut-verb-missing-from-command-tree
-  pattern: "unknown verb `\\w[\\w-]*` after `fieldkit `"
+  pattern: "unknown verb `deadend` after `fieldkit `"
   gate: tests/test_cmdtree.py
   source: "PR 2168 run 50711816549, 2026-12-21 (docs/METHODS.md names fieldkit deadend)"
   cause: A verb answered by a shortcut in cli.py (args[:1] == [...]) has no sub.add_parser line, so the command tree never lists it and every document naming it fails.
