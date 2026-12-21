@@ -793,6 +793,18 @@ def cmd_uninstall_fix_button(a):
 def cmd_crisp(a):
     """crisp check|describe|repair: transparent, filled, Lanczos icons (fieldkit/icons/crisp.py)."""
     from . import crisp
+    if a.what == "start":
+        r = crisp.start(a.path, a.out or "icons-out", a.name or "MyProgram", a.purpose or "", a.words or "")
+        if r["mode"] == "offer":
+            print(r["ask"]); print(r["say"]); print(r["description"])
+            print("NEXT: put your picture in a folder, then: fk icons crisp start THAT_FOLDER")
+            return 0
+        print(f"using your picture: {r['picture']} ({r['found']} found; the biggest is used)")
+        for p in r["problems"]:
+            print("FAIL", p)
+        if not r["problems"]:
+            print(f"PASS {r['paths']['ico']}: transparent corners, subject fills the frame, every size its own frame")
+        return 3 if r["problems"] else 0
     if a.what == "describe":
         if a.file:
             probs = crisp.description_problems(Path(a.file).read_text(encoding="utf-8"))
@@ -870,7 +882,7 @@ def build_parser(prog="iconkit.py"):
     p.set_defaults(func=cmd_install_fix_button)
     sub.add_parser("uninstall-fix-button", help="remove the fix button").set_defaults(func=cmd_uninstall_fix_button)
     p = sub.add_parser("crisp", help="transparent crisp icons for any project: describe, make, check, repair")
-    p.add_argument("what", choices=["describe", "make", "check", "repair", "picture"]); p.add_argument("path", nargs="?")
+    p.add_argument("what", choices=["describe", "make", "check", "repair", "picture", "start"]); p.add_argument("path", nargs="?")
     p.add_argument("--out"); p.add_argument("--file"); p.add_argument("--name"); p.add_argument("--purpose"); p.add_argument("--words")
     p.add_argument("--fallback")
     p.set_defaults(func=cmd_crisp)

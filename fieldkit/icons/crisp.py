@@ -283,3 +283,47 @@ def picture_plan(description_file, out_png, fallback=None) -> dict:
     return {"role": "image", "model": role.get("model"), "provider": role.get("provider"), "prompt": text,
             "background": role.get("background", "plain solid"), "out": str(out_png),
             "fallback": f"python {fallback} {Path(out_png).with_suffix('.svg')}" if fallback else None}
+
+
+# ---------------------------------------------------------------- step 1: the user's own pictures first
+PICTURE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".ico")
+ASK = "Where are your pictures? Give a folder or one file (a logo, drawing, photo or old icon), for example: C:/Users/you/Pictures/mylogo.png"
+
+
+def find_pictures(source) -> list:
+    """Every picture under SOURCE (a file or a folder), biggest first. No model, no network, no account."""
+    src = Path(source)
+    if src.is_file():
+        files = [src] if src.suffix.lower() in PICTURE_EXT else []
+    elif src.is_dir():
+        files = [p for p in src.rglob("*") if p.is_file() and p.suffix.lower() in PICTURE_EXT]
+    else:
+        files = []
+
+    def area(p):
+        try:
+            with Image.open(p) as im:
+                return im.size[0] * im.size[1]
+        except Exception:
+            return -1
+    sized = [(area(p), p) for p in files]
+    return [p for a, p in sorted(sized, key=lambda t: (-t[0], str(t[1]))) if a > 0]
+
+
+def start(source, outdir, name="MyProgram", purpose="", words=""):
+    """The one entry. SOURCE given and holding a picture -> straight to transparency, trim, sizes, checks.
+    Otherwise OFFER an image model with the filled description template; never required, never hangs.
+    -> dict(mode='own'|'offer', ...)"""
+    pics = find_pictures(source) if source else []
+    if pics:
+        pic = pics[0]
+        with Image.open(pic) as im:
+            rgba = im.convert("RGBA")
+        a = _alpha(rgba)
+        solid = max(int(a[0, 0]), int(a[0, -1]), int(a[-1, 0]), int(a[-1, -1])) >= 250   # opaque corners = solid background
+        paths, probs = make_set(pic, outdir, solid_background=solid)
+        return {"mode": "own", "picture": str(pic), "found": len(pics), "paths": paths, "problems": probs}
+    return {"mode": "offer", "ask": ASK, "description": template(name, purpose, words),
+            "say": "No picture found. An image model can draw one from the description below (optional). "
+                   "No model reachable? Use the offline vector sketch; nothing here waits for a model.",
+            "problems": []}

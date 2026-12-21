@@ -154,3 +154,31 @@ def test_fallback_script_is_import_safe():
     import runpy
     src = (ROOT / "fieldkit/icons/examples/gorilla_svg.py").read_text(encoding="utf-8")
     assert '__main__' in src
+
+
+def test_own_pictures_first_no_model_no_network(tmp_path, monkeypatch):
+    import socket
+    from fieldkit.lifecycle import roles
+
+    def no_net(*a, **k):
+        raise AssertionError("network used")
+    monkeypatch.setattr(socket.socket, "connect", no_net)
+    monkeypatch.setattr(roles, "load", lambda *a, **k: (_ for _ in ()).throw(AssertionError("roles table used")))
+    pics = tmp_path / "mine"
+    pics.mkdir()
+    emblem().save(pics / "logo.png")
+    emblem(size=256).save(pics / "small.png")
+    r = crisp.start(pics, tmp_path / "out")
+    assert r["mode"] == "own" and r["found"] == 2 and r["picture"].endswith("logo.png")
+    assert r["problems"] == [] and Path(r["paths"]["ico"]).is_file()
+    assert crisp.check_file(r["paths"]["ico"]) == []
+    single = crisp.start(pics / "small.png", tmp_path / "out2")
+    assert single["mode"] == "own"
+
+
+def test_no_picture_offers_model_and_never_requires(tmp_path):
+    r = crisp.start(tmp_path / "empty", tmp_path / "o", name="Foo")
+    assert r["mode"] == "offer" and "Where are your pictures?" in r["ask"]
+    assert "offline" in r["say"] and "Foo" in r["description"]
+    (tmp_path / "e").mkdir()
+    assert crisp.start(tmp_path / "e", tmp_path / "o")["mode"] == "offer"
