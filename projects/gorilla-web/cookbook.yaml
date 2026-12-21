@@ -14,18 +14,18 @@ procedures:
     title: "Change Gorilla.Web and get it merged"
     steps:
       - {id: C1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2}
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2, enforced_by: [gate:ship-push]}
       - {id: C2, does: "Write the change and build it with the locked crates.", run: "cargo build --release --offline --locked",
-         check: "cargo test --offline --locked", systems: [linux, windows], next: C3}
+         check: "cargo test --offline --locked", systems: [linux, windows], next: C3, enforced_by: [gap:G15.4]}
       - {id: C3, does: "Build it the way a release does: the binaries, the checksums and the telemetry scan.",
-         run: "fieldkit emerge run gorilla-web", check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: C4}
+         run: "fieldkit emerge run gorilla-web", check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: C4, enforced_by: [gate:emerge-stages]}
       - {id: C4, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows], next: null}
+         check: "fieldkit ship status", systems: [linux, windows], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: release
     title: "Release Gorilla.Web"
     steps:
       - {id: R1, does: "Run the release stages, the tests included.", run: "fieldkit emerge run gorilla-web --mode release",
-         check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: R2}
+         check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
       - {id: R2, does: "Publish the release through the one release door.", run: "fieldkit ship gh-release v{v} -- --candidate {candidate}",
-         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: null}
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: null, enforced_by: [gate:release-door, gate:release-gate]}

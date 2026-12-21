@@ -2173,6 +2173,9 @@ def build_parser():
     sub.add_parser("signin", add_help=False,
                    help="list the coding agents installed here and open one's free-account sign-in, in your language "
                         "(fieldkit signin [NUMBER] [--lang N] [--run])").add_argument("args", nargs=argparse.REMAINDER)
+    sub.add_parser("deadend", add_help=False,
+                   help="walk the first-run screens; fails when one ends with no key or command to go on "
+                        "(fieldkit deadend)").add_argument("args", nargs=argparse.REMAINDER)
     sub.add_parser("kit", add_help=False,
                    help="small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
                    ).add_argument("args", nargs=argparse.REMAINDER)
