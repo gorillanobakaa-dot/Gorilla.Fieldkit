@@ -38,7 +38,7 @@ def program(word: str):
     key = (str(exe), word)
     if key not in _HAS:
         try:
-            r = fkproc.run([str(exe), "help", word], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+            r = fkproc.run([str(exe), "help", word], capture_output=True, text=True, encoding="utf-8", errors="replace")
             _HAS[key] = f"{word} " in r.stdout and "wave 2c" in r.stdout
         except (OSError, ValueError):
             _HAS[key] = False
@@ -54,7 +54,7 @@ def ask(word: str, args: list, quiet: bool = False):
         _log(word, "no built gorilla-audit with this verb here; fk installed sync", quiet)
         return None
     try:
-        r = fkproc.run([str(exe), *map(str, args)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+        r = fkproc.run([str(exe), *map(str, args)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     except (OSError, ValueError) as e:
         _log(word, f"it did not run: {e}", quiet)
         return None
