@@ -23,6 +23,13 @@ def test_a_pull_request_runs_only_the_e2e_whose_script_it_changes(monkeypatch):
     assert e2e.select([".github/e2e/fast_path.py"])["e2e"] == ["e2e-fast-path-linux", "e2e-fast-path-windows"]
 
 
+def test_a_pull_request_that_changes_a_rust_program_runs_its_e2e_on_both_systems(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    got = e2e.select(["rust/gorilla-audit/src/relapse.rs"])
+    assert got["e2e_l15"] == ["e2e-gorilla-audit-linux", "e2e-gorilla-audit-windows"], got
+    assert e2e.select(["rust/no-such-program/src/x.rs", "rust/README.md"]) == {"e2e": [], "e2e_l15": []}
+
+
 def test_main_runs_everything(monkeypatch, tmp_path):
     monkeypatch.chdir(ROOT)
     out = tmp_path / "out"
