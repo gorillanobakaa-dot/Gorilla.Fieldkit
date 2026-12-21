@@ -1,0 +1,7 @@
+problem: To learn where a big job stands you had to ask a model, and each answer cost minutes and tokens and could differ from the last one.
+without_it: You ask "what have you done?" three times in one day and get three long, different answers; a new user with a plain project has no page at all.
+analogy: 'The board at a building site gate: stages with a tick, a half-tick or an empty box, repainted by the clerk every quarter hour, so nobody has to ask the foreman.'
+it_term: a data-driven status page generated from git, pull-request and plan-row sources, refreshed by a scheduler
+protects_against: a status that depends on a model's memory, and a stale page that looks fresh
+how_it_works: A YAML file lists the stages in plain words and which sources to read (git log, GitHub PRs when a remote and gh exist, Fieldkit plan rows, a parity file, job states), and a program turns them into ROADMAP.md in the owner's language; fk roadmap init makes that file for any folder. The keeper rewrites the page at most every 15 minutes. If a source named in the file cannot be read, the first line says NOT REFRESHED since TIME and why.
+limits: It shows only what the sources hold; a stage with no rule and no state stays NOT STARTED until someone edits roadmap.yaml. It is the quick page; sitrep stays the deep report.

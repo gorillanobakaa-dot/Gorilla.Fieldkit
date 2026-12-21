@@ -1,0 +1,184 @@
+# Version: 1.0.0 · updated 26-12-21
+"""fieldkit roadmap: where a job or a project stands, on one page, written by a program (G17.34).
+
+    fieldkit roadmap [FOLDER]                     the page of the project in this folder (a screen; plain text in a pipe)
+    fieldkit roadmap --write                      save it as ROADMAP.md (or the `out:` of roadmap.yaml)
+    fieldkit roadmap init [FOLDER] [--force]      make roadmap.yaml from what exists: plan rows, a README checklist, or 3 empty stages
+    fieldkit roadmap write --job NAME [--out FILE]  one job of state/roadmaps.yaml (the keeper refreshes each every 15 min)
+    fieldkit roadmap tick [--force]               refresh every job that is due (what the keeper runs)
+    fieldkit roadmap list                         the jobs and their pages
+Every command takes --json. No model, no network except `gh` when the file asks for GitHub.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+from . import core
+
+FILE = "roadmap.yaml"
+
+
+def state_file():
+    from fieldkit.core import settings
+    return settings.state_root() / "state" / "roadmaps.yaml"
+
+
+def load_jobs():
+    p = state_file()
+    if not p.exists():
+        return {}
+    return (core._yaml().safe_load(p.read_text(encoding="utf-8")) or {}).get("jobs") or {}
+
+
+def job_out(name, job):
+    return Path(job.get("out") or f"{name}.ROADMAP.md")
+
+
+def job_repo(job):
+    from fieldkit.core import settings
+    return Path(job.get("repo") or settings.state_root())
+
+
+# ---- init ------------------------------------------------------------------------------------------------------
+
+def guess_stages(folder):
+    """-> (stages, where they came from). Asks nothing: plan rows, else a README checklist, else three empty stages."""
+    folder = Path(folder)
+    got, _ = core.src_plan_rows(None, folder)
+    if got:
+        rows = got["rows"]
+        order = sorted(rows, key=lambda k: (str(rows[k]).upper().startswith("DONE"), k))[:12]
+        return [{"id": k, "title": k, "state": "done" if str(rows[k]).upper().startswith("DONE") else "todo"}
+                for k in order], "plan rows"
+    for name in ("README.md", "README.txt", "README", "TODO.md", "TODO"):
+        try:
+            text = (folder / name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        stages = []
+        for line in text.splitlines():
+            m = re.match(r"\s*[-*]\s*\[( |x|X)\]\s*(.+)", line)
+            if m:
+                stages.append({"title": m.group(2).strip()[:80], "state": "todo" if m.group(1) == " " else "done"})
+            elif re.search(r"\bTODO\b", line):
+                stages.append({"title": re.sub(r"^[\s#*\-]*(TODO:?)?\s*", "", line).strip()[:80] or "TODO", "state": "todo"})
+        if stages:
+            return stages[:12], name
+    return [{"title": t, "state": "todo"} for t in ("First step", "Second step", "Done")], "empty"
+
+
+def init(folder=".", force=False):
+    folder = Path(folder).resolve()
+    target = folder / FILE
+    if target.exists() and not force:
+        return {"ok": True, "path": str(target), "made": False, "line": f"{target} already exists (--force replaces it)"}
+    stages, where = guess_stages(folder)
+    cfg = {"name": folder.name, "out": "ROADMAP.md", "stages": stages,
+           "sources": {"git": True, "github": "auto", "plan_rows": "auto"}}
+    head = ("# Where this project stands. Edit by hand: give each stage a plain title and a state (done, doing, todo),\n"
+            "# or a rule: done_when: {commit: WORD} / {pr_merged: WORD} / {row: ID} / {file: PATH}. Then: fk roadmap\n")
+    target.write_text(head + core._yaml().safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8", newline="\n")
+    return {"ok": True, "path": str(target), "made": True, "from": where,
+            "line": f"made {target} from {where}: {len(stages)} stage(s)"}
+
+
+def project_cfg(folder):
+    """The roadmap.yaml of a folder, or the one `init` would make (never written)."""
+    folder = Path(folder).resolve()
+    p = folder / FILE
+    if p.exists():
+        return core._yaml().safe_load(p.read_text(encoding="utf-8")) or {}
+    stages, _ = guess_stages(folder)
+    return {"name": folder.name, "out": "ROADMAP.md", "stages": stages}
+
+
+# ---- commands --------------------------------------------------------------------------------------------------
+
+def tick(force=False, now=None, jobs=None):
+    """Refresh each job that is due (every 15 min at most). Reads only. -> list of {job, out, refreshed, stale}."""
+    res = []
+    for name, job in sorted((load_jobs() if jobs is None else jobs).items()):
+        out = job_out(name, job)
+        if force or core.due(out, now, int(job.get("every_min") or core.EVERY_MIN)):
+            text = core.write(job, job_repo(job), out, now)
+            res.append({"job": name, "out": str(out), "refreshed": True, "stale": core.STALE_MARK in text})
+        else:
+            res.append({"job": name, "out": str(out), "refreshed": False, "stale": False})
+    return res
+
+
+def view(folder, as_json=False):
+    cfg = project_cfg(folder)
+    m = core.model(cfg, Path(folder).resolve())
+    lines = core.render(m, core.language(cfg), text=True)
+    if as_json:
+        print(json.dumps({"name": cfg.get("name"), "stages": [{"title": s.get("title"), "state": s["_state"]} for s in m["stages"]],
+                          "warns": m["warns"], "notes": m["notes"], "lines": lines}, ensure_ascii=False))
+        return 0
+    if sys.stdout.isatty():
+        from fieldkit.ui import layout
+        layout.show(f"roadmap: {cfg.get('name', '')}", lines, "fk roadmap --write saves ROADMAP.md · fk roadmap init makes roadmap.yaml")
+    else:
+        print("\n".join(lines))
+    return 0
+
+
+def main(args):
+    args = list(args)
+    js = "--json" in args
+    args = [a for a in args if a != "--json"]
+    if args[:1] in (["-h"], ["--help"], ["help"]):
+        print(__doc__.strip())
+        return 0
+    verb = args[0] if args and args[0] in ("init", "write", "tick", "list") else None
+    rest = args[1:] if verb else args
+    force = "--force" in rest
+    rest = [a for a in rest if a != "--force"]
+
+    def opt(name):
+        if name in rest:
+            i = rest.index(name)
+            v = rest[i + 1] if i + 1 < len(rest) else ""
+            del rest[i:i + 2]
+            return v
+        return None
+
+    def emit(d, line):
+        print(json.dumps(d, ensure_ascii=False) if js else line)
+        return 0 if d.get("ok", True) else 1
+
+    if verb == "init":
+        r = init(rest[0] if rest else ".", force)
+        return emit(r, r["line"] + "\nNEXT: fk roadmap")
+    if verb == "tick":
+        r = tick(force)
+        return emit({"ok": True, "jobs": r}, "\n".join(f"{x['job']}: {'refreshed' if x['refreshed'] else 'fresh'}"
+                                                         f"{' (NOT REFRESHED line on top)' if x['stale'] else ''}" for x in r)
+                    or f"no jobs in {state_file()}")
+    if verb == "list":
+        jobs = load_jobs()
+        return emit({"ok": True, "jobs": {k: str(job_out(k, v)) for k, v in jobs.items()}},
+                    "\n".join(f"{k}  {job_out(k, v)}" for k, v in jobs.items()) or f"no jobs in {state_file()}")
+    if verb == "write":
+        name, out, cfgfile = opt("--job"), opt("--out"), opt("--config")
+        if cfgfile:
+            job = core._yaml().safe_load(Path(cfgfile).read_text(encoding="utf-8")) or {}
+            name = name or job.get("name") or "roadmap"
+            repo = Path(job.get("repo") or Path(cfgfile).resolve().parent)
+        else:
+            jobs = load_jobs()
+            if name not in jobs:
+                return emit({"ok": False, "error": f"no job {name}"},
+                            f"no job {name!r} in {state_file()}; known: {', '.join(jobs) or 'none'}")
+            job, repo = jobs[name], job_repo(jobs[name])
+        target = Path(out) if out else job_out(name, job)
+        text = core.write(job, repo, target)
+        return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")
+    folder = rest[0] if rest and not rest[0].startswith("-") else "."
+    if "--write" in rest:
+        cfg = project_cfg(folder)
+        target = Path(folder).resolve() / (cfg.get("out") or "ROADMAP.md")
+        text = core.write(cfg, Path(folder).resolve(), target)
+        return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")
+    return view(folder, js)
