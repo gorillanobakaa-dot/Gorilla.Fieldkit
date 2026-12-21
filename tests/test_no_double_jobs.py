@@ -154,6 +154,22 @@ def test_a_finished_brief_is_refused_unless_again_why(tmp_path, quiet_start, mon
     assert rec["status"] == "started" and rec["again"] == "owner asked for a second run"
 
 
+def test_a_new_stage_of_an_open_row_starts_a_done_row_refuses(tmp_path, quiet_start, monkeypatch):
+    # G17.29 has many stages: a finished stage A must not refuse wave 2b (found by Zero 2026-12-21)
+    from fieldkit.peers import peers
+    monkeypatch.setattr(peers, "pid_alive", DEAD)
+    rows = tmp_path / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    (rows / "G11.99.md").write_text("---\nstate: OPEN\n---\nmany stages\n", encoding="utf-8")
+    first = start(brief(tmp_path), tmp_path, now=NOW)
+    tasks.report(first["id"], "done", branch="feat/a")
+    rec = start(brief(tmp_path, "Stage two, other words.\nPLAN ITEM: G11.99\n", "b2.md"), tmp_path, now=NOW + 60)
+    assert rec["status"] == "started"
+    (rows / "G11.99.md").write_text("---\nstate: DONE (PR 1)\n---\nmany stages\n", encoding="utf-8")
+    with pytest.raises(tasks.AlreadyDone):                                   # a DONE row still refuses
+        start(brief(tmp_path, "Stage three.\nPLAN ITEM: G11.99\n", "b3.md"), tmp_path, now=NOW + 120)
+
+
 def test_a_resume_waits_while_the_last_runner_holds_the_worktree(tmp_path, quiet_start, monkeypatch):
     from fieldkit.peers import peers
     wt = tmp_path / "wt-job-T-A"
