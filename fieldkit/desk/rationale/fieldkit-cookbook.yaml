@@ -5,5 +5,9 @@ it_term: project registry and bounded context loading
 protects_against: Expensive and inconsistent project startup, and a project that no longer says why it exists
   (its check fails when a published project repository has no PHILOSOPHY.md).
 how_it_works: It keeps a list of projects and loads a short brief for the chosen one. The same input always gives the
-  same brief.
-limits: The brief is only as current as the registry. The check sees that PHILOSOPHY.md exists, not what it says.
+  same brief. Every step of every procedure also names what makes it happen by itself (a hook, a keeper loop, a gate
+  inside the command, or a CI test), like a fire door that closes on its own instead of a sign saying "close the
+  door"; `fieldkit cookbook audit` fails when a step names nothing or names something that is not there, and the keeper
+  re-checks every tick that its own loops did not end in an error.
+limits: The brief is only as current as the registry. The check sees that PHILOSOPHY.md exists, not what it says. The audit sees that the named
+  enforcement exists, not that it is wise; steps with no enforcement yet are listed as gaps with their plan row.

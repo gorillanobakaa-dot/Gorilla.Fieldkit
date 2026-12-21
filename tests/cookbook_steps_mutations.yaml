@@ -1,5 +1,5 @@
 # P53 Stage C (C1-C3): the cookbook tests must fail when the schema, the walk or the entry check is weakened.
-#   fieldkit mutate --plan tests/cookbook_steps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_steps.py
+#   fieldkit mutate --plan tests/cookbook_steps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_steps.py tests/test_cookbook_audit.py
 - file: fieldkit/cookbook/schema.py
   swap: ['    for k in STEP_KEYS:', '    for k in ():']
   why: "C1: a step with no command or no check must be refused"
@@ -36,3 +36,21 @@
 - file: fieldkit/cookbook/schema.py
   swap: ['        for w in bare_placeholders(s[k]):', '        for w in []:']
   why: "release.placeholder-check: a bare capital word where a value goes must be refused"
+- file: fieldkit/cookbook/audit.py
+  swap: ['                if not isinstance(eb, list) or not eb:', '                if False:']
+  why: "G15.4: a step with no enforced_by must be refused"
+- file: fieldkit/cookbook/audit.py
+  swap: ['        return None if name in (reg.get(kind + "s") or {}) else', '        return None if True else']
+  why: "G15.4: a hook or gate that is not in the table must be refused"
+- file: fieldkit/cookbook/audit.py
+  swap: ['            elif str(e.get("needle", "")) not in', '            elif False and str(e.get("needle", "")) not in']
+  why: "G15.4: a hook file that no longer holds its needle must be refused"
+- file: fieldkit/cookbook/audit.py
+  swap: ['        return None if (Path(root) / "tests" / name).is_file() else', '        return None if True else']
+  why: "G15.4: a ci test that does not exist must be refused"
+- file: fieldkit/cookbook/watch.py
+  swap: ['if a.get("ok") is False and', 'if False and']
+  why: "G15.4: a keeper rule whose last run failed must be reported"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    ctx["wake"] += watch.findings(', '    _ = watch.findings(']
+  why: "G15.4: the keeper must hand its enforcement findings to the wake rule"

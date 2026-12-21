@@ -20,9 +20,9 @@ def good():
     return {"schema": 1, "project": "demo", "params": {"v": "a version"}, "programs": {"git": "Git"},
             "procedures": [{"id": "p", "title": "A procedure", "steps": [
                 {"id": "A", "does": "Do the first thing.", "run": "git fetch", "check": "git rev-parse v{v}",
-                 "systems": ["linux"], "next": "B"},
+                 "systems": ["linux"], "next": "B", "enforced_by": ["gap:G15.4"]},
                 {"id": "B", "does": "Do the second thing.", "run": "fieldkit emerge list", "check": "fieldkit emerge list",
-                 "systems": ["linux", "windows"], "next": None}]}]}
+                 "systems": ["linux", "windows"], "next": None, "enforced_by": ["gate:emerge-stages"]}]}]}
 
 
 @pytest.fixture

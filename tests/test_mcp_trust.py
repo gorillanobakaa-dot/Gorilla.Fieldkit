@@ -111,17 +111,17 @@ def test_answer_lines_keeps_a_long_report_whole(monkeypatch):
 
 # -- the real cards -------------------------------------------------------------------------------------------
 def test_every_academic_command_has_a_reviewed_card():
+    """Phase 2: one `academic` card holds every subcommand as a mode; the old academic-* ids are its aliases."""
     from fieldkit.academic.cli import COMMANDS
     ids = {c["id"]: c for c in cardmod.all_cards(use_cache=False)}
+    c = ids["academic"]
+    level, why = cardmod.trust(c, results={})
+    assert level == "carded", (level, why)
+    assert c["entry"][-1] == "academic" and c["safety"] in ("read-only", "reversible")
     for cmd in COMMANDS:
-        c = ids.get(f"academic-{cmd}")
-        assert c, cmd
-        level, why = cardmod.trust(c, results={})
-        assert level == "carded", (cmd, why)
-        assert c["entry"][-1] == cmd and c["safety"] in ("read-only", "reversible")
-    # the reading tools carry other people's text; the checks of the student's own draft do not
-    assert ids["academic-search"]["output"] == "third-party" and ids["academic-plagiarism"]["output"] == "third-party"
-    assert ids["academic-refs"]["output"] == "own" and ids["academic-refs"]["exits"] == {3: "findings"}
+        assert cmd in c["modes"], cmd
+    # the card is as strict as its strictest subcommand: search and plagiarism carry other people's text
+    assert c["output"] == "third-party"
     assert ids["office"]["output"] == "third-party"
 
 
@@ -134,7 +134,7 @@ def test_a_real_stdio_session_as_mcp_go_speaks_it(tmp_path):
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-         "params": {"name": "describe", "arguments": {"tool": "academic-refs"}}},
+         "params": {"name": "describe", "arguments": {"tool": "academic"}}},
     ]
     env = dict(os.environ, FIELDKIT_RECORDER=str(tmp_path / "rec.jsonl"))
     out = subprocess.run([PY, "-m", "fieldkit", "mcp"], input="".join(json.dumps(m) + "\n" for m in msgs),
@@ -146,6 +146,6 @@ def test_a_real_stdio_session_as_mcp_go_speaks_it(tmp_path):
     names = [t["name"] for t in replies[1]["result"]["tools"]]
     assert "run" in names and "discover" in names
     text = replies[2]["result"]["content"][0]["text"]
-    assert text.startswith("academic-refs:") and replies[2]["result"]["_meta"]["untrusted"] is False
+    assert text.startswith("academic:") and replies[2]["result"]["_meta"]["untrusted"] is False
     # the whole tool list costs little: a client that defers schemas pays even less
     assert len(json.dumps(replies[1]["result"])) < 6000

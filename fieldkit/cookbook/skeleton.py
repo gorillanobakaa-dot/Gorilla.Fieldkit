@@ -34,11 +34,12 @@ def files(pid, name, purpose, github, recipe, platforms=("linux", "windows"), lo
         "programs": {"git": "Git; every clone already has it"},
         "procedures": [{"id": "change", "title": f"Change {name} and get it merged", "steps": [
             {"id": "C1", "does": "Start a branch from the newest main.", "run": "git switch -c feat/{name} origin/main",
-             "check": "git rev-parse --verify --quiet refs/heads/feat/{name}", "systems": plats, "next": "C2"},
+             "check": "git rev-parse --verify --quiet refs/heads/feat/{name}", "systems": plats, "next": "C2", "enforced_by": ["gate:ship-push"]},
             {"id": "C2", "does": "Build and test it the way a release does.", "run": f"fieldkit emerge run {recipe}",
-             "check": f"fieldkit emerge status {recipe}", "systems": plats, "next": "C3"},
+             "check": f"fieldkit emerge status {recipe}", "systems": plats, "next": "C3", "enforced_by": ["gate:emerge-stages"]},
             {"id": "C3", "does": "Push the branch; the pull request merges by itself on green CI.",
-             "run": "fieldkit ship push --auto", "check": "fieldkit ship status", "systems": plats, "next": None}]}],
+             "run": "fieldkit ship push --auto", "check": "fieldkit ship status", "systems": plats, "next": None,
+             "enforced_by": ["gate:ship-push", "loop:batch_join"]}]}],
     }
     head = (f"# The {name} cookbook, written by `fieldkit cookbook new {pid}` in the one form (fieldkit/cookbook/schema.py).\n"
             "# Add a procedure for every job done on this project: setup, build, patches, release, roll back.\n")
