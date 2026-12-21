@@ -802,6 +802,13 @@ def cmd_crisp(a):
             return 3 if probs else 0
         print(crisp.template(a.name or "MyProgram", a.purpose or "", a.words or ""))
         return 0
+    if a.what == "picture":
+        plan = crisp.picture_plan(a.file, a.out or "picture.png", a.fallback)
+        print(f"image role: {plan['model']} ({plan['provider']}); background: {plan['background']}; description passed whole "
+              f"({len(plan['prompt'])} characters)")
+        if plan["fallback"]:
+            print("offline fallback:", plan["fallback"])
+        return 0
     if a.what == "check":
         probs = crisp.check_file(a.path)
         for p in probs:
@@ -863,8 +870,9 @@ def build_parser(prog="iconkit.py"):
     p.set_defaults(func=cmd_install_fix_button)
     sub.add_parser("uninstall-fix-button", help="remove the fix button").set_defaults(func=cmd_uninstall_fix_button)
     p = sub.add_parser("crisp", help="transparent crisp icons for any project: describe, make, check, repair")
-    p.add_argument("what", choices=["describe", "make", "check", "repair"]); p.add_argument("path", nargs="?")
+    p.add_argument("what", choices=["describe", "make", "check", "repair", "picture"]); p.add_argument("path", nargs="?")
     p.add_argument("--out"); p.add_argument("--file"); p.add_argument("--name"); p.add_argument("--purpose"); p.add_argument("--words")
+    p.add_argument("--fallback")
     p.set_defaults(func=cmd_crisp)
     return ap
 

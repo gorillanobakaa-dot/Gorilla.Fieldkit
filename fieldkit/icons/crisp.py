@@ -269,3 +269,17 @@ def repair_ico(src, dst):
     master = trim(remove_background(big))
     write_ico(master, dst, sizes, small=None)
     return check_file(dst)
+
+
+def picture_plan(description_file, out_png, fallback=None) -> dict:
+    """The picture step: which image role makes the picture, from which whole description, and the offline fallback.
+    A short or unfilled description is refused here, before any model is paid."""
+    text = Path(description_file).read_text(encoding="utf-8")
+    probs = description_problems(text)
+    if probs:
+        raise ValueError("description refused: " + "; ".join(probs))
+    from ..lifecycle import roles
+    role = roles.load().get("image") or {}
+    return {"role": "image", "model": role.get("model"), "provider": role.get("provider"), "prompt": text,
+            "background": role.get("background", "plain solid"), "out": str(out_png),
+            "fallback": f"python {fallback} {Path(out_png).with_suffix('.svg')}" if fallback else None}

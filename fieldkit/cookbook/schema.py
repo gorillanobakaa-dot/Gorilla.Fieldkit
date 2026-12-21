@@ -277,3 +277,22 @@ def text(doc, name=None):
     if doc.get("programs"):
         L += ["## Programs that are not Fieldkit", ""] + [f"- `{k}`: {v}" for k, v in doc["programs"].items()] + [""]
     return "\n".join(L)
+
+
+def look_problems(look) -> list:
+    """The optional `look:` block of a project.yaml (G17.32): icon_description (path to a markdown file), colours, must,
+    palettes (product: colours), icon_fallback (path to an offline picture script). -> problems; [] = sound."""
+    if look in (None, {}):
+        return []
+    if not isinstance(look, dict):
+        return ["look must be a mapping (icon_description, colours, must)"]
+    out = [f"look: unknown key {k}" for k in look if k not in ("icon_description", "colours", "must", "palettes", "icon_fallback")]
+    for k in ("icon_description", "icon_fallback"):
+        if look.get(k) is not None and not isinstance(look[k], str):
+            out.append(f"look.{k} must be a path")
+    for k in ("colours", "must"):
+        if look.get(k) is not None and not isinstance(look[k], list):
+            out.append(f"look.{k} must be a list")
+    if look.get("palettes") is not None and not isinstance(look["palettes"], dict):
+        out.append("look.palettes must be a mapping (product: colours)")
+    return out

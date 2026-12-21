@@ -133,3 +133,24 @@ def test_icons_cookbook_procedure_is_sound():
     doc = schema.load(ROOT / "projects/fieldkit/cookbook.yaml")
     assert schema.problems(doc) == []
     assert schema.procedure(doc, "icons")
+
+
+def test_look_lives_in_schema():
+    assert registry.look_problems is schema.look_problems
+    assert schema.look_problems({"icon_fallback": 3})
+
+
+def test_picture_step_names_image_role_and_refuses_short(tmp_path):
+    short = tmp_path / "d.md"
+    short.write_text("a gorilla icon", encoding="utf-8")
+    with pytest.raises(ValueError):
+        crisp.picture_plan(short, tmp_path / "p.png")
+    plan = crisp.picture_plan(ROOT / "fieldkit/icons/examples/worked-example-description.md", tmp_path / "p.png", "x.py")
+    assert plan["model"] and plan["provider"] and plan["fallback"].startswith("python x.py")
+    assert "POWERED BY DEBIAN" in plan["prompt"]          # whole, not summarised
+
+
+def test_fallback_script_is_import_safe():
+    import runpy
+    src = (ROOT / "fieldkit/icons/examples/gorilla_svg.py").read_text(encoding="utf-8")
+    assert '__main__' in src

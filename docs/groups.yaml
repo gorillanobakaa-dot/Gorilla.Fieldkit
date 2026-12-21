@@ -367,7 +367,7 @@ groups:
 
   - name: icons
     title: "Sharp desktop icons on any computer (IconKit: the icon cache, .ico frames and checks, crisp recoloured icons)"
-    sources: ["icons/*.py"]
+    sources: ["icons/*.py", "icons/examples/*.py"]
   - name: gtktheme
     title: "A GTK theme that holds when a window loses focus, and a theme fix that actually shows on screen"
     sources: ["gtktheme/*.py"]
