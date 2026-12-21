@@ -1085,8 +1085,9 @@ fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
             let j = relapse::scan(&relapse::Ask { paths, out: out.clone(), rules: o.rules.clone(), prices: o.prices.clone(), parts: o.parts }).map_err(|e| (1, e))?;
             let f = j.get("failures").arr();
             if o.format_json { println!("{}", j.pretty()); } else {
-                let back = f.iter().filter(|x| x.get("after_first_promise").num().unwrap_or(0.0) > 0.0).count();
-                println!("{} kinds of failure; {back} came back after a promise to fix them.", f.len());
+                // The same count as the screen of `fk relapse` and the work list: one row for each concrete failure.
+                println!("{} failures happened more than once. {} came back after a sentence that named them as fixed or promised; {} came back after a promise about their kind of failure.",
+                    j.get("worklist_items").text(), j.get("worklist_came_back").text(), j.get("worklist_came_back_after_a_promise_for_the_kind").text());
                 println!("NEXT: read {}", out.join("relapse.md").display());
             }
             if j.get("sources").arr().iter().any(|x| ["NOT READ", "READ IN PART"].contains(&x.get("how").s())) {
