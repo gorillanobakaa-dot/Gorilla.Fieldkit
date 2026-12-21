@@ -17,6 +17,35 @@ signatures:
 
 # The leak signature is FIRST on purpose: a log with a LEAK line also names registry tests (they ran); the first match is the one shown
 # as the known cause, and a leftover from a test must never be called registry drift (main, 2026-12-12).
+- id: ci-leak-blames-fieldkit-console-holder
+  pattern: "left a child process running: pid \\d+ cmd\\.exe /d /q /c pause"
+  whole_log: true
+  gate: tests/test_leakguard.py
+  source: "main runs 50704012686 (test_ghpr) and 50709085885 (test_pycache), 2026-12-21"
+  cause: fieldkit.proc makes one hidden console (cmd.exe /c pause) per process on purpose and keeps it until the process exits; the leak guard blamed whichever test first started a program in a worker with no console, so main went red on a different test each run.
+  fix: "The leak guard skips exactly fieldkit.proc._holder's pid (fieldkit/method/leakguard.py); any other child a test leaves is still a leak."
+
+- id: ci-front-page-lost-report-languages
+  pattern: "the front page lost the sentence that lists the languages of the status reports"
+  gate: tests/test_readme_langs.py
+  source: "main run 50709085885, 2026-12-21 (README shortened to under 400 words)"
+  cause: A shorter README replaced the list of report languages with "six other languages", so the page no longer says which ones.
+  fix: "Name the languages in README.md (Reports and review screens also speak German, French, ...); shorten elsewhere."
+
+- id: ci-shortcut-verb-missing-from-command-tree
+  pattern: "unknown verb `deadend` after `fieldkit `"
+  gate: tests/test_cmdtree.py
+  source: "PR 2168 run 50711816549, 2026-12-21 (docs/METHODS.md names fieldkit deadend)"
+  cause: A verb answered by a shortcut in cli.py (args[:1] == [...]) has no sub.add_parser line, so the command tree never lists it and every document naming it fails.
+  fix: "Add sub.add_parser(NAME, add_help=False) with an args REMAINDER next to the pages entry in fieldkit/cli.py."
+
+- id: ci-dead-lock-name-held-on-windows
+  pattern: "test_lock_retries_while_windows_still_shows_a_deleted_lock"
+  gate: tests/test_dispatch_unjam.py
+  source: "PR 2168 run 50711816549, 2026-12-21 (windows-latest shard 8)"
+  cause: Windows keeps a deleted lock file's name taken while another program still holds it open, past the 30 s the takeover waits.
+  fix: "Free the name by renaming the dead lock first (dispatch._free), then create the new one."
+
 - id: ci-killed-by-another-tests-leftover
   pattern: "LEAK: |exit(?:ed)? (?:code|status) 15\\b|returned non-zero exit status 15|died with <Signals\\.SIGKILL|worker '?gw\\d+'? crashed|JSONDecodeError: Expecting value: line 1 column 1 \\(char 0\\)"
   whole_log: true
@@ -694,6 +723,30 @@ signatures:
   cause: "A test (tests/test_board_cost.py) patched settings.state_root with a fake. A module imported for the first time during that test bound the fake by name (from settings import state_root) and kept it after the patch was undone, so a later test failed."
   fix: "tests/conftest.py gives every module first imported during a test the real state_root back when the test ends (tests/_patchleak.py)"
 
+- id: ci-rust-test-only-on-main
+  pattern: "test relapse::tests::\\w+ \\.\\.\\. FAILED"
+  whole_log: true
+  gate: tests/test_fastpath.py
+  source: "main red 2026-12-21 after PR 2154 (relapse::tests::times_keys_and_numbers, e2e-gorilla-audit)"
+  cause: "A pull request changed rust/gorilla-audit, but the selector picked e2e jobs only by their script, so the program's own Rust tests ran first on main."
+  fix: "the selector maps rust/NAME/... to .github/e2e/NAME.py (.github/ci_e2e.py), so the pull request runs them on Linux and Windows"
+
+- id: ci-relapse-screen-lost-debts
+  pattern: "AssertionError: screen"
+  whole_log: true
+  gate: .github/e2e/gorilla_audit.py
+  source: "main red 2026-12-21, run 50720919133 (e2e-gorilla-audit-linux and -windows)"
+  cause: "The relapse summary screen gained todo, export and verify and lost the line for fk relapse debts, the next step the e2e checks for."
+  fix: "the screen lists fk relapse debts again (fieldkit/desk/relapse.py)"
+
+- id: ci-router-windows-path-chain-lost-redirect
+  pattern: "test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command\\[\\d+-guard\\]"
+  whole_log: true
+  gate: tests/test_refusal_replay.py
+  source: "main red 2026-12-21, run 50720919133 (test_refusal_replay 9, 10, 11, 15, 39) after the chain guard rewrite"
+  cause: "The statement splitter gave up on any backslash outside quotes, so a chain with a Windows path fell back to the old one-line answer, which drops 2>&1."
+  fix: "a backslash escapes only the next character; only a line that ends in one still makes the split give up (fieldkit/autopilot/toolrouter.py _split_top)"
+
 - id: ci-e2e-temp-home-not-empty
   pattern: "OSError: \\[Errno 39\\] Directory not empty: '/tmp/tmp\\w+/home'"
   whole_log: true
@@ -724,7 +777,7 @@ signatures:
   gate: tests/test_lessons_to_tools.py
   source: "main red 2026-12-20, run 50666081480 (LESSONS.yaml line 110 wrote `fieldkit emerge repairs`)"
   cause: "A lesson's prose put a made-up word after `fieldkit`, so the docs-command check found no such command."
-  fix: "write only real commands after `fieldkit` in docs/LESSONS.yaml, in backticks (`fieldkit emerge repair`); check with fk what WORDS"
+  fix: "write only real commands after `fieldkit` in docs/LESSONS.yaml, in backticks (`fieldkit emerge repair`); check with fieldkit tools find WORDS"
 
 - id: ci-doc-names-unknown-subcommand
   pattern: "unknown choice `\\S+` after `fieldkit [a-z-]+`; did you mean"

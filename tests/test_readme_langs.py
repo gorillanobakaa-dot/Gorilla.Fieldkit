@@ -10,7 +10,7 @@ README = Path(__file__).resolve().parent.parent / "README.md"
 
 def page_languages():
     text = " ".join(README.read_text(encoding="utf-8").split())
-    m = re.search(r"Status reports and the review screens also speak ([A-Za-z, ]+?) \(`--lang", text)
+    m = re.search(r"(?:Status reports|Reports) and (?:the )?review screens also speak ([A-Za-z, ]+?) \(`--lang", text)
     assert m, "the front page lost the sentence that lists the languages of the status reports"
     return {"English"} | set(re.split(r", | and ", m.group(1)))
 

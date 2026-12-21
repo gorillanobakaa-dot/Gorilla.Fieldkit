@@ -451,8 +451,10 @@ _QUOTED = re.compile(r"(?<!-c )(?<!-lc )(?<!-Command )(?<!-command )(\"(?:\\.|[^
 
 def _unquoted(command):
     """A shell command with its quoted strings blanked, except what follows `bash -c` / `-Command` (that is a command):
-    a commit message or an echo that talks about `fieldkit nosuch` is text, not a call."""
-    return _QUOTED.sub('""', command)
+    a commit message or an echo that talks about `fieldkit nosuch` is text, not a call. A blank is a plain word, not
+    a quote mark: `grep -rn "x" fieldkit tests` read as `grep -rn "" fieldkit tests` made the folder name look like
+    a call after a quote (relapse audit 2026-12-21)."""
+    return _QUOTED.sub("__", command)
 
 
 def _live_verb(word):
