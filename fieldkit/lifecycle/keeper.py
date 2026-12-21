@@ -1816,12 +1816,26 @@ def rule_main_red(p, cfg, st, ctx):
     return mainred.rule_main_red(p, cfg, st, ctx)
 
 
+def rule_enforcement(p, cfg, st, ctx):
+    """G15.4: every tick, did each enforcement the keeper owns really happen? The cookbook audit must pass and no rule's
+    last journal line may be a failure; each finding is said once by the wake rule (cookbook/watch.py). Reads only."""
+    from ..cookbook import audit, watch
+    res = audit.audit(rules={k: v for k, v in cfg_rules(cfg).items()})
+    enabled = {k for k, v in cfg_rules(cfg).items() if not isinstance(v, dict) or v.get("enabled", True)}
+    ctx["wake"] += watch.findings(watch.tail(state_dir() / "keeper.jsonl"), res, enabled)
+    return []
+
+
+def cfg_rules(cfg):
+    return cfg.get("rules") or {}
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

@@ -135,3 +135,23 @@ def test_ci_ignore_skips_only_the_named_job():
     assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub, ignore=("local-build",))[0] == "green"
     runs[0]["conclusion"] = "failure"
     assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub, ignore=("local-build",))[0] == "red"
+
+
+def test_ci_only_judges_just_the_programs_own_jobs():
+    runs = [{"name": "test (ubuntu-latest)", "status": "completed", "conclusion": "failure", "url": "a"},
+            {"name": "e2e-l15 / e2e-gorilla-audit-linux", "status": "completed", "conclusion": "success", "url": "b"}]
+    pub = lambda s, h: runs  # noqa: E731
+    gh = lambda *a, **k: type("R", (), {"returncode": 1, "stdout": "", "stderr": "x"})()  # noqa: E731
+    assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub)[0] == "red"
+    assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub, only=("e2e-gorilla-audit",))[0] == "green"
+    runs[1]["conclusion"] = "failure"
+    assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub, only=("e2e-gorilla-audit",))[0] == "red"
+    assert trustci.ci_state("o/r", "a" * 40, run=gh, public=pub, only=("nothing-like-it",))[0] == "waiting"
+
+
+def test_the_audit_recipe_trusts_only_its_own_jobs():
+    import yaml
+    from pathlib import Path
+    r = yaml.safe_load((Path(__file__).resolve().parent.parent / "fieldkit/emerge/recipes/gorilla-audit.yaml")
+                       .read_text(encoding="utf-8"))
+    assert next(s for s in r["stages"] if s["id"] == "test")["ci_only"] == ["e2e-gorilla-audit"]
