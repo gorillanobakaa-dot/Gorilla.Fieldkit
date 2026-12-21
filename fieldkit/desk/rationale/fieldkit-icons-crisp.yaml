@@ -1,0 +1,7 @@
+problem: A program icon made from an AI picture keeps a solid black or white square behind it, so on the desktop the emblem looks small and blurry.
+without_it: Every icon is judged by eye after the build; a black square ships, and a missing branding file is found after hours of compiling.
+analogy: A sticker cut out along its outline, not left on a square of paper, then reprinted by hand at every size.
+it_term: background-to-alpha, margin trim, per-size Lanczos downsample, fail-closed icon checks
+protects_against: Opaque corners, a shrunken subject, dark or light edge fringe, a nearest-neighbour small frame, a one-line picture prompt.
+how_it_works: It writes the description from a template (a short one is refused), removes the solid background to transparency, trims the margin, writes each size from one 1024 px master, then checks every frame. fieldkit icons crisp check fails on the old black-square PSUA icon and passes on the repaired one.
+limits: The picture itself comes from an image model or a person. It cannot judge beauty, only these measured faults. macOS was not run in CI.
