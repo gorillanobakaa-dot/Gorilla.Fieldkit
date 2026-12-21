@@ -118,7 +118,7 @@ def rust_reader(home=None):
     if exe is None:
         raise RuntimeError("no gorilla-audit here that knows agent-sessions")
     cmd = [str(exe), "agent-sessions", "list", "--json"] + (["--home", str(home)] if home else [])
-    r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)  # waiter: the board reader gives up and falls back to the old reader (a read-only call, no session is touched)
     if r.returncode != 0:
         raise RuntimeError(f"exit {r.returncode}: {(r.stderr or '').strip()[:200]}")
     data = json.loads(r.stdout)
