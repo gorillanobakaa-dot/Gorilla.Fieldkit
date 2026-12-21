@@ -1,0 +1,4502 @@
+schema: 1
+about: 'G17.29 stage D0. Every capability of the 18 old session commands and where it lives in rust/gorilla-audit. status: rust | gap (wave says
+  when) | keep-python (why says why). Regenerate: python rust/gorilla-audit/parity_gen.py'
+waves:
+  1: 'cost options: window, bill, peer, live, guard, doctor (fk cost, fk session-cost); proof = same numbers as the old reader'
+  2: 'read-only readers: agent-sessions list/read/where/current/export, sessions, metrics, refusals, kpi'
+  3: 'relapse screen verbs in Python today: todo, export, verify, open, --json'
+  4: 'rotate: check, handover, takeover, stop hook, Antigravity hooks (highest risk: every session runs them)'
+  5: 'writers and launchers: handoff, capture, roundup, teach, harvest'
+hooks:
+- name: rotate stop hook (Claude Code Stop)
+  command: rotate
+  file: fieldkit/hookd/server.py
+  file_exists: true
+  what: fieldkit.tokens.rotate --stop-hook
+  status: gap
+  wave: 4
+- name: rotate check at session start and per turn
+  command: rotate
+  file: fieldkit/hookd/client.py
+  file_exists: true
+  what: OK / WARN / ROTATE verdicts
+  status: gap
+  wave: 4
+- name: Antigravity PreInvocation / PostInvocation
+  command: rotate
+  file: fieldkit/antigravity/hooks.py
+  file_exists: true
+  what: rotate.measure + session_cost.Antigravity
+  status: gap
+  wave: 4
+- name: 'cost guard: brake and idle retire'
+  command: session-cost
+  file: fieldkit/lifecycle/costguard.py
+  file_exists: true
+  what: reads session_cost per session
+  status: gap
+  wave: 1
+- name: capture hook (journal before processing)
+  command: capture
+  file: fieldkit/capture/hook.py
+  file_exists: true
+  what: append-only journal
+  status: gap
+  wave: 5
+- name: autopilot budget and checkpoint
+  command: session-cost
+  file: fieldkit/autopilot/budget.py
+  file_exists: true
+  what: dollars of the running session
+  status: gap
+  wave: 1
+- name: roundup of open sessions (Zero loop)
+  command: roundup
+  file: fieldkit/lifecycle/roundup.py
+  file_exists: true
+  what: reads sessions from disk
+  status: gap
+  wave: 5
+- name: task / board rows read the session list
+  command: agent-sessions
+  file: fieldkit/lifecycle/board.py
+  file_exists: true
+  what: agentsessions adapters
+  status: gap
+  wave: 2
+commands:
+  relapse:
+    modules:
+    - fieldkit/desk/relapse.py
+    modules_present:
+    - fieldkit/desk/relapse.py
+    wave: 3
+    callers:
+    - .github/e2e/gorilla_audit.py
+    - docs/plan/rows/G17.23.md
+    - docs/plan/rows/G17.28.md
+    - docs/plan/rows/G17.30.md
+    - fieldkit/auditall.py
+    - fieldkit/core/editable.py
+    - fieldkit/desk/audit.py
+    - fieldkit/desk/forensic.py
+    - fieldkit/desk/man.yaml
+    - fieldkit/desk/tools.yaml
+    - fieldkit/desk/worklist.py
+    - fieldkit/hookd/hookprogram.py
+    entries:
+    - id: relapse:opt:--dest
+      kind: option
+      what: --dest
+      status: gap
+      wave: 3
+    - id: relapse:opt:--format
+      kind: option
+      what: --format
+      status: gap
+      wave: 3
+    - id: relapse:opt:--from
+      kind: option
+      what: --from
+      status: gap
+      wave: 3
+    - id: relapse:opt:--help
+      kind: option
+      what: --help
+      status: gap
+      wave: 3
+    - id: relapse:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 3
+    - id: relapse:opt:--ledger
+      kind: option
+      what: --ledger
+      status: gap
+      wave: 3
+    - id: relapse:opt:--out
+      kind: option
+      what: --out
+      status: gap
+      wave: 3
+    - id: relapse:opt:--prices
+      kind: option
+      what: --prices
+      status: gap
+      wave: 3
+    - id: relapse:opt:--to
+      kind: option
+      what: --to
+      status: gap
+      wave: 3
+    - id: relapse:opt:--week
+      kind: option
+      what: --week
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse._clip
+      kind: routine
+      what: fieldkit/desk/relapse.py::_clip
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse._day
+      kind: routine
+      what: fieldkit/desk/relapse.py::_day
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse._rest
+      kind: routine
+      what: fieldkit/desk/relapse.py::_rest
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.cost
+      kind: routine
+      what: fieldkit/desk/relapse.py::cost
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.export
+      kind: routine
+      what: fieldkit/desk/relapse.py::export
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.folder
+      kind: routine
+      what: fieldkit/desk/relapse.py::folder
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.lines
+      kind: routine
+      what: fieldkit/desk/relapse.py::lines
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.main
+      kind: routine
+      what: fieldkit/desk/relapse.py::main
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.result
+      kind: routine
+      what: fieldkit/desk/relapse.py::result
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.screen
+      kind: routine
+      what: fieldkit/desk/relapse.py::screen
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.todo
+      kind: routine
+      what: fieldkit/desk/relapse.py::todo
+      status: gap
+      wave: 3
+    - id: relapse:fn:relapse.work_lines
+      kind: routine
+      what: fieldkit/desk/relapse.py::work_lines
+      status: gap
+      wave: 3
+    - id: relapse:verb:todo
+      kind: verb
+      what: todo
+      status: gap
+      wave: 3
+    - id: relapse:verb:export
+      kind: verb
+      what: export
+      status: gap
+      wave: 3
+    - id: relapse:verb:verify
+      kind: verb
+      what: verify
+      status: gap
+      wave: 3
+    - id: relapse:verb:open
+      kind: verb
+      what: open
+      status: gap
+      wave: 3
+    - id: relapse:verb:debts
+      kind: verb
+      what: debts
+      status: rust
+      wave: 3
+      rust: relapse
+      flag: debts
+      proof: relapse debts DIR --ledger FILE
+    - id: relapse:verb:PATH (scan a log)
+      kind: verb
+      what: PATH (scan a log)
+      status: rust
+      wave: 3
+      rust: relapse
+      flag: scan
+      proof: relapse scan PATH --out DIR
+    - id: relapse:output:--json (last result as data)
+      kind: output
+      what: --json (last result as data)
+      status: gap
+      wave: 3
+    - id: relapse:output:WORKLIST.md / worklist.json
+      kind: output
+      what: WORKLIST.md / worklist.json
+      status: gap
+      wave: 3
+    - id: relapse:output:export/*.csv + README.md
+      kind: output
+      what: export/*.csv + README.md
+      status: gap
+      wave: 3
+  relapse-verify:
+    modules: []
+    modules_present: []
+    wave: 3
+    callers:
+    - docs/plan/rows/G17.29.md
+    - docs/plan/rows/G17.30.md
+    - fieldkit/desk/forensic.py
+    - fieldkit/desk/relapse.py
+    - fieldkit/desk/worklist.py
+    entries:
+    - id: 'relapse-verify:verb:verify: count again with a second reader, exit 3 if they differ'
+      kind: verb
+      what: 'verify: count again with a second reader, exit 3 if they differ'
+      status: gap
+      wave: 3
+    - id: relapse-verify:output:VERIFY.md
+      kind: output
+      what: VERIFY.md
+      status: gap
+      wave: 3
+    - id: relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)
+      kind: output
+      what: MANIFEST.json (SHA-256 of every file read and written)
+      status: gap
+      wave: 3
+  cost:
+    modules:
+    - fieldkit/tokens/cost_daily.py
+    - fieldkit/tokens/cost_report.py
+    modules_present:
+    - fieldkit/tokens/cost_daily.py
+    - fieldkit/tokens/cost_report.py
+    wave: 1
+    callers:
+    - docs/HARNESS-PLAN.md
+    - docs/METHODS.md
+    - docs/P18-DISTILL.md
+    - docs/P53-ACTION-PLAN.md
+    - fieldkit/cli.py
+    - fieldkit/desk/man.yaml
+    - fieldkit/desk/tools.yaml
+    - fieldkit/lifecycle/board.py
+    - fieldkit/lifecycle/costguard.py
+    - fieldkit/lifecycle/costguard.yaml
+    - fieldkit/metrics.py
+    - fieldkit/peers/link.py
+    - fieldkit/skills/sets.py
+    - fieldkit/tokens/first_call.py
+    - fieldkit/tokens/keepwarm.py
+    - fieldkit/tokens/read_guard.py
+    - skills/fieldkit-tools/SKILL.md
+    entries:
+    - id: cost:opt:--bill
+      kind: option
+      what: --bill
+      status: gap
+      wave: 1
+    - id: cost:opt:--date
+      kind: option
+      what: --date
+      status: rust
+      wave: 1
+      rust: relapse
+      flag: --date
+      proof: '2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452'
+    - id: cost:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 1
+    - id: cost:opt:--mine
+      kind: option
+      what: --mine
+      status: gap
+      wave: 1
+    - id: cost:opt:--peer
+      kind: option
+      what: --peer
+      status: gap
+      wave: 1
+    - id: cost:opt:--since
+      kind: option
+      what: --since
+      status: gap
+      wave: 1
+    - id: cost:opt:--until
+      kind: option
+      what: --until
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily._cut
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::_cut
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily._machine
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::_machine
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily._plan
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::_plan
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily._title
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::_title
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.answer
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::answer
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.board_row
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::board_row
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.first_prompt
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::first_prompt
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.from_cable
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::from_cable
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.line
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::line
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.main
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::main
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.measure_day
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::measure_day
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.peer_candidates
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::peer_candidates
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.peer_name
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::peer_name
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.peer_numbers
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::peer_numbers
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.when_text
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::when_text
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_daily.window
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::window
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.combine
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::combine
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.days_in
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::days_in
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.local_day
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::local_day
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.main
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::main
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.measure
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::measure
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.peer_candidates
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::peer_candidates
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.peer_days
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::peer_days
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.peer_numbers
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::peer_numbers
+      status: gap
+      wave: 1
+    - id: cost:fn:cost_report.text
+      kind: routine
+      what: fieldkit/tokens/cost_report.py::text
+      status: gap
+      wave: 1
+    - id: cost:verb:daily
+      kind: verb
+      what: daily
+      status: rust
+      wave: 1
+      rust: relapse
+      flag: --date
+      proof: window and dollars only; the Board line, peer file and keep-warm line are still Python (gap)
+    - id: cost:verb:report
+      kind: verb
+      what: report
+      status: gap
+      wave: 1
+    - id: cost:verb:firstcall
+      kind: verb
+      what: firstcall
+      status: gap
+      wave: 1
+    - id: cost:verb:reads
+      kind: verb
+      what: reads
+      status: gap
+      wave: 1
+    - id: cost:verb:session
+      kind: verb
+      what: session
+      status: gap
+      wave: 1
+    - id: cost:verb:goal
+      kind: verb
+      what: goal
+      status: gap
+      wave: 1
+    - id: cost:verb:guard
+      kind: verb
+      what: guard
+      status: gap
+      wave: 1
+    - id: cost:verb:audit
+      kind: verb
+      what: audit
+      status: gap
+      wave: 1
+    - id: cost:verb:economy
+      kind: verb
+      what: economy
+      status: gap
+      wave: 1
+    - id: cost:output:one line for the owner (text)
+      kind: output
+      what: one line for the owner (text)
+      status: gap
+      wave: 1
+    - id: cost:output:--json one object
+      kind: output
+      what: --json one object
+      status: gap
+      wave: 1
+  session-cost:
+    modules:
+    - fieldkit/tokens/session_cost.py
+    modules_present:
+    - fieldkit/tokens/session_cost.py
+    wave: 1
+    callers:
+    - docs/HARNESS-PLAN.md
+    - docs/P18-DISTILL.md
+    - docs/P53-ACTION-PLAN.md
+    - docs/plan/rows/G17.29.md
+    - fieldkit/agentsessions/adapters.py
+    - fieldkit/antigravity/hooks.py
+    - fieldkit/antigravity/session_start.py
+    - fieldkit/autopilot/budget.py
+    - fieldkit/autopilot/checkpoint.py
+    - fieldkit/buildh/recorder.py
+    - fieldkit/cli.py
+    - fieldkit/core/cmdtree.json
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/aliases_generated.yaml
+    - fieldkit/desk/command_cards.yaml
+    - fieldkit/desk/help_groups.yaml
+    - fieldkit/desk/man.yaml
+    - fieldkit/desk/rationale/cost.yaml
+    - fieldkit/desk/registry.py
+    - fieldkit/desk/tools.yaml
+    - fieldkit/handoff.py
+    - fieldkit/harvest/read.py
+    - fieldkit/lifecycle/aiprocs.py
+    - fieldkit/lifecycle/antigravity_harness.py
+    - fieldkit/lifecycle/board.py
+    - fieldkit/lifecycle/costguard.py
+    - fieldkit/lifecycle/nextorder.py
+    - fieldkit/lifecycle/roundup.py
+    - fieldkit/lifecycle/routing.py
+    - fieldkit/lifecycle/subslots.py
+    - fieldkit/lifecycle/sweep.py
+    - fieldkit/method/honesty.py
+    - fieldkit/metrics.py
+    - fieldkit/session_review.py
+    - fieldkit/session_selection.py
+    - fieldkit/tokens/budget.py
+    - fieldkit/tokens/cost_daily.py
+    - fieldkit/tokens/cost_report.py
+    - fieldkit/tokens/explore_savings.py
+    - fieldkit/tokens/rotate.py
+    - fieldkit/tokens/rotate_stop.py
+    - fieldkit/tokens/rotate_window.py
+    - fieldkit/tokens/surfaces.yaml
+    - fieldkit/tokens/token_audit.py
+    - fieldkit/zero/anchor.py
+    - fieldkit/zero/net.py
+    - skills/fieldkit-token-audit/SKILL.md
+    entries:
+    - id: session-cost:opt:--abbrev-ref
+      kind: option
+      what: --abbrev-ref
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--assume
+      kind: option
+      what: --assume
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--calls
+      kind: option
+      what: --calls
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--doctor
+      kind: option
+      what: --doctor
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--interval
+      kind: option
+      what: --interval
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--list
+      kind: option
+      what: --list
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--live
+      kind: option
+      what: --live
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--polls
+      kind: option
+      what: --polls
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--since
+      kind: option
+      what: --since
+      status: rust
+      wave: 1
+      rust: relapse
+      flag: --since
+      proof: 'same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452'
+    - id: session-cost:opt:--source
+      kind: option
+      what: --source
+      status: gap
+      wave: 1
+    - id: session-cost:opt:--until
+      kind: option
+      what: --until
+      status: rust
+      wave: 1
+      rust: relapse
+      flag: --until
+      proof: --until is exclusive, as in the old reader
+    - id: session-cost:opt:--warn-usd
+      kind: option
+      what: --warn-usd
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._activity_mtime
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_activity_mtime
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._call
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_call
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._con
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_con
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._get
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_get
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._git_branch
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_git_branch
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._ints
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_ints
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._k
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_k
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._new_lines
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_new_lines
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._opencode_data
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_opencode_data
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._parse_ts
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_parse_ts
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._pb
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_pb
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._read_transcript_calls
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_read_transcript_calls
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._repo_root
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_repo_root
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._transcript_for
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_transcript_for
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._varint
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_varint
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost._zstd_reader
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_zstd_reader
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.adapters_for
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::adapters_for
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.canonical_model
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::canonical_model
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.doctor
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::doctor
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.facts
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::facts
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.files
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::files
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.in_window
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::in_window
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.is_file
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::is_file
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.live
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::live
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.load_prices
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::load_prices
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.main
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::main
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.measure
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::measure
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.newest
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::newest
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.owns
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::owns
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.price_call
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::price_call
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.prices
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::prices
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.rate
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::rate
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.read
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::read
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.report
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::report
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.resolve
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::resolve
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.sessions
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::sessions
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.stat
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::stat
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.stem
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::stem
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.summarize
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::summarize
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.title
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::title
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.touched_since
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::touched_since
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.warning
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::warning
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.when
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::when
+      status: gap
+      wave: 1
+    - id: session-cost:output:one JSON object per session (NDJSON)
+      kind: output
+      what: one JSON object per session (NDJSON)
+      status: gap
+      wave: 1
+    - id: session-cost:output:text table
+      kind: output
+      what: text table
+      status: gap
+      wave: 1
+  rotate:
+    modules:
+    - fieldkit/tokens/rotate.py
+    - fieldkit/tokens/rotate_stop.py
+    - fieldkit/tokens/rotate_window.py
+    modules_present:
+    - fieldkit/tokens/rotate.py
+    - fieldkit/tokens/rotate_stop.py
+    - fieldkit/tokens/rotate_window.py
+    wave: 4
+    callers:
+    - .github/e2e/next_order.py
+    - docs/AGENTS-REFERENCE.md
+    - docs/HARNESS-PLAN.md
+    - docs/P53-ACTION-PLAN.md
+    - docs/TOOL-OVERLAPS.md
+    - docs/WHERE-THINGS-LIVE.md
+    - fieldkit/antigravity/hooks.py
+    - fieldkit/antigravity/session_start.py
+    - fieldkit/autopilot/budget.py
+    - fieldkit/autopilot/job.py
+    - fieldkit/autopilot/room.py
+    - fieldkit/autopilot/toolrouter.py
+    - fieldkit/cli.py
+    - fieldkit/core/preflight.py
+    - fieldkit/desk/tools.yaml
+    - fieldkit/gaps/__init__.py
+    - fieldkit/hog/budget.yaml
+    - fieldkit/hog/churn_allow.yaml
+    - fieldkit/hookd/client.py
+    - fieldkit/hookd/server.py
+    - fieldkit/lifecycle/antigravity_harness.py
+    - fieldkit/lifecycle/board.py
+    - fieldkit/lifecycle/keeper.py
+    - fieldkit/lifecycle/nextorder.py
+    - fieldkit/lifecycle/protocol.py
+    - fieldkit/lifecycle/roundup.py
+    - fieldkit/lifecycle/sweep.py
+    - fieldkit/lifecycle/tasks.py
+    - fieldkit/method/ci_wake.py
+    - fieldkit/method/honesty.py
+    - fieldkit/metrics.py
+    - fieldkit/peers/link_inbox.py
+    - fieldkit/peers/machine.py
+    - fieldkit/pycache/hotpath.yaml
+    - fieldkit/rules.py
+    - fieldkit/tokens/budget.py
+    - fieldkit/zero/anchor.py
+    - fieldkit/zero/autoreport.py
+    - fieldkit/zero/command.py
+    - fieldkit/zero/net.py
+    - fieldkit/zero/retire.py
+    - skills/fieldkit-lifecycle/SKILL.md
+    - skills/fieldkit-net/SKILL.md
+    - skills/fieldkit-token-audit/SKILL.md
+    entries:
+    - id: rotate:opt:--as-session
+      kind: option
+      what: --as-session
+      status: gap
+      wave: 4
+    - id: rotate:opt:--brief
+      kind: option
+      what: --brief
+      status: gap
+      wave: 4
+    - id: rotate:opt:--ci-run
+      kind: option
+      what: --ci-run
+      status: gap
+      wave: 4
+    - id: rotate:opt:--cwd
+      kind: option
+      what: --cwd
+      status: gap
+      wave: 4
+    - id: rotate:opt:--done
+      kind: option
+      what: --done
+      status: gap
+      wave: 4
+    - id: rotate:opt:--exclude
+      kind: option
+      what: --exclude
+      status: gap
+      wave: 4
+    - id: rotate:opt:--gh
+      kind: option
+      what: --gh
+      status: gap
+      wave: 4
+    - id: rotate:opt:--hook
+      kind: option
+      what: --hook
+      status: gap
+      wave: 4
+    - id: rotate:opt:--hours
+      kind: option
+      what: --hours
+      status: gap
+      wave: 4
+    - id: rotate:opt:--install
+      kind: option
+      what: --install
+      status: gap
+      wave: 4
+    - id: rotate:opt:--job-id
+      kind: option
+      what: --job-id
+      status: gap
+      wave: 4
+    - id: rotate:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 4
+    - id: rotate:opt:--learned
+      kind: option
+      what: --learned
+      status: gap
+      wave: 4
+    - id: rotate:opt:--name
+      kind: option
+      what: --name
+      status: gap
+      wave: 4
+    - id: rotate:opt:--newest
+      kind: option
+      what: --newest
+      status: gap
+      wave: 4
+    - id: rotate:opt:--next
+      kind: option
+      what: --next
+      status: gap
+      wave: 4
+    - id: rotate:opt:--not-verified
+      kind: option
+      what: --not-verified
+      status: gap
+      wave: 4
+    - id: rotate:opt:--note
+      kind: option
+      what: --note
+      status: gap
+      wave: 4
+    - id: rotate:opt:--origin
+      kind: option
+      what: --origin
+      status: gap
+      wave: 4
+    - id: rotate:opt:--plan-file
+      kind: option
+      what: --plan-file
+      status: gap
+      wave: 4
+    - id: rotate:opt:--session
+      kind: option
+      what: --session
+      status: gap
+      wave: 4
+    - id: rotate:opt:--session-id
+      kind: option
+      what: --session-id
+      status: gap
+      wave: 4
+    - id: rotate:opt:--short
+      kind: option
+      what: --short
+      status: gap
+      wave: 4
+    - id: rotate:opt:--source
+      kind: option
+      what: --source
+      status: gap
+      wave: 4
+    - id: rotate:opt:--stop-hook
+      kind: option
+      what: --stop-hook
+      status: gap
+      wave: 4
+    - id: rotate:opt:--title
+      kind: option
+      what: --title
+      status: gap
+      wave: 4
+    - id: rotate:opt:--transcript
+      kind: option
+      what: --transcript
+      status: gap
+      wave: 4
+    - id: rotate:opt:--verify
+      kind: option
+      what: --verify
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._activity_mtime
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_activity_mtime
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._ago_h
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_ago_h
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._begin_takeover_write
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_begin_takeover_write
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._cell
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_cell
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._cumulative_done
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_cumulative_done
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._earlier_learned
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_earlier_learned
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._facts
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_facts
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._fmt
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_fmt
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._fresh_meter
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_fresh_meter
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._has_lifecycle_rule
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_has_lifecycle_rule
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._honesty
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_honesty
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._hook_line_core
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_hook_line_core
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._in_background
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_in_background
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._inherit_work_for_session
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_inherit_work_for_session
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._is_archived
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_is_archived
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._journal_handoff
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_journal_handoff
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._latest_work
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_latest_work
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._load
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_load
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._load_meter
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_load_meter
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._meter_file
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_meter_file
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._next_order
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_next_order
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._note_drop
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_note_drop
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._pr_cache_file
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_pr_cache_file
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._register_work
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_register_work
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._root
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_root
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._save_meter
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_save_meter
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._stem
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_stem
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._surface_data
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_surface_data
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._table
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_table
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._taken_over_ids
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_taken_over_ids
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._title_from_transcript
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_title_from_transcript
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._under
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_under
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._user_text
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_user_text
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._wakes
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_wakes
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._worktree_branch
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_worktree_branch
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._worktree_head
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_worktree_head
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate._zero_lines
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_zero_lines
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.agent_rule
+      kind: routine
+      what: fieldkit/tokens/rotate.py::agent_rule
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.agents_status
+      kind: routine
+      what: fieldkit/tokens/rotate.py::agents_status
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.archived_ids
+      kind: routine
+      what: fieldkit/tokens/rotate.py::archived_ids
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.caller
+      kind: routine
+      what: fieldkit/tokens/rotate.py::caller
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.can_compact
+      kind: routine
+      what: fieldkit/tokens/rotate.py::can_compact
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.cfg_for_source
+      kind: routine
+      what: fieldkit/tokens/rotate.py::cfg_for_source
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.check
+      kind: routine
+      what: fieldkit/tokens/rotate.py::check
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.compact_act
+      kind: routine
+      what: fieldkit/tokens/rotate.py::compact_act
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.compact_line
+      kind: routine
+      what: fieldkit/tokens/rotate.py::compact_line
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.config
+      kind: routine
+      what: fieldkit/tokens/rotate.py::config
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.coordination_dir
+      kind: routine
+      what: fieldkit/tokens/rotate.py::coordination_dir
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.ctx_lines
+      kind: routine
+      what: fieldkit/tokens/rotate.py::ctx_lines
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.doctor
+      kind: routine
+      what: fieldkit/tokens/rotate.py::doctor
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.endcheck
+      kind: routine
+      what: fieldkit/tokens/rotate.py::endcheck
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.finished
+      kind: routine
+      what: fieldkit/tokens/rotate.py::finished
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.get
+      kind: routine
+      what: fieldkit/tokens/rotate.py::get
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.handover
+      kind: routine
+      what: fieldkit/tokens/rotate.py::handover
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.hook
+      kind: routine
+      what: fieldkit/tokens/rotate.py::hook
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.hook_line
+      kind: routine
+      what: fieldkit/tokens/rotate.py::hook_line
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.install_rule
+      kind: routine
+      what: fieldkit/tokens/rotate.py::install_rule
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.judged
+      kind: routine
+      what: fieldkit/tokens/rotate.py::judged
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.known
+      kind: routine
+      what: fieldkit/tokens/rotate.py::known
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.log
+      kind: routine
+      what: fieldkit/tokens/rotate.py::log
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.main
+      kind: routine
+      what: fieldkit/tokens/rotate.py::main
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.measure
+      kind: routine
+      what: fieldkit/tokens/rotate.py::measure
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.next_step
+      kind: routine
+      what: fieldkit/tokens/rotate.py::next_step
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.owner_turn
+      kind: routine
+      what: fieldkit/tokens/rotate.py::owner_turn
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.permanence_reasons
+      kind: routine
+      what: fieldkit/tokens/rotate.py::permanence_reasons
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.pr_state
+      kind: routine
+      what: fieldkit/tokens/rotate.py::pr_state
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.preflight_check
+      kind: routine
+      what: fieldkit/tokens/rotate.py::preflight_check
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.release_launch
+      kind: routine
+      what: fieldkit/tokens/rotate.py::release_launch
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.reserve_launch
+      kind: routine
+      what: fieldkit/tokens/rotate.py::reserve_launch
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.rotation_done_line
+      kind: routine
+      what: fieldkit/tokens/rotate.py::rotation_done_line
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.rule_present
+      kind: routine
+      what: fieldkit/tokens/rotate.py::rule_present
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.rule_text
+      kind: routine
+      what: fieldkit/tokens/rotate.py::rule_text
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.sessions
+      kind: routine
+      what: fieldkit/tokens/rotate.py::sessions
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.start_text
+      kind: routine
+      what: fieldkit/tokens/rotate.py::start_text
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.state_dir
+      kind: routine
+      what: fieldkit/tokens/rotate.py::state_dir
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.stop_hook
+      kind: routine
+      what: fieldkit/tokens/rotate.py::stop_hook
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.surface
+      kind: routine
+      what: fieldkit/tokens/rotate.py::surface
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.takeover
+      kind: routine
+      what: fieldkit/tokens/rotate.py::takeover
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.tidy_status_note
+      kind: routine
+      what: fieldkit/tokens/rotate.py::tidy_status_note
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.verdict
+      kind: routine
+      what: fieldkit/tokens/rotate.py::verdict
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.warn_line
+      kind: routine
+      what: fieldkit/tokens/rotate.py::warn_line
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.window_of
+      kind: routine
+      what: fieldkit/tokens/rotate.py::window_of
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop._handover_call
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::_handover_call
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop._measure_new
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::_measure_new
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop._optout_log
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::_optout_log
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop._said_dir
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::_said_dir
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop._successor
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::_successor
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop.permanent_zero
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::permanent_zero
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop.read_mark
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::read_mark
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop.repair_mark
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::repair_mark
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop.stop_refusal
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::stop_refusal
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop.write_mark
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::write_mark
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_stop.zero_session
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::zero_session
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_window.agy_session
+      kind: routine
+      what: fieldkit/tokens/rotate_window.py::agy_session
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_window.first_record
+      kind: routine
+      what: fieldkit/tokens/rotate_window.py::first_record
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_window.start_claude
+      kind: routine
+      what: fieldkit/tokens/rotate_window.py::start_claude
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate_window.wait_for
+      kind: routine
+      what: fieldkit/tokens/rotate_window.py::wait_for
+      status: gap
+      wave: 4
+    - id: rotate:verb:check
+      kind: verb
+      what: check
+      status: gap
+      wave: 4
+    - id: rotate:verb:handover
+      kind: verb
+      what: handover
+      status: gap
+      wave: 4
+    - id: rotate:verb:takeover
+      kind: verb
+      what: takeover
+      status: gap
+      wave: 4
+    - id: rotate:verb:successor
+      kind: verb
+      what: successor
+      status: gap
+      wave: 4
+    - id: rotate:verb:stop-hook
+      kind: verb
+      what: stop-hook
+      status: gap
+      wave: 4
+    - id: rotate:verb:surface
+      kind: verb
+      what: surface
+      status: gap
+      wave: 4
+    - id: rotate:verb:measure
+      kind: verb
+      what: measure
+      status: gap
+      wave: 4
+    - id: rotate:output:state/rotate/meters, verdicts.jsonl, handovers.jsonl
+      kind: output
+      what: state/rotate/meters, verdicts.jsonl, handovers.jsonl
+      status: gap
+      wave: 4
+  agent-sessions:
+    modules:
+    - fieldkit/agentsessions/cli.py
+    - fieldkit/agentsessions/core.py
+    - fieldkit/agentsessions/adapters.py
+    modules_present:
+    - fieldkit/agentsessions/cli.py
+    - fieldkit/agentsessions/core.py
+    - fieldkit/agentsessions/adapters.py
+    wave: 2
+    callers:
+    - .github/e2e/agent_sessions.py
+    - .github/workflows/e2e.yml
+    - docs/P53-ACTION-PLAN.md
+    - docs/groups.yaml
+    - docs/plan/rows/G14.109.md
+    - docs/plan/rows/G15.39.md
+    - docs/plan/rows/G17.29.md
+    - fieldkit/agentsessions/current.yaml
+    - fieldkit/cli.py
+    - fieldkit/core/cmdtree.json
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/aliases_generated.yaml
+    - fieldkit/desk/command_cards.yaml
+    - fieldkit/desk/domains.yaml
+    - fieldkit/desk/help_groups.yaml
+    - fieldkit/desk/man.yaml
+    - fieldkit/desk/platform_index.json
+    - fieldkit/desk/rationale/sessions.yaml
+    - fieldkit/desk/tools.yaml
+    - fieldkit/desk/undo_marks.yaml
+    - fieldkit/integration/core.py
+    - fieldkit/lifecycle/__init__.py
+    - fieldkit/lifecycle/aiprocs.py
+    - fieldkit/lifecycle/scorecard.py
+    - fieldkit/method/preflight.yaml
+    - fieldkit/send/core.py
+    - fieldkit/session_review.py
+    - fieldkit/sessioncontrol/cli.py
+    - fieldkit/sessioncontrol/engine.py
+    - fieldkit/sessioncontrol/remote.py
+    - skills/fieldkit-lifecycle/SKILL.md
+    entries:
+    - id: agent-sessions:opt:--agent
+      kind: option
+      what: --agent
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--all
+      kind: option
+      what: --all
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--chatgpt
+      kind: option
+      what: --chatgpt
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--cwd
+      kind: option
+      what: --cwd
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--database
+      kind: option
+      what: --database
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--days
+      kind: option
+      what: --days
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--depth
+      kind: option
+      what: --depth
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--dir
+      kind: option
+      what: --dir
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--home
+      kind: option
+      what: --home
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--into
+      kind: option
+      what: --into
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--limit
+      kind: option
+      what: --limit
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--max-chars
+      kind: option
+      what: --max-chars
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--out
+      kind: option
+      what: --out
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--project
+      kind: option
+      what: --project
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--text
+      kind: option
+      what: --text
+      status: gap
+      wave: 2
+    - id: agent-sessions:opt:--wide
+      kind: option
+      what: --wide
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli._same_folder
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::_same_folder
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.build_parser
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::build_parser
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.current_ids
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::current_ids
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.local_time
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::local_time
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.main
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::main
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.matches
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::matches
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.messages_of
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::messages_of
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.norm
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::norm
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.pick
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::pick
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.provider_of
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::provider_of
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.publish
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::publish
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.run
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::run
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.say
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::say
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.sessions_of
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::sessions_of
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.shown
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::shown
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.table_rows
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::table_rows
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:cli.walk
+      kind: routine
+      what: fieldkit/agentsessions/cli.py::walk
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core._vscdb_histories
+      kind: routine
+      what: fieldkit/agentsessions/core.py::_vscdb_histories
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.app_data
+      kind: routine
+      what: fieldkit/agentsessions/core.py::app_data
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.block_messages
+      kind: routine
+      what: fieldkit/agentsessions/core.py::block_messages
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.close
+      kind: routine
+      what: fieldkit/agentsessions/core.py::close
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.entry_pairs
+      kind: routine
+      what: fieldkit/agentsessions/core.py::entry_pairs
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.first
+      kind: routine
+      what: fieldkit/agentsessions/core.py::first
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.get
+      kind: routine
+      what: fieldkit/agentsessions/core.py::get
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.history_messages
+      kind: routine
+      what: fieldkit/agentsessions/core.py::history_messages
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.is_history
+      kind: routine
+      what: fieldkit/agentsessions/core.py::is_history
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.iso
+      kind: routine
+      what: fieldkit/agentsessions/core.py::iso
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.jsonl
+      kind: routine
+      what: fieldkit/agentsessions/core.py::jsonl
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.load_json
+      kind: routine
+      what: fieldkit/agentsessions/core.py::load_json
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.mtime_iso
+      kind: routine
+      what: fieldkit/agentsessions/core.py::mtime_iso
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.pretty
+      kind: routine
+      what: fieldkit/agentsessions/core.py::pretty
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.render
+      kind: routine
+      what: fieldkit/agentsessions/core.py::render
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.row
+      kind: routine
+      what: fieldkit/agentsessions/core.py::row
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.safe
+      kind: routine
+      what: fieldkit/agentsessions/core.py::safe
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.sqlite_rows
+      kind: routine
+      what: fieldkit/agentsessions/core.py::sqlite_rows
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.text_of
+      kind: routine
+      what: fieldkit/agentsessions/core.py::text_of
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.vscdb_messages
+      kind: routine
+      what: fieldkit/agentsessions/core.py::vscdb_messages
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:core.vscdb_sessions
+      kind: routine
+      what: fieldkit/agentsessions/core.py::vscdb_sessions
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters._cli_rows
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::_cli_rows
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters._dig
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::_dig
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters._json
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::_json
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters._row
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::_row
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters._rows
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::_rows
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters._title_from
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::_title_from
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.agent_root
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::agent_root
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.app_records
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::app_records
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.base
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::base
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.cli_root
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::cli_root
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.db
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::db
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.discover
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::discover
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.file_history
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::file_history
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.messages
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::messages
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.path
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::path
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.root
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::root
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.stores
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::stores
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.task_roots
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::task_roots
+      status: gap
+      wave: 2
+    - id: agent-sessions:fn:adapters.workspace_name
+      kind: routine
+      what: fieldkit/agentsessions/adapters.py::workspace_name
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:list
+      kind: verb
+      what: list
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:table
+      kind: verb
+      what: table
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:read
+      kind: verb
+      what: read
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:agents
+      kind: verb
+      what: agents
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:current
+      kind: verb
+      what: current
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:export
+      kind: verb
+      what: export
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:export-all
+      kind: verb
+      what: export-all
+      status: gap
+      wave: 2
+    - id: agent-sessions:verb:find
+      kind: verb
+      what: find
+      status: gap
+      wave: 2
+  sessions:
+    modules:
+    - fieldkit/lifecycle/__init__.py
+    modules_present:
+    - fieldkit/lifecycle/__init__.py
+    wave: 2
+    callers:
+    - .github/e2e/hidden.py
+    - docs/METHODS.md
+    - docs/TINY-LOCAL-MODEL.md
+    - docs/plan/rows/G14.109.md
+    - docs/plan/rows/G15.39.md
+    - fieldkit/agentsessions/cli.py
+    - fieldkit/agentsessions/current.yaml
+    - fieldkit/cli.py
+    - fieldkit/desk/man.yaml
+    - fieldkit/lifecycle/aiprocs.py
+    - fieldkit/lifecycle/antigravity_harness.py
+    - fieldkit/lifecycle/board.py
+    - fieldkit/lifecycle/friction.py
+    - fieldkit/lifecycle/hidden.py
+    - fieldkit/lifecycle/nested.py
+    - fieldkit/lifecycle/roundup.py
+    - fieldkit/lifecycle/sweep.py
+    - fieldkit/lifecycle/tasks.py
+    - fieldkit/method/mistakes.yaml
+    - fieldkit/peers/link.py
+    - fieldkit/peers/machine.py
+    - fieldkit/plan.py
+    - fieldkit/rules.py
+    - fieldkit/sessioncontrol/adapters.yaml
+    - fieldkit/tokens/budget.py
+    - fieldkit/zero/retire.py
+    - skills/fieldkit-lifecycle/SKILL.md
+    - skills/fieldkit-net/SKILL.md
+    - skills/fieldkit-tools/SKILL.md
+    entries:
+    - id: sessions:opt:--accept
+      kind: option
+      what: --accept
+      status: gap
+      wave: 2
+    - id: sessions:opt:--act
+      kind: option
+      what: --act
+      status: gap
+      wave: 2
+    - id: sessions:opt:--again
+      kind: option
+      what: --again
+      status: gap
+      wave: 2
+    - id: sessions:opt:--agent
+      kind: option
+      what: --agent
+      status: gap
+      wave: 2
+    - id: sessions:opt:--all
+      kind: option
+      what: --all
+      status: gap
+      wave: 2
+    - id: sessions:opt:--allow-expensive
+      kind: option
+      what: --allow-expensive
+      status: gap
+      wave: 2
+    - id: sessions:opt:--apply
+      kind: option
+      what: --apply
+      status: gap
+      wave: 2
+    - id: sessions:opt:--artefact
+      kind: option
+      what: --artefact
+      status: gap
+      wave: 2
+    - id: sessions:opt:--branch
+      kind: option
+      what: --branch
+      status: gap
+      wave: 2
+    - id: sessions:opt:--cwd
+      kind: option
+      what: --cwd
+      status: gap
+      wave: 2
+    - id: sessions:opt:--difficulty
+      kind: option
+      what: --difficulty
+      status: gap
+      wave: 2
+    - id: sessions:opt:--every
+      kind: option
+      what: --every
+      status: gap
+      wave: 2
+    - id: sessions:opt:--for
+      kind: option
+      what: --for
+      status: gap
+      wave: 2
+    - id: sessions:opt:--headless
+      kind: option
+      what: --headless
+      status: gap
+      wave: 2
+    - id: sessions:opt:--here
+      kind: option
+      what: --here
+      status: gap
+      wave: 2
+    - id: sessions:opt:--hours
+      kind: option
+      what: --hours
+      status: gap
+      wave: 2
+    - id: sessions:opt:--idle-minutes
+      kind: option
+      what: --idle-minutes
+      status: gap
+      wave: 2
+    - id: sessions:opt:--install
+      kind: option
+      what: --install
+      status: gap
+      wave: 2
+    - id: sessions:opt:--interval
+      kind: option
+      what: --interval
+      status: gap
+      wave: 2
+    - id: sessions:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 2
+    - id: sessions:opt:--keep
+      kind: option
+      what: --keep
+      status: gap
+      wave: 2
+    - id: sessions:opt:--model
+      kind: option
+      what: --model
+      status: gap
+      wave: 2
+    - id: sessions:opt:--no-code
+      kind: option
+      what: --no-code
+      status: gap
+      wave: 2
+    - id: sessions:opt:--note
+      kind: option
+      what: --note
+      status: gap
+      wave: 2
+    - id: sessions:opt:--on
+      kind: option
+      what: --on
+      status: gap
+      wave: 2
+    - id: sessions:opt:--once
+      kind: option
+      what: --once
+      status: gap
+      wave: 2
+    - id: sessions:opt:--owner-order
+      kind: option
+      what: --owner-order
+      status: gap
+      wave: 2
+    - id: sessions:opt:--pin
+      kind: option
+      what: --pin
+      status: gap
+      wave: 2
+    - id: sessions:opt:--plan
+      kind: option
+      what: --plan
+      status: gap
+      wave: 2
+    - id: sessions:opt:--pr
+      kind: option
+      what: --pr
+      status: gap
+      wave: 2
+    - id: sessions:opt:--project
+      kind: option
+      what: --project
+      status: gap
+      wave: 2
+    - id: sessions:opt:--remove
+      kind: option
+      what: --remove
+      status: gap
+      wave: 2
+    - id: sessions:opt:--run
+      kind: option
+      what: --run
+      status: gap
+      wave: 2
+    - id: sessions:opt:--schedule
+      kind: option
+      what: --schedule
+      status: gap
+      wave: 2
+    - id: sessions:opt:--scheduled
+      kind: option
+      what: --scheduled
+      status: gap
+      wave: 2
+    - id: sessions:opt:--since
+      kind: option
+      what: --since
+      status: gap
+      wave: 2
+    - id: sessions:opt:--stalled
+      kind: option
+      what: --stalled
+      status: gap
+      wave: 2
+    - id: sessions:opt:--status
+      kind: option
+      what: --status
+      status: gap
+      wave: 2
+    - id: sessions:opt:--task
+      kind: option
+      what: --task
+      status: gap
+      wave: 2
+    - id: sessions:opt:--thinking
+      kind: option
+      what: --thinking
+      status: gap
+      wave: 2
+    - id: sessions:opt:--title
+      kind: option
+      what: --title
+      status: gap
+      wave: 2
+    - id: sessions:opt:--tree
+      kind: option
+      what: --tree
+      status: gap
+      wave: 2
+    - id: sessions:opt:--unpark
+      kind: option
+      what: --unpark
+      status: gap
+      wave: 2
+    - id: sessions:opt:--wall
+      kind: option
+      what: --wall
+      status: gap
+      wave: 2
+    - id: sessions:fn:__init__._gb
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::_gb
+      status: gap
+      wave: 2
+    - id: sessions:fn:__init__._reap_now
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::_reap_now
+      status: gap
+      wave: 2
+    - id: sessions:fn:__init__._wait
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::_wait
+      status: gap
+      wave: 2
+    - id: sessions:fn:__init__.cmd_friction
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::cmd_friction
+      status: gap
+      wave: 2
+    - id: sessions:fn:__init__.cmd_task
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::cmd_task
+      status: gap
+      wave: 2
+    - id: sessions:fn:__init__.doctor
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::doctor
+      status: gap
+      wave: 2
+    - id: sessions:fn:__init__.main
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::main
+      status: gap
+      wave: 2
+    - id: sessions:verb:friction
+      kind: verb
+      what: friction
+      status: gap
+      wave: 2
+    - id: sessions:verb:task
+      kind: verb
+      what: task
+      status: gap
+      wave: 2
+    - id: sessions:verb:roundup
+      kind: verb
+      what: roundup
+      status: gap
+      wave: 2
+    - id: sessions:verb:hidden
+      kind: verb
+      what: hidden
+      status: gap
+      wave: 2
+    - id: sessions:verb:procs
+      kind: verb
+      what: procs
+      status: gap
+      wave: 2
+    - id: sessions:verb:board
+      kind: verb
+      what: board
+      status: gap
+      wave: 2
+    - id: sessions:verb:tag
+      kind: verb
+      what: tag
+      status: gap
+      wave: 2
+    - id: sessions:verb:agent-sessions
+      kind: verb
+      what: agent-sessions
+      status: gap
+      wave: 2
+  handoff:
+    modules:
+    - fieldkit/handoff.py
+    modules_present:
+    - fieldkit/handoff.py
+    wave: 5
+    callers:
+    - docs/CAPABILITIES.md
+    - docs/HANDOFF.md
+    - fieldkit/analytics/cli.py
+    - fieldkit/cli.py
+    - fieldkit/core/contain.py
+    - fieldkit/lifecycle/antigravity_harness.py
+    - fieldkit/session_review.py
+    - skills/fieldkit-tools/SKILL.md
+    entries:
+    - id: handoff:opt:--approve
+      kind: option
+      what: --approve
+      status: gap
+      wave: 5
+    - id: handoff:opt:--day
+      kind: option
+      what: --day
+      status: gap
+      wave: 5
+    - id: handoff:opt:--dry-run
+      kind: option
+      what: --dry-run
+      status: gap
+      wave: 5
+    - id: handoff:opt:--economy
+      kind: option
+      what: --economy
+      status: gap
+      wave: 5
+    - id: handoff:opt:--file
+      kind: option
+      what: --file
+      status: gap
+      wave: 5
+    - id: handoff:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 5
+    - id: handoff:opt:--light-model
+      kind: option
+      what: --light-model
+      status: gap
+      wave: 5
+    - id: handoff:opt:--limit
+      kind: option
+      what: --limit
+      status: gap
+      wave: 5
+    - id: handoff:opt:--list
+      kind: option
+      what: --list
+      status: gap
+      wave: 5
+    - id: handoff:opt:--model
+      kind: option
+      what: --model
+      status: gap
+      wave: 5
+    - id: handoff:opt:--no-economy
+      kind: option
+      what: --no-economy
+      status: gap
+      wave: 5
+    - id: handoff:opt:--offset
+      kind: option
+      what: --offset
+      status: gap
+      wave: 5
+    - id: handoff:opt:--project
+      kind: option
+      what: --project
+      status: gap
+      wave: 5
+    - id: handoff:opt:--prompt
+      kind: option
+      what: --prompt
+      status: gap
+      wave: 5
+    - id: handoff:opt:--provider
+      kind: option
+      what: --provider
+      status: gap
+      wave: 5
+    - id: handoff:opt:--thinking
+      kind: option
+      what: --thinking
+      status: gap
+      wave: 5
+    - id: handoff:opt:--use-card
+      kind: option
+      what: --use-card
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._base_result
+      kind: routine
+      what: fieldkit/handoff.py::_base_result
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._claude_id
+      kind: routine
+      what: fieldkit/handoff.py::_claude_id
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._content_text
+      kind: routine
+      what: fieldkit/handoff.py::_content_text
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._find_msg_list
+      kind: routine
+      what: fieldkit/handoff.py::_find_msg_list
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._home_variants
+      kind: routine
+      what: fieldkit/handoff.py::_home_variants
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._iter_opencode_sessions
+      kind: routine
+      what: fieldkit/handoff.py::_iter_opencode_sessions
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._launch
+      kind: routine
+      what: fieldkit/handoff.py::_launch
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._new_card_id
+      kind: routine
+      what: fieldkit/handoff.py::_new_card_id
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._now
+      kind: routine
+      what: fieldkit/handoff.py::_now
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._parse_sqlite
+      kind: routine
+      what: fieldkit/handoff.py::_parse_sqlite
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._private_terms_re
+      kind: routine
+      what: fieldkit/handoff.py::_private_terms_re
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._run
+      kind: routine
+      what: fieldkit/handoff.py::_run
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._say_policy
+      kind: routine
+      what: fieldkit/handoff.py::_say_policy
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._short
+      kind: routine
+      what: fieldkit/handoff.py::_short
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff._slug
+      kind: routine
+      what: fieldkit/handoff.py::_slug
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.add
+      kind: routine
+      what: fieldkit/handoff.py::add
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.agent_transcript
+      kind: routine
+      what: fieldkit/handoff.py::agent_transcript
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.approval_hook
+      kind: routine
+      what: fieldkit/handoff.py::approval_hook
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.build_card_from_brain_only
+      kind: routine
+      what: fieldkit/handoff.py::build_card_from_brain_only
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.build_card_from_file
+      kind: routine
+      what: fieldkit/handoff.py::build_card_from_file
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.build_card_from_text
+      kind: routine
+      what: fieldkit/handoff.py::build_card_from_text
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.build_command
+      kind: routine
+      what: fieldkit/handoff.py::build_command
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.build_parser
+      kind: routine
+      what: fieldkit/handoff.py::build_parser
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.build_registry
+      kind: routine
+      what: fieldkit/handoff.py::build_registry
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.codex_titles
+      kind: routine
+      what: fieldkit/handoff.py::codex_titles
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.configured_private_terms
+      kind: routine
+      what: fieldkit/handoff.py::configured_private_terms
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.dispatch
+      kind: routine
+      what: fieldkit/handoff.py::dispatch
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.dispatch_lmstudio
+      kind: routine
+      what: fieldkit/handoff.py::dispatch_lmstudio
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.economy_rules
+      kind: routine
+      what: fieldkit/handoff.py::economy_rules
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.enforcement
+      kind: routine
+      what: fieldkit/handoff.py::enforcement
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.extract_record
+      kind: routine
+      what: fieldkit/handoff.py::extract_record
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.fetch_share_link
+      kind: routine
+      what: fieldkit/handoff.py::fetch_share_link
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.fieldkit_scan
+      kind: routine
+      what: fieldkit/handoff.py::fieldkit_scan
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.find_brain_dir
+      kind: routine
+      what: fieldkit/handoff.py::find_brain_dir
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.find_local_json
+      kind: routine
+      what: fieldkit/handoff.py::find_local_json
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.find_sessions
+      kind: routine
+      what: fieldkit/handoff.py::find_sessions
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.finish
+      kind: routine
+      what: fieldkit/handoff.py::finish
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.hook
+      kind: routine
+      what: fieldkit/handoff.py::hook
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.iter_session_files
+      kind: routine
+      what: fieldkit/handoff.py::iter_session_files
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.lmstudio_models
+      kind: routine
+      what: fieldkit/handoff.py::lmstudio_models
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.load_config
+      kind: routine
+      what: fieldkit/handoff.py::load_config
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.main
+      kind: routine
+      what: fieldkit/handoff.py::main
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.make_policy_hook
+      kind: routine
+      what: fieldkit/handoff.py::make_policy_hook
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.make_validate_hook
+      kind: routine
+      what: fieldkit/handoff.py::make_validate_hook
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.parse_file
+      kind: routine
+      what: fieldkit/handoff.py::parse_file
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.pick_session
+      kind: routine
+      what: fieldkit/handoff.py::pick_session
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.privacy_gate_hook
+      kind: routine
+      what: fieldkit/handoff.py::privacy_gate_hook
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.prompt_choice
+      kind: routine
+      what: fieldkit/handoff.py::prompt_choice
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.read_haystack
+      kind: routine
+      what: fieldkit/handoff.py::read_haystack
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.redact
+      kind: routine
+      what: fieldkit/handoff.py::redact
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.redact_hook
+      kind: routine
+      what: fieldkit/handoff.py::redact_hook
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.register
+      kind: routine
+      what: fieldkit/handoff.py::register
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.result
+      kind: routine
+      what: fieldkit/handoff.py::result
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.run
+      kind: routine
+      what: fieldkit/handoff.py::run
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.say
+      kind: routine
+      what: fieldkit/handoff.py::say
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.score_title
+      kind: routine
+      what: fieldkit/handoff.py::score_title
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.session_id
+      kind: routine
+      what: fieldkit/handoff.py::session_id
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.storage_roots
+      kind: routine
+      what: fieldkit/handoff.py::storage_roots
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.tilde
+      kind: routine
+      what: fieldkit/handoff.py::tilde
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.to_markdown
+      kind: routine
+      what: fieldkit/handoff.py::to_markdown
+      status: gap
+      wave: 5
+    - id: handoff:fn:handoff.write_card_hook
+      kind: routine
+      what: fieldkit/handoff.py::write_card_hook
+      status: gap
+      wave: 5
+    - id: handoff:output:handoff card .md
+      kind: output
+      what: handoff card .md
+      status: gap
+      wave: 5
+    - id: handoff:verb:launch into another agent
+      kind: verb
+      what: launch into another agent
+      status: gap
+      wave: 5
+  harvest:
+    modules:
+    - fieldkit/harvest/cli.py
+    - fieldkit/harvest/discover.py
+    - fieldkit/harvest/index.py
+    - fieldkit/harvest/read.py
+    modules_present:
+    - fieldkit/harvest/cli.py
+    - fieldkit/harvest/discover.py
+    - fieldkit/harvest/index.py
+    - fieldkit/harvest/read.py
+    wave: 5
+    callers:
+    - docs/AGENTS-REFERENCE.md
+    - docs/dual-track/tool-collection/tool-collection_developer.md
+    - docs/dual-track/tool-collection/tool-collection_layman.md
+    - fieldkit/cli.py
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/cards.py
+    - fieldkit/desk/man.yaml
+    - fieldkit/harvest/__init__.py
+    - fieldkit/harvest/events.py
+    - skills/fieldkit-tools/SKILL.md
+    entries:
+    - id: harvest:opt:--format
+      kind: option
+      what: --format
+      status: gap
+      wave: 5
+    - id: harvest:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 5
+    - id: harvest:opt:--root
+      kind: option
+      what: --root
+      status: gap
+      wave: 5
+    - id: harvest:fn:cli.cmd_discover
+      kind: routine
+      what: fieldkit/harvest/cli.py::cmd_discover
+      status: gap
+      wave: 5
+    - id: harvest:fn:cli.cmd_read
+      kind: routine
+      what: fieldkit/harvest/cli.py::cmd_read
+      status: gap
+      wave: 5
+    - id: harvest:fn:cli.main
+      kind: routine
+      what: fieldkit/harvest/cli.py::main
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover._head
+      kind: routine
+      what: fieldkit/harvest/discover.py::_head
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover._is_link
+      kind: routine
+      what: fieldkit/harvest/discover.py::_is_link
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover._key
+      kind: routine
+      what: fieldkit/harvest/discover.py::_key
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover._outermost
+      kind: routine
+      what: fieldkit/harvest/discover.py::_outermost
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover._under_hint
+      kind: routine
+      what: fieldkit/harvest/discover.py::_under_hint
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.add
+      kind: routine
+      what: fieldkit/harvest/discover.py::add
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.candidates
+      kind: routine
+      what: fieldkit/harvest/discover.py::candidates
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.default_roots
+      kind: routine
+      what: fieldkit/harvest/discover.py::default_roots
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.discover
+      kind: routine
+      what: fieldkit/harvest/discover.py::discover
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.extra_roots
+      kind: routine
+      what: fieldkit/harvest/discover.py::extra_roots
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.index
+      kind: routine
+      what: fieldkit/harvest/discover.py::index
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.is_secret
+      kind: routine
+      what: fieldkit/harvest/discover.py::is_secret
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.load_saved
+      kind: routine
+      what: fieldkit/harvest/discover.py::load_saved
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.marker
+      kind: routine
+      what: fieldkit/harvest/discover.py::marker
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.run
+      kind: routine
+      what: fieldkit/harvest/discover.py::run
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.save
+      kind: routine
+      what: fieldkit/harvest/discover.py::save
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.scan_dir
+      kind: routine
+      what: fieldkit/harvest/discover.py::scan_dir
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.skip_dir
+      kind: routine
+      what: fieldkit/harvest/discover.py::skip_dir
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.state_dir
+      kind: routine
+      what: fieldkit/harvest/discover.py::state_dir
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.summary
+      kind: routine
+      what: fieldkit/harvest/discover.py::summary
+      status: gap
+      wave: 5
+    - id: harvest:fn:discover.walk
+      kind: routine
+      what: fieldkit/harvest/discover.py::walk
+      status: gap
+      wave: 5
+    - id: harvest:fn:index._first_para
+      kind: routine
+      what: fieldkit/harvest/index.py::_first_para
+      status: gap
+      wave: 5
+    - id: harvest:fn:index._leading_comments
+      kind: routine
+      what: fieldkit/harvest/index.py::_leading_comments
+      status: gap
+      wave: 5
+    - id: harvest:fn:index._other
+      kind: routine
+      what: fieldkit/harvest/index.py::_other
+      status: gap
+      wave: 5
+    - id: harvest:fn:index._powershell
+      kind: routine
+      what: fieldkit/harvest/index.py::_powershell
+      status: gap
+      wave: 5
+    - id: harvest:fn:index._python
+      kind: routine
+      what: fieldkit/harvest/index.py::_python
+      status: gap
+      wave: 5
+    - id: harvest:fn:index._tokens
+      kind: routine
+      what: fieldkit/harvest/index.py::_tokens
+      status: gap
+      wave: 5
+    - id: harvest:fn:index.build
+      kind: routine
+      what: fieldkit/harvest/index.py::build
+      status: gap
+      wave: 5
+    - id: harvest:fn:index.find
+      kind: routine
+      what: fieldkit/harvest/index.py::find
+      status: gap
+      wave: 5
+    - id: harvest:fn:index.index_file
+      kind: routine
+      what: fieldkit/harvest/index.py::index_file
+      status: gap
+      wave: 5
+    - id: harvest:fn:index.to_markdown
+      kind: routine
+      what: fieldkit/harvest/index.py::to_markdown
+      status: gap
+      wave: 5
+    - id: harvest:fn:read._json
+      kind: routine
+      what: fieldkit/harvest/read.py::_json
+      status: gap
+      wave: 5
+    - id: harvest:fn:read._kind
+      kind: routine
+      what: fieldkit/harvest/read.py::_kind
+      status: gap
+      wave: 5
+    - id: harvest:fn:read._lines
+      kind: routine
+      what: fieldkit/harvest/read.py::_lines
+      status: gap
+      wave: 5
+    - id: harvest:fn:read._text
+      kind: routine
+      what: fieldkit/harvest/read.py::_text
+      status: gap
+      wave: 5
+    - id: harvest:fn:read.read
+      kind: routine
+      what: fieldkit/harvest/read.py::read
+      status: gap
+      wave: 5
+    - id: harvest:fn:read.read_claude
+      kind: routine
+      what: fieldkit/harvest/read.py::read_claude
+      status: gap
+      wave: 5
+    - id: harvest:fn:read.read_codex
+      kind: routine
+      what: fieldkit/harvest/read.py::read_codex
+      status: gap
+      wave: 5
+    - id: harvest:fn:read.read_copilot
+      kind: routine
+      what: fieldkit/harvest/read.py::read_copilot
+      status: gap
+      wave: 5
+    - id: harvest:fn:read.read_gemini
+      kind: routine
+      what: fieldkit/harvest/read.py::read_gemini
+      status: gap
+      wave: 5
+    - id: harvest:output:harvest.json + HARVEST.md
+      kind: output
+      what: harvest.json + HARVEST.md
+      status: gap
+      wave: 5
+    - id: harvest:verb:discover
+      kind: verb
+      what: discover
+      status: gap
+      wave: 5
+    - id: harvest:verb:--find
+      kind: verb
+      what: --find
+      status: gap
+      wave: 5
+  capture:
+    modules:
+    - fieldkit/capture/cli.py
+    modules_present:
+    - fieldkit/capture/cli.py
+    wave: 5
+    callers:
+    - .github/e2e/capture_lesson.py
+    - .github/e2e/capture_slate.py
+    - .github/e2e/vaio_batch.py
+    - docs/HARNESS-PLAN.md
+    - docs/METHODS.md
+    - docs/P18-DISTILL.md
+    - docs/P53-ACTION-PLAN.md
+    - docs/plan/rows/P18.md
+    - fieldkit/autopilot/room.py
+    - fieldkit/autopilot/toolrouter.py
+    - fieldkit/build/signatures/agent-shell.yaml
+    - fieldkit/build/signatures/captured.yaml
+    - fieldkit/capture/__init__.py
+    - fieldkit/capture/admit.py
+    - fieldkit/capture/agy.py
+    - fieldkit/capture/autoadopt.py
+    - fieldkit/capture/cleanslate.py
+    - fieldkit/capture/distill.py
+    - fieldkit/capture/episodes.py
+    - fieldkit/capture/hook.py
+    - fieldkit/capture/hookguard.py
+    - fieldkit/capture/loop.py
+    - fieldkit/capture/profiles.py
+    - fieldkit/capture/projects.py
+    - fieldkit/capture/projects.yaml
+    - fieldkit/capture/recipes.py
+    - fieldkit/capture/refusal_table.yaml
+    - fieldkit/capture/scan.py
+    - fieldkit/capture/scripthub.py
+    - fieldkit/capture/selftest.py
+    - fieldkit/capture/slate.py
+    - fieldkit/capture/slate_roots.yaml
+    - fieldkit/capture/stores.py
+    - fieldkit/capture/switch.py
+    - fieldkit/capture/workflows.py
+    - fieldkit/cli.py
+    - fieldkit/desk/man.yaml
+    - fieldkit/desk/tools.yaml
+    - fieldkit/gaps/gaps.yaml
+    - fieldkit/hookd/client.py
+    - fieldkit/hookd/server.py
+    - fieldkit/method/workflows/build.procedure.yaml
+    - fieldkit/method/workflows/cleanup.procedure.yaml
+    - fieldkit/method/workflows/debug.procedure.yaml
+    - fieldkit/method/workflows/doc-skill-preflight.yaml
+    - fieldkit/method/workflows/documents.yaml
+    - fieldkit/method/workflows/release.yaml
+    - fieldkit/method/workflows/research.procedure.yaml
+    - fieldkit/method/workflows/subgroup-build-cargo.procedure.yaml
+    - fieldkit/method/workflows/subgroup-build-go.procedure.yaml
+    - fieldkit/method/workflows/subgroup-build-other.procedure.yaml
+    - fieldkit/method/workflows/subgroup-build-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-cleanup-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-debug-go.procedure.yaml
+    - fieldkit/method/workflows/subgroup-debug-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-documents-other.procedure.yaml
+    - fieldkit/method/workflows/subgroup-documents-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-other-go.procedure.yaml
+    - fieldkit/method/workflows/subgroup-other-other.procedure.yaml
+    - fieldkit/method/workflows/subgroup-other-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-release-go.procedure.yaml
+    - fieldkit/method/workflows/subgroup-release-other.procedure.yaml
+    - fieldkit/method/workflows/subgroup-release-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-research-other.procedure.yaml
+    - fieldkit/method/workflows/subgroup-research-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-sync-other.procedure.yaml
+    - fieldkit/method/workflows/subgroup-sync-python.procedure.yaml
+    - fieldkit/method/workflows/subgroup-test-cargo.procedure.yaml
+    - fieldkit/method/workflows/subgroup-test-go.procedure.yaml
+    - fieldkit/method/workflows/subgroup-test-other.procedure.yaml
+    - fieldkit/method/workflows/subgroup-test-python.procedure.yaml
+    - fieldkit/method/workflows/sync.yaml
+    - fieldkit/method/workflows/test.yaml
+    - skills/fieldkit-emerge/SKILL.md
+    - skills/fieldkit-methods/SKILL.md
+    - skills/fieldkit-tools/SKILL.md
+    entries:
+    - id: capture:opt:--agent
+      kind: option
+      what: --agent
+      status: gap
+      wave: 5
+    - id: capture:opt:--agents
+      kind: option
+      what: --agents
+      status: gap
+      wave: 5
+    - id: capture:opt:--all
+      kind: option
+      what: --all
+      status: gap
+      wave: 5
+    - id: capture:opt:--app
+      kind: option
+      what: --app
+      status: gap
+      wave: 5
+    - id: capture:opt:--apply
+      kind: option
+      what: --apply
+      status: gap
+      wave: 5
+    - id: capture:opt:--because
+      kind: option
+      what: --because
+      status: gap
+      wave: 5
+    - id: capture:opt:--check
+      kind: option
+      what: --check
+      status: gap
+      wave: 5
+    - id: capture:opt:--closed
+      kind: option
+      what: --closed
+      status: gap
+      wave: 5
+    - id: capture:opt:--device
+      kind: option
+      what: --device
+      status: gap
+      wave: 5
+    - id: capture:opt:--dispose
+      kind: option
+      what: --dispose
+      status: gap
+      wave: 5
+    - id: capture:opt:--distill
+      kind: option
+      what: --distill
+      status: gap
+      wave: 5
+    - id: capture:opt:--dry-run
+      kind: option
+      what: --dry-run
+      status: gap
+      wave: 5
+    - id: capture:opt:--find
+      kind: option
+      what: --find
+      status: gap
+      wave: 5
+    - id: capture:opt:--for
+      kind: option
+      what: --for
+      status: gap
+      wave: 5
+    - id: capture:opt:--force-undigested
+      kind: option
+      what: --force-undigested
+      status: gap
+      wave: 5
+    - id: capture:opt:--intent
+      kind: option
+      what: --intent
+      status: gap
+      wave: 5
+    - id: capture:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 5
+    - id: capture:opt:--keep-last
+      kind: option
+      what: --keep-last
+      status: gap
+      wave: 5
+    - id: capture:opt:--legacy
+      kind: option
+      what: --legacy
+      status: gap
+      wave: 5
+    - id: capture:opt:--lesson
+      kind: option
+      what: --lesson
+      status: gap
+      wave: 5
+    - id: capture:opt:--limit
+      kind: option
+      what: --limit
+      status: gap
+      wave: 5
+    - id: capture:opt:--list
+      kind: option
+      what: --list
+      status: gap
+      wave: 5
+    - id: capture:opt:--list-apps
+      kind: option
+      what: --list-apps
+      status: gap
+      wave: 5
+    - id: capture:opt:--lookback
+      kind: option
+      what: --lookback
+      status: gap
+      wave: 5
+    - id: capture:opt:--model
+      kind: option
+      what: --model
+      status: gap
+      wave: 5
+    - id: capture:opt:--name
+      kind: option
+      what: --name
+      status: gap
+      wave: 5
+    - id: capture:opt:--older-than
+      kind: option
+      what: --older-than
+      status: gap
+      wave: 5
+    - id: capture:opt:--peer
+      kind: option
+      what: --peer
+      status: gap
+      wave: 5
+    - id: capture:opt:--project
+      kind: option
+      what: --project
+      status: gap
+      wave: 5
+    - id: capture:opt:--retire-sessions
+      kind: option
+      what: --retire-sessions
+      status: gap
+      wave: 5
+    - id: capture:opt:--scheduled
+      kind: option
+      what: --scheduled
+      status: gap
+      wave: 5
+    - id: capture:opt:--session
+      kind: option
+      what: --session
+      status: gap
+      wave: 5
+    - id: capture:opt:--strict
+      kind: option
+      what: --strict
+      status: gap
+      wave: 5
+    - id: capture:opt:--top
+      kind: option
+      what: --top
+      status: gap
+      wave: 5
+    - id: capture:opt:--via
+      kind: option
+      what: --via
+      status: gap
+      wave: 5
+    - id: capture:opt:--wipe
+      kind: option
+      what: --wipe
+      status: gap
+      wave: 5
+    - id: capture:opt:--workspace
+      kind: option
+      what: --workspace
+      status: gap
+      wave: 5
+    - id: capture:fn:cli._absorb
+      kind: routine
+      what: fieldkit/capture/cli.py::_absorb
+      status: gap
+      wave: 5
+    - id: capture:fn:cli._emit
+      kind: routine
+      what: fieldkit/capture/cli.py::_emit
+      status: gap
+      wave: 5
+    - id: capture:fn:cli._not_built
+      kind: routine
+      what: fieldkit/capture/cli.py::_not_built
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_absorb
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_absorb
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_adopted
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_adopted
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_classify
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_classify
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_corrections
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_corrections
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_coverage
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_coverage
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_distill
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_distill
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_drain
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_drain
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_episodes
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_episodes
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_find
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_find
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_hook
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_hook
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_ledger
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_ledger
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_requests
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_requests
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_scan
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_scan
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_selftest
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_selftest
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_status
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_status
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_verify
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_verify
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_weaktest
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_weaktest
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.cmd_workflow
+      kind: routine
+      what: fieldkit/capture/cli.py::cmd_workflow
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.main
+      kind: routine
+      what: fieldkit/capture/cli.py::main
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.work
+      kind: routine
+      what: fieldkit/capture/cli.py::work
+      status: gap
+      wave: 5
+    - id: capture:output:append-only journal
+      kind: output
+      what: append-only journal
+      status: gap
+      wave: 5
+  roundup:
+    modules:
+    - fieldkit/lifecycle/roundup.py
+    modules_present:
+    - fieldkit/lifecycle/roundup.py
+    wave: 5
+    callers:
+    - .github/e2e/roundup.py
+    - .github/workflows/e2e-l15.yml
+    - docs/COMMS-AND-REPORTS.md
+    - docs/DISCOVERY-AUDIT.md
+    - docs/GITHUB-HARNESS.md
+    - docs/MANIFESTO.md
+    - docs/METHODS.md
+    - docs/P53-ACTION-PLAN.md
+    - docs/VISION.md
+    - docs/plan/rows/G14.50.md
+    - docs/plan/rows/G17.29.md
+    - fieldkit/aliases.py
+    - fieldkit/autopilot/room.py
+    - fieldkit/autopilot/toolrouter.py
+    - fieldkit/cli.py
+    - fieldkit/core/cmdtree.json
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/aliases_generated.yaml
+    - fieldkit/desk/help_groups.yaml
+    - fieldkit/desk/man.yaml
+    - fieldkit/desk/platform_index.json
+    - fieldkit/desk/tools.yaml
+    - fieldkit/desk/undo_marks.yaml
+    - fieldkit/lifecycle/__init__.py
+    - fieldkit/lifecycle/brevity.py
+    - fieldkit/lifecycle/hidden.py
+    - skills/fieldkit-lifecycle/SKILL.md
+    - skills/fieldkit-sitrep/SKILL.md
+    entries:
+    - id: roundup:opt:--all
+      kind: option
+      what: --all
+      status: gap
+      wave: 5
+    - id: roundup:opt:--hours
+      kind: option
+      what: --hours
+      status: gap
+      wave: 5
+    - id: roundup:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 5
+    - id: roundup:opt:--off
+      kind: option
+      what: --off
+      status: gap
+      wave: 5
+    - id: roundup:opt:--out
+      kind: option
+      what: --out
+      status: gap
+      wave: 5
+    - id: roundup:opt:--session
+      kind: option
+      what: --session
+      status: gap
+      wave: 5
+    - id: roundup:opt:--source
+      kind: option
+      what: --source
+      status: gap
+      wave: 5
+    - id: roundup:opt:--until
+      kind: option
+      what: --until
+      status: gap
+      wave: 5
+    - id: roundup:opt:--up-chain
+      kind: option
+      what: --up-chain
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._allow_file
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_allow_file
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._allow_log
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_allow_log
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._clip
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_clip
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._epoch
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_epoch
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._event_wake
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_event_wake
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._fallback_line
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_fallback_line
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._fanout_file
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_fanout_file
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._is_up
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_is_up
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._key
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_key
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._log
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_log
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._midnight
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_midnight
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._msg_text
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_msg_text
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._out_dir
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_out_dir
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._text
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_text
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._when
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_when
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.allow
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::allow
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.allow_line
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::allow_line
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.allow_off
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::allow_off
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.allow_state
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::allow_state
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.brief
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::brief
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.fanout_refusal
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::fanout_refusal
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.gather
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::gather
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.gather_desktop
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::gather_desktop
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.gather_others
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::gather_others
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.handover
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::handover
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.hidden_rows
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::hidden_rows
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.hidden_section
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::hidden_section
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.last_report_any
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::last_report_any
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.main
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::main
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.read_transcript
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::read_transcript
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.render
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::render
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.retire
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::retire
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.send_target
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::send_target
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.station_of
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::station_of
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup.up_chain_targets
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::up_chain_targets
+      status: gap
+      wave: 5
+    - id: roundup:output:one brief per open session + summary
+      kind: output
+      what: one brief per open session + summary
+      status: gap
+      wave: 5
+  teach:
+    modules:
+    - fieldkit/teach/__init__.py
+    - fieldkit/teach/propose.py
+    modules_present:
+    - fieldkit/teach/__init__.py
+    - fieldkit/teach/propose.py
+    wave: 5
+    callers:
+    - docs/P18-DISTILL.md
+    - docs/dual-track/teach/teach_developer.md
+    - docs/dual-track/teach/teach_layman.md
+    - fieldkit/cli.py
+    - skills/fieldkit-tools/SKILL.md
+    entries:
+    - id: teach:fn:__init__._text
+      kind: routine
+      what: fieldkit/teach/__init__.py::_text
+      status: gap
+      wave: 5
+    - id: teach:fn:__init__.calls
+      kind: routine
+      what: fieldkit/teach/__init__.py::calls
+      status: gap
+      wave: 5
+    - id: teach:fn:__init__.render
+      kind: routine
+      what: fieldkit/teach/__init__.py::render
+      status: gap
+      wave: 5
+    - id: teach:fn:__init__.write
+      kind: routine
+      what: fieldkit/teach/__init__.py::write
+      status: gap
+      wave: 5
+    - id: teach:fn:propose._portable
+      kind: routine
+      what: fieldkit/teach/propose.py::_portable
+      status: gap
+      wave: 5
+    - id: teach:fn:propose._verify_line
+      kind: routine
+      what: fieldkit/teach/propose.py::_verify_line
+      status: gap
+      wave: 5
+    - id: teach:fn:propose.parse
+      kind: routine
+      what: fieldkit/teach/propose.py::parse
+      status: gap
+      wave: 5
+    - id: teach:fn:propose.program
+      kind: routine
+      what: fieldkit/teach/propose.py::program
+      status: gap
+      wave: 5
+    - id: teach:fn:propose.propose
+      kind: routine
+      what: fieldkit/teach/propose.py::propose
+      status: gap
+      wave: 5
+    - id: teach:fn:propose.write
+      kind: routine
+      what: fieldkit/teach/propose.py::write
+      status: gap
+      wave: 5
+    - id: teach:verb:propose
+      kind: verb
+      what: propose
+      status: gap
+      wave: 5
+    - id: teach:output:teaching log .md
+      kind: output
+      what: teaching log .md
+      status: gap
+      wave: 5
+  metrics:
+    modules:
+    - fieldkit/metrics.py
+    modules_present:
+    - fieldkit/metrics.py
+    wave: 2
+    callers:
+    - docs/HARNESS-PLAN.md
+    - docs/plan/rows/G14.1.md
+    - fieldkit/cli.py
+    - skills/fieldkit-tools/SKILL.md
+    entries:
+    - id: metrics:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 2
+    - id: metrics:opt:--limit
+      kind: option
+      what: --limit
+      status: gap
+      wave: 2
+    - id: metrics:opt:--offline
+      kind: option
+      what: --offline
+      status: gap
+      wave: 2
+    - id: metrics:opt:--since
+      kind: option
+      what: --since
+      status: gap
+      wave: 2
+    - id: metrics:opt:--state
+      kind: option
+      what: --state
+      status: gap
+      wave: 2
+    - id: metrics:opt:--until
+      kind: option
+      what: --until
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics._dt
+      kind: routine
+      what: fieldkit/metrics.py::_dt
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics._gh
+      kind: routine
+      what: fieldkit/metrics.py::_gh
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics._inside
+      kind: routine
+      what: fieldkit/metrics.py::_inside
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics._n
+      kind: routine
+      what: fieldkit/metrics.py::_n
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics._text
+      kind: routine
+      what: fieldkit/metrics.py::_text
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.collect
+      kind: routine
+      what: fieldkit/metrics.py::collect
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.github
+      kind: routine
+      what: fieldkit/metrics.py::github
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.lines
+      kind: routine
+      what: fieldkit/metrics.py::lines
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.main
+      kind: routine
+      what: fieldkit/metrics.py::main
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.money
+      kind: routine
+      what: fieldkit/metrics.py::money
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.net_part
+      kind: routine
+      what: fieldkit/metrics.py::net_part
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.read_transcript
+      kind: routine
+      what: fieldkit/metrics.py::read_transcript
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.rotations
+      kind: routine
+      what: fieldkit/metrics.py::rotations
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.tasks_part
+      kind: routine
+      what: fieldkit/metrics.py::tasks_part
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.transcript_files
+      kind: routine
+      what: fieldkit/metrics.py::transcript_files
+      status: gap
+      wave: 2
+    - id: metrics:fn:metrics.transcripts
+      kind: routine
+      what: fieldkit/metrics.py::transcripts
+      status: gap
+      wave: 2
+    - id: metrics:output:long-horizon text report
+      kind: output
+      what: long-horizon text report
+      status: gap
+      wave: 2
+    - id: metrics:state:state/rotate/handovers.jsonl
+      kind: state
+      what: state/rotate/handovers.jsonl
+      status: gap
+      wave: 2
+  refusals:
+    modules:
+    - fieldkit/refusals.py
+    modules_present:
+    - fieldkit/refusals.py
+    wave: 2
+    callers:
+    - .github/e2e/hookd.py
+    - docs/CAPABILITIES.md
+    - docs/HARNESS-PLAN.md
+    - docs/LESSONS.md
+    - docs/METHODS.md
+    - docs/P18-DISTILL.md
+    - docs/P53-ACTION-PLAN.md
+    - docs/ZERO-FAILOVER.md
+    - docs/dual-track/agent-door/agent-door_developer.md
+    - docs/dual-track/agent-door/agent-door_layman.md
+    - docs/dual-track/install-and-proof/install-and-proof_developer.md
+    - docs/groups.yaml
+    - docs/plan/rows/G13.9.md
+    - docs/plan/rows/G14.20.md
+    - docs/plan/rows/G14.22.md
+    - docs/plan/rows/G14.54.md
+    - docs/plan/rows/G15.4.md
+    - docs/plan/rows/G17.23.md
+    - docs/plan/rows/G17.29.md
+    - docs/plan/rows/P18.md
+    - docs/plan/rows/P52.md
+    - fieldkit/autopilot/claude_hook.py
+    - fieldkit/autopilot/goal.py
+    - fieldkit/autopilot/hardlines.py
+    - fieldkit/autopilot/inbox_selftest.py
+    - fieldkit/autopilot/override.py
+    - fieldkit/autopilot/room.py
+    - fieldkit/autopilot/toolrouter.py
+    - fieldkit/capture/cli.py
+    - fieldkit/capture/distill.py
+    - fieldkit/capture/loop.py
+    - fieldkit/capture/refusal_table.yaml
+    - fieldkit/cli.py
+    - fieldkit/core/cmdtree.json
+    - fieldkit/desk/aliases_generated.yaml
+    - fieldkit/desk/command_cards.yaml
+    - fieldkit/desk/help_groups.yaml
+    - fieldkit/desk/platform_index.json
+    - fieldkit/desk/rationale/brevity.yaml
+    - fieldkit/desk/rationale/refusals.yaml
+    - fieldkit/desk/tools.yaml
+    - fieldkit/desk/undo_marks.yaml
+    - fieldkit/economy/core.py
+    - fieldkit/github/findings.yaml
+    - fieldkit/integration/mutations.yaml
+    - fieldkit/lifecycle/__init__.py
+    - fieldkit/lifecycle/antigravity_harness.py
+    - fieldkit/lifecycle/autoaccept.py
+    - fieldkit/lifecycle/board.py
+    - fieldkit/lifecycle/keeper.py
+    - fieldkit/lifecycle/modelpolicy.py
+    - fieldkit/lifecycle/nested.py
+    - fieldkit/lifecycle/readrun.py
+    - fieldkit/lifecycle/tasks.py
+    - fieldkit/method/__init__.py
+    - fieldkit/method/honesty.py
+    - fieldkit/method/mistakes.yaml
+    - fieldkit/method/releasegate.py
+    - fieldkit/method/ship.py
+    - fieldkit/method/strikes.py
+    - fieldkit/method/train.py
+    - fieldkit/metrics.py
+    - fieldkit/migrate/__init__.py
+    - fieldkit/orchestrate.py
+    - fieldkit/orchestrate_session.py
+    - fieldkit/overhead.py
+    - fieldkit/refusals_policy.yaml
+    - fieldkit/review_view.py
+    - fieldkit/rules_song.py
+    - fieldkit/sitrep/gather.py
+    - fieldkit/sitrep/gather_phrases.yaml
+    - fieldkit/sitrep/numbers.yaml
+    - fieldkit/testcost.py
+    - fieldkit/thermal/buildguard.py
+    - fieldkit/zero/net.py
+    - skills/fieldkit-lifecycle/SKILL.md
+    - skills/fieldkit-methods/SKILL.md
+    - skills/fieldkit-peers/SKILL.md
+    - skills/fieldkit-ship/SKILL.md
+    entries:
+    - id: refusals:opt:--command
+      kind: option
+      what: --command
+      status: gap
+      wave: 2
+    - id: refusals:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 2
+    - id: refusals:opt:--test
+      kind: option
+      what: --test
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._counted
+      kind: routine
+      what: fieldkit/refusals.py::_counted
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._evaluate
+      kind: routine
+      what: fieldkit/refusals.py::_evaluate
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._load
+      kind: routine
+      what: fieldkit/refusals.py::_load
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._open_row
+      kind: routine
+      what: fieldkit/refusals.py::_open_row
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._open_rows
+      kind: routine
+      what: fieldkit/refusals.py::_open_rows
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._pytest
+      kind: routine
+      what: fieldkit/refusals.py::_pytest
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._rows
+      kind: routine
+      what: fieldkit/refusals.py::_rows
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._save
+      kind: routine
+      what: fieldkit/refusals.py::_save
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals._shown
+      kind: routine
+      what: fieldkit/refusals.py::_shown
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.blocking_defect
+      kind: routine
+      what: fieldkit/refusals.py::blocking_defect
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.chunks
+      kind: routine
+      what: fieldkit/refusals.py::chunks
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.close
+      kind: routine
+      what: fieldkit/refusals.py::close
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.defects
+      kind: routine
+      what: fieldkit/refusals.py::defects
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.hook_text
+      kind: routine
+      what: fieldkit/refusals.py::hook_text
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.ingest
+      kind: routine
+      what: fieldkit/refusals.py::ingest
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.is_fixture
+      kind: routine
+      what: fieldkit/refusals.py::is_fixture
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.is_readonly
+      kind: routine
+      what: fieldkit/refusals.py::is_readonly
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.is_stop
+      kind: routine
+      what: fieldkit/refusals.py::is_stop
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.key_of
+      kind: routine
+      what: fieldkit/refusals.py::key_of
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.lost
+      kind: routine
+      what: fieldkit/refusals.py::lost
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.machine
+      kind: routine
+      what: fieldkit/refusals.py::machine
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.main
+      kind: routine
+      what: fieldkit/refusals.py::main
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.open_count
+      kind: routine
+      what: fieldkit/refusals.py::open_count
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.parse_note
+      kind: routine
+      what: fieldkit/refusals.py::parse_note
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.policy
+      kind: routine
+      what: fieldkit/refusals.py::policy
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.push
+      kind: routine
+      what: fieldkit/refusals.py::push
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.record
+      kind: routine
+      what: fieldkit/refusals.py::record
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.row_id
+      kind: routine
+      what: fieldkit/refusals.py::row_id
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.state
+      kind: routine
+      what: fieldkit/refusals.py::state
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.summary
+      kind: routine
+      what: fieldkit/refusals.py::summary
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.sync
+      kind: routine
+      what: fieldkit/refusals.py::sync
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.sync_quiet
+      kind: routine
+      what: fieldkit/refusals.py::sync_quiet
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.test_exists
+      kind: routine
+      what: fieldkit/refusals.py::test_exists
+      status: gap
+      wave: 2
+    - id: refusals:fn:refusals.unsent
+      kind: routine
+      what: fieldkit/refusals.py::unsent
+      status: gap
+      wave: 2
+    - id: refusals:output:state/refusals.jsonl + defect rows
+      kind: output
+      what: state/refusals.jsonl + defect rows
+      status: gap
+      wave: 2
+  kpi:
+    modules:
+    - fieldkit/github/kpi.py
+    modules_present:
+    - fieldkit/github/kpi.py
+    wave: 2
+    callers:
+    - docs/METHODS.md
+    - docs/plan/rows/G12.2.md
+    - fieldkit/cli.py
+    - fieldkit/desk/man.yaml
+    - fieldkit/desk/rationale/kpi.yaml
+    - fieldkit/github/ghnow.py
+    - fieldkit/github/kpi.yaml
+    - fieldkit/github/traffic.py
+    - fieldkit/lifecycle/keeper.py
+    - fieldkit/reports/jobstate.py
+    - fieldkit/sitrep/gather.py
+    - skills/fieldkit-github/SKILL.md
+    entries:
+    - id: kpi:opt:--compute
+      kind: option
+      what: --compute
+      status: gap
+      wave: 2
+    - id: kpi:opt:--json
+      kind: option
+      what: --json
+      status: gap
+      wave: 2
+    - id: kpi:opt:--line
+      kind: option
+      what: --line
+      status: gap
+      wave: 2
+    - id: kpi:opt:--traffic
+      kind: option
+      what: --traffic
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi._err
+      kind: routine
+      what: fieldkit/github/kpi.py::_err
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.alarm_text
+      kind: routine
+      what: fieldkit/github/kpi.py::alarm_text
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.batches
+      kind: routine
+      what: fieldkit/github/kpi.py::batches
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.blocked
+      kind: routine
+      what: fieldkit/github/kpi.py::blocked
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.collect
+      kind: routine
+      what: fieldkit/github/kpi.py::collect
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.config
+      kind: routine
+      what: fieldkit/github/kpi.py::config
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.findings
+      kind: routine
+      what: fieldkit/github/kpi.py::findings
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.free_slots
+      kind: routine
+      what: fieldkit/github/kpi.py::free_slots
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.gh
+      kind: routine
+      what: fieldkit/github/kpi.py::gh
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.held_by_cap
+      kind: routine
+      what: fieldkit/github/kpi.py::held_by_cap
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.home
+      kind: routine
+      what: fieldkit/github/kpi.py::home
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.idle
+      kind: routine
+      what: fieldkit/github/kpi.py::idle
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.idle_cause
+      kind: routine
+      what: fieldkit/github/kpi.py::idle_cause
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.judge
+      kind: routine
+      what: fieldkit/github/kpi.py::judge
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.keeper_due
+      kind: routine
+      what: fieldkit/github/kpi.py::keeper_due
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.ledger
+      kind: routine
+      what: fieldkit/github/kpi.py::ledger
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.limit
+      kind: routine
+      what: fieldkit/github/kpi.py::limit
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.line
+      kind: routine
+      what: fieldkit/github/kpi.py::line
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.live
+      kind: routine
+      what: fieldkit/github/kpi.py::live
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.main
+      kind: routine
+      what: fieldkit/github/kpi.py::main
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.main_red
+      kind: routine
+      what: fieldkit/github/kpi.py::main_red
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.model_budget
+      kind: routine
+      what: fieldkit/github/kpi.py::model_budget
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_batches
+      kind: routine
+      what: fieldkit/github/kpi.py::read_batches
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_blocked
+      kind: routine
+      what: fieldkit/github/kpi.py::read_blocked
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_budget
+      kind: routine
+      what: fieldkit/github/kpi.py::read_budget
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_findings
+      kind: routine
+      what: fieldkit/github/kpi.py::read_findings
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_free_slots
+      kind: routine
+      what: fieldkit/github/kpi.py::read_free_slots
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_idle
+      kind: routine
+      what: fieldkit/github/kpi.py::read_idle
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_live
+      kind: routine
+      what: fieldkit/github/kpi.py::read_live
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_main_red
+      kind: routine
+      what: fieldkit/github/kpi.py::read_main_red
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_pending
+      kind: routine
+      what: fieldkit/github/kpi.py::read_pending
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.read_speed
+      kind: routine
+      what: fieldkit/github/kpi.py::read_speed
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.render
+      kind: routine
+      what: fieldkit/github/kpi.py::render
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.rule_kpi
+      kind: routine
+      what: fieldkit/github/kpi.py::rule_kpi
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.run
+      kind: routine
+      what: fieldkit/github/kpi.py::run
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.saved
+      kind: routine
+      what: fieldkit/github/kpi.py::saved
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.saved_line
+      kind: routine
+      what: fieldkit/github/kpi.py::saved_line
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.send_zero
+      kind: routine
+      what: fieldkit/github/kpi.py::send_zero
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.spawn
+      kind: routine
+      what: fieldkit/github/kpi.py::spawn
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.speed
+      kind: routine
+      what: fieldkit/github/kpi.py::speed
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.unknown
+      kind: routine
+      what: fieldkit/github/kpi.py::unknown
+      status: gap
+      wave: 2
+    - id: kpi:fn:kpi.values
+      kind: routine
+      what: fieldkit/github/kpi.py::values
+      status: gap
+      wave: 2
+    - id: kpi:output:state.json + kpi.json
+      kind: output
+      what: state.json + kpi.json
+      status: gap
+      wave: 2
+  sessions-read:
+    modules: []
+    modules_present: []
+    wave: 2
+    callers:
+    - fieldkit/agentsessions/cli.py
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/command_cards.yaml
+    - fieldkit/desk/man.yaml
+    - fieldkit/sessioncontrol/cli.py
+    - fieldkit/sessioncontrol/engine.py
+    entries:
+    - id: 'sessions-read:alias:agent-sessions read ID: one session as readable text'
+      kind: alias
+      what: 'agent-sessions read ID: one session as readable text'
+      status: gap
+      wave: 2
+  sessions-where:
+    modules: []
+    modules_present: []
+    wave: 2
+    callers:
+    - fieldkit/agentsessions/cli.py
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/command_cards.yaml
+    - fieldkit/desk/man.yaml
+    - skills/fieldkit-lifecycle/SKILL.md
+    entries:
+    - id: 'sessions-where:alias:agent-sessions agents: where each agent keeps sessions'
+      kind: alias
+      what: 'agent-sessions agents: where each agent keeps sessions'
+      status: gap
+      wave: 2
+  id:
+    modules: []
+    modules_present: []
+    wave: 2
+    callers:
+    - fieldkit/agentsessions/cli.py
+    - fieldkit/agentsessions/current.yaml
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/command_cards.yaml
+    - fieldkit/desk/man.yaml
+    entries:
+    - id: 'id:alias:agent-sessions current: the id of this session'
+      kind: alias
+      what: 'agent-sessions current: the id of this session'
+      status: gap
+      wave: 2

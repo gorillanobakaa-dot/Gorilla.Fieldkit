@@ -1,0 +1,223 @@
+"""Regenerate rust/gorilla-audit/parity.yaml from the code (G17.29, stage D0).
+
+    python rust/gorilla-audit/parity_gen.py          # rewrite parity.yaml, keeping every hand-set field
+    python rust/gorilla-audit/parity_gen.py --check  # exit 1 when parity.yaml is out of date with the code
+
+What is read from the code, never typed: every option ("--word" literal) of each old reader's modules, every function
+(a routine), every state path ("state/...") it writes or reads, and every file that calls it (the risk list).
+What is typed by a person (kept across runs, matched by id): status, rust, flag, wave, why, proof.
+status is `rust` (the Rust verb does it, proof given), `gap` (not yet; wave says when) or `keep-python` (needs a reason).
+"""
+import ast
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(__file__).with_name("parity.yaml")
+
+# command -> (modules, caller pattern, default wave, what the old name is)
+COMMANDS = {
+    "relapse": (["fieldkit/desk/relapse.py"], r"desk import relapse|desk\.relapse|fieldkit relapse|fk relapse", 3),
+    "relapse-verify": ([], r"relapse verify", 3),
+    "cost": (["fieldkit/tokens/cost_daily.py", "fieldkit/tokens/cost_report.py"], r"cost_daily|cost_report|fieldkit cost|fk cost", 1),
+    "session-cost": (["fieldkit/tokens/session_cost.py"], r"session[-_]cost", 1),
+    "rotate": (["fieldkit/tokens/rotate.py", "fieldkit/tokens/rotate_stop.py", "fieldkit/tokens/rotate_window.py"], r"tokens\.rotate|tokens import rotate|from \. import rotate|fieldkit rotate|fk rotate|rotate_stop", 4),
+    "agent-sessions": (["fieldkit/agentsessions/cli.py", "fieldkit/agentsessions/core.py", "fieldkit/agentsessions/adapters.py"], r"agent[-_]sessions|agentsessions", 2),
+    "sessions": (["fieldkit/lifecycle/__init__.py"], r"fieldkit sessions|fk sessions|lifecycle\.main", 2),
+    "handoff": (["fieldkit/handoff.py"], r"fieldkit handoff|import handoff|fk handoff|from \.handoff|fieldkit\.handoff", 5),
+    "harvest": (["fieldkit/harvest/cli.py", "fieldkit/harvest/discover.py", "fieldkit/harvest/index.py", "fieldkit/harvest/read.py"], r"fieldkit harvest|fk harvest|fieldkit\.harvest|from \.harvest|harvest import", 5),
+    "capture": (["fieldkit/capture/cli.py"], r"fieldkit capture|capture\.cli|fk capture", 5),
+    "roundup": (["fieldkit/lifecycle/roundup.py"], r"roundup", 5),
+    "teach": (["fieldkit/teach/__init__.py", "fieldkit/teach/propose.py"], r"fieldkit teach|fk teach|fieldkit\.teach|from \.teach|import teach", 5),
+    "metrics": (["fieldkit/metrics.py"], r"fieldkit metrics|fk metrics|import metrics|fieldkit\.metrics", 2),
+    "refusals": (["fieldkit/refusals.py"], r"refusals", 2),
+    "kpi": (["fieldkit/github/kpi.py"], r"github\.kpi|fieldkit kpi|fk kpi|import kpi", 2),
+    "sessions-read": ([], r"sessions-read|agent-sessions read", 2),
+    "sessions-where": ([], r"sessions-where|agent-sessions agents", 2),
+    "id": ([], r"agent-sessions current|fk id\b|fieldkit id\b", 2),
+}
+
+# Capabilities that are not a "--word" or a function: sub-verbs, outputs, aliases. (kind, what, wave)
+EXTRA = {
+    "relapse": [("verb", "todo", 3), ("verb", "export", 3), ("verb", "verify", 3), ("verb", "open", 3), ("verb", "debts", 3),
+                ("verb", "PATH (scan a log)", 3), ("output", "--json (last result as data)", 3),
+                ("output", "WORKLIST.md / worklist.json", 3), ("output", "export/*.csv + README.md", 3)],
+    "relapse-verify": [("verb", "verify: count again with a second reader, exit 3 if they differ", 3),
+                       ("output", "VERIFY.md", 3), ("output", "MANIFEST.json (SHA-256 of every file read and written)", 3)],
+    "cost": [("verb", "daily", 1), ("verb", "report", 1), ("verb", "firstcall", 1), ("verb", "reads", 1), ("verb", "session", 1),
+             ("verb", "goal", 1), ("verb", "guard", 1), ("verb", "audit", 1), ("verb", "economy", 1),
+             ("opt", "--bill", 1), ("opt", "--mine", 1), ("opt", "--peer", 1), ("opt", "--since", 1),
+             ("opt", "--until", 1), ("output", "one line for the owner (text)", 1), ("output", "--json one object", 1)],
+    "session-cost": [("opt", "--source", 1), ("opt", "--list", 1), ("opt", "--live", 1), ("opt", "--interval", 1),
+                     ("opt", "--warn-usd", 1), ("opt", "--calls", 1), ("opt", "--assume", 1), ("opt", "--doctor", 1),
+                     ("opt", "--since", 1), ("opt", "--until", 1), ("opt", "--json", 1),
+                     ("output", "one JSON object per session (NDJSON)", 1), ("output", "text table", 1)],
+    "sessions-read": [("alias", "agent-sessions read ID: one session as readable text", 2)],
+    "sessions-where": [("alias", "agent-sessions agents: where each agent keeps sessions", 2)],
+    "id": [("alias", "agent-sessions current: the id of this session", 2)],
+    "agent-sessions": [("verb", v, 2) for v in ("list", "table", "read", "agents", "current", "export", "export-all", "find")],
+    "rotate": [("verb", v, 4) for v in ("check", "handover", "takeover", "successor", "stop-hook", "surface", "measure")]
+              + [("output", "state/rotate/meters, verdicts.jsonl, handovers.jsonl", 4)],
+    "handoff": [("output", "handoff card .md", 5), ("verb", "launch into another agent", 5)],
+    "capture": [("output", "append-only journal", 5)],
+    "roundup": [("output", "one brief per open session + summary", 5)],
+    "teach": [("verb", "propose", 5), ("output", "teaching log .md", 5)],
+    "harvest": [("output", "harvest.json + HARVEST.md", 5), ("verb", "discover", 5), ("verb", "--find", 5)],
+    "metrics": [("output", "long-horizon text report", 2)],
+    "refusals": [("output", "state/refusals.jsonl + defect rows", 2)],
+    "kpi": [("output", "state.json + kpi.json", 2)],
+    "sessions": [("verb", v, 2) for v in ("friction", "task", "roundup", "hidden", "procs", "board", "tag", "agent-sessions")],
+}
+
+# Done in Rust today (each is re-checked against the built program's help by tests/test_session_parity.py).
+# id -> (rust verb, flag that must appear in that verb's help or "", proof)
+MAPPED = {
+    "relapse:verb:debts": ("relapse", "debts", "relapse debts DIR --ledger FILE"),
+    "relapse:verb:PATH (scan a log)": ("relapse", "scan", "relapse scan PATH --out DIR"),
+    "cost:opt:--date": ("relapse", "--date", "2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452"),
+    "session-cost:opt:--since": ("relapse", "--since", "same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452"),
+    "session-cost:opt:--until": ("relapse", "--until", "--until is exclusive, as in the old reader"),
+}
+
+# Hooks, loops and timers that call an old reader. If the old reader goes, each of these breaks until its row says rust.
+HOOKS = [
+    ("rotate stop hook (Claude Code Stop)", "rotate", "fieldkit/hookd/server.py", "fieldkit.tokens.rotate --stop-hook", 4),
+    ("rotate check at session start and per turn", "rotate", "fieldkit/hookd/client.py", "OK / WARN / ROTATE verdicts", 4),
+    ("Antigravity PreInvocation / PostInvocation", "rotate", "fieldkit/antigravity/hooks.py", "rotate.measure + session_cost.Antigravity", 4),
+    ("cost guard: brake and idle retire", "session-cost", "fieldkit/lifecycle/costguard.py", "reads session_cost per session", 1),
+    ("capture hook (journal before processing)", "capture", "fieldkit/capture/hook.py", "append-only journal", 5),
+    ("autopilot budget and checkpoint", "session-cost", "fieldkit/autopilot/budget.py", "dollars of the running session", 1),
+    ("roundup of open sessions (Zero loop)", "roundup", "fieldkit/lifecycle/roundup.py", "reads sessions from disk", 5),
+    ("task / board rows read the session list", "agent-sessions", "fieldkit/lifecycle/board.py", "agentsessions adapters", 2),
+]
+SCAN_DIRS = ["fieldkit", "hooks", ".claude", "skills", "docs", "scripts", ".github"]
+HAND = ("status", "rust", "flag", "wave", "why", "proof")
+
+# What the Rust program does today (checked against `gorilla-audit relapse --help`; the test re-checks every one).
+RUST = {
+    "relapse": ("relapse scan", "the Rust verb is the engine of fk relapse"),
+}
+
+
+def read(p):
+    try:
+        return (ROOT / p).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def options(text):
+    return sorted(set(re.findall(r"""["'](--[a-z][a-z0-9-]+)["'=\s]""", text)) | set(re.findall(r"""["'](--[a-z][a-z0-9-]+)=""", text)))
+
+
+def routines(path):
+    try:
+        tree = ast.parse(read(path))
+    except SyntaxError:
+        return []
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("__"):
+            out.append(n.name)
+    return sorted(set(out))
+
+
+def states(text):
+    return sorted(set(re.findall(r"""["'](state/[A-Za-z0-9_./*-]+)""", text)))
+
+
+def callers(pattern, own):
+    rx = re.compile(pattern)
+    mine = {Path(m).as_posix() for m in own}
+    hits = []
+    for d in SCAN_DIRS:
+        base = ROOT / d
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*"):
+            if not p.is_file() or "__pycache__" in p.parts or p.suffix not in (".py", ".yaml", ".yml", ".json", ".md", ".sh", ".ps1"):
+                continue
+            rel = p.relative_to(ROOT).as_posix()
+            if rel in mine or rel.startswith("tests/"):
+                continue
+            try:
+                if rx.search(p.read_text(encoding="utf-8")):
+                    hits.append(rel)
+            except (OSError, UnicodeDecodeError):
+                pass
+    return sorted(hits)
+
+
+def build(old):
+    old_entries = {}
+    for c in (old.get("commands") or {}).values():
+        for e in c.get("entries", []):
+            old_entries[e["id"]] = e
+    cmds = {}
+    for name, (mods, pat, wave) in COMMANDS.items():
+        present = [m for m in mods if (ROOT / m).is_file()]
+        text = "\n".join(read(m) for m in present)
+        entries = []
+
+        def add(eid, kind, what, extra=None):
+            e = {"id": eid, "kind": kind, "what": what, "status": "gap", "wave": wave, **(extra or {})}
+            for k in HAND:
+                if k in old_entries.get(eid, {}):
+                    e[k] = old_entries[eid][k]
+            if eid in MAPPED:
+                v, f, pr = MAPPED[eid]
+                e.update(status="rust", rust=v, flag=f, proof=pr)
+            entries.append(e)
+
+        for o in options(text):
+            add(f"{name}:opt:{o}", "option", o)
+        for m in present:
+            for r in routines(m):
+                add(f"{name}:fn:{Path(m).stem}.{r}", "routine", f"{m}::{r}")
+        for kind, what, w in EXTRA.get(name, []):
+            add(f"{name}:{kind}:{what}", "option" if kind == "opt" else kind, what, {"wave": w})
+        for s in states(text):
+            add(f"{name}:state:{s}", "state", s)
+        seen = set()
+        entries = [e for e in entries if not (e["id"] in seen or seen.add(e["id"]))]
+        cmds[name] = {"modules": mods, "modules_present": present, "wave": wave,
+                      "callers": callers(pat, mods), "entries": entries}
+    for e in (old.get("extra") or []):
+        pass
+    return cmds
+
+
+def main(argv):
+    old = yaml.safe_load(OUT.read_text(encoding="utf-8")) if OUT.is_file() else {}
+    old = old or {}
+    new = {"schema": 1,
+           "about": "G17.29 stage D0. Every capability of the 18 old session commands and where it lives in rust/gorilla-audit. "
+                    "status: rust | gap (wave says when) | keep-python (why says why). Regenerate: python rust/gorilla-audit/parity_gen.py",
+           "waves": {1: "cost options: window, bill, peer, live, guard, doctor (fk cost, fk session-cost); proof = same numbers as the old reader",
+                     2: "read-only readers: agent-sessions list/read/where/current/export, sessions, metrics, refusals, kpi",
+                     3: "relapse screen verbs in Python today: todo, export, verify, open, --json",
+                     4: "rotate: check, handover, takeover, stop hook, Antigravity hooks (highest risk: every session runs them)",
+                     5: "writers and launchers: handoff, capture, roundup, teach, harvest"},
+           "hooks": [{"name": n, "command": c, "file": f, "file_exists": (ROOT / f).is_file(), "what": w, "status": "gap", "wave": wv}
+                     for n, c, f, w, wv in HOOKS],
+           "commands": build(old)}
+    text = yaml.safe_dump(new, sort_keys=False, allow_unicode=True, width=140)
+    if "--check" in argv:
+        # callers are information for the risk list and drift with every other PR: they are not compared
+        def core(d):
+            d = yaml.safe_load(yaml.safe_dump(d))
+            for c in d["commands"].values():
+                c.pop("callers", None)
+            return d
+        return 0 if OUT.is_file() and core(yaml.safe_load(OUT.read_text(encoding="utf-8"))) == core(new) else 1
+    OUT.write_text(text, encoding="utf-8", newline="\n")
+    n = sum(len(c["entries"]) for c in new["commands"].values())
+    print(f"parity.yaml: {len(new['commands'])} commands, {n} entries")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,57 @@
+"""G17.29 D0: no old session reader may go while parity.yaml still has a gap for it. The checks are in
+rust/gorilla-audit/parity_check.py; parity.yaml is regenerated from the code by parity_gen.py."""
+import copy
+import importlib.util
+import sys
+from pathlib import Path
+
+import yaml
+
+CRATE = Path(__file__).resolve().parents[1] / "rust" / "gorilla-audit"
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, CRATE / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+chk, gen = _load("parity_check"), _load("parity_gen")
+DATA = yaml.safe_load((CRATE / "parity.yaml").read_text(encoding="utf-8"))
+
+
+def test_parity_yaml_is_complete_and_every_rust_verb_exists():
+    assert chk.problems(DATA, chk.binary()) == []
+
+
+def test_parity_yaml_matches_the_code_so_no_capability_is_missing():
+    assert gen.main(["--check"]) == 0, "run: python rust/gorilla-audit/parity_gen.py"
+
+
+def test_all_18_commands_and_the_cost_options_are_listed():
+    assert set(chk.COMMANDS) <= set(DATA["commands"])
+    for c, opts in chk.MUST_HAVE.items():
+        assert set(opts) <= {e["what"] for e in DATA["commands"][c]["entries"]}
+
+
+def test_it_fails_when_an_old_reader_is_deleted_with_a_gap():
+    d = copy.deepcopy(DATA)
+    d["commands"]["metrics"]["modules"] = ["fieldkit/no_such_reader.py"]
+    assert any("metrics: old reader" in p for p in chk.problems(d))
+
+
+def test_it_fails_when_a_capability_is_missing():
+    d = copy.deepcopy(DATA)
+    d["commands"]["cost"]["entries"] = [e for e in d["commands"]["cost"]["entries"] if e["what"] != "--bill"]
+    assert any("--bill is missing" in p for p in chk.problems(d))
+
+
+def test_it_fails_when_a_rust_verb_is_not_in_the_help():
+    d = copy.deepcopy(DATA)
+    e = next(x for x in d["commands"]["cost"]["entries"] if x["id"] == "cost:opt:--date")
+    e["flag"] = "--no-such-flag-anywhere"
+    assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
+    e["flag"], e["rust"] = "", "nosuchverb"
+    assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
