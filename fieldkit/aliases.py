@@ -62,6 +62,28 @@ def load_all(public=PUBLIC, local=LOCAL, generated=GENERATED):
     return {**gen, **aliases}, defaults
 
 
+def known(word):
+    """True when WORD is a short name `fk` runs (fk what, fk master, fk progress ...)."""
+    w = (word or "").lower()
+    return w in MANUAL or w in FRONT or w in load_all()[0]
+
+
+def fk_only(word):
+    """True when WORD is a short name but not a `fieldkit` verb: `fieldkit WORD` then runs `fk WORD`.
+
+    One name space (owner, 2026-12-21): in one audited week 93 calls were refused as "no such fieldkit command"
+    although `fk` knew the name (fieldkit what, master, progress, gh-findings, row, tests, man)."""
+    if not known(word):
+        return False
+    try:
+        if word in json.loads(TREE.read_text(encoding="utf-8")).get("v", {}):
+            return False
+    except (OSError, ValueError):
+        pass
+    from .core import cmdtree
+    return not cmdtree._live_verb(word)
+
+
 def key(run):
     """-> the command words of a `run` line up to its first flag or {slot}: 'privacy scan {path=.} --git' -> (privacy, scan)."""
     out = []
