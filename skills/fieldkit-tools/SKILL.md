@@ -243,4 +243,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 
 `fieldkit session [VERB]` (card session, `fk session`): ONE front door for sessions: list, find WORDS, read ID, export ID [--md|--json|--csv], cost [--week|--day|SESSION], audit [FILE], verify, send ID TEXT, control; no verb opens a numbered menu; `--json` for models. Old names stay aliases.
 
-`fieldkit flow VERB` (card flow, `fk flow`): THE runner: `run NAME` runs a YAML workflow step by step with checkpoints and resume (`--again` to redo; a failed step goes to triage first, a scripted fix retries once, only an unknown failure needs a model); `list`, `plan` (readers, block size, RAM ceiling fitted to this machine), `bench [--mb 50,100,200]` (synthetic logs: time, MB/s, RAM peak), `report --out DIR`. `fk session.flow` audits the whole week.
+`fieldkit flow VERB` (card flow, `fk flow`): THE runner: `run NAME` runs a YAML workflow with checkpoints and resume; a failed step goes to triage first, a scripted fix retries once. Also `list`, `plan`, `bench`, `report --out DIR`.
