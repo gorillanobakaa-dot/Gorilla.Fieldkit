@@ -129,29 +129,36 @@ def states(text):
     return sorted(set(re.findall(r"""["'](state/[A-Za-z0-9_./*-]+)""", text)))
 
 
+_TEXTS = None
+
+
+def _texts():
+    """Every text file of the scan folders, read once (the 18 commands share it)."""
+    global _TEXTS
+    if _TEXTS is None:
+        _TEXTS = {}
+        for d in SCAN_DIRS:
+            base = ROOT / d
+            if not base.is_dir():
+                continue
+            for p in base.rglob("*"):
+                if "__pycache__" in p.parts or p.suffix not in (".py", ".yaml", ".yml", ".json", ".md", ".sh", ".ps1"):
+                    continue
+                try:
+                    if p.is_file():
+                        _TEXTS[p.relative_to(ROOT).as_posix()] = p.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    pass
+    return _TEXTS
+
+
 def callers(pattern, own):
     rx = re.compile(pattern)
     mine = {Path(m).as_posix() for m in own}
-    hits = []
-    for d in SCAN_DIRS:
-        base = ROOT / d
-        if not base.is_dir():
-            continue
-        for p in base.rglob("*"):
-            if not p.is_file() or "__pycache__" in p.parts or p.suffix not in (".py", ".yaml", ".yml", ".json", ".md", ".sh", ".ps1"):
-                continue
-            rel = p.relative_to(ROOT).as_posix()
-            if rel in mine or rel.startswith("tests/"):
-                continue
-            try:
-                if rx.search(p.read_text(encoding="utf-8")):
-                    hits.append(rel)
-            except (OSError, UnicodeDecodeError):
-                pass
-    return sorted(hits)
+    return sorted(rel for rel, t in _texts().items() if rel not in mine and rx.search(t))
 
 
-def build(old):
+def build(old, with_callers=True):
     old_entries = {}
     for c in (old.get("commands") or {}).values():
         for e in c.get("entries", []):
@@ -184,7 +191,7 @@ def build(old):
         seen = set()
         entries = [e for e in entries if not (e["id"] in seen or seen.add(e["id"]))]
         cmds[name] = {"modules": mods, "modules_present": present, "wave": wave,
-                      "callers": callers(pat, mods), "entries": entries}
+                      "callers": callers(pat, mods) if with_callers else [], "entries": entries}
     for e in (old.get("extra") or []):
         pass
     return cmds
@@ -216,7 +223,7 @@ def main(argv):
                      5: "writers and launchers: handoff, capture, roundup, teach, harvest"},
            "hooks": [{"name": n, "command": c, "file": f, "file_exists": (ROOT / f).is_file(), "what": w, "status": "gap", "wave": wv}
                      for n, c, f, w, wv in HOOKS],
-           "commands": build(old)}
+           "commands": build(old, "--check" not in argv)}
     text = yaml.safe_dump(new, sort_keys=False, allow_unicode=True, width=140)
     if "--check" in argv:
         # callers are information for the risk list and drift with every other PR: they are not compared
