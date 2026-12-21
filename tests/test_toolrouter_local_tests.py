@@ -54,3 +54,21 @@ def test_the_owner_switch_opens_it(monkeypatch):
 def test_the_refusal_names_ci_and_the_switch():
     r = tr.local_tests_refusal("pytest", environ={})
     assert "GitHub CI" in r["use"] and tr.LOCAL_TESTS_ENV in r["use"]
+
+
+@pytest.mark.parametrize("cmd", [
+    'git commit -m "first line\n\nthe cargo test job runs on pull requests now"',
+    "git commit -m 'one\ncargo test two'",
+    'echo "a\npytest b"',
+])
+def test_a_quote_on_several_lines_is_data(cmd):
+    """Relapse audit 2026-12-21: a commit message whose second line named a test runner was refused."""
+    assert tr.local_tests_refusal(cmd, environ={}) is None
+
+
+@pytest.mark.parametrize("cmd", [
+    "git commit -m 'one\ntwo' && cargo test",
+    "cat <<EOF\nit's\nEOF\ncargo test\necho 'y'",       # a heredoc's apostrophe opens no quote
+])
+def test_a_runner_after_a_quote_on_several_lines_is_still_refused(cmd):
+    assert tr.local_tests_refusal(cmd, environ={}) is not None

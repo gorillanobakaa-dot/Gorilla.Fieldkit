@@ -378,7 +378,7 @@ def heavy_refusal(command, cwd="", platform=None):
     # quoted text is data (`grep -n "a\|go test" f` was refused 2026-10-27), except a shell's -c / -Command script,
     # which is judged as a command of its own
     inner = [_inner_script(m) for m in re.finditer(r"(\S*)\s+-(?:c|Command)\s+([\"'])(.*?)\2", command, re.S)]
-    raw, command = command, "\n".join([re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", '""', command)] + inner)
+    raw, command = command, "\n".join([_quoted(command).sub('""', command)] + inner)
     # 2026-10-27 (#108 fix 5): the words of a search are its pattern, not a command (`grep -n -- pytest f`); a
     # search statement is dropped whole, the statements around it are still judged (`grep x f; pytest` is heavy)
     # relapse audit 2026-12-21: asking a heavy tool for its help (`fieldkit mutate --help | grep plan`) runs nothing
@@ -430,7 +430,7 @@ def _hit(name, pat, cmd):
     script is judged as a command of its own. The delete row reads the raw line (its exemption needs the quoted path)."""
     if name in RAW_ROWS:
         return bool(pat.search(cmd))
-    dead = [m.span() for m in re.finditer(r"\"[^\"\n]*\"|'[^'\n]*'", cmd)]
+    dead = [m.span() for m in _quoted(cmd).finditer(cmd)]
     searches = [(a, b) for a, b, t in _statements(cmd) if SEARCH.match(t)]
     if name not in SEARCH_ROWS:
         dead += searches
@@ -492,10 +492,21 @@ GO_BUILD = {"route": "go-build-by-hand",
             "example": FK + " emerge list"}
 
 
+_QUOTE_LINE = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'")
+_QUOTE_ANY = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", re.S)
+
+
+def _quoted(command):
+    """The quoted text of a command, as the shell sees it: a quote may span lines (a commit message on several lines
+    whose second line says `cargo test` was refused, relapse audit 2026-12-21). With a heredoc the body is not shell
+    quoting, so a stray apostrophe there must not hide the commands after it: quotes then end at the line end."""
+    return _QUOTE_LINE if "<<" in command else _QUOTE_ANY
+
+
 def _as_run(command):
     """The command without its data: quoted text and search statements are dropped, a shell's -c script is kept."""
     inner = [m.group(2) for m in re.finditer(r"\s-(?:c|Command)\s+([\"'])(.*?)\1", command, re.S)]
-    cmd = "\n".join([re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", '""', command)] + inner)
+    cmd = "\n".join([_quoted(command).sub('""', command)] + inner)
     return "".join("" if SEARCH.match(x) else x for x in re.split(r"(;|&&|\|\||\||\n)", cmd))
 
 
@@ -607,7 +618,7 @@ def _sweeps(statement, cwd=""):
 def search_route(command, cwd=""):
     """Find covered searches outside quoted data and inside recognized shell wrappers. Item 2: only a search that
     sweeps a broad folder (_sweeps) is routed; reads of a file (cat, head, tail) are never refused."""
-    quoted = [m.span() for m in re.finditer(r"\"[^\"\n]*\"|'[^'\n]*'", command)]
+    quoted = [m.span() for m in _quoted(command).finditer(command)]
     for offset, _, statement in _statements(command):
         if not _sweeps(statement, cwd):
             continue
