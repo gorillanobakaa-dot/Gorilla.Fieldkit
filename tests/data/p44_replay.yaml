@@ -6,6 +6,10 @@ shell:
   - {command: "find . -name '*.py'", expect: routed}
   - {command: "du -sh .", expect: routed}
   - {command: "Get-ChildItem -Recurse", expect: routed}
+  - {command: "bash -c \"rg needle\"", expect: routed}
+  - {command: "powershell -Command \"Get-ChildItem -Recurse\"", expect: routed}
+  - {command: "python -c \"import os; os.walk('.')\"", expect: routed}
+  - {command: "python -c \"print(1)\"", expect: allowed}
   - {command: "tail -f app.log", expect: allowed}
   - {command: "Get-Content app.log -Wait", expect: allowed}
   - {command: "git status", expect: allowed}

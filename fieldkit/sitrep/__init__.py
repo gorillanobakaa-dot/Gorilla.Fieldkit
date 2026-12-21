@@ -336,6 +336,8 @@ def check(text, items=None, jobs=None):
         elif not sec[name] and name != "What I need from you":
             problems.append(f"FAIL empty section: '{name}' (write 'Nothing.' if that is the truth)")
     one = sec.get("One line", [])
+    if len(one) > 1 and not any(re.search(r"[.!?]$", x) for x in one[:-1]):
+        one = [" ".join(one)]                 # G17.9: the screen wraps the one sentence at 80 columns; still checked as one
     if len(one) > 1:
         problems.append(f"FAIL 'One line' has {len(one)} lines; it is one sentence")
     if one:
@@ -400,7 +402,9 @@ def render(text, lang="en", order="ask-first", md=False):
                 "warnings": [], "text": ""}
     width = rules().get("limits", {}).get("line_width", 80)
     sec = parse(text)["sections"]
-    seq = ORDER_CLASSIC if order == "classic" else ORDER_ASK_FIRST
+    seq = list(ORDER_CLASSIC if order == "classic" else ORDER_ASK_FIRST)
+    if sec.get("Hidden sessions"):                # G17.9: the screen keeps the running jobs the check asked for
+        seq.insert(seq.index("Where we are now") + 1, "Hidden sessions")
     out = []
     for name in seq:
         items = sec.get(name, [])

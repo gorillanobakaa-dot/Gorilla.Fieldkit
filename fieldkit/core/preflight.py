@@ -91,9 +91,59 @@ def _once(ctx, checks):
     return res
 
 
+#: P147 (2026-12-21): a guarded command (every `fieldkit guard -- git commit` of every agent) printed the same standing
+#: warnings each time (an old parity pin, 109 stale scratch jobs, 907 unmarked folders). Under a guard a WARN line is
+#: said once per REPEAT_S; the checks still run, a STOP is always said, `fieldkit guard` with no command says all.
+REPEAT_S = 24 * 3600
+SAID_FILE = "preflight-said.json"
+
+
+def _said_path():
+    from . import settings
+    return settings.state_root() / "state" / SAID_FILE
+
+
+def _warn_key(name, line):
+    """The same warning with a changed count (109 -> 110 stale jobs) is the same news."""
+    import re
+    return name + "|" + re.sub(r"\d+", "#", line)
+
+
+def _fresh_warnings(res, repeat_s, now):
+    """-> (lines to say, number held back). Remembers what it said in SAID_FILE; an unreadable file says all."""
+    import json
+    p = _said_path()
+    try:
+        said = json.loads(p.read_text(encoding="utf-8"))
+        said = said if isinstance(said, dict) else {}
+    except (OSError, ValueError):
+        said = {}
+    out, held = [], 0
+    for name, st, line in res:
+        if st == OK:
+            continue
+        k = _warn_key(name, line)
+        last = said.get(k)
+        if st == WARN and isinstance(last, (int, float)) and 0 <= now - last < repeat_s:
+            held += 1
+            continue
+        out.append(line)
+        said[k] = now
+    said = {k: v for k, v in said.items() if isinstance(v, (int, float)) and now - v < 7 * repeat_s}
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(said), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass
+    return out, held
+
+
 def run(label="heavy work", kind="build", say=print, wait_s=0, poll_s=30, steps=None, clock=time.time,
-        sleep=time.sleep):
-    """-> {"status", "lines", "seconds"}. Says each non-OK line and one summary line."""
+        sleep=time.sleep, repeat_s=None):
+    """-> {"status", "lines", "seconds"}. Says each non-OK line and one summary line; with repeat_s, a WARN already
+    said within repeat_s seconds is held back (counted in the summary). "lines" always holds every non-OK line."""
     if steps is None and skipped():
         return {"status": OK, "lines": [], "seconds": 0.0, "skipped": True}
     t0 = clock()
@@ -110,10 +160,12 @@ def run(label="heavy work", kind="build", say=print, wait_s=0, poll_s=30, steps=
             continue
         break
     lines = [r[2] for r in res if r[1] != OK]
-    for l in lines:
+    shown, held = (_fresh_warnings(res, repeat_s, clock()) if repeat_s else (lines, 0))
+    for l in shown:
         say(f"  preflight: {l}")
     took = clock() - t0
-    say(f"  preflight {label}: {status.upper()} ({took:.1f} s)")
+    more = f"; {held} standing warning(s) said earlier today, all: fieldkit guard" if held else ""
+    say(f"  preflight {label}: {status.upper()} ({took:.1f} s){more}")
     return {"status": status, "lines": lines, "seconds": round(took, 2), "results": res}
 
 
@@ -215,7 +267,7 @@ def guard(label="heavy work", kind="build", say=print, wait_s=0, sample_s=15, ac
     if (steps is None and skipped()) or os.environ.get(NESTED):
         yield None                  # inside an outer guard (a build stage of a guarded pipeline): one guard per run
         return
-    r = run(label, kind, say, wait_s=wait_s, steps=steps)
+    r = run(label, kind, say, wait_s=wait_s, steps=steps, repeat_s=REPEAT_S)
     if r["status"] == STOP:
         raise Refused("; ".join(r["lines"]) or "a preflight check said stop")
     s = sampler or Sampler(sample_s, act_s, temp=_temp_fn(), act=_hog_act, tell=say, tell_s=tell_s, limit_s=limit_s,

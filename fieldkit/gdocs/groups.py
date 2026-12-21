@@ -68,15 +68,16 @@ def all_py(pkg=None):
                   if "__pycache__" not in p.parts)
 
 
-def files_of(group, pkg=None):
-    """The group's files (relative POSIX paths), matched against the real tree."""
-    rels = all_py(pkg)
+def files_of(group, pkg=None, rels=None):
+    """The group's files (relative POSIX paths), matched against the real tree. rels: all_py() already read
+    (P147: coverage() walked the whole tree once per group, 78 walks and 22 s on every commit)."""
+    rels = all_py(pkg) if rels is None else rels
     excludes = group.get("exclude") or []
-    out = []
+    out = set()
     for pat in group["sources"]:
         for r in rels:
-            if _match(r, pat) and r not in out and not any(_match(r, ex) for ex in excludes):
-                out.append(r)
+            if r not in out and _match(r, pat) and not any(_match(r, ex) for ex in excludes):
+                out.add(r)
     return sorted(out)
 
 
@@ -91,8 +92,9 @@ def coverage(groups, pkg=None):
     owner = {}
     dup = {}
     empty = []
+    rels = all_py(pkg)
     for g in groups:
-        fs = files_of(g, pkg)
+        fs = files_of(g, pkg, rels)
         if not fs:
             empty.append(g["name"])
         for f in fs:
@@ -100,7 +102,7 @@ def coverage(groups, pkg=None):
                 dup.setdefault(f, [owner[f]]).append(g["name"])
             else:
                 owner[f] = g["name"]
-    orphans = [r for r in all_py(pkg) if r not in owner and r.rsplit("/", 1)[-1] not in NOT_REQUIRED]
+    orphans = [r for r in rels if r not in owner and r.rsplit("/", 1)[-1] not in NOT_REQUIRED]
     return {"ok": not orphans and not dup and not empty, "orphans": orphans,
             "duplicates": dup, "empty_groups": empty}
 
@@ -118,11 +120,13 @@ def assign_orphans(path=None, pkg=None):
     cov = coverage(groups, pkg)
     added, refused = [], []
     text = path.read_text(encoding="utf-8")
+    rels = all_py(pkg)
+    members = {g["name"]: files_of(g, pkg, rels) for g in groups} if cov["orphans"] else {}
     for rel in cov["orphans"]:
         folder = rel.rsplit("/", 1)[0] + "/" if "/" in rel else ""
         counts = {}
         for g in groups:
-            n = sum(1 for f in files_of(g, pkg) if (f.rsplit("/", 1)[0] + "/" if "/" in f else "") == folder)
+            n = sum(1 for f in members[g["name"]] if (f.rsplit("/", 1)[0] + "/" if "/" in f else "") == folder)
             if n:
                 counts[g["name"]] = n
         if not counts:
