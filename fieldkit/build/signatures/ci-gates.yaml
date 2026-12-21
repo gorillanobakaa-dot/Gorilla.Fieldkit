@@ -753,7 +753,7 @@ signatures:
   gate: tests/test_lessons_to_tools.py
   source: "main red 2026-12-20, run 50666081480 (LESSONS.yaml line 110 wrote `fieldkit emerge repairs`)"
   cause: "A lesson's prose put a made-up word after `fieldkit`, so the docs-command check found no such command."
-  fix: "write only real commands after `fieldkit` in docs/LESSONS.yaml, in backticks (`fieldkit emerge repair`); check with fk what WORDS"
+  fix: "write only real commands after `fieldkit` in docs/LESSONS.yaml, in backticks (`fieldkit emerge repair`); check with fieldkit tools find WORDS"
 
 - id: ci-doc-names-unknown-subcommand
   pattern: "unknown choice `\\S+` after `fieldkit [a-z-]+`; did you mean"

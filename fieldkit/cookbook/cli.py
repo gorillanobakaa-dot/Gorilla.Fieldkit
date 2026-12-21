@@ -147,13 +147,16 @@ def _audit(a):
     ids = [a.id] if a.id else [d.get("id") for d in registry.load_all()]
     docs = {i: steps.load(i) for i in ids}
     rows = audit.audit_all(docs)
+    enf = audit.audit()
     if a.json:
-        print(json.dumps({"ok": not rows, "hollow": rows}, indent=1))
+        print(json.dumps({"ok": not rows and not enf["problems"], "hollow": rows, "enforcement": enf}, indent=1))
     else:
+        rc = audit.main()
         for r in rows:
             print(f"HOLLOW {r['project']} {r['procedure']} {r['step']} [{r['kind']}]: {r['why']}")
         print("no hollow check" if not rows else f"{len(rows)} hollow check(s): write a check that reads what the step made")
-    return 3 if rows else 0
+        return 3 if rows or rc else 0
+    return 3 if rows or enf["problems"] else 0
 
 
 def _proof(a):
@@ -220,7 +223,7 @@ def main(argv=None, prog="fieldkit cookbook"):
     nw.add_argument("--recipe", required=True, help="its emerge recipe (fieldkit emerge list)")
     nw.add_argument("--platforms", default="linux,windows")
     nw.add_argument("--platforms-why")
-    au = sub.add_parser("audit", help="flag steps whose check proves nothing the step made")
+    au = sub.add_parser("audit", help="does every step name a real enforcement, and does its check read what the step makes?")
     au.add_argument("id", nargs="?")
     pf = sub.add_parser("proof", help="a check that reads what a release step produced")
     pf.add_argument("what", choices=["workflow", "assets"])
