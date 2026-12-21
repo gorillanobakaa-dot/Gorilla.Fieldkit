@@ -1,0 +1,12 @@
+# Gorilla OpenCode: found and named in every output; its tokens are not counted yet, and the output says why.
+agent: gorilla-opencode
+label: Gorilla OpenCode
+family: other
+format: sqlite
+roots:
+  windows: ["~/.local/share/gorilla-opencode"]
+  linux: ["~/.local/share/gorilla-opencode"]
+  macos: ["~/.local/share/gorilla-opencode"]
+ext: [db]
+depth: 4
+not_read: "SQLite store: the session table has prompt and completion tokens, but no per-message ids to count each message once; adapter for it comes next"
