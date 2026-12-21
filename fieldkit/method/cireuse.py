@@ -57,7 +57,7 @@ def line(s):
     if not s or not s.get("shards"):
         return "CI reuse: no reuse record on this run (NOT measured)"
     tail = f"; why nothing was reused: {s['reason']}" if s["reason"] and not s["files_reused"] else ""
-    return (f"CI reuse: ran {s['reused']} tests ({s['files_run']} files), reused {s['reused']} tests "
+    return (f"CI reuse: ran {s['ran']} tests ({s['files_run']} files), reused {s['reused']} tests "
             f"({s['files_reused']} files), about {s['saved_s'] // 60} min of machine time saved{tail}")
 
 
