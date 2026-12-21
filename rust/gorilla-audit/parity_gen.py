@@ -190,6 +190,19 @@ def build(old):
     return cmds
 
 
+def differences(a, b):
+    """Plain sentences for every place parity.yaml and a fresh generation differ (empty = same)."""
+    out = [f"top-level {k} differs: {str(a.get(k))[:200]} vs {str(b.get(k))[:200]}" for k in b if k != "commands" and a.get(k) != b.get(k)]
+    for name in b["commands"]:
+        ca, cb = a["commands"].get(name, {}), b["commands"][name]
+        out += [f"{name}: {k} differs: {ca.get(k)} vs {cb.get(k)}" for k in cb if k != "entries" and ca.get(k) != cb.get(k)]
+        ia = {e["id"]: e for e in ca.get("entries", [])}
+        ib = {e["id"]: e for e in cb["entries"]}
+        out += [f"{i} is {'only in parity.yaml' if i in ia else 'only in the code'}" for i in sorted(set(ia) ^ set(ib))]
+        out += [f"{i} differs: {ia[i]} vs {ib[i]}" for i in sorted(set(ia) & set(ib)) if ia[i] != ib[i]]
+    return out
+
+
 def main(argv):
     old = yaml.safe_load(OUT.read_text(encoding="utf-8")) if OUT.is_file() else {}
     old = old or {}
@@ -212,15 +225,10 @@ def main(argv):
             for c in d["commands"].values():
                 c.pop("callers", None)
             return d
-        a, b = core(yaml.safe_load(OUT.read_text(encoding="utf-8"))), core(new)
-        for name in b["commands"]:
-            ia = {e["id"]: e for e in a["commands"].get(name, {}).get("entries", [])}
-            ib = {e["id"]: e for e in b["commands"][name]["entries"]}
-            for i in sorted(set(ia) ^ set(ib)):
-                print(f"parity: {i} is {'only in parity.yaml' if i in ia else 'only in the code'}", file=sys.stderr)
-            for i in sorted(k for k in set(ia) & set(ib) if ia[k] != ib[k]):
-                print(f"parity: {i} differs: {ia[i]} vs {ib[i]}", file=sys.stderr)
-        return 0 if a == b else 1
+        msgs = differences(core(yaml.safe_load(OUT.read_text(encoding="utf-8"))), core(new))
+        for m in msgs:
+            print("parity: " + m, file=sys.stderr)
+        return 1 if msgs else 0
     OUT.write_text(text, encoding="utf-8", newline="\n")
     n = sum(len(c["entries"]) for c in new["commands"].values())
     print(f"parity.yaml: {len(new['commands'])} commands, {n} entries")

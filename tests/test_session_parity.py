@@ -26,8 +26,10 @@ def test_parity_yaml_is_complete_and_every_rust_verb_exists():
     assert chk.problems(DATA, chk.binary()) == []
 
 
-def test_parity_yaml_matches_the_code_so_no_capability_is_missing():
-    assert gen.main(["--check"]) == 0, "run: python rust/gorilla-audit/parity_gen.py"
+def test_parity_yaml_matches_the_code_so_no_capability_is_missing(capsys):
+    rc = gen.main(["--check"])
+    assert rc == 0, "run: python rust/gorilla-audit/parity_gen.py\n" + capsys.readouterr().err[:3000]
+
 
 
 def test_all_18_commands_and_the_cost_options_are_listed():
