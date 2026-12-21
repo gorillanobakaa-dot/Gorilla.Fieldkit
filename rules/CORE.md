@@ -1,5 +1,5 @@
 <!-- Version: 1.1.0 · generated from rules/rules.yaml by `fieldkit rules build` -->
-<!-- fieldkit-core-rules v1: the ONE source is Fieldkit rules/CORE.md; edit only the source -->
+<!-- fieldkit-core-rules v1: one source, Fieldkit rules/CORE.md; edit only the source -->
 # Core rules (every agent, every project, every machine)
 
 GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
@@ -7,7 +7,7 @@ VISION (check every decision): (1) long horizon, no approvals, questions go up t
 non-IT people, from the terminal, offline, no AI; (3) as easy for small and large models; (4) every agent and provider;
 (5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model, no
 network, and models, same commands; (7) OLD HARDWARE: a 2010 laptop, Celeron/i3, 2 cores, 2-4 GB, 5400 rpm,
-dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. Full text: `fieldkit rules show TOPIC`.
+dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. More: `fieldkit rules show TOPIC`.
 
 LONG HORIZON. Before any hook, loop, timer, check or auto action, ask
 what it does to an unattended months-long run with 1,000 PRs queued. Slow, queued, idle or silent is not dead:
@@ -17,8 +17,9 @@ on proof (process gone, failed); else report once, leave it. A time limit lets o
 SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Log each
 roadblock (fk gh-findings); fix it if mandated, else ONE inbox yes/no. docs/MANIFESTO.md.
 
-WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices; approved work needs no yes. Hard line or owner-only step:
-`fieldkit inbox add TITLE WHY COMMAND --kind hardline`, tell Zero the same turn, continue.
+WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices; approved work needs no further yes. Hard line or owner-only step:
+`fieldkit inbox add TITLE WHY COMMAND --kind hardline` and tell Zero the same turn, then continue;
+never chat alone.
 
 HARD LINES (enforced by hooks):
 - Push only via `fieldkit ship push [--tag vX]` (`fieldkit ship gh-release` for releases); main moves only by PR
@@ -31,14 +32,14 @@ HARD LINES (enforced by hooks):
 BUILDS. Only via `fieldkit emerge`; write missing recipes; never pin versions/OS; no runtime compile
 (`fk compileonce`); no release needs 1 device.
 
-TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says. Windows heavy commands: `fieldkit guard --`.
+TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says so. Windows heavy commands: `fieldkit guard --`.
 
-MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace); never one program per file.
+MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace), never a program per file in a loop.
 
 TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the branch; continue.
 
 WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
-GitHub state: `fk gh`; runner limits: `fk gh limits`, never from memory.
+GitHub state: `fk gh`, runner limits: `fk gh limits`; no hand-made script, no number from memory.
 
 ROUNDUP. Never message sessions for status: `fieldkit roundup sitreps` reads disk.
 
@@ -58,7 +59,7 @@ ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --w
 
 IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner at milestones.
 
-SHORT SESSIONS. On ROTATE, run `fieldkit rotate handover ...` and continue in the successor.
+SHORT SESSIONS. On ROTATE (`fieldkit rotate check`), run `fieldkit rotate handover ...` and continue in the successor.
 
 USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one; loops: hog/budget.yaml.
 
@@ -79,15 +80,15 @@ THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; on
 dependencies/services state who acts and learns.
 
 THE OWNER. Result and evidence first; repository artefacts in US English; commands for the owner: one
-copyable block, full paths, checked against the command tree first, sent via inbox and Zero, never chat alone.
+copyable block, full paths, checked against the command tree first, sent via inbox and Zero.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when slots fill.
 
 CLEAN UP. Remove your job's leftovers; name anything uncertain.
 
-IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when the machines
-cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: `fk man`
-orchestrate-load, gorilla-size-profile, models-gguf, admit; never memory.
+IMPROVE. Make the idea better (missed angles, tests, cheaper); when the machines cannot run it (RAM, CPU,
+disk, heat, money), push back with numbers and offer what fits. Numbers: orchestrate-load,
+gorilla-size-profile, models-gguf, admit (`fk man NAME`), never memory.
 
 ASK FIRST. Unexpected peer activity: message that session; keep working.
 <!-- /fieldkit-core-rules -->

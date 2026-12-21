@@ -60,14 +60,15 @@ def test_release_refuses_until_ci_version_and_notes_agree_then_tags(tmp_path):
         if args[:2] == ["release", "view"]:
             return (w / "releases/notes/v0.2.0/page.md").read_text(), ""
         return "[]", ""
-    r = sr.release("v0.2.0", w, gh=gh, wait=0)
-    assert not r["ok"] and r["rows"][-1]["check"] == "ci"
-    runs["ci"] = "completed\tsuccess"
+    # G17.11: the cheap conditions (version, notes) stop the release before CI is even asked
     assert sr.release("v0.3.0", w, gh=gh, wait=0)["rows"][-1]["check"] == "version"
     r = sr.release("v0.2.0", w, gh=gh, wait=0)
     assert r["rows"][-1]["check"] == "notes"
     made = sr.scaffold(w, "v0.2.0")
     assert len(made) == 3 and "work 2" in (w / "releases/notes/v0.2.0/developer.md").read_text()
+    r = sr.release("v0.2.0", w, gh=gh, wait=0)
+    assert not r["ok"] and r["rows"][-1]["check"] == "ci"
+    runs["ci"] = "completed\tsuccess"
     assert "v0.2.0" in json.dumps(sr.release("v0.2.0", w, gh=gh, wait=0, scaffold_notes=True))
 
 
@@ -103,8 +104,10 @@ def test_release_waits_while_ci_is_still_running(tmp_path):
         if args[0] == "api":
             return f"test\t{next(states)}\n", ""
         return "[]", ""
+    sr.scaffold(w, "v0.2.0")
     r = sr.release("v0.2.0", w, gh=gh, wait=600, sleep=lambda s: seen.append(s))
-    assert seen == [30, 30] and [x["check"] for x in r["rows"]][:2] == ["checkout", "ci"] and r["rows"][1]["state"] == "OK"
+    rows = {x["check"]: x for x in r["rows"]}
+    assert seen == [30, 30] and rows["checkout"]["state"] == "OK" and rows["ci"]["state"] == "OK"
 
 
 def _branch_on_origin(w, name, merge=False):
@@ -251,6 +254,7 @@ def test_release_accepts_detached_origin_main_and_skipped_or_neutral_ci(tmp_path
     assert "NOT equal to origin/main" in behind["rows"][-1]["say"]
 
     _g(w, "checkout", "-q", "--detach", "origin/main")
+    sr.scaffold(w, "v0.2.0")      # G17.11: notes are checked before CI
     r = sr.release("v0.2.0", w, gh=gh, wait=0)
     rows = {x["check"]: x for x in r["rows"]}
     assert rows["checkout"]["state"] == "OK" and "(detached)" in rows["checkout"]["say"]

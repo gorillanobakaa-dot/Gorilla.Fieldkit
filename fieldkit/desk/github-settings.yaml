@@ -31,7 +31,8 @@ owner_decisions:
 overrides:
   # G12.2: the merge queue (parallel groups, sized from `fk gh limits`). Only where the required workflow has the
   # merge_group trigger; shipdoctor.plan refuses it otherwise (the queue would wait for a check that never runs).
-  "*/Gorilla.Fieldkit": {merge_queue: true}
+  # G16.4: GitHub Pages from the pages workflow (site/, no account, no tracker); it adds, never removes protection.
+  "*/Gorilla.Fieldkit": {merge_queue: true, pages: true}
   "*/Gorilla.Opencode": {merge_queue: true}
 
 # How often `ship push` and the keeper look again at one repository.

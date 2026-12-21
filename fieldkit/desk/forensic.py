@@ -152,15 +152,27 @@ def check(where: Path, inputs: list[Path], prices: dict) -> dict:
         ("messages whose tokens differ, or that the ledger left out", len(differ), 0),
         ("dollars at list price: second reader / ledger, cents apart", round(abs(usd_a - usd_b) * 100), 0),
     ]
+    agree = all(f == e for _, f, e in rows)
+    once = len(calls - seen["calls"])
+    # owner, 2026-12-21: a PASS when the second reader read nothing is a check that cannot fail. PASS means every
+    # call of the ledger was counted twice; none counted twice is NOT VERIFIED; some is PARTLY, with the numbers.
+    if not agree:
+        verdict = "FAIL"
+    elif not seen["calls"] and not seen["messages"]:
+        verdict = "NOT VERIFIED"
+    elif once:
+        verdict = "PARTLY"
+    else:
+        verdict = "PASS"
     return {"files_read": files, "not_checked_twice": not_checked, "pictures_and_settings_in_zips": no_log, "unreadable_lines": seen["unreadable"],
             "second_reader": {"calls": len(seen["calls"]), "results": len(seen["results"]),
                               "errors_marked_by_the_app": len(seen["errors"]), "messages": len(seen["messages"]),
                               "tokens": dict(zip(TOKENS, tok_a)), "usd_at_list_price": round(usd_a, 2)},
             "ledger": {"calls": len(calls), "failures": len(failed), "messages": len(msgs),
                        "usd_at_list_price": round(usd_b, 2)},
-            "ledger_calls_from_files_not_checked_twice": len(calls - seen["calls"]),
+            "ledger_calls_from_files_not_checked_twice": once,
             "checks": [{"check": c, "found": f, "expected": e, "ok": f == e} for c, f, e in rows],
-            "ok": all(f == e for _, f, e in rows)}
+            "verdict": verdict, "ok": verdict == "PASS"}
 
 
 def manifest(where: Path, files_read: list[dict]) -> dict:
@@ -172,10 +184,15 @@ def manifest(where: Path, files_read: list[dict]) -> dict:
 
 def markdown(v: dict) -> str:
     s = v["second_reader"]
+    total, once = v["ledger"]["calls"], v["ledger_calls_from_files_not_checked_twice"]
+    head = {"PASS": "every count of the ledger matches a second, separate reader.",
+            "FAIL": "the two counts differ; the rows below say where.",
+            "NOT VERIFIED": f"the second reader could read none of these files, so none of the {total:,} calls was "
+                            "counted twice. Give it the session logs (.jsonl or the app's .zip) as well.",
+            "PARTLY": f"{total - once:,} of the {total:,} calls were counted twice and agree; {once:,} come only "
+                      "from files the second reader cannot read (listed below)."}[v["verdict"]]
     t = ["# Counted twice: the audit check", "",
-         f"**{'PASS' if v['ok'] else 'FAIL'}: "
-         + ("every count of the ledger matches a second, separate reader.**" if v["ok"] else
-            "the two counts differ; the rows below say where.**"), "",
+         f"**{v['verdict']}: {head}**", "",
          "The ledger (calls.tsv, results.tsv, messages.tsv) was written by gorilla-audit. A second reader in Python, "
          "with its own parser and its own price arithmetic, read the same logs and compared every entry. "
          "Nothing was sampled.", "",
@@ -230,4 +247,4 @@ def main(where: Path, argv: list[str], prices_file: Path) -> int:
     else:
         print(markdown(v))
         print(f"Saved: {where / 'VERIFY.md'}\nSaved: {where / 'MANIFEST.json'}")
-    return 0 if v["ok"] else 3
+    return 0 if v["verdict"] in ("PASS", "PARTLY") else 3

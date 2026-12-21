@@ -40,3 +40,19 @@
   - '    if sums != {name: sha for name, (_, sha) in got.items() if name != LOCAL_SUMS}:'
   - '    if False:'
   why: the local sums name exactly the files sent
+- file: fieldkit/method/shiprelease.py
+  swap:
+  - '    if any(r["state"] != "OK" for r in pre):'
+  - '    if False:'
+  why: a cheap precondition that fails stops before CI and the gate
+
+- file: fieldkit/method/releasedoor.py
+  swap:
+  - '        r = door(_where(command, m.start(), cwd), m.group(2)'
+  - '        r = door(cwd or ".", m.group(2)'
+  why: a release of another project is judged in that project's folder
+- file: fieldkit/method/releasedoor.py
+  swap:
+  - '        where = os.path.join(where, unq(d))'
+  - '        where = os.path.join(cwd or ".", unq(d))'
+  why: each cd moves from where the one before it left
