@@ -1086,8 +1086,7 @@ pages:
       - session.export
       - --show
       out: "fk session.export needs: id.  Full command: fieldkit session export {id}\n  type it after the name (fk\
-        \ session.export <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\aliases.yaml\
-        \ under defaults:"
+        \ session.export <id>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1100,8 +1099,7 @@ pages:
       - session.find
       - --show
       out: "fk session.find needs: words.  Full command: fieldkit session find {words}\n  type it after the name\
-        \ (fk session.find <words>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\\
-        aliases.yaml under defaults:"
+        \ (fk session.find <words>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1126,7 +1124,7 @@ pages:
       - session.read
       - --show
       out: "fk session.read needs: id.  Full command: fieldkit session read {id}\n  type it after the name (fk session.read\
-        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\aliases.yaml under defaults:"
+        \ <id>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1139,7 +1137,7 @@ pages:
       - session.send
       - --show
       out: "fk session.send needs: id.  Full command: fieldkit session send {id}\n  type it after the name (fk session.send\
-        \ <id>), or set it once in C:\\fk-scratch\\wt-job-T-20261221-115820-d9d0b4\\local\\aliases.yaml under defaults:"
+        \ <id>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -2155,16 +2153,8 @@ pages:
         \               installed by: fieldkit rules install; install.sh and install.ps1 offer it; updated by: fieldkit\
         \ sync --apply (rules row)\nskills           home    source: skills/, third_party/anthropic-skills/ (install:\
         \ true)\n                         installed by: python install_skills.py; the installers run it (G11.32);\
-        \ updated by: fieldkit sync --apply (agent skills row)\nagent-models     home    source: fieldkit/tokens/agent_models.py\
-        \ (write_templates)\n                         installed by: fieldkit agent-models doctor --install; the\
-        \ installers run it (G11.32); updated by: fieldkit portable --apply (and the doctor)\nlocal-settings   home\
-        \    source: fieldkit.local.example.json\n                         installed by: INSTALL.md step 3 (a person\
-        \ copies it; nothing is needed before the first edit); updated by: never overwritten\nkeeper-timer     machine\
-        \ source: fieldkit/lifecycle/keeper.py (_plan, install)\n                         installed by: fieldkit\
-        \ keeper install (also by the first `task start`); updated by: fieldkit keeper install is idempotent; keeper\
-        \ rule installed_sync keeps the code level\nhog-timer        machine source: fieldkit/hog/install.py (plan,\
-        \ scheduled)\n                         installed by: fieldkit hog install --apply (fieldkit portable apply\
-        \ --machine runs it; found by fk gaps, G11.45); updated by: idempotent; fieldkit portable apply --machine"
+        \ updated by: fieldkit sync --apply (agent skills row)\n... 8 more lines. Next page:\n  fieldkit trim show\
+        \ 025 --page 2"
     errors:
     - when: an item is missing in the home folder
       next: fieldkit portable apply
