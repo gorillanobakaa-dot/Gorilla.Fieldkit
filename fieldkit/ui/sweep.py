@@ -103,6 +103,9 @@ def main(argv=None):
         with tempfile.TemporaryDirectory(prefix="fk-sweep-", ignore_cleanup_errors=True) as home:
             for c in a.rest[1:]:
                 probs, out = judge(c.split(), home)
+                if not probs:
+                    from fieldkit.autopilot import inbox
+                    inbox.mark_tested(c)                # G17.10: an owner test may now be sent
                 if probs:
                     bad += 1
                     print(f"NOT READY: fk {c}: " + "; ".join(f"{k} ({x})" for k, x in probs))

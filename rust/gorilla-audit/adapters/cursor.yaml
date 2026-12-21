@@ -1,0 +1,12 @@
+# Cursor: found and named in every output; its tokens are not counted yet, and the output says why.
+agent: cursor
+label: Cursor
+family: other
+format: sqlite
+roots:
+  windows: ["%APPDATA%/Cursor/User/workspaceStorage"]
+  linux: ["~/.config/Cursor/User/workspaceStorage"]
+  macos: ["~/.config/Cursor/User/workspaceStorage"]
+ext: [vscdb]
+depth: 4
+not_read: "SQLite state store with no token counts"
