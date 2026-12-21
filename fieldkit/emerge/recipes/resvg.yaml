@@ -1,0 +1,22 @@
+# resvg (Rust): one small SVG-to-PNG binary, the rasteriser behind `fk icons crisp start` when a user's only picture is
+# an SVG. Built once through emerge (no pip, no cairo DLL, no runtime compile); no version pin: the newest crates.io
+# release, with its own Cargo.lock (--locked). Windows, Linux, macOS. Lands in ~/.cargo/bin.
+name: resvg
+description: >-
+  resvg from crates.io (cargo, locked): one binary that turns an SVG into a PNG at any size; one job at a time, so it
+  fits a 2 core, 4 GB machine.
+baseline_minutes: 10
+toolenv:
+  path_if_missing: {cargo: ["~/.cargo/bin"]}
+  tmpdir: {min_free_gb: 2, fallback: "~/.cache/fieldkit-scratch/tmp"}
+toolchain:
+  - [cargo, --version]
+  - [rustc, --version]
+preflight: {disk_gb: 3, ram_gb: 2}
+stages:
+  - id: build
+    run: {cmd: [cargo, install, resvg, --locked, --jobs, "1", --root, "${HOME}/.cargo"]}
+    timeout: 3600
+    outputs: ["${HOME}/.cargo/bin/resvg${EXE}"]
+    uses: [toolchain]
+    needs: []

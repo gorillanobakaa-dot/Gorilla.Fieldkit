@@ -212,6 +212,7 @@ aliases:
   site-check:   {run: "pages check", does: "fail if the site drifted from README.md or has a tracker, cookie, font or script"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
   harvest:        {run: "harvest", does: "read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts"}
+  roadmap:        {run: "roadmap", does: "one page of where this project or job stands (stages, PRs, commits), written by a program; init makes roadmap.yaml, --write saves ROADMAP.md"}
   sessions-find:  {run: "agent-sessions find {words}", does: "find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project"}
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "send --list", does: "every open session of every agent, here and on linked computers: id, agent, model, device, last activity (the list view of fk send)"}

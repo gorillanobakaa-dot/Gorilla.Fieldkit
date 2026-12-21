@@ -212,8 +212,9 @@ def state(repo, fetch=True):
         return row
     row["upstream"] = up
     ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
-    row.update(ahead=ahead, behind=behind, dirty=bool(_git(repo, "status", "--porcelain", "--untracked-files=no")),
-               upstream_sha=_git(repo, "rev-parse", up))
+    porc = _git(repo, "status", "--porcelain", "--untracked-files=no")
+    row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=_git(repo, "rev-parse", up),
+               dirty_files=[ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2])
     if ahead and row.get("detached"):
         row["verdict"], row["why"] = "DIVERGED", f"detached HEAD has {ahead} commit(s) {MAIN} lacks: left alone"
     elif ahead and behind:
@@ -225,6 +226,12 @@ def state(repo, fetch=True):
         row["ok"] = True
     else:
         row["verdict"], row["why"], row["ok"] = "IN-SYNC", f"{row['branch']} = {up}", True
+    if row["dirty_files"] and primary(repo):
+        # G17.30: a dirty main checkout blocks the fast-forward for days unseen: a finding that names the files
+        shown = ", ".join(row["dirty_files"][:5]) + (f" (+{len(row['dirty_files']) - 5} more)" if len(row["dirty_files"]) > 5 else "")
+        row["why"] += f"; FINDING: main checkout has uncommitted files: {shown}"
+        if not _rows_only(repo):
+            row["ok"] = False
     # the other machine may push to the default branch while this one works on a feature branch: its tools would
     # never arrive here. Not merged by this tool (a person merges); reported, and the row is not in sync.
     default = "" if row.get("detached") else _git(repo, "rev-parse", "--abbrev-ref", "origin/HEAD", check=False)

@@ -383,3 +383,19 @@ def test_a_project_names_its_own_headline(tmp_path):
 def test_fieldkits_own_repository_keeps_its_headline():
     root = Path(__file__).resolve().parent.parent
     assert RP.who_block(root) == RP.WHO_BLOCK
+
+
+def test_commands_section_lists_every_alias_and_refuses_one_without_a_plain_line(tmp_path):
+    """P131: the page names every short command in plain words; an alias with no `does` stops the compose."""
+    import pytest
+    from fieldkit.gdocs import releasepage as RP
+    f = tmp_path / "fieldkit" / "desk" / "aliases.yaml"
+    f.parent.mkdir(parents=True)
+    f.write_text("aliases:\n  quiet: {run: 'voice off', does: 'stop the voice alerts'}\n"
+                 "  mute: {run: 'voice mute {word}', does: 'keep one session silent'}\n", encoding="utf-8")
+    page = RP.commands_section(tmp_path)
+    assert "`fk quiet` - stop the voice alerts" in page and "`fk mute` - keep one session silent" in page
+    f.write_text("aliases:\n  quiet: {run: 'voice off'}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="quiet"):
+        RP.commands_section(tmp_path)
+    assert RP.commands_section(tmp_path / "nowhere") == ""

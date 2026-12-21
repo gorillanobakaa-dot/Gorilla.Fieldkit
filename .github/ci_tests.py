@@ -377,7 +377,7 @@ def summary(reused, ran, single=0, proof=None):
             pass
 
 
-def main(argv):
+def _main(argv):
     merged = "--merged" in argv                      # a push to main: skip a tree the pull request already tested
     argv = [x for x in argv if x != "--merged"]
     try:
@@ -509,6 +509,47 @@ def main(argv):
             return planned_rc(status, record)
     print("ci-tests:", " ".join(cmd), flush=True)
     return receipt_rc(run_checked(cmd, tests, shard), skip_nodes)
+
+
+def leftover_processes(since, root=None):
+    """G17.26: processes this run started that outlived it (a pytest worker, a test's child, its console holder's cmd).
+
+    Looked for by what they run (pytest, the workspace path) and when they began, not by parentage: the parent that
+    started them is already gone. This process and its ancestors are never counted."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    root = (root or os.getenv("GITHUB_WORKSPACE") or os.getcwd()).replace("\\", "/").lower()
+    mine = {os.getpid()}
+    try:
+        mine |= {p.pid for p in psutil.Process().parents()}
+    except psutil.Error:
+        pass
+    out = []
+    for proc in psutil.process_iter():
+        try:
+            if proc.pid in mine or proc.create_time() < since:
+                continue
+            cmd = " ".join(proc.cmdline()).replace("\\", "/").lower()
+            if proc.status() != psutil.STATUS_ZOMBIE and ("pytest" in cmd or root in cmd):
+                out.append(f"{proc.pid} {cmd[:90]}")
+        except psutil.Error:
+            pass
+    return out
+
+
+def main(argv):
+    since = time.time() - 1
+    rc = _main(argv)
+    if (sys.platform == "win32" and os.getenv("GITHUB_ACTIONS") == "true"
+            and os.getenv("GITHUB_EVENT_NAME") == "pull_request" and rc == 0):
+        left = leftover_processes(since)
+        if left:
+            print("ci-tests: LEAK - the tests left these processes running (the PR that adds a leak goes red):\n  "
+                  + "\n  ".join(left), flush=True)
+            return 3
+    return rc
 
 
 if __name__ == "__main__":
