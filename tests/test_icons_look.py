@@ -98,7 +98,9 @@ def test_size_sets_are_data():
     d = crisp.sizes_data()
     assert d["windows_ico"] == [16, 20, 24, 32, 40, 48, 64, 256]
     assert d["linux_hicolor"] == [16, 22, 24, 32, 48, 64, 128, 256]
-    assert d["macos_icns"][0] == 16 and d["macos_icns"][-1] == 1024
+    e = d["macos_icns"]
+    assert {e[k] for k in ("icp4", "icp5", "ic07", "ic08", "ic09")} == {16, 32, 128, 256, 512}      # 1x
+    assert (e["ic11"], e["ic12"], e["ic13"], e["ic14"], e["ic10"]) == (32, 64, 256, 512, 1024)      # @2x
 
 
 def test_windows_set_has_every_size(tmp_path):
@@ -231,7 +233,7 @@ def test_make_writes_every_target_set(tmp_path):
     d = crisp.sizes_data()
     for s in d["linux_hicolor"]:
         assert Image.open(tmp_path / "o" / "hicolor" / f"{s}x{s}" / "apps" / "icon.png").size == (s, s)
-    assert (tmp_path / "o" / "hicolor" / "scalable" / "apps" / "icon.svg").read_text().startswith("<svg")
+    assert not (tmp_path / "o" / "hicolor" / "scalable").exists()      # a PNG master gives no scalable svg
     assert crisp.icns_problems(paths["icns"]) == []
 
 
@@ -251,3 +253,108 @@ def test_branding_check_reads_source_tree_and_fails_before_build(tmp_path):
     assert crisp.branding_check(src, built) == ["branding file missing: firefox.ico"]
     (built / "firefox.ico").write_bytes(b"x")
     assert crisp.branding_check(src, built) == []
+
+
+def _icns_types(path):
+    import struct
+    data = Path(path).read_bytes()
+    i, out = 8, {}
+    while i + 8 <= len(data):
+        typ, ln = data[i:i + 4].decode(), struct.unpack(">I", data[i + 4:i + 8])[0]
+        out[typ] = ln
+        i += ln
+    return out
+
+
+def test_icns_has_16_and_32_at_1x_and_2x(tmp_path):
+    paths, probs = crisp.make_set(_png(tmp_path), tmp_path / "o")
+    assert probs == []
+    assert {"icp4", "icp5", "ic11", "ic12"} <= set(_icns_types(paths["icns"]))
+    bad = tmp_path / "bad.icns"      # mutation: the 16 px 1x entry is gone
+    bad.write_bytes(paths["icns"].read_bytes().replace(b"icp4", b"xxxx", 1))
+    assert any("icp4" in p for p in crisp.icns_problems(bad))
+
+
+def test_scalable_svg_only_from_a_real_svg_master(tmp_path):
+    src = tmp_path / "art"
+    src.mkdir()
+    emblem().save(src / "logo.png")
+    r = crisp.start(src, tmp_path / "o1")
+    assert "svg" not in r["paths"] and any("Scalable SVG left out" in n for n in r["notes"])
+    (src / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg>')
+    r = crisp.start(src, tmp_path / "o2")
+    assert r["paths"]["svg"].read_text().count("<circle") == 1 and r["notes"] == []
+    r["paths"]["svg"].write_text('<svg><image href="data:image/png;base64,AA"/></svg>')      # mutation
+    assert any("not a vector" in p for p in crisp.linux_problems(tmp_path / "o2"))
+
+
+def test_in_app_branding_images_made_from_project_list(tmp_path):
+    src = tmp_path / "branding"
+    src.mkdir()
+    Image.new("RGBA", (48, 48)).save(src / "default48.png")
+    Image.new("RGBA", (300, 300)).save(src / "about-logo.png")
+    Image.new("RGBA", (500, 80)).save(src / "wordmark.png")
+    Image.new("RGBA", (64, 64)).save(src / "firefox.ico", sizes=[(16, 16), (32, 32), (64, 64)])
+    (src / "wordmark.svg").write_text("<svg/>")
+    art = tmp_path / "art"
+    art.mkdir()
+    emblem().save(art / "logo.png")
+    r = crisp.start(art, tmp_path / "o", branding=src)
+    made = Path(r["paths"]["master"]).parent / "branding"
+    assert Image.open(made / "default48.png").size == (48, 48)
+    assert Image.open(made / "about-logo.png").size == (300, 300)
+    assert {s for s, _ in crisp.read_frames(made / "firefox.ico")} == {16, 32, 64}
+    assert {n for n, _ in r["branding"]["left"]} == {"wordmark.png", "wordmark.svg"}
+    assert any("wordmark" in p for p in r["problems"])      # what we cannot draw is reported, not hidden
+    assert crisp.branding_problems(made, ["default48.png", "firefox.ico"]) == []
+    (made / "default48.png").unlink()      # mutation
+    assert crisp.branding_problems(made, ["default48.png"]) == ["branding file missing: default48.png"]
+
+
+def test_branding_subfolders_walked_and_relative_path_kept(tmp_path):
+    src = tmp_path / "branding"
+    (src / "content").mkdir(parents=True)
+    Image.new("RGBA", (48, 48)).save(src / "default48.png")
+    Image.new("RGBA", (300, 300)).save(src / "content" / "about-logo.png")
+    Image.new("RGBA", (600, 600)).save(src / "content" / "about-logo@2x.png")
+    (src / "content" / "about-wordmark.svg").write_text("<svg/>")
+    assert crisp.branding_required(src) == ["content/about-logo.png", "content/about-logo@2x.png",
+                                            "content/about-wordmark.svg", "default48.png"]
+    master = crisp.trim(crisp.remove_background(emblem()))
+    made, left = crisp.write_branding(master, src, tmp_path / "o")
+    assert "content/about-logo@2x.png" in made
+    assert Image.open(tmp_path / "o" / "branding" / "content" / "about-logo@2x.png").size == (600, 600)
+    assert [n for n, _ in left] == ["content/about-wordmark.svg"]
+    (tmp_path / "o" / "branding" / "content" / "about-logo.png").unlink()      # mutation: a nested file is missing
+    assert crisp.branding_problems(tmp_path / "o" / "branding", crisp.branding_required(src)) != []
+
+
+def test_left_lines_printed_and_in_json(tmp_path, capsys):
+    import json
+    from fieldkit.icons import iconkit
+    src = tmp_path / "b"
+    src.mkdir()
+    (src / "wordmark.svg").write_text("<svg/>")
+    art = tmp_path / "art"
+    art.mkdir()
+    emblem().save(art / "logo.png")
+    iconkit.main(["crisp", "start", str(art), "--out", str(tmp_path / "o"), "--branding", str(src)])
+    assert "LEFT wordmark.svg: " in capsys.readouterr().out
+    iconkit.main(["crisp", "start", str(art), "--out", str(tmp_path / "o2"), "--branding", str(src), "--json"])
+    assert json.loads(capsys.readouterr().out)["branding"]["left"][0][0] == "wordmark.svg"
+
+
+def test_svg_only_folder_is_rasterised_never_offers_a_model(tmp_path, monkeypatch):
+    art = tmp_path / "art"
+    art.mkdir()
+    (art / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg>')
+
+    def fake(svg, out, size=1024):
+        emblem(bg=(0, 0, 0, 0)).save(out)
+        return str(out)
+    monkeypatch.setattr(crisp, "rasterise_svg", fake)
+    r = crisp.start(art, tmp_path / "o")
+    assert r["mode"] == "own" and r["problems"] == []
+    monkeypatch.setattr(crisp, "rasterise_svg", lambda *a, **k: None)      # mutation: no rasteriser
+    r = crisp.start(art, tmp_path / "o2")
+    assert r["mode"] == "no-rasteriser" and "pip install" in r["say"] and "image model" not in r["say"]
