@@ -1,0 +1,271 @@
+"""fieldkit icons: crisp transparent icons for any project (G17.32). One master picture -> background to full
+transparency -> trim the empty margin -> a Lanczos frame per size -> checks that fail closed.
+
+Why: a picture with a solid black or white square behind the subject shows as a square on the desktop and the subject
+looks small and blurred. So: corners transparent, subject fills >= 90 % of the frame, every size its own Lanczos
+frame, a simplified small variant when 16-32 px turns to mush. Works the same on Windows, Linux and macOS (Pillow)."""
+import re
+from pathlib import Path
+
+import yaml
+
+try:
+    import numpy as np
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, IcoImagePlugin
+except ImportError:  # the CLI says so plainly
+    Image = None
+
+HERE = Path(__file__).parent
+# section -> words one of which must be in a [HEADING]; the owner's worked example names them its own way
+SECTIONS = {"format and composition": ("FORMAT", "COMPOSITION"), "subject": ("SUBJECT",),
+            "materials and texture": ("TEXTURE", "MATERIAL", "HEADWEAR", "FABRIC"), "frame or badge": ("FRAME", "BADGE", "WREATH"),
+            "accent": ("ACCENT",), "lighting and rendering": ("LIGHTING", "RENDERING")}
+HEX = re.compile(r"#[0-9A-Fa-f]{6}\b")
+MIN_DESCRIPTION_CHARS = 900
+MIN_HEX = 6
+
+
+def sizes_data() -> dict:
+    return yaml.safe_load((HERE / "sizes.yaml").read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------- description
+def template(name, purpose="", words="") -> str:
+    return (HERE / "description_template.md").read_text(encoding="utf-8").format(
+        name=name, purpose=purpose or "(one line: what the program does)", words=words or "(a few words from the user)")
+
+
+def description_problems(text) -> list:
+    """A one-line prompt is refused: too short means generic. Needs every section, enough text, exact hex colours."""
+    out = []
+    t = text or ""
+    heads = [h.upper() for h in re.findall(r"^\[([^\]\n]+)\]", t, re.M)]
+    for name, words in SECTIONS.items():
+        if not any(w in h for h in heads for w in words):
+            out.append(f"missing section: {name}")
+    if len(t.strip()) < MIN_DESCRIPTION_CHARS:
+        out.append(f"too short ({len(t.strip())} characters, need {MIN_DESCRIPTION_CHARS}): a short description makes a generic icon")
+    if len(set(h.upper() for h in HEX.findall(t))) < MIN_HEX:
+        out.append(f"needs at least {MIN_HEX} different exact hex colours (#RRGGBB)")
+    if "(Hex colours for every part.)" in t or "Describe " in t and "Fill every section" in t:
+        out.append("the template text is still there: write what the icon looks like")
+    return out
+
+
+# ---------------------------------------------------------------- reading
+def read_frames(path) -> list:
+    """-> [(size, RGBA image)] of an .ico, or the one picture of a .png."""
+    p = Path(path)
+    if p.suffix.lower() == ".ico":
+        with open(p, "rb") as fh:
+            ico = IcoImagePlugin.IcoFile(fh)
+            return [(s[0], ico.getimage(s).convert("RGBA")) for s in sorted(ico.sizes())]
+    im = Image.open(p).convert("RGBA")
+    return [(im.size[0], im)]
+
+
+# ---------------------------------------------------------------- picture steps
+def remove_background(img, tol=40, soft=60):
+    """Solid background -> full transparency with a soft edge and no fringe. The background colour is the corners'
+    (they must agree); only the area connected to the border goes, so black parts of the subject stay."""
+    im = img.convert("RGBA")
+    rgb = im.convert("RGB")
+    w, h = rgb.size
+    corners = [rgb.getpixel(c) for c in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+    bg = tuple(int(sum(c[i] for c in corners) / 4) for i in range(3))
+    if max(abs(c[i] - bg[i]) for c in corners for i in range(3)) > tol:
+        raise ValueError("the four corners are not one solid colour: ask the picture step for a plain solid background")
+    marker = (255, 0, 255) if bg != (255, 0, 255) else (0, 255, 0)
+    work = rgb.copy()
+    for c in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        if work.getpixel(c) != marker:
+            ImageDraw.floodfill(work, c, marker, thresh=tol)
+    a = np.asarray(work).astype(np.int16)
+    gone = (a[..., 0] == marker[0]) & (a[..., 1] == marker[1]) & (a[..., 2] == marker[2])
+    gm = Image.fromarray((gone * 255).astype(np.uint8))
+    band = np.asarray(gm.filter(ImageFilter.MaxFilter(5))) > 0
+    band &= ~gone
+    src = np.asarray(rgb).astype(np.float32)
+    dist = np.abs(src - np.array(bg, np.float32)).max(axis=2)
+    alpha = np.full((h, w), 255.0, np.float32)
+    ramp = np.clip((dist - tol / 2) / max(soft, 1), 0, 1) * 255
+    alpha[band] = ramp[band]
+    alpha[gone] = 0
+    out = src.copy()
+    af = (alpha / 255.0)[..., None]
+    band3 = band[..., None] & (af > 0.02)
+    un = (src - (1 - af) * np.array(bg, np.float32)) / np.maximum(af, 0.02)
+    out = np.where(band3, np.clip(un, 0, 255), out)
+    out[gone] = 0
+    res = np.dstack([out, alpha]).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(res, "RGBA")
+
+
+def trim(img, margin=0.02, thresh=8):
+    """Crop to the subject, pad to a square with a small margin so the subject fills the frame."""
+    im = img.convert("RGBA")
+    box = im.getchannel("A").point(lambda v: 255 if v > thresh else 0).getbbox()
+    if not box:
+        raise ValueError("the picture is empty: nothing is left after the background was removed")
+    sub = im.crop(box)
+    side = max(sub.size)
+    full = int(round(side / (1 - 2 * margin)))
+    out = Image.new("RGBA", (full, full), (0, 0, 0, 0))
+    out.paste(sub, ((full - sub.size[0]) // 2, (full - sub.size[1]) // 2))
+    need = sizes_data()["min_master"]
+    return out.resize((need, need), Image.LANCZOS) if full < need else out
+
+
+def frame(master, size):
+    return master.resize((size, size), Image.LANCZOS)
+
+
+def write_ico(master, path, sizes, small=None, small_max=None):
+    """Every frame its own Lanczos downsample; sizes <= small_max come from the simplified `small` picture if given."""
+    sizes = sorted(set(int(s) for s in sizes if 1 <= int(s) <= 256))
+    lim = small_max if small_max is not None else sizes_data()["small_variant_max"]
+    frames = [frame(small if (small is not None and s <= lim) else master, s) for s in sizes]
+    frames[-1].save(path, format="ICO", sizes=[(s, s) for s in sizes], append_images=frames[:-1])
+    return sizes
+
+
+# ---------------------------------------------------------------- checks
+def _alpha(im):
+    return np.asarray(im.getchannel("A")).astype(np.int16)
+
+
+def check_corners(im, size_note="") -> list:
+    lim = sizes_data()["corner_alpha_max"]
+    a = _alpha(im)
+    h, w = a.shape
+    bad = [v for v in (a[0, 0], a[0, w - 1], a[h - 1, 0], a[h - 1, w - 1]) if v > lim]
+    if bad:
+        return [f"{size_note}corner pixels opaque (alpha {max(bad)}, must be <= {lim}): a solid background, not transparent"]
+    return []
+
+
+def check_fill(im, size_note="") -> list:
+    need = sizes_data()["fill_min"]
+    box = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    if not box:
+        return [f"{size_note}empty picture"]
+    share = max(box[2] - box[0], box[3] - box[1]) / im.size[0]
+    if share < need:
+        return [f"{size_note}subject fills {share:.0%} of the frame (need {need:.0%}): trim the empty margin"]
+    return []
+
+
+def check_halo(im, size_note="") -> list:
+    """Dark or light fringe: semi-transparent edge pixels much darker/lighter than the subject next to them."""
+    a = np.asarray(im).astype(np.float32)
+    al = a[..., 3]
+    edge = (al > 8) & (al < 247)
+    solid = al >= 247
+    if edge.sum() < 8 or solid.sum() < 8:
+        return []
+    lum = a[..., :3] @ np.array([0.299, 0.587, 0.114], np.float32)
+    inner = float(np.median(lum[solid]))
+    ring = float(np.median(lum[edge]))
+    if inner > 70 and ring < 20:
+        return [f"{size_note}dark fringe on the edge (edge luminance {ring:.0f} vs subject {inner:.0f})"]
+    if inner < 185 and ring > 240:
+        return [f"{size_note}light fringe on the edge (edge luminance {ring:.0f} vs subject {inner:.0f})"]
+    return []
+
+
+def edge_score(im) -> float:
+    """How much of a silhouette a small frame keeps: edge energy of the frame over mid-grey. A blank square is 0."""
+    flat = Image.new("RGBA", im.size, (128, 128, 128, 255))
+    flat.alpha_composite(im.convert("RGBA"))
+    g = np.asarray(flat.convert("L")).astype(np.float32)
+    return float(np.abs(np.diff(g, axis=0)).mean() + np.abs(np.diff(g, axis=1)).mean())
+
+
+def check_small(frames) -> list:
+    need = sizes_data()["small_edge_min"]
+    small = [im for s, im in frames if s <= 24]
+    if not small:
+        return []
+    im = min(small, key=lambda x: x.size[0])
+    sc = edge_score(im)
+    if sc < need:
+        return [f"{im.size[0]} px silhouette edge score {sc:.1f} (need {need}): use a simplified small variant"]
+    return []
+
+
+def check_distinct(frames) -> list:
+    """A frame that is a plain nearest-neighbour copy of the next size up was not made by a Lanczos downsample."""
+    out = []
+    by = {s: im for s, im in frames}
+    ss = sorted(by)
+    for a, b in zip(ss, ss[1:]):
+        near = np.asarray(by[b].resize(by[a].size, Image.NEAREST)).astype(np.int16)
+        if np.abs(near - np.asarray(by[a]).astype(np.int16)).max() == 0:
+            out.append(f"{a} px frame is a nearest-neighbour copy of the {b} px frame: every size must be its own Lanczos frame")
+    return out
+
+
+def check_file(path) -> list:
+    """-> [problem]; [] = a crisp transparent icon. Every frame is checked."""
+    frames = read_frames(path)
+    out = []
+    for s, im in frames:
+        note = f"{s} px: "
+        out += check_corners(im, note) + check_fill(im, note) + check_halo(im, note)
+    out += check_small(frames) + (check_distinct(frames) if len(frames) > 1 else [])
+    return out
+
+
+def check_master(path) -> list:
+    im = Image.open(path)
+    out = [] if min(im.size) >= sizes_data()["min_master"] else [f"master is {im.size[0]} px: make it {sizes_data()['min_master']} px or more"]
+    return out
+
+
+def sizes_problems(path, target) -> list:
+    """The frames of an .ico (target windows) or the PNG sizes in a folder must be exactly the target's set."""
+    want = set(sizes_data()["windows_ico" if target == "windows" else "linux_hicolor"])
+    if target == "windows":
+        got = {s for s, _ in read_frames(path)}
+    else:
+        got = {Image.open(f).size[0] for f in Path(path).glob("*.png")}
+    miss = sorted(want - got)
+    return [f"missing sizes for {target}: {miss}"] if miss else []
+
+
+def branding_required(folder) -> list:
+    """The exact files a source tree's branding folder carries (read from the tree, never from memory)."""
+    return sorted(p.name for p in Path(folder).iterdir() if p.is_file())
+
+
+def branding_problems(folder, required) -> list:
+    """Run before the build: a missing required file fails here, not after hours of compiling."""
+    have = {p.name for p in Path(folder).iterdir()} if Path(folder).is_dir() else set()
+    return [f"branding file missing: {n}" for n in required if n not in have]
+
+
+# ---------------------------------------------------------------- the workflow
+def make_set(picture, outdir, small_picture=None, solid_background=True):
+    """picture -> transparent, trimmed master; writes master.png and icon.ico (windows set). -> (paths, problems)."""
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    im = Image.open(picture).convert("RGBA")
+    if solid_background:
+        im = remove_background(im)
+    master = trim(im)
+    small = trim(remove_background(Image.open(small_picture).convert("RGBA"))) if small_picture else None
+    mp = out / "master.png"
+    master.save(mp)
+    ico = out / "icon.ico"
+    write_ico(master, ico, sizes_data()["windows_ico"], small=small)
+    return {"master": mp, "ico": ico}, check_master(mp) + check_file(ico)
+
+
+def repair_ico(src, dst):
+    """Repair an icon with a solid background (psua.ico): the 256 frame is the master; rebuild every frame."""
+    frames = read_frames(src)
+    sizes = [s for s, _ in frames]
+    big = max(frames, key=lambda f: f[0])[1]
+    master = trim(remove_background(big))
+    write_ico(master, dst, sizes, small=None)
+    return check_file(dst)

@@ -260,6 +260,23 @@ def home_of(name, docs=None):
                 return d["id"], kind[:-1] if kind != "docs" else "document"
     return ("fieldkit", "tool") if name in tool_ids() else (None, None)
 
+def look_problems(look) -> list:
+    """The optional `look:` block of a project (G17.32): icon_description (path to a markdown file), colours, must."""
+    if look in (None, {}):
+        return []
+    if not isinstance(look, dict):
+        return ["look must be a mapping (icon_description, colours, must)"]
+    out = [f"look: unknown key {k}" for k in look if k not in ("icon_description", "colours", "must", "palettes")]
+    if look.get("icon_description") is not None and not isinstance(look["icon_description"], str):
+        out.append("look.icon_description must be a path to a markdown file")
+    for k in ("colours", "must"):
+        if look.get(k) is not None and not isinstance(look[k], list):
+            out.append(f"look.{k} must be a list")
+    if look.get("palettes") is not None and not isinstance(look["palettes"], dict):
+        out.append("look.palettes must be a mapping (product: colours)")
+    return out
+
+
 def check(root=None, recipes=None, github=True, commands=True):
     """-> list of problem strings; [] when every project.yaml is sound. recipes: names `emerge list` knows."""
     if recipes is None:
@@ -285,6 +302,7 @@ def check(root=None, recipes=None, github=True, commands=True):
         for k in LISTS:
             if d.get(k) and not isinstance(d[k], list):
                 problems.append(f"{f}: {k} must be a list")
+        problems += [f"{f}: {x}" for x in look_problems(d.get("look"))]
         pid = d.get("id")
         if pid != f:
             problems.append(f"{f}: id {pid!r} must equal its folder name")

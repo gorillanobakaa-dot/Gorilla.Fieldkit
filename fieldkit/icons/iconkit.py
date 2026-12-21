@@ -790,6 +790,42 @@ def cmd_uninstall_fix_button(a):
 
 
 # --------------------------------------------------------------------------
+def cmd_crisp(a):
+    """crisp check|describe|repair: transparent, filled, Lanczos icons (fieldkit/icons/crisp.py)."""
+    from . import crisp
+    if a.what == "describe":
+        if a.file:
+            probs = crisp.description_problems(Path(a.file).read_text(encoding="utf-8"))
+            for p in probs:
+                print("FAIL", p)
+            print("PASS description" if not probs else "")
+            return 3 if probs else 0
+        print(crisp.template(a.name or "MyProgram", a.purpose or "", a.words or ""))
+        return 0
+    if a.what == "check":
+        probs = crisp.check_file(a.path)
+        for p in probs:
+            print("FAIL", p)
+        if not probs:
+            print(f"PASS {a.path}: transparent corners, subject fills the frame, no fringe, every size its own frame")
+        return 3 if probs else 0
+    if a.what == "repair":
+        dst = a.out or str(Path(a.path).with_suffix(".fixed.ico"))
+        before = crisp.check_file(a.path)
+        for p in before:
+            print("BEFORE FAIL", p)
+        after = crisp.repair_ico(a.path, dst)
+        for p in after:
+            print("AFTER FAIL", p)
+        if not after:
+            print(f"AFTER PASS {dst}")
+        return 3 if after else 0
+    probs = crisp.make_set(a.path, a.out or "icons-out")[1]
+    for p in probs:
+        print("FAIL", p)
+    return 3 if probs else 0
+
+
 def build_parser(prog="iconkit.py"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0],
                                  epilog="exit: 0 fine, 1 error, 2 bad input, 3 findings (a soft icon, a failed step)")
@@ -826,6 +862,10 @@ def build_parser(prog="iconkit.py"):
     p = sub.add_parser("install-fix-button", help="desktop shortcut + desktop right-click entry that rebuild the icon cache")
     p.set_defaults(func=cmd_install_fix_button)
     sub.add_parser("uninstall-fix-button", help="remove the fix button").set_defaults(func=cmd_uninstall_fix_button)
+    p = sub.add_parser("crisp", help="transparent crisp icons for any project: describe, make, check, repair")
+    p.add_argument("what", choices=["describe", "make", "check", "repair"]); p.add_argument("path", nargs="?")
+    p.add_argument("--out"); p.add_argument("--file"); p.add_argument("--name"); p.add_argument("--purpose"); p.add_argument("--words")
+    p.set_defaults(func=cmd_crisp)
     return ap
 
 

@@ -16,3 +16,8 @@ tests:
 platforms: [linux, windows]
 plan_words: [Gorilla.Web]
 cwd_markers: ["Gorilla.Web"]
+look:
+  icon_description: fieldkit/icons/examples/worked-example-description.md
+  colours: ["#C94312", "#F06E18", "#FAAC28"]
+  must: ["transparent background", "subject fills at least 90 percent of the frame", "a Lanczos frame per size"]
+  palettes: {flames: ["#C94312", "#F06E18", "#FAAC28"]}

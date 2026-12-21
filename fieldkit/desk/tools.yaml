@@ -1419,6 +1419,22 @@ tools:
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_icons.py"]
 
+- id: fieldkit-icons-crisp
+  title: Crisp transparent icons for any project - describe, make, check, repair (transparent corners, subject fills the frame, a Lanczos frame per size)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, icons, crisp]
+  path: ${FIELDKIT}/fieldkit/icons/crisp.py
+  inputs:
+    - {name: what, type: positional, required: true, help: "describe | make | check | repair"}
+    - {name: path, type: positional, required: false, help: "the picture or .ico"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {3: findings}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-icons-crisp-linux, windows: e2e-icons-crisp-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_icons_look.py"]
+
 - id: fieldkit-icons-cache
   title: Why the desktop icons are soft - the icon caches, their age and size (read-only; the fix is a person's --apply)
   harness: fieldkit

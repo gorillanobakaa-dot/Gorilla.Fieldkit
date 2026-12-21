@@ -139,6 +139,7 @@ own_undo:
   bh-build-run: 'the task''s working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the step you name'
   mandate-install-hooks: 'journaled: fk undo puts the earlier hook files back (owner only); the .bak-<date> copies stay'
   bh-request: 'journaled: fk undo puts the harness''s task state back (owner decisions only by the owner)'
+  fieldkit-icons-crisp: make writes only into the --out folder and repair writes a new .fixed.ico beside the old file, never over it; delete the new file to undo
   fieldkit-icons: set-icon keeps a backup and `icons restore BACKUP` puts the shortcuts back; cache --apply moves the old caches to a backup, never deletes them
   recycle-bin-viewer: 'it is itself the way back for the Recycle Bin: it puts items back where they were'
   review: fk undo takes back what you chose in the review (idea, inbox item)
