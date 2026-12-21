@@ -3958,6 +3958,7 @@ commands:
     - docs/HARNESS-PLAN.md
     - docs/plan/rows/G14.1.md
     - fieldkit/cli.py
+    - fieldkit/desk/rust_w2c.py
     - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
@@ -4191,6 +4192,7 @@ commands:
     - fieldkit/desk/rationale/brevity.yaml
     - fieldkit/desk/rationale/refusals.yaml
     - fieldkit/desk/rationale/session.yaml
+    - fieldkit/desk/rust_w2c.py
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/economy/core.py
@@ -4249,6 +4251,18 @@ commands:
       flag: --json
       proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte
       proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte
+    - id: refusals:opt:--policy
+      kind: option
+      what: --policy
+      status: keep-python
+      wave: 2
+      why: 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes'
+    - id: refusals:opt:--state
+      kind: option
+      what: --state
+      status: keep-python
+      wave: 2
+      why: 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes'
     - id: refusals:opt:--test
       kind: option
       what: --test
@@ -4521,6 +4535,7 @@ commands:
     - fieldkit/cli.py
     - fieldkit/desk/man.yaml
     - fieldkit/desk/rationale/kpi.yaml
+    - fieldkit/desk/rust_w2c.py
     - fieldkit/github/ghnow.py
     - fieldkit/github/kpi.yaml
     - fieldkit/github/traffic.py
@@ -4555,6 +4570,11 @@ commands:
       flag: --line
       proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
       proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+    - id: kpi:opt:--state
+      kind: option
+      what: --state
+      status: gap
+      wave: 2
     - id: kpi:opt:--traffic
       kind: option
       what: --traffic
@@ -4562,6 +4582,12 @@ commands:
       wave: 2
       why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
         and judges facts it is given (--traffic also reads GitHub)
+    - id: kpi:opt:--tz-minutes
+      kind: option
+      what: --tz-minutes
+      status: keep-python
+      wave: 2
+      why: 'it is only the bridge: fieldkit/github/kpi.py passes this flag to the Rust verb; it goes when the old reader goes'
     - id: kpi:fn:kpi._err
       kind: routine
       what: fieldkit/github/kpi.py::_err

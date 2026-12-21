@@ -175,6 +175,9 @@ MAPPED.update({
 
 # keep-python: the reason a person can judge (the owner reads these).
 KEEP = {
+    'kpi:opt:--tz-minutes': 'it is only the bridge: fieldkit/github/kpi.py passes this flag to the Rust verb; it goes when the old reader goes',
+    'refusals:opt:--policy': 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes',
+    'refusals:opt:--state': 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes',
     'metrics:opt:--limit': 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design (gh, the link); the Rust verbs are offline readers',
     'metrics:opt:--state': 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design (gh, the link); the Rust verbs are offline readers',
     'metrics:fn:metrics._gh': 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design (gh, the link); the Rust verbs are offline readers',
