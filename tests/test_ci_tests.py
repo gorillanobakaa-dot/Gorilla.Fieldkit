@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -340,6 +341,69 @@ def test_c5_no_reuse_when_the_delta_is_unknown_or_the_environment_differs():
     assert proof.skippable_nodes(["tests/test_a.py"], {**context, "python": "3.13"}, [receipt], {"h1": set()}) == set()
     # a receipt that lacks node ids (schema 2) never skips a single test
     assert proof.skippable_nodes(["tests/test_a.py"], context, [{"schema": 2, "context": context, "_head": "h1"}], {"h1": set()}) == set()
+
+
+def test_owner_rule_a_green_file_whose_sources_did_not_change_is_not_run_again():
+    # owner 2026-12-21: after a red, only what failed and what the new change covers runs again
+    proof = _file_proof()
+    context = {"image": "x", "python": "3.12", "tree": "t1"}
+    receipt = {"schema": 3, "context": context, "_head": "h1", "nodes": [],
+               "passed": ["tests/test_a.py", "tests/test_b.py"]}         # test_c.py failed: it is not in passed
+    files = ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"]
+    why = {}
+    same = proof.reusable_files(files, {**context, "tree": "t2"}, [receipt], {"h1": {"tests/test_b.py"}}, why)
+    assert same == {"tests/test_a.py"}                 # b is covered by the new change, c failed: both run
+    assert proof.reusable_files(files, context, [receipt], {}, why) == set()                    # unknown delta
+    assert proof.reusable_files(files, {**context, "python": "3.13"}, [receipt], {"h1": set()}, why) == set()
+    assert why == {"change since that run could not be mapped": 1, "other runner image or packages": 1}
+
+
+def test_reuse_plan_takes_whole_green_files_out_of_the_run(monkeypatch, capsys):
+    proof = _file_proof()
+    context = {"image": {"RUNNER_OS": "Linux"}, "python": "3.12", "tree": "t2"}
+    monkeypatch.setattr(proof, "context", lambda: context)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(proof, "command", lambda *a, **k: "a" * 40)
+    old = {**context, "tree": "t1"}
+    monkeypatch.setattr(proof, "receipts", lambda *a, **k: iter([{"schema": 3, "context": old, "_head": "a" * 40,
+                                                                    "nodes": [], "passed": ["tests/test_a.py"]}]))
+    monkeypatch.setattr(proof, "scoped_inputs", lambda files: {})
+    monkeypatch.setattr(proof, "delta_files", lambda head: set())
+    pending, skip, reused = proof.reuse_plan(["tests/test_a.py", "tests/test_b.py"], repair=True)
+    assert pending == ["tests/test_b.py"] and reused == 1
+    assert "reused recorded passes for 1 of 2" in capsys.readouterr().out
+
+
+def test_a_shard_that_reuses_nothing_says_why(monkeypatch, capsys):
+    proof = _file_proof()
+    context = {"image": {"RUNNER_OS": "Linux"}, "python": "3.12", "tree": "t2"}
+    monkeypatch.setattr(proof, "context", lambda: context)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(proof, "command", lambda *a, **k: "a" * 40)
+    monkeypatch.setattr(proof, "receipts", lambda *a, **k: iter([]))
+    monkeypatch.setattr(proof, "scoped_inputs", lambda files: {})
+    proof.reuse_plan(["tests/test_a.py"], repair=True)
+    assert "no earlier run of this pull request left results" in capsys.readouterr().out
+
+
+def test_a_slow_helper_that_still_makes_progress_is_never_stopped():
+    # owner 2026-12-21: old laptops, 4 GB, slow networks - no fixed time limit; slow is not dead
+    proof = _file_proof()
+    ticks = iter(range(10**6))
+    out = proof.command(sys.executable, "-c", "import time; time.sleep(1.5); print('done')",
+                        idle=0.3, tick=0.1, sample=lambda proc: next(ticks))      # progress on every sample
+    assert out == "done"                              # ran 5 idle windows long and was not stopped
+
+
+def test_a_helper_with_no_progress_at_all_is_stopped_after_the_idle_window():
+    proof = _file_proof()
+    with pytest.raises(subprocess.TimeoutExpired):
+        proof.command(sys.executable, "-c", "import time; time.sleep(30)", idle=0.3, tick=0.1, sample=lambda proc: 0)
+
+
+def test_the_idle_window_is_the_ci_watchdogs_own_setting_not_a_new_number():
+    from fieldkit.method import ciplan
+    assert _file_proof().idle_window() == float(ciplan.load_config()["hang"]["idle"])
 
 
 def test_c5_the_delta_is_planned_once_per_head_not_once_per_receipt(monkeypatch):
