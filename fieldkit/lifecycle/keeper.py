@@ -37,6 +37,7 @@ of each one:
                     to start VISIBLE (budget.py WHY_VISIBLE); never a headless model, never a card.
     approved_stale  an inbox item the owner APPROVED, not done after after_h (1) -> a job in Zero's anchor ledger with a
                     brief, and one net note to Zero; closed there when the item is done
+    roadmap         each page of state/roadmaps.yaml older than 15 min is rewritten (fieldkit roadmap tick, G17.34); reads only
     progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
     throughput      main had no merge for after_min while the dispatcher queue is not empty -> once per stall: a room
                     line, an item in the agent ledger, one headless diagnosis job (method/throughput.py)
@@ -1792,6 +1793,19 @@ def rule_progress(p, cfg, st, ctx):
     return [_act("progress", "progress", line)]
 
 
+def rule_roadmap(p, cfg, st, ctx):
+    """G17.34: refresh each roadmap page of state/roadmaps.yaml that is older than every_min (15). Reads only (git, `gh pr list`,
+    plan rows); no model. A page that could not be refreshed carries its own "NOT REFRESHED since" line, and is said once here."""
+    from ..roadmap import cli as roadmap
+    out = []
+    for r in roadmap.tick(now=ctx["now"]):
+        if r["refreshed"] and r["stale"] and st.setdefault("roadmap", {}).get(r["job"]) != "stale":
+            out.append(_act("roadmap", r["job"], f"roadmap {r['job']}: NOT REFRESHED (first line of {r['out']} says why)", False))
+        if r["refreshed"]:
+            st.setdefault("roadmap", {})[r["job"]] = "stale" if r["stale"] else "ok"
+    return out
+
+
 def rule_pr_events(p, cfg, st, ctx):
     """G11.42: each dispatcher hold, red and merge reaches its PR's owner once (prwake.py)."""
     from . import prwake
@@ -1840,7 +1854,7 @@ RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy"
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

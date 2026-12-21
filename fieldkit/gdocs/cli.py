@@ -120,14 +120,16 @@ def cmd_release_page(a):
                 return 3
             try:
                 defaults = RP.defaults_section(a.repo)
+                commands = RP.commands_section(a.repo)
             except ValueError as e:
                 print("REFUSED: " + str(e))
-                print("\nNEXT: fill the default in docs/release/defaults/ and its rationale card, compose again")
+                print("\nNEXT: fill the default in docs/release/defaults/ (or the plain line of the short command in "
+                      "fieldkit/desk/aliases.yaml) and its rationale card, compose again")
                 return 3
             try:   # the longest tool section that fits GitHub's limit; the two tracks are never cut
                 who = RP.who_block(a.repo)
                 page, tools, level = RP.fit(_read(a.opening), _read(a.layman), _read(a.developer),
-                                            "\n\n".join(x for x in (defaults, _read(a.extra) if a.extra else "") if x),
+                                            "\n\n".join(x for x in (defaults, commands, _read(a.extra) if a.extra else "") if x),
                                             tools_at=lambda lv: RP.tool_table(a.repo, since=ref, level=lv), who=who)
             except ValueError as e:
                 print("REFUSED: " + str(e))

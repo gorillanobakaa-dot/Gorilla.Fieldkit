@@ -2493,6 +2493,10 @@ def build_parser():
                         help="who started a program and why, why it crashed, who locks a file, where the memory went, "
                              "who talks on the network (fieldkit who NAME|started|crashed|locks|memory|talks|record|tools)")
     wh.add_argument("args", nargs=argparse.REMAINDER)
+    rm = sub.add_parser("roadmap", add_help=False,
+                        help="where a job or project stands on one page, written by a program: fieldkit roadmap "
+                             "[init|write|tick|list] (fk roadmap)")
+    rm.add_argument("args", nargs=argparse.REMAINDER)
     nx = sub.add_parser("next-order", add_help=False,
                         help="a worker's next order at the end of its turn: its held PR, Zero's unread order, an orphaned "
                              "order, the oldest free plan row with a lease (fieldkit next-order [leases|release|free])")
@@ -4594,6 +4598,9 @@ def _main(argv=None):
     if args[:1] == ["who"]:                           # I-63 one command per question about this computer
         from . import who
         return who.main(args[1:])
+    if args[:1] == ["roadmap"]:                       # G17.34 one page: where a job or project stands (fieldkit/roadmap)
+        from .roadmap import cli as roadmap_cli
+        return roadmap_cli.main(args[1:])
     if args[:1] == ["next-order"]:                    # G11.42 no worker sits idle with work left
         from .lifecycle import nextorder
         return nextorder.main(args[1:])
