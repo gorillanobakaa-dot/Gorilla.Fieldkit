@@ -87,6 +87,14 @@ commands:
     - fieldkit/hookd/hookprogram.py
     - fieldkit/session/core.py
     entries:
+    - id: relapse:opt:--baseline
+      kind: option
+      what: --baseline
+      status: rust
+      wave: 3
+      rust: relapse
+      flag: '--baseline'
+      proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--dest
       kind: option
       what: --dest
@@ -135,6 +143,14 @@ commands:
       rust: relapse
       flag: --ledger
       proof: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
+    - id: relapse:opt:--mistakes
+      kind: option
+      what: --mistakes
+      status: rust
+      wave: 3
+      rust: relapse
+      flag: '--mistakes'
+      proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--out
       kind: option
       what: --out
@@ -191,6 +207,24 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+    - id: relapse:fn:relapse._rust_args
+      kind: routine
+      what: fieldkit/desk/relapse.py::_rust_args
+      status: keep-python
+      wave: 3
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+    - id: relapse:fn:relapse._rust_first
+      kind: routine
+      what: fieldkit/desk/relapse.py::_rust_first
+      status: keep-python
+      wave: 3
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+    - id: relapse:fn:relapse._rust_program
+      kind: routine
+      what: fieldkit/desk/relapse.py::_rust_program
+      status: keep-python
+      wave: 3
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
     - id: relapse:fn:relapse.cost
       kind: routine
       what: fieldkit/desk/relapse.py::cost
