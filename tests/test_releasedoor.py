@@ -71,6 +71,17 @@ def test_router_turns_back_a_hand_typed_release(journal, monkeypatch):
     assert releasedoor.refusal_for_command("fieldkit ship status", ".") is None
 
 
+def test_the_door_judges_the_folder_the_command_goes_to(monkeypatch):
+    """OpenCode 0.1.189 (2026-12-21): a release typed after a cd to its project was judged in the session's folder."""
+    seen = []
+    monkeypatch.setattr(releasedoor, "door", lambda repo, *a, **k: seen.append(repo))
+    releasedoor.refusal_for_command("cd /x/Gorilla.Opencode && fieldkit ship gh-release v0.1.189", "/s")
+    releasedoor.refusal_for_command('cd "/x/a b" ; cd y && fieldkit ship release v1.2.3', "/s")
+    releasedoor.refusal_for_command("fieldkit ship release v1.2.3 --repo /r/other", "/s")
+    releasedoor.refusal_for_command("fieldkit ship release v1.2.3", "/s")
+    assert [p.replace("\\", "/") for p in seen] == ["/x/Gorilla.Opencode", "/x/a b/y", "/r/other", "/s"]
+
+
 def test_the_tool_router_itself_turns_it_back(journal, monkeypatch):
     from fieldkit.autopilot import toolrouter
     monkeypatch.setattr(releasedoor, "_slug", lambda repo: SLUG)
