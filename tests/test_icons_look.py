@@ -309,3 +309,52 @@ def test_in_app_branding_images_made_from_project_list(tmp_path):
     assert crisp.branding_problems(made, ["default48.png", "firefox.ico"]) == []
     (made / "default48.png").unlink()      # mutation
     assert crisp.branding_problems(made, ["default48.png"]) == ["branding file missing: default48.png"]
+
+
+def test_branding_subfolders_walked_and_relative_path_kept(tmp_path):
+    src = tmp_path / "branding"
+    (src / "content").mkdir(parents=True)
+    Image.new("RGBA", (48, 48)).save(src / "default48.png")
+    Image.new("RGBA", (300, 300)).save(src / "content" / "about-logo.png")
+    Image.new("RGBA", (600, 600)).save(src / "content" / "about-logo@2x.png")
+    (src / "content" / "about-wordmark.svg").write_text("<svg/>")
+    assert crisp.branding_required(src) == ["content/about-logo.png", "content/about-logo@2x.png",
+                                            "content/about-wordmark.svg", "default48.png"]
+    master = crisp.trim(crisp.remove_background(emblem()))
+    made, left = crisp.write_branding(master, src, tmp_path / "o")
+    assert "content/about-logo@2x.png" in made
+    assert Image.open(tmp_path / "o" / "branding" / "content" / "about-logo@2x.png").size == (600, 600)
+    assert [n for n, _ in left] == ["content/about-wordmark.svg"]
+    (tmp_path / "o" / "branding" / "content" / "about-logo.png").unlink()      # mutation: a nested file is missing
+    assert crisp.branding_problems(tmp_path / "o" / "branding", crisp.branding_required(src)) != []
+
+
+def test_left_lines_printed_and_in_json(tmp_path, capsys):
+    import json
+    from fieldkit.icons import iconkit
+    src = tmp_path / "b"
+    src.mkdir()
+    (src / "wordmark.svg").write_text("<svg/>")
+    art = tmp_path / "art"
+    art.mkdir()
+    emblem().save(art / "logo.png")
+    iconkit.main(["crisp", "start", str(art), "--out", str(tmp_path / "o"), "--branding", str(src)])
+    assert "LEFT wordmark.svg: " in capsys.readouterr().out
+    iconkit.main(["crisp", "start", str(art), "--out", str(tmp_path / "o2"), "--branding", str(src), "--json"])
+    assert json.loads(capsys.readouterr().out)["branding"]["left"][0][0] == "wordmark.svg"
+
+
+def test_svg_only_folder_is_rasterised_never_offers_a_model(tmp_path, monkeypatch):
+    art = tmp_path / "art"
+    art.mkdir()
+    (art / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg>')
+
+    def fake(svg, out, size=1024):
+        emblem(bg=(0, 0, 0, 0)).save(out)
+        return str(out)
+    monkeypatch.setattr(crisp, "rasterise_svg", fake)
+    r = crisp.start(art, tmp_path / "o")
+    assert r["mode"] == "own" and r["problems"] == []
+    monkeypatch.setattr(crisp, "rasterise_svg", lambda *a, **k: None)      # mutation: no rasteriser
+    r = crisp.start(art, tmp_path / "o2")
+    assert r["mode"] == "no-rasteriser" and "pip install" in r["say"] and "image model" not in r["say"]

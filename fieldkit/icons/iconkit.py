@@ -796,17 +796,23 @@ def cmd_crisp(a):
     if a.what == "start":
         r = crisp.start(a.path, a.out or "icons-out", a.name or "MyProgram", a.purpose or "", a.words or "",
                         getattr(a, "branding", None))
+        if r["mode"] == "no-rasteriser":
+            print(r["say"]); print("NEXT: python -m pip install cairosvg, then: fk icons crisp start", a.path)
+            return 3
         if r["mode"] == "offer":
             print(r["ask"]); print(r["say"]); print(r["description"])
             print("NEXT: put your picture in a folder, then: fk icons crisp start THAT_FOLDER")
             return 0
+        if getattr(a, "json", False):
+            import json
+            print(json.dumps(r, default=str)); return 3 if r["problems"] else 0
         print(f"using your picture: {r['picture']} ({r['found']} found; the biggest is used)")
         for n in r.get("notes", []):
             print("NOTE", n)
         if r.get("branding"):
             print(f"in-app images made: {len(r['branding']['made'])}")
             for n, why in r["branding"]["left"]:
-                print("NOTE not made:", n, "-", why)
+                print(f"LEFT {n}: {why}")
         for p in r["problems"]:
             print("FAIL", p)
         if not r["problems"]:
@@ -891,7 +897,7 @@ def build_parser(prog="iconkit.py"):
     p = sub.add_parser("crisp", help="transparent crisp icons for any project: describe, make, check, repair")
     p.add_argument("what", choices=["describe", "make", "check", "repair", "picture", "start", "branding"]); p.add_argument("path", nargs="?")
     p.add_argument("--out"); p.add_argument("--file"); p.add_argument("--name"); p.add_argument("--purpose"); p.add_argument("--words")
-    p.add_argument("--fallback"); p.add_argument("--branding", help="the project branding folder (e.g. Firefox browser/branding/NAME): in-app images are made from it")
+    p.add_argument("--json", action="store_true"); p.add_argument("--fallback"); p.add_argument("--branding", help="the project branding folder (e.g. Firefox browser/branding/NAME): in-app images are made from it")
     p.set_defaults(func=cmd_crisp)
     return ap
 

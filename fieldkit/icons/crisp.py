@@ -297,12 +297,12 @@ def sizes_problems(path, target) -> list:
 
 def branding_required(folder) -> list:
     """The exact files a source tree's branding folder carries (read from the tree, never from memory)."""
-    return sorted(p.name for p in Path(folder).iterdir() if p.is_file())
+    return sorted(p.relative_to(folder).as_posix() for p in Path(folder).rglob("*") if p.is_file())
 
 
 def branding_problems(folder, required) -> list:
     """Run before the build: a missing required file fails here, not after hours of compiling."""
-    have = {p.name for p in Path(folder).iterdir()} if Path(folder).is_dir() else set()
+    have = {p.relative_to(folder).as_posix() for p in Path(folder).rglob("*")} if Path(folder).is_dir() else set()
     return [f"branding file missing: {n}" for n in required if n not in have]
 
 
@@ -414,26 +414,30 @@ def write_branding(master, source_folder, outdir, small=None) -> tuple:
     out = Path(outdir) / "branding"
     out.mkdir(parents=True, exist_ok=True)
     made, left = [], []
-    for f in sorted(p for p in Path(source_folder).iterdir() if p.is_file()):
+    root = Path(source_folder)
+    for f in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = f.relative_to(root)
+        key = rel.as_posix()
         ext = f.suffix.lower()
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
         try:
             if ext == ".png":
                 with Image.open(f) as im:
                     w, h = im.size
                 if w != h:
-                    left.append((f.name, f"not square ({w}x{h}): needs your wordmark or text"))
+                    left.append((key, f"not square ({w}x{h}): needs your wordmark or text"))
                     continue
-                frame(small if small is not None and w <= sizes_data()["small_variant_max"] else master, w).save(out / f.name)
+                frame(small if small is not None and w <= sizes_data()["small_variant_max"] else master, w).save(out / rel)
             elif ext == ".ico":
                 sizes = [s for s, _ in read_frames(f)]
-                write_ico(master, out / f.name, sizes, small=small)
+                write_ico(master, out / rel, sizes, small=small)
             else:
-                left.append((f.name, f"{ext or 'no extension'} is not made from a picture"))
+                left.append((key, f"{ext or 'no extension'} is not made from a picture"))
                 continue
         except Exception as e:
-            left.append((f.name, f"unreadable: {e}"))
+            left.append((key, f"unreadable: {e}"))
             continue
-        made.append(f.name)
+        made.append(key)
     return made, left
 
 
@@ -494,11 +498,49 @@ def find_pictures(source) -> list:
     return [p for a, p in sorted(sized, key=lambda t: (-t[0], str(t[1]))) if a > 0]
 
 
+def rasterise_svg(svg, out_png, size=1024):
+    """SVG -> PNG master with whatever rasteriser is installed (no runtime compile). -> path, or None."""
+    import shutil
+    import subprocess
+    svg, out_png = str(svg), str(out_png)
+    try:
+        import cairosvg
+        cairosvg.svg2png(url=svg, write_to=out_png, output_width=size, output_height=size)
+        return out_png
+    except Exception:
+        pass
+    for exe, args in (("resvg", ["-w", str(size), "-h", str(size), svg, out_png]),
+                      ("rsvg-convert", ["-w", str(size), "-h", str(size), "-o", out_png, svg]),
+                      ("inkscape", [svg, "-w", str(size), "-h", str(size), "-o", out_png])):
+        if shutil.which(exe):
+            try:
+                subprocess.run([exe, *args], check=True, capture_output=True, timeout=120)
+                if Path(out_png).is_file():
+                    return out_png
+            except Exception:
+                continue
+    return None
+
+
+RASTERISER_HINT = "Your picture is an SVG and no SVG rasteriser is installed. Install one: python -m pip install cairosvg  (or resvg), then run this again."
+
+
 def start(source, outdir, name="MyProgram", purpose="", words="", branding=None):
     """The one entry. SOURCE given and holding a picture -> straight to transparency, trim, sizes, checks.
     Otherwise OFFER an image model with the filled description template; never required, never hangs.
     -> dict(mode='own'|'offer', ...)"""
     pics = find_pictures(source) if source else []
+    svg_note = []
+    if not pics and source:
+        sp = Path(source)
+        svgs0 = sorted(sp.rglob("*.svg")) if sp.is_dir() else ([sp] if sp.is_file() and sp.suffix.lower() == ".svg" else [])
+        if svgs0:
+            Path(outdir).mkdir(parents=True, exist_ok=True)
+            ras = rasterise_svg(svgs0[0], Path(outdir) / "svg-master.png")
+            if ras:
+                pics = [Path(ras)]
+            else:
+                return {"mode": "no-rasteriser", "ask": ASK, "say": RASTERISER_HINT, "picture": str(svgs0[0]), "problems": []}
     if pics:
         pic = pics[0]
         with Image.open(pic) as im:
