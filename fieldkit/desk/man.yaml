@@ -1084,9 +1084,10 @@ pages:
     examples:
     - args:
       - session.export
+      - abc123
       - --show
-      out: "fk session.export needs: id.  Full command: fieldkit session export {id}\n  type it after the name (fk\
-        \ session.export <id>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
+      out: 'session.export = write one session to a file; --json or --csv for the audit tables (full command: fieldkit
+        session export abc123)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1097,9 +1098,10 @@ pages:
     examples:
     - args:
       - session.find
+      - abc123
       - --show
-      out: "fk session.find needs: words.  Full command: fieldkit session find {words}\n  type it after the name\
-        \ (fk session.find <words>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
+      out: 'session.find = find a past session of any coding agent by id, title or project (full command: fieldkit
+        session find abc123)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1122,9 +1124,9 @@ pages:
     examples:
     - args:
       - session.read
+      - abc123
       - --show
-      out: "fk session.read needs: id.  Full command: fieldkit session read {id}\n  type it after the name (fk session.read\
-        \ <id>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
+      out: 'session.read = print one session as readable text, read-only (full command: fieldkit session read abc123)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -1135,9 +1137,10 @@ pages:
     examples:
     - args:
       - session.send
+      - abc123
       - --show
-      out: "fk session.send needs: id.  Full command: fieldkit session send {id}\n  type it after the name (fk session.send\
-        \ <id>), or set it once in C:\\fk-scratch\\wt-a2\\local\\aliases.yaml under defaults:"
+      out: 'session.send = send a note to a session of any agent or a linked computer (full command: fieldkit session
+        send abc123)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -2154,7 +2157,7 @@ pages:
         \ sync --apply (rules row)\nskills           home    source: skills/, third_party/anthropic-skills/ (install:\
         \ true)\n                         installed by: python install_skills.py; the installers run it (G11.32);\
         \ updated by: fieldkit sync --apply (agent skills row)\n... 8 more lines. Next page:\n  fieldkit trim show\
-        \ 025 --page 2"
+        \ 039 --page 2"
     errors:
     - when: an item is missing in the home folder
       next: fieldkit portable apply
