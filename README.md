@@ -9,7 +9,7 @@
 It runs quietly under any AI agent and makes it work the same careful way every time: it checks results, undoes
 mistakes and asks before anything risky. You can also use every tool yourself from the terminal, with no AI at all.
 
-### For people with ADHD, autism, dyslexia or bipolar disorder, people with no IT background, and people with no money. We looked, and nothing else like it exists.
+### For people with ADHD, autism, dyslexia, decision paralysis or bipolar disorder, people with no IT background, and people with no money. We looked, and nothing else like it exists.
 
 Other AI "harnesses" (the layer that tells an AI agent how to work) are mostly **a rules file, a few skills and a
 connection to a paid cloud AI that bills you for every word.** The neurodivergent add-ons we found are the same
