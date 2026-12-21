@@ -13,7 +13,7 @@ signatures:
   gate: tests/test_command_strings.py
   source: "PR 2258 run on 2026-12-21: icons round 6 printed `fk emerge run resvg`; fk has no short name emerge"
   cause: Code printed a command with the fk short form for a verb that has no fk short name.
-  fix: "Print the full form (`fieldkit VERB ...`) or a real fk name (`fk` lists every name); tests/test_command_strings.py checks every printed command."
+  fix: "Print the full form (`fieldkit VERB ...`) or a short name that plain `fk` lists; tests/test_command_strings.py checks every printed command."
 
 - id: release-outside-the-procedure
   pattern: "STOP\\s+candidate: publish with fieldkit ship gh-release|use-the-procedure|goes only through the .* release procedure"
