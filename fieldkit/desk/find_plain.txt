@@ -37,7 +37,7 @@ build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifi
 command:mac default-browser|Makes the Gorilla browser the one a Mac opens web links with, so sign-ins stop opening the old Safari.|Face ca navigatorul Gorilla să deschidă linkurile web pe un Mac, ca autentificările să nu mai deschidă vechiul Safari.
 command:mac retire-app|Moves an old app on a Mac into a Trash folder with a restore line, never deleting it.|Mută o aplicație veche de pe un Mac într-un dosar Trash cu linie de restaurare, fără s-o șteargă.
 command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
-command:deadend|Walks the first screens a new person sees and fails if one ends with no key or command to go on.|Parcurge primele ecrane văzute de o persoană nouă și eșuează dacă unul se termină fără tastă sau comandă mai departe.
+command:deadend|Walks the first screens a new person sees and fails if one ends with nowhere to go.|Parcurge primele ecrane văzute de o persoană nouă și eșuează dacă unul se termină fără tastă sau comandă mai departe.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
 command:software debloat|Removes the apps Windows 11 comes with, by tier, and only shows the list until you add --apply.|Scoate aplicațiile din Windows 11, pe niveluri, și doar arată lista până adaugi --apply.
 command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.
