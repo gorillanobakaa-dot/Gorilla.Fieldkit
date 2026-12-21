@@ -35,6 +35,13 @@ and are not published.
    agent starts anywhere else (a Desktop copy, a brief's own to-do list, a second plan file) is merged into the master
    plan the same day and then recycled; a copy kept for reading is generated from the plan, never edited by hand.
 
+### What the letters in a plan row id mean (P135: plain labels)
+
+"G" is only the 7th stage letter of an old plan; it now holds every owner order since 2026-12-09. Read a row id
+`G17.25` as "owner orders, batch 17, item 25". `P132` is "a plan item the owner accepted as an idea". Say the plain
+label to the owner, never the code; the code is only for finding the row (`fk master row ID`). Renaming the ids
+themselves is stage 2 and needs every reference changed in one PR.
+
 ## A successor session (rotation)
 
 At 50% of the session budget the hook says so once; at 90% the tool writes the hand-over, the successor's brief

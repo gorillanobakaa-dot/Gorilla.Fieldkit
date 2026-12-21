@@ -1,0 +1,12 @@
+# G17.9: every screen fix broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/sitrep_screen_g179_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sitrep_screen_g179.py
+- file: fieldkit/sitrep/__init__.py
+  swap:
+  - '    if sec.get("Hidden sessions"):'
+  - '    if False:'
+  why: G17.9 the screen drops the running jobs the check asked for
+- file: fieldkit/sitrep/__init__.py
+  swap:
+  - '        one = [" ".join(one)]'
+  - '        pass'
+  why: G17.9 a wrapped one line fails its own check
