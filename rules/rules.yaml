@@ -435,7 +435,7 @@ generated:
   uses: [fieldkit rotate check, fieldkit rotate handover]
   parts:
     heading: |-
-      ## Rotation
+      ## Session rotation
     text: |-
       At start and each commit: `fieldkit rotate check --source <agent> --cwd . --newest` (Antigravity: no `--cwd .`). ROTATE: at the next safe point (SHORT SESSIONS) run `fieldkit rotate handover --session <id> --title T --done D --next N --not-verified V`, start the successor, end.
 
