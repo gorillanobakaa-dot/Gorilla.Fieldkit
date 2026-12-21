@@ -290,7 +290,7 @@ core:
     DONE. Each fix goes into the source with a test, not only into a local patch or a note.
   text: |-
     DONE. Follow DONE PROTOCOL below. Each fix goes into the source with a test, merges on GitHub and ships in
-    its next public release; a local patch or note is not a fix. Every fix and lesson reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
+    its next public release; a local patch or note is not a fix. Every fix, lesson and workflow since the start reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
 - id: WHY
   subject: plain rationale
   audience: all
