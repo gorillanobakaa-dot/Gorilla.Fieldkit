@@ -1802,3 +1802,4 @@ command:release init|Gives a program project its installer files: a setup for ev
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
 command:tester-path|Checks that the commands a tester gets read clearly, before they are handed over.|Verifică dacă comenzile date unui tester se citesc clar, înainte să fie predate.
+command:deadend|Walks the first screens a new user sees and fails when one leaves them stuck.|Parcurge primele ecrane pe care le vede un utilizator nou și pică dacă unul îl lasă blocat.
