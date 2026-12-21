@@ -6,6 +6,10 @@ shell:
   - {command: "find . -name '*.py'", expect: routed}
   - {command: "du -sh .", expect: routed}
   - {command: "Get-ChildItem -Recurse", expect: routed}
+  - {command: "bash -c \"rg needle\"", expect: routed}
+  - {command: "powershell -Command \"Get-ChildItem -Recurse\"", expect: routed}
+  - {command: "python -c \"import os; os.walk('.')\"", expect: routed}
+  - {command: "python -c \"print(1)\"", expect: allowed}
   - {command: "tail -f app.log", expect: allowed}
   - {command: "Get-Content app.log -Wait", expect: allowed}
   - {command: "git status", expect: allowed}
@@ -20,3 +24,8 @@ native:
   opencode:
     - {tool: grep, input: {pattern: needle}, expect: routed}
     - {tool: glob, input: {pattern: "**/*.py"}, expect: routed}
+  kiro:
+    - {tool: grep, input: {pattern: needle}, expect: routed}
+    - {tool: glob, input: {pattern: "**/*.py"}, expect: routed}
+    - {tool: ls, input: {path: "."}, expect: routed}
+    - {tool: fs_read, input: {path: "README.md"}, expect: allowed}
