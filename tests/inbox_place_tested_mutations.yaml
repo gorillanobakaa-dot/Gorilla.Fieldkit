@@ -1,0 +1,16 @@
+# fieldkit mutate --plan tests/inbox_place_tested_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_place_tested.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if PLACE_WORD.search(text) and not PLACE_GIVEN.search(text):'
+  - '    if False:'
+  why: settings with no link or path is refused
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if want in done:'
+  - '    if True:'
+  why: an untested owner test is refused
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if not m or not OWNER_TEST.search(f"{title} {what}"):'
+  - '    if not m:'
+  why: only a test for the owner needs the tester pass
