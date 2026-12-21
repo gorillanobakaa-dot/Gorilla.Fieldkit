@@ -139,10 +139,10 @@ aliases:
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}
   new:          {run: "project new", does: "start a project with its goal, vision and plan files already in place (fk new NAME --goal \"one sentence\")"}
   project:      {run: "project", does: "does this project have its goal, vision and plan files; an empty vision is a finding (draft, fix, interview are its verbs)"}
-  cost.week:    {run: "relapse cost --week", does: "what every AI agent's sessions on this machine cost this week, one true number from one reader, per agent, model, day and session"}
-  cost.mixes:   {run: "relapse cost --week --mixes", does: "the same week's real tokens re-priced under other model mixes, with the cost per merged pull request"}
-  cost.models:  {run: "relapse models --week", does: "one table per model and week: tool calls, failures split into blocked by our own harness and the model's own, output per message"}
-  cost.keep:    {run: "relapse archive", does: "copy every agent's session logs into one folder so the evidence survives the agent's own cleanup (never deletes)"}
+  cost.week:    {run: "relapse cost --week", does: "what every AI agent session on this machine cost this week, one true number from one reader, per agent, model, day and session"}
+  cost.mixes:   {run: "relapse cost --week --mixes", does: "the real tokens of the same week re-priced under other model mixes, with the cost per merged pull request"}
+  cost.models:  {run: "relapse models --week", does: "one table per model and week: tool calls, failures split into blocked by our own harness and the own failures of the model, output per message"}
+  cost.keep:    {run: "relapse archive", does: "copy every agent session log into one folder so the evidence survives the own cleanup of the agent (never deletes)"}
   ag-export:    {run: "antigravity export", does: "save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}

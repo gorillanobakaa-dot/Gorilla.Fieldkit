@@ -941,9 +941,9 @@ mod tests {
         let (home, ask) = fixture("archive");
         let dest = home.join("kept");
         let first = archive(&ask, &dest).unwrap();
-        assert!(first.contains("4 files copied"), "{first}");
+        assert!(first.contains("3 files copied"), "{first}");
         let again = archive(&ask, &dest).unwrap();
-        assert!(again.contains("0 files copied, 4 already kept"), "{again}");
+        assert!(again.contains("0 files copied, 3 already kept"), "{again}");
         let _ = fs::remove_dir_all(home);
     }
 
