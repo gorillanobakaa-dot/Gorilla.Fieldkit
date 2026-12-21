@@ -23,7 +23,7 @@ def _flag(args, name, default=None):
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
-    if not args or args[0] in ("-h", "--help", "help"):
+    if not args or args[0] in ("-h", "--help", "help") or "-h" in args or "--help" in args:
         print(__doc__.strip())
         print("NEXT: fk flow list")
         return 0
