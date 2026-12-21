@@ -254,6 +254,7 @@ def test_release_accepts_detached_origin_main_and_skipped_or_neutral_ci(tmp_path
     assert "NOT equal to origin/main" in behind["rows"][-1]["say"]
 
     _g(w, "checkout", "-q", "--detach", "origin/main")
+    sr.scaffold(w, "v0.2.0")      # G17.11: notes are checked before CI
     r = sr.release("v0.2.0", w, gh=gh, wait=0)
     rows = {x["check"]: x for x in r["rows"]}
     assert rows["checkout"]["state"] == "OK" and "(detached)" in rows["checkout"]["say"]
