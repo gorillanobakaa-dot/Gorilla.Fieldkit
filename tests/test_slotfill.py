@@ -819,7 +819,8 @@ def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
 
 
 def test_says_part_words():
-    for t in ("stage 2 of 4", "a slice", "part 3", "step 1 of 5", "partial fix", "first half", "WIP: x"):
+    for t in ("stage 2 of 4", "a slice", "part 3", "step 1 of 5", "partial fix", "first half", "WIP: x",
+              "first stage only", "remaining work: relay", "enroll CLI still left", "next stages follow"):
         assert slotfill.says_part(t), t
     assert not slotfill.says_part("F4: one home, done")
 

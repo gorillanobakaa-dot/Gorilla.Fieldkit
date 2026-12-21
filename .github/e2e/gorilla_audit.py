@@ -305,4 +305,25 @@ with tempfile.TemporaryDirectory() as d:
            "--commit", "0" * 40, "--test", "tests/none.py")
     assert r.returncode not in (0, 2), "a commit that does not exist pays nothing"
     assert fk("relapse", str(d / "no-such-file.md")).returncode == 2, "a wrong name"
+# cost: one reader for every agent (G17.29): a made-up home with one Claude Code log (a repeated message, a model with no price)
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+    os.environ["FIELDKIT_RELAPSE_DIR"] = str(d / "state")
+    proj = d / "home" / ".claude" / "projects" / "p"
+    proj.mkdir(parents=True)
+
+    def msg(i, rid, model, inp, out):
+        return json.dumps({"type": "assistant", "timestamp": "2026-12-12T10:00:00Z", "cwd": "C:/p", "requestId": rid,
+                           "message": {"id": i, "model": model, "content": [],
+                                       "usage": {"input_tokens": inp, "output_tokens": out}}})
+
+    (proj / "s.jsonl").write_text("\n".join([msg("a", "r", "claude-opus-5-5", 1_000_000, 0), msg("a", "r", "claude-opus-5-5", 1_000_000, 0),
+                                             msg("b", "r2", "no-such-model", 5, 7)]) + "\n", encoding="utf-8")
+    r = fk("relapse", "cost", "--from", "2026-12-10", "--to", "2026-12-20", "--home", str(d / "home"), "--mixes")
+    assert r.returncode == 0 and "NO PRICE" in r.stdout and "$4.00" in r.stdout, "the repeat is counted once; no price is never $0"
+    assert "Kiro: not on this machine" not in r.stdout, "stores are named only when they are there"
+    csv_text = (d / "state" / "cost.csv").read_text(encoding="utf-8")
+    assert csv_text.startswith("\ufeff") and "no-such-model" in csv_text, "a CSV for Excel"
+    r = fk("relapse", "models", "--from", "2026-12-10", "--to", "2026-12-20", "--home", str(d / "home"))
+    assert r.returncode == 0 and (d / "state" / "models.md").is_file(), "the scorecard"
 print("E2E gorilla-audit: PASS")

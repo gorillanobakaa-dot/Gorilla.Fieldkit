@@ -1,0 +1,28 @@
+# Claude Code: one JSONL file per session, plus one per helper (subagent) under <session>/subagents/.
+agent: claude-code
+label: Claude Code
+family: claude
+format: jsonl
+roots:
+  windows: ["~/.claude/projects"]
+  linux: ["~/.claude/projects"]
+  macos: ["~/.claude/projects"]
+ext: [jsonl]
+depth: 4
+tools: claude
+helper_path: ["/subagents/"]
+worker_cwd: ["state/jobs", "wt-job-"]
+worker_entrypoint: ["sdk-cli"]
+read:
+  time: timestamp
+  model: message.model
+  id: message.id
+  request: requestId
+  input: message.usage.input_tokens
+  output: message.usage.output_tokens
+  cache_read: message.usage.cache_read_input_tokens
+  cache_write: message.usage.cache_creation_input_tokens
+  cache_write_1h: message.usage.cache_creation.ephemeral_1h_input_tokens
+  speed: message.usage.speed
+  cwd: cwd
+  entrypoint: entrypoint
