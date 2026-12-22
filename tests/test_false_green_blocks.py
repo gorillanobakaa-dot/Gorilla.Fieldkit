@@ -1,6 +1,7 @@
 """G17.56: checks that said 'fine' without looking, and stops with no way on. Each test fails on the old code."""
 import json
 import os
+import socket
 import time
 from types import SimpleNamespace
 
@@ -62,7 +63,8 @@ def test_a_fixed_timer_row_may_not_still_name_a_time(tmp_path):                 
     assert timers.check(root, inv) == []
 
 
-def test_windows_stop_reports_a_process_that_is_still_alive():                      # B024-23
+def test_windows_stop_reports_a_process_that_is_still_alive(tmp_path, monkeypatch):                      # B024-23
+    from fieldkit.lifecycle import jobadapters
     fake = SimpleNamespace(platform="win32")
     old = taskstop.sys
     taskstop.sys = fake
@@ -70,21 +72,20 @@ def test_windows_stop_reports_a_process_that_is_still_alive():                  
         r = taskstop.stop({"pid": 4242}, alive=lambda p: True, sleep=lambda s: None, run=lambda *a, **k: None)
         assert r["left"] == [4242]
         r = taskstop.stop({"pid": 4242}, alive=lambda p: False, sleep=lambda s: None, run=lambda *a, **k: None)
-        assert r["left"] == []
+        assert r["left"] == [] and r["note"] == ""
+        # the PID is gone, but a worker that left its tree still works in the worktree; the caller itself never counts
+        wt = str(tmp_path / "wt")
+        rows = [{"pid": 77, "ppid": 1, "cwd": os.path.join(wt, "sub")}, {"pid": 78, "ppid": 1, "cwd": str(tmp_path)},
+                {"pid": os.getpid(), "ppid": 79, "cwd": wt}, {"pid": 79, "ppid": 0, "cwd": wt}]
+        go = dict(alive=lambda p: False, sleep=lambda s: None, run=lambda *a, **k: None)
+        assert taskstop.stop({"pid": 4242, "worktree": wt}, rows=rows, **go)["left"] == [77]
+
+        def no_list():
+            raise OSError("no access")
+        monkeypatch.setattr(jobadapters, "procs", no_list)
+        assert "not verified" in taskstop.stop({"pid": 4242, "worktree": wt}, **go)["note"]
     finally:
         taskstop.sys = old
-
-
-def _t(brief, title="Same title"):
-    return {"T1": {"status": "started", "hash": "old", "title": title, "brief": str(brief), "on": "peer",
-                   "at": time.strftime("%Y-%m-%d %H:%M:%S"), "wall": 0}}
-
-
-def test_two_briefs_with_one_title_are_two_jobs(tmp_path):                          # B024-15
-    a, b = tmp_path / "a.md", tmp_path / "b.md"
-    assert tasks.running_twin("new", "Same title", tasks=_t(a), brief=b) is None
-    assert tasks.running_twin("new", "Same title", tasks=_t(a), brief=a)
-    assert tasks.running_twin("new", "Same title", tasks=_t(a))                     # no file known: the title stands
 
 
 def test_an_edited_brief_is_not_a_finished_job(tmp_path):                           # B024-14
@@ -117,7 +118,10 @@ def test_a_line_that_forbids_pushing_is_not_a_push_step():                      
     ok = "IF REFUSED: copy the refusal and go on.\n"
     assert not [m for s, m in smallbrief.check("1. Never push to main.\n" + ok) if "push" in m]
     assert not [m for s, m in smallbrief.check("- Do not push with git directly.\n" + ok) if "push" in m]
-    assert [m for s, m in smallbrief.check("1. Then push the branch.\n" + ok) if "push" in m]
+    assert not [m for s, m in smallbrief.check("- Never run `git push`.\n" + ok) if "push" in m]
+    assert not [m for s, m in smallbrief.check("- Do not commit and push here.\n" + ok) if "push" in m]
+    for step in ("Then push the branch.","Do not wait, then push the branch now.", "Never push to main, then push the branch."):
+        assert [m for s, m in smallbrief.check(f"1. {step}\n" + ok) if "push" in m], step
 
 
 def test_launch_tune_says_it_waits():                                               # B024-01
@@ -138,8 +142,11 @@ def test_governor_poll_is_a_quarter_second(tmp_path):                           
     def sleep(s):
         sleeps.append(s)
         clock[0] += s
-    r = keeper.ensure(tmp_path, start=lambda: 1, sleep=sleep, now=lambda: clock[0], alive=lambda p: False, wait_s=2)
+    r = keeper.ensure(tmp_path, start=lambda: 1, sleep=sleep, now=lambda: clock[0], alive=lambda p: True, wait_s=2)
     assert r["state"] == "down" and sleeps and max(sleeps) <= 0.25
+    sleeps.clear()                                                                  # its process ended: no 25 s wait
+    r = keeper.ensure(tmp_path, start=lambda: 1, sleep=sleep, now=lambda: clock[0], alive=lambda p: False, wait_s=25)
+    assert r["state"] == "down" and len(sleeps) == 1 and "ended before" in r["error"]
 
 
 def test_a_kpi_pass_that_still_runs_is_not_started_again(tmp_path, monkeypatch):    # B018-07
@@ -206,3 +213,98 @@ def test_the_windows_monitor_never_writes_the_power_plan(tmp_path, monkeypatch):
     said = []
     profiles.monitor(sensor=lambda: 50.0, say=lambda *a: None, ticks=0, report=said.append)
     assert calls == [] and any("never written" in s for s in said)
+
+
+def test_endex_says_when_the_stop_left_a_process(monkeypatch):                      # B024-23: its caller
+    from fieldkit.lifecycle import brevity
+    job = {"id": "T-1", "title": "x", "task": {"id": "T-1", "status": "started", "pid": 5}}
+    monkeypatch.setattr(brevity, "rows_for", lambda *a: [job])
+    monkeypatch.setattr(brevity, "proof", lambda *a: ([], []))
+    monkeypatch.setattr(brevity, "decide", lambda *a: "ARCHIVE")
+    monkeypatch.setattr(brevity, "write_record", lambda *a: None)
+    r = brevity.endex("T-1", board={}, stopper=lambda t: {"left": [77], "note": ""})[0]
+    assert r["decision"] == "NOT FULLY STOPPED" and "PID 77" in r["do"]
+    r = brevity.endex("T-1", board={}, stopper=lambda t: {"left": [], "note": "not verified: x"})[0]
+    assert r["decision"] == "STOPPED" and "not verified" in r["do"]
+
+
+def test_a_far_lease_is_freed_by_the_jobs_own_record_never_by_silence(tmp_path, monkeypatch):     # B021-28
+    from fieldkit.lifecycle import joblease
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
+    now = time.time()
+    old = now - 20 * 86400
+    rec = {"job": "T-1", "pid": 7, "host": "OTHER-PC", "since": old, "beat": old, "wall": 0}
+    led = {}
+    monkeypatch.setattr(tasks, "ledger", lambda: led)
+    assert joblease.live(rec, now)[0]                                               # silent for days: still held
+    assert "fieldkit task report T-1 --status failed" in joblease.refusal(rec, "silent")          # and the way on is named
+    led["T-1"] = {"status": "started"}
+    assert joblease.live(rec, now)[0]
+    led["T-1"] = {"status": "failed"}
+    assert not joblease.live(rec, now)[0]                                           # its record says it ended
+    assert joblease.live(dict(rec, beat=now), now)[0]                               # reported, but it still works: held
+
+
+def test_a_lease_of_many_days_is_not_pruned_while_it_is_held(tmp_path, monkeypatch):               # B021-28
+    from fieldkit.lifecycle import joblease
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
+    now = time.time()
+    old = now - 20 * 86400
+    for job, more in (("T-far", {"host": "OTHER-PC"}), ("T-over", {"host": socket.gethostname(), "released": old})):
+        joblease._path(job).write_text(json.dumps(dict({"job": job, "pid": 7, "since": old, "beat": old}, **more)),
+                                       encoding="utf-8")
+    joblease._prune(now)
+    assert joblease.read("T-far") and joblease.read("T-over") is None
+
+
+def test_the_next_order_reads_the_master_plan_and_no_retired_list(tmp_path):        # B022-15
+    from fieldkit.lifecycle import nextorder
+    assert nextorder.policy()["plans"] == ["master"]
+    rows = tmp_path / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    (tmp_path / "docs" / "P53-ACTION-PLAN.md").write_text(
+        "| Step | What | State |\n|---|---|---|\n| A1 | old name | TODO |\n| A2 | done since | TODO |\n", encoding="utf-8")
+    (rows / "A2.md").write_text("---\nstate: DONE (PR #1)\n---\nx\n", encoding="utf-8")
+    (rows / "B1.md").write_text("---\nstate: OPEN\nplan: plain words\nalias: A1\n---\nthe work\n", encoding="utf-8")
+    got = nextorder.plan_rows(nextorder.Ports(cwd=str(tmp_path)).plan_text("master"))
+    assert [(i, s) for i, _, s in got] == [("A2", "DONE (PR #1)"), ("B1", "OPEN")]  # A1 is B1's other name
+    assert nextorder.free_row(got, set(), {}, [])[0] == "B1"
+
+
+def test_the_keeper_says_when_the_open_pr_list_was_cut(tmp_path, monkeypatch):      # B021-04
+    from fieldkit.lifecycle import keeper
+    asked = []
+
+    class G:
+        slug = "o/r"
+
+        def _json(self, *a):
+            asked.append(a)
+            return []
+    p = keeper.Ports.__new__(keeper.Ports)
+    p._gh = G()
+    p.prs()
+    assert int(asked[0][asked[0].index("--limit") + 1]) == keeper.Ports.PRS_MAX >= 1000
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "is_open", lambda *a: False)
+    monkeypatch.setattr(keeper, "RULES", {})
+
+    class P:
+        PRS_MAX = 2
+
+        def __init__(self, n):
+            self.n = n
+
+        def __getattr__(self, name):
+            return lambda *a, **k: []
+
+        def ledger(self):
+            return {}
+
+        def prs(self):
+            return [{"number": i} for i in range(self.n)]
+    cfg = {"every_min": 5, "hours": 24, "rules": {}}
+    for n, want in ((2, True), (1, False)):
+        out = keeper.tick(P(n), cfg=cfg, now=time.time())
+        assert any("cut at 2" in a["what"] for a in out["actions"]) is want

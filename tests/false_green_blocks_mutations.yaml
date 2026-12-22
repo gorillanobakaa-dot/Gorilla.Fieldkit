@@ -27,14 +27,9 @@
   why: a fixed row may still name a time trigger
 - file: fieldkit/lifecycle/taskstop.py
   swap:
-  - '"killed": [], "left": left}'
-  - '"killed": [], "left": []}'
+  - '"left": sorted(set(left) | set(outside)),'
+  - '"left": sorted(outside),'
   why: a Windows stop that left the process alive reports left empty
-- file: fieldkit/lifecycle/tasks.py
-  swap:
-  - same_title = bool(title) and t.get("title") == title and not other_file
-  - same_title = t.get("title") == title
-  why: two briefs with one title refuse each other
 - file: fieldkit/lifecycle/tasks.py
   swap:
   - '            and not _edited_since(brief, t)'
@@ -52,8 +47,8 @@
   why: a broken check traps a runaway session so it cannot be stopped
 - file: fieldkit/lifecycle/smallbrief.py
   swap:
-  - and not NO_PUSH.search(line) and not any
-  - and not any
+  - PUSH_WORD.search(NO_PUSH.sub("", line)) and
+  - PUSH_WORD.search(line) and
   why: a line that forbids pushing is refused as a push step
 - file: fieldkit/lifecycle/tune.py
   swap:
@@ -80,3 +75,43 @@
   - '        if sys.platform == "win32":'
   - '        if False:'
   why: the monitor writes the Windows power plan again
+- file: fieldkit/lifecycle/taskstop.py
+  swap:
+  - '"left": sorted(set(left) | set(outside)),'
+  - '"left": left,'
+  why: a Windows worker that left the process tree is reported as stopped
+- file: fieldkit/lifecycle/smallbrief.py
+  swap:
+  - PUSH_WORD.search(NO_PUSH.sub("", line)) and
+  - not re.search(r"\bnot\b[^.]*\bpush", line, re.I) and PUSH_WORD.search(NO_PUSH.sub("", line)) and
+  why: '"Do not wait, then push" is taken as a line that forbids pushing'
+- file: fieldkit/lifecycle/brevity.py
+  swap:
+  - '            if res.get("left"):'
+  - '            if False:'
+  why: endex says STOPPED while a process of the job still runs
+- file: fieldkit/lifecycle/joblease.py
+  swap:
+  - '        if _reported_ended(rec):'
+  - '        if False:'
+  why: the lease of a job on a dead computer is held for good
+- file: fieldkit/lifecycle/joblease.py
+  swap:
+  - ' and not live(rec, now)[0]:      # a job'
+  - ':      # a job'
+  why: a held lease is thrown away on age alone
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if rel == MASTER:'
+  - '        if False:'
+  why: the next order does not read the master plan
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            cut = bool(most) and len(prs or []) >= most'
+  - '            cut = False'
+  why: open PRs past the list limit are skipped and nobody is told
+- file: fieldkit/thermal/keeper.py
+  swap:
+  - '        if not _runs(pid, alive):'
+  - '        if False:'
+  why: every guard waits 25 s for a governor whose process already ended

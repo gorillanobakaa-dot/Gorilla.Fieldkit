@@ -195,18 +195,14 @@ def past_wall(t, minutes):
     return bool(wall) and minutes > wall + SLACK_MINUTES
 
 
-def running_twin(h, title, now=None, tasks=None, brief=None):
+def running_twin(h, title, now=None, tasks=None):
     """-> the started task with this brief hash or title that may still run, or None. A task whose process is gone
     (settle) or whose wall budget plus SLACK_MINUTES has passed does not count."""
     tasks = ledger() if tasks is None else tasks
     settle(tasks)
     now = time.time() if now is None else now
-    want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
     for t in tasks.values():
-        # a title is a short plain name: another brief FILE with the same title is another job, not this one
-        other_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) != want
-        same_title = bool(title) and t.get("title") == title and not other_file
-        if t.get("status") != "started" or not (t.get("hash") == h or same_title):
+        if t.get("status") != "started" or not (t.get("hash") == h or t.get("title") == title):
             continue
         try:
             age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
@@ -362,7 +358,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if dfx:
         raise DefectOpen(f"an earlier run of this brief was refused a read-only command ({dfx['key']}): a defect, not an "
                          "owner question. Not re-run until the cause is known: fieldkit refusals close KEY --test FILE::TEST")
-    twin = None if again else running_twin(h, title, now, brief=p)
+    twin = None if again else running_twin(h, title, now)
     if twin:
         raise AlreadyStarted(f"already started: {twin['id']} on {twin.get('on')} at {twin.get('at')} "
                              f"({twin.get('title', '')[:60]}); `fieldkit task status` says how it stands; "

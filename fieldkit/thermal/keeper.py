@@ -71,6 +71,15 @@ def spawn(cmd, cwd=None):
     return pid
 
 
+def _runs(pid, alive=None):
+    if alive is None:
+        from ..peers.peers import pid_alive as alive
+    try:
+        return bool(alive(pid))
+    except (OSError, ValueError, TypeError):
+        return True                                    # unknown: keep waiting
+
+
 def ensure(folder=None, start=None, sleep=time.sleep, now=time.time, alive=None, wait_s=START_WAIT_S, say=print):
     """-> {"ok", "state": up|started|down, ...}. Starts the governor when its lease is missing, stale or its process
     is gone, then waits for a fresh lease from the new process (the proof it runs, never the spawn's exit code)."""
@@ -86,6 +95,9 @@ def ensure(folder=None, start=None, sleep=time.sleep, now=time.time, alive=None,
         if st["up"]:
             say(f"thermal ensure: the governor was down; started (pid {st['pid']})")
             return dict(st, ok=True, state="started", spawned=pid)
+        if not _runs(pid, alive):                      # its process ended without a lease: no reason to wait on
+            return dict(st, ok=False, state="down", spawned=pid,
+                        error=f"the governor (pid {pid}) ended before it took its lease (see state/thermal/watch-*.log)")
     return dict(st, ok=False, state="down", spawned=pid,
                 error=f"the governor did not take its lease within {wait_s} s (see state/thermal/watch-*.log)")
 
