@@ -62,8 +62,12 @@ hooks:
   file: fieldkit/lifecycle/board.py
   file_exists: true
   what: agentsessions adapters
-  status: gap
+  status: rust
   wave: 2
+  proof: 'fieldkit/sessioncontrol/engine.py read_local (the board of open sessions: fk session control, roundup, remote) reads agent-sessions
+    list --json through gorilla-audit and falls back to the old reader with a line in rust-fallback.log; FIELDKIT_SESSIONS_READER=python keeps
+    the old reader'
+  proven_by: tests/test_session_w2_agents_parity.py::test_the_session_board_reads_through_rust_and_falls_back_with_a_log
 commands:
   relapse:
     modules:
@@ -1469,8 +1473,11 @@ commands:
     - id: rotate:fn:rotate._fmt
       kind: routine
       what: fieldkit/tokens/rotate.py::_fmt
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --usd
+      proof: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
     - id: rotate:fn:rotate._fresh_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_fresh_meter
@@ -1619,8 +1626,11 @@ commands:
     - id: rotate:fn:rotate.agent_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::agent_rule
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --source
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.agents_status
       kind: routine
       what: fieldkit/tokens/rotate.py::agents_status
@@ -1639,8 +1649,11 @@ commands:
     - id: rotate:fn:rotate.can_compact
       kind: routine
       what: fieldkit/tokens/rotate.py::can_compact
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --no-compact
+      proof: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
     - id: rotate:fn:rotate.cfg_for_source
       kind: routine
       what: fieldkit/tokens/rotate.py::cfg_for_source
@@ -1674,8 +1687,11 @@ commands:
     - id: rotate:fn:rotate.ctx_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::ctx_lines
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate lines
+      flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate.doctor
       kind: routine
       what: fieldkit/tokens/rotate.py::doctor
@@ -1719,8 +1735,11 @@ commands:
     - id: rotate:fn:rotate.judged
       kind: routine
       what: fieldkit/tokens/rotate.py::judged
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.known
       kind: routine
       what: fieldkit/tokens/rotate.py::known
@@ -1814,8 +1833,11 @@ commands:
     - id: rotate:fn:rotate.surface
       kind: routine
       what: fieldkit/tokens/rotate.py::surface
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.takeover
       kind: routine
       what: fieldkit/tokens/rotate.py::takeover
@@ -1829,8 +1851,11 @@ commands:
     - id: rotate:fn:rotate.verdict
       kind: routine
       what: fieldkit/tokens/rotate.py::verdict
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --context
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.warn_line
       kind: routine
       what: fieldkit/tokens/rotate.py::warn_line
@@ -1839,8 +1864,11 @@ commands:
     - id: rotate:fn:rotate.window_of
       kind: routine
       what: fieldkit/tokens/rotate.py::window_of
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate window
+      flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
@@ -2003,413 +2031,786 @@ commands:
     - id: agent-sessions:opt:--agent
       kind: option
       what: --agent
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --agent
+      proof: test_list_json_is_the_same_field_by_field; other agents exit 2 so the caller falls back to Python [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:opt:--all
       kind: option
       what: --all
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --all
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:opt:--chatgpt
       kind: option
       what: --chatgpt
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --chatgpt
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:opt:--cwd
       kind: option
       what: --cwd
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --cwd
+      proof: test_current_from_the_environment_and_as_a_guess [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_current_from_the_environment_and_as_a_guess
     - id: agent-sessions:opt:--database
       kind: option
       what: --database
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --database
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:opt:--days
       kind: option
       what: --days
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --days
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:opt:--depth
       kind: option
       what: --depth
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --depth
+      proof: test_read_text_is_the_same (dialogue and full) [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_read_text_is_the_same
     - id: agent-sessions:opt:--dir
       kind: option
       what: --dir
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --dir
+      proof: 'test_dir_option_reads_exported_bob_tasks: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_dir_option_reads_exported_bob_tasks
     - id: agent-sessions:opt:--home
       kind: option
       what: --home
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --home
+      proof: every test uses --home on the fixture [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:opt:--into
       kind: option
       what: --into
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --into
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --json
+      proof: test_list_json_is_the_same_field_by_field, test_read_text_is_the_same, test_current..., test_agents... [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:opt:--limit
       kind: option
       what: --limit
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --limit
+      proof: test_list_options_project_and_limit_and_plain_text [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_options_project_and_limit_and_plain_text
     - id: agent-sessions:opt:--max-chars
       kind: option
       what: --max-chars
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --max-chars
+      proof: test_read_plain_and_max_chars [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_read_plain_and_max_chars
     - id: agent-sessions:opt:--out
       kind: option
       what: --out
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --out
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --project
+      proof: test_list_options_project_and_limit_and_plain_text [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_options_project_and_limit_and_plain_text
     - id: agent-sessions:opt:--text
       kind: option
       what: --text
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --text
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:opt:--wide
       kind: option
       what: --wide
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --wide
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli._same_folder
       kind: routine
       what: fieldkit/agentsessions/cli.py::_same_folder
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_current_is_the_same_from_the_environment_and_as_a_guess: old Python and Rust compared field by field on synthetic stores of
+        every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_current_is_the_same_from_the_environment_and_as_a_guess
     - id: agent-sessions:fn:cli.build_parser
       kind: routine
       what: fieldkit/agentsessions/cli.py::build_parser
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.current_ids
       kind: routine
       what: fieldkit/agentsessions/cli.py::current_ids
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_current_is_the_same_from_the_environment_and_as_a_guess: old Python and Rust compared field by field on synthetic stores of
+        every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_current_is_the_same_from_the_environment_and_as_a_guess
     - id: agent-sessions:fn:cli.local_time
       kind: routine
       what: fieldkit/agentsessions/cli.py::local_time
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.main
       kind: routine
       what: fieldkit/agentsessions/cli.py::main
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.matches
       kind: routine
       what: fieldkit/agentsessions/cli.py::matches
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.messages_of
       kind: routine
       what: fieldkit/agentsessions/cli.py::messages_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.norm
       kind: routine
       what: fieldkit/agentsessions/cli.py::norm
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_current_is_the_same_from_the_environment_and_as_a_guess: old Python and Rust compared field by field on synthetic stores of
+        every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_current_is_the_same_from_the_environment_and_as_a_guess
     - id: agent-sessions:fn:cli.pick
       kind: routine
       what: fieldkit/agentsessions/cli.py::pick
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.provider_of
       kind: routine
       what: fieldkit/agentsessions/cli.py::provider_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.publish
       kind: routine
       what: fieldkit/agentsessions/cli.py::publish
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:fn:cli.run
       kind: routine
       what: fieldkit/agentsessions/cli.py::run
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.say
       kind: routine
       what: fieldkit/agentsessions/cli.py::say
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.sessions_of
       kind: routine
       what: fieldkit/agentsessions/cli.py::sessions_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.shown
       kind: routine
       what: fieldkit/agentsessions/cli.py::shown
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.table_rows
       kind: routine
       what: fieldkit/agentsessions/cli.py::table_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.walk
       kind: routine
       what: fieldkit/agentsessions/cli.py::walk
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:core._vscdb_histories
       kind: routine
       what: fieldkit/agentsessions/core.py::_vscdb_histories
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.app_data
       kind: routine
       what: fieldkit/agentsessions/core.py::app_data
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_agents_names_every_store: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_agents_names_every_store
     - id: agent-sessions:fn:core.block_messages
       kind: routine
       what: fieldkit/agentsessions/core.py::block_messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.close
       kind: routine
       what: fieldkit/agentsessions/core.py::close
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.entry_pairs
       kind: routine
       what: fieldkit/agentsessions/core.py::entry_pairs
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.first
       kind: routine
       what: fieldkit/agentsessions/core.py::first
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.get
       kind: routine
       what: fieldkit/agentsessions/core.py::get
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.history_messages
       kind: routine
       what: fieldkit/agentsessions/core.py::history_messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.is_history
       kind: routine
       what: fieldkit/agentsessions/core.py::is_history
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.iso
       kind: routine
       what: fieldkit/agentsessions/core.py::iso
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:core.jsonl
       kind: routine
       what: fieldkit/agentsessions/core.py::jsonl
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.load_json
       kind: routine
       what: fieldkit/agentsessions/core.py::load_json
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.mtime_iso
       kind: routine
       what: fieldkit/agentsessions/core.py::mtime_iso
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:core.pretty
       kind: routine
       what: fieldkit/agentsessions/core.py::pretty
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.render
       kind: routine
       what: fieldkit/agentsessions/core.py::render
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.row
       kind: routine
       what: fieldkit/agentsessions/core.py::row
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.safe
       kind: routine
       what: fieldkit/agentsessions/core.py::safe
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:fn:core.sqlite_rows
       kind: routine
       what: fieldkit/agentsessions/core.py::sqlite_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.text_of
       kind: routine
       what: fieldkit/agentsessions/core.py::text_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.vscdb_messages
       kind: routine
       what: fieldkit/agentsessions/core.py::vscdb_messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.vscdb_sessions
       kind: routine
       what: fieldkit/agentsessions/core.py::vscdb_sessions
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._cli_rows
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_cli_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._dig
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_dig
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._json
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_json
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._row
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_row
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._rows
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._title_from
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_title_from
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.agent_root
       kind: routine
       what: fieldkit/agentsessions/adapters.py::agent_root
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.app_records
       kind: routine
       what: fieldkit/agentsessions/adapters.py::app_records
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.base
       kind: routine
       what: fieldkit/agentsessions/adapters.py::base
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.cli_root
       kind: routine
       what: fieldkit/agentsessions/adapters.py::cli_root
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.db
       kind: routine
       what: fieldkit/agentsessions/adapters.py::db
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.discover
       kind: routine
       what: fieldkit/agentsessions/adapters.py::discover
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.file_history
       kind: routine
       what: fieldkit/agentsessions/adapters.py::file_history
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.messages
       kind: routine
       what: fieldkit/agentsessions/adapters.py::messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.path
       kind: routine
       what: fieldkit/agentsessions/adapters.py::path
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.root
       kind: routine
       what: fieldkit/agentsessions/adapters.py::root
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.stores
       kind: routine
       what: fieldkit/agentsessions/adapters.py::stores
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.task_roots
       kind: routine
       what: fieldkit/agentsessions/adapters.py::task_roots
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.workspace_name
       kind: routine
       what: fieldkit/agentsessions/adapters.py::workspace_name
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:verb:list
       kind: verb
       what: list
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: list
+      proof: 'test_list_json_is_the_same_field_by_field: id, title, project, model, updated, store equal for 3 sessions [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]'
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:verb:table
       kind: verb
       what: table
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: table
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:verb:read
       kind: verb
       what: read
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_text_is_the_same: Markdown text equal, dialogue and full, full id and prefix; errors equal [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]'
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:verb:agents
       kind: verb
       what: agents
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: agents
+      proof: test_agents_names_the_same_stores (claude, codex, agy, antigravity) [tests/test_session_w2_parity.py (claude agent, synthetic home
+        tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_agents_names_the_same_stores
     - id: agent-sessions:verb:current
       kind: verb
       what: current
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: current
+      proof: test_current_from_the_environment_and_as_a_guess [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_current_from_the_environment_and_as_a_guess
     - id: agent-sessions:verb:export
       kind: verb
       what: export
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: export
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:verb:export-all
       kind: verb
       what: export-all
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: export-all
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:verb:find
       kind: verb
       what: find
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: find
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
   sessions:
     modules:
     - fieldkit/lifecycle/__init__.py
