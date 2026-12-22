@@ -25,10 +25,12 @@ mod sqlite;
 mod reader;
 mod sessions;
 mod sessions_w2; // wave 2: agent-sessions agents|list|read|current --agent --home --json --project --limit --depth --max-chars --cwd
+mod sessions_w2b;
 mod feed;
 mod cost;
 mod relapse;
 mod relapse_w3;
+mod rotate_w4;
 mod handoff_w5;
 mod counters_w2c;
 mod yaml;
@@ -88,6 +90,7 @@ USAGE
                                    and YouTube subtitles via yt-dlp only when on PATH, else points to `ga deps plan`
   gorilla-audit sessions find|export|scan ID [--full] [--raw] [--out FILE.md]   one AI session as Markdown from the real
                                    stores: Claude Code, Codex, Kiro, Gorilla OpenCode, Antigravity, agy
+  gorilla-audit session-read ID | session-where | session-id   one session as text; where each agent keeps sessions; this session's id
   gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md]
                  (requirements)    requirements from plans and briefs (checkboxes, must/should lines, items under
                                    requirement/acceptance headings), each checked against code by the references
@@ -601,12 +604,15 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    if args.first().map(String::as_str) == Some("rotate") { return rotate_w4::run(&args[1..]); } // G17.29 wave 4
     if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
     if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
+    if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id
     // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
     if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
         return counters_w2c::run(&args);
     }
+    if args.first().map(String::as_str) == Some("teach") && !args.iter().any(|a| a == "-h" || a == "--help") { return handoff_w5::run(&args[1..]); } // G17.29 wave 5
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");

@@ -7140,9 +7140,13 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_session_workflows.py
+  doors:
+    tui_why: it runs a named workflow from the command line and prints each step; there is nothing to pick on a screen
   e2e:
     linux: e2e-flow-linux
     windows: e2e-flow-windows
+  doors:
+    tui_why: it runs a workflow's steps unattended and writes a log; the command line is the door, a screen would only wait for a key
 
 - id: roadmap
   title: 'Where a job or project stands on one page, written by a program: fk roadmap, init, write, tick; plain words, any project, ro/en, no model'

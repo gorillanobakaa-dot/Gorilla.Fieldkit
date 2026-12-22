@@ -80,6 +80,23 @@ MAPPED = {
     "cost:opt:--date": ("relapse", "--date", "2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452"),
     "session-cost:opt:--since": ("relapse", "--since", "same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452"),
     "session-cost:opt:--until": ("relapse", "--until", "--until is exclusive, as in the old reader"),
+    # wave 2b (G17.29): proven field by field on synthetic stores by tests/test_session_parity_w2b.py
+    "sessions-read:alias:agent-sessions read ID: one session as readable text": ("session-read", "--depth", "tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)"),
+    "sessions-where:alias:agent-sessions agents: where each agent keeps sessions": ("session-where", "--home", "tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)"),
+    "id:alias:agent-sessions current: the id of this session": ("session-id", "--cwd", "tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)"),
+    # wave 5 (G17.29): teach, proven field by field on fixtures by tests/test_session_parity_w5.py
+    "teach:fn:__init__._text": ("teach", "--max-chars", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
+    "teach:fn:__init__.calls": ("teach", "--since", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
+    "teach:fn:__init__.render": ("teach", "--title", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
+    "teach:fn:__init__.write": ("teach", "--max-chars", "tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals"),
+    "teach:fn:propose._portable": ("teach", "--home", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose._verify_line": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose.parse": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose.program": ("teach", "propose", "tests/test_session_parity_w5.py::test_program_word_is_the_same"),
+    "teach:fn:propose.propose": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose.write": ("teach", "--name", "tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals"),
+    "teach:verb:propose": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:output:teaching log .md": ("teach", "--max-chars", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
 }
 
 # Hooks, loops and timers that call an old reader. If the old reader goes, each of these breaks until its row says rust.
@@ -133,6 +150,19 @@ MAPPED.update({
     'relapse-verify:output:VERIFY.md': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
     'relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
 })
+
+# G17.29 wave 4 (rotate): the rule of rotate.py runs from rust/gorilla-audit/src/rotate_w4.rs, proven field by field.
+MAPPED.update({
+    'rotate:fn:rotate.verdict': ('rotate verdict', '--context', 'tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size'),
+    'rotate:fn:rotate._fmt': ('rotate verdict', '--usd', 'tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same'),
+    'rotate:fn:rotate.judged': ('rotate verdict', '--entrypoint', 'tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size'),
+    'rotate:fn:rotate.can_compact': ('rotate verdict', '--no-compact', 'tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate'),
+    'rotate:fn:rotate.window_of': ('rotate window', '--model', 'tests/test_session_parity_w4.py::test_window_and_lines_are_the_same'),
+    'rotate:fn:rotate.ctx_lines': ('rotate lines', '--model', 'tests/test_session_parity_w4.py::test_window_and_lines_are_the_same'),
+    'rotate:fn:rotate.surface': ('rotate surface', '--entrypoint', 'tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same'),
+    'rotate:fn:rotate.agent_rule': ('rotate surface', '--source', 'tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same'),
+})
+
 
 # G17.29 wave 2c (metrics, refusals, kpi): each row is proven by a field-by-field test of the old Python reader against the Rust verb.
 MAPPED.update({
@@ -321,7 +351,7 @@ def build(old, with_callers=True):
             if eid in MAPPED:
                 v, f, pr = MAPPED[eid]
                 e.update(status="rust", rust=v, flag=f, proof=pr)
-                if "_w2c.py" in pr:
+                if "test_session_parity_w2b" in pr or "_w2c.py" in pr or "_w5.py" in pr:
                     e["proven_by"] = pr
             if eid in KEEP:
                 e.update(status="keep-python", why=KEEP[eid])

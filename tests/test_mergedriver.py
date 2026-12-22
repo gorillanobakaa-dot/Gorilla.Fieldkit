@@ -178,3 +178,64 @@ def test_a_merge_sweeps_the_stale_temp_copies_a_dead_run_left(tmp_path):
     assert new.exists() and o.exists() and a.exists() and b.exists(), "a young copy and this run's own three stay"
     assert (tmp_path / ".gitignore").exists() is False
     assert ".merge_file_*" in (Path(__file__).resolve().parents[1] / ".gitignore").read_text(encoding="utf-8")
+
+
+# --- the Rust map: five waves edit it at once (2026-12-22) ------------------------------------------------------------
+
+def _row(rid, status, extra=""):
+    return f"    - id: {rid}\n      status: {status}\n{extra}"
+
+
+def _map(*rows, second=""):
+    return "schema: 1\ncommands:\n  cost:\n    wave: 1\n    entries:\n" + "".join(rows) + \
+        "  rotate:\n    wave: 4\n    entries:\n" + _row("rotate:a", "gap") + second
+
+
+def _merged(tmp_path, base, ours, theirs):
+    files = []
+    for name, text in (("o", base), ("a", ours), ("b", theirs)):
+        p = tmp_path / name
+        p.write_bytes(text.encode())
+        files.append(str(p))
+    rc = md.merge(*files, "rust/gorilla-audit/parity.yaml")
+    return rc, (tmp_path / "a").read_text("utf-8")
+
+
+def test_a_judged_row_wins_over_the_same_row_still_open(tmp_path):
+    """Both sides added the row (one as gap from the generator, one judged): the conflict PR 2281 had."""
+    x, done = _row("cost:x", "rust"), _row("cost:n", "keep-python", "      why: a bridge\n")
+    for ours, theirs in ((_row("cost:n", "gap"), done), (done, _row("cost:n", "gap"))):
+        rc, text = _merged(tmp_path, _map(x), _map(x, ours), _map(x, theirs))
+        assert rc == 0 and yaml.safe_load(text)["commands"]["cost"]["entries"][1]["status"] == "keep-python"
+
+
+def test_neighbour_rows_judged_on_two_branches_merge(tmp_path):
+    a, b = _row("cost:a", "gap"), _row("cost:b", "gap")
+    rc, text = _merged(tmp_path, _map(a, b), _map(_row("cost:a", "rust"), b), _map(a, _row("cost:b", "rust")))
+    assert rc == 0 and [e["status"] for e in yaml.safe_load(text)["commands"]["cost"]["entries"]] == ["rust", "rust"]
+
+
+def test_two_judgements_or_a_row_put_back_to_gap_still_conflict(tmp_path):
+    gap, rust = _row("cost:a", "gap"), _row("cost:a", "rust")
+    keep, other = _row("cost:a", "keep-python"), _row("cost:a", "rust", "      proven_by: t\n")
+    for base, ours, theirs in ((gap, rust, keep), (rust, gap, other)):
+        rc, text = _merged(tmp_path, _map(base), _map(ours), _map(theirs))
+        assert rc == 1 and "<<<<<<<" in text
+
+
+def test_the_real_rust_map_is_cut_into_every_row_it_has():
+    text = (ROOT / "rust/gorilla-audit/parity.yaml").read_text("utf-8")
+    assert md._parses(text, "parity")
+
+
+def test_the_installer_works_when_it_is_run_as_a_file_at_a_terminal(tmp_path, monkeypatch):
+    """hooks/pre-commit runs the file, not the package: `from . import undo` crashed there and the hook hid the error."""
+    import importlib.util
+    import sys
+    git(tmp_path, "init", "-q")
+    spec = importlib.util.spec_from_file_location("mergedriver_alone", ROOT / md.SCRIPT)
+    alone = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(alone)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
+    assert alone.install(str(tmp_path))["changed"]
+    assert alone._git(tmp_path, "config", "--get", f"merge.{md.DRIVER}.driver").stdout.strip()
