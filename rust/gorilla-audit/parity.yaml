@@ -6263,6 +6263,11 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._epoch_t
+      kind: routine
+      what: fieldkit/refusals.py::_epoch_t
+      status: gap
+      wave: 2
     - id: refusals:fn:refusals._evaluate
       kind: routine
       what: fieldkit/refusals.py::_evaluate
@@ -6270,6 +6275,11 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._fixture_res
+      kind: routine
+      what: fieldkit/refusals.py::_fixture_res
+      status: gap
+      wave: 2
     - id: refusals:fn:refusals._hook_rust
       kind: routine
       what: fieldkit/refusals.py::_hook_rust
