@@ -256,11 +256,18 @@ def check_command(cmd, parser=None):
         return f"no subcommand '{name}' (have: {', '.join(sorted(sp.choices))})"
     p = sp.choices[name]
     from .. import cli as _cli
+    captured = None
     if name in _cli.METHODS:
         from ..core import cmdtree as _cmdtree
         captured = _cmdtree._capture([name, "--help"])
         if captured is not None:
             p = captured
+    if captured is None and any(a.nargs == argparse.REMAINDER for a in p._actions):
+        # the verb hands every word after it to its own code (most verbs do): this parser knows none of its options,
+        # so none can be called unknown here. Until 2026-12-22 every option of such a verb was refused, and an owner
+        # item could not carry `fieldkit models profile use NAME --session ID`. What such a command needs is in
+        # fieldkit/core/cmdargs.yaml (cmdtree.args_check).
+        return None
     rest = toks[1:]
     opts = dict(p._option_string_actions)
     words_ = [t for t in rest if not t.startswith("-")]

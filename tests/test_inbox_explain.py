@@ -134,3 +134,29 @@ def test_the_same_question_in_other_words_is_stopped_with_the_answer(capsys):
     out = capsys.readouterr().out
     assert "ASKED BEFORE, IN OTHER WORDS" in out and "the account exists" in out and "--changed" in out
     assert inbox.items("open") == []
+
+
+def _short_names(monkeypatch):
+    from fieldkit import aliases
+    table = {"profile": {"run": "models profile"}, "master": {"run": "plan master"}}
+    monkeypatch.setattr(aliases, "load_all", lambda *a, **k: (table, {}))
+
+
+def test_a_short_name_is_read_as_the_command_it_runs_never_as_the_verb_of_the_same_name(monkeypatch):
+    # 2026-12-22: `fk profile` runs `fieldkit models profile`; the check read it as the other program `fieldkit
+    # profile` and refused the real start command of a model mode, so the owner never got the item
+    _short_names(monkeypatch)
+    assert inbox.command_problem("fk profile use extreme-fable --ceiling 300 --session local_x") == ""
+    assert inbox.command_problem("fieldkit models profile use extreme-fable --hours 8") == ""
+    assert inbox.command_problem("fk help") == ""                       # the launcher's own page: nothing to judge
+
+
+def test_a_short_name_the_launcher_does_not_have_is_refused(monkeypatch):
+    _short_names(monkeypatch)
+    assert "no short name 'profil'" in inbox.command_problem("fk profil use extreme-fable")
+
+
+def test_a_command_that_lacks_what_it_needs_is_refused_before_the_owner_sees_it(monkeypatch):
+    _short_names(monkeypatch)
+    assert "needs 1 argument" in inbox.command_problem("fk profile use")
+    assert "needs 1 argument" in inbox.command_problem("fieldkit models allow")

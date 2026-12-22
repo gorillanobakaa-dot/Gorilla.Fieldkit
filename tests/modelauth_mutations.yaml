@@ -6,3 +6,9 @@
 - file: fieldkit/lifecycle/tasks.py
   swap: ['if t.get("log") and not finished_ok(t["log"]) and modelauth.log_says_auth(t["log"]):', 'if t.get("log") and modelauth.log_says_auth(t["log"]):']
   why: "a job that finished is never held for the login"
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['        worktrees.own(t["worktree"], r["pid"], t["id"])', '        pass']
+  why: "a relaunched job leaves no record beside its folder, so the folder is kept for ever"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    clean()', '    pass']
+  why: "a run nobody looks at keeps every job folder"
