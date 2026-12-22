@@ -232,6 +232,41 @@ def job_state(task_id, alive, jobs=None, path=None):
         return "live"
 
 
+def keep_work(path, out_dir, run=fkproc.run):
+    """G17.71 (first stage): write the WORK of a kept job folder to a small file set before any folder is removed.
+    Commits not on origin go to <task>.bundle (`git bundle verify` proves it); uncommitted changes to <task>.patch;
+    the restore steps to RESTORE.txt. Nothing is pushed and nothing is deleted here. -> (dir, [names]) or (None, why).
+    Never raises."""
+    try:
+        task = path.name[len(PREFIX):]
+        names = []
+        ahead = _git(path, "rev-list", "--count", "HEAD", "--not", "--remotes", run=run)[1]
+        d = Path(out_dir) / task
+        if ahead.isdigit() and int(ahead) > 0:
+            d.mkdir(parents=True, exist_ok=True)
+            bundle = d / f"{task}.bundle"
+            if _git(path, "bundle", "create", str(bundle), "HEAD", "--not", "--remotes", run=run)[0] == 0 \
+                    and _git(path, "bundle", "verify", str(bundle), run=run)[0] == 0:
+                names.append(bundle.name)
+        code, diff = _git(path, "diff", "HEAD", "--binary", run=run)
+        if code == 0 and diff:
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"{task}.patch").write_text(diff + "\n", encoding="utf-8")
+            names.append(f"{task}.patch")
+        if not names:
+            return None, "nothing unmerged or uncommitted to keep"
+        steps = [f"Work kept from job folder {path.name}. Nothing was pushed or deleted by this note.",
+                 f"Commits:  git fetch {task}.bundle HEAD   (then read them with git log)" if f"{task}.bundle" in names
+                 else "Commits:  none kept",
+                 f"Changes:  git apply {task}.patch" if f"{task}.patch" in names else "Changes:  none kept",
+                 "To ship anything again: fieldkit ship push --auto, never a bare push."]
+        (d / "RESTORE.txt").write_text("\n".join(steps) + "\n", encoding="utf-8")
+        names.append("RESTORE.txt")
+        return d, names
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return None, f"could not keep the work: {type(e).__name__}: {str(e)[:120]}"
+
+
 def _state_file(name):
     from .tasks import state_dir
     return state_dir() / name
@@ -419,7 +454,9 @@ def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER
                                            "origin/HEAD, no origin/main), so nothing says its commits are merged"))
             continue
         if said == "stopped" and _git(main, "merge-base", "--is-ancestor", sha, ref, run=run)[0] != 0:
-            out["kept"].append((str(path), "its job stopped with commits that are not in main: a repair may need it"))
+            kept_dir, kept = keep_work(path, _state_file("kept-work"), run=run)     # G17.71: the work is written down first
+            out["kept"].append((str(path), "its job stopped with commits that are not in main: a repair may need it"
+                                + (f" (work kept in {kept_dir}: {', '.join(kept)})" if kept_dir else f" ({kept})")))
             continue
         facts, why = saferemove.assess(path, run=run, fetch=False)     # the one set of conditions for a direct delete
         if facts is None:
