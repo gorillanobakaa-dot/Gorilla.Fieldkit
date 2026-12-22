@@ -325,6 +325,11 @@ class Ports(HookPorts):
         from ..zero import schedule
         return schedule.failing()
 
+    def timers_move(self):                               # rule timer_failed: first onto the updated copy
+        from ..core.installed import updated_folder
+        from ..zero import schedule
+        return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
+
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
         rows = []
@@ -1021,8 +1026,10 @@ def rule_timer_failed(p, cfg, st, ctx):
     """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
     days). Every every_min the last result of each is read; a failure is told to Zero once, a repaired one is forgotten."""
     read = getattr(p, "timers_failing", None)
-    told, fresh = st.setdefault("timers_failed", {}), {}
+    told, fresh, moved = st.setdefault("timers_failed", {}), {}, []
     if read and ctx["now"] - float(st.get("timers_read_at") or 0) >= float(cfg.get("every_min", 30)) * 60:
+        moved = [n for n in (p.timers_move() if hasattr(p, "timers_move") else []) if n not in st.get("timers_moved", [])]
+        st["timers_moved"] = (st.get("timers_moved", []) + moved)[-40:]
         found = dict(read() or [])
         fresh = {n: c for n, c in found.items() if told.get(n) != c}
         st["timers_read_at"], st["timers_failed"] = ctx["now"], found
@@ -1030,8 +1037,8 @@ def rule_timer_failed(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"timer_failed:{n}:{c}", "state": "FAILED",
                             "line": f"the timer {n} ends with code {c}: it does no work",
                             "next": "read state/liveness/last-crash.txt; repair the cause in the source"})
-    return [_act("timer_failed", f"timer_failed:{n}:{c}", f"the timer {n} ends with code {c}", False)
-            for n, c in fresh.items()]
+    return [_act("timer", "moved", f"runs the updated copy: {n}", "NOT" not in n) for n in moved] + [
+        _act("timer_failed", f"timer_failed:{n}:{c}", f"the timer {n} ends with code {c}", False) for n, c in fresh.items()]
 
 
 def rule_dispatch(p, cfg, st, ctx):

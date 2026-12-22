@@ -24,3 +24,8 @@
   - 'if told.get(n) != c}'
   - 'if told}'
   why: a failing timer is never told
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'if here.lower() not in xml.lower():'
+  - 'if True:'
+  why: the thermal, link, capture and scorecard timers keep running the older code

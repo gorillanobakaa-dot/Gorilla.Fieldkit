@@ -77,3 +77,42 @@ def test_a_failed_timer_is_told_once_and_forgotten_when_it_works():
     found.clear()
     assert tick(14_000) == ([], [])
     assert "timer_failed" in keeper.RULES and "timer_failed" in keeper.load()["rules"]
+
+
+def test_every_timer_of_ours_moves_to_the_updated_copy_and_nothing_else_changes(tmp_path):
+    old, new = "C:\\Work\\Fieldkit", "C:\\Work\\Fieldkit-installed"
+    xml = "<Task><Principal>me</Principal><Arguments>-m fieldkit thermal ensure</Arguments><WorkingDirectory>{}</WorkingDirectory></Task>"
+    calls = []
+
+    def run(args, **kw):
+        out = ""
+        if "/XML" in args and "/Query" in args:
+            out = xml.format({"Fieldkit thermal keeper": old, "Fieldkit keeper": new}.get(args[3], "C:\\Other"))
+        elif "/Query" in args:
+            out = "".join(f'"\\{n}","N/A","Ready"\n' for n in ("Fieldkit thermal keeper", "Fieldkit keeper", "OneOther"))
+        else:
+            calls.append(args)
+        return types.SimpleNamespace(stdout=out, returncode=0)
+    assert schedule.move_timers(old, new, "win32", run, scratch=tmp_path) == ["Fieldkit thermal keeper"]
+    assert [c[4] for c in calls] == ["Fieldkit thermal keeper"]
+    assert (tmp_path / "moved-Fieldkit-thermal-keeper.xml").read_text(encoding="utf-16") == xml.format(new)
+    assert schedule.move_timers(old, None, "win32", run, scratch=tmp_path) == [], "one plain copy: nothing to move"
+
+
+def test_linux_and_macos_timers_move_too(tmp_path):
+    units, agents = tmp_path / ".config/systemd/user", tmp_path / "Library/LaunchAgents"
+    units.mkdir(parents=True)
+    agents.mkdir(parents=True)
+    (units / "fieldkit-link.service").write_text("WorkingDirectory=/w/Fieldkit\nEnvironment=PYTHONPATH=/w/Fieldkit\nExecStart=/w/Fieldkit/x\n")
+    (units / "other.service").write_text("WorkingDirectory=/w/Fieldkit\n")
+    (agents / "com.fieldkit.net.plist").write_text("<string>/w/Fieldkit</string>\n")
+    new, ran = "/w/Fieldkit-installed", []
+
+    def run(args, **kw):
+        ran.append(args)
+    assert schedule.move_timers("/w/Fieldkit", new, "linux", run, home=tmp_path) == ["fieldkit-link.service"]
+    assert (units / "fieldkit-link.service").read_text() == (
+        f"WorkingDirectory={new}\nEnvironment=PYTHONPATH={new}\nExecStart=/w/Fieldkit/x\n")
+    assert "installed" not in (units / "other.service").read_text() and ran == [["systemctl", "--user", "daemon-reload"]]
+    assert schedule.move_timers("/w/Fieldkit", new, "linux", run, home=tmp_path) == [], "already there"
+    assert schedule.move_timers("/w/Fieldkit", new, "darwin", run, home=tmp_path) == ["com.fieldkit.net.plist"] and len(ran) == 1
