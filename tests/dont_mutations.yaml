@@ -45,3 +45,13 @@
   - "        if str(r.get(\"id\") or \"\").split(\".\")[0] in areas:"
   - "        if True:"
   why: a model gets the rules of the area it is changing, not the whole list
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "    known = mistakes.dont_brief(text)"
+  - "    known = \"\""
+  why: a worker repeats a roadblock the harness already paid for
+- file: fieldkit/lifecycle/roles.py
+  swap:
+  - "    known = mistakes.dont_brief(task)"
+  - "    known = \"\""
+  why: the reviewer passes a change that does what the list forbids

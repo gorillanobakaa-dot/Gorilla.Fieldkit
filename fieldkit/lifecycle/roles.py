@@ -148,12 +148,15 @@ def whole(task, result, data=None):
 
 def reviewer_prompt(task, result, accept_text, data=None):
     """The whole context the reviewer gets: the whole task, the whole report, what the acceptance command said."""
+    from ..method import mistakes
+    known = mistakes.dont_brief(task)                  # what the worker was told not to do, so both hold the same list
     task, result = whole(task, result, data)
     return ("You are the REVIEWER, in a fresh small context. You did not do this work. Judge the result against the "
             "task and the acceptance output. Do not redo the work; read files only if you must.\n"
             "The task and the report below are complete. Read both from the first word to the last before you judge. "
             "Where a line says that words were left out, open the file named under TASK FILE and read it whole, never "
             "only its first or last lines.\n\n"
+            + (f"{known.strip()}\n\n" if known else "") +
             f"TASK:\n{task}\n\nRESULT:\n{result}\n\n"
             f"ACCEPTANCE COMMAND OUTPUT:\n{accept_text}\n\n"
             "Answer with one line for each thing the task asks for: done, not done, or not shown, and where you see it. "
