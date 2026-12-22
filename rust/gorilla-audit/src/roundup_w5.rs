@@ -20,7 +20,10 @@ pub const HELP: &str = "gorilla-audit roundup: read the open sessions without wa
   roundup last-report PATH                                         the last report of any provider's transcript, or its .report.md\n\
   roundup station TARGET [--stations FILE.json] [--ups A,B]        the net station of a target, the fallback line, and whether it is up the chain\n\
   roundup send-target --call FILE.json                             the kind and target of a message-sending tool call\n\
-  Opening or ending the exception (allow --up-chain, --off) and `handover` write files: they stay in `fieldkit roundup`.\n";
+  roundup gather-desktop [--all] [--dirs A;B] [--host-session ID]   the open Claude desktop sessions as rows (JSON), newest first\n\
+  roundup sitreps|briefs|retire --source claude-code [--all] [--hours N]   with no --rows, the rows are gathered here from the desktop app's records\n\
+  roundup epoch VALUE [--fallback N] | midnight NOW | out-dir [--root DIR] | up-chain SENDER [--zero-session S] [--records DIR]\n\
+  Opening or ending the exception (allow --up-chain, --off) and `handover --out DIR` write files: they stay in `fieldkit roundup`.\n";
 
 const REPORT_CHARS: usize = 1800;
 
@@ -43,9 +46,9 @@ fn text_of(msg: &Json) -> String {
     }
 }
 
-struct Facts { last_report: String, last_user: String, calls: usize, lines: usize }
+pub(crate) struct Facts { pub(crate) last_report: String, pub(crate) last_user: String, pub(crate) calls: usize, #[allow(dead_code)] pub(crate) lines: usize }
 
-fn read_transcript(path: &str) -> Facts {
+pub(crate) fn read_transcript(path: &str) -> Facts {
     let mut f = Facts { last_report: String::new(), last_user: String::new(), calls: 0, lines: 0 };
     let Ok(b) = fs::read(path) else { return f };
     let text = String::from_utf8_lossy(&b).into_owned();
@@ -219,14 +222,17 @@ pub fn try_run(args: &[String]) -> Option<Result<u8, (u8, String)>> {
     let writes = rest.iter().any(|a| a == "--off" || a == "--up-chain") || matches!(first, "handover");
     if !help_first && (writes || !matches!(first, "sitreps" | "briefs" | "retire" | "allow" | "transcript" | "last-report" | "station" | "send-target" | "-h" | "--help")) { return None; }
     // sitreps without --rows is the gatherer (the app's session records): still the Python verb
-    if !help_first && first == "sitreps" && !rest.iter().any(|a| a == "--rows") { return None; }
-    if !help_first && first == "retire" && !rest.iter().any(|a| a == "--rows") { return None; }
+    // without --rows the rows are gathered here, from the Claude desktop app's records, when --source claude-code says so
+    let desktop_only = rest.windows(2).any(|w| w[0] == "--source" && w[1] == "claude-code");
+    if !help_first && first == "sitreps" && !rest.iter().any(|a| a == "--rows") && !desktop_only { return None; }
+    if !help_first && first == "retire" && !rest.iter().any(|a| a == "--rows") && !desktop_only { return None; }
     Some(run(rest, help_first))
 }
 
 fn run(args: &[String], help_first: bool) -> Result<u8, (u8, String)> {
     let mut pos: Vec<String> = Vec::new();
     let (mut rows, mut hidden, mut json_out, mut folder, mut state, mut idle, mut now, mut call, mut stations, mut ups) = (None, None, false, None::<String>, None::<String>, 30.0f64, None::<f64>, None, None, None::<String>);
+    let (mut all, mut dirs, mut host) = (false, None::<String>, None::<String>);
     let mut help = help_first;
     let mut i = 0;
     while i < args.len() {
@@ -244,6 +250,10 @@ fn run(args: &[String], help_first: bool) -> Result<u8, (u8, String)> {
             "--call" => call = Some(val(a)?),
             "--stations" => stations = Some(val(a)?),
             "--ups" => ups = Some(val(a)?),
+            "--all" => all = true,
+            "--source" | "--hours" => { let _ = val(a)?; }
+            "--dirs" => dirs = Some(val(a)?),
+            "--host-session" => host = Some(val(a)?),
             x if x.starts_with("--") => return Err((2, format!("unrecognized arguments: {x}"))),
             x => pos.push(x.to_string()),
         }
@@ -251,7 +261,9 @@ fn run(args: &[String], help_first: bool) -> Result<u8, (u8, String)> {
     }
     if help || pos.is_empty() { print!("{HELP}"); return Ok(if help { 0 } else { 2 }); }
     let action = pos[0].clone();
-    let load_rows = |p: &Option<String>| -> Result<Vec<Json>, (u8, String)> { Ok(load(p.as_deref().ok_or((2, "--rows FILE.json is needed".to_string()))?)?.arr().to_vec()) };
+    let load_rows = |p: &Option<String>| -> Result<Vec<Json>, (u8, String)> {
+        match p { Some(f) => Ok(load(f)?.arr().to_vec()), None => Ok(crate::roundup_w5b::gather(all, dirs.as_deref(), host.clone())) }
+    };
     let state_dir = PathBuf::from(state.clone().unwrap_or_else(|| "state/roundup".into()));
     match action.as_str() {
         "sitreps" => {
@@ -339,7 +351,7 @@ fn run(args: &[String], help_first: bool) -> Result<u8, (u8, String)> {
 }
 
 /// json.dumps(x, indent=1)
-fn json_indent1(j: &Json) -> String {
+pub(crate) fn json_indent1(j: &Json) -> String {
     fn w(j: &Json, o: &mut String, l: usize) {
         let pad = |o: &mut String, l: usize| { o.push('\n'); o.push_str(&" ".repeat(l)); };
         match j {

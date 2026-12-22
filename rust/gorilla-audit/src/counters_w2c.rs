@@ -23,6 +23,10 @@ pub const HELP: &str = "ga metrics|refusals|kpi   (G17.29 wave 2c: the reading h
   refusals hook [--state DIR] [--policy FILE]                           the room hook's line; empty when none is open
   refusals lost [--state DIR] [--policy FILE]                           JSON: minutes lost per refusal reason (an estimate), most first
   kpi [--line | --json] [--state DIR] [--tz-minutes N]                  the table (or line) from the last saved pass; exit 3 on an alarm
+  metrics net-part --entries FILE --net FILE [--since D] [--until D]    the net log of a window: first, last, Zero changes, stations
+  metrics tasks-part --ledger FILE [--since D] [--until D]              the task ledger of a window: total, by device, by status
+  refusals blocking --hash H --tasks FILE [--state DIR] [--policy FILE]  the open defect that blocks a brief (JSON, or null)
+  kpi sitrep [--state DIR] [--traffic-dir DIR] [--now N]                the sitrep line from the last pass (the KPIs, the finding id, the traffic)
   kpi judge --facts FILE --config FILE [--state FILE] --now N --absolute N --working N   judge facts into the nine KPIs (pure)
   Dates: YYYY-MM-DD or an ISO time; a time with no zone is read as UTC (--tz-minutes N shifts it to a local zone).
   --offline is accepted and means what it always means here: Rust never calls GitHub.
@@ -37,12 +41,12 @@ NEXT: fk metrics, fk refusals list, fk kpi
 
 // ---------- small things ----------
 
-fn ob(v: Vec<(&str, Json)>) -> Json { Json::Obj(v.into_iter().map(|(k, x)| (k.to_string(), x)).collect()) }
-fn n(x: f64) -> Json { Json::Num(x) }
-fn st(x: &str) -> Json { Json::Str(x.to_string()) }
+pub(crate) fn ob(v: Vec<(&str, Json)>) -> Json { Json::Obj(v.into_iter().map(|(k, x)| (k.to_string(), x)).collect()) }
+pub(crate) fn n(x: f64) -> Json { Json::Num(x) }
+pub(crate) fn st(x: &str) -> Json { Json::Str(x.to_string()) }
 
 /// Python's repr of a number as f"{x}" does for the ints and the plain floats these files hold.
-fn numstr(v: &Json) -> String {
+pub(crate) fn numstr(v: &Json) -> String {
     match v {
         Json::Num(x) => if x.fract() == 0.0 && x.abs() < 1e15 { format!("{}", *x as i64) } else { format!("{}", x) },
         Json::Str(s) => s.clone(),
@@ -72,7 +76,7 @@ fn commas(x: i64) -> String {
 }
 
 /// json.dumps: ensure_ascii, `indent` None = one line with ", " and ": ", Some(k) = k spaces and "," at line ends.
-fn pydump(v: &Json, indent: Option<usize>) -> String {
+pub(crate) fn pydump(v: &Json, indent: Option<usize>) -> String {
     let mut s = String::new();
     pyw(v, &mut s, indent, 0);
     s
@@ -138,13 +142,13 @@ fn pyw(v: &Json, s: &mut String, ind: Option<usize>, lvl: usize) {
     }
 }
 
-fn read_text(p: &Path) -> Option<String> {
+pub(crate) fn read_text(p: &Path) -> Option<String> {
     fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
 }
 
 // ---------- dates (std only: days from civil, as datetime.fromisoformat reads them) ----------
 
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+pub(crate) fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = if y >= 0 { y } else { y - 399 } / 400;
     let yoe = y - era * 400;
@@ -153,7 +157,7 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146097 + doe - 719468
 }
 
-fn civil_from_days(z: i64) -> (i64, i64, i64) {
+pub(crate) fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let z = z + 719468;
     let era = if z >= 0 { z } else { z - 146096 } / 146097;
     let doe = z - era * 146097;
@@ -261,6 +265,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
     let mut a: Vec<String> = args.to_vec();
     if matches!(a.first().map(String::as_str), Some("help" | "-h" | "--help")) { print!("{}", HELP); return Ok(0); }
     if a.iter().any(|x| x == "-h" || x == "--help") { print!("{}", HELP); return Ok(0); }
+    if let Some(r) = crate::counters_w2d::try_run(&a) { return r; } // the last readers of wave 2 (counters_w2d.rs)
     let cmd = a.remove(0);
     let o = opts(&a)?;
     match cmd.as_str() {
@@ -305,7 +310,7 @@ fn canon(v: &Json) -> String {
 struct Tr { lines: i64, first: Option<i64>, last: Option<i64>, input: i64, cache_write: i64, cache_read: i64, output: i64, api_calls: i64,
     executed: i64, refused: i64, declined: i64, errors: i64, repeated: i64 }
 
-fn inside(d: Option<i64>, since: i64, until: i64) -> bool { matches!(d, Some(x) if since <= x && x < until) }
+pub(crate) fn inside(d: Option<i64>, since: i64, until: i64) -> bool { matches!(d, Some(x) if since <= x && x < until) }
 
 fn tok(u: &Json, k: &str) -> i64 { u.get(k).num().map(|x| x as i64).unwrap_or(0) }
 
@@ -680,9 +685,9 @@ fn kpi_dir(o: &Opt) -> PathBuf {
     o.state.clone().or_else(|| std::env::var_os("FIELDKIT_KPI_DIR").map(PathBuf::from)).unwrap_or_else(|| PathBuf::from("state").join("kpi"))
 }
 
-fn q(v: &Json) -> String { if v.is_null() { "?".into() } else { numstr(v) } }
+pub(crate) fn q(v: &Json) -> String { if v.is_null() { "?".into() } else { numstr(v) } }
 
-fn kline(res: &Json) -> String {
+pub(crate) fn kline(res: &Json) -> String {
     format!("merges today {} / {} · machines {}/{} · main red {} min · top blocker: {}", q(res.get("merged_today")), numstr(res.get("goal")),
         q(res.get("busy")), numstr(res.get("limit")), q(res.get("main_red_min")), numstr(res.get("top_blocker")))
 }
