@@ -431,10 +431,8 @@ fn repo_root(p: &str) -> Option<String> {
 /// `git -C DIR rev-parse --abbrev-ref HEAD` -> the branch (None for a detached HEAD, a missing folder or a failure).
 pub fn git_branch(cwd: &str) -> Option<String> {
     if cwd.is_empty() || !Path::new(cwd).is_dir() { return None; }
-    let mut c = std::process::Command::new("git");
+    let mut c = crate::proc::command("git");
     c.args(["-C", cwd, "rev-parse", "--abbrev-ref", "HEAD"]).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).stdin(std::process::Stdio::null());
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
     let mut ch = c.spawn().ok()?;
     let t0 = std::time::Instant::now();
     loop {
