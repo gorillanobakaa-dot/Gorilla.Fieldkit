@@ -606,7 +606,7 @@ def _main_file_rows(repo, rel):
     from fieldkit import proc as fkproc
     try:
         ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
-                        capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+                        capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
         if ls.returncode != 0:
             return None
         want = []
@@ -618,7 +618,7 @@ def _main_file_rows(repo, rel):
         if not want:
             return []
         r = fkproc.run(["git", "-C", str(repo), "cat-file", "--batch"], input="".join(f"{sha}\n" for _, sha in want).encode(),
-                       capture_output=True, timeout=300)
+                       capture_output=True)
         if r.returncode != 0:
             return None
     except (OSError, subprocess.SubprocessError):
