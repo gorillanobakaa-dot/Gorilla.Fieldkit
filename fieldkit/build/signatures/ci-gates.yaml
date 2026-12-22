@@ -895,3 +895,12 @@ signatures:
   source: "main red 2026-12-22, run 50928968191, windows shard 14"
   cause: "Windows excludes port ranges per protocol; UDP picked the port every time and 20 ports in a row were excluded for TCP."
   fix: "a server that needs one port for both lets TCP and UDP take turns choosing it (kits/linkcheck/linkcheck.py Server)"
+
+- id: ci-parity-finished-rows-lost
+  pattern: "FAILED tests/test_session_parity\\.py::test_agent_sessions_has_no_gap_left|AssertionError: assert \\['agent-sessions:[^\\]]*\\] == \\[\\]"
+  check: null
+  whole_log: true
+  gate: tests/test_session_parity.py
+  source: "PR 2290 merge commit 6ff704f97, 2026-12-22: parity.yaml regenerated from main's side, 82 finished rows back to gap"
+  cause: A merge took main's rust/gorilla-audit/parity.yaml and regenerated it, so rows the branch had finished are gap again while their Rust code is there.
+  fix: Take the judged rows from the branch's last good commit (git log -- rust/gorilla-audit/parity.yaml), run parity_gen.py and parity_check.py. Merge the file only through the merge driver (fieldkit merge-driver install), never by hand.
