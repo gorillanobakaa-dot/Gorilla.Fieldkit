@@ -82,3 +82,9 @@ def test_the_report_reads_the_brief_on_disk(tmp_path):
     b = tmp_path / "row-G1.1-P41.md"
     b.write_text("# Rows G1.1, P41 of the master plan\nPR 2018 merged", encoding="utf-8")
     assert "P41" in batchrows.refusal({"brief": str(b)}, "ROWS: G1.1=done P41=partly:2018")
+
+
+def test_a_hyphenated_single_row_brief_is_not_split_into_fake_rows(tmp_path):
+    f = tmp_path / "row-G11.45-skill-trash-9a96cb.md"
+    f.write_text("x", encoding="utf-8")
+    assert batchrows.refusal({"brief": str(f)}, "done") == ""

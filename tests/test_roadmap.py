@@ -1,13 +1,17 @@
 """fieldkit roadmap (G17.34): a stage changes and the page changes; a missing source shows the warning line; any project.
 Mutation plan: tests/roadmap_mutations.yaml."""
 import json
+import mmap
 import os
+import re
 import subprocess
 import time
 
 import pytest
 import yaml
 
+from fieldkit.core import uilang
+from fieldkit.desk import finder
 from fieldkit.roadmap import cli, core
 
 CFG = {"name": "Toy", "language": "en", "sources": {"git": True}, "stages": [
@@ -58,6 +62,18 @@ def test_a_missing_source_shows_the_warning_line_and_never_a_fresh_looking_page(
     assert core.last_ok(out) == stamp                 # a failed refresh never moves the "last good" time
 
 
+def test_a_page_somebody_has_open_is_still_refreshed(toy, monkeypatch):
+    out = toy / "R.md"
+    out.write_text("old page " * 500, encoding="utf-8")
+    def held(*a):
+        raise PermissionError(5, "Access is denied")
+    monkeypatch.setattr(core.os, "replace", held)
+    with open(out, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ):       # held as a real reader holds it
+        core.write(CFG, toy, out)
+    page = out.read_text(encoding="utf-8")
+    assert "# ROADMAP: Toy" in page and "old page" not in page and not (toy / "R.md.tmp").exists()
+
+
 def test_never_refreshed_says_never(toy):
     cfg = dict(CFG, sources={"parity": {"file": "nope.yaml"}})
     assert core.write(cfg, toy, toy / "N.md").startswith("NOT REFRESHED since never")
@@ -78,6 +94,66 @@ def test_language_from_the_setting(toy):
     assert "Etape" in core.write(dict(CFG, language="ro"), toy, toy / "ro.md")
     assert core.language({}, env={"FK_LANG": "ro"}) == "ro"
     assert core.language({"language": "en"}, env={"FK_LANG": "ro"}) == "en"
+
+
+def test_every_language_says_every_word_with_the_same_blanks():
+    table = yaml.safe_load(core.WORDS.read_text(encoding="utf-8"))
+    assert set(table) == set(uilang.LANGUAGES) == {"en", "es", "it", "pt", "ro"}
+    for lang, said in table.items():
+        assert set(said) == set(table["en"]), lang
+        for key, text in said.items():
+            assert sorted(re.findall(r"{\w+}", text)) == sorted(re.findall(r"{\w+}", table["en"][key])), (lang, key)
+
+
+@pytest.fixture
+def nobody_chose(toy, monkeypatch):
+    from fieldkit.core import settings
+    for k in ("FIELDKIT_LANG", "FK_LANG", "FIELDKIT_LANG_DEFAULT"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(settings, "local_settings", lambda *a, **k: {})
+    monkeypatch.setattr(finder, "home", lambda: toy / "home")
+    monkeypatch.setattr(finder, "system_language", lambda: "es_ES")
+    return {k: v for k, v in CFG.items() if k != "language"}
+
+
+@pytest.mark.parametrize("typed,page", [
+    ("", "NOT STARTED"), ("1", "NOT STARTED"), ("2", "SIN EMPEZAR"), ("3", "NON INIZIATO"), ("4", "POR COMEÇAR"),
+    ("5", "NEÎNCEPUT"), ("pt_BR", "POR COMEÇAR")])
+def test_the_answer_is_kept_and_the_page_speaks_it(toy, nobody_chose, typed, page):
+    assert uilang.chosen() == ""
+    uilang.ask(read=lambda q: typed, say=lambda s: None)
+    assert uilang.chosen()                                   # kept: the question never comes back
+    assert page in core.write(nobody_chose, toy, toy / "R.md")
+
+
+def test_a_wrong_answer_is_asked_again_and_ctrl_c_keeps_nothing(toy, nobody_chose):
+    said, typed = [], iter(["9", "ast", "rom_RO", "3"])
+    assert uilang.ask(read=lambda q: next(typed), say=said.append) == "it"
+    assert sum("from 1 to 5" in s for s in said) == 3        # no dialect is taken for one of the five
+    uilang.saved().unlink()
+    def leave(q):
+        raise KeyboardInterrupt
+    assert uilang.ask(read=leave, say=said.append) == "en" and uilang.chosen() == ""
+
+
+def test_only_a_person_is_asked_and_only_once(toy, nobody_chose, monkeypatch, capsys):
+    from fieldkit import review
+    asked = []
+    monkeypatch.setattr(uilang, "ask", lambda: asked.append(1) or uilang.save("es"))
+    monkeypatch.setattr(review, "can_ask", lambda: False)
+    assert cli.main([str(toy)]) == 0
+    assert not asked and "Where we stand" in capsys.readouterr().out     # a Spanish computer, no choice: English
+    monkeypatch.setattr(review, "can_ask", lambda: True)
+    assert cli.main([str(toy), "--json"]) == 0 and not asked
+    capsys.readouterr()
+    assert cli.main([str(toy)]) == 0 and cli.main([str(toy)]) == 0
+    assert asked == [1] and "Dónde estamos" in capsys.readouterr().out
+
+
+def test_the_language_can_be_changed_later(toy, nobody_chose, capsys):
+    assert cli.main(["language", "it"]) == 0 and uilang.pick() == "it"
+    assert cli.main(["language", "de"]) == 1 and uilang.pick() == "it"
+    assert "Nothing was changed" in capsys.readouterr().out
 
 
 def test_stranger_project_no_fieldkit_no_github_no_network(tmp_path, monkeypatch):

@@ -67,14 +67,27 @@ pub fn ago_h(ts: &str, now: f64) -> Option<f64> {
 }
 
 fn norm(p: &str) -> PathBuf {
+    // Python's Path.resolve(): the part that exists is resolved by the system, the rest is kept as written. Both halves of a
+    // comparison must go through the same steps, or on Windows one side wears the `\\?\` prefix and the other does not.
     let path = Path::new(p);
-    if let Ok(c) = path.canonicalize() { return c; }
     let abs = if path.is_absolute() { path.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(path) };
-    let mut out = PathBuf::new();
+    let mut lex = PathBuf::new();
     for c in abs.components() {
-        match c { Component::ParentDir => { out.pop(); } Component::CurDir => {} o => out.push(o.as_os_str()) }
+        match c { Component::ParentDir => { lex.pop(); } Component::CurDir => {} o => lex.push(o.as_os_str()) }
     }
-    out
+    let mut rest: Vec<std::ffi::OsString> = vec![];
+    let mut head = lex.clone();
+    loop {
+        if let Ok(c) = head.canonicalize() {
+            let mut out = c;
+            for r in rest.iter().rev() { out.push(r); }
+            return out;
+        }
+        match (head.file_name().map(|n| n.to_os_string()), head.parent().map(|x| x.to_path_buf())) {
+            (Some(n), Some(par)) => { rest.push(n); head = par; }
+            _ => return lex,
+        }
+    }
 }
 
 pub fn under(cwd: &str, folder: &str) -> bool {
@@ -83,8 +96,9 @@ pub fn under(cwd: &str, folder: &str) -> bool {
 }
 
 pub fn cell(s: &str) -> String {
-    let j = s.split_whitespace().collect::<Vec<_>>().join(" ");
-    (if j.is_empty() { "-".to_string() } else { j }).replace('|', "/")
+    // Python: " ".join(str(s or "-").split()): only an EMPTY text becomes "-"; a text of spaces only becomes "".
+    let j = if s.is_empty() { "-".to_string() } else { s.split_whitespace().collect::<Vec<_>>().join(" ") };
+    j.replace('|', "/")
 }
 
 /// The text of a user record with the system reminders cut out (_user_text).

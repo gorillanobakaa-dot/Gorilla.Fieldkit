@@ -403,3 +403,38 @@ def test_with_the_rust_program_the_same_command_is_answered_by_it(two, monkeypat
     monkeypatch.setattr(audit.fkproc, "run", lambda cmd, **kw: (sent.append(cmd), subprocess.run(cmd, **kw))[1])
     relapse.main(["week"])
     assert sent and sent[-1][:3] == [str(EXE), "relapse", "week"] and "--baseline" in sent[-1]
+
+
+def test_the_scan_of_a_log_counts_what_the_old_reader_counts(scanned):
+    """`relapse PATH`: the old reader of forensic.py counts the calls, the results and the errors of the same log with its own
+    code; the Rust scan must give the same numbers and the same call ids, one by one."""
+    forensic = importlib.import_module("fieldkit.desk.forensic")
+    seen = {"calls": set(), "results": set(), "errors": set(), "messages": {}, "unreadable": 0}
+    with (FIX / "session.jsonl").open(encoding="utf-8") as f:
+        forensic.read_lines(f, seen)
+    r = json.loads((scanned / "relapse.json").read_text(encoding="utf-8"))
+    assert r["calls"] == len(seen["calls"]) and r["errors"] == len(seen["errors"])
+    rows = [ln.split("\t") for ln in (scanned / "calls.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+    assert {x[0] for x in rows} == seen["calls"]
+    res = {ln.split("\t")[0] for ln in (scanned / "results.tsv").read_text(encoding="utf-8").splitlines()[1:]}
+    assert seen["results"] <= res
+
+
+def test_the_debts_are_the_failures_seen_twice(scanned, tmp_path):
+    """`relapse debts DIR --ledger FILE`: each rule that failed in two or more separate episodes (counted here from failures.tsv)
+    is owed once, with its count; the same scan twice changes nothing; exit 3 while something is owed."""
+    rules = {}
+    for ln in (scanned / "failures.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        rule = ln.split("\t")[2]          # time, source:line, rule, ...
+        rules[rule] = rules.get(rule, 0) + 1
+    owed = {k: n for k, n in rules.items() if n >= 2}
+    assert owed, "the fixture must have a rule seen twice"
+    led = tmp_path / "debts.tsv"
+    code, out, err = rust("debts", scanned, "--ledger", led)
+    assert code == 3, out + err
+    book = [ln.split("\t") for ln in led.read_text(encoding="utf-8").splitlines()[1:]]
+    assert {b[0]: int(b[3]) for b in book if b[1] == "open"} == owed
+    assert f"{len(owed)} repairs owed, 0 paid and watched, 0 closed" in out
+    first = led.read_text(encoding="utf-8")
+    code2, out2, _ = rust("debts", scanned, "--ledger", led)
+    assert code2 == 3 and led.read_text(encoding="utf-8") == first

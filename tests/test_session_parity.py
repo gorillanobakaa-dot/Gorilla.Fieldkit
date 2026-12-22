@@ -41,6 +41,7 @@ def test_all_18_commands_and_the_cost_options_are_listed():
 def test_it_fails_when_an_old_reader_is_deleted_with_a_gap():
     d = copy.deepcopy(DATA)
     d["commands"]["metrics"]["modules"] = ["fieldkit/no_such_reader.py"]
+    d["commands"]["metrics"]["entries"][0] = dict(d["commands"]["metrics"]["entries"][0], status="gap", wave=1)   # the gap is made here: no real row is one
     assert any("metrics: old reader" in p for p in chk.problems(d))
 
 
@@ -107,3 +108,20 @@ def test_with_no_built_program_a_module_counts_by_its_help_text_only():
     text = chk.rust_help("metrics report", None)
     assert "--transcripts" in text and "--handovers" in text
     assert "fn transcripts(" not in text                 # the parser of the module is not its help
+
+
+def test_ci_runs_every_proof_the_map_names():
+    """12 of 13 proof files only ever skipped: the job that builds the program ran one by name (2026-12-22)."""
+    files = chk.proof_files(DATA)
+    assert len(files) > 1 and all((CRATE.parents[1] / f).is_file() for f in files)
+    named = {e["proven_by"].partition("::")[0] for c in DATA["commands"].values() for e in c["entries"] if e.get("proven_by")}
+    assert set(files) == named
+    script = (CRATE.parents[1] / ".github" / "e2e" / "gorilla_audit.py").read_text(encoding="utf-8")
+    assert "parity_check.proof_files(" in script and "parity_check.proof_problem(" in script
+
+
+def test_a_skipped_or_failed_proof_is_no_proof():
+    skip = "SKIPPED [7] tests/test_x.py:1: the built gorilla-audit is not here\n5 passed, 7 skipped"
+    assert "nothing was compared" in chk.proof_problem(0, skip, ["tests/test_x.py"])
+    assert chk.proof_problem(1, "1 failed", ["tests/test_x.py"]) and chk.proof_problem(0, "", [])
+    assert chk.proof_problem(0, "5 passed", ["tests/test_x.py"]) == ""

@@ -1,0 +1,8 @@
+{
+ "ship: head moved (abc -> def)": {
+  "key": "ship: head moved (abc -> def)",
+  "tool": "ship",
+  "status": "open",
+  "test": "tests/test_a.py::test_b"
+ }
+}
