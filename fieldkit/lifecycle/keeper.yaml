@@ -75,6 +75,9 @@ rules:
     enabled: true         # still behind after stale_after_min (dirty, diverged, build holds it): Zero is told once
     stale_after_min: 30
     repair_after_min: 60   # G15.46: behind this long: ONE repair job (no inbox item)
+  timer_failed:           # a Fieldkit timer whose last start failed is told to Zero once (2026-12-22: all of them, unseen for days)
+    enabled: true
+    every_min: 30
   settings_doctor:        # G11.45: `ship doctor --all` in the background, once a day (desk/github-settings.yaml)
     enabled: true
   gaps:                   # G11.45: once a day, what this computer has that a fresh install would not (fieldkit gaps);

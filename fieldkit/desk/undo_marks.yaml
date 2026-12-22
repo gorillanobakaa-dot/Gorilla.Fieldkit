@@ -288,7 +288,7 @@ writes_new_only:
   pipeline: a staged pipeline writes new, resumable stage outputs and can be run again; nothing outside them is changed
   gorilla-opencode-release-build: it builds the release files into new output folders; publishing is the separate ship command with its own rules
   onestart: it lists what is missing and appends one line to its own ask log; each approval is its own command
-  models-profile: it writes one small file (~/.fieldkit/model-profile/active.json); fk profile use economy puts the default back and closes what crunch opened
+  models-profile: it writes one small file (~/.fieldkit/model-profile/active.json); fk profile use economy puts the default back, closes what crunch or extreme-fable opened and drops the spending ceiling
   models-menu: it reads what works now; --refresh measures again and replaces a cache that is rebuilt on every run
   office: reading, creating and checking write new files; a scrub is its own card with its own undo
   refusals: it appends to the append-only refusals ledger, an audit trail that only grows

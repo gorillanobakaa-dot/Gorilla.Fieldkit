@@ -1,5 +1,8 @@
 # The Firefox cookbook
 
+> Before you build or change a hook, loop, guard, check, CI step or a port here: `fk dont` (what NOT to build and
+> what works instead, measured; `fieldkit/method/dont.yaml`). A roadblock you find becomes a row there the same day.
+
 One procedure, from "Mozilla released Firefox X" to "Gorilla Unleashed X is released on Linux, Windows and the Mac".
 It is the same for every version. Owner order, 2026-11-16 (P38): every Firefox step, command and lesson lives in one
 place.

@@ -1689,6 +1689,20 @@ def keyboard_hint(call):
             "Or run it in a hidden session (`fieldkit guard --`).")
 
 
+def dont_hint(call):
+    """-> the DON'T / DO rules of the area a model is about to change (a hook, loop, guard, CI step, rules file, port):
+    put in its context before the edit, once per session and area (owner 2026-12-22; fieldkit/method/dont.yaml)."""
+    if (call.get("tool_name") or "").lower() not in ("edit", "write", "multiedit", "notebookedit"):
+        return ""
+    ti = call.get("tool_input") or {}
+    try:
+        from ..method import mistakes
+        return mistakes.dont_hint(ti.get("file_path") or ti.get("path") or ti.get("notebook_path"),
+                                  call.get("session_id") or "")
+    except Exception:  # noqa: BLE001 - a hint never stops an edit
+        return ""
+
+
 def _room(call):
     """The shared room, the hog's registry, the net lease and the rotation line, for an allowed call, in this process
     (C6, 2026-10-28: they were a second Python start per tool call, PostToolUse). Fails open."""
@@ -1726,7 +1740,7 @@ def hook(stdin=None):
         print(json.dumps(deny))
         return 0
     ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), eol_hint(call), keyboard_hint(call),
-                          _room(call)) if x)
+                          dont_hint(call), _room(call)) if x)
     if ctx:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}}))
     return 0

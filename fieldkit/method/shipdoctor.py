@@ -216,7 +216,10 @@ def set_one(slug, sid, value):
 
 def _inbox(title, why, command):
     from ..autopilot import inbox
-    return inbox.add(title, why, command, kind="hardline")
+    return inbox.add(title, why, command, kind="hardline", explain=dict(
+        project="Fieldkit", plain=title,
+        approve_effect="The GitHub setting is changed as the command says.",
+        leave_effect="The setting stays as it is and the release check keeps reporting it."))
 
 
 def _tell_zero(text):

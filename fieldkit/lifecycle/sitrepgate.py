@@ -96,9 +96,19 @@ def _injected(content):
                             "<local-command", "Caveat: The messages below"))
 
 
+_MEMO = {}   # the last transcript read: (path, mtime, size) -> its facts
+
+
 def read_transcript(path):
     """-> {changed, turn, said}: when the last code change and the current turn started (epoch seconds, 0 if none)
     and all the assistant's chat text of this turn since then (a report printed earlier in the turn counts, item 7)."""
+    try:
+        st = os.stat(path)
+        key = (str(path), st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = None
+    if key and _MEMO.get("key") == key:                       # one archive call asks three times: parse the file once
+        return dict(_MEMO["out"])
     out = {"changed": 0.0, "turn": 0.0, "said": "", "typed": ""}
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -124,6 +134,8 @@ def read_transcript(path):
                 if any(b.get("type") == "tool_use" and _changes_code(b) for b in blocks):
                     out["changed"] = _stamp(d) or time.time()
                     out["said"] = ""                          # a report shown before the change is stale
+    if key:
+        _MEMO.update(key=key, out=dict(out))
     return out
 
 

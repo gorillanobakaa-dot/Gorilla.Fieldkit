@@ -5,6 +5,7 @@ tables:
   - fieldkit/help_groups_words.yaml
   - fieldkit/desk/size_screen_words.yaml
   - fieldkit/autopilot/inbox_words.yaml
+  - fieldkit/lifecycle/profiles_words.yaml
   - fieldkit/sitrep/asks_words.yaml
   - fieldkit/lifecycle/task_status_words.yaml
   - fieldkit/autopilot/refusal_words.yaml

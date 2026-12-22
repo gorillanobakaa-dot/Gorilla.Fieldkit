@@ -119,6 +119,10 @@ def sweep(shard=None, workers=3, idle=None):
     return {"ran": len(results), "skipped": skipped_n, "offenders": [r for r in results if r["problems"]]}
 
 
+def told(offenders):
+    return "\n".join(f"{o['command']}: (exit {o['exit']}) {'; '.join(o['problems'])}\n   {o['output']}" for o in offenders)
+
+
 def main(argv=None, prog="fieldkit tester-path"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("commands", nargs="*", help="commands a tester is given, each as one string")

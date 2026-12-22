@@ -336,14 +336,10 @@ def _append(p, row):
 def pr_states(branch):
     """-> the states of the PRs whose head is this branch (OPEN, MERGED, CLOSED), or None when GitHub cannot be asked.
     Tests replace this function."""
-    import subprocess
-    from fieldkit import proc as fkproc                  # no console window on Windows
-    try:
-        r = fkproc.run(["gh", "pr", "list", "--head", branch, "--state", "all", "--json", "state", "--limit", "20"],
-                           capture_output=True, text=True, timeout=15)
-        return [str(x.get("state") or "").upper() for x in json.loads(r.stdout or "[]")] if r.returncode == 0 else None
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
+    from pathlib import Path
+    from . import permanence                             # the one place that asks gh for the PRs of a branch
+    prs = permanence._gh_prs(Path.cwd(), branch)
+    return None if prs is None else [str(x.get("state") or "").upper() for x in prs]
 
 
 def job_open(branch):

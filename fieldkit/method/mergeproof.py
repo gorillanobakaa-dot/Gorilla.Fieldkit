@@ -152,15 +152,19 @@ def entries(repo, treeish):
     return out
 
 
+CONFLICT = object()          # expected3's "both sides changed it differently"; None is an answer too: the path is gone
+
+
 def expected3(b, o, t):
-    """The result a three-way merge must give for one path, or None when both sides changed it differently."""
+    """The entry a three-way merge must give for one path (None = the path is gone), or CONFLICT when both sides
+    changed it differently."""
     if o == t:
         return o
     if o == b:
         return t
     if t == b:
         return o
-    return None
+    return CONFLICT
 
 
 def _blob(repo, entry):
@@ -222,7 +226,7 @@ def prove(repo, ours, theirs, result, tree_dir=None, gens=None):
             rows.append({"path": path, "kind": kind, "why": why})
             continue
         want = expected3(b, o, t)
-        if want is not None:
+        if want is not CONFLICT:
             if r == want:
                 kind = "ours" if r == o else "from-main"
                 rows.append({"path": path, "kind": kind, "why": ""})

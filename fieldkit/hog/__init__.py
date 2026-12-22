@@ -295,9 +295,20 @@ def _liveness(watch, watch_pass=None):
         return (liveness.summary(liveness.check(act=True)) + " | " + procs.pass_line(act=True)
                 + " | " + leaks.line(_watch_leaks(watch_pass))
                 + " | " + consoles.flood_line(consoles.reap_floods(act=True))
-                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake(watch_pass))
+                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake(watch_pass) + _roadmap_pages())
     except Exception as e:  # noqa: BLE001 - the hog's own pass never fails on it
         return f"liveness: error {type(e).__name__}: {e}"
+
+
+def _roadmap_pages():
+    """G17.34: the 5-minute watch also refreshes each roadmap page that is due (every 15 min at most; a stat call when none is),
+    so a page never waits on the keeper's round. Reads only. -> ' | roadmap: N page(s) refreshed' or ''."""
+    try:
+        from ..roadmap import cli as roadmap
+        n = sum(1 for r in roadmap.tick() if r["refreshed"])
+        return f" | roadmap: {n} page(s) refreshed" if n else ""
+    except Exception:  # noqa: BLE001 - the watch never fails on a page
+        return ""
 
 
 def _ear_wake(watch_pass=None):
@@ -468,7 +479,7 @@ def main(argv=None, prog="fieldkit hog"):
     sub.add_parser("preflight", help="the checks every guarded run does first")
     r = sub.add_parser("register", help="record a process this harness started")
     r.add_argument("pid", type=int)
-    r.add_argument("--cap", default=None, help="e.g. 90m, 3h (default: orphan_cap_h)")
+    r.add_argument("--cap", default=None, help="e.g. 90m, 3h: stop it after that long (default: never by age)")
     r.add_argument("--why", default="")
     lg = sub.add_parser("log", help="show what the watcher saw and did")
     lg.add_argument("n", nargs="?", type=int, default=20)
@@ -576,7 +587,7 @@ def main(argv=None, prog="fieldkit hog"):
                            _dur(ns.cap) if ns.cap else None, "register", ns.why)
         added = registry.add([e])
         print(f"hog: registered {e['name']} {e['pid']}" + (" (already registered)" if not added else "")
-              + f", cap {(e['cap_s'] or config()['orphan_cap_h'] * 3600) / 3600:.1f} h")
+              + (f", cap {e['cap_s'] / 3600:.1f} h" if e["cap_s"] else ", no cap: its age alone never stops it"))
         return 0
     if cmd == "log":
         p = state_dir() / "actions.jsonl"

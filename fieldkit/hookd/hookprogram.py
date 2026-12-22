@@ -51,7 +51,7 @@ COMMAND = "python -m fieldkit.hookd.hookprogram"
 def source_id(tree, recipe=RECIPE):
     """The git id of rust/RECIPE in HEAD: it changes with the source and with nothing else."""
     r = fkproc.run(["git", "-C", str(tree), "rev-parse", "--verify", "-q", f"HEAD:rust/{recipe}"], capture_output=True,
-                   text=True, timeout=60)
+                   text=True)
     return r.stdout.strip() if r.returncode == 0 else ""
 
 def state_path(tree, recipe=RECIPE):

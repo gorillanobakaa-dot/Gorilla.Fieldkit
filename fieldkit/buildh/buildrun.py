@@ -665,21 +665,29 @@ START_MAX_C = 75.0       # a build or a proof never starts above this reading
 COOL_WAIT_S = 1800
 
 
-def cool_down(say, sleep=time.sleep, clock=time.time, read=None):
+COOL_STEP_S = 2          # look at the reading every 2 s (it was 30 s: a cool-down was noticed half a minute late)
+
+def cool_down(say, sleep=None, clock=None, read=None, proven=False):
     """2026-10-03 15:08: build 17 began its proof at 85 C, right after a reset. Wait (up to 30 min) until the hottest
-    readable CPU source is under START_MAX_C. -> the last reading, or None when nothing reads."""
-    from ..thermal import sensors
+    readable CPU source is under START_MAX_C (a NEW sensor proof loads every core). proven=True: the sensor was proven
+    this boot and nothing heavy follows, so only the pause line of the thermal data (keeper.HOT_PAUSE, the owner's 90 C)
+    holds work back. -> the last reading, or None when nothing reads."""
+    sleep, clock = sleep or time.sleep, clock or time.time     # looked up now: a test that replaces them is obeyed
+    from ..thermal import sensors, keeper
+    limit = keeper.HOT_PAUSE if proven else START_MAX_C
     def hottest():
         vals = [v for _, f in sensors.PROVIDERS for v in [f()] if v is not None]
         return max(vals) if vals else None
     read = read or hottest
     t0, t = clock(), read()
-    while t is not None and t >= START_MAX_C and clock() - t0 < COOL_WAIT_S:
-        say(f"  cooling: {t:.0f} C >= {START_MAX_C:.0f} C before any load; waiting")
-        sleep(30)
+    last = None
+    while t is not None and t >= limit and clock() - t0 < COOL_WAIT_S:
+        if last is None or clock() - last >= 30:
+            say(f"  cooling: {t:.0f} C >= {limit:.0f} C before any load; waiting")
+            last = clock()
+        sleep(COOL_STEP_S)
         t = read()
     return t
-
 
 def thermal_sensor(say, retry=True, plan_cap=True):
     """The first CPU sensor proven against load (fieldkit.thermal.sensors.best). -> (name, fn) or (None, None).
@@ -691,15 +699,19 @@ def thermal_sensor(say, retry=True, plan_cap=True):
     import json as _json
     if plan_cap:
         governor.restore_stale_cap(say)                  # a crash may have left the processor capped
-    cool_down(say)                                         # never start loading a laptop that is already hot
     c = _proof_cache()
     try:
         prev = _json.loads(c.read_text(encoding="utf-8"))
     except Exception:
         prev = None
     fns = dict(sensors.PROVIDERS)
-    if prev and prev.get("boot") == _boot_time() and time.time() - prev.get("when", 0) < PROOF_REUSE_S and prev.get("name") in fns \
-            and fns[prev["name"]]() is not None:
+    reuse = bool(prev and prev.get("boot") == _boot_time() and time.time() - prev.get("when", 0) < PROOF_REUSE_S
+                 and prev.get("name") in fns and fns[prev["name"]]() is not None)
+    if reuse:
+        cool_down(say, proven=True)                        # nothing is loaded: only the owner's pause line holds work back
+    else:
+        cool_down(say)                                     # a new proof loads every core: never from an already hot laptop
+    if reuse:
         name, fn, detail = prev["name"], fns[prev["name"]], prev["detail"] + " (proven earlier this boot; not re-stressed)"
         say(f"  thermal source: {name} - {detail[:200]}")
         surface = "[surface sensor]" in detail
