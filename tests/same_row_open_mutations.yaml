@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_no_double_jobs.py fail
+#   fieldkit mutate --plan tests/same_row_open_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_no_double_jobs.py
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['row_counts = bool(plan and ROW_ID.match(plan)) and not row_still_open(plan, root)', 'row_counts = bool(plan and ROW_ID.match(plan))']
+  why: one finished stage refuses every later stage of an open row again
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['return bool(m) and not m.group(1).strip().upper().startswith("DONE")', 'return bool(m)']
+  why: a DONE row lets a finished job run twice by accident

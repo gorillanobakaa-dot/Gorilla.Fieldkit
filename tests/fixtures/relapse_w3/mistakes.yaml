@@ -1,0 +1,12 @@
+# a register like fieldkit/method/mistakes.yaml: maps, lists, quotes, comments
+entries:
+  - id: M-nosuchverb
+    status: open            # a comment
+    seen:
+      - "a model typed fieldkit nosuchverb: unknown-fieldkit-command"
+    what: the router refused, error unknown-fieldkit-command nosuchverb
+  - id: M-pytest-assert
+    status: fixed
+    what: tests/test_one.py::test_one AssertionError expected failed
+  - id: M-missing-plan
+    what: Read of docs/missing_plan_file.md raised FileNotFoundError, No such file or directory docs/missing_plan_file.md

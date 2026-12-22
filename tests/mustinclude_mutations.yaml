@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_mustinclude.py fail
+#   python -m fieldkit mutate --plan tests/mustinclude_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mustinclude.py
+- file: fieldkit/method/mustinclude.py
+  swap: ['(?=[0-9a-f]*\d)[0-9a-f]{7,40}', '(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}']
+  why: "a commit written with digits only passes the release gate unchecked"
+- file: fieldkit/method/mustinclude.py
+  swap: ['(?!20\d{6}\b)', '']
+  why: "a date is taken for a commit and a good release is refused"

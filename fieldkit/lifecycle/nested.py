@@ -205,6 +205,38 @@ def nested(transcript, ok=None):
     return [s for s in started if s not in ok]      # detached children stay listed under the parent (2026-11-01)
 
 
+# ------------------------------------------------------------------ the archive queue (G17.24)
+
+def _queue_dir():
+    return _ok_dir().parent / "archive-queue"
+
+
+def queue_once(tid, kids):
+    """-> True the first time `tid` is queued (the refusal is then shown in full), False when it already waits."""
+    d = _queue_dir()
+    f = d / f"{tid}.json"
+    if f.exists():
+        return False
+    d.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"session": tid, "waiting_for": kids, "at": time.time()}), encoding="utf-8")
+    return True
+
+
+def drain(recs):
+    """-> the queued sessions whose children have all ended; their queue files are removed.
+    The agent then archives each one once: no loop of refusals, no polling."""
+    ready = []
+    d = _queue_dir()
+    for f in sorted(d.glob("local_*.json")) if d.is_dir() else []:
+        tid = f.stem
+        r = recs.get(tid)
+        if r is None or r.get("isArchived") or not live_children(recs, tid):
+            f.unlink(missing_ok=True)
+            if r is not None and not r.get("isArchived"):
+                ready.append(tid)
+    return ready
+
+
 # ------------------------------------------------------------------ the hook
 
 def _ordered_and_reported(call):
@@ -239,6 +271,12 @@ def pretool(call, ok=None, recs=None, zero_cli=None, now=None):
         else:
             why = []
         from .archive_override import tail
+        if why and recs and all(w.startswith("NESTED") for w in why):
+            qid = target if target in recs else _by_cli(recs, call.get("session_id"))
+            if qid and not queue_once(qid, live_children(recs, qid)):
+                return "ARCHIVE QUEUED: already told once; stop retrying. It is offered again when its side sessions end (fieldkit sessions-nested drain)."
+            if qid:
+                why = [w + " QUEUED: this archive waits and is offered again when the last child ends; do not retry." for w in why]
         return tail("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why)) if why else None
     except Exception:  # noqa: BLE001
         return None
@@ -248,11 +286,16 @@ def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit sessions-nested", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["check", "ok"])
+    ap.add_argument("action", choices=["check", "ok", "drain"])
     ap.add_argument("session", nargs="?", default="self")
     ap.add_argument("--transcript")
     ap.add_argument("--me", help="check: the caller's transcript id (default: the newest Claude Code session here)")
     a = ap.parse_args(argv)
+    if a.action == "drain":
+        ready = drain(load_records())
+        print("\n".join(f"archive_session {t}: its side sessions ended; archive it now" for t in ready) or "nothing queued is ready")
+        print("NEXT: " + ("archive each listed session once" if ready else "carry on; run again later"))
+        return 0
     if a.action == "ok":
         if not SID.fullmatch(a.session or ""):
             print("fieldkit sessions-nested ok local_<uuid>", file=sys.stderr)

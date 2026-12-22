@@ -1,0 +1,26 @@
+# The Rust map merges row by row (2026-12-22)
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - "if ours and theirs and (base is None or GAP.search(base)):"
+  - "if ours and theirs:"
+  why: "a row put back to gap is overruled without a word"
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - "pick_done if kind == \"parity\" else pick"
+  - "pick"
+  why: "an open row and its judged twin conflict again"
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - "len(ids) + len(cmds) == len(blocks(text, STARTS[kind])[1])"
+  - "False"
+  why: "the real map is never accepted"
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - "    except ImportError:                         # run as a file"
+  - "    except KeyError:                         # run as a file"
+  why: "the installer crashes again when the hook runs it"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - " or _job_on_pr(ctx[\"led\"], n, ctx[\"now\"]):"
+  - ":"
+  why: "two jobs work on one pull request"

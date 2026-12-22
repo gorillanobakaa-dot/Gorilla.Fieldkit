@@ -32,7 +32,7 @@ def guard(repo=".", base=None, since=None):
     if r.get("error"):
         return {"ok": True, "skipped": True, "gaps": [], "lines": []}
     lines = [f"GAP {g['kind']}:{g['capability']} [{g['surface']}] {g['what']} -> fix {g['fix']}" for g in r["gaps"]]
-    return {"ok": True, "skipped": False, "gaps": r["gaps"], "lines": lines}
+    return {"ok": not r["gaps"], "skipped": False, "gaps": r["gaps"], "lines": lines}
 
 
 def refusal(res):

@@ -1,0 +1,16 @@
+# The jobs working now are on the roadmap page (owner, 2026-12-21)
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "t.get(\"status\") == \"started\" and tasks.is_live(t, now, None)"
+  - "t.get(\"status\") == \"started\""
+  why: "a dead job is shown as working"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    if \"running\" in f:"
+  - "    if False:"
+  why: "the jobs that run now are left off the page"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "for j in f.get(\"waiting\") or []]"
+  - "for j in []]"
+  why: "the waiting jobs are left off the page"

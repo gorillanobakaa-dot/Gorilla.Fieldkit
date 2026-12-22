@@ -24,9 +24,15 @@ mod proc;
 mod sqlite;
 mod reader;
 mod sessions;
+mod sessions_w2; // wave 2: agent-sessions agents|list|read|current --agent --home --json --project --limit --depth --max-chars --cwd
+mod sessions_w2b;
 mod feed;
 mod cost;
 mod relapse;
+mod relapse_w3;
+mod rotate_w4;
+mod handoff_w5;
+mod counters_w2c;
 mod yaml;
 mod debt;
 mod redact;
@@ -84,6 +90,7 @@ USAGE
                                    and YouTube subtitles via yt-dlp only when on PATH, else points to `ga deps plan`
   gorilla-audit sessions find|export|scan ID [--full] [--raw] [--out FILE.md]   one AI session as Markdown from the real
                                    stores: Claude Code, Codex, Kiro, Gorilla OpenCode, Antigravity, agy
+  gorilla-audit session-read ID | session-where | session-id   one session as text; where each agent keeps sessions; this session's id
   gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md]
                  (requirements)    requirements from plans and briefs (checkboxes, must/should lines, items under
                                    requirement/acceptance headings), each checked against code by the references
@@ -165,6 +172,8 @@ struct Opts {
     fresh: bool,
     finding: Option<String>,
     limit: Option<usize>,
+    mistakes: Option<PathBuf>,
+    baseline: Option<PathBuf>,
 }
 
 // ---------- JSON (hand-rolled: std only) ----------
@@ -575,6 +584,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "convert" | "md" | "to-md" => "convert",
         "sessions" | "session" | "s" => "sessions",
         "relapse" | "again" => "relapse",
+        "teach" => "teach",
         "deps" | "d" | "dependencies" | "dep" => "deps",
         "install" | "install-self" => "install",
         "doctor" | "check-install" => "doctor",
@@ -594,6 +604,14 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    if args.first().map(String::as_str) == Some("rotate") { return rotate_w4::run(&args[1..]); } // G17.29 wave 4
+    if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
+    if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
+    if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id
+    // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
+    if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
+        return counters_w2c::run(&args);
+    }
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");
@@ -638,6 +656,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--review-tool" => o.review_tool = Some(PathBuf::from(val("--review-tool")?)),
             "--rules" => o.rules = Some(PathBuf::from(val("--rules")?)),
             "--prices" => o.prices = Some(PathBuf::from(val("--prices")?)),
+            "--mistakes" => o.mistakes = Some(PathBuf::from(val("--mistakes")?)),
+            "--baseline" => o.baseline = Some(PathBuf::from(val("--baseline")?)),
             "--week" => o.week = true,
             "--from" => o.from = Some(val("--from")?),
             "--to" => o.to = Some(val("--to")?),
@@ -692,7 +712,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
         "audit" | "status" | "resume" | "report" | "evidence" | "review" => run::command(cmd, &rest, &o),
         "schema" => {
             println!(
-                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\",\"relapse scan|check|rules|debts|pay|cost|models|archive\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\",\"agent-sessions agents|list|find|read|export|export-all|table|current\",\"relapse scan|check|rules|debts|pay|cost|models|archive\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
                 js(SCHEMA)
             );
             Ok(0)
@@ -984,6 +1004,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
             Ok(bad)
         }
         "relapse" => relapse_cmd(&o, &rest),
+        "teach" => handoff_w5::teach(&rest, o.out.clone(), o.home.clone(), o.format_json),
         "sessions" => {
             let verb = match rest.first().map(String::as_str).unwrap_or("") { "f" | "search" => "find", "e" | "x" | "md" => "export", v => v };
             let id = rest.get(1).ok_or((2, "sessions find|export|scan ID (ga s --help)".to_string()))?;
@@ -1066,6 +1087,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
 
 fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
     let usage = "relapse scan PATH... --out DIR [--parts N] [--prices FILE] [--rules FILE] | relapse cost|models --prices FILE --out DIR [--week | --from DATE --to DATE] [--mixes] | relapse archive --dest DIR | relapse check DIR | relapse rules [--rules FILE]
+       relapse show|open|json|todo|export|verify|week DIR [--mistakes FILE] [--baseline FILE] [--dest OUT] [--prices FILE] [--format json]
        relapse debts DIR --ledger FILE | relapse pay ID --ledger FILE --repo DIR --commit SHA --test PATH [--main origin/main]";
     match rest.first().map(String::as_str) {
         Some(verb @ ("cost" | "models" | "archive")) => {
@@ -1156,6 +1178,8 @@ fn relapse_cmd(o: &Opts, rest: &[String]) -> Result<u8, (u8, String)> {
             }
             Ok(if f.is_empty() { 0 } else { 3 })
         }
+        Some(v @ ("show" | "open" | "json" | "todo" | "export" | "verify" | "week")) => relapse_w3::run(v, &rest[1..], &relapse_w3::Args {
+            json: o.format_json, dest: o.dest.clone(), prices: o.prices.clone(), mistakes: o.mistakes.clone(), baseline: o.baseline.clone() }),
         _ => Err((2, usage.into())),
     }
 }

@@ -1,0 +1,5 @@
+# Each mutation must make tests/test_roadmap.py fail
+#   fieldkit mutate --plan tests/roadmap_heading_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_roadmap.py
+- file: fieldkit/roadmap/cli.py
+  swap: ['            elif line.lstrip().startswith("#"):', '            elif False:']
+  why: a README heading such as "## TODO" becomes a stage again

@@ -13,8 +13,9 @@ The whole of it is in one document, [docs/VISION.md](docs/VISION.md):
 
 Parts 1 and 2 are the shared core of every Gorilla project.
 
-## Our edge: built for brains the big harnesses skip
+## The edge: the first AI harness built for neurodivergent people
 
 No harness from Google, Anthropic or OpenAI is built for people with ADHD, autism, dyslexia or decision paralysis,
-and there are many of them. Fieldkit's reports, review and inbox are the product's edge: the action comes first,
-one short screen, colour, space, fixed numbered lines, one next step. Every screen is judged by that test.
+and there are many of them. Fieldkit's edge is how it speaks: reports, review and inbox put the action first, on one
+short screen, use colour and space, keep fixed numbered lines so the same thing is in the same place every time, and
+end with one next step. The README and the release page open with this; every new screen is judged by it.

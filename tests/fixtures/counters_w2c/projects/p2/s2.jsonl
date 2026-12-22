@@ -1,0 +1,2 @@
+{"type": "assistant", "timestamp": "2026-12-15T12:00:00Z", "message": {"id": "z1", "content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}], "usage": {"input_tokens": 10, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 3000, "output_tokens": 55}}}
+{"type": "user", "timestamp": "2026-12-15 12:00:01", "message": {"content": "plain"}}
