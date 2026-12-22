@@ -341,39 +341,9 @@ winadmin
 windows-diagnostics
 wintrace
 wintweak
-# --- gorilla-opencode (7)
-antigravity-bridge
-antigravity-check
-antigravity-doors
-antigravity-harness
-antigravity-migrate-workflows
-antigravity.start-session
-gorilla-opencode-release-build
-# --- firefox (7)
-ff-ftl-repair
-ff-lesson-preflight
-ff-manifest-verify
-fieldkit-firefox
-firefox-oneshot
-firefox-scripts
-searchfox
-# --- media (7)
-image
-shot
-shot-look
-shot-speedtest
-shot-verdict
-videokit
-voice
-# --- kernel (3)
-debian-kernel-project
-kernel-preflight
-kerneltweak
-# --- lawyer (3)
-lex-find
-lex-get
-lex-silence
-# --- brain (3)
-brain
-brain-lessons
-uk-data
+# --- gorilla-opencode (0)
+# --- firefox (0)
+# --- media (0)
+# --- kernel (0)
+# --- lawyer (0)
+# --- brain (0)
