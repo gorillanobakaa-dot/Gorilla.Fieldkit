@@ -1639,8 +1639,12 @@ commands:
     - id: rotate:fn:rotate._taken_over_ids
       kind: routine
       what: fieldkit/tokens/rotate.py::_taken_over_ids
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate taken-over-ids
+      flag: taken-over-ids
+      proof: tests/test_session_parity_w4g.py::test_taken_over_ids_are_the_same
+      proven_by: tests/test_session_parity_w4g.py::test_taken_over_ids_are_the_same
     - id: rotate:fn:rotate._title_from_transcript
       kind: routine
       what: fieldkit/tokens/rotate.py::_title_from_transcript
@@ -1715,8 +1719,12 @@ commands:
     - id: rotate:fn:rotate.archived_ids
       kind: routine
       what: fieldkit/tokens/rotate.py::archived_ids
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate archived-ids
+      flag: archived-ids
+      proof: tests/test_session_parity_w4g.py::test_archived_ids_are_the_same
+      proven_by: tests/test_session_parity_w4g.py::test_archived_ids_are_the_same
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
