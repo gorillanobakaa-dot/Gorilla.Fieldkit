@@ -142,14 +142,14 @@ def test_every_date_shape_python_reads_is_read_alike(tmp_path):
 
 @pytest.fixture
 def ledger(monkeypatch):
-    monkeypatch.setenv("FIELDKIT_REFUSALS_DIR", str(FIX / "state"))
+    monkeypatch.setenv("FIELDKIT_REFUSALS_DIR", str(FIX / "ledger"))
     from fieldkit import refusals
     return refusals
 
 
 def test_the_refusals_list_is_the_same_text(ledger):
     code, want = py(ledger.main, ["list"])
-    rc, got, err = rust("refusals", "list", "--state", FIX / "state", "--policy", POLICY)
+    rc, got, err = rust("refusals", "list", "--state", FIX / "ledger", "--policy", POLICY)
     assert rc == 0, err
     assert got == want
     assert "OPEN" in want and "[test tests/test_a.py::test_b]" in want
@@ -157,7 +157,7 @@ def test_the_refusals_list_is_the_same_text(ledger):
 
 def test_the_refusals_list_is_the_same_json_byte_for_byte(ledger):
     code, want = py(ledger.main, ["--json", "list"])
-    rc, got, err = rust("refusals", "list", "--state", FIX / "state", "--policy", POLICY, "--json")
+    rc, got, err = rust("refusals", "list", "--state", FIX / "ledger", "--policy", POLICY, "--json")
     assert got == want
     rows = json.loads(want)
     assert {r["key"] for r in rows} >= {"ship: head moved (abc -> def)", "goal: real"}
@@ -169,13 +169,13 @@ def test_fixture_rows_and_bursts_are_dropped_the_same(ledger):
     assert "goal: fan" not in keys and "goal: lnx" not in keys and "task: tests/a.py::t1" not in keys and "goal: M2" not in keys and "goal: m1" not in keys
     real = next(e for e in ledger.summary() if e["key"] == "goal: real")
     assert real["count"] == 2                      # 09:20:00 and 09:20:30 are one burst
-    rc, got, err = rust("refusals", "list", "--state", FIX / "state", "--policy", POLICY, "--json")
+    rc, got, err = rust("refusals", "list", "--state", FIX / "ledger", "--policy", POLICY, "--json")
     assert {e["key"]: e["count"] for e in json.loads(got)} == {e["key"]: e["count"] for e in ledger.summary()}
 
 
 def test_the_room_hook_line_is_the_same(ledger, tmp_path):
     want = ledger.hook_text()
-    rc, got, err = rust("refusals", "hook", "--state", FIX / "state", "--policy", POLICY)
+    rc, got, err = rust("refusals", "hook", "--state", FIX / "ledger", "--policy", POLICY)
     assert rc == 0 and got.strip() == want == "1 repeated refusals open - fieldkit refusals list"
     empty = tmp_path / "s"
     empty.mkdir()
@@ -189,7 +189,7 @@ def test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher()
     pats = yaml.safe_load(POLICY.read_text(encoding="utf-8"))["fixtures"]
     assert len(pats) >= 8
     # the fixture ledger holds one row per pattern; both readers drop them all (test_fixture_rows_and_bursts_are_dropped_the_same)
-    rc, got, err = rust("refusals", "list", "--state", FIX / "state", "--policy", POLICY, "--json")
+    rc, got, err = rust("refusals", "list", "--state", FIX / "ledger", "--policy", POLICY, "--json")
     assert "goal: lnx" not in got and "goal: fan" not in got
 
 
