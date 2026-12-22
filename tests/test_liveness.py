@@ -28,6 +28,12 @@ def _alive(pid):
         return False
 
 
+# The deadline of a step that must hang: long enough for a loaded CI machine to start the shell and two Pythons before
+# it (2026-12-22, run 51171872160, Windows: at 6 and 8 s the grandchild had not written its PID when the tree was
+# stopped, and two tests failed on a pull request that changed neither).
+SLOW_START = 25
+
+
 def _wait_file(p, s=20):
     t = time.time() + s
     while time.time() < t:
@@ -135,7 +141,7 @@ def test_a_hung_criterion_with_an_orphan_is_timeout_and_the_supervisor_goes_on(t
     parent, pidf = orphan_maker(tmp_path, then="hang")
     g = {"id": "g", "objective": "o", "cwd": str(tmp_path),
          "criteria": [{"id": "go-test", "run": f'& "{PY}" "{parent}"' if os.name == "nt" else f'"{PY}" "{parent}"',
-                       "timeout": 8}]}
+                       "timeout": SLOW_START}]}
     goal.new(g)
     gg, st = goal.load("g")
     t0 = time.time()
@@ -145,12 +151,12 @@ def test_a_hung_criterion_with_an_orphan_is_timeout_and_the_supervisor_goes_on(t
     gpid = _wait_file(pidf)
     try:
         assert res[0]["verdict"] == "TIMEOUT", res[0]
-        assert "wall deadline" in res[0]["why"] and res[0]["deadline"] == 8
+        assert "wall deadline" in res[0]["why"] and res[0]["deadline"] == SLOW_START
         assert time.time() - t0 < 60
         assert _gone(gpid), "the orphan outlived the deadline"
         assert st["criteria"]["go-test"]["verdict"] == "TIMEOUT"
         line = json.loads((goal.gdir("g") / "verdicts.jsonl").read_text().splitlines()[-1])
-        assert line["verdict"] == "TIMEOUT" and line["seconds"] >= 7
+        assert line["verdict"] == "TIMEOUT" and line["seconds"] >= SLOW_START - 1
         assert "TIMEOUT" in (goal.gdir("g") / "events.log").read_text()
     finally:
         _hard_kill(gpid)
@@ -200,12 +206,12 @@ def test_a_runbook_step_is_contained(tmp_path):
     from fieldkit.autopilot import runbook
     parent, pidf = orphan_maker(tmp_path, then="hang")
     cmd = f'& "{PY}" "{parent}"' if os.name == "nt" else f'"{PY}" "{parent}"'
-    rc, secs = runbook._run_step({"id": "s", "run": cmd, "cwd": str(tmp_path), "timeout": 6}, tmp_path / "s.log",
+    rc, secs = runbook._run_step({"id": "s", "run": cmd, "cwd": str(tmp_path), "timeout": SLOW_START}, tmp_path / "s.log",
                                  lambda m: None)
     gpid = _wait_file(pidf)
     try:
         assert rc == 124 and secs < 60 and _gone(gpid)
-        assert "TIMEOUT after 6 s" in (tmp_path / "s.log").read_text()
+        assert f"TIMEOUT after {SLOW_START} s" in (tmp_path / "s.log").read_text()
     finally:
         _hard_kill(gpid)
 

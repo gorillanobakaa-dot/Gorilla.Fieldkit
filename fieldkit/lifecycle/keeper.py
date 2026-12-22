@@ -21,6 +21,7 @@ of each one:
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
                     after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
+    job_folders     the folders of finished jobs whose work is on GitHub -> removed a few at a time (worktrees.reap)
     timer_failed    a timer of ours whose last start ended with a fault -> wake Zero once per timer and code
     job_truth       a job said done, its PR not merged after after_min: green -> ci-wait --merge, red -> repair job, no PR -> --again
     combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
@@ -201,9 +202,24 @@ class Ports(HookPorts):
         self._gh = None
 
     # tasks
+    def _inbox_sig(self):
+        """Name, size and time of each cable note and of the ledger file: the source of ingest(). Reads no note."""
+        from ..peers import link
+        d, out = link.home() / "inbox", []
+        if d.is_dir():
+            with os.scandir(d) as it:
+                out = sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in it)
+        with contextlib.suppress(OSError):
+            st = tasks.ledger_path().stat()
+            out.append(("ledger", st.st_size, st.st_mtime_ns))
+        return repr(out)
+
     def ledger(self):
         with contextlib.suppress(Exception):
-            tasks.ingest()
+            sig = self._inbox_sig()
+            if sig != getattr(self, "_ingested", None):      # no new cable note and no new ledger line: nothing to take in
+                tasks.ingest()
+                self._ingested = self._inbox_sig()
             tasks.collect_jobs(tasks.ledger())
         led = tasks.ledger()
         tasks.settle(led)
@@ -321,6 +337,15 @@ class Ports(HookPorts):
         row = installed.inspect(tree, fetch=True)
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
 
+    def folders_clean(self):                             # rule job_folders
+        """Remove the folders of finished jobs, in a process of its own: git looks into each, and the round never waits."""
+        argv = [sys.executable, "-c", "import sys; from fieldkit import lifecycle as l; from fieldkit.lifecycle import worktrees; "
+                                      "l._reap_now(worktrees, sys.argv[1])", str(self.repo)]
+        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+              "cwd": str(updated_folder(self.repo))}
+        kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
+        return fkproc.Popen(argv, **kw).pid
+
     def timers_failing(self):                            # rule timer_failed
         from ..zero import schedule
         return schedule.failing()
@@ -346,14 +371,31 @@ class Ports(HookPorts):
         return mainred.read(self.gh())
 
     # the batch (rule batch_join)
-    def stuck_runs(self, pr, after_min=None):
-        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml)."""
+    def stuck_runs(self, pr, after_min=None, now=None):
+        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml).
+        Also sets self.stuck_recheck[(number, head)] = the epoch before which asking again cannot find a stuck run
+        (an in-progress run turns stuck only at its start + after_min), or None once every run of the head has ended."""
         from ..method import batchwatch
         g = self.gh()
+        now = time.time() if now is None else now
+        after = batchwatch.STUCK_AFTER_MIN if after_min is None else after_min
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
                        "databaseId,status,createdAt,headSha") or []
-        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
-                                after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
+        mine = [r for r in runs if r.get("headSha") == pr["headRefOid"]]
+        ids = batchwatch.stuck(mine, now=now, after_min=after)
+        wait, open_runs = None, [r for r in mine if r.get("status") != "completed"]
+        for r in open_runs:
+            if r.get("status") == "in_progress" and (r["databaseId"] not in ids):
+                with contextlib.suppress(ValueError):
+                    t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+                    wait = min(wait, t + after * 60) if wait is not None else t + after * 60
+            elif r.get("status") != "in_progress":
+                wait = now                                    # queued: it may start before the next tick: ask again then
+        if not mine:
+            wait = now                                        # no run yet for this head
+        self.stuck_recheck = getattr(self, "stuck_recheck", {})
+        self.stuck_recheck[(pr["number"], pr["headRefOid"])] = wait
+        return ids
 
     def ghost_jobs(self, run_id, limit_min=360):
         """-> [(job name, minutes)] of jobs GitHub still lists as in_progress past its own per-job limit (360 min).
@@ -806,6 +848,24 @@ def _act(rule, key, what, ok=True):
     return {"rule": rule, "key": key, "what": what, "ok": ok}
 
 
+def _stuck_look(p, cfg, st, ctx, pr):
+    """-> ids of this head's stuck runs. GitHub is asked only when the answer can have changed: an in-progress run turns
+    stuck at its start + the limit, never earlier; a head whose runs all ended has none; a queued run may start any time.
+    The wait is kept in st['stuck_look'] per head, so a new commit is a new look (B021-06)."""
+    key = f"stuck:{pr['number']}:{pr['headRefOid']}"
+    look = st.setdefault("stuck_look", {})
+    seen = look.get(key)
+    if isinstance(seen, dict) and (seen.get("settled") or ctx["now"] < float(seen.get("recheck") or 0)):
+        return []
+    from ..method import batchwatch
+    ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
+    rc = getattr(p, "stuck_recheck", {})
+    if (pr["number"], pr["headRefOid"]) in rc:
+        wait = rc[(pr["number"], pr["headRefOid"])]
+        look[key] = {"settled": True} if wait is None else {"recheck": wait}
+    return ids
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -869,11 +929,13 @@ def rule_batch_join(p, cfg, st, ctx):
                                 "line": f"PR {g['pr']}: run {rid} job {g.get('job')} listed as running {g.get('min')} min, past "
                                         f"GitHub's 360 min limit; re-run refused ({err[:80]})",
                                 "next": f"fk gh pr {g['pr']}"})
+    live = {f"stuck:{x['number']}:{x['headRefOid']}" for x in waiting}
+    st["stuck_look"] = {k: v for k, v in (st.get("stuck_look") or {}).items() if k in live}   # a head that is gone is forgotten
     for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
             continue
-        ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
+        ids = _stuck_look(p, cfg, st, ctx, pr)
         if ids:
             st["done"][key] = ctx["stamp"]
             out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} in progress over "
@@ -1021,6 +1083,17 @@ def rule_stale_checkout(p, cfg, st, ctx):
                 done[key] = ctx["now"]
             out.append(a)
     return out
+
+def rule_job_folders(p, cfg, st, ctx):
+    """The folder of a finished job goes once its work is on GitHub. Only a person who read the job list started that, so a
+    run nobody looks at kept them all: 585 folders, 27 GB (2026-12-22). worktrees.reap decides, folder by folder."""
+    clean = getattr(p, "folders_clean", None)
+    if not clean or ctx["now"] - float(st.get("folders_cleaned_at") or 0) < float(cfg.get("every_min", 10)) * 60:
+        return []
+    st["folders_cleaned_at"] = ctx["now"]
+    clean()
+    return []
+
 
 def rule_timer_failed(p, cfg, st, ctx):
     """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
@@ -1956,7 +2029,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}

@@ -43,15 +43,28 @@ FILES = {
     "fieldkit/desk/aliases.yaml": "aliases",
     "fieldkit/desk/man.yaml": "pages",
     "rust/gorilla-audit/parity.yaml": "parity",
+    # every fix of a red main adds a lesson at the end of the same file, so two such fixes always conflicted (PR 2461,
+    # 2026-12-22). A path with * is a pattern, the same one .gitattributes holds.
+    "fieldkit/build/signatures/*.yaml": "signatures",
 }
 STARTS = {"cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
+          "signatures": re.compile(r"^- id:\s*(\S+)"),
           "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
 ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
 # the entries are the two-space keys under this top-level key
 SECTIONS = {"aliases": "aliases", "pages": "pages"}
 ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
+# the top-level key that holds a file's list of entries, and the field that names one entry
+LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id")}
 SCRIPT = "fieldkit/method/mergedriver.py"
+
+
+def kind_of(path):
+    """The merge rule of a path: its own row in FILES, else the first pattern row it matches, else None."""
+    from fnmatch import fnmatchcase
+    path = str(path).replace("\\", "/")
+    return FILES.get(path) or next((k for p, k in FILES.items() if "*" in p and fnmatchcase(path, p)), None)
 
 
 class Conflict(Exception):
@@ -262,8 +275,9 @@ def _parses(text, kind):
         cmds = (data or {}).get("commands") or {}
         ids = [e.get("id") for c in cmds.values() for e in (c or {}).get("entries") or []]
         return len(ids) == len(set(ids)) and len(ids) + len(cmds) == len(blocks(text, STARTS[kind])[1])
-    rows = (data or {}).get("tools" if kind == "cards" else "groups") or []
-    keys = [r.get("id" if kind == "cards" else "name") for r in rows if isinstance(r, dict)]
+    holder, field = LISTS[kind]
+    rows = (data or {}).get(holder) or []
+    keys = [r.get(field) for r in rows if isinstance(r, dict)]
     return len(keys) == len(set(keys)) == len(blocks(text, STARTS[kind])[1])
 
 
@@ -322,7 +336,7 @@ def merge(o, a, b, path):
 
 
 def _merge(o, a, b, path):
-    kind = FILES.get(str(path).replace("\\", "/"))
+    kind = kind_of(path)
     try:
         base, ours, theirs = _read(o), _read(a), _read(b)
         if kind == "index":

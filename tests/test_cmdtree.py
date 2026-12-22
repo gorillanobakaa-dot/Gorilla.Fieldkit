@@ -163,3 +163,19 @@ def test_every_short_name_works_after_fieldkit_too(monkeypatch):
     seen = []
     monkeypatch.setattr(aliases, "main", lambda argv=None, run=None: seen.append(argv) or 0)
     assert cli.main(["master", "--help"]) == 0 and seen == [["master", "--help"]]
+
+
+def test_cmd_check_reads_a_short_name_line_the_way_the_launcher_does(monkeypatch, capsys):
+    from fieldkit import aliases
+    table = {"profile": {"run": "models profile"}, "leak": {"run": "leakgate"}}
+    monkeypatch.setattr(aliases, "load_all", lambda *a, **k: (table, {}))
+    assert cmdtree.find("fk profile use crunch", fk=True)[0]["argv"] == ["models", "profile", "use", "crunch"]
+    f = cmdtree.check("fk profil show", fk=True)                        # a name the launcher does not have
+    assert len(f) == 1 and f[0]["kind"] == "short name" and "fk profile" in f[0]["suggest"]
+    f = cmdtree.check("fk leak x", fk=True)                             # the name exists, its command does not
+    assert len(f) == 1 and f[0]["word"] == "leakgate"
+    assert cmdtree.check("fk help", fk=True) == [] and cmdtree.check("fk --json", fk=True) == []
+    assert cmdtree.find("the fk tools are short", fk=True) == []        # prose: no command position
+    assert cmdtree.find("fk profile show") == []                        # a document scan reads fk lines only when asked
+    assert cmdtree.main(["check", "fk profil show"]) == 3               # before: "none found: nothing was judged"
+    assert "unknown short name" in capsys.readouterr().out

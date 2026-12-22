@@ -178,6 +178,33 @@ _PLACEHOLDER = re.compile(r"^(?:[A-Z][A-Z0-9_./-]*|<.*>|\[.*\]|\*|\.\.\.|\$.*|%.
 
 
 _WORD = re.compile(r"\"[^\"]*\"|'[^']*'|\S+")
+#  the short launcher as a program: `fk NAME ...` at a command position
+_FK = re.compile(r"(?<![\w.\\/-])fk(?:\.exe)?(?=\s|$)(?P<rest>[^\n]*)")
+
+
+def fk_argv(words):
+    """What `fk WORDS` runs, as the words after `fieldkit`: the launcher's own table and slot filling
+    (fieldkit/aliases.py), so a check reads a short name the way the launcher does. `fk profile` is `fieldkit models
+    profile`, never the verb `fieldkit profile` (2026-12-22: the inbox refused the real start command of a model mode
+    by reading it as that other verb). None: the first word has no command behind it."""
+    try:
+        from .. import aliases
+        table, defaults = aliases.load_all()
+        name = words[0] if words[0] in table else words[0].lower()
+        if name not in table:
+            return None
+        return aliases.expand(table[name], words[1:], defaults)[0]
+    except Exception:  # noqa: BLE001  no table: nothing to say about the name
+        return None
+
+
+def fk_page(word):
+    """True when `fk WORD` is the launcher's own page or option (help, man, what, --json): no command to judge."""
+    try:
+        from .. import aliases
+        return word.startswith("-") or word in ("list",) or aliases.known(word) or bool(_PLACEHOLDER.match(word))
+    except Exception:  # noqa: BLE001
+        return True
 
 
 def _split(rest):
@@ -204,10 +231,23 @@ def _split(rest):
     return out, quoted
 
 
-def find(text, strict=False):
-    """-> [{"line": n, "prog": str, "argv": [tokens after fieldkit]}] for every invocation in `text`."""
+def find(text, strict=False, fk=False):
+    """-> [{"line": n, "prog": str, "argv": [tokens after fieldkit]}] for every invocation in `text`. With `fk`, an
+    `fk NAME ...` line counts too, as the command its short name runs; a name the launcher does not have is kept with
+    "no_name" (the launcher would refuse it)."""
     found = []
     for n, line in enumerate((text or "").splitlines(), 1):
+        for m in _FK.finditer(line) if fk else ():
+            if not _BARE_OK.search(line[:m.start()]):
+                continue
+            words, _quoted = _split(m.group("rest"))
+            if not words:
+                continue
+            full = fk_argv(words)
+            if full is not None:
+                found.append({"line": n, "prog": "fk", "argv": full, "typed": "fk " + " ".join(words)})
+            elif not fk_page(words[0]):
+                found.append({"line": n, "prog": "fk", "argv": words, "typed": "fk " + " ".join(words), "no_name": True})
         for m in _INV.finditer(line):
             prog = m.group("prog")
             bare = prog in ("fieldkit", "fieldkit.exe")
@@ -218,9 +258,20 @@ def find(text, strict=False):
             argv = [t for t in argv if not any(t == q for q in quoted if _INV.search(q))]
             found.append({"line": n, "prog": prog, "argv": argv})
             for q in quoted:
-                for sub in find(q, strict):
+                for sub in find(q, strict, fk):
                     found.append(dict(sub, line=n))
     return found
+
+
+def _no_short_name(inv):
+    import difflib as _d
+    try:
+        from .. import aliases
+        near = _d.get_close_matches(inv["argv"][0], list(aliases.load_all()[0]), n=3, cutoff=0.6)
+    except Exception:  # noqa: BLE001
+        near = []
+    return {"kind": "short name", "at": "fk", "word": inv["argv"][0], "known": [], "path": [inv["argv"][0]],
+            "suggest": ["fk " + x for x in near], "line": inv["line"], "command": inv["typed"]}
 
 
 def _paths(node, prefix=()):
@@ -416,13 +467,16 @@ def code_of(path, text):
     return text, True
 
 
-def check(text, t=None, flags=True, skip_negated=False, strict=False, context=None):
-    """-> the findings for every fieldkit command in `text` ([] = every one exists)."""
+def check(text, t=None, flags=True, skip_negated=False, strict=False, context=None, fk=False):
+    """-> the findings for every fieldkit command in `text` ([] = every one exists). `fk`: short-name lines too."""
     t = t or tree()
     out = []
     lines = (context if context is not None else text or "").splitlines()
-    for inv in find(text, strict):
+    for inv in find(text, strict, fk):
         if skip_negated and _NEGATED.search(lines[inv["line"] - 1]):
+            continue
+        if inv.get("no_name"):
+            out.append(_no_short_name(inv))
             continue
         f = check_argv(inv["argv"], t, flags)
         if f:
@@ -530,8 +584,8 @@ def main(argv=None):
         text = sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8", errors="replace")
     else:
         text = " ".join(a.text)
-    inv = find(text)
-    fs = check(text, flags=not a.no_flags)
+    inv = find(text, fk=True)
+    fs = check(text, flags=not a.no_flags, fk=True)
     if say:
         say({"ok": not fs, "invocations": len(inv), "findings": fs})
     else:
@@ -616,3 +670,37 @@ def printed_findings(root, t=None):
                 if prob:
                     found.append(f"{p}:{line}: {prob}")
     return found
+
+
+# -- the commands a lesson line tells a reader to run (G11.45; a push gate since 2026-12-22) ---------------------------
+
+_SIG_CMD = re.compile(r"`?\b(?:fieldkit|fk) ([a-z][a-z0-9-]*)")
+#: front-door names (`fk NAME`) and prose after the word, not top-level verbs
+SIG_NAMES = {"ci-board", "keep", "step"}
+
+
+def signature_findings(root=None, t=None):
+    """-> [(file name, signature id, word)]: every `fieldkit WORD` or `fk WORD` in a signature's fix line whose WORD
+    is no command. A fix line that names a command that does not exist sends a reader into a dead end at the moment
+    they are already stuck. One reader for the test in CI and for the push gate."""
+    import yaml
+    root = Path(root) if root else Path(__file__).resolve().parents[2]
+    verbs = (t or tree())["v"]
+    bad = []
+    for f in sorted((root / "fieldkit" / "build" / "signatures").glob("*.yaml")):
+        for s in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("signatures", []):
+            bad += [(f.name, s["id"], m.group(1)) for m in _SIG_CMD.finditer(s.get("fix", ""))
+                    if m.group(1) not in verbs and m.group(1) not in SIG_NAMES]
+    return bad
+
+
+def signature_gate(root):
+    """Preflight gate (2026-12-22: the words "a fieldkit module" in a fix line cost one red run in CI; the check
+    reads two files and takes under a second). -> None (pass) or the finding."""
+    bad = signature_findings(root)
+    if not bad:
+        return None
+    f, sid, word = bad[0]
+    more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
+    return (f"{f}, signature {sid}: the fix line has the word `{word}` right after `fieldkit`, and `{word}` is no "
+            f"command; a reader would type it{more}. Reword the line so a real command follows, or other words do")

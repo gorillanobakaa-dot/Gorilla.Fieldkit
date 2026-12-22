@@ -156,6 +156,71 @@ def test_index_rows_both_sides_changed_merge_as_sets_and_removal_against_a_chang
     assert md.merge_index(base, {}, base) == {}
 
 
+def lesson(sid, words):
+    return (f"\n- id: {sid}\n  pattern: \"{words}\"\n  whole_log: true\n  gate: tests/test_mergedriver.py\n"
+            f"  source: \"a test\"\n  cause: {words}.\n  fix: \"read the log\"\n")
+
+
+def lessons_repo(repo):
+    """The real lesson file of the CI gates, committed on main of the test clone."""
+    rel = "fieldkit/build/signatures/ci-gates.yaml"
+    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / rel, repo / rel)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "lessons")
+    return repo / rel
+
+
+def add_lesson(text):
+    def edit(w):
+        p = w / "fieldkit/build/signatures/ci-gates.yaml"
+        p.write_bytes((p.read_text("utf-8") + text).encode("utf-8"))
+    return edit
+
+
+def test_two_fixes_of_a_red_main_each_add_a_lesson_at_the_end_and_merge(repo):
+    """2026-12-22, PR 2461: every fix of a red main appends to the same lesson file; the second one always conflicted."""
+    f = lessons_repo(repo)
+    before = len(yaml.safe_load(f.read_text("utf-8"))["signatures"])
+    branch(repo, "a", add_lesson(lesson("zz-first-red", "the first red")))
+    branch(repo, "b", add_lesson(lesson("zz-second-red", "the second red")))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at the end of the file
+    text = f.read_text("utf-8")
+    ids = [s["id"] for s in yaml.safe_load(text)["signatures"]]
+    assert "<<<<<<<" not in text and len(ids) == before + 2 == len(set(ids))
+    assert ids[-2:] == ["zz-first-red", "zz-second-red"]
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_one_lesson_changed_two_ways_still_conflicts(repo):
+    f = lessons_repo(repo)
+    first = yaml.safe_load(f.read_text("utf-8"))["signatures"][0]["id"]
+
+    def change(words):
+        def edit(w):
+            p = w / "fieldkit/build/signatures/ci-gates.yaml"
+            t = p.read_text("utf-8")
+            at = t.index("\n", t.index(f"- id: {first}")) + 1
+            p.write_bytes((t[:at] + f"  note: {words}\n" + t[at:]).encode("utf-8"))
+        return edit
+    branch(repo, "a", change("one reading"))
+    branch(repo, "b", change("another reading"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    assert git(repo, "merge", "--no-edit", "b", check=False).returncode != 0
+    assert "<<<<<<<" in f.read_text("utf-8")
+
+
+def test_a_pattern_row_names_the_rule_of_every_lesson_file():
+    assert md.kind_of("fieldkit/build/signatures/ci-gates.yaml") == "signatures"
+    assert md.kind_of("fieldkit\\build\\signatures\\captured.yaml") == "signatures"
+    assert md.kind_of("fieldkit/desk/tools.yaml") == "cards" and md.kind_of("fieldkit/build/other.yaml") is None
+    for f in sorted((ROOT / "fieldkit/build/signatures").glob("*.yaml")):      # every real file is cut into all its lessons
+        text = f.read_text("utf-8")
+        assert md._parses(text, "signatures"), f.name
+
+
 def test_gitattributes_sends_every_driver_file():
     assert md.attributes_ok(ROOT) == []
 

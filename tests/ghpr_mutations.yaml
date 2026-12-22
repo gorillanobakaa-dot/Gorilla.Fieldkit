@@ -50,3 +50,8 @@
   - '    lines = lines[:end] or lines                         # the tail ends where the test step ended, not in cleanup'
   - '    lines = lines'
   why: the tail must show the test step's end, not the runner's cleanup
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '        pick = own or ([] if out["failed_tests"] else found)'
+  - '        pick = found'
+  why: a red that names its failing test gets no cause from another line of the log

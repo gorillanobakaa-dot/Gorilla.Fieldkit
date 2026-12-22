@@ -11,11 +11,25 @@
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
+# tests/test_procs.py reads every file of these folders for a background start with no record (main red 2026-12-22:
+# lifecycle/tune.py got one, and its pull request ran other tests only)
+- {glob: "fieldkit/autopilot/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/emerge/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/thermal/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/peers/*.py", tests: [tests/test_procs.py], also: true}
 # every command a signature's fix names must exist (main red 2026-12-22, run 51113479403: the PR ran 7 other files)
 - {glob: "fieldkit/build/signatures/*.yaml", tests: [tests/test_signature_commands.py], also: true}
 # a card completed in tools.yaml must leave the debt list (main red twice: 2026-12-14 a7726766 and after G8.1 safety
 # classes, because only the registry tests ran)
 - {glob: "fieldkit/desk/tools.yaml", tests: [tests/test_card_debt.py], also: true}
+# a test that reads every file of ONE folder runs for any change in that folder (main red 2026-12-22: tests/test_procs.py
+# was not run for lifecycle/tune.py; tests/test_testcost.py now refuses such a test with no row here)
+- {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_jobmodel.py], also: true}
+- {glob: "fieldkit/github/*.py", tests: [tests/test_main_red_causes.py], also: true}
+- {glob: ".github/e2e/*.py", tests: [tests/test_main_red_causes.py], also: true}
+- {glob: "fieldkit/leakgate/*.py", tests: [tests/test_leakgate.py], also: true}
+- {glob: "fieldkit/web/*.py", tests: [tests/test_web_fetch.py], also: true}
 # a new verb in a package's cli.py needs its find_plain line (main red 2026-12-14 d8b4b536: software verify and
 # leftovers merged without one, because only the package's own tests ran)
 - {glob: "fieldkit/*/cli.py", tests: [tests/test_desk_finder.py], also: true}
@@ -39,6 +53,7 @@
   also: true
   tests:
     - tests/test_command_strings.py
+    - tests/test_compaction_automatic.py
     - tests/test_counsel.py
     - tests/test_next_lines.py
     - tests/test_onestart.py
