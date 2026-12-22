@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/row_own_proof_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_row_own_proof.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['m = EVIDENCE.search(part) if names_row(part, row) else None', 'm = EVIDENCE.search(part)']
+  why: the proof of one row would close another
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['if ev and pr_number(ev) != n:', 'if False:']
+  why: rows found finished on main stay open and are given out again
