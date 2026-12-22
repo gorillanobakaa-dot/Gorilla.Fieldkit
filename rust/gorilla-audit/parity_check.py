@@ -109,8 +109,8 @@ def problems(data, exe=None, root=ROOT):
                 out.append(f"{e['id']}: proven_by names a test that does not exist: {e['proven_by']}")
             if st not in STATUS:
                 out.append(f"{e['id']}: status {st!r} is not one of {STATUS}")
-            elif st == "gap" and str(e.get("wave")) not in waves:
-                out.append(f"{e['id']}: a gap needs a wave that is listed under waves")
+            elif st == "gap":
+                out.append(f"{e['id']}: still a gap (settle it: rust with a proof, or keep-python with the reason)")
             elif st == "keep-python" and not e.get("why"):
                 out.append(f"{e['id']}: keep-python needs the reason the owner can judge")
             elif st == "rust":

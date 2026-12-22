@@ -185,6 +185,9 @@ class Client:
                 self.calls += 1
             text = body.decode("utf-8", "replace") if isinstance(body, bytes) else (body or "")
             limited = status == 429 or (status == 403 and ("rate limit" in text.lower() or "Retry-After" in rh))
+            if limited:
+                from fieldkit import ghpace
+                ghpace.refused(text, rh.get("Retry-After"))         # every other process waits too
             if limited and attempt < RETRIES:
                 after = rh.get("Retry-After")
                 if after and str(after).isdigit():

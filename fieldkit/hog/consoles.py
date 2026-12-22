@@ -422,6 +422,8 @@ def main(ns):
         argv = [scan_repo]
         if getattr(ns, "json", False):
             argv.append("--json")
+        if getattr(ns, "changed", None):
+            argv += ["--changed", ns.changed]
         return no_console.main(argv)
     res = audit(reap=bool(getattr(ns, "reap", False)))
     if res["floods_stopped"]:

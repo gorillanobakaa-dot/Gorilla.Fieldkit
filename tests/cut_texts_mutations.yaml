@@ -36,3 +36,8 @@
 - file: fieldkit/lifecycle/autoaccept.py
   swap: ['" + ev[-(cap // 2):])', '")']
   why: the reviewer sees the end of long evidence too
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '-2 <= (now or time.time()) - f.stat().st_mtime'
+  - '-200 <= (now or time.time()) - f.stat().st_mtime'
+  why: a fetch stamp from the future is trusted
