@@ -51,14 +51,43 @@ def _unq(s):
     return s[1:-1] if s[:1] in "\"'" and s[-1:] == s[:1] else s
 
 
+NAMED = re.compile(r"^\s*(?:export\s+)?([A-Za-z_]\w*)=(\"[^\"$`\\]*\"|'[^']*'|[^\s\"'$`\\()&|;]+)\s*$")
+ASSIGN = re.compile(r"(?:^|[\s;&|({])(?:export\s+|read\s+|for\s+)?([A-Za-z_]\w*)(?==|\s+in\s)")
+
+
+def named_folders(text):
+    """-> {name: value} for `W=C:/x/wt; cd $W && git switch ...` (2026-12-22: a job in its own worktree was refused as
+    "the main checkout"). Only a plain value set once, as a whole statement that always runs (at the start, after `;` or
+    a new line), counts; every other name stays unknown and the command is judged as before."""
+    seen, out = [m for m in ASSIGN.findall(text)], {}
+    if re.search(r"\b(?:read|unset|eval|source|for|while|if|case)\b|\(|\{\s", text):
+        return {}                                       # names may change in ways a short reader cannot follow
+    parts = re.split(r"(;|&&|\|\||\||\n)", text)
+    for i in range(0, len(parts), 2):
+        m = NAMED.match(parts[i])
+        if m and (i == 0 or parts[i - 1] in (";", "\n")) and (i + 1 >= len(parts) or parts[i + 1] in (";", "\n", "&&")) \
+                and seen.count(m.group(1)) == 1:
+            out[m.group(1)] = _unq(m.group(2))
+    return out
+
+
+def _known(word, names):
+    """A folder word with the known names written out; 'single quotes' keep a $ as it is."""
+    if word[:1] == "'":
+        return _unq(word)
+    return re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: names.get(m[1] or m[2], m[0]), _unq(word))
+
+
 def mutations(command, cwd=""):
     """-> [(verb, folder)] for every git command in the command that changes a tree or history, with the folder it
     acts in (cwd, a leading `cd X`, then git -C X). Quoted words and heredoc bodies are data, never judged."""
     out, where = [], cwd or os.getcwd()
-    for part in re.split(r";|&&|\|\||\||\n", HEREDOC.sub("", command or "")):
+    text = HEREDOC.sub("", command or "")
+    names = named_folders(text) if "$" in text else {}
+    for part in re.split(r";|&&|\|\||\||\n", text):
         m = CD.match(part)
         if m:
-            where = os.path.join(where, os.path.expanduser(_unq(m.group(1))))
+            where = os.path.join(where, os.path.expanduser(_known(m.group(1), names)))
             continue
         m = GIT.match(part)
         if not m:
@@ -70,7 +99,7 @@ def mutations(command, cwd=""):
             continue                                    # restoring files, not moving a branch
         here = where
         for c in re.findall(r"-C\s+(\"[^\"]+\"|'[^']+'|\S+)", m.group(1) or ""):
-            here = os.path.join(here, os.path.expanduser(_unq(c)))
+            here = os.path.join(here, os.path.expanduser(_known(c, names)))
         out.append((verb, here))
     return out
 
