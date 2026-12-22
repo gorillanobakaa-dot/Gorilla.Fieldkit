@@ -33,7 +33,11 @@ gates:
   - {id: stop-jobstate, class: workflow, says: "stop while a job state file is stale"}
   - {id: cold-wake, class: workflow, says: "waking a cold or oversized session instead of giving the work to a fresh small job"}
   - {id: fanout, class: workflow, says: "a message to a sixth session in 15 minutes"}
-  - {id: rotate-stop, class: workflow, says: "past the session rotation line"}
+  # Owner 2026-12-22 ("really good safeguards for those moments when the AI models will go rogue"): the money line and
+  # the lock after it stay, and no model passes them. Its way out was always the handover (or, for the brain of
+  # extreme-fable, the owner raising the ceiling); as a workflow gate it offered `fieldkit override rotate-stop`, a
+  # command the lock itself refused.
+  - {id: rotate-stop, class: hardline, says: "past the session's money or rotation line: the handover is the way out; only the owner raises a line"}
   - {id: breaker, class: workflow, says: "the same call repeated too many times"}
   - {id: session-choice, class: workflow, says: "a command that needs the session choice first"}
   - {id: missing-path, class: workflow, says: "a read of a path that does not exist"}

@@ -333,13 +333,22 @@ def test_reused_pid_is_never_a_candidate(cfg):
     assert rules.orphans(facts(alive=[[50, NOW - 30]]), [_entry()], cfg, NOW) == []
 
 
-def test_cap_applies_to_registered_not_to_tree(cfg):
+def test_only_a_cap_that_was_given_stops_a_process(cfg):
+    """2026-12-22: with a default of four hours the watcher would have stopped the ear (9.8 h) and the merge train."""
+    months = 90 * 24 * 3600
+    for source in ("tree", "register", "spawn", "printed"):
+        old = _entry(ctime=NOW - months, source=source, owner_pid=None, owner_ctime=None)
+        assert rules.orphans(facts(alive=[[50, NOW - months]]), [old], cfg, NOW) == []
     alive = [[50, NOW - 5 * 3600], [40, NOW - 7200]]
-    assert rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600)], cfg, NOW) == []
-    f = rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600, source="register")], cfg, NOW)
+    f = rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600, cap_s=4 * 3600)], cfg, NOW)
     assert f and "past its cap" in f[0]["line"]
-    alive = [[50, NOW - 3.9 * 3600], [40, NOW - 7200]]
-    assert rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 3.9 * 3600, source="register")], cfg, NOW) == []
+    assert rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600, cap_s=6 * 3600)], cfg, NOW) == []
+
+
+def test_a_process_that_no_session_started_does_not_end_the_watcher(cfg):
+    """2026-12-22: `session` None raised a TypeError, so the watcher ended with code 1 at every start."""
+    f = rules.orphans(facts(alive=[[50, NOW - 7200]]), [_entry(ctime=NOW - 7200, session=None, cap_s=3600)], cfg, NOW)
+    assert f and "started by ?" in f[0]["line"]
 
 
 def test_link_listener_outlives_its_session_and_is_never_stopped(cfg):
@@ -643,3 +652,15 @@ def test_cli_exit_code_is_severity(monkeypatch, capsys):
     assert hog.main(["check"]) == 1
     out = capsys.readouterr().out.strip().splitlines()
     assert out[0] == "hog: WARN - RAM high" and out[1] == "glance line"
+
+
+@pytest.mark.parametrize("sev,code", [("ok", 0), ("warn", 3), ("act", 3)])
+def test_the_timed_pass_ends_with_findings_never_with_error(monkeypatch, sev, code):
+    """2026-12-22: a warning ended the timer with 1, the code of a crash, so the timer alarm could not tell them apart."""
+    from fieldkit.hog import probe, registry
+    monkeypatch.setattr(probe, "share", lambda on: None)
+    monkeypatch.setattr(registry, "note_loop", lambda name: None)
+    monkeypatch.setattr(hog, "check", lambda *a, **k: (facts(), [rules._f("ram", sev, "RAM")]))
+    monkeypatch.setattr(hog, "act", lambda *a, **k: [])
+    monkeypatch.setattr(hog, "_liveness", lambda *a: "")
+    assert hog.main(["watch"]) == code

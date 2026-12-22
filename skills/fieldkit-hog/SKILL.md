@@ -10,7 +10,7 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 Deterministic: every rule is a number in `fieldkit/hog/thresholds.json` (override in `state/hog/thresholds.json`).
 
 ```
-fieldkit hog check [--json]     one pass, changes nothing; exit 0 OK, 1 WARN, 2 ACT
+fieldkit hog check [--json]     one pass, changes nothing; exit 0 OK, 1 WARN, 2 ACT (`hog watch`, run by the timer: 0 or 3 = findings)
 fieldkit hog act [--dry-run]    one pass, then the safe actions
 fieldkit hog log                what it did: when, why, RAM before -> after
 fieldkit hog doctor             psutil, lms, the schedule, the room hook
@@ -22,7 +22,7 @@ fieldkit hog register PID --cap 3h --why "link listener"   a long-lived process 
 What it does on its own (`watch`, `act`, and the preflight before `fieldkit guard` and `thermal monitor`):
 - unloads an LM Studio / Ollama model idle more than 15 min (5 min when RAM is at 90%); a model generating now,
   or one with no log evidence, is left alone;
-- stops a REGISTERED process whose session ended, or that is past its cap; never by name, never anything the owner
+- stops a REGISTERED process whose session ended, or that is past the cap it was registered with; never by name, never anything the owner
   started (the registry holds pid + creation time; the room hook fills it).
 
 Everything else (RAM, leaks, pile-ups, pinned CPU, heat, disk) is reported, not acted on.

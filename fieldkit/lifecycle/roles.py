@@ -115,7 +115,7 @@ def kept(text, words=None):
     if len(text.split()) <= words and len(text) <= words * 40:         # one endless word is no report
         return text
     rows = re.findall(r"ROWS:[^\n]*", text)[-1:]
-    return middle_out(text, words, " ".join(rows[0].split()[:words // 2]) if rows else "")
+    return middle_out(text, words, " ".join(rows[0].split()[:words // 2]) if rows else None)
 
 
 def ends(text, head=120, tail=360):

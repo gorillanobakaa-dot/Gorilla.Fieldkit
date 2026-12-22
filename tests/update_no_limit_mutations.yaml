@@ -1,0 +1,12 @@
+# the update of the running copy is never cut off by a clock:
+#   fieldkit mutate --plan tests/update_no_limit_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_installed.py
+- file: fieldkit/core/installed.py
+  swap:
+  - '    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True)'
+  - '    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=60)'
+  why: a checkout on a slow disk takes as long as it needs
+- file: fieldkit/core/installed.py
+  swap:
+  - 'FETCH = ("-c", "http.lowSpeedLimit=1", '
+  - 'FETCH = ('
+  why: a fetch that receives nothing ends itself

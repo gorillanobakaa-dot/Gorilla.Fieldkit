@@ -59,8 +59,7 @@ def tail_lines(path, n, block=1 << 16, errors="replace"):
             f.seek(pos)
             data = f.read(step) + data
     lines = data.decode("utf-8", errors=errors).splitlines()
-    if pos > 0 and lines:
-        lines = lines[1:]           # the first line is cut
+    # a cut first line is never kept: the loop stops with more than n newlines, so lines[-n:] starts after it
     return lines[-n:] if n else []
 
 
