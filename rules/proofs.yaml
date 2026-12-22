@@ -86,6 +86,12 @@ THE OWNER:
     - fieldkit/sitrep/__init__.py
     - '        problems += plan_code_problems(name, sec_items, ban.get("plan_codes", []))'
     - '        pass'
+  - demand: 'memory "no internal codes to owner": a report shown to the owner with a plan code or a bare PR number is refused'
+    test: tests/test_sitrep.py::test_a_report_never_shows_the_owner_a_plan_code_or_a_bare_pr_number
+    mutate:
+    - fieldkit/sitrep/__init__.py
+    - '        problems += plan_code_problems(name, sec_items, ban.get("plan_codes", []))'
+    - '        pass'
 
 WORK UNATTENDED:
   proofs:
