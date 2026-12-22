@@ -26,6 +26,7 @@
 - glob: "fieldkit/*.py"
   also: true
   tests:
+    - tests/test_command_strings.py
     - tests/test_counsel.py
     - tests/test_next_lines.py
     - tests/test_onestart.py

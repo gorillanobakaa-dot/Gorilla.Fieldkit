@@ -1,0 +1,46 @@
+# The words of `fk task status` per language (G17.50). Job ids, status keys, branch and PR names stay as they are.
+en:
+  no_title: (no title)
+  no_report: no report
+  ran_of: '  ran {age} of {wall} min'
+  ran: '  ran {age} min'
+  branch: '  branch {name}'
+  part_of: 'PART OF: {part}'
+  hidden: '{n} older ended job(s) not shown: fk task status --all'
+  none: no tasks
+es:
+  no_title: (sin título)
+  no_report: sin informe
+  ran_of: '  lleva {age} de {wall} min'
+  ran: '  lleva {age} min'
+  branch: '  rama {name}'
+  part_of: 'PARTE DE: {part}'
+  hidden: '{n} trabajo(s) terminado(s) más antiguo(s) sin mostrar: fk task status --all'
+  none: sin tareas
+it:
+  no_title: (senza titolo)
+  no_report: nessun rapporto
+  ran_of: '  in corso da {age} di {wall} min'
+  ran: '  in corso da {age} min'
+  branch: '  ramo {name}'
+  part_of: 'PARTE DI: {part}'
+  hidden: '{n} lavoro/i concluso/i più vecchio/i non mostrato/i: fk task status --all'
+  none: nessun compito
+pt:
+  no_title: (sem título)
+  no_report: sem relatório
+  ran_of: '  a correr há {age} de {wall} min'
+  ran: '  a correr há {age} min'
+  branch: '  ramo {name}'
+  part_of: 'PARTE DE: {part}'
+  hidden: '{n} trabalho(s) terminado(s) mais antigo(s) não mostrado(s): fk task status --all'
+  none: sem tarefas
+ro:
+  no_title: (fără titlu)
+  no_report: fără raport
+  ran_of: '  rulează de {age} din {wall} min'
+  ran: '  rulează de {age} min'
+  branch: '  ramura {name}'
+  part_of: 'PARTE DIN: {part}'
+  hidden: '{n} lucrare/lucrări încheiate mai vechi nu sunt afișate: fk task status --all'
+  none: fără sarcini
