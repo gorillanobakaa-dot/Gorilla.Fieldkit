@@ -7,14 +7,16 @@ Two places use this, no model judges anything:
                          and never reported; it goes on while each round gives more rows an outcome (progress), never by a
                          clock or a number of tries
 
-An outcome is a word in the note's `ROWS:` line: done, partly (its first stage is in a PR) or blocked (the note says by
-what). `open`, or no word at all, is a row nobody worked on.
+An outcome is a word in the note's `ROWS:` line with its proof: done, partly:PR_NUMBER (its first stage is in that new PR) or
+blocked:WHAT. `open`, no word, or a word without its proof, is a row nobody worked on.
 """
 import re
+from pathlib import Path
 
 HEAD = re.compile(r"^#\s*Rows?\s+(.+?)\s+of the master\s+plan", re.M | re.S)
 ID = re.compile(r"(?<![\w.])[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?![\w.]*\w)")
-SAID = re.compile(r"(?<![\w.])([A-Z]{1,2}\d+(?:\.\d+)*[a-z]?)\s*=\s*(\w+)")
+SAID = re.compile(r"(?<![\w.])([A-Z]{1,2}\d+(?:\.\d+)*[a-z]?)\s*=\s*(\w+)(?::#?([\w./-]+))?")
+CHECK_ONLY = re.compile(r"^Merged commits on origin/main already name (.+?): .*Do NOT build", re.M)
 OUTCOME = ("done", "partly", "blocked")
 
 
@@ -24,14 +26,29 @@ def ids(brief):
     return list(dict.fromkeys(ID.findall(m.group(1)))) if m else []
 
 
+def check_only(brief):
+    """The rows this brief only compares with main (slotfill.VERIFY_HITS_TEXT): a worker takes what is left of them."""
+    m = CHECK_ONLY.search(brief or "")
+    return set(ID.findall(m.group(1))) if m else set()
+
+
+def proved(word, detail, brief):
+    """A word counts only with its proof (2026-12-22: 3 batches in a row said partly for every row and sent nothing):
+    partly names the pull request this job sent (one the brief already quotes is an older job's), blocked names what blocks."""
+    if word == "partly":
+        n = re.search(r"\d+$", detail.rstrip("."))
+        return bool(n) and not re.search(rf"(?:#|PR |pull/){n.group(0)}\b", brief or "")
+    return word == "done" or (word == "blocked" and len(detail) > 2)
+
+
 def outcomes(text):
-    """-> {row: word} from every `ROWS:` line; the last word about a row counts."""
-    return {r: w.lower() for line in re.findall(r"ROWS:([^\n]*)", text or "") for r, w in SAID.findall(line)}
+    """-> {row: (word, detail)} from every `ROWS:` line; the last word about a row counts."""
+    return {r: (w.lower(), d) for line in re.findall(r"ROWS:([^\n]*)", text or "") for r, w, d in SAID.findall(line)}
 
 
-def left(rows, text):
-    said = outcomes(text)
-    return [r for r in rows if said.get(r) not in OUTCOME]
+def left(rows, text, brief=""):
+    said, only = outcomes(text), check_only(brief)
+    return [r for r in rows if not (said.get(r, ("", ""))[0] in OUTCOME and (r in only or proved(*said[r], brief)))]
 
 
 def refusal(task, note):
@@ -40,12 +57,16 @@ def refusal(task, note):
     rows = _row_ids_of_brief((task or {}).get("brief"))
     if len(rows) < 2:
         return ""
-    todo = left(rows, note)
+    try:
+        text = Path(task["brief"]).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    todo = left(rows, note, text)
     if not todo:
         return ""
     return (f"{len(todo)} of {len(rows)} rows have no outcome: {' '.join(todo)}. Work on {todo[0]} now, then the next. "
-            "Report when each row is done, partly (its first stage is in a PR) or blocked (say by what), and end the note "
-            f"with one line: ROWS: {rows[0]}=done {rows[1]}=partly ...")
+            "Report when each row is done, partly with the number of the pull request you sent for it, or blocked with what "
+            f"blocks it, and end the note with one line: ROWS: {rows[0]}=done {rows[1]}=partly:PR_NUMBER X=blocked:owner-test")
 
 
 def reported(job_id, led=None):
@@ -65,7 +86,7 @@ def go_on(brief, said, before, job_id, led=None):
     rows = ids(brief)
     if len(rows) < 2 or reported(job_id, led):
         return []
-    todo = left(rows, said)
+    todo = left(rows, said, brief)
     return todo if todo and (before is None or len(todo) < len(before)) else []
 
 
@@ -73,5 +94,5 @@ def prompt(todo, job_id):
     tid = re.sub(r"-work$", "", str(job_id))
     return (f"You stopped, but {len(todo)} rows of this job have no outcome yet: {' '.join(todo)}. Go on now: {todo[0]} first, "
             "then the next, each with its own branch, test and `fieldkit ship push --auto`. End every answer with the line "
-            "`ROWS: A=done B=partly C=blocked` for the rows you worked on. When every row has one, run "
+            "`ROWS: A=done B=partly:PR_NUMBER C=blocked:owner-test` (the number of the PR you sent, what blocks it) for the rows you worked on. When every row has one, run "
             f"`fieldkit task report {tid} --status done --note \"... ROWS: ...\"`.\n\n")
