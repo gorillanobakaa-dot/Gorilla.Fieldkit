@@ -158,6 +158,8 @@ def read(gh):
         if out["pending"] and out.get("newest_red"):
             after = gh._json("api", f"repos/{gh.slug}/compare/{out['newest_red']}...main") or {}
             out["fix_landed"] = fix_landed((c.get("commit") or {}).get("message", "") for c in after.get("commits") or [])
+            # G18.47: a newer head is on main while its run is pending: its result decides, not the old red
+            out["newer_head"] = bool(after.get("commits"))
     return out
 
 
@@ -221,8 +223,9 @@ def due(r, seen, now, again_h, led=None, max_jobs=3):
     """Pure: is a (new) fix job due for this red? `seen`: {key: when started, or {at, job, n}}; `led`: the task ledger.
     -> the key, or ''. Due: a new streak; the streak's job ended (proof) and fewer than max_jobs ran; again_h passed.
     Never while a run is pending on code that already holds a merged fix/main-* PR: that run says whether it is fixed
-    (2026-12-22: a job took one of four slots for a red whose fix had merged 15 minutes before)."""
-    if r["state"] != "red" or (r.get("pending") and r.get("fix_landed")):
+    (2026-12-22: a job took one of four slots for a red whose fix had merged 15 minutes before). G18.47: nor while a
+    newer head of main is pending: a red of a finished run that a newer commit may already cover waits for that run."""
+    if r["state"] != "red" or (r.get("pending") and (r.get("fix_landed") or r.get("newer_head"))):
         return ""
     key = f"mainred:{r['last_green'][:12] or r['first_red'][:12]}"
     rec = seen.get(key)

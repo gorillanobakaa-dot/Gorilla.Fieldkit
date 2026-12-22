@@ -6,3 +6,9 @@
 - file: tests/testmap.yaml
   swap: ["- {glob: \"fieldkit/capture/cli.py\", tests: [tests/test_session_parity.py], also: true}", "# gone"]
   why: a change to an old reader runs the parity gate
+- file: rust/gorilla-audit/parity_gen.py
+  swap: ["    if unknown:", "    if False:"]
+  why: a mistyped option rewrites the map again
+- file: rust/gorilla-audit/parity_gen.py
+  swap: ["    if any(a in (\"-h\", \"--help\") for a in argv):", "    if False:"]
+  why: a look at the help must not write (or fail as an unknown option)
