@@ -200,6 +200,7 @@ NEXT: ga cost-report --since DAY --bill USD
   rotate agy-session HOME LAUNCH_ID SINCE | rotate first-record ROOT NEW [--wait S] (the new session of a window start)
   rotate stop-refusal [--root R] [--host H] (PreToolUse call JSON on stdin) -> refusal text + exit 3, or none; exit 4 = old Python
   rotate table [--local FILE] (judged rows JSON array on stdin) | rotate activity-mtime PATH [--source S]
+  rotate rule-text [--root R] | rotate inherit-work SESSION --dir D (the ROTATE rule block; the job a successor inherits)
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
   privilege: none   network: none
   The rotate rule of fk rotate with no AI model: WARN at 60 %, ROTATE at 75 % of the model's real window; a compacting

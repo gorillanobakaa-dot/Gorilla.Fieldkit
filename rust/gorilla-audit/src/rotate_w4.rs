@@ -232,6 +232,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
     if let Some(r) = crate::rotate_w4l::run(verb, &args[1..]) { return r; }
     if let Some(r) = crate::rotate_w4m::run(verb, &args[1..]) { return r; }
     if let Some(r) = crate::rotate_w4n::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4o::run(verb, &args[1..]) { return r; }
     let mut kv: HashMap<&str, String> = HashMap::new();
     let (mut zero, mut no_compact, mut json, mut pos) = (false, false, false, Vec::new());
     let mut i = 1;
