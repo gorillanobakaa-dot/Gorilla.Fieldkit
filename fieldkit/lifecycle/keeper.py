@@ -1442,7 +1442,7 @@ def rule_died_restart(p, cfg, st, ctx):
                 f"still holds its work ({why}). Read " + (f"{h}" if h else "its git log and status") +
                 " first, carry on from there in that worktree, do not start over, commit what passes.")
         if t.get("accept_failed"):                       # G15.4: said done, its acceptance command failed: once more, with the output
-            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{(t.get('note') or '')[:600]}"
+            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{t.get('note') or ''}"
         plan = t.get("plan") or ""
         if plan and "PLAN ITEM" not in text:
             note += f"\nPLAN ITEM: {plan}"

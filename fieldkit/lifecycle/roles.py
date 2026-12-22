@@ -100,12 +100,37 @@ def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
     return r.returncode == 0, f"exit {r.returncode}\n{out[-1500:]}"
 
 
+def kept(text, words=None):
+    """A job's report, or its reviewer's answer, as it is stored: whole up to report.max_words. A longer one loses its
+    middle, never its last `ROWS: X=done` line, which the slot filler needs (cut at 300 characters until 2026-12-22:
+    the verdicts of four jobs in one night were lost and their finished rows started again)."""
+    text = str(text or "")
+    words = int(words or load()["report"]["max_words"])
+    text = text if len(text) <= words * 40 else middle_out(text, words * 40)      # one endless word is no report
+    if len(text.split()) <= words:
+        return text
+    rows = re.findall(r"ROWS:[^\n]*", text)[-1:]
+    tail = " ".join(rows[0].split()[:words // 2]) if rows else ""
+    head = [m.end() for m in re.finditer(r"\S+", text)][max(0, words - len(tail.split()) - 2)]
+    return text[:head] + (" ... " + tail if tail else "")
+
+
+def middle_out(text, size):
+    """`text` in at most `size` characters: its start and its end, the middle left out."""
+    text = str(text or "")
+    if len(text) <= size:
+        return text
+    mark = "\n[... the middle is left out ...]\n"
+    half = max(0, size - len(mark)) // 2
+    return text[:half] + mark + text[len(text) - half:]
+
+
 def reviewer_prompt(task, result, accept_text, data=None):
     """The whole context the reviewer gets: the task and the result, cut to the sizes in roles.yaml."""
     r = (data or load())["reviewer"]
     return ("You are the REVIEWER, in a fresh small context. You did not do this work. Judge the result against the "
             "task and the acceptance output. Do not redo the work; read files only if you must.\n\n"
-            f"TASK:\n{str(task)[:int(r['max_task_chars'])]}\n\nRESULT:\n{str(result)[-int(r['max_result_chars']):]}\n\n"
+            f"TASK:\n{middle_out(task, int(r['max_task_chars']))}\n\nRESULT:\n{str(result)[-int(r['max_result_chars']):]}\n\n"
             f"ACCEPTANCE COMMAND OUTPUT:\n{accept_text}\n\n"
             "End with exactly one line: `VERDICT: PASS <why>`, or `VERDICT: SEND_BACK <the mistake, so the worker "
             "can fix it>`.")
@@ -133,7 +158,7 @@ def decide(accept_ok, review_kind, review_why, failures, data=None):
     else:
         why = review_why or "sent back"
     kind = "fix_itself" if int(failures) + 1 >= need else "send_back"
-    return {"kind": kind, "why": why[:600]}
+    return {"kind": kind, "why": kept(why)}
 
 
 def review(task, result, accept=None, failures=0, claude=None, cwd=None, run=fkproc.run, data=None):
@@ -177,7 +202,7 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=fkproc
     kind = "pass" if ok else "fix_itself"
     return {"kind": kind, "usd": res.get("total_cost_usd"), "accept_ok": ok,
             "why": "the reviewer fixed it and the acceptance command passed" if ok else
-                   f"the reviewer's fix did not pass acceptance: {text[:300]}"}
+                   f"the reviewer's fix did not pass acceptance: {text}"}
 
 
 def stamp():

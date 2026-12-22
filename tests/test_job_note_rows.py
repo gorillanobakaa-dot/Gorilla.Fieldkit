@@ -1,7 +1,7 @@
 """The ledger keeps the `ROWS:` line of a job's report (2026-12-22: it was cut off and finished rows started again)."""
 import pytest
 
-from fieldkit.lifecycle import slotfill, tasks
+from fieldkit.lifecycle import roles, slotfill, tasks
 
 ROWS = "ROWS: G17.25=done G17.26=partly:2352"
 LONG = "G17.25 merged as c4fceb8c2. " + "What was read and why, in many words. " * 12 + ROWS
@@ -35,6 +35,21 @@ def test_a_job_settled_from_its_log_keeps_them_too(tmp_path):
 
 
 def test_a_very_long_note_loses_its_middle_not_its_rows():
+    most = roles.load()["report"]["max_words"]
+    assert most == 2000                                  # the owner's number
     kept = tasks.kept_note("word " * 5000 + ROWS)
-    assert len(kept) <= tasks.NOTE_KEPT and kept.endswith(ROWS)
-    assert len(tasks.kept_note("word " * 5000)) == tasks.NOTE_KEPT and tasks.kept_note(None) == ""
+    assert most - 5 <= len(kept.split()) <= most and kept.endswith(ROWS)
+    assert most - 5 <= len(tasks.kept_note("word " * 5000).split()) <= most and tasks.kept_note(None) == ""
+    assert len(tasks.kept_note("x" * 10 ** 6)) <= most * 40
+
+
+def test_a_report_and_an_answer_of_the_allowed_length_are_kept_whole():
+    whole = "\n".join(f"line {i}: what was done" for i in range(330))
+    assert tasks.kept_note(whole) == whole
+    assert roles.decide(True, "send_back", whole, 0)["why"] == whole
+
+
+def test_the_reviewer_reads_the_last_round_of_a_long_task_and_a_whole_report():
+    report = "done " * 1900 + "END-OF-REPORT"
+    said = roles.reviewer_prompt("FIRST " + "old round " * 5000 + "ROUND 9", "START " + report, "exit 0")
+    assert "FIRST" in said and "ROUND 9" in said and "START " in said and "END-OF-REPORT" in said

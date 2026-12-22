@@ -7,10 +7,12 @@ worker:
   expensive: [opus, fable]     # a worker on these is refused unless --allow-expensive says why
 reviewer:
   model: opus
-  max_task_chars: 4000         # the small context: the task and the result, never the history
-  max_result_chars: 6000
+  max_task_chars: 16000        # the small context: the task and the result, never the history. Both hold a full report
+  max_result_chars: 16000      # (report.max_words); a longer task loses its middle, never its last round
   turns: 12                    # a verdict needs a read, not a session
   wall_minutes: 15
+report:
+  max_words: 2000              # owner 2026-12-22: what a job reports and what its reviewer answers is kept up to here
 verdict:
   kinds: [pass, send_back, fix_itself]
   worker_failures_before_fix: 2   # two failed worker rounds, then the reviewer fixes it itself

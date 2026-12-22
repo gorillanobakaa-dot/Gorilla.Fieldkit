@@ -447,7 +447,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     rec["part_of"] = jobcard.part_of(plain, rec["plan"], text, roots)
     rec["by"] = jobcard.started_by(by)
     if why_again:
-        rec["again"] = why_again[:300]
+        rec["again"] = kept_note(why_again)
     warns = [m for sev, m in findings if sev == "warn"]
     if warns:
         rec["warnings"] = warns
@@ -635,18 +635,9 @@ def e2e_refusal(task, note, root="."):
             "of .github/workflows in --note (e.g. e2e-leakgate-linux), or `E2E: JOB` in the brief")
 
 
-NOTE_KEPT = 4000
-
-
-def kept_note(note, size=NOTE_KEPT):
-    """The note as the ledger keeps it. A longer one loses its middle, never its `ROWS: X=done` line: it stands last, and
-    the slot filler starts every row again that it does not find there (cut at 300 characters until 2026-12-22: the
-    verdicts of four jobs in one night were lost and their finished rows started again)."""
-    note = str(note or "")
-    if len(note) <= size:
-        return note
-    rows = " ".join(re.findall(r"ROWS:[^\n]*", note)[-1:])[:size]
-    return (note[:max(0, size - len(rows) - 5)] + " ... " + rows)[:size] if rows else note[:size]
+def kept_note(note):
+    from . import roles
+    return roles.kept(note)
 
 
 def still_works(task, alive=None):
@@ -684,7 +675,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
         early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
         ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
         if not ok:
-            note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"
+            note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-4000:]} | worker said: {note}"
             rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
                    "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
                    "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
@@ -703,7 +694,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
         rec["honesty"] = unbacked
     if verdict:
-        rec.update(verdict=verdict["kind"], verdict_why=verdict["why"][:300],
+        rec.update(verdict=verdict["kind"], verdict_why=kept_note(verdict["why"]),
                    failures=int(task.get("failures") or 0) + (0 if verdict["kind"] == "pass" else 1))
     if verdict and verdict["kind"] != "pass":
         sent_back(rec, task)
@@ -859,7 +850,7 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
         if v and v.get("kind") != "pass":
             status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
         if v:
-            extra = {"verdict": v["kind"], "verdict_why": str(v.get("why", ""))[:300],
+            extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
     note = kept_note(note)
     t.update(status=status, note=note, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
