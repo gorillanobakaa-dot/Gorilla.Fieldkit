@@ -241,6 +241,8 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 
 `fieldkit pages build|check` (card pages, `fk site-build`, `fk site-check`): the public site (site/) and llms.txt are built from README.md; check fails on drift, a tracker, cookie, web font or script.
 
-`fieldkit session [VERB]` (card session, `fk session`): ONE front door for sessions: list, find WORDS, read ID, export ID [--md|--json|--csv], cost [--week|--day|SESSION], audit [FILE], verify, send ID TEXT, control; no verb opens a numbered menu; `--json` for models. Old names stay aliases.
+`fieldkit session [VERB]`: ONE door for sessions: list, find, read, export, cost, audit, verify, send, control; `--json` for models; old names stay aliases.
 
-`fieldkit roadmap [init|write|tick|list]` (card roadmap, `fk roadmap`): where a job or project stands on ONE page, written by a program from git, GitHub PRs, plan rows and job states; no argument shows this folder's page (a screen, plain text in a pipe), `--write` saves ROADMAP.md, `init` makes roadmap.yaml, `--json` for models.
+`fieldkit roadmap [init|write|tick|list]`: one page on where a project stands, from git, PRs, plan rows and jobs; `--write` saves ROADMAP.md.
+
+`fieldkit flow run NAME`: a YAML workflow with checkpoints, resume, triage and one scripted retry; also list, plan, bench, report.

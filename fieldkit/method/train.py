@@ -1260,9 +1260,20 @@ def pr_of_run(gh, run_id):
     return int(pulls[0]["number"])
 
 
+def _reuse_line(gh, r):
+    """G12.4: the CI reuse sentence of this PR's head (method/cireuse.py); '' when it cannot be read, never an error."""
+    try:
+        from . import cireuse
+        slug = getattr(gh, "slug", "")
+        summary, _run = cireuse.for_pr(slug, r.get("head", "")) if slug else ({}, "")
+        return cireuse.line(summary) if slug else ""
+    except Exception:  # noqa: BLE001 - a missing number never blocks a verdict
+        return ""
+
+
 def _ci_wait_lines(d):
     out = [f"#{d['pr']} {d['branch']} {d['head'][:10]}: {d['state'].upper()} - {d.get('why', '')}"]
-    return out + d.get("log", [])
+    return out + d.get("log", []) + ([d["reuse"]] if d.get("reuse") else [])
 
 
 def plan(repo, gh, base="main", only=None, gens=None, stations=None, made=None):
@@ -1696,6 +1707,7 @@ def main(argv=None, prog="fieldkit ship"):
                 if dispatch.live(getattr(gh_, "slug", "")):
                     queued = dispatch.route(a.repo, a.pr)
             r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None)
+            r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
             if queued is not None:
                 r = dict(r, dispatch=queued, next=queued.get("next") if r.get("ok") else r.get("next"))
             ci_wake.end(a.pr, _who(), r)

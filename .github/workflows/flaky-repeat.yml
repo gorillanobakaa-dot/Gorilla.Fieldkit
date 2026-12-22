@@ -13,8 +13,8 @@ on:
 permissions:
   contents: read
 concurrency:                 # C3: every manual run has its own group, so a newer one never replaces it
-  group: flaky-repeat-${{ github.run_id }}
-  cancel-in-progress: false
+  group: flaky-repeat-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   repeat:
     strategy:

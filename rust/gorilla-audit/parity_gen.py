@@ -138,6 +138,125 @@ MAPPED.update({
     'relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)': ('relapse', 'verify', 'tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes'),
 })
 
+# G17.29 wave 4 (rotate): the rule of rotate.py runs from rust/gorilla-audit/src/rotate_w4.rs, proven field by field.
+MAPPED.update({
+    'rotate:fn:rotate.verdict': ('rotate verdict', '--context', 'tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size'),
+    'rotate:fn:rotate._fmt': ('rotate verdict', '--usd', 'tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same'),
+    'rotate:fn:rotate.judged': ('rotate verdict', '--entrypoint', 'tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size'),
+    'rotate:fn:rotate.can_compact': ('rotate verdict', '--no-compact', 'tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate'),
+    'rotate:fn:rotate.window_of': ('rotate window', '--model', 'tests/test_session_parity_w4.py::test_window_and_lines_are_the_same'),
+    'rotate:fn:rotate.ctx_lines': ('rotate lines', '--model', 'tests/test_session_parity_w4.py::test_window_and_lines_are_the_same'),
+    'rotate:fn:rotate.surface': ('rotate surface', '--entrypoint', 'tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same'),
+    'rotate:fn:rotate.agent_rule': ('rotate surface', '--source', 'tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same'),
+})
+
+
+# G17.29 wave 2c (metrics, refusals, kpi): each row is proven by a field-by-field test of the old Python reader against the Rust verb.
+MAPPED.update({
+    'metrics:opt:--json': ('metrics transcripts', '--json', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:opt:--offline': ('metrics transcripts', '--offline', 'tests/test_session_parity_w2c.py::test_a_bad_window_is_refused_the_same_way'),
+    'metrics:opt:--since': ('metrics transcripts', '--since', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:opt:--until': ('metrics transcripts', '--until', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:fn:metrics._dt': ('metrics transcripts', '--since', 'tests/test_session_parity_w2c.py::test_every_date_shape_python_reads_is_read_alike'),
+    'metrics:fn:metrics._inside': ('metrics transcripts', '--until', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:fn:metrics._n': ('metrics report', '--transcripts', 'tests/test_session_parity_w2c.py::test_the_report_lines_are_the_same_text'),
+    'metrics:fn:metrics._text': ('metrics transcripts', '--json', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:fn:metrics.read_transcript': ('metrics transcripts', '--json', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:fn:metrics.transcript_files': ('metrics transcripts', '--json', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:fn:metrics.transcripts': ('metrics transcripts', '--json', 'tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field'),
+    'metrics:fn:metrics.rotations': ('metrics rotations', '--handovers', 'tests/test_session_parity_w2c.py::test_rotations_count_the_same'),
+    'metrics:state:state/rotate/handovers.jsonl': ('metrics rotations', '--handovers', 'tests/test_session_parity_w2c.py::test_rotations_count_the_same'),
+    'refusals:opt:--json': ('refusals list', '--json', 'tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte'),
+    'refusals:fn:refusals._rows': ('refusals list', '--state', 'tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text'),
+    'refusals:fn:refusals._shown': ('refusals list', '--policy', 'tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same'),
+    'refusals:fn:refusals._load': ('refusals list', '--state', 'tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text'),
+    'refusals:fn:refusals.defects': ('refusals list', '--state', 'tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text'),
+    'refusals:fn:refusals.hook_text': ('refusals hook', '--state', 'tests/test_session_parity_w2c.py::test_the_room_hook_line_is_the_same'),
+    'refusals:fn:refusals.open_count': ('refusals hook', '--state', 'tests/test_session_parity_w2c.py::test_the_room_hook_line_is_the_same'),
+    'refusals:fn:refusals.is_fixture': ('refusals list', '--policy', 'tests/test_session_parity_w2c.py::test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher'),
+    'refusals:fn:refusals.summary': ('refusals list', '--json', 'tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte'),
+    'refusals:fn:refusals.state': ('refusals list', '--state', 'tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text'),
+    'kpi:opt:--json': ('kpi', '--json', 'tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same'),
+    'kpi:opt:--line': ('kpi', '--line', 'tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same'),
+    'kpi:fn:kpi._err': ('kpi judge', '--facts', 'tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same'),
+    'kpi:fn:kpi.config': ('kpi judge', '--config', 'tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same'),
+    'kpi:fn:kpi.home': ('kpi', '--state', 'tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same'),
+    'kpi:fn:kpi.idle_cause': ('kpi judge', '--facts', 'tests/test_session_parity_w2c.py::test_the_judging_reaches_every_status_and_every_cause'),
+    'kpi:fn:kpi.judge': ('kpi judge', '--now', 'tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same'),
+    'kpi:fn:kpi.values': ('kpi judge', '--working', 'tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same'),
+    'kpi:fn:kpi.unknown': ('kpi judge', '--facts', 'tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same'),
+    'kpi:fn:kpi.line': ('kpi', '--line', 'tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same'),
+    'kpi:fn:kpi.render': ('kpi', '--tz-minutes', 'tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same'),
+    'kpi:fn:kpi.saved': ('kpi', '--state', 'tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same'),
+})
+
+# keep-python: the reason a person can judge (the owner reads these).
+KEEP = {
+    'kpi:opt:--tz-minutes': 'it is only the bridge: fieldkit/github/kpi.py passes this flag to the Rust verb; it goes when the old reader goes',
+    'refusals:opt:--policy': 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes',
+    'refusals:opt:--state': 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes',
+    'metrics:opt:--limit': 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design (gh, the link); the Rust verbs are offline readers',
+    'metrics:opt:--state': 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design (gh, the link); the Rust verbs are offline readers',
+    'metrics:fn:metrics._gh': 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design (gh, the link); the Rust verbs are offline readers',
+    'metrics:fn:metrics.github': 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design (gh, the link); the Rust verbs are offline readers',
+    'refusals:opt:--command': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:opt:--test': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals._counted': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals._evaluate': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals._open_row': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals._pytest': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals._save': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.chunks': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.close': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.ingest': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.key_of': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.machine': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.parse_note': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.push': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.record': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.row_id': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.sync': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.sync_quiet': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.test_exists': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.unsent': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.is_readonly': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:fn:refusals.is_stop': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'refusals:output:state/refusals.jsonl + defect rows': 'it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read, and the writer stays Python',
+    'kpi:opt:--compute': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given (--traffic also reads GitHub)",
+    'kpi:opt:--traffic': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given (--traffic also reads GitHub)",
+    'kpi:fn:kpi.alarm_text': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.batches': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.blocked': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.collect': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.findings': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.free_slots': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.gh': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.held_by_cap': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.idle': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.keeper_due': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.ledger': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.limit': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.live': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.main_red': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.model_budget': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_batches': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_blocked': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_budget': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_findings': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_free_slots': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_idle': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_live': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_main_red': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_pending': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.read_speed': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.rule_kpi': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.run': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.send_zero': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.spawn': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.speed': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:output:state.json + kpi.json': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+}
+
 # What the Rust program does today (checked against `gorilla-audit relapse --help`; the test re-checks every one).
 RUST = {
     "relapse": ("relapse scan", "the Rust verb is the engine of fk relapse"),
@@ -219,8 +338,10 @@ def build(old, with_callers=True):
             if eid in MAPPED:
                 v, f, pr = MAPPED[eid]
                 e.update(status="rust", rust=v, flag=f, proof=pr)
-                if "test_session_parity_w2b" in pr:
+                if "test_session_parity_w2b" in pr or "_w2c.py" in pr:
                     e["proven_by"] = pr
+            if eid in KEEP:
+                e.update(status="keep-python", why=KEEP[eid])
             entries.append(e)
 
         for o in options(text):
@@ -239,6 +360,15 @@ def build(old, with_callers=True):
     for e in (old.get("extra") or []):
         pass
     return cmds
+
+
+def hook_entry(n, c, f, w, wv, old):
+    """A hook is a gap until its row says rust (typed by a person, kept across runs, matched by name)."""
+    e = {"name": n, "command": c, "file": f, "file_exists": (ROOT / f).is_file(), "what": w, "status": "gap", "wave": wv}
+    kept = next((h for h in (old.get("hooks") or []) if h.get("name") == n), {})
+    if kept.get("status") == "rust" and kept.get("proof") and kept.get("proven_by"):
+        e.update(status="rust", proof=kept["proof"], proven_by=kept["proven_by"])
+    return e
 
 
 def differences(a, b):
@@ -265,8 +395,7 @@ def main(argv):
                      3: "relapse screen verbs in Python today: todo, export, verify, open, --json",
                      4: "rotate: check, handover, takeover, stop hook, Antigravity hooks (highest risk: every session runs them)",
                      5: "writers and launchers: handoff, capture, roundup, teach, harvest"},
-           "hooks": [{"name": n, "command": c, "file": f, "file_exists": (ROOT / f).is_file(), "what": w, "status": "gap", "wave": wv}
-                     for n, c, f, w, wv in HOOKS],
+           "hooks": [hook_entry(n, c, f, w, wv, old) for n, c, f, w, wv in HOOKS],
            "commands": build(old, "--check" not in argv)}
     text = yaml.safe_dump(new, sort_keys=False, allow_unicode=True, width=140)
     if "--check" in argv:

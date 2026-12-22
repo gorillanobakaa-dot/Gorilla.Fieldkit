@@ -1508,6 +1508,7 @@ command:sessions sweep|Lists idle AI sessions that waste memory.|Arată sesiunil
 command:sessions-nested|Protects side sessions from being archived by mistake.|Ferește sesiunile secundare de arhivare din greșeală.
 command:sessions-nested check|Shows side sessions still attached to a session.|Arată sesiunile secundare încă legate de o sesiune.
 command:sessions-nested ok|Notes that a side session has separated itself.|Notează că o sesiune secundară s-a desprins.
+command:sessions-nested drain|Lists queued archives whose side sessions have all ended.|Arată arhivările în așteptare ale căror sesiuni secundare s-au terminat.
 command:shot read|Reads numbers from a screenshot.|Citește numere dintr-o captură de ecran.
 command:snapshot|Records the state of the computer, to see later what changed.|Fotografiază starea calculatorului, ca să vezi apoi ce s-a schimbat.
 command:snapshot list|Lists the saved states.|Arată stările salvate.

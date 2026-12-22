@@ -57,3 +57,9 @@
 - file: fieldkit/testcost.py
   swap: ["    changed = [i for i, e in news.items() if olds.get(i) != e]", "    changed = []"]
   why: the tests of the entry that changed are selected
+- file: fieldkit/testcost.py
+  swap: ["            chosen |= named  ", "            pass  "]
+  why: a testmap row hides the test that names the file, and its old pass is reused (PR 2290)
+- file: fieldkit/testcost.py
+  swap: ["    if name in COMMON_NAMES or len(name) < 6:", "    if len(name) < 6:"]
+  why: a name many trees share selects tests that do not mean this file

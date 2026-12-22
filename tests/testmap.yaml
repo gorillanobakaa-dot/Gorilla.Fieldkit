@@ -2,7 +2,7 @@
 # A changed file no rule covers makes CI run the whole suite (5,402 tests): 17 of 38 PR runs did that between
 # 2026-10-26 and 2026-11-01 because data files had no mapping. `fieldkit testcost unmapped --all` must print 0.
 # tests: [] is a declaration, with its why, that no test reads the file (the whole suite would prove nothing more).
-- {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py]}
+- {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
@@ -19,6 +19,7 @@
 - {glob: "projects/*/project.yaml", tests: [tests/test_cookbook_registry.py, tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/release-policy/**", tests: [tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/session-review.json", tests: [tests/test_session_review.py]}
+- {glob: "tests/fixtures/session_w2/**", tests: [tests/test_session_w2_parity.py, tests/test_session_w2_agents_parity.py]}
 - {glob: "tests/agent_sessions_fixtures.py", tests: [tests/test_agent_sessions.py]}
 - {glob: "tests/who_fake/**", tests: [tests/test_who.py]}
 - {glob: "fieldkit/session_selection.py", tests: [tests/test_session_review.py]}
@@ -56,7 +57,7 @@
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
-- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py]}
+- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py]}     # the map reads every module's help text
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}

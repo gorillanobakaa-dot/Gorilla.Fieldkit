@@ -96,6 +96,7 @@ def test_a_commit_of_a_guard_file_needs_the_item_and_a_proof_for_that_content(en
     assert "no mutate proof" in commit(o4)[1]                              # a survivor is no proof
     prove(repo)
     assert commit(o4)[0] == "allow"
+    assert "passed for plan item" in commit(o4)[1] and "room.py" in commit(o4)[1]   # P137: it says why it let it pass
     (repo / "fieldkit" / "autopilot" / "room.py").write_text("A = 3\n", encoding="utf-8")
     git(repo, "add", "-A")
     assert "no mutate proof" in commit(o4)[1]                              # the proof was for other content
