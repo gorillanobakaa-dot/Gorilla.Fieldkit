@@ -215,6 +215,16 @@ def record(path=DATA):
     return 0
 
 
+def group_words(lang=None):
+    """The group titles and lines of `fk help` in the chosen language (G17.50); {} when unreadable."""
+    from fieldkit.core import uilang
+    try:
+        d = yaml.safe_load(Path(__file__).with_name("help_groups_words.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return {}
+    return dict(d.get("en") or {}, **(d.get(lang or uilang.pick()) or {}))
+
+
 def help_groups(aliases):
     """-> [{id, title, line, show, names}]: every short name in the group of its first word; the rest in "more"."""
     groups = (yaml.safe_load(HELP_GROUPS.read_text(encoding="utf-8")) or {}).get("groups") or []
@@ -222,6 +232,9 @@ def help_groups(aliases):
     out = [{**{k: g[k] for k in ("id", "title", "line", "show")}, "names": []} for g in groups]
     out.append({"id": "more", "title": "Everything else", "line": "the rest", "show": [], "names": []})
     by = {g["id"]: g for g in out}
+    tr = group_words()
+    for g in out:                                   # the person's language; English where a word is missing (G17.50)
+        g["title"], g["line"] = tr.get(g["id"] + "_title", g["title"]), tr.get(g["id"] + "_line", g["line"])
     for n, e in aliases.items():
         by[where.get(e["run"].split()[0], "more")]["names"].append(n)
     return [g for g in out if g["names"]]

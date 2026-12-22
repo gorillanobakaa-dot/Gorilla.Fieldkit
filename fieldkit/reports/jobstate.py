@@ -26,6 +26,7 @@ from .. import proc
 from pathlib import Path
 
 import yaml
+from ..core import heldfile
 
 from . import ABS_PATH, schema
 
@@ -259,7 +260,7 @@ def write(d, session=None, run=_run, now=None):
     from ..github import kpi
     text = render(d, data, results, now, kpi.saved_line(now))
     f = d / README
-    f.write_text(text, encoding="utf-8")
+    heldfile.write_text(f, text)
     register(d, session or data.get("session"), now)
     from . import check as rcheck
     c = rcheck(text, "state")
@@ -362,5 +363,5 @@ def import_readme(d):
                       "paths": r["paths"], "evidence": evs})
     data = {"job": d.name, "sitrep": [x for x in (sec.get("sitrep") or [])][:3],
             "next": (sec.get("next") or ["Nothing."])[0], "items": items}
-    p.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
+    heldfile.write_text(p, yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120))
     return {"ok": True, "file": str(p), "items": len(items)}

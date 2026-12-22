@@ -2,5 +2,8 @@
 tables:
   - fieldkit/roadmap/words.yaml
   - fieldkit/man_words.yaml
+  - fieldkit/help_groups_words.yaml
+  - fieldkit/autopilot/inbox_words.yaml
+  - fieldkit/sitrep/asks_words.yaml
 # Tables not yet done. May only shrink: when one is complete, move it to `tables`. Never add to it.
 baseline: []

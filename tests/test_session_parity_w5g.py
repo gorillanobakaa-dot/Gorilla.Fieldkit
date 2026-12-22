@@ -80,3 +80,13 @@ def test_intents_table_is_the_python_one():
 def test_help_names_the_verbs():
     code, out, _ = rust("help", "capture")
     assert code == 0 and all(v in out for v in ("requests", "corrections", "coverage", "workflow"))
+
+
+@pytest.mark.parametrize("flag", ["--list", "--list-apps"])
+@pytest.mark.parametrize("js", [False, True])
+def test_clean_list_same(flag, js, capsys):
+    from fieldkit.capture import profiles
+    assert profiles.list_apps(as_json=js) == 0
+    want = capsys.readouterr().out
+    code, out, err = rust("capture", "clean", flag, *(["--json"] if js else []))
+    assert (code, out) == (0, want), err

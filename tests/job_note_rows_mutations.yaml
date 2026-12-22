@@ -1,7 +1,13 @@
 # fieldkit mutate --plan tests/job_note_rows_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_job_note_rows.py
-- file: fieldkit/lifecycle/tasks.py
-  swap: ['if len(note) <= size:', 'if len(note) <= 300:']
+- file: fieldkit/lifecycle/roles.py
+  swap: ['words = int(words or load()["report"]["max_words"])', 'words = 50']
   why: the evidence of a finished row is cut out and the row starts again
-- file: fieldkit/lifecycle/tasks.py
-  swap: ['" ... " + rows)[:size] if rows else note[:size]', '" ... ")[:size] if rows else note[:size]']
+- file: fieldkit/lifecycle/roles.py
+  swap: ['if rows else "")', 'if False else "")']
   why: a very long report loses the line that says which rows are done
+- file: fieldkit/lifecycle/roles.py
+  swap: ['middle_out(task, int(d["reviewer"]["max_task_words"]))', 'str(task)[:4000]']
+  why: the reviewer judges a plan it has not seen whole
+- file: fieldkit/lifecycle/roles.py
+  swap: ['if kind == "send_back" and body:', 'if False:']
+  why: the worker is told that something is wrong and not what
