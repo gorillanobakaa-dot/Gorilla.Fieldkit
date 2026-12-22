@@ -6,6 +6,9 @@ first. A lock file in ONE folder serialises the callers; a stamp file holds the 
 READ_GAP_S apart, writes (pr create/merge, release, POST/PATCH/PUT/DELETE) WRITE_GAP_S apart (GitHub asks for about a
 second between content-creating calls). Each call is also appended to calls.jsonl: the measured calls per minute.
 
+When GitHub does refuse one caller for its burst limit, `refused` writes ONE hold that every caller waits through: before,
+each process found out by itself, and every new refused call made GitHub's own block longer.
+
 Never kills anything: a lock older than STALE_S (a holder holds it for the gap only) is taken over, nothing else.
 FIELDKIT_GH_PACE=off turns it off; FIELDKIT_GH_PACE_DIR moves the folder.
 """
@@ -13,12 +16,17 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 
 READ_GAP_S = 0.25
 WRITE_GAP_S = 1.5
 STALE_S = 30.0
+HOLD_S = 60.0                  # GitHub asks for at least a minute; doubled when the next refusal comes soon after
+HOLD_MOST_S = 900.0
+LOG_MOST = 2_000_000           # bytes of calls.jsonl; the log grew 2 MB a day without an end
+_REFUSED = re.compile(r"secondary rate limit|abuse detection", re.I)
 # the `gh` verbs that write, by noun: only a classification for the pace, nothing here runs or publishes anything
 _WRITE_VERBS = {
     "pr": {"create", "merge", "edit", "comment", "close", "ready"},
@@ -54,6 +62,39 @@ def is_gh(argv) -> bool:
     return False
 
 
+def _hold() -> dict:
+    try:
+        h = json.loads((folder() / "hold.json").read_text(encoding="utf-8"))
+        return {"until": float(h["until"]), "secs": float(h["secs"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"until": 0.0, "secs": 0.0}
+
+
+def hold_left(clock=time.time) -> float:
+    """Seconds every caller still waits after a refusal; 0 when there is none or the pace is off."""
+    if os.environ.get("FIELDKIT_GH_PACE", "").lower() == "off":
+        return 0.0
+    return min(HOLD_MOST_S, max(0.0, _hold()["until"] - clock()))        # a clock set back never makes it longer
+
+
+def refused(text, retry_after=None, clock=time.time) -> bool:
+    """GitHub's answer names the burst limit -> one hold for every process. A hold that runs already is kept: the calls
+    that were under way when it began are refused too and say nothing new."""
+    if not _REFUSED.search(text or ""):
+        return False
+    now, old = clock(), _hold()
+    if old["until"] <= now:
+        again = now - old["until"] < HOLD_MOST_S
+        secs = float(retry_after) if str(retry_after or "").isdigit() else old["secs"] * 2 if again else HOLD_S
+        secs = min(HOLD_MOST_S, max(HOLD_S, secs))
+        try:
+            folder().mkdir(parents=True, exist_ok=True)
+            (folder() / "hold.json").write_text(json.dumps({"until": now + secs, "secs": secs}), encoding="utf-8")
+        except OSError:
+            pass
+    return True
+
+
 def _lock(d: Path, clock, sleep):
     path = d / "pace.lock"
     while True:
@@ -73,14 +114,36 @@ def _lock(d: Path, clock, sleep):
             sleep(0.05)
 
 
-def wait(what: str = "read", clock=time.time, sleep=time.sleep) -> float:
-    """Block until this caller may call GitHub; -> seconds waited. Never raises."""
+def _trim(log: Path) -> None:
+    """Keep the newer half of the call log, whole lines only. In place: a reader that has the file open stops nothing,
+    and any failure leaves it for the next call."""
+    try:
+        if log.stat().st_size <= LOG_MOST:
+            return
+        with open(log, "r+b") as f:
+            f.seek(-(LOG_MOST // 2), os.SEEK_END)
+            tail = f.read().split(b"\n", 1)[-1]
+            f.seek(0)
+            f.truncate()
+            f.write(tail)
+    except OSError:
+        pass
+
+
+def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> float:
+    """Block until this caller may call GitHub; -> seconds waited. Never raises. `most`: the caller's own limit in
+    seconds; a hold that outlasts it is waited that long and no longer, then the caller asks as it always did."""
     if os.environ.get("FIELDKIT_GH_PACE", "").lower() == "off":
         return 0.0
     try:
         d = folder()
         d.mkdir(parents=True, exist_ok=True)
         t0 = clock()
+        while (left := hold_left(clock)) > 0:
+            room = left if most is None else min(left, most - (clock() - t0))
+            if room <= 0:
+                break
+            sleep(min(room, 5.0))
         lock = _lock(d, clock, sleep)
         try:
             stamp = d / "last.json"
@@ -99,7 +162,9 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep) -> float:
             if what == "write":
                 last["write"] = now
             stamp.write_text(json.dumps(last), encoding="utf-8")
-            with open(d / "calls.jsonl", "a", encoding="utf-8") as f:
+            log = d / "calls.jsonl"
+            _trim(log)
+            with open(log, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"t": round(now, 3), "kind": what, "pid": os.getpid()}) + "\n")
         finally:
             try:

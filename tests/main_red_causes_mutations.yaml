@@ -23,3 +23,9 @@
 - file: fieldkit/method/mainfix.py
   swap: ['MARK = re.compile(_RED + _ABOUT, re.I)', 'MARK = re.compile(_RED, re.I)']
   why: a commit that only reports how long main was red demands a signature again
+- file: fieldkit/method/mainfix.py
+  swap: ['    subject = (message.strip().splitlines() or [""])[0]', '    subject = message']
+  why: words in a commit's body refuse a push that repaired no red main (PR 2486, 2026-12-22)
+- file: fieldkit/method/mainfix.py
+  swap: ['    return bool(MARK.search(subject) or _DECLARED.search(subject))', '    return bool(_DECLARED.search(subject))']
+  why: a subject line that says main was red is no longer seen as a fix of main
