@@ -30,10 +30,10 @@ def test_required_statuses_depend_on_the_e2e_verdict():
     root = Path(__file__).resolve().parents[1]
     workflow = yaml.safe_load((root / ".github/workflows/tests.yml").read_text(encoding="utf-8"))
     gate = workflow["jobs"]["test"]
-    assert {"e2e", "e2e-l15"} <= set(gate["needs"])
+    assert {"e2e", "e2e-l15", "e2e-pack"} <= set(gate["needs"])
     assert gate["name"] == "test (${{ matrix.os }})"
     step = gate["steps"][0]
-    for result in ("MAIN_RESULT", "L15_RESULT"):
+    for result in ("MAIN_RESULT", "L15_RESULT", "PACK_RESULT"):
         assert f'test "${result}" = success || exit 1' in step["run"]
 
 
@@ -48,7 +48,8 @@ def test_the_required_statuses_are_judged_on_linux_and_a_red_shard_still_turns_i
     assert gate["runs-on"] == "ubuntu-latest"
     assert gate["name"] == "test (${{ matrix.os }})" and gate["if"] == "always()"
     assert gate["strategy"]["matrix"]["os"] == ["windows-latest", "ubuntu-latest"]
-    assert set(gate["needs"]) == {"selection", "coverage", "e2e", "e2e-l15", "shard-windows-latest", "shard-ubuntu-latest"}
+    assert set(gate["needs"]) == {"selection", "coverage", "e2e", "e2e-l15", "e2e-pack", "shard-windows-latest",
+                                  "shard-ubuntu-latest"}
     run = gate["steps"][0]["run"]
     assert "result=\"${{ needs[format('shard-{0}', matrix.os)].result }}\"" in run     # the shards of the NAMED OS
     assert 'test "$result" = "success"' in run and 'test "$result" = "skipped"' in run

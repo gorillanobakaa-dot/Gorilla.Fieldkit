@@ -3,6 +3,9 @@
 # 2026-10-26 and 2026-11-01 because data files had no mapping. `fieldkit testcost unmapped --all` must print 0.
 # tests: [] is a declaration, with its why, that no test reads the file (the whole suite would prove nothing more).
 - {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
+# a new or changed e2e job must still be run by a whole run, packed or alone (tests/test_ci_e2e_pack.py, 2026-12-22)
+- {glob: ".github/workflows/e2e*.yml", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
+- {glob: ".github/ci_e2e*.py", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
