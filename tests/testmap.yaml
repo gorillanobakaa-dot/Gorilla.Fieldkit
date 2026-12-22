@@ -108,7 +108,7 @@
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
-- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py]}     # the map reads every module's help text
+- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py, tests/test_session_parity_callers.py]}     # the map reads every module's help text
 # the parity map lists every option and function of these readers: a new one with no row reddened main on 2026-12-22
 - {glob: "fieldkit/agentsessions/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/capture/cli.py", tests: [tests/test_session_parity.py], also: true}
