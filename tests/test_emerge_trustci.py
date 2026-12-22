@@ -169,3 +169,21 @@ def test_the_audit_recipe_trusts_only_its_own_jobs():
     r = yaml.safe_load((Path(__file__).resolve().parent.parent / "fieldkit/emerge/recipes/gorilla-audit.yaml")
                        .read_text(encoding="utf-8"))
     assert next(s for s in r["stages"] if s["id"] == "test")["ci_only"] == ["e2e-gorilla-audit"]
+
+
+def test_waiting_for_ci_rests_and_an_answer_at_once_does_not(monkeypatch):
+    """2026-12-22: a guarded build that only waited for CI kept the one heavy slot for an hour; five jobs stood still."""
+    from contextlib import contextmanager
+    seen = []
+
+    @contextmanager
+    def resting(why):
+        seen.append(why)
+        yield True
+        seen.append("over")
+    monkeypatch.setattr(trustci.admission, "resting", resting)
+    decide(lambda s, h: ("green", "ok", "u"))
+    assert seen == []
+    seq = iter([("waiting", "", ""), ("waiting", "", ""), ("green", "ok", "u")])
+    decide(lambda s, h: next(seq))
+    assert len(seen) == 2 and seen[0].startswith("GitHub CI on") and seen[1] == "over"

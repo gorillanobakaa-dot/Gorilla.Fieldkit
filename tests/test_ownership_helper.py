@@ -108,3 +108,16 @@ def test_no_scheduled_task_off_windows(monkeypatch):
     assert h.create_task("abc", "me", run=lambda *a, **k: ran.append(a)) == 1
     assert h.trigger(run=lambda *a, **k: ran.append(a)) is False
     assert ran == []
+
+
+def test_linux_helper_installed_asks_sudo_without_a_prompt(monkeypatch):
+    from fieldkit.desk import ownership_helper as h
+    d = "a" * 64
+    monkeypatch.setattr(h.sys, "platform", "linux")
+    seen = []
+
+    class R:
+        returncode = 0
+    assert h.helper_installed(run=lambda c, **k: seen.append(c) or R(), digest=d)
+    assert seen[0][:3] == ["sudo", "-n", "-l"]
+    assert not h.helper_installed(run=lambda c, **k: R())

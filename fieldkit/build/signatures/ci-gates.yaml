@@ -904,3 +904,19 @@ signatures:
   source: "PR 2290 merge commit 6ff704f97, 2026-12-22: parity.yaml regenerated from main's side, 82 finished rows back to gap"
   cause: A merge took main's rust/gorilla-audit/parity.yaml and regenerated it, so rows the branch had finished are gap again while their Rust code is there.
   fix: Take the judged rows from the branch's last good commit (git log -- rust/gorilla-audit/parity.yaml), run parity_gen.py and parity_check.py. Merge the file only through the merge driver (fieldkit merge-driver install), never by hand.
+
+- id: ci-parity-proof-own-expectation
+  pattern: "test_session_parity_w5[def]\\.py[\\s\\S]{0,4000}(assert got\\[\"denied\"\\]|chain broken|led\\[\"stuck\"\\]|JSONDecodeError)"
+  whole_log: true
+  gate: tests/test_session_parity_w5f.py
+  source: "main red 2026-12-22, run 51029545675, e2e-gorilla-audit on Linux and Windows"
+  cause: "The Rust proofs first ran in CI after PR 2339. Four of them asserted a count or wording the Python reader never gives, or read the ledger after the Python verb had repaired it."
+  fix: "compare with what the Python reader returns on the same data; read any state the Python verb changes before that verb runs"
+
+- id: ci-release-create-outside-the-door
+  pattern: "publishes a release without the one-release-per-batch gate"
+  whole_log: true
+  gate: tests/test_releasegate.py
+  source: "batch PR 2350, run 51033788022, 2026-12-22 (PR 2332 brought `gh release create` into emerge/stages.py; its own narrow test selection did not run the gate's test)"
+  cause: "A module makes a GitHub release with its own `gh release create` line, so it can pass by the gate that allows one release per batch."
+  fix: "call releasecandidate.create_draft for a draft and promote_draft to publish; never write a second `release create` line"
