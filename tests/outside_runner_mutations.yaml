@@ -1,0 +1,22 @@
+# A test file outside the runner is refused (G18.4): every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/outside_runner_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_outside_runner.py
+- file: fieldkit/core/settings.py
+  swap:
+  - '    if ran_outside_runner():'
+  - '    if False:'
+  why: a test file run by hand reaches the real state folder again
+- file: fieldkit/core/settings.py
+  swap:
+  - '        if f and os.path.basename(f).startswith("test_") and os.path.normcase(os.path.abspath(f)).startswith(tests):'
+  - '        if f and os.path.basename(f).startswith("test_"):'
+  why: another project that tests with Fieldkit is refused its own state
+- file: fieldkit/core/settings.py
+  swap:
+  - '    if (os.environ if env is None else env).get(RUNNER_MARK):'
+  - '    if True:'
+  why: the mark is never asked for, so nothing is refused
+- file: tests/conftest.py
+  swap:
+  - 'os.environ["FIELDKIT_TEST_ISOLATED"] = "1"'
+  - 'pass'
+  why: the runner forgets its mark and every test is refused its state
