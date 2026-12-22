@@ -877,6 +877,7 @@ commands:
     - fieldkit/lifecycle/antigravity_harness.py
     - fieldkit/lifecycle/board.py
     - fieldkit/lifecycle/costguard.py
+    - fieldkit/lifecycle/keeper.py
     - fieldkit/lifecycle/nextorder.py
     - fieldkit/lifecycle/roundup.py
     - fieldkit/lifecycle/routing.py
@@ -1162,6 +1163,16 @@ commands:
       rust: session-cost
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+    - id: session-cost:fn:session_cost.cost_words
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::cost_words
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.dearest_rate
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::dearest_rate
+      status: gap
+      wave: 1
     - id: session-cost:fn:session_cost.doctor
       kind: routine
       what: fieldkit/tokens/session_cost.py::doctor
@@ -1350,6 +1361,16 @@ commands:
       flag: --since
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+    - id: session-cost:fn:session_cost.unpriced_models_since
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::unpriced_models_since
+      status: gap
+      wave: 1
+    - id: session-cost:fn:session_cost.upper_bound
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::upper_bound
+      status: gap
+      wave: 1
     - id: session-cost:fn:session_cost.warning
       kind: routine
       what: fieldkit/tokens/session_cost.py::warning
@@ -5498,6 +5519,7 @@ commands:
     - docs/VISION.md
     - docs/plan/rows/G14.50.md
     - docs/plan/rows/G17.29.md
+    - docs/plan/rows/G17.58.md
     - fieldkit/aliases.py
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
