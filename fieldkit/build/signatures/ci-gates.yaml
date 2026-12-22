@@ -855,3 +855,11 @@ signatures:
   source: "main red 2026-12-21, run 50863002502 (PR 2253 printed `fk emerge run resvg`; fk has no emerge name)"
   cause: "Code printed a NEXT or hint with a command that is not in the command tree (fk emerge instead of fieldkit emerge)."
   fix: "print the real command (fieldkit emerge run resvg); the scan names the file and line"
+
+- id: ci-windows-reserved-port-range
+  pattern: "test_linkcheck\\.py[\\s\\S]{0,200}WinError 10013"
+  whole_log: true
+  gate: tests/test_linkcheck.py
+  source: "main red 2026-12-22, run 50928968191, windows shard 14"
+  cause: "Windows excludes port ranges per protocol; UDP picked the port every time and 20 ports in a row were excluded for TCP."
+  fix: "a server that needs one port for both lets TCP and UDP take turns choosing it (kits/linkcheck/linkcheck.py Server)"
