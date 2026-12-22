@@ -2908,8 +2908,9 @@ commands:
     - id: sessions:fn:__init__.main
       kind: routine
       what: fieldkit/lifecycle/__init__.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the dispatcher of verbs, most of which start, stop or tag jobs or call the desktop app; each reading verb has its own row'
     - id: sessions:verb:friction
       kind: verb
       what: friction
@@ -4493,8 +4494,9 @@ commands:
     - id: metrics:fn:metrics.collect
       kind: routine
       what: fieldkit/metrics.py::collect
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
     - id: metrics:fn:metrics.github
       kind: routine
       what: fieldkit/metrics.py::github
@@ -4505,13 +4507,15 @@ commands:
     - id: metrics:fn:metrics.lines
       kind: routine
       what: fieldkit/metrics.py::lines
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it prints the report whose money and GitHub lines come from the gh call and the price table (network by design); the lines of the offline parts are the Rust `metrics report`'
     - id: metrics:fn:metrics.main
       kind: routine
       what: fieldkit/metrics.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
     - id: metrics:fn:metrics.money
       kind: routine
       what: fieldkit/metrics.py::money
@@ -4567,8 +4571,9 @@ commands:
     - id: metrics:output:long-horizon text report
       kind: output
       what: long-horizon text report
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'the full report carries the money and GitHub lines (gh, prices: network by design); its offline lines are proven equal in `ga metrics report`'
     - id: metrics:state:state/rotate/handovers.jsonl
       kind: state
       what: state/rotate/handovers.jsonl
@@ -4862,8 +4867,12 @@ commands:
     - id: refusals:fn:refusals.lost
       kind: routine
       what: fieldkit/refusals.py::lost
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals lost
+      flag: lost
+      proof: tests/test_session_parity_w2c.py::test_the_lost_minutes_are_the_same_json_byte_for_byte
+      proven_by: tests/test_session_parity_w2c.py::test_the_lost_minutes_are_the_same_json_byte_for_byte
     - id: refusals:fn:refusals.machine
       kind: routine
       what: fieldkit/refusals.py::machine
