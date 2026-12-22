@@ -635,6 +635,25 @@ def e2e_refusal(task, note, root="."):
             "of .github/workflows in --note (e.g. e2e-leakgate-linux), or `E2E: JOB` in the brief")
 
 
+def still_works(task, alive=None):
+    """Is the job's own process, proven by its start time and not by its number alone, still running here?"""
+    born = task.get("born")
+    if task.get("on") != "here" or not task.get("pid") or not isinstance(born, dict) or not born.get("create_time"):
+        return False
+    from . import jobpid
+    try:
+        return jobpid.alive(task, alive)
+    except (OSError, ValueError):
+        return False
+
+
+def sent_back(rec, task):
+    """The ledger line of a job whose `done` was refused. Its worker reads the refusal and goes on in the same process,
+    so the job keeps its place and its pull request until that process ends (settle() then judges it again). Written
+    as failed while it worked, it was counted as a free place and a second job started on the same work (2026-12-22)."""
+    _append(dict(rec, status="started", sent_back=rec["reported"]) if still_works(task) else rec)
+
+
 def report(tid, status, branch="", pr="", note="", source="local", reviewer=None, fixer=None):
     if status not in STATUSES[1:]:
         raise ValueError(f"status is one of {', '.join(STATUSES[1:])}")
@@ -655,7 +674,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": note[:600], "source": source,
                    "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
                    "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
-            _append(rec)
+            sent_back(rec, task)
             _room(f"task:{tid}", f"task failed acceptance: {note[:200]}")
             board(tid)
             return rec
@@ -672,7 +691,10 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
     if verdict:
         rec.update(verdict=verdict["kind"], verdict_why=verdict["why"][:300],
                    failures=int(task.get("failures") or 0) + (0 if verdict["kind"] == "pass" else 1))
-    _append(rec)
+    if verdict and verdict["kind"] != "pass":
+        sent_back(rec, task)
+    else:
+        _append(rec)
     _room(f"task:{tid}", f"task {status}: branch {branch or '-'} PR {pr or '-'} {note[:200]}")
     board(tid)
     return rec

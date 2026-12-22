@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/sent_back_job_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sent_back_job.py
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['if still_works(task) else rec)', 'if False else rec)']
+  why: a refused job loses its place while it works and a second one starts on it
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['if still_works(task) else rec)', 'if True else rec)']
+  why: a job whose process is gone would hold its place for ever
