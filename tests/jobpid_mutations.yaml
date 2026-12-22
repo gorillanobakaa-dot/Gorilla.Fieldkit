@@ -1,0 +1,14 @@
+# Each mutation must make tests/test_jobpid.py fail
+#   fieldkit mutate --plan tests/jobpid_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_jobpid.py
+- file: fieldkit/lifecycle/jobpid.py
+  swap: ['    return bool(_pid_alive(int(t["pid"]))) and not reused(t)', '    return bool(_pid_alive(int(t["pid"])))']
+  why: a dead job holds a slot for ever because another program has its PID
+- file: fieldkit/lifecycle/jobpid.py
+  swap: ['    return now is not None and now > at + LEGACY_LATE_S', '    return now is None or now > at + LEGACY_LATE_S']
+  why: a job that cannot be measured is called dead
+- file: fieldkit/lifecycle/taskstop.py
+  swap: ['    if jobpid.reused(t):', '    if False:']
+  why: stopping an ended job closes a stranger's program
+- file: fieldkit/lifecycle/routing.py
+  swap: ['if not jobpid.alive(t, alive):', 'if False:']
+  why: an ended job counts as a running one
