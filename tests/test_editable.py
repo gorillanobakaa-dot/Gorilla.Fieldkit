@@ -212,6 +212,32 @@ def test_a_wheel_is_rebuilt_from_the_tree_that_is_level_with_main_not_an_old_che
     assert editable.level_source(main, run=git, others=[inst]) == main          # a level checkout is the source
 
 
+def test_when_no_tree_is_level_the_wheel_comes_from_the_one_fewest_commits_behind(tmp_path):
+    # 2026-12-22: a `git fetch` moved origin/main one merge past the installed tree; "nothing level" then meant the
+    # working folder, 40 merges old, and the copy `fk` runs started duplicate reviewer sessions
+    main, inst, job, plain = (tmp_path / n for n in ("main", "inst", "job", "plain"))
+    for d in (main, inst, job):
+        (d / ".git").mkdir(parents=True)
+    plain.mkdir()
+    out = {(str(main), "HEAD"): "old", (str(main), "refs/remotes/origin/main"): "new",
+           (str(inst), "HEAD"): "near", (str(job), "HEAD"): "work",
+           (str(main), "HEAD..new"): "40", (str(main), "new..HEAD"): "0",
+           (str(inst), "HEAD..new"): "1", (str(inst), "new..HEAD"): "0",
+           (str(job), "HEAD..new"): "0", (str(job), "new..HEAD"): "3"}
+
+    def git(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, out.get((cmd[2], cmd[-1]), "") + "\n", "")
+    assert editable.level_source(main, run=git, others=[inst]) == inst          # 1 behind beats 40 behind
+    assert editable.level_source(main, run=git, others=[job, plain]) == main    # own work or no git: never a source
+    assert editable.level_source(main, run=git, others=[job, inst, plain]) == inst
+    out[(str(inst), "HEAD..new")] = "40"
+    assert editable.level_source(main, run=git, others=[inst]) == main          # a tie stays with the working folder
+    out[(str(inst), "HEAD..new")] = "41"
+    assert editable.level_source(main, run=git, others=[inst]) == main
+    out[(str(main), "new..HEAD")] = "2"                                         # the working folder has its own work
+    assert editable.level_source(main, run=git, others=[inst]) == inst
+
+
 def test_doctor_starts_one_fresh_python_for_both_checks(tmp_path, monkeypatch):
     seen = []
     fake = _ran(0, out=str(tmp_path / "fieldkit" / "__init__.py") + "\n", seen=seen)

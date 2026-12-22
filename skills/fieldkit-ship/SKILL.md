@@ -29,7 +29,9 @@ inspect the remote before retrying, and cap retries. Reuse a check only under th
 
 ## Refused before the call
 Raw `git push` and `gh pr merge`; `ship push` run from a checkout on another job's branch (tool router, override
-`# toolrouter-ok: <why>`). `ship push` / `ship commit` on a stale index.lock; a rules proof anchor that no longer
+`# toolrouter-ok: <why>`). A wait (`python -m fieldkit ship ci-wait`, `task watch`) typed in a work folder is run in
+the Fieldkit-installed tree instead: `python -m fieldkit` takes the code of the folder it stands in. `ship push` /
+`ship commit` on a stale index.lock; a rules proof anchor that no longer
 occurs exactly once; auto-merge or PR merge on a base that does not require both OS checks.
 
 ## Shipping
