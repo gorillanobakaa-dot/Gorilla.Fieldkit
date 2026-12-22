@@ -1,0 +1,41 @@
+# fieldkit mutate --plan tests/ghpace_hold_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghpace.py
+- file: fieldkit/ghpace.py
+  swap:
+  - '        while (left := hold_left(clock)) > 0:'
+  - '        while (left := 0) > 0:'
+  why: a refused burst holds nobody, every process asks again and GitHub blocks for longer
+- file: fieldkit/ghpace.py
+  swap:
+  - '    if old["until"] <= now:'
+  - '    if True:'
+  why: calls that were already under way make the one hold longer
+- file: fieldkit/ghpace.py
+  swap:
+  - '        if log.stat().st_size <= LOG_MOST:'
+  - '        if True:'
+  why: the call log grows 2 MB a day without an end
+- file: fieldkit/proc.py
+  swap:
+  - '        pace.refused('
+  - '        str('
+  why: a refused gh child tells nobody
+- file: fieldkit/proc.py
+  swap:
+  - '        ghpace.wait(ghpace.kind(argv[1:]), most=most)'
+  - '        ghpace.wait(ghpace.kind(argv[1:]))'
+  why: a caller with a 0.3 s limit hangs through the whole hold
+- file: fieldkit/ghpace.py
+  swap:
+  - '            room = left if most is None else min(left, most - (clock() - t0))'
+  - '            room = 0'
+  why: nobody waits for the hold at all
+- file: fieldkit/proc.py
+  swap:
+  - '        _heard(pace, e)'
+  - '        pass'
+  why: a checked gh call that is refused tells nobody
+- file: fieldkit/proc.py
+  swap:
+  - '        if _deadline is not None:                      # a program'
+  - '        if False:                                      # a program'
+  why: the dispatcher's round waits 15 minutes past its own wall clock

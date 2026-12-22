@@ -126,6 +126,9 @@ def test_a_fetch_a_minute_ago_is_not_repeated(tmp_path):
         return R()
     assert worktrees._fetched_lately(tmp_path, run)
     assert not worktrees._fetched_lately(tmp_path, run, now=time.time() + 3600)
+    stamp = (git / worktrees.STAMP).stat().st_mtime
+    assert worktrees._fetched_lately(tmp_path, run, now=stamp - 0.5), "a clock tick behind the file time is this instant"
+    assert not worktrees._fetched_lately(tmp_path, run, now=stamp - 60), "a stamp from the future is not trusted"
 
 
 def test_a_machine_with_no_sensor_is_proven_once_in_six_hours(tmp_path):

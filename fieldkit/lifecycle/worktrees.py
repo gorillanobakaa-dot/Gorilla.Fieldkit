@@ -65,7 +65,8 @@ def _fetched_lately(main, run=fkproc.run, now=None):
     """True when OUR full fetch of origin ended less than FETCH_FRESH_S ago; any doubt = fetch."""
     try:
         f = _stamp(main, run)
-        return bool(f and f.is_file() and 0 <= (now or time.time()) - f.stat().st_mtime < FETCH_FRESH_S)
+        # -2: a file written this instant can carry a time a tick AHEAD of the clock (Windows), 2 s on a FAT stick
+        return bool(f and f.is_file() and -2 <= (now or time.time()) - f.stat().st_mtime < FETCH_FRESH_S)
     except (OSError, ValueError, TypeError):
         return False
 

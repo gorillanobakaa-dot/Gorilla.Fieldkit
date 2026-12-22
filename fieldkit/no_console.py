@@ -426,9 +426,22 @@ def scan_tree(
     root: str | Path,
     allow: dict[str, str] | None = None,
     languages: tuple[str, ...] = ("python", "rust", "go"),
+    only: set[str] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """-> (new hits, stale allow keys) across Python, Rust, and Go under root."""
+    """-> (new hits, stale allow keys) across Python, Rust, and Go under root.
+
+    only: the repository paths to read (the files a push changed); None walks the whole tree. A Python or Rust finding
+    belongs to one file. Go helpers are shared between files, so one changed Go file reads every Go file. A stale key is
+    then reported for the files that were read (a deleted file among them counts)."""
     root = Path(root)
+
+    def listed(base: Path, suffix: str):
+        if only is None:
+            return _iter_files(base, suffix)
+        return [root / r for r in sorted(only) if r.endswith(suffix) and (root / r).is_file()
+                and (base == root or r.startswith(base.relative_to(root).as_posix() + "/"))
+                and not any(part in SKIP_DIRS for part in Path(r).parts)]
+
     if allow is None:
         allow_path = root / "fieldkit" / "proc_allow.yaml"
         if not allow_path.is_file():
@@ -439,7 +452,7 @@ def scan_tree(
     seen: set[str] = set()
 
     if "python" in languages and (root / "fieldkit").is_dir():
-        for p in _iter_files(root / "fieldkit", ".py"):
+        for p in listed(root / "fieldkit", ".py"):
             rel = p.relative_to(root).as_posix()
             if rel == "fieldkit/proc.py":
                 continue
@@ -450,7 +463,7 @@ def scan_tree(
 
     if "rust" in languages:
         rust_root = root / "rust" if (root / "rust").is_dir() else root
-        for p in _iter_files(rust_root, ".rs"):
+        for p in listed(rust_root, ".rs"):
             rel = p.relative_to(root).as_posix()
             parts = Path(rel).parts
             if "tests" in parts or rel.endswith("_test.rs"):
@@ -460,7 +473,7 @@ def scan_tree(
                 if key not in allow:
                     new.append(f"{key} (line {line})")
 
-    if "go" in languages:
+    if "go" in languages and (only is None or any(r.endswith(".go") for r in only)):
         go_files = list(_iter_files(root, ".go"))
         go_texts = [(p, p.read_text(encoding="utf-8-sig", errors="replace")) for p in go_files]
         helpers = _go_sysproc_helpers([_strip_comments_and_strings(t, rust=False) for _, t in go_texts])
@@ -471,17 +484,29 @@ def scan_tree(
                 if key not in allow:
                     new.append(f"{key} (line {line})")
 
-    return new, sorted(set(allow) - seen)
+    go_all = only is not None and any(r.endswith(".go") for r in only)
+    return new, sorted(k for k in set(allow) - seen
+                       if only is None or k.split(":", 1)[0] in only or (go_all and k.split(":", 1)[0].endswith(".go")))
+
+
+#: a change to one of these judges every file again: the gate's own program and its allowances
+WHOLE = ("fieldkit/proc_allow.yaml", "proc_allow.yaml", "fieldkit/no_console.py")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit no-console", description="Static no-console spawn gate (Python, Rust, Go)")
     ap.add_argument("repo", nargs="?", default=".", help="repository root to scan (default: .)")
     ap.add_argument("--allow", default=None, help="optional YAML allowlist path")
+    ap.add_argument("--changed", default=None, metavar="LIST",
+                    help="read only the files named in LIST, one repository path a line (the push gate gives it)")
     ap.add_argument("--json", action="store_true", help="output JSON")
     ns = ap.parse_args(argv)
     allow = load_allow(ns.allow) if ns.allow else None
-    new, stale = scan_tree(ns.repo, allow=allow)
+    only = None
+    if ns.changed:
+        from .method.shippreflight import read_changed
+        only = read_changed(ns.changed, WHOLE)
+    new, stale = scan_tree(ns.repo, allow=allow, only=only)
     if ns.json:
         print(json.dumps({"repo": str(Path(ns.repo).resolve()), "new": new, "stale": stale, "ok": not new and not stale}, indent=2))
     else:

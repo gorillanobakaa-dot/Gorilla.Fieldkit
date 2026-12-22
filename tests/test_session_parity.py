@@ -32,6 +32,18 @@ def test_parity_yaml_matches_the_code_so_no_capability_is_missing(capsys):
 
 
 
+def test_asking_for_help_or_a_mistyped_option_writes_nothing(monkeypatch, tmp_path, capsys):
+    """2026-12-22: `parity_gen.py --help` rewrote parity.yaml: a look at the help changed a tracked file."""
+    out = tmp_path / "parity.yaml"
+    out.write_text("untouched\n", encoding="utf-8")
+    monkeypatch.setattr(gen, "OUT", out)
+    assert gen.main(["--help"]) == 0 and "--check" in capsys.readouterr().out
+    assert gen.main(["-h"]) == 0
+    assert gen.main(["--chek"]) == 2 and "unknown option --chek" in capsys.readouterr().err
+    assert gen.main(["--add", "--dry-run"]) == 2
+    assert out.read_text(encoding="utf-8") == "untouched\n"
+
+
 def test_a_missing_row_is_put_in_and_no_other_line_moves():
     text = (CRATE / "parity.yaml").read_text(encoding="utf-8")
     for gone in ("capture:fn:cli._one_recipe", "cost:opt:--bill", DATA["commands"]["kpi"]["entries"][0]["id"]):
@@ -155,3 +167,10 @@ def test_a_skipped_or_failed_proof_is_no_proof():
     assert "nothing was compared" in chk.proof_problem(0, skip, ["tests/test_x.py"])
     assert chk.proof_problem(1, "1 failed", ["tests/test_x.py"]) and chk.proof_problem(0, "", [])
     assert chk.proof_problem(0, "5 passed", ["tests/test_x.py"]) == ""
+
+
+def test_it_fails_on_any_command_row_that_is_still_a_gap():
+    d = copy.deepcopy(DATA)
+    e = d["commands"]["cost"]["entries"][0]
+    e.update(status="gap", wave=next(iter(d.get("waves") or {1: 1})))   # a gap with a listed wave must still fail
+    assert any(e["id"] in p and "still a gap" in p for p in chk.problems(d))
