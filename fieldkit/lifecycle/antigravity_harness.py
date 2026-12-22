@@ -801,7 +801,8 @@ def _remember_merged(url: str) -> None:
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps(sorted(known)[-5000:]), encoding="utf-8")
-        os.replace(tmp, p)
+        from ..core import heldfile
+        heldfile.replace(tmp, p, reopen=False)
     except OSError:
         pass
 

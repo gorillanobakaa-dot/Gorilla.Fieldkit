@@ -128,7 +128,8 @@ def _commit_files(gh, sha):
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
             tmp.write_text(json.dumps(dict(list(saved.items())[-2000:])), encoding="utf-8")
-            os.replace(tmp, path)
+            from ..core import heldfile
+            heldfile.replace(tmp, path, reopen=False)
         except OSError:
             pass                                       # no saved answer: the next pass asks again, nothing breaks
     return files
