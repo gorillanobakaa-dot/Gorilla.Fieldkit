@@ -154,7 +154,7 @@ def test_review_runs_acceptance_then_the_reviewer_on_a_small_context(tmp_path):
     prompt, kw = seen[0]
     assert kw["model"] == "opus" and "TASK-TEXT" in prompt and "RESULT-END" in prompt
     limit = roles.load()["reviewer"]
-    assert len(prompt) < limit["max_task_chars"] + limit["max_result_chars"] + 1500       # not the whole history
+    assert task in prompt and result in prompt and len(prompt) < len(task) + len(result) + 2500   # whole, and no history
     assert kw["max_turns"] == limit["turns"]
     f = roles.review("t", "r", f"{PY} -c \"raise SystemExit(3)\"", 0, claude=fake_claude("VERDICT: PASS fine"),
                      cwd=str(tmp_path))
@@ -175,7 +175,7 @@ def test_fix_itself_passes_only_when_acceptance_passes_afterwards(tmp_path):
 # ---- C3b: a task is done on a passing verdict only ----------------------------------------------------------------
 
 def start_gated(tmp_path, accept):
-    return tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 7, "log": "L"}, now=NOW,
+    return tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 2 ** 22 + 1, "log": "L"}, now=NOW,   # no such process: 7 runs on Linux
                        accept=accept, worktree=lambda repo, tid: (None, "none"))
 
 
