@@ -250,3 +250,19 @@ rules:
     cost: "7 exact repeats and 23 look-alikes among 267 owner items, one question asked 6 times; a publication nearly went out on a bulk pass (2026-12-22)."
     do: "An answer is remembered by its question. A publication, a payment or a deletion needs its own yes, never a bulk one."
     proof: "open: answered-stays-answered is in CI; a bulk pass still approves publications"
+  # ---- added 2026-12-22 evening: what the repairs of this list themselves ran into ---------------------------------
+  - id: tool.one-running-copy
+    dont: "Start a wait, a timer or a watcher from a work folder, from the working folder while it is behind, or with `python -P`: `python -m fieldkit` runs the code of the folder it stands in."
+    cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
+    do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
+    proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: tool.fallback-is-not-the-old-default
+    dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
+    cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
+    do: "When nothing matches exactly, take the nearest candidate by a measured distance (commits behind), and say which one was taken."
+    proof: tests/test_editable.py
+  - id: gate.check-the-pushed-folder
+    dont: "Guard a limit with one test in CI, or with a lint that reads the installed files instead of the folder being pushed."
+    cost: "AGENTS.md went over its token budget three times in 2026-12; the last time (15 tokens, 2026-12-22) made main red and four changes waited about an hour."
+    do: "A limit on a tracked file is counted by a push gate on the pushed folder, in under a second, with the number to cut in the message."
+    proof: tests/test_rules_song.py
