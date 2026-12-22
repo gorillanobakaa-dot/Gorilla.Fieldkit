@@ -1,0 +1,21 @@
+# fieldkit mutate --plan tests/late_reports_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_report_files.py
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '        _take_late_lines(path) '
+  - '        pass  # _take_late_lines(path) '
+  why: the report of a job started by an older copy is read by nobody and the job is started again
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '        if cur and cur.get("status") in _ENDED:'
+  - '        if False:'
+  why: a late line opens a job again that ended here
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '        if seen is not None or bool(cur) == ended: '
+  - '        if seen is not None: '
+  why: an install that split before this repair keeps losing its late reports
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '    _seen_legacy(start + end)'
+  - '    _seen_legacy(size)'
+  why: a half-written late line is skipped for good
