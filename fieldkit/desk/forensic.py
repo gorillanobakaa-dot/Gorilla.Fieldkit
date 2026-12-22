@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from fieldkit.readable import err as _readable_err
 import zipfile
 from pathlib import Path
 
@@ -231,8 +232,8 @@ def main(where: Path, argv: list[str], prices_file: Path) -> int:
         return 1
     missing = [p for p in paths if not p.is_file()]
     if missing:
-        print(f"{missing[0]} is not there any more: a file that cannot be read again cannot be checked.\n"
-              "NEXT: fk relapse verify FILE ...", file=sys.stderr)
+        _readable_err(f"{missing[0]} is not there any more: a file that cannot be read again cannot be checked.\n"
+              "NEXT: fk relapse verify FILE ...")
         return 2
     try:
         prices = json.loads(prices_file.read_text(encoding="utf-8"))

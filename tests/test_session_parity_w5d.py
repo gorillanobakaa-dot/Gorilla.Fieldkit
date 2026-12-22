@@ -189,3 +189,131 @@ def test_lmstudio_models_from_a_server_and_the_fallback():
     want = handoff.lmstudio_models()
     code, out, _ = ho("lmstudio-models", "--url", url)
     assert (code, json.loads(out)) == (0, want) and want == ["auto-detect-local-server"]
+
+
+# ---------------------------------------------------------------- roundup
+
+import os  # noqa: E402
+
+
+def ru(*args, env=None, stdin=None):
+    e = dict(os.environ)
+    e.update({k: str(v) for k, v in (env or {}).items()})
+    r = subprocess.run([str(EXE), "roundup", *map(str, args)], capture_output=True, text=True, encoding="utf-8", input=stdin, env=e)
+    return r.returncode, r.stdout.replace("\r\n", "\n"), r.stderr
+
+
+def _desktop(tmp_path):
+    app = tmp_path / "app"
+    cfg = tmp_path / "cfg"
+    store = app / "claude-code-sessions" / "acct" / "org"
+    store.mkdir(parents=True)
+    proj = cfg / "projects" / "-srv-demo"
+    proj.mkdir(parents=True)
+    recs = [
+        ("local_aaa", {"sessionId": "local_aaa", "title": "Port the parser", "cliSessionId": "cli-a", "lastActivityAt": 1766500000123, "cwd": "/srv/demo",
+                       "prs": [{"url": "https://github.com/x/y/pull/1", "state": "open", "branch": "b1"}, "junk", {"url": None}],
+                       "spawnedFrom": {"sessionId": "local_parent"}}),
+        ("local_bbb", {"sessionId": "local_bbb", "title": "", "cliSessionId": "cli-b", "lastActivityAt": 1766500009000, "isArchived": True}),
+        ("local_ccc", {"title": "no id key", "cliSessionId": "cli-c", "lastActivityAt": 1766400000000}),
+        ("local_ddd", {"sessionId": "local_ddd", "title": "host", "cliSessionId": "cli-d", "lastActivityAt": 1766500100000}),
+        ("local_eee", {"sessionId": "local_eee", "title": "archived by index", "lastActivityAt": 0}),
+        ("local_fff", {"sessionId": "local_fff", "title": "never opened", "cliSessionId": "cli-none", "lastActivityAt": 1766499000000}),
+    ]
+    for stem, d in recs:
+        (store / f"{stem}.json").write_text(json.dumps(d), encoding="utf-8")
+    (store / "local_bad.json").write_text("{not json", encoding="utf-8")
+    (store / "archived-sessions.idx").write_text(json.dumps({"archived": ["local_eee"]}), encoding="utf-8")
+    lines = [
+        {"type": "user", "message": {"content": "  port it please  "}},
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash"}, {"type": "text", "text": "Done: A and B. LEFT: C and the final check of every file."}]}},
+        {"type": "assistant", "isSidechain": True, "message": {"content": [{"type": "text", "text": "x" * 80}]}},
+    ]
+    (proj / "cli-a.jsonl").write_text("\n".join(json.dumps(x) for x in lines) + "\nnot json\n", encoding="utf-8")
+    (proj / "cli-d.jsonl").write_text(json.dumps({"type": "user", "message": {"content": "<system>meta</system>"}}) + "\n", encoding="utf-8")
+    return app, cfg
+
+
+def _env(app, cfg, tmp_path, host=""):
+    return {"FIELDKIT_CLAUDE_APP_DIRS": str(app), "CLAUDE_CONFIG_DIR": str(cfg), "HOME": str(tmp_path / "nohome"), "USERPROFILE": str(tmp_path / "nohome"),
+            "CLAUDE_CODE_HOST_SESSION_ID": host}
+
+
+@pytest.mark.parametrize("all_,host", [(False, ""), (True, ""), (False, "local_ddd")])
+def test_gather_desktop_same_rows(tmp_path, all_, host):
+    from fieldkit.lifecycle import desktop, roundup
+    app, cfg = _desktop(tmp_path)
+    env = _env(app, cfg, tmp_path, host)
+    desktop._INDEX.clear()
+    want = roundup.gather(include_archived=all_, dirs=[app], env=env, source="claude-code")
+    code, out, err = ru("gather-desktop", *(["--all"] if all_ else []), env=env)
+    assert code == 0, err
+    assert json.loads(out) == json.loads(json.dumps(want))
+    assert len(want) >= 2
+
+
+def test_sitreps_gathers_by_itself(tmp_path):
+    from fieldkit.lifecycle import desktop, roundup
+    app, cfg = _desktop(tmp_path)
+    env = _env(app, cfg, tmp_path)
+    desktop._INDEX.clear()
+    rows = roundup.gather(dirs=[app], env=env, source="claude-code")
+    code, out, err = ru("sitreps", "--source", "claude-code", env=env)
+    assert code == 0, err
+    drop = lambda t: [x for x in t.splitlines() if not x.startswith("# Roundup of")]
+    assert drop(out.split("NEXT:")[0]) == drop(roundup.render(rows) + "\n")
+    assert out.splitlines()[-1] == f"NEXT: fieldkit roundup handover   ({len(rows)} sessions read, none woken)"
+
+
+def test_epoch_same_as_python(tmp_path):
+    from fieldkit.lifecycle import roundup
+    cases = ["12", "12.5", "-3", "true", "null", "2026-12-20T10:00:00Z", "2026-12-20T10:00:00+02:00", "2026-12-20T10:00:00.250-05:30", "2026-12-20 10:00:00+00:00",
+             "2026-12-20", "2026-13-20", "2026-02-30", "junk", "", "\"12\"", "2026-12-20T25:00:00Z", "2026-12-20T10:00:00", "2024-02-29T01:02:03Z"]
+    for c in cases:
+        v = json.loads(c) if c and c[:1] in '0123456789-"tn' and c not in ("2026-12-20", "2026-13-20", "2026-02-30") and not c.startswith("20") else c
+        if c.startswith("20"):
+            v = c
+        code, out, _ = ru("epoch", c, "--fallback", 7)
+        assert code == 0, c
+        want = roundup._epoch(v, 7.0)
+        assert float(out.strip()) == pytest.approx(want), (c, out, want)
+
+
+def test_midnight_same_as_python():
+    from fieldkit.lifecycle import roundup
+    for now in (1766500000.0, 1767225540.5, 1709251199.0, 1711846799.0, 1730000000.0):
+        code, out, _ = ru("midnight", now)
+        assert code == 0 and float(out.strip()) == roundup._midnight(now), now
+
+
+def test_out_dir_follows_a_worktree_to_the_main_checkout(tmp_path):
+    from fieldkit.core.settings import state_root
+    main = tmp_path / "main"
+    (main / "fieldkit").mkdir(parents=True)
+    (main / ".git" / "worktrees" / "wt1").mkdir(parents=True)
+    (main / ".git" / "worktrees" / "wt1" / "commondir").write_text("../..", encoding="utf-8")
+    wt = tmp_path / "wt1"
+    wt.mkdir()
+    (wt / ".git").write_text(f"gitdir: {main / '.git' / 'worktrees' / 'wt1'}\n", encoding="utf-8")
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    for root in (main, wt, plain):
+        code, out, _ = ru("out-dir", "--root", root)
+        want = state_root(root) / "state" / "roundup"
+        assert code == 0 and Path(out.strip()).resolve() == want.resolve(), root
+
+
+def test_up_chain_targets_same_set(tmp_path):
+    from fieldkit.lifecycle import nested, roundup
+    d = tmp_path / "recs"
+    d.mkdir()
+    for n, r in {"local_s1": {"sessionId": "local_s1", "cliSessionId": "cli-1", "spawnedFrom": {"sessionId": "local_boss"}},
+                 "local_s2": {"sessionId": "local_s2", "cliSessionId": "cli-2", "spawnedFrom": "no"},
+                 "local_s3": {"sessionId": "local_s3", "spawnedFrom": {"sessionId": ""}}, "local_s4": {"cliSessionId": "x"}}.items():
+        (d / f"{n}.json").write_text(json.dumps(r), encoding="utf-8")
+    recs = nested.load_records(str(d / "local_*.json"))
+    for sender, zero in (("cli-1", "zero-sess"), ("local_s1", ""), ("local_s2", None), ("", "z"), ("nobody", "")):
+        want = roundup.up_chain_targets(sender, recs, zero if zero is not None else "")
+        args = ["up-chain", sender or "''"] if sender else ["up-chain"]
+        code, out, _ = ru(*args, "--records", d, *(["--zero-session", zero] if zero else []))
+        assert code == 0 and set(json.loads(out)) == want, (sender, zero)

@@ -1,6 +1,7 @@
 """fieldkit roadmap (G17.34): a stage changes and the page changes; a missing source shows the warning line; any project.
 Mutation plan: tests/roadmap_mutations.yaml."""
 import json
+import mmap
 import os
 import re
 import subprocess
@@ -59,6 +60,18 @@ def test_a_missing_source_shows_the_warning_line_and_never_a_fresh_looking_page(
     bad = core.write(dict(CFG, sources={"git": True, "parity": {"file": "nope.yaml"}}), toy, out)
     assert bad.splitlines()[0].startswith("NOT REFRESHED since " + stamp) and "nope.yaml" in bad.splitlines()[0]
     assert core.last_ok(out) == stamp                 # a failed refresh never moves the "last good" time
+
+
+def test_a_page_somebody_has_open_is_still_refreshed(toy, monkeypatch):
+    out = toy / "R.md"
+    out.write_text("old page " * 500, encoding="utf-8")
+    def held(*a):
+        raise PermissionError(5, "Access is denied")
+    monkeypatch.setattr(core.os, "replace", held)
+    with open(out, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ):       # held as a real reader holds it
+        core.write(CFG, toy, out)
+    page = out.read_text(encoding="utf-8")
+    assert "# ROADMAP: Toy" in page and "old page" not in page and not (toy / "R.md.tmp").exists()
 
 
 def test_never_refreshed_says_never(toy):

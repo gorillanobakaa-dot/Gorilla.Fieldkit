@@ -200,6 +200,9 @@ pub(crate) fn decode_ignore(b: &[u8]) -> String {
     }
 }
 
+/// What Python's text mode gives for a file read with read_text(): "\r\n" and a lone "\r" both become "\n".
+fn universal(t: &str) -> String { t.replace("\r\n", "\n").replace('\r', "\n") }
+
 fn read_haystack(p: &Path) -> String {
     use std::io::{Read, Seek, SeekFrom};
     let Ok(mut f) = fs::File::open(p) else { return String::new() };
@@ -785,7 +788,7 @@ fn list(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
             v.push(("path", s(&r.path))); v.push(("last_activity", s(&r.last)));
             obj(v)
         }).collect();
-        return finish(ctx, obj(vec![("sessions", Json::Arr(items)), ("total", Json::Num(total as f64)), ("offset", Json::Num(from as f64)), ("limit", Json::Num(if o.limit > 0 { o.limit } else { total } as f64))]), 0);
+        return finish(ctx, obj(vec![("sessions", Json::Arr(items)), ("total", Json::Num(total as f64)), ("offset", Json::Num(o.offset as f64)), ("limit", Json::Num(if o.limit > 0 { o.limit } else { total } as f64))]), 0);
     }
     for r in sliced {
         let extra = if r.title.as_deref().map_or(false, |t| !t.is_empty()) || r.project.as_deref().map_or(false, |p| !p.is_empty()) { format!("  [{}] {}", r.project.clone().unwrap_or_default(), r.title.clone().unwrap_or_default()) } else { String::new() };
@@ -808,7 +811,7 @@ fn blank_card() -> Card {
 }
 
 fn read_brain(brain: &Path) -> Vec<(String, String)> {
-    ["task.md", "implementation_plan.md", "walkthrough.md"].iter().filter(|n| brain.join(n).exists()).map(|n| (n.to_string(), fs::read(brain.join(n)).map(|b| decode_ignore(&b)).unwrap_or_default())).collect()
+    ["task.md", "implementation_plan.md", "walkthrough.md"].iter().filter(|n| brain.join(n).exists()).map(|n| (n.to_string(), fs::read(brain.join(n)).map(|b| universal(&decode_ignore(&b))).unwrap_or_default())).collect()
 }
 
 fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
@@ -824,7 +827,7 @@ fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
         card.cwd = std::env::current_dir().map(|p| p.to_string_lossy().to_string()).unwrap_or_default(); card.card_path = u.clone();
         skip_write = true;
     } else if let Some(f) = &o.file {
-        let text = if f == "-" { let mut b = Vec::new(); let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut b); decode_ignore(&b) } else { decode_ignore(&fs::read(f).map_err(|e| (1, format!("{f}: {e}")))?) };
+        let text = if f == "-" { let mut b = Vec::new(); let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut b); universal(&decode_ignore(&b)) } else { universal(&decode_ignore(&fs::read(f).map_err(|e| (1, format!("{f}: {e}")))?)) };
         let title = o.query.clone().unwrap_or_else(|| name_of(Path::new(f)));
         card.source_agent = "pasted".into(); card.source_path = title.clone(); card.session_id = tail(&title, 24);
         card.project_name = o.project.clone().unwrap_or_else(|| "external".into());
@@ -918,8 +921,11 @@ fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
         let found = which(&cmd[0]).is_some();
         let shown = cmd.iter().map(|c| if c.contains(' ') { format!("\"{c}\"") } else { c.clone() }).collect::<Vec<_>>().join(" ");
         ctx.say(&format!("\n[PREVIEW - nothing launched] {shown}"));
+        // the old reader's line: the two variables a launch would set (claude also sets the thinking budget)
+        ctx.say(&format!("env: AGENT_THINKING_EFFORT={} AGENT_ECONOMY_MODE={}{}", card.thinking_effort, if card.economy_mode { "1" } else { "0" },
+            if prov == "claude" { format!(" MAX_THINKING_TOKENS={}", think_tokens(&card.thinking_effort)) } else { String::new() }));
         if !found { ctx.say(&format!("[warn] '{}' is not on PATH.", cmd[0])); }
-        if !card.approved { ctx.say("Add --approve (typed by you) to launch."); }
+        if !card.approved && !o.dry { ctx.say("Add --approve (typed by you) to launch."); }
         res.push(("command", strs(&cmd)));
         res.push(("binary_found", Json::Bool(found)));
     }

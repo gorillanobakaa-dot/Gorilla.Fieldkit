@@ -9,6 +9,7 @@ by_design:
     gorilla-hook: "the Rust fast path of the same router hook, switched on by `fieldkit hookd switch` on the owner's machines; a stranger runs the Python hook (docs/PORTABLE-INSTALL-GAP.md)"
   skill:
     synced: "scratch folder of the desktop app's own skill sync, not a skill"
+    .trash: "the desktop app's own trash folder for removed skills, not a skill"
     fieldkit-lawyer-operator: "PERSONAL to the owner: never published, never copied into a repository"
     fieldkit-property-inventory: "the old name of fieldkit-rental-inventory, kept on the owner's machine for habit"
     icon-kit: "drives the owner's own local/kits/IconKit, which is git-ignored; the skill is useless without it"

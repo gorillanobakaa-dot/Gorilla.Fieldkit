@@ -139,11 +139,15 @@ def read_local(days=7, include_ended=False, home=None):
             from fieldkit.agentsessions.cli import sessions_of
             from fieldkit.agentsessions.core import Ctx
             ctx = Ctx(home=Path(home)) if home else Ctx()
+            if home:     # as `fieldkit agent-sessions --home` and the Rust reader do: the variables of the real home do not count
+                ctx.env = {k: v for k, v in os.environ.items() if k not in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "APPDATA",
+                                                                            "XDG_CONFIG_HOME", "XDG_DATA_HOME")}
             try:
                 found, problems = sessions_of(ctx)
             finally:
                 ctx.snap.close()
-            base = [dict(agent=s.agent, sid=s.sid, title=s.title, project=s.project, updated=s.updated,
+            from fieldkit.capture.store import redact_text    # the Rust reader and `agent-sessions list --json` redact the title; so does this one
+            base = [dict(agent=s.agent, sid=s.sid, title=" ".join(redact_text(s.title or "").split()), project=s.project, updated=s.updated,
                          app_id=s.app_id, archived=s.archived, provider=s.provider or s.model) for s in found]
         except ImportError:
             base, problems = plain_reader(Path(home) if home else Path.home())

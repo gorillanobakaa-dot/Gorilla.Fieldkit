@@ -9,6 +9,7 @@ BRIEF = "# Check that a job cannot start without a way to prove it is finished\n
 def test_accept_required_accept_line_is_found_last_one_wins():
     assert acceptline.find("a\nACCEPT: x --y\nb\nACCEPT: z") == "z"
     assert acceptline.find("no line here") == ""
+    assert acceptline.find("ACCEPT: `python -m pytest -q tests/test_x.py`") == "python -m pytest -q tests/test_x.py"
 
 
 def test_accept_required_refusal_says_what_why_and_an_example():
