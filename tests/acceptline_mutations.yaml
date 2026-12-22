@@ -14,3 +14,8 @@
   - "    return bool(ok), text"
   - "    return True, text"
   why: the exit code no longer decides
+- file: fieldkit/lifecycle/acceptline.py
+  swap:
+  - "    return m.group(1).strip() if m else cmd"
+  - "    return cmd"
+  why: the brief's Markdown backticks become part of the program name again (WinError 2)

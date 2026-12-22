@@ -304,7 +304,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if not plain:
         raise BriefRefused(jobcard.refusal(p, found))
     from . import acceptline
-    accept = accept or acceptline.find(text)          # G15.4: a brief alone is a suggestion; a command is binding
+    accept = acceptline.plain(accept) or acceptline.find(text)  # G15.4: a brief alone is a suggestion; a command is binding
     if need_accept and not accept:
         raise BriefRefused(acceptline.refusal())
     if plan:
@@ -648,7 +648,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
         from . import acceptline                      # G15.4: the command runs here, never taken on the worker's word
         from . import roles                           # a first failure is a plain send_back, no model; from the second the
         need = int(roles.load()["verdict"]["worker_failures_before_fix"])      # gate below lets reviewer and fixer act
-        early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
+        early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(acceptline.plain(task["accept"])))
         ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"

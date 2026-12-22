@@ -11,6 +11,20 @@ def test_accept_required_accept_line_is_found_last_one_wins():
     assert acceptline.find("no line here") == ""
 
 
+def test_accept_required_markdown_backticks_are_not_part_of_the_command():
+    assert acceptline.find("ACCEPT: `python -m pytest -q tests/test_x.py`") == "python -m pytest -q tests/test_x.py"
+    assert acceptline.plain("``file a.md exists``") == "file a.md exists"
+    assert acceptline.plain("echo `date`") == "echo `date`"
+    assert acceptline.plain(None) == ""
+
+def test_accept_required_a_stored_command_with_backticks_really_runs(tmp_path):
+    from fieldkit.lifecycle import roles
+    (tmp_path / "a.md").write_text("x", encoding="utf-8")
+    assert acceptline.run("`file a.md exists`", cwd=str(tmp_path))[0] is True
+    assert roles.run_acceptance('`python -c "raise SystemExit(0)"`', cwd=str(tmp_path))[0] is True
+    ok, text = roles.run_acceptance('`python -c "raise SystemExit(3)"`', cwd=str(tmp_path))
+    assert ok is False and "exit 3" in text
+
 def test_accept_required_refusal_says_what_why_and_an_example():
     r = acceptline.refusal()
     assert "no acceptance command" in r and "suggestion" in r and "ACCEPT:" in r

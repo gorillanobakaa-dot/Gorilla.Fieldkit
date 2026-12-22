@@ -79,6 +79,8 @@ def reviewer_model(data=None):
 
 def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
     """-> (ok, text): the job's acceptance command; the exit code decides, its tail is the evidence."""
+    from .acceptline import plain
+    cmd = plain(cmd)                                   # jobs already in the ledger carry the brief's backticks
     if not cmd:
         return None, "no acceptance command"
     import shutil
