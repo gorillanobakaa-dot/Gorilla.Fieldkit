@@ -150,7 +150,7 @@ def cmd_find(a):
         print(json.dumps(recs, indent=1, ensure_ascii=False))
     else:
         for r in recs:
-            print(f"{r['id']} {r['state']} {r['kind']} x{r['count']} exit={r['exit_code']} {r['timestamp']} "
+            print(f"{r['id']} {r['state']} {r.get('kind')} x{r['count']} exit={r.get('exit_code')} {r.get('timestamp')} "   # a file item has no exit code
                   f"{(r.get('command') or '')[:100]}")
         print(f"{len(recs)} record(s)\nNEXT: `fieldkit capture find WORDS --json` for the full context")
     return 0

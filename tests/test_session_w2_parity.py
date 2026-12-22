@@ -108,6 +108,9 @@ def test_agents_names_the_same_stores():
         assert all(same_path(s["path"], t["path"]) for s, t in zip(p["stores"], q["stores"]))
 
 
-def test_an_agent_the_rust_tool_does_not_read_exits_2_so_the_caller_falls_back():
-    rc, _, err = new("list", "--agent", "kiro", "--home", str(HOME))
-    assert rc == 2 and "fieldkit agent-sessions" in err
+def test_an_agent_nobody_reads_exits_2_in_both_so_the_caller_stops_there():
+    # the Rust program now reads every agent the old one names (kiro and bob too); a name neither knows is a bad usage in both
+    assert old("list", "--agent", "nobody", "--home", str(HOME))[0] == 2
+    rc, _, err = new("list", "--agent", "nobody", "--home", str(HOME))
+    assert rc == 2 and "--agent nobody" in err
+    assert new("list", "--agent", "kiro", "--home", str(HOME))[0] == old("list", "--agent", "kiro", "--home", str(HOME))[0] == 0

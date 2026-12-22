@@ -10,17 +10,24 @@ import subprocess
 import sys
 import tempfile
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows runners print cp1252: a test's own text stopped the job
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from fieldkit.desk import audit  # noqa: E402
 subprocess.run(["cargo", "test", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 subprocess.run(["cargo", "build", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
-# G17.29 wave 1: old and new cost readers side by side. Only this job has the built program; elsewhere these tests skip,
-# so a skip here is a failure (it would mean nothing was compared).
-w1 = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", "tests/test_session_parity_w1.py"],
-                    cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
-print(w1.stdout + w1.stderr)
-assert w1.returncode == 0 and "SKIPPED" not in w1.stdout, "wave 1: the old and the new cost readers differ, or were not compared"
+# G17.29: old and new readers side by side. Only this job has the built program; elsewhere these tests skip, so the list comes
+# from the map itself (every proven_by file) and a skip here is a failure: it would mean nothing was compared.
+import yaml  # noqa: E402
+sys.path.insert(0, str(ROOT / "rust" / "gorilla-audit"))
+import parity_check  # noqa: E402
+proofs = parity_check.proof_files(yaml.safe_load((ROOT / "rust" / "gorilla-audit" / "parity.yaml").read_text(encoding="utf-8")))
+ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", *proofs],
+                     cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+print(ran.stdout + ran.stderr)
+why = parity_check.proof_problem(ran.returncode, ran.stdout, proofs)
+assert not why, why
+print(f"PROOFS: {len(proofs)} test files ran against the built program")
 
 
 def fk(*args):

@@ -26,6 +26,7 @@ from pathlib import Path
 
 from ..core import settings
 from ..ui import layout
+from . import worklist
 
 ENGINE = ("scan", "check", "rules", "pay")         # the program's own verbs: nothing is added to them
 PRICES = Path(__file__).resolve().parents[1] / "tokens" / "prices.json"
@@ -146,7 +147,7 @@ def _rest(r: dict) -> list[str]:
             f"  {top.get('starts', 0):>5}  starts of one single job (the worst)"])
     quiet = [s for s in r.get("sources", []) if s.get("note") not in (None, "", "not text")]     # a picture has no words
     if quiet:
-        out += layout.section("Not read whole", [f"  {Path(str(s.get('name'))).name[:50]}: {s.get('note')}" for s in quiet[:3]])
+        out += layout.section("Not read whole", [f"  {worklist._base(s.get('name'))[:50]}: {s.get('note')}" for s in quiet[:3]])
     return out
 
 

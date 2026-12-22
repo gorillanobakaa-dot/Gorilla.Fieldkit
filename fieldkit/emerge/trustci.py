@@ -72,6 +72,11 @@ def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state
         return "run-local", f"no git checkout at {repo}: nothing for CI to have tested, the stage runs here"
     if git("status", "--porcelain", "--untracked-files=no"):
         return "skip", "NOT tested: dirty tree (CI has no result for uncommitted changes)"
+    # 2026-12-22: a fix the autopilot committed in the build tree left the tree clean and the commit only here; CI never
+    # runs for such a commit, so the stage waited the whole hour (3600 s) for a run that cannot come (G17.29 round 3).
+    # `git branch -r --contains` prints nothing (exit 0) when no remote branch holds it; None (git failed) keeps the old way.
+    if git("branch", "-r", "--contains", sha) == "":
+        return "skip", f"NOT tested: {sha[:10]} is not on any remote branch (CI has no run for a commit that is only here)"
     try:
         slug = sync._slug(repo)
     except RuntimeError:
