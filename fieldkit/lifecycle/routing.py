@@ -18,7 +18,6 @@ RouteLLM and Langfuse are doors to a vendor; the same three moves are done here 
 A model is never raised above the owner's ceiling. A job whose risk needs the park_at rung (Fable) is parked in the
 owner inbox and not started. Every decision is one line in state/lifecycle/routing.jsonl.
 """
-import functools
 import json
 import os
 import re
@@ -213,32 +212,19 @@ def cascade(model, failures, ceiling, data=None):
     return lad[nxt] if nxt > cur else ""
 
 
-@functools.lru_cache(maxsize=20000)
-def _began(at):
-    return time.mktime(time.strptime(at, "%Y-%m-%d %H:%M:%S"))
-
-
 def running(tasks, now=None, alive=None):
-    """The tasks still running: started, inside their wall time, and (here) with a live process of its own (jobpid)."""
-    from . import jobpid
+    """The started tasks that still run, by the one rule of tasks.is_live: here, its own live process says so and no
+    clock does; elsewhere, its time limit when it has one. (2026-12-22: a job without a limit was read as 120 minutes, so
+    after 2 h 15 min a working job was not counted, its place was given away and one job too many ran.)"""
+    from .tasks import is_live
     now = now or time.time()
     out = []
     for t in tasks.values():
-        if t.get("status") != "started":
-            continue
         try:
-            began = _began(t["at"])
-        except (KeyError, ValueError, TypeError):
+            if t.get("status") == "started" and is_live(t, now, alive):
+                out.append(t)
+        except (OSError, ValueError):
             continue
-        if now > began + (int(t.get("wall") or 120) + 15) * 60:
-            continue
-        if t.get("on") == "here" and t.get("pid"):
-            try:
-                if not jobpid.alive(t, alive):
-                    continue
-            except (OSError, ValueError):
-                continue
-        out.append(t)
     return out
 
 

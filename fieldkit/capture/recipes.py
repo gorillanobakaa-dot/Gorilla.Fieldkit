@@ -232,6 +232,15 @@ def default_names(steps):
                                                           "check": "The command ends with exit code 0."} for s in steps}}
 
 
+def all_intents(store):
+    """G14.15: every intent group to distill, in the fixed INTENTS order, then any other intent stored on an episode
+    (sorted). Deterministic, no model: `distill recipes --intent all` walks this list."""
+    from . import distill as D
+    known = [k for k, _ in D.INTENTS]
+    seen = {e.get("intent") for e in store.state().get("episodes", {}).values() if e.get("intent")}
+    return known + sorted(seen - set(known))
+
+
 def build(store, intent, runner=None, known_sigs=None):
     """-> the recipe dict (accepted or not). runner: text -> text (the model); None = names without a model."""
     state = store.state()

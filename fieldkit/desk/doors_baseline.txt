@@ -231,25 +231,12 @@ gorilla-size-types
 gorilla-size-undo
 office
 pfind
-# --- academic (19)
+# --- academic (6)
 academic
 docs
-dual-track
-evidence-check
-evidence-fetch
-evidence-import
-evidence-render
 evidence-search
-evidence-show
-evidence-sources-check
 evidence-sources-find
-evidence-sources-probe
-teach
-web-browsers
-web-doctor
-web-download
 web-fetch
-web-more
 web-search
 # --- thermal (0)
 # --- network (0)

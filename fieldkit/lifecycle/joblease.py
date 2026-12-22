@@ -140,7 +140,9 @@ def live(rec, now=None, alive=None, host=None):
         from . import jobpid
         if rec.get("born") is not None and jobpid.reused({"pid": rec["pid"], "born": rec["born"]}):
             return False, f"PID {rec['pid']} belongs to another program now: this job ended"
-        wall = 120 if rec.get("wall") is None else int(rec["wall"])      # waiter: an old record
+        # its own process, proven by its start time, holds the lease however long it works: a time limit ends the job
+        # (its runner does that), never the lease of a job that runs. Only an old record without `born` goes by age.
+        wall = 0 if rec.get("born") is not None else 120 if rec.get("wall") is None else int(rec["wall"])      # waiter
         if wall and now - float(rec.get("since") or now) > (wall + SLACK_MIN) * 60:
             return False, f"process {rec['pid']} runs past its wall budget plus {SLACK_MIN} min: not this job any more"
         return True, f"process {rec['pid']} runs"

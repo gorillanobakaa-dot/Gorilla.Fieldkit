@@ -2364,6 +2364,10 @@ def build_parser():
                         help="see inside the machine, the same on Linux, Windows and macOS: open-file, port, proc, "
                              "watch, trace, usage, events (fieldkit/observe)")
     ob.add_argument("args", nargs=argparse.REMAINDER)
+    sub.add_parser("free", add_help=False,
+                   help="a file somebody left open never stops the work: free PATH closes only the window showing it, "
+                        "never one with unsaved text; free list (fieldkit/core/heldfile.py)"
+                   ).add_argument("args", nargs=argparse.REMAINDER)
     ap_ = sub.add_parser("app", add_help=False,
                          help="find and start any program by name on Windows, Linux and macOS: app find NAME, "
                               "app start NAME [-- ARGS] (fieldkit/app)")
@@ -4437,6 +4441,9 @@ def _main(argv=None):
     if args[:1] == ["observe"]:                       # one observe toolkit for three systems (fieldkit/observe)
         from . import observe
         return observe.main(args[1:])
+    if args[:1] == ["free"]:                          # make a held file replaceable (fieldkit/core/heldfile.py)
+        from .core import heldfile
+        return heldfile.main(args[1:])
     if args[:1] == ["app"]:                           # find and start any program (fieldkit/app)
         from . import app as app_cli
         return app_cli.main(args[1:])
