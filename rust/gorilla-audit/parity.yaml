@@ -1492,13 +1492,21 @@ commands:
     - id: rotate:fn:rotate._fresh_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_fresh_meter
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate fresh-meter
+      flag: --json
+      proof: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
     - id: rotate:fn:rotate._has_lifecycle_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::_has_lifecycle_rule
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate lifecycle-rule
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
     - id: rotate:fn:rotate._honesty
       kind: routine
       what: fieldkit/tokens/rotate.py::_honesty
@@ -1547,13 +1555,21 @@ commands:
     - id: rotate:fn:rotate._load_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_load_meter
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate load-meter
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_load_meter_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_load_meter_is_the_same
     - id: rotate:fn:rotate._meter_file
       kind: routine
       what: fieldkit/tokens/rotate.py::_meter_file
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate meter-file
+      flag: STATE_DIR
+      proof: tests/test_session_parity_w4c.py::test_meter_file_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_meter_file_is_the_same
     - id: rotate:fn:rotate._next_order
       kind: routine
       what: fieldkit/tokens/rotate.py::_next_order
@@ -1700,13 +1716,21 @@ commands:
     - id: rotate:fn:rotate.compact_act
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_act
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate compact-act
+      flag: --row
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.compact_line
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate compact-line
+      flag: --row
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.config
       kind: routine
       what: fieldkit/tokens/rotate.py::config
@@ -1803,8 +1827,12 @@ commands:
     - id: rotate:fn:rotate.owner_turn
       kind: routine
       what: fieldkit/tokens/rotate.py::owner_turn
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate owner-turn
+      flag: PROMPT
+      proof: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
     - id: rotate:fn:rotate.permanence_reasons
       kind: routine
       what: fieldkit/tokens/rotate.py::permanence_reasons
@@ -1838,8 +1866,12 @@ commands:
     - id: rotate:fn:rotate.rule_present
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_present
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate rule-present
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
     - id: rotate:fn:rotate.rule_text
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_text
@@ -1896,8 +1928,12 @@ commands:
     - id: rotate:fn:rotate.warn_line
       kind: routine
       what: fieldkit/tokens/rotate.py::warn_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate warn-line
+      flag: --row
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.window_of
       kind: routine
       what: fieldkit/tokens/rotate.py::window_of

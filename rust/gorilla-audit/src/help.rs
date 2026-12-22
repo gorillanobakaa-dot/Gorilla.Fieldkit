@@ -181,6 +181,8 @@ EXAMPLES
 NEXT: ga cost-report --since DAY --bill USD
 ",
         "rotate" => "ga rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
+  rotate compact-act|compact-line|warn-line (row JSON on stdin) | owner-turn PROMPT | rule-present FILE | lifecycle-rule FILE
+  rotate meter-file STATE_DIR PATH | fresh-meter | load-meter FILE
   rotate stem PATH | ago-h TS NOW | under CWD FOLDER | cell TEXT | user-text (JSON on stdin) | is-archived ID GONE...
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
   privilege: none   network: none

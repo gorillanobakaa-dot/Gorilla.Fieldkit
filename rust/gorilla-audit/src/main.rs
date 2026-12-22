@@ -33,6 +33,7 @@ mod relapse;
 mod relapse_w3;
 mod rotate_w4;
 mod rotate_w4b;
+mod rotate_w4c;
 mod handoff_w5;
 mod counters_w2c;
 mod yaml;
