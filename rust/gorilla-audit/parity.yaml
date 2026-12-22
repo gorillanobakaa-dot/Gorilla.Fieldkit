@@ -459,224 +459,329 @@ commands:
     - id: cost:opt:--bill
       kind: option
       what: --bill
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --bill
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--date
       kind: option
       what: --date
-      status: rust
       wave: 1
-      rust: relapse
+      status: rust
+      rust: cost-daily
       flag: --date
-      proof: '2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452'
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--mine
       kind: option
       what: --mine
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --mine
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--peer
       kind: option
       what: --peer
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --peer
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--since
       kind: option
       what: --since
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --since
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--until
       kind: option
       what: --until
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --until
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_daily._cut
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_cut
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily._machine
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_machine
-      status: gap
       wave: 1
+      status: keep-python
+      why: it asks the peers machine registry (a separate tool) for this machine's tag; Rust is given the tag with --machine, as cost-report already is
     - id: cost:fn:cost_daily._plan
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_plan
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      flag: --plan
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily._title
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_title
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.answer
       kind: routine
       what: fieldkit/tokens/cost_daily.py::answer
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the link listener's reply to the other machine's cost question, part of the Python link server; it goes when the link goes
     - id: cost:fn:cost_daily.board_row
       kind: routine
       what: fieldkit/tokens/cost_daily.py::board_row
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.first_prompt
       kind: routine
       what: fieldkit/tokens/cost_daily.py::first_prompt
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.from_cable
       kind: routine
       what: fieldkit/tokens/cost_daily.py::from_cable
-      status: gap
       wave: 1
+      status: keep-python
+      why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/) and never opens a connection
     - id: cost:fn:cost_daily.line
       kind: routine
       what: fieldkit/tokens/cost_daily.py::line
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.main
       kind: routine
       what: fieldkit/tokens/cost_daily.py::main
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.measure_day
       kind: routine
       what: fieldkit/tokens/cost_daily.py::measure_day
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_candidates
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.peer_name
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_name
-      status: gap
       wave: 1
+      status: keep-python
+      why: it asks the household link registry (a separate Python tool) for the other machine's name; Rust is given it with --peer-name
     - id: cost:fn:cost_daily.peer_numbers
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_numbers
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      flag: --peer
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.when_text
       kind: routine
       what: fieldkit/tokens/cost_daily.py::when_text
-      status: gap
       wave: 1
+      status: keep-python
+      why: it only writes the time of a cable answer into the line, and Rust does not make cable calls (from_cable stays Python)
     - id: cost:fn:cost_daily.window
       kind: routine
       what: fieldkit/tokens/cost_daily.py::window
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_report.combine
       kind: routine
       what: fieldkit/tokens/cost_report.py::combine
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.days_in
       kind: routine
       what: fieldkit/tokens/cost_report.py::days_in
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.local_day
       kind: routine
       what: fieldkit/tokens/cost_report.py::local_day
-      status: gap
       wave: 1
+      status: keep-python
+      why: a one-line date helper inside the old report; Rust computes its local days itself (days_in) and the report rows are proven equal
     - id: cost:fn:cost_report.main
       kind: routine
       what: fieldkit/tokens/cost_report.py::main
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.measure
       kind: routine
       what: fieldkit/tokens/cost_report.py::measure
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_candidates
-      status: gap
       wave: 1
+      status: gap
     - id: cost:fn:cost_report.peer_days
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_days
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.peer_numbers
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_numbers
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.text
       kind: routine
       what: fieldkit/tokens/cost_report.py::text
-      status: gap
       wave: 1
+      status: gap
     - id: cost:verb:daily
       kind: verb
       what: daily
-      status: rust
       wave: 1
-      rust: relapse
+      status: rust
+      rust: cost-daily
       flag: --date
-      proof: window and dollars only; the Board line, peer file and keep-warm line are still Python (gap)
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:verb:report
       kind: verb
       what: report
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:verb:firstcall
       kind: verb
       what: firstcall
-      status: gap
       wave: 1
+      status: keep-python
+      why: it starts a real headless Claude call in a folder and counts the tokens of that call; that needs the claude program and a model, so it is not a reader; it stays the launcher it is
     - id: cost:verb:reads
       kind: verb
       what: reads
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the re-read guard, a separate tool (read_guard) with its own card; `fk cost reads` only hands over to it
     - id: cost:verb:session
       kind: verb
       what: session
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --list
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: cost:verb:goal
       kind: verb
       what: goal
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the /goal cost warning, a separate tool (goal_cost) with its own card; `fk cost goal` only hands over to it
     - id: cost:verb:guard
       kind: verb
       what: guard
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the cost brake that can retire an idle session, a separate tool (costguard) that acts on sessions; it is not a reader and stays one program until its own row
     - id: cost:verb:audit
       kind: verb
       what: audit
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the token audit, a separate tool (token_audit) with its own card; `fk cost audit` only hands over to it
     - id: cost:verb:economy
       kind: verb
       what: economy
-      status: gap
       wave: 1
+      status: keep-python
+      why: it writes the agent economy settings, a separate tool (economy cli); `fk cost economy` only hands over to it
     - id: cost:output:one line for the owner (text)
       kind: output
       what: one line for the owner (text)
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
     - id: cost:output:--json one object
       kind: output
       what: --json one object
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
   session-cost:
     modules:
     - fieldkit/tokens/session_cost.py
@@ -741,13 +846,21 @@ commands:
     - id: session-cost:opt:--assume
       kind: option
       what: --assume
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --assume
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--calls
       kind: option
       what: --calls
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --calls
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--doctor
       kind: option
       what: --doctor
@@ -756,54 +869,84 @@ commands:
     - id: session-cost:opt:--interval
       kind: option
       what: --interval
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --interval
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--list
       kind: option
       what: --list
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --list
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--live
       kind: option
       what: --live
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--polls
       kind: option
       what: --polls
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --polls
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--since
       kind: option
       what: --since
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --since
-      proof: 'same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452'
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--source
       kind: option
       what: --source
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --source
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--until
       kind: option
       what: --until
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --until
-      proof: --until is exclusive, as in the old reader
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--warn-usd
       kind: option
       what: --warn-usd
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --warn-usd
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._activity_mtime
       kind: routine
       what: fieldkit/tokens/session_cost.py::_activity_mtime
@@ -837,8 +980,11 @@ commands:
     - id: session-cost:fn:session_cost._k
       kind: routine
       what: fieldkit/tokens/session_cost.py::_k
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
@@ -852,8 +998,11 @@ commands:
     - id: session-cost:fn:session_cost._parse_ts
       kind: routine
       what: fieldkit/tokens/session_cost.py::_parse_ts
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._pb
       kind: routine
       what: fieldkit/tokens/session_cost.py::_pb
@@ -892,8 +1041,11 @@ commands:
     - id: session-cost:fn:session_cost.canonical_model
       kind: routine
       what: fieldkit/tokens/session_cost.py::canonical_model
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.doctor
       kind: routine
       what: fieldkit/tokens/session_cost.py::doctor
@@ -912,8 +1064,11 @@ commands:
     - id: session-cost:fn:session_cost.in_window
       kind: routine
       what: fieldkit/tokens/session_cost.py::in_window
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.is_file
       kind: routine
       what: fieldkit/tokens/session_cost.py::is_file
@@ -922,28 +1077,44 @@ commands:
     - id: session-cost:fn:session_cost.live
       kind: routine
       what: fieldkit/tokens/session_cost.py::live
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:fn:session_cost.load_prices
       kind: routine
       what: fieldkit/tokens/session_cost.py::load_prices
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.main
       kind: routine
       what: fieldkit/tokens/session_cost.py::main
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.measure
       kind: routine
       what: fieldkit/tokens/session_cost.py::measure
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.newest
       kind: routine
       what: fieldkit/tokens/session_cost.py::newest
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.owns
       kind: routine
       what: fieldkit/tokens/session_cost.py::owns
@@ -952,18 +1123,27 @@ commands:
     - id: session-cost:fn:session_cost.price_call
       kind: routine
       what: fieldkit/tokens/session_cost.py::price_call
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.prices
       kind: routine
       what: fieldkit/tokens/session_cost.py::prices
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.rate
       kind: routine
       what: fieldkit/tokens/session_cost.py::rate
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.read
       kind: routine
       what: fieldkit/tokens/session_cost.py::read
@@ -972,18 +1152,27 @@ commands:
     - id: session-cost:fn:session_cost.report
       kind: routine
       what: fieldkit/tokens/session_cost.py::report
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.resolve
       kind: routine
       what: fieldkit/tokens/session_cost.py::resolve
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.sessions
       kind: routine
       what: fieldkit/tokens/session_cost.py::sessions
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.stat
       kind: routine
       what: fieldkit/tokens/session_cost.py::stat
@@ -997,8 +1186,11 @@ commands:
     - id: session-cost:fn:session_cost.summarize
       kind: routine
       what: fieldkit/tokens/session_cost.py::summarize
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.title
       kind: routine
       what: fieldkit/tokens/session_cost.py::title
@@ -1007,28 +1199,45 @@ commands:
     - id: session-cost:fn:session_cost.touched_since
       kind: routine
       what: fieldkit/tokens/session_cost.py::touched_since
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --since
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.warning
       kind: routine
       what: fieldkit/tokens/session_cost.py::warning
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.when
       kind: routine
       what: fieldkit/tokens/session_cost.py::when
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:output:one JSON object per session (NDJSON)
       kind: output
       what: one JSON object per session (NDJSON)
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:output:text table
       kind: output
       what: text table
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_text_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_text_is_the_same_bytes
   rotate:
     modules:
     - fieldkit/tokens/rotate.py
@@ -1234,8 +1443,13 @@ commands:
     - id: rotate:fn:rotate._ago_h
       kind: routine
       what: fieldkit/tokens/rotate.py::_ago_h
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate ago-h
+      flag: ago-h
+      proof: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
     - id: rotate:fn:rotate._begin_takeover_write
       kind: routine
       what: fieldkit/tokens/rotate.py::_begin_takeover_write
@@ -1244,8 +1458,13 @@ commands:
     - id: rotate:fn:rotate._cell
       kind: routine
       what: fieldkit/tokens/rotate.py::_cell
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate cell
+      flag: cell
+      proof: tests/test_session_parity_w4b.py::test_cell_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_cell_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_cell_is_the_same
     - id: rotate:fn:rotate._cumulative_done
       kind: routine
       what: fieldkit/tokens/rotate.py::_cumulative_done
@@ -1269,16 +1488,25 @@ commands:
       rust: rotate verdict
       flag: --usd
       proof: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
+      proven_by: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
     - id: rotate:fn:rotate._fresh_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_fresh_meter
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate fresh-meter
+      flag: fresh-meter
+      proof: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
     - id: rotate:fn:rotate._has_lifecycle_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::_has_lifecycle_rule
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate lifecycle-rule
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
     - id: rotate:fn:rotate._honesty
       kind: routine
       what: fieldkit/tokens/rotate.py::_honesty
@@ -1302,8 +1530,13 @@ commands:
     - id: rotate:fn:rotate._is_archived
       kind: routine
       what: fieldkit/tokens/rotate.py::_is_archived
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate is-archived
+      flag: is-archived
+      proof: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
     - id: rotate:fn:rotate._journal_handoff
       kind: routine
       what: fieldkit/tokens/rotate.py::_journal_handoff
@@ -1322,13 +1555,21 @@ commands:
     - id: rotate:fn:rotate._load_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_load_meter
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate load-meter
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_load_meter_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_load_meter_is_the_same
     - id: rotate:fn:rotate._meter_file
       kind: routine
       what: fieldkit/tokens/rotate.py::_meter_file
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate meter-file
+      flag: STATE_DIR
+      proof: tests/test_session_parity_w4c.py::test_meter_file_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_meter_file_is_the_same
     - id: rotate:fn:rotate._next_order
       kind: routine
       what: fieldkit/tokens/rotate.py::_next_order
@@ -1362,8 +1603,13 @@ commands:
     - id: rotate:fn:rotate._stem
       kind: routine
       what: fieldkit/tokens/rotate.py::_stem
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate stem
+      flag: stem
+      proof: tests/test_session_parity_w4b.py::test_stem_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_stem_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_stem_is_the_same
     - id: rotate:fn:rotate._surface_data
       kind: routine
       what: fieldkit/tokens/rotate.py::_surface_data
@@ -1382,18 +1628,32 @@ commands:
     - id: rotate:fn:rotate._title_from_transcript
       kind: routine
       what: fieldkit/tokens/rotate.py::_title_from_transcript
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate title-of
+      flag: FILE
+      proof: tests/test_session_parity_w4d.py::test_title_of_is_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_title_of_is_the_same
     - id: rotate:fn:rotate._under
       kind: routine
       what: fieldkit/tokens/rotate.py::_under
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate under
+      flag: under
+      proof: tests/test_session_parity_w4b.py::test_under_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_under_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_under_is_the_same
     - id: rotate:fn:rotate._user_text
       kind: routine
       what: fieldkit/tokens/rotate.py::_user_text
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate user-text
+      flag: user-text
+      proof: tests/test_session_parity_w4b.py::test_user_text_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_user_text_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_user_text_is_the_same
     - id: rotate:fn:rotate._wakes
       kind: routine
       what: fieldkit/tokens/rotate.py::_wakes
@@ -1402,13 +1662,21 @@ commands:
     - id: rotate:fn:rotate._worktree_branch
       kind: routine
       what: fieldkit/tokens/rotate.py::_worktree_branch
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-branch
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:fn:rotate._worktree_head
       kind: routine
       what: fieldkit/tokens/rotate.py::_worktree_head
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-head
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:fn:rotate._zero_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::_zero_lines
@@ -1422,6 +1690,7 @@ commands:
       rust: rotate surface
       flag: --source
       proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.agents_status
       kind: routine
       what: fieldkit/tokens/rotate.py::agents_status
@@ -1445,6 +1714,7 @@ commands:
       rust: rotate verdict
       flag: --no-compact
       proof: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
+      proven_by: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
     - id: rotate:fn:rotate.cfg_for_source
       kind: routine
       what: fieldkit/tokens/rotate.py::cfg_for_source
@@ -1458,13 +1728,21 @@ commands:
     - id: rotate:fn:rotate.compact_act
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_act
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate compact-act
+      flag: stdin
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.compact_line
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate compact-line
+      flag: stdin
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.config
       kind: routine
       what: fieldkit/tokens/rotate.py::config
@@ -1483,6 +1761,7 @@ commands:
       rust: rotate lines
       flag: --model
       proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate.doctor
       kind: routine
       what: fieldkit/tokens/rotate.py::doctor
@@ -1531,6 +1810,7 @@ commands:
       rust: rotate verdict
       flag: --entrypoint
       proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
+      proven_by: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.known
       kind: routine
       what: fieldkit/tokens/rotate.py::known
@@ -1559,8 +1839,12 @@ commands:
     - id: rotate:fn:rotate.owner_turn
       kind: routine
       what: fieldkit/tokens/rotate.py::owner_turn
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate owner-turn
+      flag: PROMPT
+      proof: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
     - id: rotate:fn:rotate.permanence_reasons
       kind: routine
       what: fieldkit/tokens/rotate.py::permanence_reasons
@@ -1594,8 +1878,12 @@ commands:
     - id: rotate:fn:rotate.rule_present
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_present
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate rule-present
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
     - id: rotate:fn:rotate.rule_text
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_text
@@ -1629,6 +1917,7 @@ commands:
       rust: rotate surface
       flag: --entrypoint
       proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.takeover
       kind: routine
       what: fieldkit/tokens/rotate.py::takeover
@@ -1647,11 +1936,16 @@ commands:
       rust: rotate verdict
       flag: --context
       proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
+      proven_by: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.warn_line
       kind: routine
       what: fieldkit/tokens/rotate.py::warn_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate warn-line
+      flag: stdin
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.window_of
       kind: routine
       what: fieldkit/tokens/rotate.py::window_of
@@ -1660,6 +1954,7 @@ commands:
       rust: rotate window
       flag: --model
       proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
@@ -2643,23 +2938,27 @@ commands:
     - id: sessions:opt:--accept
       kind: option
       what: --accept
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--act
       kind: option
       what: --act
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--again
       kind: option
       what: --again
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--agent
       kind: option
       what: --agent
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--all
       kind: option
       what: --all
@@ -2668,48 +2967,57 @@ commands:
     - id: sessions:opt:--allow-expensive
       kind: option
       what: --allow-expensive
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--apply
       kind: option
       what: --apply
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--artefact
       kind: option
       what: --artefact
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--branch
       kind: option
       what: --branch
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--cwd
       kind: option
       what: --cwd
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--difficulty
       kind: option
       what: --difficulty
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--every
       kind: option
       what: --every
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--for
       kind: option
       what: --for
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task lint --for small`, which checks a brief file for a small model: it reads a brief, not a session, and prints advice from the lint rules'
     - id: sessions:opt:--headless
       kind: option
       what: --headless
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--here
       kind: option
       what: --here
@@ -2728,8 +3036,9 @@ commands:
     - id: sessions:opt:--install
       kind: option
       what: --install
-      status: gap
+      status: keep-python
       wave: 2
+      why: "it writes the standing rule block into the agents' instruction files: a writer, not a reader"
     - id: sessions:opt:--interval
       kind: option
       what: --interval
@@ -2748,73 +3057,87 @@ commands:
     - id: sessions:opt:--model
       kind: option
       what: --model
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--no-code
       kind: option
       what: --no-code
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it only switches a sentence of the done-protocol text that `sessions protocol` prints into a brief; no session is read'
     - id: sessions:opt:--note
       kind: option
       what: --note
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--on
       kind: option
       what: --on
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--once
       kind: option
       what: --once
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--owner-order
       kind: option
       what: --owner-order
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pin
       kind: option
       what: --pin
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--plan
       kind: option
       what: --plan
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pr
       kind: option
       what: --pr
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--remove
       kind: option
       what: --remove
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--run
       kind: option
       what: --run
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--schedule
       kind: option
       what: --schedule
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--scheduled
       kind: option
       what: --scheduled
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--since
       kind: option
       what: --since
@@ -2823,43 +3146,51 @@ commands:
     - id: sessions:opt:--stalled
       kind: option
       what: --stalled
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--status
       kind: option
       what: --status
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--task
       kind: option
       what: --task
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--thinking
       kind: option
       what: --thinking
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--title
       kind: option
       what: --title
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--tree
       kind: option
       what: --tree
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--unpark
       kind: option
       what: --unpark
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--wall
       kind: option
       what: --wall
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__._gb
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_gb
@@ -2868,13 +3199,15 @@ commands:
     - id: sessions:fn:__init__._reap_now
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_reap_now
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never a reader'
     - id: sessions:fn:__init__._wait
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_wait
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never a reader'
     - id: sessions:fn:__init__.cmd_friction
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_friction
@@ -2883,8 +3216,9 @@ commands:
     - id: sessions:fn:__init__.cmd_task
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_task
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__.doctor
       kind: routine
       what: fieldkit/lifecycle/__init__.py::doctor
@@ -2893,8 +3227,9 @@ commands:
     - id: sessions:fn:__init__.main
       kind: routine
       what: fieldkit/lifecycle/__init__.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the dispatcher of verbs, most of which start, stop or tag jobs or call the desktop app; each reading verb has its own row'
     - id: sessions:verb:friction
       kind: verb
       what: friction
@@ -2903,8 +3238,9 @@ commands:
     - id: sessions:verb:task
       kind: verb
       what: task
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:verb:roundup
       kind: verb
       what: roundup
@@ -2928,13 +3264,18 @@ commands:
     - id: sessions:verb:tag
       kind: verb
       what: tag
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it asks the desktop app and every peer over the cable to rename a session (tag --check lists, tag renames): the app and the link, not a disk read'
     - id: sessions:verb:agent-sessions
       kind: verb
       what: agent-sessions
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: list
+      proof: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
   handoff:
     modules:
     - fieldkit/handoff.py
@@ -4305,63 +4646,111 @@ commands:
     - id: teach:fn:__init__._text
       kind: routine
       what: fieldkit/teach/__init__.py::_text
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.calls
       kind: routine
       what: fieldkit/teach/__init__.py::calls
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --since
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.render
       kind: routine
       what: fieldkit/teach/__init__.py::render
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --title
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.write
       kind: routine
       what: fieldkit/teach/__init__.py::write
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals
     - id: teach:fn:propose._portable
       kind: routine
       what: fieldkit/teach/propose.py::_portable
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --home
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose._verify_line
       kind: routine
       what: fieldkit/teach/propose.py::_verify_line
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.parse
       kind: routine
       what: fieldkit/teach/propose.py::parse
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.program
       kind: routine
       what: fieldkit/teach/propose.py::program
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_program_word_is_the_same
+      proven_by: tests/test_session_parity_w5.py::test_program_word_is_the_same
     - id: teach:fn:propose.propose
       kind: routine
       what: fieldkit/teach/propose.py::propose
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.write
       kind: routine
       what: fieldkit/teach/propose.py::write
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --name
+      proof: tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals
     - id: teach:verb:propose
       kind: verb
       what: propose
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:output:teaching log .md
       kind: output
       what: teaching log .md
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
   metrics:
     modules:
     - fieldkit/metrics.py
@@ -4472,8 +4861,9 @@ commands:
     - id: metrics:fn:metrics.collect
       kind: routine
       what: fieldkit/metrics.py::collect
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
     - id: metrics:fn:metrics.github
       kind: routine
       what: fieldkit/metrics.py::github
@@ -4484,18 +4874,21 @@ commands:
     - id: metrics:fn:metrics.lines
       kind: routine
       what: fieldkit/metrics.py::lines
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it prints the report whose money and GitHub lines come from the gh call and the price table (network by design); the lines of the offline parts are the Rust `metrics report`'
     - id: metrics:fn:metrics.main
       kind: routine
       what: fieldkit/metrics.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
     - id: metrics:fn:metrics.money
       kind: routine
       what: fieldkit/metrics.py::money
-      status: gap
+      status: keep-python
       wave: 2
+      why: "it prices the calls with the price table and the other computer's report over the cable; money is not a count of local files, and a wrong price is worse than none"
     - id: metrics:fn:metrics.net_part
       kind: routine
       what: fieldkit/metrics.py::net_part
@@ -4545,8 +4938,9 @@ commands:
     - id: metrics:output:long-horizon text report
       kind: output
       what: long-horizon text report
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'the full report carries the money and GitHub lines (gh, prices: network by design); its offline lines are proven equal in `ga metrics report`'
     - id: metrics:state:state/rotate/handovers.jsonl
       kind: state
       what: state/rotate/handovers.jsonl
@@ -4725,8 +5119,12 @@ commands:
     - id: refusals:fn:refusals._open_rows
       kind: routine
       what: fieldkit/refusals.py::_open_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
     - id: refusals:fn:refusals._pytest
       kind: routine
       what: fieldkit/refusals.py::_pytest
@@ -4836,8 +5234,12 @@ commands:
     - id: refusals:fn:refusals.lost
       kind: routine
       what: fieldkit/refusals.py::lost
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals lost
+      flag: lost
+      proof: tests/test_session_parity_w2c.py::test_the_lost_minutes_are_the_same_json_byte_for_byte
+      proven_by: tests/test_session_parity_w2c.py::test_the_lost_minutes_are_the_same_json_byte_for_byte
     - id: refusals:fn:refusals.machine
       kind: routine
       what: fieldkit/refusals.py::machine
@@ -4848,8 +5250,9 @@ commands:
     - id: refusals:fn:refusals.main
       kind: routine
       what: fieldkit/refusals.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already answer from Rust'
     - id: refusals:fn:refusals.open_count
       kind: routine
       what: fieldkit/refusals.py::open_count
@@ -4869,8 +5272,12 @@ commands:
     - id: refusals:fn:refusals.policy
       kind: routine
       what: fieldkit/refusals.py::policy
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --policy
+      proof: tests/test_session_parity_w2c.py::test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher
+      proven_by: tests/test_session_parity_w2c.py::test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher
     - id: refusals:fn:refusals.push
       kind: routine
       what: fieldkit/refusals.py::push
@@ -4997,8 +5404,12 @@ commands:
     - id: kpi:opt:--state
       kind: option
       what: --state
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
     - id: kpi:opt:--traffic
       kind: option
       what: --traffic
@@ -5160,8 +5571,9 @@ commands:
     - id: kpi:fn:kpi.main
       kind: routine
       what: fieldkit/github/kpi.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: '--compute reads GitHub and sends alarms to Zero, --traffic reads GitHub traffic: network by design; the reading path of main already calls the Rust verb'
     - id: kpi:fn:kpi.main_red
       kind: routine
       what: fieldkit/github/kpi.py::main_red
@@ -5349,8 +5761,8 @@ commands:
       wave: 2
       rust: session-read
       flag: --depth
-      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
-      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proof: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
+      proven_by: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
   sessions-where:
     modules: []
     modules_present: []
@@ -5370,8 +5782,8 @@ commands:
       wave: 2
       rust: session-where
       flag: --home
-      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
-      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proof: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
+      proven_by: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
   id:
     modules: []
     modules_present: []
@@ -5391,5 +5803,5 @@ commands:
       wave: 2
       rust: session-id
       flag: --cwd
-      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
-      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches

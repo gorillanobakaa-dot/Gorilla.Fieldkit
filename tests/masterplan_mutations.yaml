@@ -1,5 +1,5 @@
 # P77: every mutation must be CAUGHT:
-#   fieldkit mutate --plan tests/masterplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_masterplan.py tests/test_one_list_check.py tests/test_slotfill.py
+#   fieldkit mutate --plan tests/masterplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_masterplan.py tests/test_orderrows.py tests/test_one_list_check.py tests/test_slotfill.py
 - file: hooks/pre-commit
   swap:
   - '"$PY" -m fieldkit plan master check >"$OUT" 2>&1'
@@ -80,3 +80,8 @@
   - '        if kind(rows[i]["state"]) != "open":'
   - '        if kind(rows[i]["state"]) == "never":'
   why: the owner's copy lists only the rows left (owner 2026-12-18)
+- file: fieldkit/lifecycle/brieflint.py
+  swap:
+  - '    if heads:'
+  - '    if False:'
+  why: task start must refuse an owner order that names no plan row (G17.31)

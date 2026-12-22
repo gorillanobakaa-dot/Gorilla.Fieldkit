@@ -86,7 +86,7 @@ def resume_prompt(brief, job_dir, job_id, cp, mode):
 
 def first_prompt(brief, job_dir, job_id, b):
     return (f"{brief}\n\n---\nHarness (job {job_id}): your budget per session is {b['turns']} turns, "
-            f"{int(b['wall_minutes'])} min wall time" + (f", ${b['cost_usd']:.2f}" if b.get("cost_usd") else "") +
+            + (f"{int(b['wall_minutes'])} min wall time" if b["wall_minutes"] else "no time limit") + (f", ${b['cost_usd']:.2f}" if b.get("cost_usd") else "") +
             f". At 80 % you must write {Path(job_dir) / 'HANDOFF.md'} (done / next / blockers / commands that worked / "
             "evidence) and commit your work in progress on your branch; the harness then lets you carry on. If a "
             "session ends before the job is done, the next one starts from that HANDOFF.md, so keep it current at "
@@ -163,7 +163,7 @@ def _run_job(job_dir, brief, cwd, budget=None, job_id=None, max_continuations=3,
         t0 = now()
         bud.start(d, b, t0)
         say(f"    {job_id}: attempt {len(cp['attempts']) + 1} ({mode}{' ' + sid[:8] if sid else ''})")
-        r = claude(prompt, cwd=str(cwd), max_turns=b["turns"], timeout=b["wall_minutes"] * 60,
+        r = claude(prompt, cwd=str(cwd), max_turns=b["turns"], timeout=b["wall_minutes"] * 60 or None,
                    env_extra={"FIELDKIT_JOB_DIR": str(d)}, resume=sid, model=use_model)
         meter = bud._read(d / "meter.json")
         kind, detail = bud.classify(r, meter)
