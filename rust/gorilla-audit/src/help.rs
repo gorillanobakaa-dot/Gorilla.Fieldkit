@@ -128,6 +128,7 @@ EXAMPLES
 NEXT: merge or push what is LOCAL-AHEAD
 ",
         "teach" => "ga teach propose LOG.md --out DIR [--name N] [--home H]
+ga teach [SESSION|newest|FILE] --out LOG.md [--since T] [--tools Bash,PowerShell] [--max-chars N] [--title T]
   privilege: none      network: none      exit: 0 | 1 | 2
   a pipeline draft, signature stubs and card candidates from a teaching log (old: fieldkit teach propose)
 EXAMPLES
