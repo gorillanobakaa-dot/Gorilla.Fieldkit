@@ -16,6 +16,7 @@ tools:
   title: Read, create, check, convert, scrub and deliver Word/Excel/PowerPoint/PDF offline
   aliases: [office-convert, office-read, office-scrub, office-deliver]
   harness: files
+  doors: {tui: null, tui_why: "it runs one verb (read, check, convert, scrub, deliver) on the Word, Excel, PowerPoint or PDF files named in the command and prints the result"}
   entry: [python, -m, fieldkit, office]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: third-party
@@ -614,6 +615,7 @@ tools:
 - id: pfind
   title: Hybrid local search in one Python file (name, content, meaning, snippet)
   harness: files
+  doors: {tui: null, tui_why: "it prints ranked hits for the one query typed on the command line; searching by name from a screen is fk space find"}
   entry: [python, -B, -m, fieldkit, pfind, --json, --no-color]
   path: ${FIELDKIT}/fieldkit/desk/pfind.py
   repo: gorillanobakaa-dot/pfind
@@ -682,6 +684,7 @@ tools:
   title: How big folders are and where the space went, biggest first (every core, read-only, links never followed)
   notes: "To install both already-built programs for use from any terminal, use fieldkit size integrate. Windows registers a Recycle Bin menu for the current user. Gorilla Trash asks the user before permanently emptying the bin."
   harness: files
+  doors: {tui: "fk space"}
   entry: [python, -m, fieldkit, size, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -701,6 +704,7 @@ tools:
 - id: gorilla-size-find
   title: Every file or folder matching name, extension, size or age - folder sizes included (fd cannot do that)
   harness: files
+  doors: {tui: "fk space find"}
   entry: [python, -m, fieldkit, size, find, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -727,6 +731,7 @@ tools:
 - id: gorilla-size-types
   title: Bytes and file counts by extension - "is it the .pcapng or the .etl" in one call
   harness: files
+  doors: {tui: "fk space types"}
   entry: [python, -m, fieldkit, size, types, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -742,6 +747,7 @@ tools:
 - id: gorilla-size-age
   title: Files by age, newest or oldest first - what changed during the build
   harness: files
+  doors: {tui: null, tui_why: "it lists files newest or oldest first as a read-only list; nothing is picked from it"}
   entry: [python, -m, fieldkit, size, newest, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -789,6 +795,7 @@ tools:
 - id: gorilla-size-compare
   title: Two saved measurements compared - what grew, shrank, appeared or went, optionally as a folder tree
   harness: files
+  doors: {tui: null, tui_why: "it reads two saved measurement files named on the command line and prints what changed; a read-only report"}
   entry: [python, -m, fieldkit, size, compare, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -819,6 +826,7 @@ tools:
 - id: gorilla-size-dupes
   title: The same bytes in more than one place - size, then the first 64 KiB, then the whole file compared by hash
   harness: files
+  doors: {tui: null, tui_why: "it prints the groups of identical files as a read-only list; nothing is picked from it"}
   entry: [python, -m, fieldkit, size, dupes, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -836,6 +844,7 @@ tools:
 - id: gorilla-size-empty
   title: Empty folders and zero-byte files - the leftovers of failed builds
   harness: files
+  doors: {tui: "fk space empty"}
   entry: [python, -m, fieldkit, size, empty, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -850,6 +859,7 @@ tools:
 - id: gorilla-size-reparse
   title: Every junction and symlink with its target, broken ones flagged - never followed
   harness: files
+  doors: {tui: null, tui_why: "it prints every link with its target as a read-only list; nothing is picked from it"}
   entry: [python, -m, fieldkit, size, reparse, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -864,6 +874,7 @@ tools:
 - id: gorilla-size-copy
   title: Copy with every byte compared after, journalled for undo; an existing target is refused or kept aside
   harness: files
+  doors: {tui: null, tui_why: "it takes the files and the target folder from the command line and prints one verified answer; the screen fk space covers looking and recycling"}
   entry: [python, -m, fieldkit, size, copy, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -883,6 +894,7 @@ tools:
 - id: gorilla-size-move
   title: Move - a rename on one drive, a verified copy then recycle across drives; journalled, a plan above the threshold
   harness: files
+  doors: {tui: null, tui_why: "it takes the files and the target folder from the command line and prints one verified answer; the screen fk space covers looking and recycling"}
   entry: [python, -m, fieldkit, size, move, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -903,6 +915,7 @@ tools:
 - id: gorilla-size-recycle
   title: To the Recycle Bin / trash, verified in the bin's own records; a git worktree already on GitHub is deleted to free its space
   harness: files
+  doors: {tui: "fk space recycle"}
   entry: [python, -m, fieldkit, size, recycle, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -924,6 +937,7 @@ tools:
 - id: gorilla-size-undo
   title: Reverse a journal - copies recycled, moves and recycled items put back - refusing anything that changed since
   harness: files
+  doors: {tui: null, tui_why: "it reverses the one journal named on the command line; the last action is undone with fk undo last"}
   entry: [python, -m, fieldkit, size, undo, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -939,6 +953,7 @@ tools:
 - id: gorilla-size-trash
   title: What is in the Recycle Bin / trash (original place, size, date) and putting items back
   harness: files
+  doors: {tui: null, tui_why: "it prints what is in the bin and puts back the items named on the command line; nothing is picked from a list"}
   entry: [python, -m, fieldkit, size, trash, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size

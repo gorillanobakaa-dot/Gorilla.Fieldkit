@@ -215,22 +215,6 @@ sessions-tag
 sync
 task
 task-adapters
-# --- files (15)
-gorilla-size
-gorilla-size-age
-gorilla-size-compare
-gorilla-size-copy
-gorilla-size-dupes
-gorilla-size-empty
-gorilla-size-find
-gorilla-size-move
-gorilla-size-recycle
-gorilla-size-reparse
-gorilla-size-trash
-gorilla-size-types
-gorilla-size-undo
-office
-pfind
 # --- academic (6)
 academic
 docs

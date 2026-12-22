@@ -510,7 +510,32 @@ def row_pattern(row):
     return r"(^|[^[:alnum:]._])" + rid + r"([^[:alnum:]_.]|[.]([^[:alnum:]]|$)|$)"
 
 
+_ROUND = None            # a dict while a keeper round runs (G14.47), else None: git is asked each question once per round
+
+
+def round_begin():
+    global _ROUND
+    _ROUND = {}
+
+
+def round_end():
+    global _ROUND
+    _ROUND = None
+
+
+def _once(key, fn):
+    if _ROUND is None:
+        return fn()
+    if key not in _ROUND:
+        _ROUND[key] = fn()
+    return _ROUND[key]
+
+
 def git_row_hits(repo, row, limit=5):
+    return list(_once(("hits", str(repo), row, limit), lambda: _git_row_hits(repo, row, limit)))
+
+
+def _git_row_hits(repo, row, limit=5):
     """W8: no-model check, -> short ids of origin/main commits whose message names the row id as a whole word."""
     import subprocess
     from fieldkit import proc as fkproc
@@ -524,6 +549,10 @@ def git_row_hits(repo, row, limit=5):
 
 
 def git_main_text(repo, path):
+    return _once(("text", str(repo), str(path)), lambda: _git_main_text(repo, path))
+
+
+def _git_main_text(repo, path):
     """W8: -> the text of `path` on origin/main (`git show`), or None when it is not there or not in this repository.
     A local checkout may be dirty or behind; GitHub is the truth."""
     import subprocess
@@ -537,7 +566,10 @@ def git_main_text(repo, path):
                            stdin=subprocess.DEVNULL)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+    if r.returncode != 0:
+        return None
+    out = r.stdout
+    return out if isinstance(out, str) else out.decode("utf-8", "replace")   # a stand-in for git may already hand back text
 
 
 def recheck_closed(mine, now):
