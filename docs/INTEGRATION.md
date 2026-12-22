@@ -6,7 +6,7 @@ When we say a feature is **built in**, we mean it is really part of the product,
 next to it. A feature can be written, work on one computer, and still be unusable by everyone else because nobody
 told the AI about it, nobody can find it, or it was never tried on the other computers. Built in rules that out.
 
-A feature is **built in** only when all six of these are true:
+A feature is **built in** only when all seven of these are true:
 
 1. **Carried.** It ships with the product. It is pinned to an exact version and checksum (sha256), and it is never
    downloaded while you are using it.
@@ -20,6 +20,11 @@ A feature is **built in** only when all six of these are true:
    cannot have it, `/arsenal` says so on that system instead of hiding it.
 6. **Tested.** There is a test, and the test fails if any of 1 to 5 is missing.
 
+7. **Two doors, every agent.** A person alone, offline, with no AI, can reach it by a plain command (door one) and
+   by a text screen (door two; a tool with no screen says in plain words why). Every AI agent (Claude Code,
+   Antigravity, Codex, Kiro, OpenCode, a small local model) reaches it by the same command. It is never locked to one
+   vendor's hook, settings file or tool name. A graphical window is the far goal, not now.
+
 If even one is missing, the feature is not built in, and the job is not done.
 
 One program checks this the same way every time, so nobody has to remember the list:
@@ -29,7 +34,7 @@ One program checks this the same way every time, so nobody has to remember the l
 
 ### The rule
 
-A capability (a helper program, a tool, a command, a feature) counts as built in only when all six hold. The
+A capability (a helper program, a tool, a command, a feature) counts as built in only when all seven hold. The
 definition is written here once; `AGENTS.md`, `rules/CORE.md` and the Gorilla.Opencode `AGENTS.md` point to it.
 
 | # | Condition | Evidence the checker reads |
@@ -40,6 +45,7 @@ definition is written here once; `AGENTS.md`, `rules/CORE.md` and the Gorilla.Op
 | 4 | On the release page | The generated "What is built in" table (never hand-typed) lists it. |
 | 5 | On every system | Per-system status for Windows, Linux and macOS: supported, or an equivalent named, or an explicit "not on this system" that `/arsenal` prints. |
 | 6 | Tested | A test that fails when any of 1 to 5 is removed for this capability. |
+| 7 | Two doors, every agent | Fieldkit card (`fieldkit/desk/tools.yaml`): `doors: {cli: COMMAND, tui: COMMAND \| null, tui_why: TEXT}` and `agents: all \| [list]` with `agents_why`. Rules 7-cli (a plain command, not `.claude/`, `CLAUDE_CODE_*`, `mcp__*`), 7-tui (a screen or a reason), 7-agents (all, or a reason). Old cards without a screen sit in `fieldkit/desk/doors_baseline.txt`, a list that only shrinks. `fk doors` lists them. |
 
 ### The enforcing command
 
@@ -98,7 +104,7 @@ The same command stops an unintegrated change at every step, so a reviewer never
 Review checklist (a reviewer ticks these by reading the output, not the diff):
 
 - [ ] CI shows `integration check` green on the pull request, with `--changed` the PR base.
-- [ ] A new tool, package, command or helper appears in all six surfaces above, not only in code.
+- [ ] A new tool, package, command or helper appears in all seven surfaces above, not only in code.
 - [ ] No rule in `surfaces.yaml` or `mutations.yaml` was loosened in this change; a loosened rule needs a proof on a real tree.
 
 ### Scale (owner: "design for extreme scale")

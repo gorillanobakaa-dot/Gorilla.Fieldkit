@@ -28,6 +28,7 @@ mod feed;
 mod cost;
 mod relapse;
 mod relapse_w3;
+mod handoff_w5;
 mod counters_w2c;
 mod yaml;
 mod debt;
@@ -579,6 +580,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "convert" | "md" | "to-md" => "convert",
         "sessions" | "session" | "s" => "sessions",
         "relapse" | "again" => "relapse",
+        "teach" => "teach",
         "deps" | "d" | "dependencies" | "dep" => "deps",
         "install" | "install-self" => "install",
         "doctor" | "check-install" => "doctor",
@@ -994,6 +996,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
             Ok(bad)
         }
         "relapse" => relapse_cmd(&o, &rest),
+        "teach" => handoff_w5::teach(&rest, o.out.clone(), o.home.clone(), o.format_json),
         "sessions" => {
             let verb = match rest.first().map(String::as_str).unwrap_or("") { "f" | "search" => "find", "e" | "x" | "md" => "export", v => v };
             let id = rest.get(1).ok_or((2, "sessions find|export|scan ID (ga s --help)".to_string()))?;
