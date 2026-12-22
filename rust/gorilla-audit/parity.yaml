@@ -1977,8 +1977,8 @@ commands:
       what: fieldkit/tokens/rotate.py::ask_ceiling
       status: keep-python
       wave: 4
-      why: 'it WRITES: it files the owner question about a paused brain through inbox.add (fieldkit/tokens/rotate.py); its only caller is the
-        rotate check pass (rotate.py:833)'
+      why: 'it WRITES: it files the owner question about a paused brain through inbox.add (fieldkit/tokens/rotate.py); its only caller is rotate._hook_line_core,
+        reached through rotate.hook_line from the room hook (autopilot/room.py); rotate check never calls it'
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
@@ -2231,10 +2231,11 @@ commands:
       what: fieldkit/tokens/rotate.py::sessions
       status: keep-python
       wave: 4
-      why: 'it only READS (lists the sessions whose activity falls in the last N hours), but it has three callers that need the Python list: rotate
-        check (appends verdicts.jsonl), the Stop hook pass over finished side sessions (retires them) and roundup.gather_others (fieldkit/lifecycle/roundup.py,
-        the roundup for Codex, Antigravity, OpenCode and other non-Claude agents); agent-sessions list has no hours filter and no test compares
-        the two, so no equivalence is claimed'
+      why: 'it only READS (lists the sessions whose activity falls in the last N hours), but it has three callers that need the Python list: rotate.check
+        (appends verdicts.jsonl), rotate.finished (returns the finished side sessions as two lists, retires nothing; used by the `rotate finished`
+        verb, budget.archive_candidates and zero/command.py) and roundup.gather_others (fieldkit/lifecycle/roundup.py, the roundup for Codex,
+        Antigravity, OpenCode and other non-Claude agents); agent-sessions list has no hours filter and no test compares the two, so no equivalence
+        is claimed'
     - id: rotate:fn:rotate.start_missing
       kind: routine
       what: fieldkit/tokens/rotate.py::start_missing
@@ -2319,8 +2320,10 @@ commands:
       what: fieldkit/tokens/rotate_stop.py::_ceiling_call
       status: keep-python
       wave: 4
-      why: it only READS (a pattern match on the command text, writes nothing), but its only caller is the Python Stop gate (fieldkit/tokens/rotate_stop.py:213),
-        which stays in Python; no Rust caller needs it, so it is not ported (unlike _handover_call, whose Rust twin the Rust gate uses)
+      why: 'it only READS (a pattern match on the command text, writes nothing), but its only caller is rotate_stop.stop_refusal, and the Rust
+        stop-refusal gate does NOT port the ceiling rule: it answers exit 4 (ask Python) for every mark with a ceiling at ROTATE and for a permanent
+        Zero whose seat holds an active ceiling, so Python decides all ceiling cases (tests/test_session_parity_w4m.py::test_a_spending_ceiling_is_answered_by_python);
+        stop_refusal and _ceiling_call must stay in Python'
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
