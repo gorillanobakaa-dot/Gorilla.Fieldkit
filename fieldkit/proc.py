@@ -116,7 +116,7 @@ def _bounded(kw: dict) -> dict:
     return {**kw, "timeout": min(left, kw.get("timeout") or left)}
 
 
-def _paced(a, timeout=None):
+def _paced(a, kw=None):
     """Every `gh` child waits on the one machine-wide GitHub pace first (fieldkit.ghpace, P59). -> ghpace for a `gh` child,
     else None. A caller whose own limit ends before a hold does (a hook, a screen) gets its timeout now, never a hang."""
     try:
@@ -124,6 +124,9 @@ def _paced(a, timeout=None):
         argv = a[0] if a else None
         if not ghpace.is_gh(argv):
             return None
+        timeout = (kw or {}).get("timeout")
+        if _deadline is not None:                      # a program with a wall clock: what is left of it is the limit
+            timeout = min(timeout or 1e9, max(1.0, _deadline - time.monotonic()))
         short = timeout is not None and ghpace.hold_left() > timeout
         if not short:
             ghpace.wait(ghpace.kind(argv[1:]))
@@ -187,9 +190,15 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
 
 
 def run(*a, **kw):
-    pace = _paced(a, kw.get("timeout"))
+    pace = _paced(a, kw)
     kw = _bounded(_prepare(_text(kw), a))
-    return _run_while_moving(a[0], **kw) if _slow_git(a, kw) else _heard(pace, subprocess.run(*a, **kw))
+    if _slow_git(a, kw):
+        return _run_while_moving(a[0], **kw)
+    try:
+        return _heard(pace, subprocess.run(*a, **kw))
+    except subprocess.CalledProcessError as e:         # check=True: the refusal is in the error, hear it there too
+        _heard(pace, e)
+        raise
 
 
 def _screenless(kw: dict) -> dict:
@@ -208,7 +217,7 @@ def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
 
 
 def check_output(*a, **kw):
-    _paced(a)
+    _paced(a, kw)
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
         kw["stderr"] = subprocess.DEVNULL  # nobody can read an inherited stderr here anyway
@@ -224,12 +233,12 @@ def _has_console() -> bool:
 
 
 def check_call(*a, **kw):
-    _paced(a)
+    _paced(a, kw)
     return subprocess.check_call(*a, **_bounded(_prepare(kw, a)))
 
 
 def call(*a, **kw):
-    _paced(a)
+    _paced(a, kw)
     return subprocess.call(*a, **_bounded(_prepare(kw, a)))
 
 

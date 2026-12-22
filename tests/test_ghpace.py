@@ -114,6 +114,27 @@ def test_a_refused_gh_child_writes_the_hold_and_a_short_caller_does_not_hang(tmp
     assert len(ran) == 2                                                      # git never waits for GitHub
 
 
+def test_a_program_with_a_wall_clock_and_a_checked_call_are_covered_too(tmp_path, monkeypatch):
+    import subprocess
+    _on(tmp_path, monkeypatch)
+
+    def fake(*a, **kw):
+        raise subprocess.CalledProcessError(1, a[0], "", SAID)
+    monkeypatch.setattr(proc.subprocess, "run", fake)
+    try:
+        proc.run(["gh", "api", "x"], capture_output=True, text=True, check=True)
+    except subprocess.CalledProcessError:
+        pass
+    assert 50 < ghpace.hold_left() <= 60
+    monkeypatch.setattr(proc, "_deadline", time.monotonic() + 3)
+    for start in (proc.run, proc.check_output, proc.call, proc.check_call):
+        try:
+            start(["gh", "api", "y"])
+            raise SystemExit(f"{start.__name__} waited past the wall clock of its program")
+        except subprocess.TimeoutExpired:
+            pass
+
+
 def test_the_call_log_does_not_grow_without_an_end(tmp_path, monkeypatch):
     _on(tmp_path, monkeypatch)
     monkeypatch.setattr(ghpace, "LOG_MOST", 10)
