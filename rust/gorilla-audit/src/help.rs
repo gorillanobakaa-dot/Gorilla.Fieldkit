@@ -130,11 +130,11 @@ EXAMPLES
   JSON:     ga prs --repo . --format json
 NEXT: merge or push what is LOCAL-AHEAD
 ",
-        "session-cost" => "ga session-cost [SESSION ...] [--list [N]] [--live [--interval S] [--polls N]] [--warn-usd X] [--calls] [--assume NAME=PUBLIC] [--since T] [--until T] [--json] [--doctor] [--prices FILE] [--source all|claude-code]
+        "session-cost" => "ga session-cost [SESSION ...] [--list [N]] [--live [--interval S] [--polls N]] [--warn-usd X] [--calls] [--assume NAME=PUBLIC] [--since T] [--until T] [--json] [--doctor] [--facts] [--prices FILE] [--source all|claude-code|antigravity|codex|gorilla-opencode|generic|ibm-bob]
   aliases: session-cost, meter      privilege: none      network: none
   What an AI coding session costs in dollars, the same numbers and JSON keys as the old `fk session-cost`.
-  Reads Claude Code transcripts (CLAUDE_CONFIG_DIR or ~/.claude); antigravity, codex, gorilla-opencode and generic
-  are still read by the old reader (parity.yaml wave 1b). Writes nothing.
+  Reads Claude Code transcripts (CLAUDE_CONFIG_DIR or ~/.claude), Antigravity, Codex (also .jsonl.zst), Gorilla
+  OpenCode, the generic usage files and IBM Bob (nothing measured yet). Writes nothing.
     SESSION               a transcript .jsonl or a session id (its first characters); none: the newest session
     --list [N]            the N newest sessions (default 5)
     --live                keep running; print the running total after every call (--interval S, default 5)
@@ -145,6 +145,7 @@ NEXT: merge or push what is LOCAL-AHEAD
     --since T --until T   only calls in [T, U); a date is local midnight; --until is exclusive
     --json                one JSON object per session, nothing else on stdout
     --doctor              what this computer has for the meter
+    --facts               after the read, what rotation and hand-over ask of each session: folder, branch, task, pull requests
   exit: 0 fine | 1 error | 2 bad usage or not found | 3 a session passed --warn-usd
 EXAMPLES
   Windows:  ga session-cost --list 3 --prices \"C:\\fieldkit\\tokens\\prices.json\"
