@@ -7,6 +7,7 @@ Also the safe reads the router runs itself instead of refusing. Nothing here dec
 import difflib
 import os
 import re
+from pathlib import Path
 
 FK = "python -m fieldkit"
 
@@ -384,16 +385,30 @@ def exact_command(route, command, example):
     return example if example in COMPLETE else None
 
 
+def _w(key, default):
+    """One word of a refusal in the person's language (refusal_words.yaml, G17.50); the English given where one is missing."""
+    import yaml
+    from ..core import uilang
+    lang = uilang.pick()
+    if lang == "en":
+        return default
+    try:
+        d = yaml.safe_load((Path(__file__).with_name("refusal_words.yaml")).read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return default
+    return (d.get(lang) or {}).get(key) or default
+
+
 def line(r, command=""):
     """-> the refusal: `TOOL ROUTER: what (route).` then the command to copy, or what to do in words
     (capture/distill.py reads the first line). r["command"]: already built from a tool's own inputs."""
-    what = WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip()
+    what = _w("w_" + r["route"], WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip())
     exact = r.get("command") or exact_command(r["route"], command, r["example"])
     then = f"\n{r['then']}" if r.get("then") else ""
     if exact:
-        return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact}{then}"
-    todo = " ".join(DO.get(r["route"], r["use"]).split())
-    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}{then}"
+        return f"TOOL ROUTER: {what} ({r['route']}). {_w('copy', 'Copy this:')}\n  {exact}{then}"
+    todo = " ".join(_w("d_" + r["route"], DO.get(r["route"], r["use"])).split())
+    return f"TOOL ROUTER: {what} ({r['route']}). {_w('no_exact', 'No exact command for this call. Do this:')}\n  {todo}{then}"
 
 
 _ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\.gnupg/|\.aws/|\.config/(gh|gcloud)/)"
