@@ -407,3 +407,20 @@ pub fn teach_log(rest: &[String], out: Option<PathBuf>, home: Option<PathBuf>, j
     }
     Ok(0)
 }
+
+/// Entry from main.rs: own option parsing, so --since, --tools, --max-chars and --name are this module's.
+pub fn run(args: &[String]) -> Result<u8, (u8, String)> {
+    let (mut out, mut home, mut json) = (None, None, false);
+    let mut rest: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        if a == "--out" || a == "--home" || a == "--format" {
+            i += 1;
+            let v = args.get(i).ok_or((2, format!("{} needs a value", a)))?;
+            match a { "--out" => out = Some(PathBuf::from(v)), "--home" => home = Some(PathBuf::from(v)), _ => json = v == "json" }
+        } else { rest.push(args[i].clone()); }
+        i += 1;
+    }
+    teach(&rest, out, home, json)
+}
