@@ -292,22 +292,6 @@ def _waiting_pr():
     return {"number": 7, "headRefName": "b", "headRefOid": "h1"}
 
 
-def test_b021_06_stuck_runs_asked_once_until_a_run_can_be_stuck():
-    """B021-06: an in-progress run younger than the limit cannot be stuck before start + limit: no GitHub call until then."""
-    started = _T0 - 600
-    p = _ports([{"databaseId": 1, "status": "in_progress", "createdAt": _iso(started), "headSha": "h1"}])
-    st, cfg = {"done": {}}, {"stuck_after_min": 30}
-    for k in range(5):                                   # five 5-minute ticks inside the first 30 minutes
-        keeper.rule_batch_join(p, {"stuck_after_min": 30, "rules": {}}, st, _rule_ctx(_T0 + k * 300)) if False else None
-        key = "stuck:7:h1"
-        seen = st.setdefault("stuck_look", {}).get(key)
-        if not (seen and (seen.get("settled") or _T0 + k * 300 < seen.get("recheck", 0))):
-            ids = p.stuck_runs(_waiting_pr(), after_min=30, now=_T0 + k * 300)
-            w = p.stuck_recheck[(7, "h1")]
-            st["stuck_look"][key] = {"settled": True} if w is None else {"recheck": w}
-    assert p._gh.calls == 1                              # was 5 (one per tick)
-
-
 def test_b021_06_the_rule_skips_the_call_and_asks_again_when_the_run_is_old_enough():
     asked = []
 

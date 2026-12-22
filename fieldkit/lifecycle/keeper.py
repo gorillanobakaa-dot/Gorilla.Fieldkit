@@ -838,6 +838,24 @@ def _act(rule, key, what, ok=True):
     return {"rule": rule, "key": key, "what": what, "ok": ok}
 
 
+def _stuck_look(p, cfg, st, ctx, pr):
+    """-> ids of this head's stuck runs. GitHub is asked only when the answer can have changed: an in-progress run turns
+    stuck at its start + the limit, never earlier; a head whose runs all ended has none; a queued run may start any time.
+    The wait is kept in st['stuck_look'] per head, so a new commit is a new look (B021-06)."""
+    key = f"stuck:{pr['number']}:{pr['headRefOid']}"
+    look = st.setdefault("stuck_look", {})
+    seen = look.get(key)
+    if isinstance(seen, dict) and (seen.get("settled") or ctx["now"] < float(seen.get("recheck") or 0)):
+        return []
+    from ..method import batchwatch
+    ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
+    rc = getattr(p, "stuck_recheck", {})
+    if (pr["number"], pr["headRefOid"]) in rc:
+        wait = rc[(pr["number"], pr["headRefOid"])]
+        look[key] = {"settled": True} if wait is None else {"recheck": wait}
+    return ids
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -907,15 +925,7 @@ def rule_batch_join(p, cfg, st, ctx):
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
             continue
-        look = st.setdefault("stuck_look", {})
-        seen = look.get(key)
-        if isinstance(seen, dict) and (seen.get("settled") or ctx["now"] < float(seen.get("recheck") or 0)):
-            continue                                     # the answer cannot change yet: no GitHub call for this head
-        ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
-        rc = getattr(p, "stuck_recheck", {})
-        if (pr["number"], pr["headRefOid"]) in rc:
-            wait = rc[(pr["number"], pr["headRefOid"])]
-            look[key] = {"settled": True} if wait is None else {"recheck": wait}
+        ids = _stuck_look(p, cfg, st, ctx, pr)
         if ids:
             st["done"][key] = ctx["stamp"]
             out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} in progress over "
