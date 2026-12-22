@@ -209,6 +209,11 @@ class GH:
         rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, "--add-label" if add else "--remove-label", LABEL)
         return rc == 0, err.strip()[-200:]
 
+    def undraft(self, n):
+        """A PR declared final is no draft: GitHub refuses to merge one. Nothing changes when it is none."""
+        rc, _, err = self._gh("pr", "ready", str(n), "-R", self.slug)
+        return rc == 0, err.strip()[-200:]
+
     def update_branch(self, n, head):
         rc, out, err = self._gh("api", "-X", "PUT", f"repos/{self.slug}/pulls/{n}/update-branch",
                                 "-f", f"expected_head_sha={head}")
@@ -255,6 +260,30 @@ class GH:
         except subprocess.TimeoutExpired:
             pass
 
+    #: how many failed jobs of one run are read one by one when the whole-run log cannot be fetched
+    FAILED_JOBS = 12
+
+    def failed_job_logs(self, rid):
+        """-> the logs of the failed jobs of run `rid`, each read by itself ("" when none can be read).
+        Why (2026-12-22, run 51051233796, 318 jobs): `gh run view RUN --log-failed` fetches the log of the WHOLE run
+        and ended twice with "failed to get run log: stream error ... CANCEL", also with --job; the red was then
+        "unproven" and no culprit could be named. One job's log is small and is read through the API; gh prints
+        nothing for a log with colour codes unless --allow-escape-sequences is given."""
+        rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
+                              "--jq", "[.jobs[] | select(.conclusion == \"failure\") | .id]")
+        ids = [i for page in (out or "").splitlines() if page.strip() and rc == 0 for i in json.loads(page)]
+        parts, unread = [], [str(i) for i in ids[self.FAILED_JOBS:]]
+        for job_id in ids[:self.FAILED_JOBS]:
+            rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs")
+            if rc2 == 0 and log.strip():
+                parts.append(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))      # colour codes would hide the names from \b matches
+            else:
+                unread.append(str(job_id))
+        if parts and unread:              # a slow link or the limit of FAILED_JOBS: say which, never drop them silently
+            parts.append(f"({len(unread)} more failed job(s) of run {rid} not read: {', '.join(unread)}; read one with "
+                         f"gh api --allow-escape-sequences repos/{self.slug}/actions/jobs/ID/logs)")
+        return "\n".join(parts)
+
     def failed_log(self, sha, lines=30):
         """Keep failing pytest IDs alongside the tail, even when aggregate jobs log last."""
         rc, out, _ = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
@@ -263,13 +292,17 @@ class GH:
         for rid in (json.loads(out or "[]") if rc == 0 else [])[:3]:
             rc2, log, _ = self._gh("run", "view", str(rid), "-R", self.slug, "--log-failed", timeout=300)
             out_lines.append(f"-- run {rid}")
-            if rc2:
+            if rc2 or not log.strip():
+                log = self.failed_job_logs(rid)
+            if not log.strip():
                 out_lines.append("(log unreadable)")
                 continue
             log_lines = log.splitlines()
             tail = log_lines[-lines:]
             omitted = strikes.failed_tests(log_lines) - strikes.failed_tests(tail)
             out_lines.extend(f"FAILED {test_id}" for test_id in sorted(omitted))
+            packed = strikes.failed_e2e(log_lines) - strikes.failed_e2e(tail)      # a red script of an e2e pack, by name
+            out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))
             out_lines.extend(tail)
         return out_lines
 
@@ -435,14 +468,22 @@ def pushed_head(repo, branch):
         return None
 
 
+def _final(n, gh, rep, next_):
+    """The label and the end of the draft state, together: a declared draft waited for ever (2026-12-22, PR 2368)."""
+    gh.label(n, add=True)
+    ok, err = gh.undraft(n)
+    if not ok:
+        return dict(rep, ok=False, state="still-draft", error=err or "gh pr ready failed",
+                    next=f"GitHub merges no draft: gh pr ready {n}, then fieldkit ship ready {n}")
+    return dict(rep, ok=True, state="declared", next=next_)
+
+
 def declare(repo, n, gh, sha, rep):
     """Write the final declaration for exactly sha (comment + label)."""
     ok, err = gh.comment(n, marker("ready", sha=sha, by=_who()))
     if not ok:
         return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
-    gh.label(n, add=True)
-    return dict(rep, ok=True, state="declared", next=f"the train merges exactly {sha[:10]}; any later push "
-                                                     "withdraws it until you declare again")
+    return _final(n, gh, rep, f"the train merges exactly {sha[:10]}; any later push withdraws it until you declare again")
 
 
 def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
@@ -460,8 +501,7 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
         ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
         if not ok:
             return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
-        gh.label(n, add=True)
-        return dict(rep, ok=True, state="declared", next=f"the train merges exactly {pr['headRefOid'][:10]}")
+        return _final(n, gh, rep, f"the train merges exactly {pr['headRefOid'][:10]}")
     branch = _git(repo, "branch", "--show-current").stdout.strip()
     if branch != pr["headRefName"] and pushed_head(repo, pr["headRefName"]) == pr["headRefOid"]:
         # a finished job has no checkout any more: the SHA that `ship push` recorded is the proof

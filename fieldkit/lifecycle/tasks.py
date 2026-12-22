@@ -329,21 +329,14 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if hits:
         raise Parked(strikes.refusal(hits))
     from . import brieflint
-    findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
-    if any(sev == "refuse" for sev, _ in findings):
-        raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
-    ops = accept_shell_ops(accept)
-    if ops:
-        raise BriefRefused(f"--accept uses {' '.join(ops)}, but the reviewer runs it as ONE program with no shell "
-                           "(roles.run_acceptance), so it can never pass: give one command, for example "
-                           "gh pr view N --json state --jq 'if .state==\"MERGED\" then 1 else error(\"open\") end'")
-    plain, found = jobcard.plain_title(text, title)
-    if not plain:
-        raise BriefRefused(jobcard.refusal(p, found))
+    root = cwd or os.getcwd()
+    missing = brieflint.start_refusals(text, root, plan, title, accept, need_question, need_accept, p)
+    if missing:                                        # all of them in one message, never one per try
+        raise BriefRefused(brieflint.refusal_text(missing))
+    findings = brieflint.lint(text, root, plan, need_question=need_question)
+    plain, _found = jobcard.plain_title(text, title)
     from . import acceptline
     accept = accept or acceptline.find(text)          # G15.4: a brief alone is a suggestion; a command is binding
-    if need_accept and not accept:
-        raise BriefRefused(acceptline.refusal())
     if plan:
         text += f"\nPLAN ITEM: {plan}"
     tid = task_id(text, now)
