@@ -1,9 +1,15 @@
 - file: fieldkit/core/uilang.py
   swap: ['LANGUAGES = ("en", "es", "it", "pt", "ro")', 'LANGUAGES = ("en", "ro")']
-  why: a Spanish, Italian or Portuguese computer reads its own language
+  why: the five languages are all there
 - file: fieldkit/core/uilang.py
   swap: ['.split(".")[0].split("_")[0]', '[:2]']
   why: the code is read whole, so Romani (rom) is never taken for Romanian
 - file: fieldkit/core/uilang.py
-  swap: ['_setting(), _computer()):', '_setting()):']
-  why: the computer's own language counts when nobody chose one
+  swap: ['            save(code)', '            pass']
+  why: the answer is kept, so the question comes once
+- file: fieldkit/roadmap/cli.py
+  swap: ["and review.can_ask():\n        uilang.ask()\n\n\ndef language", "and True:\n        uilang.ask()\n\n\ndef language"]
+  why: a job or a model is never asked
+- file: fieldkit/roadmap/cli.py
+  swap: ['if not as_json and not uilang.chosen', 'if not uilang.chosen']
+  why: --json never asks

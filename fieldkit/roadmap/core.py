@@ -4,7 +4,7 @@
 A roadmap definition (roadmap.yaml in a project, or one entry of state/roadmaps.yaml `jobs:`):
 
     name: My project
-    language: es            # en, es, it, pt or ro; leave it out for the reader's own (fieldkit/core/uilang.py)
+    language: es            # en, es, it, pt or ro; leave it out for the reader's choice, else English
     out: ROADMAP.md
     stages:                 # plain words; `state` wins, else the first rule that matches
       - {id: A, title: "Login page", words: "people can sign in", done_when: {commit: "login"}}

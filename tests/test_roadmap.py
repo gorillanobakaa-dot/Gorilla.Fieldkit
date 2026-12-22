@@ -92,19 +92,55 @@ def test_every_language_says_every_word_with_the_same_blanks():
             assert sorted(re.findall(r"{\w+}", text)) == sorted(re.findall(r"{\w+}", table["en"][key])), (lang, key)
 
 
-@pytest.mark.parametrize("computer,page", [
-    ("es_ES", "SIN EMPEZAR"), ("es_MX.UTF-8", "SIN EMPEZAR"), ("it_IT", "NON INIZIATO"), ("pt_BR", "POR COMEÇAR"),
-    ("ro_RO", "NEÎNCEPUT"), ("en_AU", "NOT STARTED"), ("de_DE", "NOT STARTED"), ("ast_ES", "NOT STARTED"),
-    ("rom_RO", "NOT STARTED")])
-def test_the_page_speaks_the_language_of_the_computer(toy, monkeypatch, computer, page):
+@pytest.fixture
+def nobody_chose(toy, monkeypatch):
     from fieldkit.core import settings
     for k in ("FIELDKIT_LANG", "FK_LANG", "FIELDKIT_LANG_DEFAULT"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(settings, "local_settings", lambda *a, **k: {})
-    monkeypatch.setattr(finder, "home", lambda: toy / "nobody")
-    monkeypatch.setattr(finder, "system_language", lambda: computer)
-    cfg = {k: v for k, v in CFG.items() if k != "language"}
-    assert page in core.write(cfg, toy, toy / "R.md")
+    monkeypatch.setattr(finder, "home", lambda: toy / "home")
+    monkeypatch.setattr(finder, "system_language", lambda: "es_ES")
+    return {k: v for k, v in CFG.items() if k != "language"}
+
+
+@pytest.mark.parametrize("typed,page", [
+    ("", "NOT STARTED"), ("1", "NOT STARTED"), ("2", "SIN EMPEZAR"), ("3", "NON INIZIATO"), ("4", "POR COMEÇAR"),
+    ("5", "NEÎNCEPUT"), ("pt_BR", "POR COMEÇAR")])
+def test_the_answer_is_kept_and_the_page_speaks_it(toy, nobody_chose, typed, page):
+    assert uilang.chosen() == ""
+    uilang.ask(read=lambda q: typed, say=lambda s: None)
+    assert uilang.chosen()                                   # kept: the question never comes back
+    assert page in core.write(nobody_chose, toy, toy / "R.md")
+
+
+def test_a_wrong_answer_is_asked_again_and_ctrl_c_keeps_nothing(toy, nobody_chose):
+    said, typed = [], iter(["9", "ast", "rom_RO", "3"])
+    assert uilang.ask(read=lambda q: next(typed), say=said.append) == "it"
+    assert sum("from 1 to 5" in s for s in said) == 3        # no dialect is taken for one of the five
+    uilang.saved().unlink()
+    def leave(q):
+        raise KeyboardInterrupt
+    assert uilang.ask(read=leave, say=said.append) == "en" and uilang.chosen() == ""
+
+
+def test_only_a_person_is_asked_and_only_once(toy, nobody_chose, monkeypatch, capsys):
+    from fieldkit import review
+    asked = []
+    monkeypatch.setattr(uilang, "ask", lambda: asked.append(1) or uilang.save("es"))
+    monkeypatch.setattr(review, "can_ask", lambda: False)
+    assert cli.main([str(toy)]) == 0
+    assert not asked and "Where we stand" in capsys.readouterr().out     # a Spanish computer, no choice: English
+    monkeypatch.setattr(review, "can_ask", lambda: True)
+    assert cli.main([str(toy), "--json"]) == 0 and not asked
+    capsys.readouterr()
+    assert cli.main([str(toy)]) == 0 and cli.main([str(toy)]) == 0
+    assert asked == [1] and "Dónde estamos" in capsys.readouterr().out
+
+
+def test_the_language_can_be_changed_later(toy, nobody_chose, capsys):
+    assert cli.main(["language", "it"]) == 0 and uilang.pick() == "it"
+    assert cli.main(["language", "de"]) == 1 and uilang.pick() == "it"
+    assert "Nothing was changed" in capsys.readouterr().out
 
 
 def test_stranger_project_no_fieldkit_no_github_no_network(tmp_path, monkeypatch):

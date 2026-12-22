@@ -1,11 +1,12 @@
 # Version: 1.0.0 · updated 26-12-22
 """The language a person reads on a Fieldkit page or screen: one list and one choice, for every tool (G17.50).
 
-Owner, 2026-12-22: English, Spanish, Italian, Portuguese and Romanian; no dialects and no small languages. A computer
-in any other language reads English."""
+Owner, 2026-12-22: English, Spanish, Italian, Portuguese and Romanian; no dialects and no small languages. English
+unless a person chose another one; a page asks once and keeps the answer."""
 import os
 
 LANGUAGES = ("en", "es", "it", "pt", "ro")
+NAMES = {"en": "English", "es": "Español", "it": "Italiano", "pt": "Português", "ro": "Română"}
 
 
 def short(code):
@@ -14,14 +15,61 @@ def short(code):
     return c if c in LANGUAGES else ""
 
 
-def pick(wanted=None, env=None):
-    """The first one Fieldkit writes: `wanted` (a page's own setting), FIELDKIT_LANG, FK_LANG (its old name),
-    fieldkit.local.json "language", the choice made on the Find screen or this computer's language, else English."""
+def chosen(wanted=None, env=None):
+    """The language somebody chose, or "": `wanted` (a page's own setting), FIELDKIT_LANG, FK_LANG (its old name),
+    fieldkit.local.json "language", the answer kept by `ask`, the choice made on the Find screen."""
     env = os.environ if env is None else env
-    for c in (wanted, env.get("FIELDKIT_LANG"), env.get("FK_LANG"), _setting(), _computer()):
+    for c in (wanted, env.get("FIELDKIT_LANG"), env.get("FK_LANG"), _setting(), _read(saved()), _read(_home() / "find-language")):
         if short(c):
             return short(c)
-    return "en"
+    return ""
+
+
+def pick(wanted=None, env=None):
+    """The chosen language, else English. The computer's own language never decides (owner, 2026-12-22)."""
+    return chosen(wanted, env) or "en"
+
+
+def saved():
+    return _home() / "language"
+
+
+def save(code):
+    p = saved()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(short(code) + "\n", encoding="utf-8")
+    return p
+
+
+def ask(read=input, say=print):
+    """One question, once per computer, answered by a person and kept. Enter is English. No model takes part."""
+    say("Which language would you like to read?")
+    say("")
+    for n, code in enumerate(LANGUAGES, 1):
+        say(f"  {n}  {NAMES[code]}" + ("   (just press Enter)" if code == "en" else ""))
+    say("")
+    while True:
+        try:
+            said = read("Number: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return "en"                              # nothing chosen, nothing kept: the question comes back next time
+        code = "en" if not said else LANGUAGES[int(said) - 1] if said in ("1", "2", "3", "4", "5") else short(said)
+        if code:
+            save(code)
+            return code
+        say("Type a number from 1 to 5, or just press Enter for English.")
+
+
+def _home():
+    from fieldkit.desk import finder
+    return finder.home()
+
+
+def _read(path):
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        return ""
 
 
 def _setting():
@@ -30,8 +78,3 @@ def _setting():
         return (settings.local_settings() or {}).get("language")
     except (OSError, ValueError):
         return ""
-
-
-def _computer():
-    from fieldkit.desk import finder
-    return finder.language()
