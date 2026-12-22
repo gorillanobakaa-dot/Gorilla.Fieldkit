@@ -133,6 +133,14 @@ gates:
   fix: "fix the rule the finding names in rules/rules.yaml, then `fieldkit rules build`"
   source: "Zero lesson 2026-12-10: rules.yaml unquoted colon, lint finding on GOAL edit"
 
+- id: instructions-budget
+  what: this checkout's AGENTS.md / CLAUDE.md / GEMINI.md stay inside their token budget (rules/song.yaml)
+  fn: fieldkit.rules_song:gate
+  when: ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", "rules/song.yaml"]
+  fix: "cut what the finding counts: keep only what this file owns, point to a doc (each added line needs a shorter one)"
+  source: "main red 2026-12-22 (PR 2421 grew AGENTS.md to 1415 of 1400; its selection did not run tests/test_rules_song.py); trimmed twice before, 2026-12"
+  timeout: 20
+
 - id: parity-os
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]

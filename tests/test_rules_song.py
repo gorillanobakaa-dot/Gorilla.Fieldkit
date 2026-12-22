@@ -89,6 +89,23 @@ def test_the_repository_agents_md_repeats_no_global_text_and_is_in_budget(pol):
     assert "fieldkit-lifecycle-rule" not in (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 
 
+def test_the_push_gate_counts_the_pushed_folder_not_the_installed_one(tmp_path):
+    """Main went red on a 1415-token AGENTS.md (limit 1400): nothing counted the folder being pushed."""
+    (tmp_path / "rules").mkdir()
+    (tmp_path / "rules" / "song.yaml").write_bytes((ROOT / S.POLICY).read_bytes())
+    limit = S.policy(ROOT)["budget"]["project"]["limit"]
+    (tmp_path / "AGENTS.md").write_text("x" * (limit * 4), encoding="utf-8")
+    assert S.gate(tmp_path) is None                                  # exactly at the limit passes
+    (tmp_path / "AGENTS.md").write_text("x" * (limit * 4 + 1), encoding="utf-8")
+    assert S.gate(tmp_path) == f"AGENTS.md: {limit + 1} tokens, limit {limit}, cut 1 or more"
+    (tmp_path / "GEMINI.md").write_text("y" * (limit * 4 + 40), encoding="utf-8")
+    assert "GEMINI.md" in S.gate(tmp_path) and "AGENTS.md" in S.gate(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "AGENTS.md").write_text("z" * 90000, encoding="utf-8")   # only the top level is loaded
+    assert S.gate(tmp_path).count(";") == 1
+    assert S.gate(ROOT) is None                                      # the repository's own files, as pushed
+
+
 def test_hash_ignores_crlf_and_trailing_newline(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     a.write_bytes(b"one\r\ntwo\r\n")

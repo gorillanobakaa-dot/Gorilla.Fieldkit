@@ -45,6 +45,16 @@
   - '        out = rules_song.apply_cap(out, event)'
   - '        out = out'
   why: hook riders on a byte cap
+- file: fieldkit/rules_song.py
+  swap:
+  - '            for r in rows if r["kind"] == "project" and r["tokens"] > limit]'
+  - '            for r in rows if r["kind"] == "project" and r["tokens"] > limit + 1]'
+  why: the push gate refuses the first token over the limit
+- file: fieldkit/rules_song.py
+  swap:
+  - '    rows = inventory(root, root, dict(pol, projects=["."]), git=lambda p: True)'
+  - '    rows = inventory(None, root, pol, git=lambda p: True)'
+  why: the push gate counts the pushed folder, not the installed projects
 - file: fieldkit/autopilot/room.py
   swap:
   - '            rules_song.record(event, len(out.encode("utf-8")), call.get("session_id"))'
