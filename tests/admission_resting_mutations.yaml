@@ -1,5 +1,5 @@
 - file: fieldkit/admission.py
-  swap: ["                self.slot.release()\n                self.slot = None", "                pass"]
+  swap: ["                slot.release()\n            elif", "                self.slot = slot\n            elif"]
   why: a job that only waits gives its slot back
 - file: fieldkit/admission.py
   swap: ["                while back.exists() and psutil.pid_exists(int(holder)):", "                while False:"]
@@ -10,3 +10,6 @@
 - file: fieldkit/emerge/trustci.py
   swap: ["                wait.enter_context(admission.resting(f\"GitHub CI on {sha[:10]}\"))", "                pass"]
   why: a build waiting for GitHub CI does not hold the heavy slot
+- file: fieldkit/admission.py
+  swap: ["            elif self.back.exists():", "            elif False:"]
+  why: a slot that is held already is never waited for without end

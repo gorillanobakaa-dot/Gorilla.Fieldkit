@@ -226,7 +226,8 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
                 cancelled.append(row)
             elif x["conclusion"] in ("failure", "timed_out"):
                 failed.append(row)
-            if x["branch"] in ("main", "master") and x["event"] == "push":
+            # a run a newer push replaced (cancelled) says nothing about main: the last run that finished does
+            if x["branch"] in ("main", "master") and x["event"] == "push" and x["conclusion"] in FINISHED:
                 k = (r["repo"], x["name"])
                 if k not in red_main or x["created"] > red_main[k][0]:
                     red_main[k] = (x["created"], x["conclusion"])
@@ -271,6 +272,9 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
     return res
 
 
+FINISHED = ("success", "failure", "timed_out")
+
+
 def verdict(res, cfg=None):
     """One line for a person or a small model: the most important fact first. A wait is never called a failure."""
     run_t = sum(r["busy"] for r in res["runners"].values())
@@ -282,7 +286,8 @@ def verdict(res, cfg=None):
     total, peak = acc.get("total"), acc.get("peak_15m") or 0
     if wait_t and total and max(run_t, peak) * 100 >= total * FULL_PCT:
         return (f"FULL: the account's {total} GitHub computers are in use (up to {max(run_t, peak)} at once in the "
-                f"last 15 min); {wait_t} job{'s' if wait_t != 1 else ''} wait their turn; nothing is broken")
+                f"last 15 min); {wait_t} job{'s' if wait_t != 1 else ''} wait their turn; nothing is broken, but "
+                "merges are slow until this queue is empty (fk gh runs shows who holds the computers)")
     oldest = max([r.get("oldest_wait_min", 0) for r in res["runners"].values()] or [0])
     if wait_t and total and oldest >= STALL_MIN and max(run_t, peak) < total // 2:
         return (f"STALL: {wait_t} jobs wait up to {oldest} min while at most {max(run_t, peak)} of {total} computers "
