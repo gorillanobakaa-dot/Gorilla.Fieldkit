@@ -193,6 +193,15 @@ gates:
   fix: "merge the second list into the master plan (fieldkit plan master merge FILE) or resolve the id (plan master resolve)"
   source: "tests.yml 'One master plan, no second list' (P77, G12.11 gap hunt: it had no local gate)"
 
+- id: signature-commands
+  what: the word after `fieldkit` in a lesson line's fix is a real command (a reader types what the line says)
+  fn: fieldkit.core.cmdtree:signature_gate
+  when: ["fieldkit/build/signatures/*.yaml"]
+  timeout: 20
+  fix: "reword the fix line the finding names: a real command after the word, or other words between them"
+  source: "PR 2461, 2026-12-22: 'a fieldkit module' in a fix line failed tests/test_signature_commands.py in CI, one red run for a one-second check"
+  reads: ["fieldkit/build/signatures/*.yaml"]
+
 - id: generated-untracked
   what: generated files (cmdtree.json and the others in fieldkit/method/generated.yaml) are built, never committed
   cmd: [python, -m, fieldkit, ci, generated, check]
