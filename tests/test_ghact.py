@@ -180,3 +180,14 @@ def test_supersede_dry_run_changes_nothing():
     a = Actor()
     g = sup(main_run(100), [main_run(101, "queued", "b2", "2026-12-13T06:00:00Z")])
     assert ghact.supersede(100, "acme/App", gh=g, act=a, dry=True)["result"] == "dry-run" and not a.did
+
+
+def test_an_empty_request_closes_with_a_reason_alone_and_a_full_one_never():
+    a = Actor()
+    r = ghact.close(5, "acme/App", "equals main", None, gh=Reader({"repos/acme/App/pulls/5": dict(pr(5), changed_files=0)}), act=a)
+    assert r["result"] == "done" and "empty (0 changed files)" in a.did[0][2]
+    for facts in (pr(5), dict(pr(5), changed_files=3)):          # not counted, or work inside: nothing is closed
+        a = Actor()
+        with pytest.raises(Stop):
+            ghact.close(5, "acme/App", "equals main", None, gh=Reader({"repos/acme/App/pulls/5": facts}), act=a)
+        assert not a.did

@@ -9,7 +9,7 @@ LIST = [
     {"sessionId": "local_00000002-0000-0000-0000-000000000000", "title": "[CI-OS] worker", "isArchived": False,
      "isRunning": True, "lastActivityAt": "2026-11-15T17:00:00.000Z"},
     {"sessionId": "local_00000003-0000-0000-0000-000000000000", "title": "[CI-OS] finished", "isArchived": False,
-     "isRunning": False, "lastActivityAt": "2026-11-15T10:00:00.000Z", "remoteControlActive": True},
+     "isRunning": False, "lastActivityAt": "2026-11-15T10:00:00.000Z", "remoteControlActive": True, "done": True},
 ]
 with tempfile.TemporaryDirectory() as d:
     f = Path(d) / "list.json"

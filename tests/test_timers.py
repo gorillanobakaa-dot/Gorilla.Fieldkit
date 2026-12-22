@@ -71,3 +71,13 @@ def test_silence_from_another_computer_never_drops_a_lease():
     from fieldkit.lifecycle import joblease
     rec = {"job": "T", "pid": 7, "host": "OTHER-PC", "since": 0, "beat": 0, "wall": 60}
     assert joblease.live(rec, 10 ** 7, alive=lambda p: False)[0]
+
+
+def test_check_names_a_page_that_lost_step_with_the_inventory(tmp_path, monkeypatch, capsys):
+    page = tmp_path / "TIMERS.md"
+    monkeypatch.setattr(timers, "DOC", page)
+    assert timers.main(["check"]) != 0 and "fieldkit timers write" in capsys.readouterr().out     # no page at all
+    page.write_text(timers.render() + "x", encoding="utf-8")
+    assert timers.main(["check"]) != 0
+    page.write_text(timers.render(), encoding="utf-8")
+    assert timers.stale_doc() == []

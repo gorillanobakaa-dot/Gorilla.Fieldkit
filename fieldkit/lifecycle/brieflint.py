@@ -185,10 +185,10 @@ def lint(text, root=".", plan=None, need_question=False):
     if plan:
         if ids and plan not in ids:
             out.append(("refuse", f"plan id {plan} is not a row of the master plan (docs/plan/rows; "
-                                  f"`fieldkit master` lists them) nor of {src}"))
+                                  f"`fk master` lists them) nor of {src}"))
     elif not plan_id_of(text, root):
         out.append(("refuse", "the brief names no plan id (a row of the master plan, docs/plan/rows, e.g. G15.4; "
-                              "`fieldkit master` lists them); name the item it serves, or pass --plan ID"))
+                              "`fk master` lists them); name the item it serves, or pass --plan ID"))
     if ports_to_os(text) and not e2e_named(text):
         out.append(("refuse", "the brief ports a feature to an OS but names no end-to-end CI job: add a line "
                               "`E2E: JOB` (a job of .github/workflows/e2e.yml that runs the real entry point on that "

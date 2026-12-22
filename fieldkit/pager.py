@@ -17,7 +17,9 @@ import sys
 
 LINES, CHARS = 30, 1500
 SLACK = 4                       # an output this little over one page is printed whole: a pager would save nothing
-KEEP = re.compile(r"^\s*(NEXT:|Copy this|COPY THIS|runs:|REFUSED|FAILED|BLOCKER|ERROR|Error:|error:|Traceback|!!)"
+#: FAIL and FIX: are the two lines of a failed gate (`fk preflight`): on 2026-12-22 they were on pages 2 and 3 of a
+#: refused push, and it took three more commands to learn why
+KEEP = re.compile(r"^\s*(NEXT:|Copy this|COPY THIS|runs:|REFUSED|FAIL\b|FIX:|FAILED|BLOCKER|ERROR|Error:|error:|Traceback|!!)"
                   r"|\(full command:")
 COPY = re.compile(r"^\s*(Copy this|COPY THIS)")
 #: words in the arguments after which the output is read by a machine, or must appear while the command still runs

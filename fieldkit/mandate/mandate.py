@@ -380,7 +380,10 @@ def branch_ok(cfg, branch):
     if BASE_BRANCHES.match(branch):
         return False, f"{branch} is a base branch: it moves only by fieldkit ship merge"
     if not any(fnmatch.fnmatchcase(branch, pat) for pat in cfg.get("push") or []):
-        return False, f"{branch} is not a branch the mandate lets sessions push ({', '.join(cfg.get('push') or [])})"
+        why = f"{branch} is not a branch the mandate lets sessions push ({', '.join(cfg.get('push') or [])})"
+        if "fix/*" in (cfg.get("push") or []):            # a folder of `git worktree add DIR` names its branch after itself
+            why += f"; rename it, then push again: git branch -m {branch} fix/{branch.replace('/', '-')}"
+        return False, why
     return True, f"{branch} matches {', '.join(cfg.get('push') or [])}"
 
 

@@ -362,7 +362,8 @@ def notes_plan(r, unread=None):
 
 def archive_plan(r, now, stale, station, pin=True):
     """The calls that archive an idle session, in order: unpin (the app refuses pinned sessions; unpinning an
-    unpinned one does nothing, and the owner's order to archive is the consent), ack stale notes, archive."""
+    unpinned one does nothing, and the owner's order to archive is the consent), ack stale notes, archive.
+    `pin` is true only when the owner named this session: under `all` a pin stays and the app refuses the archive."""
     steps = []
     if pin:
         steps.append(f'set_pinned session_id="{r["id"]}" pinned=false')
@@ -375,6 +376,7 @@ def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=No
           stopper=None, unread=None):
     out = []
     now_t = time.time() if now is None else now
+    named = str(target).strip().lower() != "all"      # G14.47: a running job is stopped, a pin removed, only when named
     for r in rows_for(target, rows, jobs):
         r = dict(r)
         roots, found = proof(r, gh, alive, parked)
@@ -389,7 +391,10 @@ def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=No
             write_record(r["id"], clean, roots, found, now)
         row = {"id": r["id"], "title": r.get("title"), "decision": what, "keep": keep,
                "findings": [permanence.line(f) for f in found if f["kind"] in LOSS]}
-        if task and what == "ARCHIVE":
+        if task and what == "ARCHIVE" and task.get("status") == "started" and not named:
+            row["decision"] = "KEEP"
+            row["do"] = f"leave it: headless job {r['id']} still runs; only naming it stops it: fk endex {r['id']}"
+        elif task and what == "ARCHIVE":
             running = task.get("status") == "started"
             if running:
                 from . import taskstop
@@ -408,7 +413,7 @@ def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=No
                 row["do"] = ("read " + "; ".join(f"{x['id']} from {x['from']}" for x in block[:5]) +
                              ", answer, then fk endex " + r["id"])
             else:
-                row["do"] = archive_plan(r, now_t, stale, station, r.get("provider") == "claude-code")
+                row["do"] = archive_plan(r, now_t, stale, station, named and r.get("provider") == "claude-code")
         elif what == "WAKE":
             row["do"] = (f"fieldkit task status (a headless job takes no message; its files stay in {r.get('cwd')})"
                          if task else f'SendMessage to="{r["id"]}" message="{WAKE_LINE}"')

@@ -29,6 +29,8 @@ import sys
 import time
 from pathlib import Path
 
+from ..core import filecache
+
 import yaml
 
 REGISTRY = Path(__file__).with_name("onestart.yaml")
@@ -64,16 +66,14 @@ def _append(name, row):
 
 def _rows(name):
     p = _dir() / name
-    out = []
     try:
-        for line in p.read_text(encoding="utf-8").splitlines():
+        for line in filecache.iter_lines(p):
             try:
-                out.append(json.loads(line))
+                yield json.loads(line)
             except ValueError:
                 continue
     except OSError:
-        pass
-    return out
+        return
 
 
 # ---- the read-only pre-checks, by name -----------------------------------------------------------------------------
@@ -184,14 +184,14 @@ def screen(missing, kind, job=""):
 
 def _asked_recently(ids, ttl_h, now=None):
     now = now or time.time()
-    for r in reversed(_rows("onestart.jsonl")):
+    t = None
+    for r in _rows("onestart.jsonl"):                  # one pass, newest match wins; the journal is never held whole
         if r.get("event") == "asked" and set(r.get("ids") or []) == set(ids) and r.get("outcome") != "approved":
             try:
                 t = time.mktime(time.strptime(r["at"], "%Y-%m-%d %H:%M:%S"))
             except (KeyError, ValueError):
                 continue
-            return now - t < ttl_h * 3600
-    return False
+    return t is not None and now - t < ttl_h * 3600
 
 
 def _run_apply(a, run=fkproc.run):

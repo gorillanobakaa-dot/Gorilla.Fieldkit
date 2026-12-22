@@ -42,3 +42,6 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["re.sub(r\"ROWS:|(?<![\\w.])[\\w.]+=\\w+\", \"\", note or \"\")", "re.sub(r\"ROWS:[^\\n]*\", \"\", note or \"\")"]
   why: "evidence written on the ROWS line must still count (G15.2)"
+- file: fieldkit/zero/schedule.py
+  swap: ["\"every\": EVERY_MIN, \"limit\": 0,", "\"every\": EVERY_MIN,"]
+  why: "the comms check is never stopped on time by the system timer"

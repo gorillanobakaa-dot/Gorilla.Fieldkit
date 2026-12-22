@@ -11,6 +11,6 @@
   why: a failing acceptance command no longer stops done
 - file: fieldkit/lifecycle/acceptline.py
   swap:
-  - "    return bool(ok), text"
+  - "    return (ok if ok == roles.UNFINISHED else bool(ok)), text"
   - "    return True, text"
   why: the exit code no longer decides
