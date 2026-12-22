@@ -193,7 +193,7 @@ def run_example(args):
     try:
         for name, text in FIXTURES.items():
             Path(folder, name).write_text(text, encoding="utf-8", newline="\n")
-        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8")
+        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", FIELDKIT_BUDGET="off")   # the page limit never cuts a recorded output (L39)
         done = fkproc.run([sys.executable, "-m", "fieldkit.aliases", *args], cwd=folder, env=env, timeout=120,
                           capture_output=True, text=True, encoding="utf-8")
         text = (done.stdout + done.stderr).replace("\r", "")

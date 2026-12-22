@@ -37,3 +37,18 @@ def test_help_after_a_name_is_the_page_and_an_unknown_command_names_the_next(cap
     assert A.main(["man", "no-such-thing"]) == 2
     assert "fk man" in capsys.readouterr().out
     assert man.page("ship", DATA, NAMES).startswith("NAME")
+
+
+def test_the_recorder_asks_for_the_whole_output(monkeypatch):
+    """L39 / G18.28: the page limit cuts a captured run of a command; the recorder must switch it off."""
+    seen = {}
+
+    def fake(cmd, **kw):
+        seen.update(kw["env"])
+        class Done:
+            stdout, stderr = "ok", ""
+        return Done()
+    monkeypatch.setenv("FIELDKIT_BUDGET", "on")
+    monkeypatch.setattr(man.fkproc, "run", fake)
+    man.run_example(["man"])
+    assert seen["FIELDKIT_BUDGET"] == "off"
