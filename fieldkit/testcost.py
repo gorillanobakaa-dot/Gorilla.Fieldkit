@@ -325,6 +325,25 @@ def _glob_match(path, pattern):
     return fnmatchcase(path, pattern) or (pattern.endswith("/**") and path.startswith(pattern[:-2]))
 
 
+# names many trees share: a test that says one of them does not mean this file
+COMMON_NAMES = {"main.rs", "lib.rs", "mod.rs", "build.rs", "help.rs", "Cargo.toml", "Cargo.lock", "package.json", "README.md",
+                "index.js", "index.html", "__init__.py", "SKILL.md", "LICENSE", "config.toml", "go.mod", "go.sum", ".gitignore"}
+
+def _tests_naming(q, test_files, sources):
+    """The tests whose text has this file's full name. 2026-12-22 (PR 2290): a testmap row for rust/gorilla-audit/** hid
+    tests/test_session_parity.py, the one test that reads parity.yaml; its pass from an earlier push was reused, and 82
+    finished rows were lost on a green pull request."""
+    name = Path(q).name
+    if name in COMMON_NAMES or len(name) < 6:
+        return set()
+    pat, hits = re.compile(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])"), set()
+    for t in test_files:
+        if t not in sources:
+            sources[t] = t.read_text(encoding="utf-8", errors="replace")
+        if name in sources[t] and pat.search(sources[t]):
+            hits.add(str(t))
+    return hits
+
 def _package_tests(q, imports):
     """A file inside a package no test names (fieldkit/emerge/recipes/x.yaml, fieldkit/buildh/x.js, an untested
     module): the tests that import the nearest enclosing package that any test imports."""
@@ -499,6 +518,9 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
         if rows:                                       # a mapped file; tests: [] = declared read by no test
             chosen |= {str(repo / t) for ts in rows for t in ts}
             direct |= {str(repo / t) for ts in rows for t in ts}
+            named = _tests_naming(q, test_files, sources)
+            chosen |= named                            # a row adds to the tests that name the file, it never hides them
+            direct |= named
             continue
         if MUTATION_PLAN.search(q):                    # read only by `fieldkit mutate`: the tests of what it mutates
             own = repo / "tests" / ("test_" + Path(q).name.replace("_mutations.yaml", ".py").replace("mutations-", ""))
