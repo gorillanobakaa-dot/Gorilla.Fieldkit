@@ -482,7 +482,8 @@ def main(argv=None):
     if a.session:
         tp = transcript_for(a.session)
         if tp is None:
-            print(f"permanence: no transcript for session {a.session}\nNEXT: fieldkit permanence check", file=sys.stderr)
+            from fieldkit.readable import err as _err
+            _err(f"permanence: no transcript for session {a.session}\nNEXT: fieldkit permanence check")
             return 2
     found = scan(a.repo, tp)
     if a.stale_hours is not None:

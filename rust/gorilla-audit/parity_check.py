@@ -55,6 +55,23 @@ def test_exists(ref, root=ROOT):
     return bool(name) and f.is_file() and f"def {name.split('[')[0]}(" in f.read_text(encoding="utf-8")
 
 
+def proof_files(data):
+    """Every test file that parity.yaml names as a proof. The CI job that builds the program runs exactly these: they skip
+    where the program is not built, so a file missing from that run is a proof nobody ever made (2026-12-22: 12 of 13)."""
+    return sorted({str(e["proven_by"]).partition("::")[0] for c in (data.get("commands") or {}).values()
+                   for e in c["entries"] if e.get("proven_by")})
+
+
+def proof_problem(returncode, output, files):
+    """-> why this pytest run over `files` proves nothing, or ''."""
+    if not files:
+        return "parity.yaml names no proof"
+    if returncode != 0:
+        return "an old reader and the Rust program differ (see the failures above)"
+    skipped = [ln for ln in output.splitlines() if ln.startswith("SKIPPED") and "gorilla-audit" in ln]
+    return f"{len(skipped)} proof(s) skipped with the program built: nothing was compared" if skipped else ""
+
+
 def wave_open(data, wave):
     """What still keeps a wave from being finished, one sentence per row."""
     rows = [e for c in data["commands"].values() for e in c["entries"] if str(e.get("wave")) == str(wave)]

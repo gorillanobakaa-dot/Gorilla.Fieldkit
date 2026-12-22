@@ -15,8 +15,22 @@ pub const HELP: &str = "gorilla-audit harvest: read what coding agents did, no m
   harvest read PATH --format claude-jsonl|codex-rollout|copilot-events|gemini-json   one JSON event per line; exit 3 when there is none\n\
   harvest find INDEX.json WORDS... [--limit N]      the best-matching scripts of a harvest index, ranked (JSON)\n\
   harvest markdown INDEX.json                       the one-line-per-script text of a harvest index\n\
-  Not here: `harvest discover` (walks the disk, keeps discovery.json) and building the script index stay in `fieldkit harvest`.\n\
-  A .zst store file needs the Python reader.\n";
+  harvest discover [--home DIR] [--root DIR]... [--agents DIR] [--previous FILE] [--local FILE]   every agent store on this computer (JSON); prints, writes nothing\n\
+  harvest discover --root DIR                       walk only this folder (repeat the option for more)\n\
+  harvest discover --previous FILE                  reuse the markers of a saved discovery.json and count what is new or changed\n\
+  harvest roots [--local FILE]                      the folders `discover` walks by default (home, temp, store bases, the local file's)\n\
+  harvest pieces --is-secret NAME...                the file names that look like credentials or keys (JSON list)\n\
+  harvest pieces --marker PATH...                   what kind of store each file is by its bytes (sqlite, jsonl, protobuf, none)\n\
+  harvest pieces --skip-dir NAME=PATH...            the folders the walk never enters\n\
+  harvest pieces --under-hint PATH...               paths under a hint folder (brain, scratch, sessions, ...)\n\
+  harvest pieces --outermost DIR...                 the roots left when one inside another is dropped\n\
+  harvest pieces --scan-dir DIR                     one folder: subfolders, files with size and time, LevelDB or not\n\
+  harvest pieces --glob PATTERN PATH...             which paths an agent file's glob claims\n\
+  harvest summary DISCOVERY.json                    the count and bytes of every agent's stores, by format (JSON)\n\
+  harvest index-doc LANG FILE|--text TEXT           the doc, functions and options of one script (powershell, rust, shell, batch, other)\n\
+  harvest state-dir [--root DIR]                    the folder where `fieldkit harvest discover` keeps discovery.json\n\
+  Not here: keeping discovery.json (`fieldkit harvest discover` saves it) and writing harvest.json + HARVEST.md.\n\
+  A .zst store file is unpacked here (zstd.rs), no library needed.\n";
 
 const TEXT_MAX: usize = 64 * 1024;
 const RESULT_MAX: usize = 8 * 1024;
@@ -425,8 +439,10 @@ fn str_files(args: &Json, keys: &[&str]) -> Vec<String> {
 fn stem(path: &str) -> String { Path::new(path).file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_default() }
 fn name_of(path: &str) -> String { Path::new(path).file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default() }
 
+/// read._lines(): the lines of a store file; a finished .zst session is unpacked here (zstd.rs), no library.
 fn json_lines(path: &str) -> Result<Vec<(usize, Json)>, String> {
-    let b = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    let mut b = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    if path.ends_with(".zst") { b = crate::zstd::decompress(&b).map_err(|e| format!("{path}: {e}"))?; }
     let text = String::from_utf8_lossy(&b).replace("\r\n", "\n").replace('\r', "\n");
     let mut out = Vec::new();
     for (i, line) in text.lines().enumerate() {
@@ -682,7 +698,6 @@ fn run(args: &[String], help_first: bool) -> Result<u8, (u8, String)> {
         "read" => {
             let path = pos.get(1).ok_or((2, "harvest read PATH --format F".to_string()))?;
             let f = format.ok_or((2, "--format is needed: claude-jsonl, codex-rollout, copilot-events or gemini-json".to_string()))?;
-            if path.ends_with(".zst") { return Err((1, format!("a .zst store file needs the Python reader: {}", name_of(path)))); }
             let evs = match f.as_str() {
                 "claude-jsonl" => read_claude(path), "codex-rollout" => read_codex(path), "copilot-events" => read_copilot(path), "gemini-json" => read_gemini(path),
                 o => return Err((2, format!("argument --format: invalid choice: '{o}' (choose from claude-jsonl, codex-rollout, copilot-events, gemini-json)"))),

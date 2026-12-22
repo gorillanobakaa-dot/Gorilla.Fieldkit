@@ -194,7 +194,7 @@ def _facts_fixture(home):
     plan.write_text("# plan\n", encoding="utf-8")
     for name, lines in (
         ("ag-three-0003", [
-            {"type": "USER_INPUT", "text": "<USER_REQUEST>/goal Do the plan at %s, then stop.\nsecond line</USER_REQUEST>" % plan.as_posix()},
+            {"type": "USER_INPUT", "text": "<USER_REQUEST>/goal Do the plan at %s, then stop.\nsecond line</USER_REQUEST>" % str(plan)},
             {"type": "PLANNER_RESPONSE", "model": "gemini-4-neon", "text": "pushed abc1234def to origin/feat-x https://github.com/me/repo/pull/12",
              "tool_calls": [{"name": "write_file", "args": {"Path": (repo / "src" / "a.py").as_posix()}},
                             {"name": "view_file", "args": {"Path": json.dumps("/elsewhere/b.py")}},

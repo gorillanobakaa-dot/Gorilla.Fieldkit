@@ -4332,18 +4332,24 @@ commands:
     - id: harvest:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: keep-python
       wave: 5
+      why: '--json of `fieldkit harvest discover` prints the table plus the file it just WROTE (discovery.json); the Rust verb always prints the full JSON'
     - id: harvest:opt:--root
       kind: option
       what: --root
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover --root'
+      proof: '--root DIR (repeat): walk only these folders; the same stores'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:cli.cmd_discover
       kind: routine
       what: fieldkit/harvest/cli.py::cmd_discover
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it runs `run`, so it WRITES state/harvest/discovery.json, then prints the table; the walk and the table are Rust (`harvest discover`, `harvest summary`)'
     - id: harvest:fn:cli.cmd_read
       kind: routine
       what: fieldkit/harvest/cli.py::cmd_read
@@ -4356,138 +4362,234 @@ commands:
     - id: harvest:fn:cli.main
       kind: routine
       what: fieldkit/harvest/cli.py::main
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'the argparse entry of `fieldkit harvest discover|read`: `discover` writes discovery.json; the read verb is Rust (`harvest read`)'
     - id: harvest:fn:discover._head
       kind: routine
       what: fieldkit/harvest/discover.py::_head
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'the first bytes of a file are read the same way: the SQLite and zstd headers decide the marker (pieces --marker)'
+      proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover._is_link
       kind: routine
       what: fieldkit/harvest/discover.py::_is_link
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'a link (and a folder behind one) is never followed, in both walks: the fixture holds links where the system lets them'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:discover._key
       kind: routine
       what: fieldkit/harvest/discover.py::_key
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'the folder keys the claims are compared with: the same stores are claimed'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:discover._outermost
       kind: routine
       what: fieldkit/harvest/discover.py::_outermost
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'pieces --outermost'
+      proof: 'a root inside another is dropped, a missing one too: the same list'
+      proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover._under_hint
       kind: routine
       what: fieldkit/harvest/discover.py::_under_hint
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'pieces --under-hint'
+      proof: 'the same folders count as hints (brain, scratch, sessions, ...)'
+      proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover.add
       kind: routine
       what: fieldkit/harvest/discover.py::add
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'each folder is walked once, whatever the roots overlap: the same answer on overlapping roots'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:discover.candidates
       kind: routine
       what: fieldkit/harvest/discover.py::candidates
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'the stores that can claim a folder: the same claims, field by field'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:discover.default_roots
       kind: routine
       what: fieldkit/harvest/discover.py::default_roots
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'roots'
+      proof: 'home, temp, every store base and the local file''s roots: the same list'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_roots_from_the_local_file
     - id: harvest:fn:discover.discover
       kind: routine
       what: fieldkit/harvest/discover.py::discover
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'stores, unclaimed, denied and roots on a synthetic home: the same, field by field'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:discover.extra_roots
       kind: routine
       what: fieldkit/harvest/discover.py::extra_roots
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'roots'
+      proof: 'harvest.roots of fieldkit.local.json, ~ and $VAR expanded: the same list'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_roots_from_the_local_file
     - id: harvest:fn:discover.index
       kind: routine
       what: fieldkit/harvest/discover.py::index
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'the base folder and the literal tail of every store: the same claims'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:discover.is_secret
       kind: routine
       what: fieldkit/harvest/discover.py::is_secret
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'pieces --is-secret'
+      proof: '26 file names, secret or not: the same answer'
+      proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover.load_saved
       kind: routine
       what: fieldkit/harvest/discover.py::load_saved
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover --previous'
+      proof: 'the saved discovery.json is read and its markers reused: the same rows and the same `new`'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_new_counts_what_changed
     - id: harvest:fn:discover.marker
       kind: routine
       what: fieldkit/harvest/discover.py::marker
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'pieces --marker'
+      proof: '12 files: sqlite, jsonl.zst, protobuf, sqlite-wal or none, the same'
+      proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover.run
       kind: routine
       what: fieldkit/harvest/discover.py::run
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it calls save: writes state/harvest/discovery.json after comparing with the last one; the comparison is Rust (`harvest discover --previous`)'
     - id: harvest:fn:discover.save
       kind: routine
       what: fieldkit/harvest/discover.py::save
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it WRITES state/harvest/discovery.json (a temp file, then os.replace): the walk is Rust (`harvest discover`), keeping its answer on disk is not'
     - id: harvest:fn:discover.scan_dir
       kind: routine
       what: fieldkit/harvest/discover.py::scan_dir
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'pieces --scan-dir'
+      proof: 'folders, files with size and time, and the LevelDB test: the same, link and missing folders too'
+      proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover.skip_dir
       kind: routine
       what: fieldkit/harvest/discover.py::skip_dir
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'pieces --skip-dir'
+      proof: '8 folder names: the same ones are skipped'
+      proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover.state_dir
       kind: routine
       what: fieldkit/harvest/discover.py::state_dir
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'state-dir'
+      proof: 'the folder of discovery.json follows a worktree to the main checkout: the same path'
+      proven_by: tests/test_session_parity_w5e.py::test_state_dir_follows_a_worktree
     - id: harvest:fn:discover.summary
       kind: routine
       what: fieldkit/harvest/discover.py::summary
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'summary'
+      proof: 'the count and bytes per agent and format: the same table'
+      proven_by: tests/test_session_parity_w5e.py::test_summary_same_table
     - id: harvest:fn:discover.walk
       kind: routine
       what: fieldkit/harvest/discover.py::walk
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'discover'
+      proof: 'every folder once, links never followed: the same stores and unclaimed lists'
+      proven_by: tests/test_session_parity_w5e.py::test_discover_same_stores
     - id: harvest:fn:index._first_para
       kind: routine
       what: fieldkit/harvest/index.py::_first_para
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'index-doc'
+      proof: 'first paragraph, whitespace folded, cut at 400 with the ellipsis: the same text, edges tested'
+      proven_by: tests/test_session_parity_w5e.py::test_index_doc_same_as_python
     - id: harvest:fn:index._leading_comments
       kind: routine
       what: fieldkit/harvest/index.py::_leading_comments
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'index-doc'
+      proof: 'the leading comment block of shell, batch, C-like and PowerShell scripts: the same text'
+      proven_by: tests/test_session_parity_w5e.py::test_index_doc_same_as_python
     - id: harvest:fn:index._other
       kind: routine
       what: fieldkit/harvest/index.py::_other
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'index-doc'
+      proof: 'Rust, shell, batch and C-like scripts: the same doc and the same first 30 functions'
+      proven_by: tests/test_session_parity_w5e.py::test_index_doc_same_as_python
     - id: harvest:fn:index._powershell
       kind: routine
       what: fieldkit/harvest/index.py::_powershell
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'index-doc'
+      proof: 'comment help, param() names and functions of PowerShell scripts: the same'
+      proven_by: tests/test_session_parity_w5e.py::test_index_doc_same_as_python
     - id: harvest:fn:index._python
       kind: routine
       what: fieldkit/harvest/index.py::_python
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it reads a Python file with Python''s own parser (ast: docstring, top-level functions, imports, add_argument names); a Rust copy would be a second Python parser that can drift from the language'
     - id: harvest:fn:index._tokens
       kind: routine
       what: fieldkit/harvest/index.py::_tokens
@@ -4500,8 +4602,9 @@ commands:
     - id: harvest:fn:index.build
       kind: routine
       what: fieldkit/harvest/index.py::build
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it builds the entry of every script by index_file, which needs Python''s parser for .py files; the callers that only RANK or print a built index use Rust (`harvest find`, `harvest markdown`)'
     - id: harvest:fn:index.find
       kind: routine
       what: fieldkit/harvest/index.py::find
@@ -4514,8 +4617,9 @@ commands:
     - id: harvest:fn:index.index_file
       kind: routine
       what: fieldkit/harvest/index.py::index_file
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'one script''s entry calls _python for .py files and probe_safety (desk/registry) and HOME_PATH (this machine''s home names from desk/discover); the doc readers it uses for the other languages are Rust (`harvest index-doc`)'
     - id: harvest:fn:index.to_markdown
       kind: routine
       what: fieldkit/harvest/index.py::to_markdown
@@ -4546,8 +4650,12 @@ commands:
     - id: harvest:fn:read._lines
       kind: routine
       what: fieldkit/harvest/read.py::_lines
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: 'read'
+      proof: 'a .jsonl.zst store file is unpacked and read line by line (zstd.rs): the same events'
+      proven_by: tests/test_session_parity_w5e.py::test_read_unpacks_a_zst_store_file
     - id: harvest:fn:read._text
       kind: routine
       what: fieldkit/harvest/read.py::_text
@@ -4605,13 +4713,15 @@ commands:
     - id: harvest:output:harvest.json + HARVEST.md
       kind: output
       what: harvest.json + HARVEST.md
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`fieldkit harvest` WRITES harvest.json and HARVEST.md into the output folder'
     - id: harvest:verb:discover
       kind: verb
       what: discover
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`fieldkit harvest discover` writes state/harvest/discovery.json; the read half (the walk, the comparison with the last run, the table) is Rust'
     - id: harvest:verb:--find
       kind: verb
       what: --find
@@ -4744,8 +4854,12 @@ commands:
     - id: capture:opt:--closed
       kind: option
       what: --closed
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: 'ledger --closed: open items count as bad; the same list and exit code (the test runs it)'
+      proven_by: tests/test_session_parity_w5f.py::test_ledger_same
     - id: capture:opt:--device
       kind: option
       what: --device
@@ -4789,8 +4903,12 @@ commands:
     - id: capture:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: '--json of verify, ledger, status and find: the same JSON, field by field'
+      proven_by: tests/test_session_parity_w5f.py::test_status_same
     - id: capture:opt:--keep-last
       kind: option
       what: --keep-last
@@ -4844,8 +4962,12 @@ commands:
     - id: capture:opt:--peer
       kind: option
       what: --peer
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: 'ledger --peer and status --peer: the same words, exit 2'
+      proven_by: tests/test_session_parity_w5f.py::test_peer_is_not_built_yet_in_both
     - id: capture:opt:--project
       kind: option
       what: --project
@@ -4894,38 +5016,54 @@ commands:
     - id: capture:fn:cli._absorb
       kind: routine
       what: fieldkit/capture/cli.py::_absorb
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it IMPORTS each stray store into the shared journal (Store.absorb appends entries and copies blobs), then verifies'
     - id: capture:fn:cli._emit
       kind: routine
       what: fieldkit/capture/cli.py::_emit
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'verify'
+      proof: 'the output shape of every capture verb: JSON with indent 1 or the lines and the NEXT line, byte for byte'
+      proven_by: tests/test_session_parity_w5f.py::test_verify_same_on_a_healthy_store
     - id: capture:fn:cli._not_built
       kind: routine
       what: fieldkit/capture/cli.py::_not_built
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: '--peer says NOT BUILT YET and exits 2 in both'
+      proven_by: tests/test_session_parity_w5f.py::test_peer_is_not_built_yet_in_both
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: 'a file''s size, 0 when it is missing: the sums of store_size are the same'
+      proven_by: tests/test_session_parity_w5f.py::test_store_size_same
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it IMPORTS another store into the shared journal (Store.absorb appends entries and copies blobs)'
     - id: capture:fn:cli.cmd_adopted
       kind: routine
       what: fieldkit/capture/cli.py::cmd_adopted
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'with an ID it RUNS the adopted tool (autoadopt.run), which can change files'
     - id: capture:fn:cli.cmd_classify
       kind: routine
       what: fieldkit/capture/cli.py::cmd_classify
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it runs Store.recover (writes) and with --apply WRITES a final state with evidence on every open item'
     - id: capture:fn:cli.cmd_corrections
       kind: routine
       what: fieldkit/capture/cli.py::cmd_corrections
@@ -4939,33 +5077,45 @@ commands:
     - id: capture:fn:cli.cmd_distill
       kind: routine
       what: fieldkit/capture/cli.py::cmd_distill
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it runs Store.recover (writes) and with --apply WRITES the signature and refusal tables, the workflow recipes and the states of the items; the recipes stage can call a model'
     - id: capture:fn:cli.cmd_drain
       kind: routine
       what: fieldkit/capture/cli.py::cmd_drain
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it FILES the events waiting in the spool into the journal (admit.run_drain), moving bad rows to spool.bad'
     - id: capture:fn:cli.cmd_episodes
       kind: routine
       what: fieldkit/capture/cli.py::cmd_episodes
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'without --dry-run it APPENDS episode entries to the journal (episodes.store_episodes) after Store.recover'
     - id: capture:fn:cli.cmd_find
       kind: routine
       what: fieldkit/capture/cli.py::cmd_find
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'find'
+      proof: 'capture find WORDS: the same views (clean request included), text and JSON, on 8 word lists'
+      proven_by: tests/test_session_parity_w5f.py::test_find_same
     - id: capture:fn:cli.cmd_hook
       kind: routine
       what: fieldkit/capture/cli.py::cmd_hook
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it RECORDS: reads the agent''s payload from stdin and appends an event and an item to the journal (hook.handle), drains the spool and re-arms the timer'
     - id: capture:fn:cli.cmd_ledger
       kind: routine
       what: fieldkit/capture/cli.py::cmd_ledger
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: 'capture ledger [--strict|--closed]: the same items, lost, unaccounted, stuck, outstanding, text and JSON, same exit code'
+      proven_by: tests/test_session_parity_w5f.py::test_ledger_same
     - id: capture:fn:cli.cmd_requests
       kind: routine
       what: fieldkit/capture/cli.py::cmd_requests
@@ -4974,28 +5124,39 @@ commands:
     - id: capture:fn:cli.cmd_scan
       kind: routine
       what: fieldkit/capture/cli.py::cmd_scan
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it WRITES: reads transcripts and appends items to the journal (scan.scan), under the lock'
     - id: capture:fn:cli.cmd_selftest
       kind: routine
       what: fieldkit/capture/cli.py::cmd_selftest
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it RUNS the self-tests, which write throwaway stores and hook files to prove the capture chain'
     - id: capture:fn:cli.cmd_status
       kind: routine
       what: fieldkit/capture/cli.py::cmd_status
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: 'capture status: the same store, last capture, hooks, size and next line; a crash left behind is reported (exit 3), repaired only by Python'
+      proven_by: tests/test_session_parity_w5f.py::test_status_same
     - id: capture:fn:cli.cmd_verify
       kind: routine
       what: fieldkit/capture/cli.py::cmd_verify
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'verify'
+      proof: 'capture verify: the same problems, text and JSON, exit 3, on a store with a broken chain, an altered entry, a bad blob and a non-JSON line (and the same ''chain intact'' on a healthy one)'
+      proven_by: tests/test_session_parity_w5f.py::test_verify_same_problems_on_a_damaged_store
     - id: capture:fn:cli.cmd_weaktest
       kind: routine
       what: fieldkit/capture/cli.py::cmd_weaktest
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it loads a model in LM Studio, asks it and unloads it (heavy: runs under fieldkit guard)'
     - id: capture:fn:cli.cmd_workflow
       kind: routine
       what: fieldkit/capture/cli.py::cmd_workflow
@@ -5009,18 +5170,24 @@ commands:
     - id: capture:fn:cli.store_size
       kind: routine
       what: fieldkit/capture/cli.py::store_size
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: 'the live, sealed and torn sizes against budget.yaml hot_bytes: the same dictionary, with and without spool.bad.count'
+      proven_by: tests/test_session_parity_w5f.py::test_store_size_same
     - id: capture:fn:cli.work
       kind: routine
       what: fieldkit/capture/cli.py::work
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'the body run under the journal lock by `capture hook`: it appends the hook event to the journal and drains the waiting ones'
     - id: capture:output:append-only journal
       kind: output
       what: append-only journal
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'the journal is APPENDED to by the hook, scan, absorb, classify and distill (each entry fsync''d and hash-chained); only the replay of it is Rust'
   roundup:
     modules:
     - fieldkit/lifecycle/roundup.py
@@ -5063,8 +5230,12 @@ commands:
     - id: roundup:opt:--all
       kind: option
       what: --all
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'gather-desktop'
+      proof: '--all brings the archived sessions in, in both readers (the test runs both values)'
+      proven_by: tests/test_session_parity_w5d.py::test_gather_desktop_same_rows
     - id: roundup:opt:--hours
       kind: option
       what: --hours
@@ -5088,8 +5259,9 @@ commands:
     - id: roundup:opt:--out
       kind: option
       what: --out
-      status: gap
+      status: keep-python
       wave: 5
+      why: '--out names the folder where handover WRITES one brief file per open session; the reading of the folder name is Rust (roundup out-dir)'
     - id: roundup:opt:--session
       kind: option
       what: --session
@@ -5140,13 +5312,18 @@ commands:
     - id: roundup:fn:roundup._epoch
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_epoch
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'epoch'
+      proof: 'roundup epoch VALUE [--fallback N]: the same seconds as _epoch for numbers, ISO times with offsets and junk'
+      proven_by: tests/test_session_parity_w5d.py::test_epoch_same_as_python
     - id: roundup:fn:roundup._event_wake
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_event_wake
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it spends the wake: fanout_event_ok marks the registered event as used in eventwakes.json and appends event-wake-relayed to the prwake log, so a read-only copy would let one wake pass twice'
     - id: roundup:fn:roundup._fallback_line
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_fallback_line
@@ -5189,8 +5366,12 @@ commands:
     - id: roundup:fn:roundup._midnight
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_midnight
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'midnight'
+      proof: 'roundup midnight NOW: the same local midnight as _midnight, DST days included'
+      proven_by: tests/test_session_parity_w5d.py::test_midnight_same_as_python
     - id: roundup:fn:roundup._msg_text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_msg_text
@@ -5203,8 +5384,12 @@ commands:
     - id: roundup:fn:roundup._out_dir
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_out_dir
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'out-dir'
+      proof: 'roundup out-dir: the same folder as _out_dir, a worktree followed to the main checkout'
+      proven_by: tests/test_session_parity_w5d.py::test_out_dir_follows_a_worktree_to_the_main_checkout
     - id: roundup:fn:roundup._text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_text
@@ -5276,8 +5461,12 @@ commands:
     - id: roundup:fn:roundup.gather_desktop
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather_desktop
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'gather-desktop'
+      proof: 'roundup gather-desktop [--all] [--host-session ID]: the same rows, field by field, as gather_desktop'
+      proven_by: tests/test_session_parity_w5d.py::test_gather_desktop_same_rows
     - id: roundup:fn:roundup.gather_others
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather_others
@@ -5366,8 +5555,12 @@ commands:
     - id: roundup:fn:roundup.up_chain_targets
       kind: routine
       what: fieldkit/lifecycle/roundup.py::up_chain_targets
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'up-chain'
+      proof: 'roundup up-chain SENDER: the same set of up-chain targets as up_chain_targets'
+      proven_by: tests/test_session_parity_w5d.py::test_up_chain_targets_same_set
     - id: roundup:output:one brief per open session + summary
       kind: output
       what: one brief per open session + summary

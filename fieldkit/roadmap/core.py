@@ -4,7 +4,7 @@
 A roadmap definition (roadmap.yaml in a project, or one entry of state/roadmaps.yaml `jobs:`):
 
     name: My project
-    language: ro            # ro | en; else FK_LANG, else fieldkit.local.json "language", else the system, else en
+    language: es            # en, es, it, pt or ro; leave it out for the reader's choice, else English
     out: ROADMAP.md
     stages:                 # plain words; `state` wins, else the first rule that matches
       - {id: A, title: "Login page", words: "people can sign in", done_when: {commit: "login"}}
@@ -14,7 +14,7 @@ A roadmap definition (roadmap.yaml in a project, or one entry of state/roadmaps.
       git: true             # local log, always works offline
       github: auto          # or {keys: [G17.29]}: PR list, only with a remote and `gh`
       plan_rows: auto       # Fieldkit plan rows (docs/plan/rows), or {ids: [G17.29]}
-      parity: {file: rust/x/parity.yaml, ref: origin/main, done_status: rust, waves: {1: "costs"}}
+      parity: {file: rust/x/parity.yaml, ref: origin/main, done_status: rust, kept_status: keep-python, waves: {1: "costs"}}
       jobs: [T-2026...]     # job ids: state/jobs/ID/state.json
       running: true         # the jobs that run on this computer right now, and the ones waiting for a place
 
@@ -52,23 +52,8 @@ def words(lang):
 
 
 def language(cfg=None, env=None):
-    env = os.environ if env is None else env
-    cands = [(cfg or {}).get("language"), env.get("FK_LANG")]
-    try:
-        from fieldkit.core import settings
-        cands.append((settings.local_settings() or {}).get("language"))
-    except Exception:
-        pass
-    try:
-        import locale
-        cands.append((locale.getlocale()[0] or "")[:2])
-    except Exception:
-        pass
-    for c in cands:
-        c = str(c or "").lower()[:2]
-        if c in ("ro", "en"):
-            return c
-    return "en"
+    from fieldkit.core import uilang
+    return uilang.pick((cfg or {}).get("language"), env)
 
 
 def _run(args, cwd, timeout=20):
@@ -150,13 +135,16 @@ def src_parity(cfg, repo):
         d = _yaml().safe_load(text) or {}
     except (SourceError, OSError, subprocess.TimeoutExpired) as e:
         raise SourceError(f"{f}: {e}")
-    per, done = {}, cfg.get("done_status", "done")
+    per, done, kept, stay = {}, cfg.get("done_status", "done"), cfg.get("kept_status"), 0
     for c in (d.get("commands") or {}).values():
         for e in c.get("entries", []):
+            if kept and e.get("status") == kept:         # decided to stay, with its reason: not work that is left
+                stay += 1
+                continue
             row = per.setdefault(e.get("wave", c.get("wave")), [0, 0])
             row[1] += 1
             row[0] += e.get("status") == done
-    return {"parity": per}, ""
+    return {"parity": per, "parity_kept": stay}, ""
 
 
 def src_jobs(cfg, repo):
@@ -277,6 +265,8 @@ def render(m, lang, now=None, since=None, text=False):
         for k in sorted((k for k in f["parity"] if k is not None), key=str):
             v, nm = f["parity"][k], names.get(k, names.get(str(k), ""))
             out.append(f"  {k}  {nm}  {v[0]} / {v[1]}" if text else f"- {k}. {nm}: {v[0]} / {v[1]}")
+        if f.get("parity_kept"):
+            out.append(("  " if text else "- ") + w["parity_kept"].format(n=f["parity_kept"]))
         out.append("")
     if "running" in f:
         pre = "  " if text else "- "
@@ -344,13 +334,24 @@ def build_page(cfg, repo, out_path, now=None):
         return line + " " + STALE_MARK + "\n\n" + "\n".join(keep) + "\n"
 
 
+def _in_place(p, data):
+    """Write over a page a reader holds open. Windows lets nobody make such a file shorter (measured 2026-12-22 with
+    BigText: replace and truncate are both refused), so a shorter page is filled up with empty lines."""
+    with open(p, "r+b") as f:
+        f.write(data.ljust(p.stat().st_size, b"\n"))
+
+
 def write(cfg, repo, out_path, now=None):
     text = build_page(cfg, repo, out_path, now)
     p = Path(out_path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
-    os.replace(tmp, p)
+    try:
+        os.replace(tmp, p)
+    except PermissionError:          # Windows: somebody has the page open in a reader
+        _in_place(p, text.encode("utf-8"))
+        tmp.unlink()
     return text
 
 

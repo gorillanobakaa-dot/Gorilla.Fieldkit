@@ -1,0 +1,13 @@
+{"tool": "ship", "key": "ship: head moved (abc -> def)", "text": "head moved (abc -> def)", "t": "2026-12-10T08:00:00", "session": "s", "machine": "[FIX-LNX]", "id": "r01"}
+{"tool": "ship", "key": "ship: head moved (abc -> def)", "text": "head moved (abc -> def)", "t": "2026-12-10T09:00:00", "session": "s", "machine": "[FIX-LNX]", "id": "r02"}
+{"tool": "goal", "key": "goal: real", "text": "a real refusal", "t": "2026-12-10T09:20:00", "session": "s", "machine": "[FIX-LNX]", "id": "r03"}
+{"tool": "goal", "key": "goal: real", "text": "a real refusal", "t": "2026-12-10T09:20:30", "session": "s", "machine": "[FIX-LNX]", "id": "r04"}
+{"tool": "goal", "key": "goal: real", "text": "a real refusal", "t": "2026-12-10T10:30:00", "session": "s", "machine": "[FIX-LNX]", "id": "r05"}
+{"tool": "task", "key": "task: tests/test_x.py::test_y failed", "text": "tests/test_x.py::test_y failed", "t": "2026-12-10T11:00:00", "session": "s", "machine": "[FIX-LNX]", "id": "r06"}
+{"tool": "goal", "key": "goal: ci red: (b)", "text": "ci red: (b)", "t": "2026-12-10T11:01:00", "session": "s", "machine": "[FIX-LNX]", "id": "r07"}
+{"tool": "goal", "key": "goal: p", "text": "pr (feat/p)", "t": "2026-12-10T11:02:00", "session": "s", "machine": "[FIX-LNX]", "id": "r08"}
+{"tool": "goal", "key": "goal: fan", "text": "fan check: test refusal", "t": "2026-12-10T11:03:00", "session": "s", "machine": "[FIX-LNX]", "id": "r09"}
+{"tool": "goal", "key": "goal: lnx", "text": "[TEST-LNX] a title", "t": "2026-12-10T11:04:00", "session": "s", "machine": "[FIX-LNX]", "id": "r10"}
+{"tool": "task", "key": "task: tests/a.py::t1", "text": "tests/a.py::t1 failed", "t": "2026-12-10T11:05:00", "session": "s", "machine": "[FIX-LNX]", "id": "r11"}
+{"tool": "goal", "key": "goal: M2", "text": "mmmmmmmmmm", "t": "2026-12-10T11:06:00", "session": "s", "machine": "[FIX-LNX]", "id": "r12"}
+{"tool": "goal", "key": "goal: m1", "text": "x mmmmmmmmmm", "t": "2026-12-10T11:07:00", "session": "s", "machine": "[FIX-LNX]", "id": "r13"}

@@ -425,7 +425,8 @@ def test_the_debts_are_the_failures_seen_twice(scanned, tmp_path):
     is owed once, with its count; the same scan twice changes nothing; exit 3 while something is owed."""
     rules = {}
     for ln in (scanned / "failures.tsv").read_text(encoding="utf-8").splitlines()[1:]:
-        rules[ln.split("\t")[1]] = rules.get(ln.split("\t")[1], 0) + 1
+        rule = ln.split("\t")[2]          # time, source:line, rule, ...
+        rules[rule] = rules.get(rule, 0) + 1
     owed = {k: n for k, n in rules.items() if n >= 2}
     assert owed, "the fixture must have a rule seen twice"
     led = tmp_path / "debts.tsv"

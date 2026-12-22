@@ -217,7 +217,7 @@ def surface(row):
         src = "claude-code"
     agents = _surface_data()["agents"]
     if src == "generic" and row.get("path"):
-        folder = Path(row["path"]).parent.name.lower()
+        folder = Path(str(row["path"]).replace("\\", "/")).parent.name.lower()   # a path from a Windows computer, read on Linux too
         src = folder if folder in agents else src
     compacts = bool((agents.get(src) or {}).get("compacts"))
     for s in _surface_data()["surfaces"]:
