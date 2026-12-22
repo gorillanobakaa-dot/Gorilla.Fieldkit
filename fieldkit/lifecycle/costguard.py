@@ -384,8 +384,11 @@ def fresh_job(session, task, why, now=None, pol=None, start=None):
     pol = pol or policy()
     now = time.time() if now is None else now
     h = hashlib.sha256(f"{key(session)}\n{task}".encode()).hexdigest()[:16]
-    seen = rows("fresh")
-    if any(r.get("hash") == h for r in seen):
+    again, today = False, 0                                  # one pass over the fresh rows, none kept
+    for r in rows("fresh"):
+        again = again or r.get("hash") == h
+        today += 1 if now - r["ts"] < 86400 and r.get("started") else 0
+    if again:
         return {"started": False, "detail": "a fresh job for this task was already started"}
     rec = retired(session)
     note = ""
@@ -399,7 +402,7 @@ def fresh_job(session, task, why, now=None, pol=None, start=None):
     brief.write_text(f"# Follow-up of {key(session)} (fresh job: {why})\n\n## Task\n\n{task}\n\n## Handover\n\n"
                      f"{note or 'No handover on disk; start from the task and the repository.'}\n"
                      f"PLAN ITEM: {pol['fresh']['plan']}\n", encoding="utf-8")
-    if sum(1 for r in seen if now - r["ts"] < 86400 and r.get("started")) >= int(pol["fresh"]["max_per_day"]):
+    if today >= int(pol["fresh"]["max_per_day"]):
         log("pending", now, session=str(session), hash=h, brief=str(brief), cwd=(rec or {}).get("cwd") or "")
         return {"started": False, "brief": str(brief), "detail": "daily limit of fresh jobs reached: the brief waits"}
     try:
