@@ -95,7 +95,12 @@ def claude_cli_login():
         return None
     try:
         r = fkproc.run([exe, "auth", "status"], capture_output=True, text=True, timeout=30)
-        return bool(json.loads(r.stdout).get("loggedIn")) if r.stdout.strip() else r.returncode == 0
+        if r.stdout.strip():
+            try:
+                return bool(json.loads(r.stdout).get("loggedIn"))
+            except (ValueError, AttributeError):
+                pass  # text output, not JSON: the exit code of `auth status` is the answer
+        return r.returncode == 0
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 

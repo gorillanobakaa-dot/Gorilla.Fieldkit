@@ -376,10 +376,10 @@ def test_hog_row(tmp_path):
     assert sweep.hog_findings(dict(sweep.DEFAULTS), [{"state": "active", "rss": 9}]) == []
 
 
-def test_cli_sweep_exit_one_when_something_is_to_archive(monkeypatch, capsys):
+def test_cli_sweep_exit_three_when_something_is_to_archive(monkeypatch, capsys):
     monkeypatch.setattr(sweep, "sweep", lambda **k: [{"id": "local_x", "title": "x", "state": "finished", "why": "w",
                                                       "rss": 2**30, "cpu_pct": 0.0, "fix": "archive_session local_x"}])
-    assert lc.main(["sweep"]) == 1 and "archive_session local_x" in capsys.readouterr().out
+    assert lc.main(["sweep"]) == 3 and "archive_session local_x" in capsys.readouterr().out
     monkeypatch.setattr(sweep, "sweep", lambda **k: [])
     assert lc.main(["sweep", "--json"]) == 0
 

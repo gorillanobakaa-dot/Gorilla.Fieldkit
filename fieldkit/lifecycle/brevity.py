@@ -407,11 +407,18 @@ def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=No
             row["do"] = f"leave it: headless job {r['id']} still runs; only naming it stops it: fk endex {r['id']}"
         elif task and what == "ARCHIVE":
             running = task.get("status") == "started"
+            res = {}
             if running:
                 from . import taskstop
-                (stopper or taskstop.stop)(task)
+                res = (stopper or taskstop.stop)(task) or {}
             row["decision"] = "STOPPED" if running else "ENDED"
             row["do"] = f"headless job {r['id']}: " + (f"stopped by PID {task.get('pid')}" if running else "already ended")
+            if res.get("left"):
+                row["decision"] = "NOT FULLY STOPPED"
+                row["do"] = (f"headless job {r['id']}: still running: PID {', '.join(map(str, res['left']))}; "
+                             f"run fieldkit task stop {r['id']}")
+            elif res.get("note"):
+                row["do"] += f" ({res['note']})"
         elif what == "ARCHIVE":
             station, stale, block = notes_plan(r, unread)
             wake = float(r.get("last") or 0) + ACTIVE_S + 60

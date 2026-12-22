@@ -279,9 +279,11 @@ class Ports(HookPorts):
             self._gh = train.GH(self.repo)
         return self._gh
 
+    PRS_MAX = 1000                 # the long horizon: 1,000 PRs queued; a list this long was cut, and tick() says so
+
     def prs(self):
         g = self.gh()
-        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", "100", "--json",
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
@@ -2078,8 +2080,10 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         try:
             prs = p.prs()
             gh_err = ""
+            most = getattr(p, "PRS_MAX", 0)              # a port with no real number there has no known limit
+            cut = isinstance(most, int) and 0 < most <= len(prs or [])
         except Exception as e:  # noqa: BLE001 - gh down or signed out: the task rules still run
-            prs, gh_err = [], f"gh unreadable: {str(e)[:120]}"
+            prs, gh_err, cut = [], f"gh unreadable: {str(e)[:120]}", False
         cache = {}
 
         def ci(sha):
@@ -2096,8 +2100,11 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
                "retry": [], "actions": [], "watch": watched, "dry": dry, "own": st["own"],
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+        if cut:
+            ctx["actions"].append(_act("gh", "list cut", f"the open PR list was cut at {most}: the older ones were not read "
+                                       "in this pass", False))
         if dry:
-            found = [f["line"] for f in watched]
+            found = [f["line"] for f in watched] + [a["what"] for a in ctx["actions"]]
             if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):
                 from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
                 d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),

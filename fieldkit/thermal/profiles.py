@@ -151,7 +151,13 @@ def monitor(sensor=None, set_cap=None, say=None, clock=time.time, sleep=time.sle
         report(f"thermal monitor: sensor {name} ({detail})")
     if set_cap is None:
         ok, how = governor.can_cap()
-        if ok:
+        if sys.platform == "win32":
+            # owner 2026-10-28 (thermal/brake.py header): nothing writes the Windows power plan; each `powercfg /setactive`
+            # was a scheme reset that came with three cutoffs in 28 h. The keeper brake pauses processes instead.
+            set_cap = lambda pct: False                     # noqa: E731 - never claim a cap that was not set
+            report("thermal monitor: CANNOT COOL by itself: the Windows power plan is never written (owner 2026-10-28); it only watches and "
+                   "speaks, the keeper brake pauses the work")
+        elif ok:
             set_cap = governor.set_cap
             report(f"thermal monitor: cap through {how}; profile {chosen()}")
         else:

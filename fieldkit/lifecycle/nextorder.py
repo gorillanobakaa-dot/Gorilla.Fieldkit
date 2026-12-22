@@ -327,6 +327,8 @@ class Ports:
         return rotate.archived_ids()
 
     def plan_text(self, rel):
+        if rel == MASTER:
+            return master_text(self.cwd if self.cwd and (Path(self.cwd) / "docs/plan/rows").is_dir() else ROOT)
         base = Path(self.cwd) if self.cwd and (Path(self.cwd) / rel).is_file() else ROOT
         from .. import planrows
         return planrows.plan_text(rel, base)
@@ -335,6 +337,21 @@ class Ports:
         """-> {pr: title + branch} of the open PRs, as the keeper's last pass saw them (save_open_prs). The Stop hook
         starts no program (hog churn budget: Stop 0), so it never asks GitHub itself."""
         return {int(k): v for k, v in (_read(home() / "open-prs.json", {}).get("prs") or {}).items()}
+
+
+MASTER = "master"                  # nextorder.yaml plans: the one master plan (fk master), never a retired list
+
+
+def master_text(root):
+    """The master plan as one table: every row once, its own row file's state, an alias id never offered again. The
+    action plan first, then the master table, then the rows that live only in their own file."""
+    from .. import masterplan, planrows
+    rank = {planrows.DEFAULT: 0, "docs/HARNESS-PLAN.md": 1}
+    rows = sorted(masterplan.entries(root).items(), key=lambda kv: rank.get(kv[1]["plan"], 2))
+    out = ["| Step | What | State |", "|---|---|---|"]
+    for ident, r in rows:
+        out.append(f"| {ident} | {' '.join(r['text'].split()).replace('|', '/')} | {r['state'].replace('|', '/')} |")
+    return "\n".join(out) + "\n"
 
 
 def save_open_prs(prs, now=None):

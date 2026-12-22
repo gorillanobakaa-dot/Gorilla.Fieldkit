@@ -325,6 +325,15 @@ def row_still_open(plan, root=None):
     return False
 
 
+def _edited_since(brief, t):
+    """True when the brief file was changed after the finished job `t` started: new words are new work, not a repeat."""
+    try:
+        began = time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))
+        return Path(brief).stat().st_mtime > began + 2
+    except (KeyError, ValueError, TypeError, OSError):
+        return False
+
+
 def finished_twin(h, brief, plan="", tasks=None, root=None):
     """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
 
@@ -335,7 +344,8 @@ def finished_twin(h, brief, plan="", tasks=None, root=None):
     for t in tasks.values():
         if t.get("status") != "done":
             continue
-        same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want
+        same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want \
+            and not _edited_since(brief, t)
         same_row = row_counts and t.get("plan") == plan
         if t.get("hash") == h or same_file or same_row:
             return t
