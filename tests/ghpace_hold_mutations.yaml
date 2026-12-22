@@ -21,9 +21,14 @@
   why: a refused gh child tells nobody
 - file: fieldkit/proc.py
   swap:
-  - '    if short:'
-  - '    if False:'
-  why: a caller with a 5 s limit asks GitHub into the hold
+  - '        ghpace.wait(ghpace.kind(argv[1:]), most=most)'
+  - '        ghpace.wait(ghpace.kind(argv[1:]))'
+  why: a caller with a 0.3 s limit hangs through the whole hold
+- file: fieldkit/ghpace.py
+  swap:
+  - '            room = left if most is None else min(left, most - (clock() - t0))'
+  - '            room = 0'
+  why: nobody waits for the hold at all
 - file: fieldkit/proc.py
   swap:
   - '        _heard(pace, e)'

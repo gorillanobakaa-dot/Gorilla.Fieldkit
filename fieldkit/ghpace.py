@@ -114,8 +114,9 @@ def _lock(d: Path, clock, sleep):
             sleep(0.05)
 
 
-def wait(what: str = "read", clock=time.time, sleep=time.sleep) -> float:
-    """Block until this caller may call GitHub; -> seconds waited. Never raises."""
+def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> float:
+    """Block until this caller may call GitHub; -> seconds waited. Never raises. `most`: the caller's own limit in
+    seconds; a hold that outlasts it is waited that long and no longer, then the caller asks as it always did."""
     if os.environ.get("FIELDKIT_GH_PACE", "").lower() == "off":
         return 0.0
     try:
@@ -123,7 +124,10 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep) -> float:
         d.mkdir(parents=True, exist_ok=True)
         t0 = clock()
         while (left := hold_left(clock)) > 0:
-            sleep(min(left, 5.0))
+            room = left if most is None else min(left, most - (clock() - t0))
+            if room <= 0:
+                break
+            sleep(min(room, 5.0))
         lock = _lock(d, clock, sleep)
         try:
             stamp = d / "last.json"

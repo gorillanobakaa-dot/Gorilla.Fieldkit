@@ -93,6 +93,10 @@ def test_one_refusal_holds_every_caller_and_grows_when_it_comes_back(tmp_path, m
     assert ghpace.hold_left(clock) == 300
 
 
+def _hold_for(tmp_path, secs):
+    (tmp_path / "hold.json").write_text(json.dumps({"until": time.time() + secs, "secs": 60}))
+
+
 def test_a_refused_gh_child_writes_the_hold_and_a_short_caller_does_not_hang(tmp_path, monkeypatch):
     import subprocess
     _on(tmp_path, monkeypatch)
@@ -104,14 +108,14 @@ def test_a_refused_gh_child_writes_the_hold_and_a_short_caller_does_not_hang(tmp
     monkeypatch.setattr(proc.subprocess, "run", fake)
     proc.run(["gh", "api", "x"], capture_output=True, text=True)
     assert 50 < ghpace.hold_left() <= 60
-    try:
-        proc.run(["gh", "api", "y"], capture_output=True, text=True, timeout=5)
-        raise SystemExit("the caller was not told")
-    except subprocess.TimeoutExpired:
-        pass
-    assert len(ran) == 1
+    _hold_for(tmp_path, 4)
+    t = time.time()
     proc.run(["git", "status"], timeout=5)
-    assert len(ran) == 2                                                      # git never waits for GitHub
+    assert len(ran) == 2 and time.time() - t < 1                              # git never waits for GitHub
+    proc.run(["gh", "api", "y"], capture_output=True, text=True, timeout=0.3)
+    assert len(ran) == 3 and 0.25 <= time.time() - t < 3, "its own limit is waited, never the whole hold, never an error"
+    proc.run(["gh", "api", "z"], capture_output=True, text=True)
+    assert time.time() - t >= 3.5, "a caller without a limit waits the hold out"
 
 
 def test_a_program_with_a_wall_clock_and_a_checked_call_are_covered_too(tmp_path, monkeypatch):
@@ -126,13 +130,15 @@ def test_a_program_with_a_wall_clock_and_a_checked_call_are_covered_too(tmp_path
     except subprocess.CalledProcessError:
         pass
     assert 50 < ghpace.hold_left() <= 60
-    monkeypatch.setattr(proc, "_deadline", time.monotonic() + 3)
+    _hold_for(tmp_path, 4)
+    monkeypatch.setattr(proc.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(a[0], 0, "", ""))
+    monkeypatch.setattr(proc.subprocess, "call", lambda *a, **kw: 0)
+    monkeypatch.setattr(proc.subprocess, "check_call", lambda *a, **kw: 0)
+    monkeypatch.setattr(proc, "_deadline", time.monotonic() + 0.3)
+    t = time.time()
     for start in (proc.run, proc.check_output, proc.call, proc.check_call):
-        try:
-            start(["gh", "api", "y"])
-            raise SystemExit(f"{start.__name__} waited past the wall clock of its program")
-        except subprocess.TimeoutExpired:
-            pass
+        start(["gh", "api", "y"])
+    assert time.time() - t < 3, "a program with a wall clock waited the hold out"
 
 
 def test_the_call_log_does_not_grow_without_an_end(tmp_path, monkeypatch):

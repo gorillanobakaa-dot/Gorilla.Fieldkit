@@ -118,22 +118,19 @@ def _bounded(kw: dict) -> dict:
 
 def _paced(a, kw=None):
     """Every `gh` child waits on the one machine-wide GitHub pace first (fieldkit.ghpace, P59). -> ghpace for a `gh` child,
-    else None. A caller whose own limit ends before a hold does (a hook, a screen) gets its timeout now, never a hang."""
+    else None. A hold is waited for the caller's own limit at most (a hook, a screen, a program with a wall clock): no
+    caller hangs, and none gets an error it never had to expect."""
     try:
         from fieldkit import ghpace
         argv = a[0] if a else None
         if not ghpace.is_gh(argv):
             return None
-        timeout = (kw or {}).get("timeout")
+        most = (kw or {}).get("timeout")
         if _deadline is not None:                      # a program with a wall clock: what is left of it is the limit
-            timeout = min(timeout or 1e9, max(1.0, _deadline - time.monotonic()))
-        short = timeout is not None and ghpace.hold_left() > timeout
-        if not short:
-            ghpace.wait(ghpace.kind(argv[1:]))
+            most = min(1e9 if most is None else most, max(0.0, _deadline - time.monotonic()))
+        ghpace.wait(ghpace.kind(argv[1:]), most=most)
     except Exception:
         return None
-    if short:
-        raise subprocess.TimeoutExpired(argv, timeout)
     return ghpace
 
 
