@@ -1,0 +1,36 @@
+# The roadmap page never shows an old state (owner 2026-12-22, G17.34)
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    d = derived_state(stage, facts)\n    if d:\n        return d"
+  - "    d = None\n    if d:\n        return d"
+  why: "a hand-typed state wins over the plan row or the pull request"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if typed in (\"done\", \"doing\", \"todo\") and derived_state(s, facts) and typed != s[\"_state\"]:"
+  - "if False:"
+  why: "a typed state that the plan contradicts is hidden"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if age <= 2 * every_min:"
+  - "if True:"
+  why: "an old page looks current"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "wrong = [n for n in claim[k] if seen.get(n) in (\"MERGED\", \"CLOSED\")]"
+  - "wrong = []"
+  why: "a row that calls a merged pull request unfinished is not listed"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if t.get(\"status\") != \"started\" and not tasks.is_live(t, now, None):"
+  - "if not tasks.is_live(t, now, None):"
+  why: "a silent job is called over on silence alone"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "rows, where = rows_at(repo)\n    ids"
+  - "rows, where = {k: v['state'] for k, v in __import__('fieldkit.planrows', fromlist=['x']).load(repo, private=False).items()}, 'folder'\n    ids"
+  why: "plan rows are read from the working folder, not from origin/main"
+- file: fieldkit/hog/__init__.py
+  swap:
+  - "n = sum(1 for r in roadmap.tick() if r[\"refreshed\"])"
+  - "n = 0"
+  why: "the page waits on the keeper's round again"
