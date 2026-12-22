@@ -8,8 +8,6 @@ from fieldkit.autopilot import inbox
 from fieldkit.method import tester_path
 from fieldkit.ui import message
 
-SHARDS = 6
-
 
 def test_say_has_the_four_parts_in_order():
     t = message.say("There is no plan here", "this folder is not a Fieldkit project", "nothing is lost", "type: fk next")
@@ -158,11 +156,23 @@ def test_a_command_of_the_sweep_changes_its_own_copy_never_this_checkout(monkeyp
     assert not root.exists()                                         # and gone when the sweep ends
 
 
-@pytest.mark.parametrize("shard", range(SHARDS))
-def test_sweep_every_short_name_with_no_arguments(shard):
-    res = tester_path.sweep((shard, SHARDS))
-    assert not res["offenders"], "\n".join(
-        f"{o['command']}: (exit {o['exit']}) {'; '.join(o['problems'])}\n   {o['output']}" for o in res["offenders"])
+def test_the_parts_of_the_sweep_cover_every_command_once():
+    """The parts run on different CI machines (tests/test_command_sweep_N.py): one test part held them all and took 17
+    minutes while the others took 4 (2026-12-22)."""
+    from pathlib import Path
+    asked = []
+    for f in sorted(Path(__file__).parent.glob("test_command_sweep_*.py")):
+        asked += [tuple(int(x) for x in m) for m in re.findall(r"\((\d+), (\d+)\)", f.read_text(encoding="utf-8"))]
+    ran = [n for shard in asked for n in tester_path.names(shard)[0]]
+    assert len(asked) == 8 and sorted(ran) == sorted(tester_path.names()[0])
+
+
+@pytest.mark.parametrize("changed", ["fieldkit/cli.py", "fieldkit/aliases.py", "fieldkit/__main__.py",
+                                     "fieldkit/autopilot/inbox.py", "fieldkit/ui/message.py", "fieldkit/core/settings.py"])
+def test_a_change_every_command_feels_runs_the_whole_sweep(changed):
+    from fieldkit import testcost
+    added = {t for glob, tests in testcost.testmap_also(tester_path.ROOT) if glob == changed for t in tests}
+    assert {f"tests/test_command_sweep_{i}.py" for i in range(1, 5)} <= added
 
 
 def test_a_command_that_passed_may_be_sent_to_the_owner_and_an_offender_may_not(monkeypatch, capsys):

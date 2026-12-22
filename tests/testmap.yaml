@@ -21,6 +21,14 @@
 - {glob: "fieldkit/**/*words.yaml", tests: [tests/test_uilang_tables.py]}
 - {glob: "fieldkit/*words.yaml", tests: [tests/test_uilang_tables.py, tests/test_man.py, tests/test_ui_measure.py]}
 - {glob: "fieldkit/man_words.yaml", tests: [tests/test_uilang_tables.py, tests/test_man.py]}
+# every short name of fk is run in four files, on four CI machines (2026-12-22: one test part held them all, 17 minutes)
+- {glob: "fieldkit/cli.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/__main__.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/aliases.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/autopilot/inbox.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/ui/message.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/core/settings.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/method/tester_path.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 # repository-wide lints read every module, so any code change can break them (main red 2026-12-13: a new
 # fieldkit/zero/pace.py tripped the counsel lint, which the PR never ran)
 # (2026-12-22: a second `gh release create` line reached main the same way; tests/test_testcost.py now refuses a test that
