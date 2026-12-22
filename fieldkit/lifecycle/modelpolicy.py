@@ -41,6 +41,8 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
+from ..core import filecache
+
 DIR_NAME = "model-policy"
 TEMPLATE = Path(__file__).with_name("modelpolicy.default.json")
 UNTIL_REVOKED = "until-revoked"             # valid_days: a number of days, or this (owner decision 2026-12-10: no cap
@@ -289,17 +291,15 @@ def _strikes_for(rung, rounds, pol=None):
 
 
 def _log_rows(p):
+    """Yield the rows of a JSONL log one at a time: a ledger that grew for months is never held whole."""
     try:
-        lines = Path(p).read_text(encoding="utf-8").splitlines()
+        for line in filecache.iter_lines(p):
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
     except OSError:
-        return []
-    out = []
-    for line in lines:
-        try:
-            out.append(json.loads(line))
-        except ValueError:
-            continue
-    return out
+        return
 
 
 def spent(key, now=None):

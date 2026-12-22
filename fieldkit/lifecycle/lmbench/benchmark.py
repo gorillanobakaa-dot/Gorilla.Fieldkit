@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core import filecache
 
 ROOT = Path(__file__).resolve().parent
 HOST = "http://127.0.0.1:1234"
@@ -593,7 +594,7 @@ def measure(output, node, args, number, reasoning_off, via=None):
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return filecache.sha256_file(path)
 
 
 def profile_name(number, generic):

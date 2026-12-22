@@ -18,6 +18,8 @@ import sys
 import time
 from pathlib import Path
 
+from ..core import filecache
+
 WORKER = re.compile(r"@wt-job-")
 
 
@@ -99,7 +101,7 @@ def report(room_lines, tasks, prs, since="24h", min_minutes=30, now=None):
 def _room_lines():
     from ..autopilot import room
     try:
-        return Path(room._log()).read_text(encoding="utf-8", errors="replace").splitlines()
+        return list(filecache.iter_lines(room._log(), errors="replace"))
     except OSError:
         return []
 

@@ -248,28 +248,41 @@ def _text_of(path):
     return raw.decode("utf-8", "replace")
 
 
+def _lines_of(path):
+    """The lines of a transcript one at a time (a .zst one is decompressed as a stream): no whole-file bytes and no
+    whole-file string. Raises on a missing file or a missing zstandard at the first line."""
+    if str(path).endswith(".zst"):
+        import io
+        import zstandard
+        with open(path, "rb") as raw:
+            text = io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(raw), encoding="utf-8", errors="replace")
+            yield from text
+        return
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        yield from fh
+
+
 def read_jsonl_agent(name, adapter, files):
     """One file is one session; the adapter names the fields that hold the model, effort, time and title."""
     out = []
     for f in files:
-        try:
-            text = _text_of(f)
-        except Exception:                               # a missing zstandard or a torn file: skipped, not guessed
-            continue
         path = Path(f)
         s = _session(name, path.parent.name if path.name == "messages.jsonl" else path.name.split(".")[0])
-        for line in text.splitlines():
-            try:
-                r = json.loads(line)
-            except ValueError:
-                continue
-            s["at"] = s["at"] or when(dotted(r, adapter.get("time")))
-            model, effort = dotted(r, adapter.get("model")), dotted(r, adapter.get("effort"))
-            if model:
-                s["models"][model_name(model)] += 1
-            if effort:
-                s["efforts"][str(effort)] += 1
-            s["title"] = s["title"] or str(dotted(r, adapter.get("title")) or "")[:200]
+        try:
+            for line in _lines_of(f):
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                s["at"] = s["at"] or when(dotted(r, adapter.get("time")))
+                model, effort = dotted(r, adapter.get("model")), dotted(r, adapter.get("effort"))
+                if model:
+                    s["models"][model_name(model)] += 1
+                if effort:
+                    s["efforts"][str(effort)] += 1
+                s["title"] = s["title"] or str(dotted(r, adapter.get("title")) or "")[:200]
+        except Exception:                               # a missing zstandard or a torn file: skipped, not guessed
+            continue
         out.append(s)
     return out
 
