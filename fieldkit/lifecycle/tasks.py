@@ -73,20 +73,55 @@ def ledger_path():
     return state_dir() / "tasks.jsonl"
 
 
-def ledger():
-    """-> {id: the task, its later reports merged in order}."""
-    out = {}
-    try:
-        lines = ledger_path().read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return out
-    for line in lines:
+_CACHE = {}
+PARSED = [0]          # lines parsed since the program began: a test counts them (a round parses the ledger once)
+_TAIL = 64
+
+
+def _fold(out, data):
+    for line in data.splitlines():
+        PARSED[0] += 1
         try:
             r = json.loads(line)
         except ValueError:
             continue
         out.setdefault(r["id"], {}).update({k: v for k, v in r.items() if v not in (None, "")})
-    return out
+
+
+def ledger():
+    """-> {id: the task, its later reports merged in order}. The file only grows: what was read is kept (by size, time
+    and the last bytes read) and only the new tail is parsed; a changed or shorter file is read whole again. The caller
+    gets its own copy of each task (settle changes them in place)."""
+    path = ledger_path()
+    try:
+        st = path.stat()
+        key = (str(path), st.st_size, st.st_mtime_ns)
+        c = _CACHE
+        if c.get("key") == key:
+            return {k: dict(v) for k, v in c["out"].items()}
+        with open(path, "rb") as f:
+            pos = c.get("pos", 0)
+            fresh = True
+            if c.get("path") == str(path) and 0 < pos <= st.st_size:
+                f.seek(max(0, pos - _TAIL))
+                fresh = f.read(min(pos, _TAIL)) != c.get("tail")       # the bytes before the old end are the same: it only grew
+            out = {} if fresh else c["out"]
+            f.seek(0 if fresh else pos)
+            data = f.read()
+        end = data.rfind(b"\n") + 1                                    # a half-written last line waits for its end
+        _fold(out, data[:end].decode("utf-8", "replace"))
+        base = 0 if fresh else pos
+        _CACHE.clear()
+        if base + end:
+            with open(path, "rb") as f:
+                f.seek(max(0, base + end - _TAIL))
+                tail = f.read(min(base + end, _TAIL))
+            _CACHE.update(path=str(path), pos=base + end, tail=tail, out=out)
+            if end == len(data):
+                _CACHE["key"] = key
+        return {k: dict(v) for k, v in out.items()}
+    except OSError:
+        return {}
 
 
 def _append(rec):
