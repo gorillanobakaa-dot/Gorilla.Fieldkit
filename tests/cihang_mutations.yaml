@@ -1,8 +1,11 @@
 # W3 stall watchdog: each check removed once; the tests in tests/test_cihang.py must catch it.
 #   python -m fieldkit mutate --plan tests/cihang_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cihang.py
 - file: fieldkit/method/cistall.py
-  swap: ["        if used - self._cpu > CPU_EPSILON:", "        if False:"]
+  swap: ["        if abs(used - self._cpu) > CPU_EPSILON:", "        if False:"]
   why: "a slow test that uses CPU is killed again"
+- file: fieldkit/method/cistall.py
+  swap: ["        if abs(used - self._cpu) > CPU_EPSILON:", "        if used - self._cpu > CPU_EPSILON:"]
+  why: "a test that runs many short programs is killed while it works (PR 2259)"
 - file: fieldkit/method/cistall.py
   swap: ["        if now - self._since >= self.idle:", "        if False:"]
   why: "a deadlocked test is never ended"
@@ -12,3 +15,6 @@
 - file: fieldkit/method/cihang.py
   swap: ["        return int(h[\"cap\"])", "        return int(h[\"default\"] // 3)"]
   why: "a test with no duration data gets a short guess instead of the cap"
+- file: fieldkit/core/contain.py
+  swap: ["or abs(cpu - self.cpu) >= IDLE_CPU_S", "or cpu - self.cpu >= IDLE_CPU_S"]
+  why: "a step that runs many short programs is called stalled"

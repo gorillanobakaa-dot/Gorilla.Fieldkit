@@ -13,6 +13,8 @@ procedure has a step that runs `ship gh-release`. `ship gh-release` needs the ru
 import re
 from pathlib import Path
 
+# G17.20 (2026-12-20): `gh-release vX --hotfix`, typed to correct a published page, was turned back naming no route that does
+PAGE_ROUTE = "To correct the page of a release already published instead: fieldkit ship gh-release {tag} --page FILE --why WORDS"
 DRAFT = re.compile(r"ship\s+gh-release\b.*\s--draft-inputs\b")
 PUBLISH = re.compile(r"ship\s+gh-release\b(?!.*\s--draft-inputs\b)")     # a draft step never opens publishing
 
@@ -85,7 +87,8 @@ def door(repo, tag, publish=True, slug=None, draft=False):
     where = f"step {step['id']}" if step else "no run in progress"
     need = "at its draft step" if draft else "at its publish step" if publish else "a run in progress"
     return {"ok": False, "state": "use-the-procedure", "tag": tag,
-            "error": f"ship {verb} goes only through the {pid} release procedure ({need}; now: {where})", "next": nxt}
+            "error": f"ship {verb} goes only through the {pid} release procedure ({need}; now: {where})", "next": nxt,
+            "page": PAGE_ROUTE.format(tag=tag)}
 
 
 _CMD = re.compile(r"\bfieldkit(?:\.exe)?[\"']?\s+(?:ship\s+(release|gh-release)|fk\s+ship)|\bship\s+(release|gh-release)\b")
@@ -121,7 +124,7 @@ def refusal_for_command(command, cwd=""):
         return None
     if not r:
         return None
-    return {"route": "release-outside-the-procedure", "use": r["next"], "example": r["next"]}
+    return {"route": "release-outside-the-procedure", "use": r["next"], "example": r["next"], "then": r.get("page", "")}
 
 
 def quick(repo, tag, base="main"):
