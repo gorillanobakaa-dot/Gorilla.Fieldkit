@@ -37,7 +37,7 @@ def test_keep_work_writes_bundle_patch_and_restore(tmp_path):
     assert "T-KEEP.bundle" in names and "T-KEEP.patch" in names and "RESTORE.txt" in names
     bundle = Path(d) / "T-KEEP.bundle"
     assert bundle.is_file() and bundle.stat().st_size > 0
-    _git(tmp_path, "bundle", "verify", str(bundle))           # the bundle is a real, complete bundle
+    _git(wt, "bundle", "verify", str(bundle))           # the bundle is a real, complete bundle
     assert "uncommitted" in (Path(d) / "T-KEEP.patch").read_text(encoding="utf-8")
     assert "fieldkit ship push --auto" in (Path(d) / "RESTORE.txt").read_text(encoding="utf-8")
     assert wt.is_dir()                                         # keep_work deletes nothing
