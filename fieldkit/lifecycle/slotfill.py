@@ -606,6 +606,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         return []                                    # the queue start of this pass took a slot; the next pass fills the rest
     alarm = _plan_alarm(p, st, ctx)
     ok, why = p.admit(ctx["led"], None)
+    st["slots_next"] = next_words(ok, why, [], 0) if not ok else st.get("slots_next", "")
     if not ok:
         st.pop("slots_idle", None)                   # a full pool is working: the next empty period is a new one
         return []
@@ -613,7 +614,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     out = []
     per_job = max(1, int(cfg.get("rows_per_job", ROWS_PER_JOB)))
     ready, exhausted = [], []
-    for r in startable(p.plan_rows()):
+    open_rows_now = startable(p.plan_rows())
+    for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"], mine.get("reset_at", 0))
         if ltries > mine.get("tries", 0):
@@ -660,6 +662,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             rows[r["row"]] = {**(rows.get(r["row"]) or {}), "tries": 0, "reset_at": ctx["now"], "looked": text_of[r["row"]],
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             ready.append(r)
+    st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
     with_ = getattr(p, "plan_row_text", None)
@@ -1145,33 +1148,27 @@ _ADMIT_FULL = re.compile(r"runs (\d+) job\(s\) at once")
 _ADMIT_FREE = re.compile(r"(\d+) of (\d+) running")
 
 
-def slots_next(p, led, st, now, ok, why):
-    """-> the plain words for a free slot: what slot_fill starts next, or why it cannot (hot, capped, no open row)."""
+def next_words(ok, why, ready, n_open):
+    """-> the plain words for a free slot, kept by rule slot_fill in its state (the hook only reads them: it starts
+    no program): what slot_fill starts next, or why it cannot (hot, capped, no open row)."""
     if not ok:
         return f"cannot start now: {why[:110]}"
-    rows = startable(p.plan_rows())
-    if not rows:
+    if not n_open:
         return "no open row in the plan: nothing to start"
-    mine = st.get("rows") or {}
-    for r in rows:
-        m = mine.get(r["row"]) or {}
-        if (m.get("closed") or m.get("tries", 0) >= MAX_TRIES or _live(led, r["row"])
-                or now - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
-            continue
-        return f"slot_fill starts row {r['row']} next"
-    return "slot_fill cannot start a row: " + (idle_reasons(p, st, {"led": led, "now": now}) or "none open")
+    if ready:
+        return f"slot_fill starts row {ready[0]['row']} next"
+    return f"slot_fill cannot start a row: all {n_open} open row(s) wait (closed, refused, tries used or running)"
 
 
 def slots_line(p=None, led=None, st=None, now=None, waiting=None, unhandled=None):
     """ONE line, the same count `task start` uses (routing.admit): `SLOTS n of N busy (ids); m waiting; k ended
     unhandled`, and, while a slot is free with nothing waiting, what slot_fill does about it."""
     import time as _t
-    from . import keeper, routing, watch
+    from . import keeper, routing, tasks, watch
     now = _t.time() if now is None else now
-    p = p or keeper.Ports()
-    led = p.ledger() if led is None else led
+    led = (p.ledger() if p else tasks.ledger()) if led is None else led       # the hook: a file read, no ingest, no git
     st = keeper.load_state() if st is None else st
-    ok, why = p.admit(led, None)
+    ok, why = p.admit(led, None) if p else routing.admit(led, None, now)
     live = [t["id"] for t in routing.running(led, now)] if led else []
     m = _ADMIT_FREE.search(why or "") or None
     cap = int(m.group(2)) if m else None
@@ -1192,5 +1189,6 @@ def slots_line(p=None, led=None, st=None, now=None, waiting=None, unhandled=None
     ids = ", ".join(i[-6:] for i in live[:6])
     line = f"SLOTS {len(live)} of {cap} busy ({ids or '-'}); {waiting} waiting; {unhandled} ended unhandled"
     if len(live) < cap and not waiting:
-        line += " - IDLE SLOT: " + slots_next(p, led, st, now, ok, why)
+        line += " - IDLE SLOT: " + (next_words(ok, why, [], 0) if not ok else
+                                    st.get("slots_next") or "the keeper has not looked yet: its next pass fills it")
     return line

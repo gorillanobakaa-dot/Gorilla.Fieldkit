@@ -1015,12 +1015,16 @@ def test_g15_2_a_batch_the_lint_refuses_for_a_missing_e2e_line_is_split():
 # --- G12.3: the SLOTS line and the regenerated brief ---------------------------------------------------------------
 
 def _line(env, **kw):
-    return slotfill.slots_line(env, led=env.led, st={}, now=NOW, waiting=0, unhandled=0, **kw)
+    return slotfill.slots_line(env, led=env.led, st=kw.pop("st", {}), now=NOW, waiting=0, unhandled=0, **kw)
 
 
 def test_g12_3_an_idle_slot_is_shown_with_what_starts_next(env):
     env.admit = lambda led, on=None: (True, "multi mode, 1 of 4 running")
-    line = _line(env)
+    env.admit = lambda led, on=None: (False, "x")
+    keeper.tick(env, CFG, NOW)                       # the pass writes what it would do; the hook only reads it
+    env.admit = lambda led, on=None: (True, "multi mode, 1 of 4 running")
+    st = keeper.load_state()
+    line = _line(env, st=st)
     assert line.startswith("SLOTS 0 of 4 busy") and "IDLE SLOT" in line and "slot_fill starts row F4 next" in line
 
 
@@ -1032,7 +1036,8 @@ def test_g12_3_a_full_pool_shows_no_idle_note(env):
 
 def test_g12_3_a_hot_machine_says_why_it_cannot_start(env):
     env.admit = lambda led, on=None: (False, "no new job: starts when it cools")
-    assert "IDLE SLOT: cannot start now: no new job: starts when it cools" in _line(env)
+    keeper.tick(env, CFG, NOW)
+    assert "IDLE SLOT: cannot start now: no new job: starts when it cools" in _line(env, st=keeper.load_state())
 
 
 def test_g12_3_an_old_brief_refused_by_the_newer_lint_is_regenerated(env):
