@@ -284,7 +284,9 @@ def deadline_cap(default=1680, spent=None):
     2026-12-09: the cap was 1680 s against a 600 s step timeout, so GitHub's kill always came first; on Windows it could
     not end the process tree and the shard hung 36-53 min until the run was cancelled, with no log kept.
     2026-12-10 (PR 990): the reuse reads took 87 s, so 540 s from pytest's start ran past the 600 s step and GitHub's
-    kill came first again; the time already spent now counts."""
+    kill came first again; the time already spent now counts.
+    2026-12-22 (PR 2259): two shards still passing tests were ended at 523 s. The step's own limit is the only wall;
+    `default` is for a run with no step budget, and a stuck test is ended by cistall, on no progress."""
     try:
         step = int(os.environ.get("FIELDKIT_STEP_BUDGET_S") or 0)
     except ValueError:
@@ -292,7 +294,7 @@ def deadline_cap(default=1680, spent=None):
     if step <= 120:
         return default
     spent = time.monotonic() - STARTED if spent is None else spent
-    return max(60, min(default, int(step - 60 - spent)))
+    return max(60, int(step - 60 - spent))
 
 
 def last_test_line(path, size=4096):
@@ -321,12 +323,8 @@ def run_tests(cmd, tests, shard):
     import time
 
     from fieldkit.core import contain, liveness
-    from fieldkit.method import shard as durations
 
-    budget = durations.load()
-    planned = sum(budget.get(name, 30) for name in tests)
-    cap = deadline_cap()
-    deadline = liveness.deadline_for([planned], floor=min(600, cap), cap=cap, factor=4)
+    deadline = deadline_cap()            # never a multiple of the planned time: a slow runner is not a stuck one
     log = shard_log(shard)
     start = next_heartbeat = time.monotonic()
     offset = 0
@@ -360,9 +358,35 @@ def run_tests(cmd, tests, shard):
     return result.rc
 
 
-def summary(reused, ran, single=0, proof=None):
+def saved_seconds(files):
+    """Estimated machine-seconds not spent: the planned duration of each reused test file (the shard budget, 30 s when
+    unknown). An estimate, said so."""
+    try:
+        from fieldkit.method import shard as durations
+        budget = durations.load()
+    except Exception:
+        budget = {}
+    return int(sum(budget.get(name, 30) for name in (files or [])))
+
+
+def reuse_record(reused, ran, durations_of=None):
+    """G12.4 item 5: reuse.json - heads read, files reused, files run, the reason when nothing was reused."""
+    try:
+        from ci_file_proof import LAST
+        last = dict(LAST)
+    except ImportError:
+        last = {}
+    files = sorted(durations_of or last.get("files_reused") or [])
+    return {"reused": reused, "ran": ran, "heads": last.get("heads", []), "receipts": last.get("receipts", 0),
+            "files_reused": len(files), "files_run": last.get("files_run", 0), "reason": last.get("reason", ""),
+            "saved_s": saved_seconds(files)}
+
+
+def summary(reused, ran, single=0, proof=None, durations_of=None):
     """C5: one line the release and the PR can quote: how many tests were reused and how many ran."""
-    line = f"ci-tests: reused {reused} / ran {ran} tests ({single} single tests skipped by receipt)"
+    record = reuse_record(reused, ran, durations_of)
+    line = (f"ci-tests: reused {reused} / ran {ran} tests ({single} single tests skipped by receipt); "
+            f"{record['files_reused']} test files not run, about {record['saved_s'] // 60} min saved")
     print(line, flush=True)
     for path in filter(None, (os.getenv("GITHUB_STEP_SUMMARY"),)):
         try:
@@ -372,7 +396,7 @@ def summary(reused, ran, single=0, proof=None):
             pass
     if proof:
         try:
-            (Path(proof).parent / "reuse.json").write_text(json.dumps({"reused": reused, "ran": ran}), encoding="utf-8")
+            (Path(proof).parent / "reuse.json").write_text(json.dumps(record), encoding="utf-8")
         except OSError:
             pass
 
@@ -447,8 +471,15 @@ def _main(argv):
                 pending, skip_nodes, reused_files = ci_file_proof.reuse(selected, token=evidence_token), set(), 0
             if tests is not None or pending != selected:
                 tests = pending
+            carried = dict(getattr(ci_file_proof, "LAST", {}).get("files_reused") or {})
+            if carried:                               # G12.4: the cancelled-run salvage step hands these on
+                (Path(os.environ.get("RUNNER_TEMP", ".")) / "fieldkit-reused.json").write_text(json.dumps(carried), encoding="utf-8")
             if tests == []:
-                summary(len(selected), 0)
+                if os.getenv("FIELDKIT_TEST_EVIDENCE") and carried:
+                    identity = ci_file_proof.context()
+                    if identity:
+                        ci_file_proof.write_carry(Path(os.environ["FIELDKIT_TEST_EVIDENCE"]), identity, carried)
+                summary(len(selected), 0, proof=os.getenv("FIELDKIT_TEST_EVIDENCE"), durations_of=carried)
                 return 0
     proof = os.getenv("FIELDKIT_TEST_EVIDENCE")
     nodes_out = None
@@ -504,8 +535,11 @@ def _main(argv):
             except (OSError, ValueError, AttributeError):
                 pass
             if status == 0 or passed_nodes:           # C5: a red run still records what passed
-                write_receipt(Path(proof), report, tests, identity, nodes=passed_nodes)
-            summary(reused_files + len(skip_nodes), ran, len(skip_nodes), proof)
+                import ci_file_proof as _cfp
+                write_receipt(Path(proof), report, tests, identity, nodes=passed_nodes,
+                              reused=getattr(_cfp, "LAST", {}).get("files_reused"))
+            summary(reused_files + len(skip_nodes), ran, len(skip_nodes), proof,
+                    durations_of=getattr(sys.modules.get("ci_file_proof"), "LAST", {}).get("files_reused"))
             return planned_rc(status, record)
     print("ci-tests:", " ".join(cmd), flush=True)
     return receipt_rc(run_checked(cmd, tests, shard), skip_nodes)

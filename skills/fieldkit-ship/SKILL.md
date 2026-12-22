@@ -22,6 +22,7 @@ This is the only GitHub procedure. Captured release and sync recipes (fieldkit/m
 | 8 Tag | `fieldkit ship push --tag vX` | the peeled tag on GitHub is the intended commit | a different target: stop; a tag never moves |
 | 9 Publish | `fieldkit ship gh-release vX -- --check-candidate FILE`, then `--candidate FILE` | read back the draft, then the published release | bad tag or artifact: a new corrective release |
 | 10 Close | Board row with receipt, recycle scratch | the row says what was NOT verified | merged regression: a corrective PR |
+| 11 Correct a published page | `fieldkit ship gh-release vX --page FILE --why WORDS` (never `--hotfix`: the release door refuses it) | `release-page check` passes with the project's who_block; old body kept in state/ship/page-before; new body read back; change logged | a draft: its release procedure instead |
 
 Always: a failed API read records the operation and keeps the last confirmed identity. After a timeout on a write,
 inspect the remote before retrying, and cap retries. Reuse a check only under the proof policy.

@@ -1,0 +1,6 @@
+{"timestamp": "2026-10-14T09:00:01Z", "message": {"content": [{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "git status\n", "description": "st"}}]}}
+{"timestamp": "2026-10-14T09:00:02Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "a", "content": [{"type": "text", "text": "clean \u00e9"}]}]}}
+{"timestamp": "2026-10-14T09:00:03Z", "message": {"content": [{"type": "tool_use", "id": "b", "name": "PowerShell", "input": {"command": "ls   -la /x"}}]}}
+{"timestamp": "2026-10-14T09:00:04Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "b", "is_error": true, "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}]}}
+{"timestamp": "2026-10-14T09:00:05Z", "message": {"content": "plain"}}
+not json
