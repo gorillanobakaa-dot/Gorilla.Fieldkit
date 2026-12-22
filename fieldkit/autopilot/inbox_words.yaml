@@ -1,91 +1,156 @@
 # The words of the inbox list and its steps, per language (G17.50). Commands, keys and item text stay as they are.
 en:
-  empty: "INBOX: empty - nothing waits for the owner"
-  count: "INBOX: {n} item(s) wait for you"
-  laptop_tag: "[at the laptop] "
-  approved_tag: "[APPROVED, not done] "
-  read_one: "Read one (copy this, change the number):"
-  done_for_you: "DONE FOR YOU: {n} item(s) went to Zero, not to you"
-  go_laptop: "Go to the laptop: this cannot be done from elsewhere."
-  read_why: "Read why it needs you (above)."
-  here_own: "Do it yourself (copy the command below if there is one), then press d."
-  here_cmd: "To do it: press a. The command below then runs."
-  here_answer: "To answer: press a, then type your words if it asks."
-  here_leave: "To leave it: press q. To drop it for good: press f."
-  own: "Do it yourself (copy the command below if there is one)."
-  own_done: "When it is done, run `fk inbox done {n}`. Typing a only marks it APPROVED; it stays open."
-  cmd: "To do it: in a terminal run `fk inbox show {n}` and type a. The command below then runs."
-  answer: "To answer: run `fk inbox show {n}` in a terminal and type a: your words."
-  skip: "To skip it: press Enter. To drop it for good: type f."
+  empty: 'INBOX: empty - nothing waits for the owner'
+  count: 'INBOX: {n} item(s) wait for you'
+  laptop_tag: '[at the laptop] '
+  approved_tag: '[APPROVED, not done] '
+  read_one: 'Read one (copy this, change the number):'
+  done_for_you: 'DONE FOR YOU: {n} item(s) went to Zero, not to you'
+  go_laptop: 'Go to the laptop: this cannot be done from elsewhere.'
+  read_why: Read why it needs you (above).
+  here_own: Do it yourself (copy the command below if there is one), then press d.
+  here_cmd: 'To do it: press a. The command below then runs.'
+  here_answer: 'To answer: press a, then type your words if it asks.'
+  here_leave: 'To leave it: press q. To drop it for good: press f.'
+  own: Do it yourself (copy the command below if there is one).
+  own_done: When it is done, run `fk inbox done {n}`. Typing a only marks it APPROVED; it stays open.
+  cmd: 'To do it: in a terminal run `fk inbox show {n}` and type a. The command below then runs.'
+  answer: 'To answer: run `fk inbox show {n}` in a terminal and type a: your words.'
+  skip: 'To skip it: press Enter. To drop it for good: type f.'
+  item: ITEM {n}
+  at_laptop: '  [at the laptop]'
+  why_needs: WHY IT NEEDS YOU ({kind})
+  what_to_do: WHAT TO DO
+  if_do: IF YOU DO IT
+  if_skip: IF YOU SKIP IT
+  if_forget: IF YOU FORGET IT (f)
+  forget_text: It is closed as dismissed. Nothing is run.
+  when_done: WHEN IT IS DONE
+  press_d: '  press d'
+  nothing_copy: NOTHING TO COPY
+  by_hand: '  Do what is described above by hand.'
+  copy_run: COPY THIS AND RUN IT YOURSELF
 es:
-  empty: "BUZÓN: vacío - nada espera al dueño"
-  count: "BUZÓN: te esperan {n} elemento(s)"
-  laptop_tag: "[en el portátil] "
-  approved_tag: "[APROBADO, sin hacer] "
-  read_one: "Lee uno (copia esto, cambia el número):"
-  done_for_you: "HECHO POR TI: {n} elemento(s) fueron a Zero, no a ti"
-  go_laptop: "Ve al portátil: esto no se puede hacer desde otro sitio."
-  read_why: "Lee por qué te necesita (arriba)."
-  here_own: "Hazlo tú (copia el comando de abajo si hay uno) y pulsa d."
-  here_cmd: "Para hacerlo: pulsa a. Entonces se ejecuta el comando de abajo."
-  here_answer: "Para responder: pulsa a y escribe tus palabras si te lo pide."
-  here_leave: "Para dejarlo: pulsa q. Para descartarlo del todo: pulsa f."
-  own: "Hazlo tú (copia el comando de abajo si hay uno)."
-  own_done: "Cuando termines, ejecuta `fk inbox done {n}`. Escribir a solo lo marca APROBADO; sigue abierto."
-  cmd: "Para hacerlo: en una terminal ejecuta `fk inbox show {n}` y escribe a. Entonces se ejecuta el comando de abajo."
-  answer: "Para responder: ejecuta `fk inbox show {n}` en una terminal y escribe a: tus palabras."
-  skip: "Para saltarlo: pulsa Enter. Para descartarlo del todo: escribe f."
+  empty: 'BUZÓN: vacío - nada espera al dueño'
+  count: 'BUZÓN: te esperan {n} elemento(s)'
+  laptop_tag: '[en el portátil] '
+  approved_tag: '[APROBADO, sin hacer] '
+  read_one: 'Lee uno (copia esto, cambia el número):'
+  done_for_you: 'HECHO POR TI: {n} elemento(s) fueron a Zero, no a ti'
+  go_laptop: 'Ve al portátil: esto no se puede hacer desde otro sitio.'
+  read_why: Lee por qué te necesita (arriba).
+  here_own: Hazlo tú (copia el comando de abajo si hay uno) y pulsa d.
+  here_cmd: 'Para hacerlo: pulsa a. Entonces se ejecuta el comando de abajo.'
+  here_answer: 'Para responder: pulsa a y escribe tus palabras si te lo pide.'
+  here_leave: 'Para dejarlo: pulsa q. Para descartarlo del todo: pulsa f.'
+  own: Hazlo tú (copia el comando de abajo si hay uno).
+  own_done: Cuando termines, ejecuta `fk inbox done {n}`. Escribir a solo lo marca APROBADO; sigue abierto.
+  cmd: 'Para hacerlo: en una terminal ejecuta `fk inbox show {n}` y escribe a. Entonces se ejecuta el comando de abajo.'
+  answer: 'Para responder: ejecuta `fk inbox show {n}` en una terminal y escribe a: tus palabras.'
+  skip: 'Para saltarlo: pulsa Enter. Para descartarlo del todo: escribe f.'
+  item: ELEMENTO {n}
+  at_laptop: '  [en el portátil]'
+  why_needs: POR QUÉ TE NECESITA ({kind})
+  what_to_do: QUÉ HACER
+  if_do: SI LO HACES
+  if_skip: SI LO SALTAS
+  if_forget: SI LO OLVIDAS (f)
+  forget_text: Se cierra como descartado. No se ejecuta nada.
+  when_done: CUANDO TERMINES
+  press_d: '  pulsa d'
+  nothing_copy: NADA QUE COPIAR
+  by_hand: '  Haz a mano lo descrito arriba.'
+  copy_run: COPIA ESTO Y EJECÚTALO TÚ
 it:
-  empty: "POSTA: vuota - nulla attende il proprietario"
-  count: "POSTA: ti aspettano {n} voce/i"
-  laptop_tag: "[al portatile] "
-  approved_tag: "[APPROVATO, non fatto] "
-  read_one: "Leggine una (copia questo, cambia il numero):"
-  done_for_you: "FATTO PER TE: {n} voce/i sono andate a Zero, non a te"
-  go_laptop: "Vai al portatile: non si può fare da altrove."
-  read_why: "Leggi perché serve a te (sopra)."
-  here_own: "Fallo tu (copia il comando qui sotto se c'è), poi premi d."
-  here_cmd: "Per farlo: premi a. Poi parte il comando qui sotto."
-  here_answer: "Per rispondere: premi a, poi scrivi le tue parole se lo chiede."
-  here_leave: "Per lasciarla: premi q. Per scartarla del tutto: premi f."
-  own: "Fallo tu (copia il comando qui sotto se c'è)."
-  own_done: "Quando hai finito, esegui `fk inbox done {n}`. Scrivere a la segna solo APPROVATA; resta aperta."
-  cmd: "Per farlo: in un terminale esegui `fk inbox show {n}` e scrivi a. Poi parte il comando qui sotto."
-  answer: "Per rispondere: esegui `fk inbox show {n}` in un terminale e scrivi a: le tue parole."
-  skip: "Per saltarla: premi Invio. Per scartarla del tutto: scrivi f."
+  empty: 'POSTA: vuota - nulla attende il proprietario'
+  count: 'POSTA: ti aspettano {n} voce/i'
+  laptop_tag: '[al portatile] '
+  approved_tag: '[APPROVATO, non fatto] '
+  read_one: 'Leggine una (copia questo, cambia il numero):'
+  done_for_you: 'FATTO PER TE: {n} voce/i sono andate a Zero, non a te'
+  go_laptop: 'Vai al portatile: non si può fare da altrove.'
+  read_why: Leggi perché serve a te (sopra).
+  here_own: Fallo tu (copia il comando qui sotto se c'è), poi premi d.
+  here_cmd: 'Per farlo: premi a. Poi parte il comando qui sotto.'
+  here_answer: 'Per rispondere: premi a, poi scrivi le tue parole se lo chiede.'
+  here_leave: 'Per lasciarla: premi q. Per scartarla del tutto: premi f.'
+  own: Fallo tu (copia il comando qui sotto se c'è).
+  own_done: Quando hai finito, esegui `fk inbox done {n}`. Scrivere a la segna solo APPROVATA; resta aperta.
+  cmd: 'Per farlo: in un terminale esegui `fk inbox show {n}` e scrivi a. Poi parte il comando qui sotto.'
+  answer: 'Per rispondere: esegui `fk inbox show {n}` in un terminale e scrivi a: le tue parole.'
+  skip: 'Per saltarla: premi Invio. Per scartarla del tutto: scrivi f.'
+  item: VOCE {n}
+  at_laptop: '  [al portatile]'
+  why_needs: PERCHÉ SERVI TU ({kind})
+  what_to_do: COSA FARE
+  if_do: SE LO FAI
+  if_skip: SE LO SALTI
+  if_forget: SE LO DIMENTICHI (f)
+  forget_text: Viene chiusa come scartata. Non parte nulla.
+  when_done: QUANDO HAI FINITO
+  press_d: '  premi d'
+  nothing_copy: NIENTE DA COPIARE
+  by_hand: '  Fai a mano quanto descritto sopra.'
+  copy_run: COPIA QUESTO ED ESEGUILO TU
 pt:
-  empty: "CAIXA: vazia - nada espera o dono"
-  count: "CAIXA: {n} item(ns) esperam por ti"
-  laptop_tag: "[no portátil] "
-  approved_tag: "[APROVADO, por fazer] "
-  read_one: "Lê um (copia isto, muda o número):"
-  done_for_you: "FEITO POR TI: {n} item(ns) foram para o Zero, não para ti"
-  go_laptop: "Vai ao portátil: isto não se pode fazer de outro sítio."
-  read_why: "Lê porque precisa de ti (acima)."
-  here_own: "Faz tu (copia o comando abaixo, se houver) e carrega em d."
-  here_cmd: "Para fazer: carrega em a. Depois corre o comando abaixo."
-  here_answer: "Para responder: carrega em a e escreve as tuas palavras se pedir."
-  here_leave: "Para deixar: carrega em q. Para descartar de vez: carrega em f."
-  own: "Faz tu (copia o comando abaixo, se houver)."
-  own_done: "Quando acabares, corre `fk inbox done {n}`. Escrever a só o marca APROVADO; fica aberto."
-  cmd: "Para fazer: num terminal corre `fk inbox show {n}` e escreve a. Depois corre o comando abaixo."
-  answer: "Para responder: corre `fk inbox show {n}` num terminal e escreve a: as tuas palavras."
-  skip: "Para saltar: carrega em Enter. Para descartar de vez: escreve f."
+  empty: 'CAIXA: vazia - nada espera o dono'
+  count: 'CAIXA: {n} item(ns) esperam por ti'
+  laptop_tag: '[no portátil] '
+  approved_tag: '[APROVADO, por fazer] '
+  read_one: 'Lê um (copia isto, muda o número):'
+  done_for_you: 'FEITO POR TI: {n} item(ns) foram para o Zero, não para ti'
+  go_laptop: 'Vai ao portátil: isto não se pode fazer de outro sítio.'
+  read_why: Lê porque precisa de ti (acima).
+  here_own: Faz tu (copia o comando abaixo, se houver) e carrega em d.
+  here_cmd: 'Para fazer: carrega em a. Depois corre o comando abaixo.'
+  here_answer: 'Para responder: carrega em a e escreve as tuas palavras se pedir.'
+  here_leave: 'Para deixar: carrega em q. Para descartar de vez: carrega em f.'
+  own: Faz tu (copia o comando abaixo, se houver).
+  own_done: Quando acabares, corre `fk inbox done {n}`. Escrever a só o marca APROVADO; fica aberto.
+  cmd: 'Para fazer: num terminal corre `fk inbox show {n}` e escreve a. Depois corre o comando abaixo.'
+  answer: 'Para responder: corre `fk inbox show {n}` num terminal e escreve a: as tuas palavras.'
+  skip: 'Para saltar: carrega em Enter. Para descartar de vez: escreve f.'
+  item: ITEM {n}
+  at_laptop: '  [no portátil]'
+  why_needs: PORQUE PRECISA DE TI ({kind})
+  what_to_do: O QUE FAZER
+  if_do: SE FIZERES
+  if_skip: SE SALTARES
+  if_forget: SE ESQUECERES (f)
+  forget_text: Fica fechado como descartado. Nada é executado.
+  when_done: QUANDO ACABARES
+  press_d: '  carrega em d'
+  nothing_copy: NADA PARA COPIAR
+  by_hand: '  Faz à mão o que está descrito acima.'
+  copy_run: COPIA ISTO E CORRE-O TU
 ro:
-  empty: "CASETĂ: goală - nimic nu așteaptă proprietarul"
-  count: "CASETĂ: te așteaptă {n} element(e)"
-  laptop_tag: "[la laptop] "
-  approved_tag: "[APROBAT, nefăcut] "
-  read_one: "Citește unul (copiază asta, schimbă numărul):"
-  done_for_you: "FĂCUT PENTRU TINE: {n} element(e) au mers la Zero, nu la tine"
-  go_laptop: "Du-te la laptop: nu se poate face din altă parte."
-  read_why: "Citește de ce are nevoie de tine (mai sus)."
-  here_own: "Fă-o tu (copiază comanda de mai jos, dacă există), apoi apasă d."
-  here_cmd: "Ca s-o faci: apasă a. Apoi rulează comanda de mai jos."
-  here_answer: "Ca să răspunzi: apasă a, apoi scrie cuvintele tale dacă cere."
-  here_leave: "Ca s-o lași: apasă q. Ca s-o abandonezi definitiv: apasă f."
-  own: "Fă-o tu (copiază comanda de mai jos, dacă există)."
-  own_done: "Când ai terminat, rulează `fk inbox done {n}`. Tastarea lui a doar îl marchează APROBAT; rămâne deschis."
-  cmd: "Ca s-o faci: într-un terminal rulează `fk inbox show {n}` și tastează a. Apoi rulează comanda de mai jos."
-  answer: "Ca să răspunzi: rulează `fk inbox show {n}` într-un terminal și tastează a: cuvintele tale."
-  skip: "Ca s-o sari: apasă Enter. Ca s-o abandonezi definitiv: tastează f."
+  empty: 'CASETĂ: goală - nimic nu așteaptă proprietarul'
+  count: 'CASETĂ: te așteaptă {n} element(e)'
+  laptop_tag: '[la laptop] '
+  approved_tag: '[APROBAT, nefăcut] '
+  read_one: 'Citește unul (copiază asta, schimbă numărul):'
+  done_for_you: 'FĂCUT PENTRU TINE: {n} element(e) au mers la Zero, nu la tine'
+  go_laptop: 'Du-te la laptop: nu se poate face din altă parte.'
+  read_why: Citește de ce are nevoie de tine (mai sus).
+  here_own: Fă-o tu (copiază comanda de mai jos, dacă există), apoi apasă d.
+  here_cmd: 'Ca s-o faci: apasă a. Apoi rulează comanda de mai jos.'
+  here_answer: 'Ca să răspunzi: apasă a, apoi scrie cuvintele tale dacă cere.'
+  here_leave: 'Ca s-o lași: apasă q. Ca s-o abandonezi definitiv: apasă f.'
+  own: Fă-o tu (copiază comanda de mai jos, dacă există).
+  own_done: Când ai terminat, rulează `fk inbox done {n}`. Tastarea lui a doar îl marchează APROBAT; rămâne deschis.
+  cmd: 'Ca s-o faci: într-un terminal rulează `fk inbox show {n}` și tastează a. Apoi rulează comanda de mai jos.'
+  answer: 'Ca să răspunzi: rulează `fk inbox show {n}` într-un terminal și tastează a: cuvintele tale.'
+  skip: 'Ca s-o sari: apasă Enter. Ca s-o abandonezi definitiv: tastează f.'
+  item: ELEMENT {n}
+  at_laptop: '  [la laptop]'
+  why_needs: DE CE ARE NEVOIE DE TINE ({kind})
+  what_to_do: CE SĂ FACI
+  if_do: DACĂ O FACI
+  if_skip: DACĂ O SARI
+  if_forget: DACĂ O UIȚI (f)
+  forget_text: Se închide ca abandonat. Nu se rulează nimic.
+  when_done: CÂND AI TERMINAT
+  press_d: '  apasă d'
+  nothing_copy: NIMIC DE COPIAT
+  by_hand: '  Fă de mână ce e descris mai sus.'
+  copy_run: COPIAZĂ ASTA ȘI RULEAZĂ-O TU
