@@ -31,8 +31,11 @@ def problems(text, rule=None, code=None):
     """-> [problem]. [] means the text leaves no open question, as far as a check can tell. `code` is the exit code when
     known: a command that ended well (0) may show a status word such as "missing" in a table; a refusal is still judged."""
     r = rule or rules()
-    out = [f"{b['name']}: {m.group(0).strip()[:70]}" for b in r["banned"] for m in [re.search(b["re"], text)] if m]
-    first = " ".join(text.split())[:400]
+    # a "not found" is a question only while nothing after it says what is lost and what to type
+    closed = code == 0 or (re.search(r["next_words"], text) and re.search(r["safe_words"], text))
+    out = [f"{b['name']}: {m.group(0).strip()[:70]}" for b in r["banned"] if not (b.get("fine_when_closed") and closed)
+           for m in [re.search(b["re"], text)] if m]
+    first = "\n".join(" ".join(ln.split()) for ln in text.splitlines() if ln.strip())[:400]
     if re.search(r["refusal_words"] if code == 0 else r["failure_words"], first):
         if not re.search(r["next_words"], text):
             out.append("no next step (say what to type, or 'nothing to do')")

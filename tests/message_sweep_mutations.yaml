@@ -34,3 +34,8 @@
   - 'r["refusal_words"] if code == 0 else r["failure_words"]'
   - 'r["refusal_words"]'
   why: a failed command that says missing must still be judged
+- file: fieldkit/ui/message.py
+  swap:
+  - 'if not (b.get("fine_when_closed") and closed)'
+  - 'if not closed'
+  why: a traceback must be caught even when help follows it

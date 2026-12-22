@@ -89,6 +89,22 @@ def test_only_a_person_gets_the_plain_words_a_program_keeps_the_traceback(monkey
     assert front.run() == 1 and "four plain lines" in capsys.readouterr().err
 
 
+def test_a_missing_file_is_fine_only_when_the_message_goes_on_to_help():
+    bare = "sensors.gorilla not found"
+    assert any("missing-here" in p for p in message.problems(bare, code=2))
+    assert message.problems(bare + "\nNothing was started, so nothing is lost.\nAbout this command: fk man sensors", code=2) == []
+    assert any("traceback" in p for p in message.problems("Traceback (most recent call last)\nnothing is lost. type: fk next", code=1))
+
+
+def test_a_git_range_is_no_cut_word():
+    assert message.problems("git rev-list --count HEAD...origin/main") == []
+
+
+def test_a_refusal_with_exit_0_counts_at_the_start_of_a_line_only():
+    assert message.problems("reads: 0 sessions; the guard refused 0", code=0) == []
+    assert message.problems("one line\nCannot read the plan", code=0) != []
+
+
 def test_every_banned_rule_is_exercised():
     names = {b["name"] for b in message.rules()["banned"]}
     assert names >= {"traceback", "bare-path-missing", "cut-word", "unknown-count", "more-to-come", "internal-code"}
