@@ -48,3 +48,17 @@ def test_ignore_pattern_is_a_mutation_target():
         assert c.classify("Stop hook feedback:")[0] is True
     finally:
         c._IGN = ign
+
+
+def test_last_ungated_kinds_and_job_titles():
+    assert c.classify("make sure you never make it again, all the mistakes")[1] == "repeat-mistake"
+    assert c.classify("I told you: how long is it gonna take, why does it take so long")[1] == "wait-slow-status"
+    assert c.classify("you're the orchestrator, take point with the other session, don't step on each other")[1] == "sync-sessions"
+    assert c.classify("stop ignoring the temperature")[1] == "thermal-first"
+    assert c.classify("Side job A: Gorilla.Opencode - stop the exec.LookPath storm") == (False, None, None)
+    assert c.classify("The worker failed this task twice. Fix it yourself, then stop.") == (False, None, None)
+
+
+def test_a_line_the_owner_typed_is_never_hidden_as_a_job_title():
+    for said in ("Yeah, about that: never do it again", "Before you go ahead, don't touch the fan", "Run the full test again"):
+        assert c.classify(said)[0] is True, said
