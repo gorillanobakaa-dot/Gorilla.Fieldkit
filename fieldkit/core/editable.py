@@ -104,8 +104,8 @@ def _behind(folder, want, run):
     if not (Path(folder) / ".git").exists():
         return None
     try:
-        lacks, own = (int((run(["git", "-C", str(folder), "rev-list", "--count", span], capture_output=True, text=True,
-                               timeout=60).stdout or "").strip()) for span in (f"HEAD..{want}", f"{want}..HEAD"))
+        lacks, own = (int((run(["git", "-C", str(folder), "rev-list", "--count", span], capture_output=True,
+                               text=True).stdout or "").strip()) for span in (f"HEAD..{want}", f"{want}..HEAD"))
     except ValueError:
         return None
     return lacks if own == 0 else None
