@@ -4,7 +4,7 @@
 A roadmap definition (roadmap.yaml in a project, or one entry of state/roadmaps.yaml `jobs:`):
 
     name: My project
-    language: ro            # ro | en; else FK_LANG, else fieldkit.local.json "language", else the system, else en
+    language: es            # en, es, it, pt or ro; leave it out for the reader's choice, else English
     out: ROADMAP.md
     stages:                 # plain words; `state` wins, else the first rule that matches
       - {id: A, title: "Login page", words: "people can sign in", done_when: {commit: "login"}}
@@ -52,23 +52,8 @@ def words(lang):
 
 
 def language(cfg=None, env=None):
-    env = os.environ if env is None else env
-    cands = [(cfg or {}).get("language"), env.get("FK_LANG")]
-    try:
-        from fieldkit.core import settings
-        cands.append((settings.local_settings() or {}).get("language"))
-    except Exception:
-        pass
-    try:
-        import locale
-        cands.append((locale.getlocale()[0] or "")[:2])
-    except Exception:
-        pass
-    for c in cands:
-        c = str(c or "").lower()[:2]
-        if c in ("ro", "en"):
-            return c
-    return "en"
+    from fieldkit.core import uilang
+    return uilang.pick((cfg or {}).get("language"), env)
 
 
 def _run(args, cwd, timeout=20):
@@ -344,13 +329,24 @@ def build_page(cfg, repo, out_path, now=None):
         return line + " " + STALE_MARK + "\n\n" + "\n".join(keep) + "\n"
 
 
+def _in_place(p, data):
+    """Write over a page a reader holds open. Windows lets nobody make such a file shorter (measured 2026-12-22 with
+    BigText: replace and truncate are both refused), so a shorter page is filled up with empty lines."""
+    with open(p, "r+b") as f:
+        f.write(data.ljust(p.stat().st_size, b"\n"))
+
+
 def write(cfg, repo, out_path, now=None):
     text = build_page(cfg, repo, out_path, now)
     p = Path(out_path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
-    os.replace(tmp, p)
+    try:
+        os.replace(tmp, p)
+    except PermissionError:          # Windows: somebody has the page open in a reader
+        _in_place(p, text.encode("utf-8"))
+        tmp.unlink()
     return text
 
 
