@@ -57,6 +57,17 @@ def test_the_failed_windows_timers_are_found_in_any_language():
     assert schedule.failing("win32", _run(answers)) == [("Fieldkit keeper", "1"), ("Fieldkit scorecard audit", "-1073741502")]
 
 
+def test_a_timer_that_is_switched_off_is_no_failure():
+    xml = {"Fieldkit old": "<Triggers><Enabled>true</Enabled></Triggers><Settings>\n<Hidden>true</Hidden>\n<Enabled>false</Enabled>\n</Settings>",
+           "Fieldkit keeper": "<Triggers><Enabled>false</Enabled></Triggers><Settings><Enabled>true</Enabled></Settings>"}
+
+    def run(args, **kw):
+        name = args[args.index("/TN") + 1] if "/TN" in args else ""
+        out = "".join(f'"\\{n}","N/A","Bereit"\n' for n in xml) if not name else xml[name] if "/XML" in args else _row(name, "4")
+        return types.SimpleNamespace(stdout=out, returncode=0)
+    assert schedule.failing("win32", run) == [("Fieldkit keeper", "4")]
+
+
 def test_the_failed_timers_of_macos_and_linux_are_found():
     mac = "PID\tStatus\tLabel\n-\t1\tcom.fieldkit.net\n12\t0\tcom.fieldkit.keeper\n-\t1\tcom.apple.x\n"
     assert schedule.failing("darwin", _run({"all": mac})) == [("com.fieldkit.net", "1")]

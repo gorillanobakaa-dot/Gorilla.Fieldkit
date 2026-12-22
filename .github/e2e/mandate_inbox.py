@@ -41,7 +41,9 @@ p.parent.mkdir(parents=True, exist_ok=True)
 p.write_text(json.dumps({"project": "owner-wide", "goal": "g", "expires": "2099-01-01", "never": [],
                          "repos": {"Gorilla.Fieldkit": {}},
                          "inbox": {"covers": ["add-protection", "parked-row"], "rows": ["G11.*"]}}), encoding="utf-8")
-hard = inbox.add("Disable the pre-push hook", "it is slow", kind="hardline", covers="add-protection")
+LABELS = dict(project="Fieldkit", plain="A step needs your yes.", approve_effect="It goes ahead.", leave_effect="It waits.")
+hard = inbox.add("Disable the pre-push hook", "it is slow", kind="hardline", covers="add-protection", explain=LABELS)
+assert hard["n"] > 0, hard                       # filed: a refused item (n 0) would pass the checks below unseen
 approved, kept = A.sweep()
 assert [i["n"] for i in approved] == [1], approved
 assert hard["n"] in [i["n"] for i in kept] and not hard.get("mandate_approved"), kept
@@ -51,7 +53,9 @@ from fieldkit import review
 lines = review.mandate_lines()
 assert lines and "#1" in lines[1], lines
 assert A.main(["revoke", "--why", "e2e"]) == 0 and A.open_doors() == []
-new = inbox.add("Require a second check", "adds a required check", kind="hardline", covers="add-protection")
+new = inbox.add("Require a second check", "adds a required check", kind="hardline", covers="add-protection",
+                explain=LABELS)
+assert new["n"] > 0, new
 assert not new.get("mandate_approved"), new
 print("E2E MANDATE INBOX OK")
 '''

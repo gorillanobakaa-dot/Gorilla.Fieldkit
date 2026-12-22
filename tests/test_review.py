@@ -288,7 +288,7 @@ def test_a_refusal_is_broken_between_words_in_a_person_s_window_and_one_line_in_
 
 def test_an_approved_item_with_no_command_leaves_the_owners_list(env):
     # 2026-12-22: 14 of 14 open items were approved and were shown to the owner again at every review
-    inbox.add("Let a job mend the guard", "a job may not edit it", kind="hardline")
+    inbox.add("Let a job mend the guard", "a job may not edit it", kind="hardline", explain=LABELS)
     e = next(x for x in review.entries(env) if x["type"] == "inbox")
     said = []
     res = review.apply([e], "a", "", env, say=said.append)
@@ -300,7 +300,7 @@ def test_an_approved_item_with_no_command_leaves_the_owners_list(env):
 
 
 def test_an_approved_item_for_the_owners_own_hand_stays_on_the_list(env):
-    inbox.add("Plug the charger in", "the battery is at 3 percent", kind="hardline")
+    inbox.add("Plug the charger in", "the battery is at 3 percent", kind="hardline", explain=LABELS)
     e = next(x for x in review.entries(env) if x["type"] == "inbox")
     review.apply([e], "a", "", env, say=lambda *_: None)
     it = inbox.items("open")[0]
@@ -309,26 +309,26 @@ def test_an_approved_item_for_the_owners_own_hand_stays_on_the_list(env):
 
 
 def test_a_command_that_asked_for_a_terminal_stays_the_owners(env):
-    n = inbox.add("Sync it", "why", "fieldkit sync", kind="hardline")["n"]
+    n = inbox.add("Sync it", "why", "fieldkit sync", kind="hardline", explain=LABELS)["n"]
     inbox.keep_approved(n, needs_terminal=True)
     assert review.owner_hand(inbox.items("open")[0]) and not review.with_agents(inbox.items("open")[0])
-    inbox.keep_approved(inbox.add("Sync the other", "why", "fieldkit sync", kind="hardline")["n"])
+    inbox.keep_approved(inbox.add("Sync the other", "why", "fieldkit sync", kind="hardline", explain=LABELS)["n"])
     assert review.with_agents(inbox.items("open")[1])          # its command failed here: an agent repairs it
 
 
 def test_a_closed_question_is_not_asked_twice(env):
     # 2026-12-22: "Sign in a Google account that Antigravity accepts" was answered as item 590 and came back as 623
-    n = inbox.add("Sign in the cloud account", "the agent cannot", kind="hardline")["n"]
+    n = inbox.add("Sign in the cloud account", "the agent cannot", kind="hardline", explain=LABELS)["n"]
     inbox.done(n, "owner: the account exists")
-    again = inbox.add("Sign in the  CLOUD account", "the agent cannot", kind="hardline")
+    again = inbox.add("Sign in the  CLOUD account", "the agent cannot", kind="hardline", explain=LABELS)
     assert again["routed"] == "answered" and "the account exists" in again["asked_before"] and not inbox.items("open")
-    new = inbox.add("Sign in the cloud account", "the agent cannot", kind="hardline", changed="the provider closed it")
+    new = inbox.add("Sign in the cloud account", "the agent cannot", kind="hardline", explain=LABELS, changed="the provider closed it")
     assert new["n"] == n + 1 and "What changed since: the provider closed it" in inbox.items("open")[0]["why"]
 
 
 def test_an_answer_older_than_the_window_does_not_block_the_question(env):
     import time
-    n = inbox.add("Sign in the cloud account", "w", kind="hardline")["n"]
+    n = inbox.add("Sign in the cloud account", "w", kind="hardline", explain=LABELS)["n"]
     inbox.done(n, "ok")
     assert inbox.asked_before("Sign in the cloud account")[0] == "same"
     later = time.time() + (inbox.ANSWERED_DAYS + 1) * 86400
@@ -336,9 +336,9 @@ def test_an_answer_older_than_the_window_does_not_block_the_question(env):
 
 
 def test_the_same_question_in_other_words_is_found_but_never_stops_a_program(env):
-    n = inbox.add("Verify your free cloud account for the builder", "w", kind="hardline")["n"]
+    n = inbox.add("Verify your free cloud account for the builder", "w", kind="hardline", explain=LABELS)["n"]
     inbox.done(n, "done")
     how, old = inbox.asked_before("Confirm your cloud account for the builder program")
     assert how == "similar" and old["n"] == n
     assert inbox.asked_before("Turn on the public pages")[0] == ""
-    assert inbox.add("Confirm your cloud account for the builder program", "w", kind="hardline")["n"] == n + 1
+    assert inbox.add("Confirm your cloud account for the builder program", "w", kind="hardline", explain=LABELS)["n"] == n + 1

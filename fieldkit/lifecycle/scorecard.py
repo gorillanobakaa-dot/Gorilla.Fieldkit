@@ -125,7 +125,7 @@ def read_transcript(path):
     """-> one Claude Code session: its models, efforts, branches, PRs, start time, title and first task id."""
     s = {"id": Path(path).stem, "models": collections.Counter(), "efforts": collections.Counter(),
          "branches": collections.Counter(), "prs": set(), "at": None, "title": "", "text": "", "task": None,
-         "cwd": "", "agent": "claude", "path": str(path), "committed": False, "turns": 0, "usage_rows": []}
+         "cwd": "", "agent": "claude", "path": str(path), "committed": False, "turns": 0, "usage_rows": [], "usage_of": str(path)}
     for r in jsonl(path):
         t = r.get("type")
         if s["at"] is None and r.get("timestamp"):

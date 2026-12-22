@@ -91,3 +91,45 @@ def test_the_sweep_leaves_the_name_of_a_running_command_in_the_log_ci_keeps(tmp_
     monkeypatch.setattr(tester_path.fkproc, "run_idle", run)
     assert tester_path.run_fresh("fk next") == (0, "ok")
     assert "start fk next" in seen[0] and "end" not in seen[0] and "end fk next" in log()
+
+def test_a_slow_git_command_that_still_moves_is_never_stopped():
+    """2026-12-22: `git checkout` of the update was killed at 60 seconds on a busy disk, at every round."""
+    moving = iter(range(10 ** 6))
+    r = proc._run_while_moving(SLOW, sample=lambda pid: next(moving), look=0.2, timeout=0.5, capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == "done"
+
+
+def test_a_git_command_that_does_nothing_is_stopped_and_says_so():
+    looks = []
+    with pytest.raises(subprocess.TimeoutExpired) as e:
+        proc._run_while_moving([sys.executable, "-c", "import time; time.sleep(60)"], look=0.2, timeout=0.5,
+                               sample=lambda pid: looks.append(pid) or 1.0, capture_output=True)
+    assert e.value.timeout == 0.5 and len(looks) == 2
+
+
+def test_input_check_and_output_work_as_in_subprocess_run():
+    echo = [sys.executable, "-c", "import sys, time; t = sys.stdin.read(); time.sleep(1); print(t.upper()); sys.exit(len(t))"]
+    moving = iter(range(10 ** 6))
+    r = proc._run_while_moving(echo, sample=lambda pid: next(moving), look=0.2, timeout=0.3, input="abc",
+                               capture_output=True, text=True)
+    assert r.returncode == 3 and r.stdout.strip() == "ABC"
+    with pytest.raises(subprocess.CalledProcessError):
+        proc._run_while_moving(echo, timeout=30, input="abc", capture_output=True, text=True, check=True)
+
+
+@pytest.mark.parametrize("argv,limit,moves", [
+    (["git", "checkout", "x"], 60, True), (["C:/Git/cmd/git.exe", "fetch"], 120, True), (("git", "status"), 30, True),
+    (["git", "status"], 10, False), (["git", "status"], None, False), (["cargo", "build"], 600, False), ("git status", 60, False)])
+def test_which_commands_are_judged_by_progress(argv, limit, moves, monkeypatch):
+    monkeypatch.setattr(proc, "_deadline", None)       # another test of this worker may have left its own
+    assert proc._slow_git((argv,), {"timeout": limit}) is moves
+
+
+def test_run_sends_git_through_it_and_a_deadline_stays_a_wall(monkeypatch):
+    seen = []
+    monkeypatch.setattr(proc, "_deadline", None)
+    monkeypatch.setattr(proc, "_run_while_moving", lambda args, **kw: seen.append((args, kw["timeout"])))
+    proc.run(["git", "--version"], timeout=60, capture_output=True, text=True)
+    assert seen == [(["git", "--version"], 60)]
+    monkeypatch.setattr(proc, "_deadline", proc.time.monotonic() + 50)
+    assert proc.run(["git", "--version"], timeout=60, capture_output=True, text=True).returncode == 0 and len(seen) == 1
