@@ -347,6 +347,15 @@ def _package_scans(folder):
             if p.name not in only_text and scan.search(p.read_text(encoding="utf-8", errors="replace"))]
 
 
+def test_a_code_change_runs_the_printed_command_check():
+    """main red 2026-12-22 (82a9bdae): a PR printed `fieldkit master`, a verb that does not exist; the check that
+    catches it reads every module through cmdtree, so the rglob scan below never listed it."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/lifecycle/brieflint.py", g)
+              for t in ts}
+    assert "tests/test_command_strings.py" in picked
+
+
 def test_a_new_package_wide_check_is_noticed(tmp_path):
     (tmp_path / "test_new.py").write_text('for f in ROOT.rglob("*.py"):\n    pass\n', encoding="utf-8")
     (tmp_path / "test_git.py").write_text('run(["git", "ls-files", "-z", "*.py"])\n', encoding="utf-8")
