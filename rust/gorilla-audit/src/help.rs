@@ -127,6 +127,59 @@ EXAMPLES
   JSON:     ga prs --repo . --format json
 NEXT: merge or push what is LOCAL-AHEAD
 ",
+        "session-cost" => "ga session-cost [SESSION ...] [--list [N]] [--live [--interval S] [--polls N]] [--warn-usd X] [--calls] [--assume NAME=PUBLIC] [--since T] [--until T] [--json] [--doctor] [--prices FILE] [--source all|claude-code]
+  aliases: session-cost, meter      privilege: none      network: none
+  What an AI coding session costs in dollars, the same numbers and JSON keys as the old `fk session-cost`.
+  Reads Claude Code transcripts (CLAUDE_CONFIG_DIR or ~/.claude); antigravity, codex, gorilla-opencode and generic
+  are still read by the old reader (parity.yaml wave 1b). Writes nothing.
+    SESSION               a transcript .jsonl or a session id (its first characters); none: the newest session
+    --list [N]            the N newest sessions (default 5)
+    --live                keep running; print the running total after every call (--interval S, default 5)
+    --polls N             with --live: stop after N looks (tests)
+    --warn-usd X          a loud warning when a session passes X dollars; exit 3
+    --calls               one line per call (with --json: call_list)
+    --assume NAME=PUBLIC  price an internal model name as a public one (stated in the report)
+    --since T --until T   only calls in [T, U); a date is local midnight; --until is exclusive
+    --json                one JSON object per session, nothing else on stdout
+    --doctor              what this computer has for the meter
+  exit: 0 fine | 1 error | 2 bad usage or not found | 3 a session passed --warn-usd
+EXAMPLES
+  Windows:  ga session-cost --list 3 --prices \"C:\\fieldkit\\tokens\\prices.json\"
+  POSIX:    ga session-cost --since 2026-12-20 --until 2026-12-21 --json
+  JSON:     ga session-cost 1a2b3c --calls --json
+NEXT: ga session-cost --live --warn-usd 5
+",
+        "cost-daily" => "ga cost-daily [--date DAY] [--peer FILE ...] [--json] [--machine TAG] [--plan FILE] [--peer-name NAME] [--prices FILE]
+  aliases: cost-daily      privilege: none      network: none
+  One line for the owner: a day's AI dollars on this machine, the most expensive session and what it did (its Board row,
+  else its first prompt), and both machines' total when the other machine's file is here: `fk cost daily`, same keys and text.
+    --date DAY     the day, YYYY-MM-DD (default yesterday, local)
+    --peer FILE    the other machine's `cost daily --json` (repeat it; else the link's received/ folder is read)
+    --plan FILE    the Board file (PLAN.md; else FIELDKIT_COORDINATION_DIR)
+    --json         one JSON object, nothing else on stdout
+    --machine TAG  this machine's tag (the caller passes `fieldkit machine`'s)
+  exit: 0 fine | 1 error | 2 bad usage or a --peer file not found
+EXAMPLES
+  Windows:  ga cost-daily --date 2026-12-20 --machine L15
+  POSIX:    ga cost-daily --date 2026-12-20 --peer ~/cost-daily-vaio-2026-12-20.json
+  JSON:     ga cost-daily --json
+NEXT: ga cost-report --since DAY
+",
+        "cost-report" => "ga cost-report --since T [--until T] [--peer FILE ...] [--bill USD] [--mine] [--json] [--machine TAG] [--peer-name NAME] [--prices FILE]
+  aliases: cost-report      privilege: none      network: none
+  Both machines' AI dollars over a window, one row per local day: the same numbers and keys as `fk cost report`.
+    --peer FILE    the other machine's `cost report --json` or `cost daily --json` file (repeat it)
+    --bill USD     the owner's real bill for the same window: the gap and the share the report sees
+    --mine         only this machine's numbers (the file to put over the cable)
+    --json         one JSON object, nothing else on stdout
+    --machine TAG  this machine's tag (the caller passes `fieldkit machine`'s)
+  exit: 0 fine | 1 error | 2 bad usage or a --peer file not found
+EXAMPLES
+  Windows:  ga cost-report --since 2026-12-01 --bill 300
+  POSIX:    ga cost-report --since 2026-12-01 --until 2026-12-08 --peer ~/cost-report-vaio.json
+  JSON:     ga cost-report --since 2026-12-20 --mine --json
+NEXT: ga cost-report --since DAY --bill USD
+",
         "rotate" => "ga rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
   rotate stem PATH | ago-h TS NOW | under CWD FOLDER | cell TEXT | user-text (JSON on stdin) | is-archived ID GONE...
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
