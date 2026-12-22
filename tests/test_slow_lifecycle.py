@@ -310,16 +310,30 @@ def test_b021_06_the_rule_skips_the_call_and_asks_again_when_the_run_is_old_enou
     assert len(asked) == 2
 
 
-def test_b021_06_a_head_whose_runs_all_ended_is_never_asked_again_and_a_new_head_is():
-    p = _ports([{"databaseId": 1, "status": "completed", "createdAt": _iso(_T0 - 9000), "headSha": "h1"}])
-    st = {"done": {}}
-    cfg = {"stuck_after_min": 30}
-    for k in range(4):
-        keeper._stuck_look(p, cfg, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
-    assert p._gh.calls == 1
-    keeper._stuck_look(p, cfg, st, _rule_ctx(_T0 + 2000), dict(_waiting_pr(), headRefOid="h2"))   # new commit: its own look
-    assert p._gh.calls == 2
+def _run(rid, status, age):
+    return {"databaseId": rid, "status": status, "createdAt": _iso(_T0 - age), "headSha": "h1"}
 
+def test_b021_06_a_stuck_run_that_opens_on_a_head_whose_runs_all_ended_is_said(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    p, st, cfg = _ports([_run(1, "completed", 95000)]), {"done": {}}, {"stuck_after_min": 30}
+    assert keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), _waiting_pr()) == []
+    p._gh.runs = [_run(1, "completed", 95000), _run(2, "in_progress", 90000)]     # same commit: a re-run or a later workflow
+    assert keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), _waiting_pr()) == [2]
+
+def test_b021_06_a_settled_answer_saved_by_the_old_code_is_ignored(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    st = {"done": {}, "stuck_look": {"stuck:7:h1": {"settled": True}}}
+    p = _ports([_run(2, "in_progress", 90000)])
+    assert keeper._stuck_look(p, {"stuck_after_min": 30}, st, _rule_ctx(_T0), _waiting_pr()) == [2]
+
+def test_b021_06_a_wait_is_kept_per_commit(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    p, st, cfg = _ports([_run(1, "in_progress", 60)]), {"done": {}}, {"stuck_after_min": 30}
+    for k in range(5):
+        keeper._stuck_look(p, cfg, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
+    assert p._gh.calls == 1                              # was 5: it cannot be stuck before its start + 30 min
+    keeper._stuck_look(p, cfg, st, _rule_ctx(_T0 + 1200), dict(_waiting_pr(), headRefOid="h2"))   # new commit: its own look
+    assert p._gh.calls == 2
 
 def test_b021_06_a_queued_run_is_asked_every_tick_and_a_stuck_run_is_still_said(monkeypatch):
     monkeypatch.setattr(keeper.time, "time", lambda: _T0)      # the clock is the test's own
@@ -355,6 +369,31 @@ def test_b021_22_ledger_reads_the_cable_inbox_only_when_it_changed(tmp_path, mon
     p.ledger()
     assert len(taken) == 2
 
+
+def test_b021_22_a_note_that_lands_during_the_read_is_read_at_the_next_look(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import tasks
+    from fieldkit.peers import link
+    monkeypatch.setattr(link, "home", lambda: tmp_path)
+    box = tmp_path / "inbox"
+    box.mkdir()
+    (box / "1-a.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(tasks, "ledger_path", lambda month=None: tmp_path / "tasks.jsonl")
+    reads = []
+
+    def ingest(items=None):
+        reads.append(sorted(f.name for f in box.iterdir()))
+        if len(reads) == 1:
+            (box / "2-b.json").write_text("{}", encoding="utf-8")      # after the inbox was listed
+        return []
+    monkeypatch.setattr(tasks, "ingest", ingest)
+    monkeypatch.setattr(tasks, "collect_jobs", lambda t: [])
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(tasks, "settle", lambda l: [])
+    p = keeper.Ports.__new__(keeper.Ports)
+    p.checks_start = lambda l: None
+    for _ in range(3):
+        p.ledger()
+    assert reads == [["1-a.json"], ["1-a.json", "2-b.json"]]           # the late note is read, then nothing more
 
 def test_b021_08_friction_sweep_walks_no_file_inside_an_item(tmp_path, monkeypatch):
     root = tmp_path / "Scripts"
