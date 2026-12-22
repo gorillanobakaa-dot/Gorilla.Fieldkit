@@ -82,10 +82,11 @@ def test_the_run_built_from_these_sources_is_found_without_its_number(tmp_path, 
             {"databaseId": 4, "headSha": "same", "status": "completed", "conclusion": "failure"},
             {"databaseId": 3, "headSha": "same", "status": "completed", "conclusion": "success"}]
 
-    def run(cmd, **_):
+    def run(cmd, input="", **_):
         if cmd[0] == "gh":
             return SimpleNamespace(returncode=0, stdout=json.dumps(runs), stderr="")
-        return SimpleNamespace(returncode=0 if cmd[3] == "same" else 1, stdout="", stderr="")
+        said = ["aa tree 99" if line.split(":")[0] in ("HEAD", "same") else f"{line} missing" for line in input.splitlines()]
+        return SimpleNamespace(returncode=0, stdout="\n".join(said), stderr="")
 
     monkeypatch.setattr(findbin.fkproc, "run", run)
     assert findbin.matching_run(tmp_path) == "3"

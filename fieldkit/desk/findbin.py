@@ -96,12 +96,12 @@ def matching_run(root: Path) -> str:
     up its number. A run of a commit this checkout does not have is passed over (git cannot compare it)."""
     seen = fkproc.run(["gh", "run", "list", "--workflow", "find-binaries.yml", "--limit", "50", "--json",
                        "databaseId,headSha,status,conclusion"], cwd=root, capture_output=True, text=True, encoding="utf-8")
-    for one in json.loads(seen.stdout) if seen.returncode == 0 else []:
-        if one["status"] == "completed" and one["conclusion"] != "success":
-            continue
-        if fkproc.run(["git", "diff", "--quiet", one["headSha"], "--", CRATE], cwd=root, capture_output=True).returncode == 0:
-            return str(one["databaseId"])
-    return ""
+    runs = [r for r in (json.loads(seen.stdout) if seen.returncode == 0 else [])
+            if r["status"] != "completed" or r["conclusion"] == "success"]
+    trees = fkproc.run(["git", "cat-file", "--batch-check"], cwd=root, capture_output=True, text=True, encoding="utf-8",
+                       input="".join(f"{sha}:{CRATE}\n" for sha in ["HEAD", *(r["headSha"] for r in runs)])).stdout.splitlines()
+    same = [str(r["databaseId"]) for r, tree in zip(runs, trees[1:]) if tree == trees[0] and " tree " in tree]
+    return same[0] if same else ""
 
 def fetch(ctx=None, run: str = "", src: str = "") -> dict:
     """Emerge stage: take the programs of one successful find-binaries run whose sources are this checkout's.
