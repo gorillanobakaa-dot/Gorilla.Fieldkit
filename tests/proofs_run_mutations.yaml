@@ -1,0 +1,10 @@
+# fieldkit mutate --plan tests/proofs_run_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_session_parity.py -k "proof"
+- file: rust/gorilla-audit/parity_check.py
+  swap: ['if ln.startswith("SKIPPED") and "gorilla-audit" in ln', 'if False']
+  why: a proof that was skipped passes as proven
+- file: rust/gorilla-audit/parity_check.py
+  swap: ['    if returncode != 0:', '    if False:']
+  why: a Rust answer that differs from the old reader passes
+- file: .github/e2e/gorilla_audit.py
+  swap: ['parity_check.proof_files(', 'list(']
+  why: the job that builds the program goes back to a hand-made list
