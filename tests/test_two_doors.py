@@ -50,6 +50,9 @@ class _R:  # a repository with no backlog
     (_card(doors={"tui_why": "one line of output"}), True, True, True),
     (_card(doors={"tui_why": "x"}, agents=["claude"]), True, True, False),
     (_card(doors={"tui_why": "x"}, agents=["claude"], agents_why="needs a Claude-only API"), True, True, True),
+    (_card(doors={"tui": "null"}), True, False, True),
+    (_card(agents="all"), True, False, True),
+    (_card(doors={"tui_why": "x"}, agents="claude"), True, True, False),
     ({"id": "t"}, False, False, True),
     (_card(entry=["bash", "~/.claude/hooks/x.sh"]), False, False, True),
     (_card(doors={"cli": "CLAUDE_CODE_ENTRYPOINT=cli run"}), False, False, True),
@@ -96,3 +99,18 @@ def test_the_backlog_only_names_real_cards():
     ids = {ln.split("#")[0].strip() for ln in (ROOT / "fieldkit/desk/doors_baseline.txt").read_text(encoding="utf-8").splitlines()}
     ids.discard("")
     assert ids <= cards, sorted(ids - cards)[:5]
+
+
+def _doors_rc(tmp_path, omit, doors):
+    d = tmp_path / "fx"
+    d.mkdir(parents=True)
+    selftest.build(d, "fieldkit", omit)
+    cmd = [sys.executable, "-m", "fieldkit", "integration", "check", "--repo", str(d), "--json"] + (["--doors"] if doors else [])
+    p = subprocess.run(cmd, env=_env(tmp_path), capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+    return p.returncode
+
+
+def test_doors_flag_reports_only_condition_7(tmp_path):
+    assert _doors_rc(tmp_path / "a", ("tool", "3-undo"), False) == 3      # the fixture really has a gap outside 7
+    assert _doors_rc(tmp_path / "b", ("tool", "3-undo"), True) == 0       # fk doors does not show it
+    assert _doors_rc(tmp_path / "c", ("tool", "7-cli"), True) == 3        # but it does show a door gap
