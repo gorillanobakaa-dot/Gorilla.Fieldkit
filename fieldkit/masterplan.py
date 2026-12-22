@@ -23,6 +23,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from .core import heldfile
 
 from . import planrows
 from . import proc as fkproc
@@ -180,7 +181,7 @@ def _keep_old(root, path, old):
     keep.mkdir(parents=True, exist_ok=True)
     dest = keep / f"before-generator-{path.name}"
     if not dest.exists():
-        dest.write_text(old, encoding="utf-8", newline="\n")
+        heldfile.write_text(dest, old, newline="\n")
     return dest
 
 
@@ -199,7 +200,7 @@ def write_copy(root=None, path=None):
             note += f"old text kept in {_keep_old(root, p, old)}. "
     p.parent.mkdir(parents=True, exist_ok=True)
     text = render(root)
-    p.write_text(text, encoding="utf-8", newline="\n")
+    heldfile.write_text(p, text, newline="\n")
     _save_base(root, p, text)
     return p, note + "generated, do not edit"
 
@@ -213,7 +214,7 @@ def _save_base(root, path, text):
     """The copy exactly as generated: the base a later hand edit is measured against (three-way, 2026-12-14)."""
     b = _base_path(root, path)
     b.parent.mkdir(parents=True, exist_ok=True)
-    b.write_text(text, encoding="utf-8", newline="\n")
+    heldfile.write_text(b, text, newline="\n")
 
 
 def _base_rows(root, path, stamp):
@@ -398,7 +399,7 @@ def _write_row(root, ident, state, text, private=False, plan=None, was=None):
     folder.mkdir(parents=True, exist_ok=True)
     row = {"state": " ".join(state.split()) or "OPEN", "plan": plan or planrows.DEFAULT, "text": text,
            "alias": keep.get("alias", ""), "was": was or keep.get("was", "")}
-    p.write_text(planrows.render(row), encoding="utf-8", newline="\n")
+    heldfile.write_text(p, planrows.render(row), newline="\n")
     return p
 
 
@@ -413,7 +414,7 @@ def set_alias(root, keep, other):
     p = _write_row(root, keep, r["state"], r["text"], private=r["private"], plan=r["plan"])
     row = planrows.parse(p.read_text(encoding="utf-8"))
     row["alias"] = ali
-    p.write_text(planrows.render(row), encoding="utf-8", newline="\n")
+    heldfile.write_text(p, planrows.render(row), newline="\n")
     return p
 
 
@@ -519,7 +520,7 @@ def merge_list(root, rel):
         _write_row(root, fresh(), "OPEN", f"read {rel}: it is a list by its name; move its items here (from {rel})")
         written.append(f"X{n}")
     mark = f"\n<!-- {MERGED_MARK} into docs/plan/rows: {' '.join(written)} -->\n"
-    f.write_text(text.rstrip("\n") + mark, encoding="utf-8", newline="\n")
+    heldfile.write_text(f, text.rstrip("\n") + mark, newline="\n")
     return written
 
 

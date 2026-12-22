@@ -58,3 +58,17 @@ def test_revert_rule_once_per_streak():
     assert mainred.rule_main_revert(p, r, {"now": 1}, seen)
     assert not mainred.rule_main_revert(p, r, {"now": 2}, seen)
     assert p.calls == [("S", 9)]
+
+
+def test_a_newer_red_takes_nothing_back_and_is_read_first():
+    """2026-12-22: the first red of the streak was repaired; the newest one had another cause."""
+    r = {"state": "red", "pending": False, "first_red": "a" * 40, "newest_red": "b" * 40, "last_green": "c" * 40,
+         "url": "https://old", "newest_url": "https://new", "bisect": {"culprit": 9, "sha": "s" * 40},
+         "merges": [{"pr": 9, "sha": "s", "full": "S", "plan_only": False}]}
+    p = _P()
+    assert mainred.rule_main_revert(p, r, {"now": 1}, {}) == [] and p.calls == []
+    text = mainred.brief(r, "R7")
+    assert "read this one FIRST" in text and "https://new" in text and "only this one goes back" not in text
+    same = dict(r, newest_red="a" * 40)
+    assert mainred.rule_main_revert(p, same, {"now": 1}, {}) and p.calls == [("S", 9)]
+    assert "read this one FIRST" not in mainred.brief(same, "R7") and "only this one goes back" in mainred.brief(same, "R7")

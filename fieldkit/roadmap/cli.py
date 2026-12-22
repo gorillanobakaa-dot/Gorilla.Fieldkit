@@ -104,7 +104,11 @@ def tick(force=False, now=None, jobs=None):
     for name, job in sorted((load_jobs() if jobs is None else jobs).items()):
         out = job_out(name, job)
         if force or core.due(out, now, int(job.get("every_min") or core.EVERY_MIN)):
-            text = core.write(job, job_repo(job), out, now)
+            try:
+                text = core.write(job, job_repo(job), out, now)
+            except OSError as e:                      # one page that cannot be written never stops the other pages
+                res.append({"job": name, "out": str(out), "refreshed": True, "stale": True, "error": str(e)})
+                continue
             res.append({"job": name, "out": str(out), "refreshed": True, "stale": core.STALE_MARK in text})
         else:
             res.append({"job": name, "out": str(out), "refreshed": False, "stale": False})

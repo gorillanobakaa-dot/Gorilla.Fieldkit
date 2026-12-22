@@ -896,6 +896,14 @@ signatures:
   cause: "Windows excludes port ranges per protocol; UDP picked the port every time and 20 ports in a row were excluded for TCP."
   fix: "a server that needs one port for both lets TCP and UDP take turns choosing it (kits/linkcheck/linkcheck.py Server)"
 
+- id: ci-timer-not-in-the-inventory
+  pattern: "stops, cancels or ends something AND reads a clock, but is not in fieldkit/lifecycle/timers\\.yaml"
+  whole_log: true
+  gate: tests/test_timers.py
+  source: "main red 2026-12-22, run 51064566271 (PR 2384 put a kill into core/heldfile.py; its own test selection did not run the gate)"
+  cause: "New code can stop a program and also reads a clock, and nobody wrote down on what proof it acts."
+  fix: "act on proof (process gone, failure recorded, a person's order), then add its row to fieldkit/lifecycle/timers.yaml and run `fieldkit timers write`"
+
 - id: ci-parity-finished-rows-lost
   pattern: "FAILED tests/test_session_parity\\.py::test_agent_sessions_has_no_gap_left|AssertionError: assert \\['agent-sessions:[^\\]]*\\] == \\[\\]"
   check: null

@@ -88,3 +88,36 @@ def test_a_hyphenated_single_row_brief_is_not_split_into_fake_rows(tmp_path):
     f = tmp_path / "row-G11.45-skill-trash-9a96cb.md"
     f.write_text("x", encoding="utf-8")
     assert batchrows.refusal({"brief": str(f)}, "done") == ""
+
+
+GAP = "G11.45-skill-trash-9a96cb"
+
+
+def test_a_row_with_a_name_after_its_number_is_one_row_everywhere():
+    """2026-12-22: read as the row G11.45, it was never found in the ledger and its finished work started again."""
+    assert slotfill._row_ids_of_brief(f"x/row-G17.29-{GAP}-P41.md") == ["G17.29", GAP, "P41"]
+    assert slotfill._row_ids_of_brief(f"x/row-{GAP}.md") == [GAP] and slotfill._row_ids_of_brief("x/other.md") == []
+    assert batchrows.ids(slotfill.BATCH_HEAD.format(rows=f"G17.29, {GAP}", first="G17.29", second=GAP)) == ["G17.29", GAP]
+    assert batchrows.outcomes(f"ROWS: {GAP}=done G17.29=blocked:owner-test") == {GAP: ("done", ""), "G17.29": ("blocked", "owner-test")}
+    led = {"T-1": {"id": "T-1", "status": "done", "brief": f"row-G17.29-{GAP}.md", "at": "2026-12-22 12:52:30"}}
+    assert slotfill.ledger_says(led, GAP) == (False, 1, True) and slotfill.ledger_says(led, "G11.45")[1] == 0
+
+
+def test_a_job_that_found_nothing_to_build_can_say_so(monkeypatch, capsys):
+    """2026-12-22: `--branch none` was refused as an unknown branch and `--branch main` as one with no pull request."""
+    from fieldkit import lifecycle
+    from fieldkit.lifecycle import donegate, tasks
+    job, sent = {"brief": f"row-G17.29-{GAP}.md", "status": "started"}, []
+    plan = {GAP: "---\nstate: DONE: abc1234\n---\nx\n", "G17.29": "---\nstate: OPEN\n---\nx\n"}
+    monkeypatch.setattr(tasks, "ledger", lambda *a, **k: {"T-1-2-abc": job})
+    monkeypatch.setattr(tasks, "report", lambda *a, **k: sent.append(a) or {"id": a[0], "status": a[1]})
+    monkeypatch.setattr(tasks, "board", lambda *a, **k: None)
+    monkeypatch.setattr("fieldkit.refusals.record", lambda *a, **k: None)
+    monkeypatch.setattr(slotfill, "git_main_text", lambda repo, path: plan[path.stem])
+    monkeypatch.setattr(donegate, "old_rows_lines", lambda *a, **k: [])
+    say = lambda note: lifecycle.cmd_task(["report", "T-1-2-abc", "--status", "done", "--branch", "none", "--note", note])  # noqa: E731
+    say(f"ROWS: {GAP}=done G17.29=blocked:more-rounds")
+    assert len(sent) == 1 and not sent[0][2]
+    assert say(f"ROWS: {GAP}=done G17.29=done") == 3 and len(sent) == 1        # the plan still calls that one open
+    assert "G17.29" in capsys.readouterr().out
+    assert "without --branch" in donegate.refusal("zzz", run=lambda argv, cwd=None: (1, "", ""))

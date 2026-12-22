@@ -27,6 +27,7 @@ from fieldkit import proc as fkproc
 import sys
 import time
 from pathlib import Path
+from .core import heldfile
 
 from . import planrows
 from .core.settings import state_root
@@ -205,7 +206,7 @@ def write_statuses(root, mg):
     if out:
         from .method import undo
         with undo.record("setting", [p], what="of the plan (items marked DONE)"):
-            p.write_text("\n".join(lines), encoding="utf-8")
+            heldfile.write_text(p, "\n".join(lines))
     return out
 
 

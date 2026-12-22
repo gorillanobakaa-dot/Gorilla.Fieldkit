@@ -397,15 +397,31 @@ def line(r, command=""):
 
 
 _ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\.gnupg/|\.aws/|\.config/(gh|gcloud)/)"
-                      r"|(^|/)(config|settings|auth|state)\.json$|oauth|token|credential|secret|\.env|id_(rsa|ed25519)|\.(pem|key|pfx|p12|kdbx)$"
+                      r"|(^|/)(config|settings|auth|state)\.json$|\.env|id_(rsa|ed25519)|\.(pem|key|pfx|p12|kdbx)$"
                       r"|/(user data|profiles?)/|\.vscdb$|cookies|login data")
+#: a word that marks a credential store, except in program text that git tracks: fieldkit/tokens/trim.py and 61 more
+#: tracked source files were refused as "a credential file" for the word alone (found 2026-12-22, no model could Read them)
+_WORDS = re.compile(r"(?i)oauth|token|credential|secret")
+_CODE = re.compile(r"(?i)\.(py|pyi|rs|go|c|h|cpp|js|ts)$")
+
+
+def _tracked(path):
+    """True when git tracks this file. Program text git does not know (a private get_token.py with a real key typed
+    into it) stays closed; no git, no repository or a slow git reads as not tracked. Asked only for a flagged name."""
+    from . import hardlines
+    folder, name = os.path.split(os.path.abspath(path))
+    return hardlines._git(folder, "ls-files", "--error-unmatch", "--", name) is not None
 
 
 def _secret(path):
     from . import hardlines
-    from ..harvest.discover import is_secret
     norm = "/" + path.replace("\\", "/")
-    return bool(hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm) or is_secret(os.path.basename(path)))
+    if hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm):
+        return True
+    from ..harvest.discover import is_secret
+    if not (_WORDS.search(norm) or is_secret(os.path.basename(path))):
+        return False
+    return not (_CODE.search(norm) and _tracked(path))
 
 
 def _same_project(folder, other):

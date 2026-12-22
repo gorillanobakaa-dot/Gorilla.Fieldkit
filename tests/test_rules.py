@@ -213,3 +213,23 @@ def test_every_installed_global_file_leaves_room_for_the_local_block(home):
     for agent, p in rules.global_files(home).items():
         size = len(p.read_bytes())
         assert rules.LIMIT - size >= 340, f"{agent}: {size} bytes of {rules.LIMIT}"
+
+
+def test_crlf_never_pushes_an_installed_file_over_the_limit(tmp_path, monkeypatch):
+    """G11.45: a Windows file kept its CRLF and went over 8192 bytes where a fresh (LF) install fits; install writes LF
+    then. A file that fits with CRLF keeps CRLF."""
+    home = tmp_path / "home"
+    (home / ".codex").mkdir(parents=True)
+    (home / ".fieldkit").mkdir()
+    (home / ".fieldkit" / "rules-profile").write_text("full\n", encoding="utf-8")
+    monkeypatch.setattr(rules.Path, "home", classmethod(lambda cls: home))
+    f = rules.global_files(home)["codex"]
+    f.write_bytes(b"own line\r\n")
+    rules.install_all(home, ROOT, backup_dir=tmp_path / "bk")
+    crlf = f.read_bytes()
+    assert b"\r\n" in crlf
+    lf = len(crlf.replace(b"\r\n", b"\n"))
+    monkeypatch.setattr(rules, "LIMIT", lf + 5)
+    f.write_bytes(b"own line\r\n")
+    rules.install_all(home, ROOT, backup_dir=tmp_path / "bk2")
+    assert b"\r\n" not in f.read_bytes() and len(f.read_bytes()) <= rules.LIMIT

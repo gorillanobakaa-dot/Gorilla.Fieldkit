@@ -1,0 +1,197 @@
+"""A file somebody left open never stops the work (plan row G17.51). Real child processes hold real files; nothing
+of the laptop's own programs is touched."""
+import subprocess
+import sys
+import textwrap
+
+import pytest
+
+from fieldkit.core import heldfile
+
+WIN = sys.platform == "win32"
+
+HOLDER = textwrap.dedent('''
+    import sys, time, ctypes
+    path = sys.argv[1]
+    if sys.platform == "win32":      # share read only: nobody can replace, write or delete it
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateFileW.restype = ctypes.c_void_p
+        h = k.CreateFileW(path, 0x80000000, 1, None, 3, 0, None)
+        assert h not in (None, ctypes.c_void_p(-1).value)
+    else:
+        f = open(path, "rb")
+    print("ready", flush=True)
+    time.sleep(120)
+''')
+
+WINDOW = textwrap.dedent('''
+    import sys, os, ctypes, tkinter
+    path, dirty = sys.argv[1], sys.argv[2] == "dirty"
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateFileW.restype = ctypes.c_void_p
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    h = k.CreateFileW(path, 0x80000000, 1, None, 3, 0, None)
+    root = tkinter.Tk(); root.title(os.path.basename(path) + " - reader")
+    t = tkinter.Text(root); t.pack(); t.insert("1.0", "unsaved words")
+    def close():
+        if dirty:
+            return                       # "unsaved text": the program asks, nobody answers
+        k.CloseHandle(h); root.destroy()
+    root.protocol("WM_DELETE_WINDOW", close)
+    root.after(100, lambda: print("ready", flush=True))
+    root.mainloop()
+''')
+
+
+@pytest.fixture(autouse=True)
+def _env(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_HELD_LOG", str(tmp_path / "log.jsonl"))
+    monkeypatch.setenv("FIELDKIT_HELD_ALLOW", "python,pythonw")
+
+
+def _child(tmp_path, code, *args):
+    script = tmp_path / "child.py"
+    script.write_text(code)
+    p = subprocess.Popen([sys.executable, str(script), *map(str, args)], stdout=subprocess.PIPE, text=True)
+    assert p.stdout.readline().strip() == "ready"
+    return p
+
+
+def _pair(tmp_path):
+    target = tmp_path / "ROADMAP.md"
+    target.write_text("old")
+    tmp = tmp_path / "ROADMAP.md.tmp"
+    tmp.write_text("new")
+    return tmp, target
+
+
+def test_free_file_is_replaced_as_usual(tmp_path):
+    tmp, target = _pair(tmp_path)
+    assert heldfile.replace(tmp, target) == "replaced"
+    assert target.read_text() == "new"
+
+
+@pytest.mark.skipif(WIN, reason="Linux and macOS replace a file a program has open")
+def test_open_file_is_replaced_without_closing_anything(tmp_path):
+    tmp, target = _pair(tmp_path)
+    p = _child(tmp_path, HOLDER, target)
+    try:
+        assert heldfile.replace(tmp, target) == "replaced"
+        assert target.read_text() == "new" and p.poll() is None
+    finally:
+        p.kill()
+
+
+@pytest.mark.skipif(not WIN, reason="only Windows refuses the replace")
+def test_held_file_without_window_is_parked_with_backup(tmp_path):
+    tmp, target = _pair(tmp_path)
+    p = _child(tmp_path, HOLDER, target)
+    try:
+        assert heldfile.replace(tmp, target, wait_s=1) == "parked"
+        assert target.read_text() == "old" and p.poll() is None            # holder untouched, nothing forced
+        assert (tmp_path / "ROADMAP.md.new").read_text() == "new"
+        assert list(tmp_path.glob("ROADMAP.md.bak-*"))
+    finally:
+        p.kill()
+        p.wait()
+    assert heldfile.settle(target) is True                                 # free now: .new takes its place
+    assert target.read_text() == "new" and not (tmp_path / "ROADMAP.md.new").exists()
+
+
+@pytest.mark.skipif(not WIN, reason="window close is the Windows path here")
+def test_window_with_unsaved_text_is_never_forced(tmp_path):
+    pytest.importorskip("tkinter")
+    tmp, target = _pair(tmp_path)
+    p = _child(tmp_path, WINDOW, target, "dirty")
+    try:
+        assert heldfile.replace(tmp, target, wait_s=2) == "parked"
+        assert p.poll() is None and target.read_text() == "old"           # the unsaved window is still alive
+    finally:
+        p.kill()
+
+
+@pytest.mark.skipif(not WIN, reason="window close is the Windows path here")
+def test_window_without_unsaved_text_is_closed_politely(tmp_path):
+    pytest.importorskip("tkinter")
+    tmp, target = _pair(tmp_path)
+    p = _child(tmp_path, WINDOW, target, "clean")
+    try:
+        assert heldfile.replace(tmp, target, reopen=False) == "closed"
+        assert target.read_text() == "new"
+        p.wait(timeout=10)
+    finally:
+        p.kill()
+    assert "closed" in (tmp_path / "log.jsonl").read_text()
+
+
+def test_protected_program_is_never_a_candidate(tmp_path, monkeypatch):
+    monkeypatch.delenv("FIELDKIT_HELD_ALLOW")
+    f = tmp_path / "x.txt"
+    f.write_text("a")
+    p = _child(tmp_path, HOLDER, f)
+    try:
+        assert heldfile._holders(f) == []                                 # python is on the never list
+    finally:
+        p.kill()
+
+
+def test_in_place_keeps_the_same_file(tmp_path):
+    tmp, target = _pair(tmp_path)
+    tmp.write_text("n")
+    assert heldfile.in_place(tmp, target) and target.read_text() == "n" and not tmp.exists()
+
+
+def test_new_text_supersedes_a_parked_one(tmp_path):
+    tmp, target = _pair(tmp_path)
+    (tmp_path / "ROADMAP.md.new").write_text("stale")
+    heldfile.replace(tmp, target)
+    assert not (tmp_path / "ROADMAP.md.new").exists()
+
+
+def test_free_list_and_missing_file(tmp_path):
+    assert heldfile.main(["list"]) == 0
+    assert heldfile.main([str(tmp_path / "nope")]) == 1
+
+
+def test_a_missing_tmp_is_a_real_error_not_a_held_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        heldfile.replace(tmp_path / "gone", tmp_path / "t")
+
+
+def test_roadmap_writer_uses_heldfile():
+    from pathlib import Path
+    root = Path(heldfile.__file__).parents[1]
+    assert "heldfile.replace" in (root / "roadmap" / "core.py").read_text(encoding="utf-8")
+
+
+def test_in_place_shorter_text_leaves_no_old_tail(tmp_path):
+    tmp, target = _pair(tmp_path)
+    target.write_text("old old old old")
+    tmp.write_text("new")
+    assert heldfile.in_place(tmp, target)
+    assert target.read_text().strip() == "new"
+
+
+def test_a_reader_that_is_gone_in_a_moment_is_waited_for(tmp_path, monkeypatch):
+    """Nothing is written in place under another program that only looked at the file for a moment."""
+    tmp, target = _pair(tmp_path)
+    real, asked = heldfile.os.replace, []
+
+    def busy_twice(a, b):
+        asked.append(1)
+        if len(asked) < 3:
+            raise PermissionError(13, "held")
+        real(a, b)
+    monkeypatch.setattr(heldfile.os, "replace", busy_twice)
+    monkeypatch.setattr(heldfile, "in_place", lambda *a: (_ for _ in ()).throw(AssertionError("written in place")))
+    assert heldfile.replace(tmp, target) == "replaced" and len(asked) == 3
+
+
+def test_a_refusal_without_a_windows_number_is_a_held_file(tmp_path, monkeypatch):
+    tmp, target = _pair(tmp_path)
+
+    def held(*a):
+        raise PermissionError(5, "Access is denied")
+    monkeypatch.setattr(heldfile.os, "replace", held)
+    monkeypatch.setattr(heldfile.time, "sleep", lambda s: None)
+    assert heldfile.replace(tmp, target) == "in-place"

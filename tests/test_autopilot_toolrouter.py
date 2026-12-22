@@ -535,6 +535,55 @@ def test_broad_is_a_disk_a_home_or_a_system_folder(path, want):
     assert tr.broad(path) is want
 
 
+@pytest.mark.parametrize("name,refused", [
+    ("fieldkit/tokens/trim.py", False),            # program text in a folder called tokens: it was refused, with 61 more
+    ("fieldkit/kits/prompt_tokens.py", False),
+    ("src/oauth_client.rs", False),
+    ("x/secret_scan.ts", False),
+    ("x/token.json", True),                        # the stores themselves stay closed
+    ("x/tokens.txt", True),
+    ("x/secrets.yaml", True),
+    ("x/my-oauth-notes.md", True),
+    ("x/.env", True),
+    ("x/.env.py", True),
+    ("x/id_rsa", True),
+    ("home/.claude/settings.json", True),
+    ("home/.ssh/known_hosts.py", True),
+    ("x/server.key", True),
+])
+def test_program_text_is_not_a_credential_file_because_of_a_word_in_its_path(name, refused, monkeypatch):
+    from fieldkit.autopilot import say
+
+    monkeypatch.setattr(say, "_tracked", lambda path: True)
+    assert say._secret(name) is refused, name
+    assert say._secret(name.replace("/", "\\")) is refused, name
+    monkeypatch.setattr(say, "_tracked", lambda path: False)     # the same name git does not know: closed, as before
+    assert say._secret(name) is True, name
+
+
+def test_the_read_tool_opens_tracked_source_code_in_a_folder_called_tokens(tmp_path):
+    import subprocess
+
+    (tmp_path / "tokens").mkdir()
+    code = tmp_path / "tokens" / "trim.py"
+    code.write_text("x = 1\n", encoding="utf-8")
+    private = tmp_path / "tokens" / "get_token.py"               # program text git does not know: may hold a real key
+    private.write_text("KEY = 'x'\n", encoding="utf-8")
+    store = tmp_path / "tokens" / "token.json"
+    store.write_text("{}", encoding="utf-8")
+    proj = str(tmp_path)
+
+    def read(path):
+        return tr.verdict({"tool_name": "Read", "tool_input": {"file_path": str(path)}, "cwd": proj})
+
+    assert read(code)["hookSpecificOutput"]["permissionDecision"] == "deny"      # no repository yet: nothing is tracked
+    subprocess.run(["git", "init", "-q", proj], check=True, capture_output=True)
+    subprocess.run(["git", "-C", proj, "add", "tokens/trim.py", "tokens/token.json"], check=True, capture_output=True)
+    assert read(code) is None
+    assert read(private)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert read(store)["hookSpecificOutput"]["permissionDecision"] == "deny"     # a tracked store is still a store
+
+
 def test_the_grep_glob_and_read_tools_run_in_a_project_and_refuse_a_sweep_or_a_secret(tmp_path):
     ok = tmp_path / "a.txt"
     ok.write_text("x" * 300000, encoding="utf-8")          # a big file: the Read tool pages it itself
@@ -593,6 +642,31 @@ def test_g1546_push_behind_a_wrapper_is_found(tmp_path):
         assert tr.push_repo(cmd, str(tmp_path)) is not None, cmd
     (tmp_path / "go.sh").write_text(f"#!/bin/sh\ngit {w} origin x\n")
     assert tr.push_repo("nohup sh go.sh &", str(tmp_path)) is not None
+
+
+def test_reading_a_script_is_not_running_it_and_every_way_of_running_it_stays_refused(tmp_path):
+    """2026-12-22: `sed -n 1,130p`, `cat`, `grep` and `git add` on a file whose TEXT holds a push were refused as a
+    hand-typed push (seven refusals of plain reads in one day). Only a program that cannot run what it reads skips
+    the scan; every way of starting the file stays refused, also the ways nobody listed."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    for name in ("x.sh", "x.bat", "x.ps1"):
+        (tmp_path / name).write_text(f"git {w} origin x\n")
+    (tmp_path / "t.py").write_text(f'import subprocess\nsubprocess.run(["git", "{w}", "origin", "x"])\n')
+    for cmd in ("cat x.sh", "sed -n 1,130p t.py", "sed -n '5p' x.sh", "head -5 x.sh | wc -l", 'grep -n "a;b" x.sh',
+                "git add t.py", "git diff -- t.py x.sh", "git -C . log --oneline -- x.sh", "echo t.py",
+                "cd . && git add x.sh t.py && git status", "wc -l x.sh 2>/dev/null", "cat x.sh 2>&1 | head -3",
+                "Get-Content x.ps1 | Select-String git", "ls -la x.sh; stat x.bat", "tail -3 t.py || echo none"):
+        assert tr.push_repo(cmd, str(tmp_path)) is None, cmd
+    for cmd in ("sh x.sh", ". x.sh", "bash < x.sh", 'bash -c "$(cat x.sh)"', 'eval "$(cat x.sh)"', "cat x.sh | bash",
+                "cat x.sh | xargs -I{} sh -c {}", "cmd /c x.bat", "x.bat", "& x.ps1", "find . -name x.sh -exec sh {} \\;",
+                "timeout 5 ./x.sh", "sed -n 1,5p x.sh > y.sh && sh y.sh", "cat x.sh; sh x.sh", "python t.py",
+                "git add x.sh && sh x.sh", "sed -n '1e sh x.sh' t.py", "sed -i s/a/b/ x.sh", "git diff --output=y.sh x.sh",
+                "git -c core.pager=sh log x.sh", "X=1 cat x.sh", "(cat x.sh) | sh", "cat x.sh |& sh", "cat x.sh |sh",
+                "Get-Content x.ps1 | iex", "cat 'x.sh", "cat x.sh | tee y.sh", "cat x.sh `true`", "awk 1 x.sh",
+                "cat x.sh | head -1 | python", "grep --pre sh x x.sh", "cat <<EOF | sh\nx.sh\nEOF"):
+        assert tr.push_repo(cmd, str(tmp_path)) is not None, cmd
+    assert tr.read_only_spans("cat a.sh && sh b.sh") == [(0, 9)]
 
 
 def test_g1546_quoted_text_and_ordinary_commands_are_not_pushes(tmp_path):

@@ -66,3 +66,12 @@
 - file: fieldkit/peers/ear_wake.py
   swap: ["        out.setdefault(w[\"host_session\"] or w[\"station\"], []).append(w)", "        out.setdefault(w[\"id\"], []).append(w)"]
   why: "a burst of notes for one session is one wake"
+- file: fieldkit/lifecycle/joblease.py
+  swap: ['wall = 0 if rec.get("born") is not None else 120', 'wall = 120']
+  why: "a clock gives the worktree of a working job to a second runner"
+- file: fieldkit/lifecycle/jobpid.py
+  swap: ["        if not (pid_alive or _pid_alive)(pid):\n            return True", "        if False:\n            return True"]
+  why: "the lock of a crashed program blocks for ever"
+- file: fieldkit/lifecycle/jobpid.py
+  swap: ["    return born is not None and born > since + coreproc.CT_TOLERANCE", "    return time.time() - since > empty_s"]
+  why: "a slow holder loses its lock and two write at once"
