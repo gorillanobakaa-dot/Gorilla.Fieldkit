@@ -57,8 +57,9 @@ def updated_folder(default=None, env=None):
     `python -P` is no answer: it takes the copy in site-packages, which was built from the same old working folder.
     No such tree (one plain copy): `default`, as before."""
     env = os.environ if env is None else env
-    if env.get("FIELDKIT_INSTALLED_DIR"):
-        return Path(env["FIELDKIT_INSTALLED_DIR"])
+    named = env.get("FIELDKIT_INSTALLED_DIR")
+    if named and (Path(named) / "fieldkit").is_dir():      # a folder that is gone would stop the program from starting
+        return Path(named)
     return _sibling_installed(env) or default
 
 

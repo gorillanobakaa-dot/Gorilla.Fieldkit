@@ -13,50 +13,64 @@ hooks:
   file: fieldkit/hookd/server.py
   file_exists: true
   what: fieldkit.tokens.rotate --stop-hook
-  status: gap
+  status: keep-python
   wave: 4
+  why: 'it WRITES and STARTS: the Stop hook runs the keeper tick, the auto-report and the next-order and asks gh for each PR (see rotate:verb:stop-hook);
+    the Rust front rust/gorilla-hook already carries it to the resident Python decision and falls back to the Python client'
 - name: rotate check at session start and per turn
   command: rotate
   file: fieldkit/hookd/client.py
   file_exists: true
   what: OK / WARN / ROTATE verdicts
-  status: gap
+  status: keep-python
   wave: 4
+  why: 'the decision WRITES: rotate check appends verdicts.jsonl (see rotate:verb:check); the Rust verdict (rotate verdict) is proven, and the
+    Python entry fieldkit/hookd/client.py stays the one that runs it'
 - name: Antigravity PreInvocation / PostInvocation
   command: rotate
   file: fieldkit/antigravity/hooks.py
   file_exists: true
   what: rotate.measure + session_cost.Antigravity
-  status: gap
+  status: keep-python
   wave: 4
+  why: 'it WRITES: both calls run rotate.measure, which keeps state/rotate/meters/ID.json (see rotate:verb:measure), and the hook keeps its own
+    state file (fieldkit/antigravity/hooks.py)'
 - name: 'cost guard: brake and idle retire'
   command: session-cost
   file: fieldkit/lifecycle/costguard.py
   file_exists: true
   what: reads session_cost per session
-  status: gap
+  status: keep-python
   wave: 1
+  why: 'it ACTS: the brake and the idle retire write retired.json and the hand-over of a session (fieldkit/lifecycle/costguard.py retire); the
+    numbers it reads (session-cost) are Rust and proven in wave 1'
 - name: capture hook (journal before processing)
   command: capture
   file: fieldkit/capture/hook.py
   file_exists: true
   what: append-only journal
-  status: gap
+  status: keep-python
   wave: 5
+  why: 'it WRITES: the hook appends to the journal and fsyncs it before anything else (fieldkit/capture/hook.py, store.py); the Rust capture verbs
+    only read the journal'
 - name: autopilot budget and checkpoint
   command: session-cost
   file: fieldkit/autopilot/budget.py
   file_exists: true
   what: dollars of the running session
-  status: gap
+  status: keep-python
   wave: 1
+  why: 'it WRITES: hook_pre and hook_post rewrite the job''s meter.json on every call (fieldkit/autopilot/budget.py); the dollars it reads (session-cost)
+    are Rust and proven in wave 1'
 - name: roundup of open sessions (Zero loop)
   command: roundup
   file: fieldkit/lifecycle/roundup.py
   file_exists: true
   what: reads sessions from disk
-  status: gap
+  status: keep-python
   wave: 5
+  why: the Zero loop runs fieldkit roundup, whose handover, retire and allow WRITE files (fieldkit/lifecycle/roundup.py); the read-only sitreps
+    part is Rust (roundup sitreps) and proven in wave 5
 - name: task / board rows read the session list
   command: agent-sessions
   file: fieldkit/lifecycle/board.py
@@ -1386,6 +1400,7 @@ commands:
     - docs/P53-ACTION-PLAN.md
     - docs/TOOL-OVERLAPS.md
     - docs/WHERE-THINGS-LIVE.md
+    - docs/plan/rows/G17.58.md
     - fieldkit/antigravity/hooks.py
     - fieldkit/antigravity/session_start.py
     - fieldkit/autopilot/budget.py
@@ -1407,6 +1422,7 @@ commands:
     - fieldkit/lifecycle/nextorder.py
     - fieldkit/lifecycle/profiles.py
     - fieldkit/lifecycle/protocol.py
+    - fieldkit/lifecycle/prwake.py
     - fieldkit/lifecycle/roundup.py
     - fieldkit/lifecycle/sweep.py
     - fieldkit/lifecycle/tasks.py
@@ -1432,8 +1448,10 @@ commands:
     - id: rotate:opt:--accept
       kind: option
       what: --accept
-      status: gap
+      status: keep-python
       wave: 4
+      why: 'it is an option of rotate handover, which WRITES (see rotate:verb:handover): it only sets the accept line of the brief for a successor
+        started as a job'
     - id: rotate:opt:--as-session
       kind: option
       what: --as-session
@@ -1555,8 +1573,10 @@ commands:
     - id: rotate:opt:--plan
       kind: option
       what: --plan
-      status: gap
+      status: keep-python
       wave: 4
+      why: 'it is an option of rotate handover, which WRITES (see rotate:verb:handover): it only sets the plan row of the brief for a successor
+        started as a job'
     - id: rotate:opt:--plan-file
       kind: option
       what: --plan-file
@@ -1711,8 +1731,10 @@ commands:
     - id: rotate:fn:rotate._honesty
       kind: routine
       what: fieldkit/tokens/rotate.py::_honesty
-      status: gap
+      status: keep-python
       wave: 4
+      why: its only caller is rotate handover, which WRITES (see rotate:verb:handover); it runs fieldkit/method/honesty.py, the honesty checker,
+        which has no Rust twin
     - id: rotate:fn:rotate._hook_line_core
       kind: routine
       what: fieldkit/tokens/rotate.py::_hook_line_core
@@ -1821,8 +1843,10 @@ commands:
     - id: rotate:fn:rotate._root
       kind: routine
       what: fieldkit/tokens/rotate.py::_root
-      status: gap
+      status: keep-python
       wave: 4
+      why: it only returns fieldkit.core.settings.ROOT for the writers that keep state/rotate (_state_root, state_dir); the Rust verbs take the
+        folder from their own arguments
     - id: rotate:fn:rotate._save_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_save_meter
@@ -1935,8 +1959,10 @@ commands:
     - id: rotate:fn:rotate.agents_status
       kind: routine
       what: fieldkit/tokens/rotate.py::agents_status
-      status: gap
+      status: keep-python
       wave: 4
+      why: its only caller is rotate doctor, which WRITES a probe file into state/rotate and asks fieldkit/autopilot/room.py doctor() whether
+        the room hook is wired (no Rust twin)
     - id: rotate:fn:rotate.archived_ids
       kind: routine
       what: fieldkit/tokens/rotate.py::archived_ids
@@ -2142,8 +2168,10 @@ commands:
     - id: rotate:fn:rotate.permanence_reasons
       kind: routine
       what: fieldkit/tokens/rotate.py::permanence_reasons
-      status: gap
+      status: keep-python
       wave: 4
+      why: its only caller is the Stop hook (rotate:verb:stop-hook), which WRITES and STARTS; it runs git and gh through fieldkit/lifecycle/permanence.py,
+        which has no Rust twin
     - id: rotate:fn:rotate.pr_state
       kind: routine
       what: fieldkit/tokens/rotate.py::pr_state
@@ -2199,13 +2227,17 @@ commands:
     - id: rotate:fn:rotate.sessions
       kind: routine
       what: fieldkit/tokens/rotate.py::sessions
-      status: gap
+      status: keep-python
       wave: 4
+      why: its callers are rotate check (appends verdicts.jsonl) and the Stop hook pass over finished side sessions (retires them); the plain
+        listing of sessions is already Rust (agent-sessions list)
     - id: rotate:fn:rotate.start_missing
       kind: routine
       what: fieldkit/tokens/rotate.py::start_missing
-      status: gap
+      status: keep-python
       wave: 4
+      why: its only caller is rotate handover, which WRITES (see rotate:verb:handover); it reads the whole command tree through fieldkit/lifecycle/brieflint.py
+        (no Rust twin)
     - id: rotate:fn:rotate.start_text
       kind: routine
       what: fieldkit/tokens/rotate.py::start_text
@@ -5021,8 +5053,10 @@ commands:
     - id: capture:opt:--check
       kind: option
       what: --check
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it asks the operating system: `capture state --check` reads switch.json AND the scheduler (schtasks on Windows, systemctl --user on
+        Linux, see fieldkit/capture/switch.py state); the Rust capture verbs read the journal only'
     - id: capture:opt:--closed
       kind: option
       what: --closed
@@ -5035,8 +5069,10 @@ commands:
     - id: capture:opt:--device
       kind: option
       what: --device
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it STARTS the audit on another computer: capture audit --device opens the cable probe or ssh to that peer (fieldkit/capture/audit.py
+        remote)'
     - id: capture:opt:--dispose
       kind: option
       what: --dispose
@@ -5059,8 +5095,10 @@ commands:
     - id: capture:opt:--find
       kind: option
       what: --find
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it follows a WRITE: capture scripts --find calls scripthub.index first, which rewrites state/capture/scripts/index.json on every call
+        (fieldkit/capture/scripthub.py)'
     - id: capture:opt:--for
       kind: option
       what: --for
@@ -5076,8 +5114,10 @@ commands:
     - id: capture:opt:--intent
       kind: option
       what: --intent
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it WRITES and may call a model: capture distill recipes --intent aligns a group into fieldkit/method/workflows/*.yaml with --apply
+        and names it with a model with --name (fieldkit/capture/cli.py _one_recipe)'
     - id: capture:opt:--json
       kind: option
       what: --json
@@ -5208,8 +5248,10 @@ commands:
     - id: capture:opt:--via
       kind: option
       what: --via
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it STARTS the audit on another computer: --via only picks the road (cable, ssh) that capture audit --device then opens (fieldkit/capture/audit.py
+        remote)'
     - id: capture:opt:--wipe
       kind: option
       what: --wipe
@@ -5249,8 +5291,10 @@ commands:
     - id: capture:fn:cli._one_recipe
       kind: routine
       what: fieldkit/capture/cli.py::_one_recipe
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it WRITES and may call a model: with --apply it writes fieldkit/method/workflows/INTENT.yaml and .procedure.yaml and marks the episodes;
+        with --name it asks a model (fieldkit/capture/cli.py)'
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
@@ -5730,8 +5774,10 @@ commands:
     - id: roundup:fn:roundup.hidden_rows
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_rows
-      status: gap
+      status: keep-python
       wave: 5
+      why: it only GATHERS the hidden desktop sessions from the process table (fieldkit/lifecycle/hidden.py summary_rows, no Rust twin); the Rust
+        renderer takes them as roundup sitreps --hidden FILE.json (wave 5)
     - id: roundup:fn:roundup.hidden_section
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_section
@@ -6205,6 +6251,7 @@ commands:
     - fieldkit/desk/rationale/brevity.yaml
     - fieldkit/desk/rationale/refusals.yaml
     - fieldkit/desk/rationale/session.yaml
+    - fieldkit/desk/rationale/tester-path.yaml
     - fieldkit/desk/rust_w2c.py
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
@@ -6297,8 +6344,12 @@ commands:
     - id: refusals:fn:refusals._epoch_t
       kind: routine
       what: fieldkit/refusals.py::_epoch_t
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --policy
+      proof: tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same
     - id: refusals:fn:refusals._evaluate
       kind: routine
       what: fieldkit/refusals.py::_evaluate
@@ -6309,8 +6360,12 @@ commands:
     - id: refusals:fn:refusals._fixture_res
       kind: routine
       what: fieldkit/refusals.py::_fixture_res
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --policy
+      proof: tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same
     - id: refusals:fn:refusals._hook_rust
       kind: routine
       what: fieldkit/refusals.py::_hook_rust

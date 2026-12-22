@@ -1,0 +1,131 @@
+# The words of the tool router's refusals, per language (G17.50). The prefix TOOL ROUTER:, the route id, the commands and the paths stay English.
+en:
+  copy: "Copy this:"
+  no_exact: "No exact command for this call. Do this:"
+  w_recursive-file-search: hand-made file search refused
+  w_folder-size: hand-made size count refused
+  w_text-search-in-tree: hand-made text search refused
+  w_static-file-read: raw file read refused
+  w_permanent-delete: permanent delete refused, this recycles instead
+  w_ci-wait-by-hand: hand-made CI wait refused
+  w_sleep-to-wait: sleeping to wait refused
+  w_git-push-by-hand: hand-typed git push refused
+  w_gh-pr-merge-by-hand: hand-typed merge refused
+  w_ship-push-wrong-checkout: push from another checkout refused
+  w_heavy-work-outside-the-guard: heavy command outside the guard refused
+  w_kill-by-name: stopping processes by name refused
+  w_download-by-hand: hand-made download refused
+  w_registry-edit-by-hand: hand-made registry edit refused
+  w_unknown-fieldkit-command: no such fieldkit command
+  w_tests-run-in-github-ci: tests run in GitHub CI, not here
+  w_go-build-by-hand: hand-run go build refused, builds go through fieldkit emerge
+  w_process-per-file-loop: a program per file in a loop refused
+  w_code-with-backslashes-in-a-heredoc: the shell would mangle this heredoc
+  d_recursive-file-search: use fieldkit size find, giving the folder you meant after --paths and the file name pattern after --name
+  d_text-search-in-tree: use pfind --content, giving your search text and then the folder
+  d_static-file-read: use fieldkit size find with --head, --tail or --lines and the one file you meant
+  d_heavy-work-outside-the-guard: run the heavy program on its own, from its project folder, with fieldkit guard -- in front of it
+es:
+  copy: "Copia esto:"
+  no_exact: "No hay un comando exacto para esta llamada. Haz esto:"
+  w_recursive-file-search: búsqueda de archivos hecha a mano, rechazada
+  w_folder-size: cuenta de tamaño hecha a mano, rechazada
+  w_text-search-in-tree: búsqueda de texto hecha a mano, rechazada
+  w_static-file-read: lectura directa de archivo, rechazada
+  w_permanent-delete: borrado permanente rechazado, esto lo manda a la papelera
+  w_ci-wait-by-hand: espera de CI hecha a mano, rechazada
+  w_sleep-to-wait: esperar con sleep, rechazado
+  w_git-push-by-hand: git push escrito a mano, rechazado
+  w_gh-pr-merge-by-hand: merge escrito a mano, rechazado
+  w_ship-push-wrong-checkout: push desde otra copia de trabajo, rechazado
+  w_heavy-work-outside-the-guard: comando pesado fuera del guard, rechazado
+  w_kill-by-name: parar procesos por nombre, rechazado
+  w_download-by-hand: descarga hecha a mano, rechazada
+  w_registry-edit-by-hand: edición del registro hecha a mano, rechazada
+  w_unknown-fieldkit-command: ese comando de fieldkit no existe
+  w_tests-run-in-github-ci: las pruebas se ejecutan en GitHub CI, no aquí
+  w_go-build-by-hand: go build a mano rechazado, las compilaciones pasan por fieldkit emerge
+  w_process-per-file-loop: un programa por archivo en un bucle, rechazado
+  w_code-with-backslashes-in-a-heredoc: la shell estropearía este heredoc
+  d_recursive-file-search: usa fieldkit size find, con la carpeta que querías después de --paths y el patrón del nombre después de --name
+  d_text-search-in-tree: usa pfind --content, con tu texto de búsqueda y luego la carpeta
+  d_static-file-read: usa fieldkit size find con --head, --tail o --lines y el único archivo que querías
+  d_heavy-work-outside-the-guard: ejecuta el programa pesado solo, desde la carpeta de su proyecto, con fieldkit guard -- delante
+it:
+  copy: "Copia questo:"
+  no_exact: "Nessun comando esatto per questa chiamata. Fai così:"
+  w_recursive-file-search: ricerca di file fatta a mano, rifiutata
+  w_folder-size: conteggio della dimensione fatto a mano, rifiutato
+  w_text-search-in-tree: ricerca di testo fatta a mano, rifiutata
+  w_static-file-read: lettura diretta del file, rifiutata
+  w_permanent-delete: cancellazione definitiva rifiutata, questo la manda nel cestino
+  w_ci-wait-by-hand: attesa della CI fatta a mano, rifiutata
+  w_sleep-to-wait: attendere con sleep, rifiutato
+  w_git-push-by-hand: git push scritto a mano, rifiutato
+  w_gh-pr-merge-by-hand: merge scritto a mano, rifiutato
+  w_ship-push-wrong-checkout: push da un'altra copia di lavoro, rifiutato
+  w_heavy-work-outside-the-guard: comando pesante fuori dal guard, rifiutato
+  w_kill-by-name: fermare i processi per nome, rifiutato
+  w_download-by-hand: download fatto a mano, rifiutato
+  w_registry-edit-by-hand: modifica del registro fatta a mano, rifiutata
+  w_unknown-fieldkit-command: questo comando fieldkit non esiste
+  w_tests-run-in-github-ci: i test girano in GitHub CI, non qui
+  w_go-build-by-hand: go build a mano rifiutato, le compilazioni passano da fieldkit emerge
+  w_process-per-file-loop: un programma per file in un ciclo, rifiutato
+  w_code-with-backslashes-in-a-heredoc: la shell rovinerebbe questo heredoc
+  d_recursive-file-search: usa fieldkit size find, con la cartella che intendevi dopo --paths e il modello del nome dopo --name
+  d_text-search-in-tree: usa pfind --content, con il testo da cercare e poi la cartella
+  d_static-file-read: usa fieldkit size find con --head, --tail o --lines e l'unico file che intendevi
+  d_heavy-work-outside-the-guard: avvia il programma pesante da solo, dalla cartella del suo progetto, con fieldkit guard -- davanti
+pt:
+  copy: "Copia isto:"
+  no_exact: "Não há um comando exato para esta chamada. Faz isto:"
+  w_recursive-file-search: pesquisa de ficheiros feita à mão, recusada
+  w_folder-size: contagem de tamanho feita à mão, recusada
+  w_text-search-in-tree: pesquisa de texto feita à mão, recusada
+  w_static-file-read: leitura direta de ficheiro, recusada
+  w_permanent-delete: eliminação permanente recusada, isto envia para a reciclagem
+  w_ci-wait-by-hand: espera da CI feita à mão, recusada
+  w_sleep-to-wait: esperar com sleep, recusado
+  w_git-push-by-hand: git push escrito à mão, recusado
+  w_gh-pr-merge-by-hand: merge escrito à mão, recusado
+  w_ship-push-wrong-checkout: push a partir de outra cópia de trabalho, recusado
+  w_heavy-work-outside-the-guard: comando pesado fora do guard, recusado
+  w_kill-by-name: parar processos por nome, recusado
+  w_download-by-hand: transferência feita à mão, recusada
+  w_registry-edit-by-hand: edição do registo feita à mão, recusada
+  w_unknown-fieldkit-command: esse comando do fieldkit não existe
+  w_tests-run-in-github-ci: os testes correm no GitHub CI, não aqui
+  w_go-build-by-hand: go build à mão recusado, as compilações passam pelo fieldkit emerge
+  w_process-per-file-loop: um programa por ficheiro num ciclo, recusado
+  w_code-with-backslashes-in-a-heredoc: a shell estragaria este heredoc
+  d_recursive-file-search: usa fieldkit size find, com a pasta que querias depois de --paths e o padrão do nome depois de --name
+  d_text-search-in-tree: usa pfind --content, com o texto a procurar e depois a pasta
+  d_static-file-read: usa fieldkit size find com --head, --tail ou --lines e o único ficheiro que querias
+  d_heavy-work-outside-the-guard: corre o programa pesado sozinho, a partir da pasta do projeto, com fieldkit guard -- à frente
+ro:
+  copy: "Copiază asta:"
+  no_exact: "Nu există o comandă exactă pentru acest apel. Fă așa:"
+  w_recursive-file-search: căutare de fișiere făcută de mână, refuzată
+  w_folder-size: calcul de dimensiune făcut de mână, refuzat
+  w_text-search-in-tree: căutare de text făcută de mână, refuzată
+  w_static-file-read: citire directă a fișierului, refuzată
+  w_permanent-delete: ștergere definitivă refuzată, asta îl mută în coșul de reciclare
+  w_ci-wait-by-hand: așteptare CI făcută de mână, refuzată
+  w_sleep-to-wait: așteptare cu sleep, refuzată
+  w_git-push-by-hand: git push scris de mână, refuzat
+  w_gh-pr-merge-by-hand: merge scris de mână, refuzat
+  w_ship-push-wrong-checkout: push dintr-o altă copie de lucru, refuzat
+  w_heavy-work-outside-the-guard: comandă grea în afara guard-ului, refuzată
+  w_kill-by-name: oprirea proceselor după nume, refuzată
+  w_download-by-hand: descărcare făcută de mână, refuzată
+  w_registry-edit-by-hand: editare de registru făcută de mână, refuzată
+  w_unknown-fieldkit-command: nu există o astfel de comandă fieldkit
+  w_tests-run-in-github-ci: testele rulează în GitHub CI, nu aici
+  w_go-build-by-hand: go build de mână refuzat, compilările trec prin fieldkit emerge
+  w_process-per-file-loop: un program pe fișier într-o buclă, refuzat
+  w_code-with-backslashes-in-a-heredoc: shell-ul ar strica acest heredoc
+  d_recursive-file-search: folosește fieldkit size find, cu folderul dorit după --paths și modelul numelui după --name
+  d_text-search-in-tree: folosește pfind --content, cu textul căutat și apoi folderul
+  d_static-file-read: folosește fieldkit size find cu --head, --tail sau --lines și singurul fișier dorit
+  d_heavy-work-outside-the-guard: rulează programul greu singur, din folderul proiectului, cu fieldkit guard -- în față
