@@ -5,6 +5,7 @@ An old reader may go only when every row of its command is `rust` (or `keep-pyth
   2. a capability of the code or of the inventory is missing from parity.yaml (it is regenerated and compared);
   3. a Rust verb named in parity.yaml is not in the built program's help (or, with no built program, in help.rs).
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -32,7 +33,11 @@ def rust_help(verb, exe):
     if exe:
         r = subprocess.run([str(exe), "help", verb.split()[0]], capture_output=True, text=True, timeout=60)
         return r.stdout + r.stderr
-    return (CRATE / "src" / "help.rs").read_text(encoding="utf-8") + (CRATE / "src" / "main.rs").read_text(encoding="utf-8")
+    text = (CRATE / "src" / "help.rs").read_text(encoding="utf-8") + (CRATE / "src" / "main.rs").read_text(encoding="utf-8")
+    for f in sorted((CRATE / "src").glob("*.rs")):   # a verb's own help lives in a constant whose name contains HELP
+        for m in re.finditer(r'const\s+\w*HELP\w*\s*:\s*&str\s*=\s*"((?:[^"\\]|\\.)*)"', f.read_text(encoding="utf-8"), re.S):
+            text += "\n" + m.group(1)
+    return text
 
 
 def problems(data, exe=None, root=ROOT):
