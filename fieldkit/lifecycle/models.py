@@ -11,6 +11,7 @@ The rules are data (models.yaml). The listener checks a remote request against I
 word about the model's tier is never read. cheap: any role. review (Opus): the reviewer role only. premium and
 unknown: refused unless a mandate in force names the model in `models_allowed`.
 """
+import copy
 import json
 import re
 import shutil
@@ -34,12 +35,26 @@ class Refused(ValueError):
     """The model may not be started here; the message says why and what allows it."""
 
 
-def load(path=None):
-    p = Path(path or DATA)
+_LOADED = {}          # path -> (size, mtime_ns, parsed): the YAML is parsed once, not once per job in a round
+
+
+def _parsed(p):
     try:
+        st = p.stat()
+        key = (st.st_size, st.st_mtime_ns)
+        hit = _LOADED.get(str(p))
+        if hit and hit[0] == key:
+            return copy.deepcopy(hit[1])              # callers may change what they get
         d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as e:
         raise ValueError(f"models data unreadable: {p}: {e}") from e
+    _LOADED[str(p)] = (key, copy.deepcopy(d))
+    return d
+
+
+def load(path=None):
+    p = Path(path or DATA)
+    d = _parsed(p)
     miss = [k for k in ("default", "cheap", "review", "premium", "ledger") if k not in d]
     if miss:
         raise ValueError(f"models data {p}: lacks {', '.join(miss)}")
