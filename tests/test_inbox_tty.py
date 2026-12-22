@@ -58,7 +58,6 @@ def test_the_listing_is_followed_by_the_question(box, monkeypatch):  # noqa: F81
 
 @pytest.mark.parametrize("extra", [
     {"title": "fan test at the laptop"},
-    {"command": ""},
     {"command": "Get-Content C:/x.log -Wait"},
     {"command": "fieldkit release-publish send v1"},
     {"command": "sudo fieldkit sync"},
@@ -72,6 +71,19 @@ def test_a_never_closes_or_runs_what_the_owner_must_do(box, monkeypatch, extra):
     review.answer_inbox(3, root=root, ask=lambda *_: "a", say=said.append)
     assert not ran and _states()[3][:2] == ("open", True)
     assert "fk inbox done 3" in "\n".join(said)
+
+
+def test_a_yes_to_an_item_with_no_command_leaves_the_owner_nothing(box, monkeypatch):  # noqa: F811
+    """An item with nothing to run is an agent's to do and close: the owner is not handed 'fk inbox done N'."""
+    root, ran = box
+    p = inbox.INBOX / "0003-hardline.json"
+    p.write_text(json.dumps(dict(json.loads(p.read_text(encoding="utf-8")), command="")), encoding="utf-8")
+    _person(monkeypatch, True)
+    said = []
+    review.answer_inbox(3, root=root, ask=lambda *_: "a", say=said.append)
+    text = "\n".join(said)
+    assert not ran and _states()[3][:2] == ("open", True)
+    assert "Nothing more for you" in text and "fk inbox done 3" not in text
     assert "[APPROVED, not done]" in "\n".join(inbox.lines(inbox.items("open")))
     inbox.done(3, "did it")
     assert _states()[3][:2] == ("done", True)

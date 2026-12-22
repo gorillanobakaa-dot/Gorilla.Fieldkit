@@ -165,6 +165,12 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
                 "hand over; compact and keep the seat (fieldkit zero anchor show).")
         return {"level": "COMPACT", "context": ctx, "warn": warn_lim, "limit": rot_lim,
                 "markdown": said, "system": said, "reason": said}
+    from ..tokens import brain
+    if brain.claim(conv, model):                      # the brain of extreme-fable (owner 2026-12-22): never replaced
+        said = (f"session rotation: COMPACT ({round(ctx / 1000)}k tokens): this session is the brain of extreme fable. "
+                "Do not hand over and start no successor; the conversation compacts itself. Write your notes down first.")
+        return {"level": "COMPACT", "context": ctx, "warn": warn_lim, "limit": rot_lim,
+                "markdown": said, "system": said, "reason": said}
     from ..tokens import rotate
     if not hard and rotate.can_compact({"source": "antigravity"}):   # it shortens its own conversation: never locked, no successor
         said = (f"session rotation: WARN ({round(ctx / 1000)}k of {round(rot_lim / 1000)}k tokens): Antigravity "

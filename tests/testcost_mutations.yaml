@@ -63,3 +63,18 @@
 - file: fieldkit/testcost.py
   swap: ["    if name in COMMON_NAMES or len(name) < 6:", "    if len(name) < 6:"]
   why: a name many trees share selects tests that do not mean this file
+- file: fieldkit/testcost.py
+  swap: ["            chosen |= read_by", "            pass"]
+  why: "a document a test reads runs that test (AGENTS.md reached main over its budget three times)"
+- file: fieldkit/testcost.py
+  swap: ["            \"docs_only\": is_docs_only(paths) and not chosen,", "            \"docs_only\": is_docs_only(paths),"]
+  why: "CI reads docs_only as run nothing: false as soon as a document selected a test"
+- file: fieldkit/testcost.py
+  swap: ["            \"no_code\": not chosen and is_no_code(", "            \"no_code\": is_no_code("]
+  why: "CI reads no_code as run nothing: false as soon as a document selected a test"
+- file: fieldkit/testcost.py
+  swap: ["            if name not in COMMON_NAMES and len(name) >= 6:", "            if True:"]
+  why: "a name every tree has (README.md) does not select the tests that say it"
+- file: fieldkit/testcost.py
+  swap: ["            read_by = {str(repo / t) for g, ts in also + tmap if _glob_match(q, g) for t in ts} | \\", "            read_by = set() | \\"]
+  why: "a map row for a document selects its tests"

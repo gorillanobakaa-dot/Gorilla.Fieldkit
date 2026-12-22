@@ -135,6 +135,8 @@ def entries(root=None):
             continue
         if it.get("mandate_approved"):                # approved by the signed mandate: Zero's job, listed after the fact
             continue
+        if with_agents(it):                           # the owner already said yes: an agent's job, never asked twice
+            continue
         row = plan_of(it, titles)
         w = dict(ib.words_for(it))
         if w["if_approve"].startswith("It is closed as approved. The review runs nothing"):
@@ -452,11 +454,15 @@ def ledger_rows(limit=30):
 
 def render_inbox(root=None):
     """The owner's readable inbox: what waits on the owner (why + exact command), then what agents handled alone."""
-    its = _inbox().items("open")
+    every = _inbox().items("open")
+    its = [it for it in every if not with_agents(it)]
     out = ["# Inbox", "", "Rewritten on every inbox change. Read-only: answer at a terminal with `fieldkit review`.", "",
            f"## Waiting on you ({len(its)})", ""]
     if not its:
         out.append("Nothing waits for you.")
+    if len(every) > len(its):
+        out += ["", f"You said yes to {len(every) - len(its)} more; an agent does each and closes it: "
+                + ", ".join(f"[{it['n']}]" for it in every if with_agents(it)) + ".", ""]
     for it in its:
         out += [f"### [{it['n']}] {it['title']}", f"- Kind: {it['kind']}, added {it.get('added', '')}",
                 f"- Why: {it.get('why', '')}"]
@@ -524,9 +530,11 @@ def split_answer(text):
 
 def approve_words(it):
     cmd = str(it.get("command") or "").strip()
-    if left_to_owner(it):
+    if owner_hand(it):
         return ("It stays open, marked APPROVED; nothing is run. You do it, then `fk inbox done N` closes it."
                 + (f" Command to run yourself: {cmd}" if cmd else ""))
+    if left_to_owner(it):
+        return "It is marked APPROVED and leaves your list; nothing is run. An agent does it and closes it."
     return "It is closed as approved" + (f" and its command runs at once, here, in your terminal: {cmd}" if cmd
                                          else "; nothing is run, there is no command") + "."
 
@@ -565,20 +573,39 @@ def other_system(it):
     return ""
 
 
-def left_to_owner(it):
-    """-> why `a` must not run or close this item (the owner does it, then `fk inbox done N`), or ""."""
+def owner_hand(it):
+    """-> why only the owner's own hand can finish this item (at the laptop, on another system, a command that needs
+    typing or asked for a terminal), or "". Such an item stays on the owner's list after a yes."""
     ib = _inbox()
     cmd = str(it.get("command") or "").strip()
     if ib.at_laptop(it):
         return "it is done at the laptop, by you"
+    if it.get("needs_terminal"):
+        return "its command asks questions, so it needs your terminal"
     if not cmd:
-        return "" if needs_words(it) else "there is no command, so you do it by hand"
+        return ""
     other = other_system(it)
     if other:
         return other
     if NEEDS_PERSON.search(cmd):
         return "its command needs your typing or never ends"
     return ""
+
+
+def left_to_owner(it):
+    """-> why `a` must not run or close this item, or "". With no command the yes is the owner's whole part: the item
+    stays open for an agent (with_agents), who does it and runs `fk inbox done N`."""
+    why = owner_hand(it)
+    if why or str(it.get("command") or "").strip():
+        return why
+    return "" if needs_words(it) else "there is no command to run"
+
+
+def with_agents(it):
+    """True when the owner already said yes and nothing is left for the owner's own hand: an agent does the step and
+    closes it (keeper rule approved_stale gives it to Zero). 2026-12-22: 14 of 14 open items were approved and were
+    shown to the owner again at every review; the Google account question came back six times."""
+    return bool(it.get("approved")) and it.get("state", "open") == "open" and not owner_hand(it)
 
 
 ASKS_TERMINAL = re.compile(r"EOFError|\[y/N\]|\(y/n\)|Apply\?|Press Enter", re.I)  # a command that wanted a person
@@ -700,6 +727,12 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"{e['ref']} needs a choice: answer again with words after ':' (left open)")
                 continue
             why = left_to_owner(e["raw"])
+            if why and not owner_hand(e["raw"]):      # no command: the yes is the owner's whole part
+                with _journal("inbox-keep", n):
+                    ib.keep_approved(n, answer=typed)
+                say(f"{e['ref']} APPROVED. Nothing more for you: an agent does it and closes it.")
+                res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
+                continue
             if why:
                 with _journal("inbox-keep", n):
                     ib.keep_approved(n, answer=typed)
@@ -726,16 +759,18 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                     ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
             else:
                 with _journal("inbox-keep", n):
-                    ib.keep_approved(n, answer=typed)
+                    ib.keep_approved(n, answer=typed, needs_terminal=asks)
                 if asks:
                     say(f"{e['ref']} APPROVED, still open: its command asks questions, so it needs your terminal.")
                     say(f"COPY THIS (not run):\n{e['raw']['command']}")
+                    say(f"When it is done:\n  fk inbox done {n}")
                 elif ran.get("ran"):
                     tail = str(ran.get("tail") or "")[-300:]
                     say(f"{e['ref']} APPROVED, still open: it failed (exit {rc})." + (f" Last lines: {tail}" if tail else ""))
+                    say("Nothing more for you: an agent repairs it and closes it.")
                 else:
                     say(f"{e['ref']} APPROVED, still open: nothing ran.")
-                say(f"When it is done:\n  fk inbox done {n}")
+                    say("Nothing more for you: an agent does it and closes it.")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": rc})
                 continue
         else:
@@ -748,7 +783,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         said = {}
         for r in res:
             said[r["status"]] = said.get(r["status"], 0) + 1
-        say(f"SUMMARY: {said.get('approved', 0)} done, {said.get('approved-open', 0)} still open (failed or yours), "
+        say(f"SUMMARY: {said.get('approved', 0)} done, {said.get('approved-open', 0)} still open (an agent's or yours), "
             f"{said.get('dry-check-failed', 0)} skipped by the dry check. One approve, no question in between.")
     return res
 

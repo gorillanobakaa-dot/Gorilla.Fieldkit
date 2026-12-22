@@ -2,6 +2,8 @@
 # A changed file no rule covers makes CI run the whole suite (5,402 tests): 17 of 38 PR runs did that between
 # 2026-10-26 and 2026-11-01 because data files had no mapping. `fieldkit testcost unmapped --all` must print 0.
 # tests: [] is a declaration, with its why, that no test reads the file (the whole suite would prove nothing more).
+# A document (.md, .txt, a picture) outside the code trees runs the tests that have its file name, and the tests of a
+# row here; with neither it runs nothing (2026-12-22: AGENTS.md reached main over its budget, no test had been selected).
 - {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
 # a new or changed e2e job must still be run by a whole run, packed or alone (tests/test_ci_e2e_pack.py, 2026-12-22)
 - {glob: ".github/workflows/e2e*.yml", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
@@ -21,6 +23,14 @@
 - {glob: "fieldkit/**/*words.yaml", tests: [tests/test_uilang_tables.py]}
 - {glob: "fieldkit/*words.yaml", tests: [tests/test_uilang_tables.py, tests/test_man.py, tests/test_ui_measure.py]}
 - {glob: "fieldkit/man_words.yaml", tests: [tests/test_uilang_tables.py, tests/test_man.py]}
+# every short name of fk is run in four files, on four CI machines (2026-12-22: one test part held them all, 17 minutes)
+- {glob: "fieldkit/cli.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/__main__.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/aliases.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/autopilot/inbox.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/ui/message.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/core/settings.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/method/tester_path.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 # repository-wide lints read every module, so any code change can break them (main red 2026-12-13: a new
 # fieldkit/zero/pace.py tripped the counsel lint, which the PR never ran)
 # (2026-12-22: a second `gh release create` line reached main the same way; tests/test_testcost.py now refuses a test that

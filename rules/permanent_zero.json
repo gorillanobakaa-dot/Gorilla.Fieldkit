@@ -15,6 +15,6 @@
     "transcript": "06ab2458-6158-4ae3-b2c2-2e8d5ecec78d",
     "machine": "[L15-WIN]",
     "decision": "Owner, 2026-12-22, in that session: \"you do not change zero ... there will be moments like this when there will be a need for a higher reasoning capability. And in this case, we should be able to start a fable as an orchestrator, acting as a zero, where he will keep the reins.\" The streamline-audit orchestrator (Fable) is exempt from rotation like the Zero seat: it compacts, it is never handed over. It does not take the net seat from Zero.",
-    "until": "the extreme-fable mode with an owner-typed spending ceiling is merged (plan row G17.55); that change removes this entry"
+    "until": "the owner has started the extreme-fable mode for this session (fk profile use extreme-fable --ceiling DOLLARS --session 06ab2458-6158-4ae3-b2c2-2e8d5ecec78d); the ceiling then holds for it although it is listed here (fieldkit/tokens/brain.py), and the change after that removes this entry. Removing it before the owner's command would lock the session mid-job"
   }
 }

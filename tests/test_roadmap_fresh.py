@@ -147,3 +147,52 @@ def test_the_five_minute_watch_refreshes_the_pages_by_itself(monkeypatch):
     assert hog._roadmap_pages() == ""
     monkeypatch.setattr(cli, "tick", lambda *a, **k: 1 / 0)
     assert hog._roadmap_pages() == ""
+
+
+# ---- the review's three mistakes (2026-12-22) ---------------------------------------------------------------------------
+
+def test_a_row_that_already_says_closed_or_merged_is_never_called_false(monkeypatch, toy):
+    rows = {"G16.5": "PARTLY: PR 2016 closed (its CI was red); the entries are on main / missing: an owner yes",
+            "B1": "PARTLY: PR 7 is not merged / missing: merge",
+            "B2": "PARTLY: PR 8 (a) open and GREEN, not merged",
+            "B3": "PARTLY: PR 5 closed; PR 6 open",
+            "B4": "PARTLY: PR 9 merged (all green)"}
+    monkeypatch.setattr(core, "pr_states", lambda repo, nums, facts=None: {2016: "CLOSED", 7: "MERGED", 8: "CLOSED", 5: "CLOSED", 6: "CLOSED", 9: "MERGED"})
+    got = {r["id"]: r["true"] for r in core.false_rows(rows, toy)}
+    assert got == {"B1": "PR 7 is merged", "B2": "PR 8 is closed", "B3": "PR 6 is closed"}
+
+
+def test_a_repo_with_plan_rows_shows_the_plan_line_with_no_plan_rows_source(toy):
+    plan(toy, ROWS)
+    text = core.write({"name": "P", "language": "en", "sources": {"git": False}, "stages": []}, toy, toy / "R.md")
+    assert "The whole plan: 1 of 4 done" in text
+
+
+def test_the_real_refresh_leaves_the_false_rows_for_the_keeper(toy, monkeypatch, tmp_path):
+    plan(toy, {"A1": "PARTLY: PR 3 is open"})
+    monkeypatch.setattr(core, "pr_states", lambda repo, nums, facts=None: {3: "MERGED"})
+    monkeypatch.setattr(core, "false_rows_file", lambda: tmp_path / "s" / "false_rows.json")
+    monkeypatch.setattr(cli, "load_jobs", lambda: {"j": dict(PLAN_CFG, out=str(toy / "J.md"), repo=str(toy))})
+    cli.tick(force=True)
+    assert json.loads((tmp_path / "s" / "false_rows.json").read_text())["rows"][0]["id"] == "A1"
+
+
+def test_the_keeper_takes_listed_rows_first_and_a_missing_file_changes_nothing(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import keeper
+    from test_slotfill import CFG as KCFG, NOW, STATUS, SlotFake
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "_pause", lambda: None)
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row {i} |\n" for i in range(1, 4))
+    f = tmp_path / "false_rows.json"
+    monkeypatch.setattr(core, "false_rows_file", lambda: f)
+    for listed, first in ((None, "row-R1.md"), ("R3", "row-R3.md")):
+        (tmp_path / (listed or "none")).mkdir()
+        env = SlotFake(tmp_path / (listed or "none"))
+        env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+        if listed:
+            f.write_text(json.dumps({"rows": [{"id": listed}]}), encoding="utf-8")
+        keeper.tick(env, KCFG, NOW)
+        assert [b.name for b, _ in env.started] == [first]
+        if listed:
+            assert env.started[0][1]["model"] == "haiku"

@@ -27,7 +27,9 @@ import time
 from pathlib import Path
 
 from .. import proc
+from ..core import filecache
 from . import jobcard, protocol
+from .roles import kept
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
                     r"(?: branch=(?P<branch>\S+))?(?: pr=(?P<pr>\S+))?(?: (?P<note>.*))?")
@@ -307,6 +309,9 @@ def full_brief(text, tid, on=None, title=""):
     back = (f"\nREPORT BACK (the command post reads it; do this before you exit): `fieldkit peers link send "
             f"\"fieldkit-task {tid} done branch=<branch> <one line>\"` (failed or blocked instead of done when so).\n"
             if on else "")
+    from ..method import mistakes
+    known = mistakes.dont_brief(text)                  # the known roadblocks of the areas this brief names, never the whole list
+    head += f"\n{known.strip()}\n" if known else ""
     return text.rstrip() + "\n" + head + protocol.brief_tail(None if on else tid, headless=True) + back
 
 
@@ -657,7 +662,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         try:
             wt, wwhy = (worktree or worktrees.make)(Path(cwd or os.getcwd()).resolve(), tid)
         except worktrees.Refused as e:
-            rec.update(how="autopilot runbook", status="not-started", answer=f"no worktree of its own: {e}"[:300])
+            rec.update(how="autopilot runbook", status="not-started", answer=kept(f"no worktree of its own: {e}", 300))
             _append(rec)
             _room(f"task:{tid}", f"task not-started {rec['on']}: {rec['title']} ({rec['answer']})")
             return rec
@@ -673,7 +678,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
             auth = modelauth.check()
             if not auth["ok"]:                 # P9 f: the job waits for the login, it is not launched into a death
                 rec.update(how="autopilot runbook", runbook=str(rb), status=modelauth.WAITING,
-                           answer=modelauth.wait_line(auth)[:300])
+                           answer=kept(modelauth.wait_line(auth), 300))
                 modelauth.file_inbox(auth["why"])
                 _append(rec)
                 _room(f"task:{tid}", f"task {rec['status']} {rec['on']}: {rec['title']} ({rec['answer']})")
@@ -964,6 +969,27 @@ def _report(tid, status, branch, pr, note, source, reviewer, fixer):
     return rec
 
 
+def _quoted_evidence(note, log, honesty):
+    """The part of a job log the honesty check uses: only the quotes of `note` that the log holds word for word (the check
+    asks `quote in evidence` and nothing else). The log is read one line at a time with a window as long as the longest
+    quote, never whole."""
+    norm = honesty._norm
+    want = {norm(q) for ln in note.splitlines() for m in honesty.QUOTE.finditer(ln) if (q := norm(m.group(1) or m.group(2)))}
+    found, room = [], max(map(len, want), default=0)
+    buf = ""
+    if want:
+        with open(log, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                buf = (buf + " " + norm(line))[-(room + len(line) + 2):]
+                for q in [q for q in want if q in buf]:
+                    want.discard(q)
+                    found.append(q)
+                if not want:
+                    break
+                buf = buf[-room:]
+    return "\n".join(found)
+
+
 def honesty_of(task, note):
     """-> [detail] of fieldkit honesty findings of a done note against the task's job log (empty: backed, or no log
     to judge from). Recorded on the report and the Board, never blocking: the acceptance gate decides done."""
@@ -972,8 +998,7 @@ def honesty_of(task, note):
         return []
     try:
         from ..method import honesty
-        with open(log, encoding="utf-8", errors="replace") as fh:
-            found = honesty.check(note, fh.read(), offline=True, require_nv=False)
+        found = honesty.check(note, _quoted_evidence(note, log, honesty), offline=True, require_nv=False)
     except Exception:  # noqa: BLE001 - a checker crash never loses the report
         return []
     return [f"{x['kind']}: {x['detail']}"[:200] for x in found]
@@ -1218,7 +1243,7 @@ def _agent_quota(t, read=None):
     if not t.get("log"):
         return None
     try:
-        tail = (read or (lambda p: Path(p).read_text(encoding="utf-8", errors="replace")))(t["log"])[-4000:]
+        tail = read(t["log"])[-4000:] if read else filecache.tail_text(t["log"], 16000)[-4000:]   # 4000 characters: the last bytes only
     except OSError:
         return None
     last = [ln.strip() for ln in tail.splitlines() if ln.strip()][-1:]

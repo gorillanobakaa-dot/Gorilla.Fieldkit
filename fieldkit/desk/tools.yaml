@@ -1349,8 +1349,11 @@ tools:
   entry: [python, -m, fieldkit, models, profile]
   path: ${FIELDKIT}/fieldkit/lifecycle/profiles.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, help: "menu | show | use NAME | cost [TASK] | ask MODEL --why W | check | helper"}
-    - {name: name, flag: null, type: str, required: false, help: "use: economy | crunch | budget; cost: a task profile; ask: a model"}
+    - {name: action, flag: null, type: str, required: false, help: "menu | show | use NAME | cost [TASK] | ask MODEL --why W | check | helper | ceiling DOLLARS"}
+    - {name: name, flag: null, type: str, required: false, help: "use: economy | crunch | budget | extreme-fable; cost: a task profile; ask: a model; ceiling: dollars"}
+    - {name: ceiling, flag: --ceiling, type: str, required: false, help: "use extreme-fable: the most the brain may spend, in dollars (asked at the terminal when left out)"}
+    - {name: hours, flag: --hours, type: str, required: false, help: "use extreme-fable: the ceiling as hours at the measured dollars per hour"}
+    - {name: session, flag: --session, type: str, required: false, help: "use extreme-fable: the session that is the brain (else the first live session on the top model)"}
     - {name: agent, flag: --agent, type: str, required: false, help: "cost: claude | antigravity | codex"}
     - {name: why, flag: --why, type: str, required: false, help: "ask: why the model above Opus 5.5 is needed"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}

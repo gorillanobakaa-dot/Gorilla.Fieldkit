@@ -165,7 +165,8 @@ def scan(dirs=None, now=None, days=REMOTE_IDLE_DAYS, procs=None, visible=None, e
             facts = [tail_facts(p) if p else None for p in paths]
         for x, f in zip(rows, facts):
             if f:
-                x["last_words"] = " ".join(f["last_words"].split())[:LAST_CHARS]
+                w = " ".join(f["last_words"].split())
+                x["last_words"] = w if len(w) <= LAST_CHARS else f"{w[:LAST_CHARS]} [... the end: {x.get('_path') or 'no transcript'}]"
     for x in rows:
         x["next"] = next_steps(x)
         x.pop("_path", None)

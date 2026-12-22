@@ -63,6 +63,17 @@ def _cells(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
+def false_row_ids():
+    """The ids `fk roadmap rows --write` left in state/roadmap/false_rows.json; a missing or unreadable file is no ids.
+    A list only orders and names the job: it never writes DONE (a merged pull request proves the merge, not the row)."""
+    try:
+        from ..roadmap import cli as roadmap
+        d = json.loads(roadmap.false_rows_file().read_text(encoding="utf-8"))
+        return {str(x["id"]) for x in d.get("rows") or []}
+    except (OSError, ValueError, KeyError, TypeError, ImportError):
+        return set()
+
+
 def open_rows(text):
     """-> the rows of the 'Open rows' table of a MASTER-PLAN-STATUS file: [{row, repo, state, line, what}]."""
     rows, on = [], False
@@ -695,6 +706,8 @@ def rule_slot_fill(p, cfg, st, ctx):
         if hits:
             mine = rows[r["row"]] = {**mine, "hits": hits}
         ready.append(r)
+    listed = false_row_ids()
+    ready.sort(key=lambda r: r["row"] not in listed)   # G17.34: rows whose words are out of date (fk roadmap rows) go first, order kept
     free =getattr(p, "free_slots", None)
     n_free = free(ctx["led"]) if free else 1
     if not ready and exhausted and cfg.get("idle_takes_used_rows", True):
@@ -721,6 +734,8 @@ def rule_slot_fill(p, cfg, st, ctx):
                                   outside=outside_stops(ctx["led"], r["row"]))
         if (rows.get(r["row"]) or {}).get("hits"):
             picked[r["row"]] = ("haiku", "low", "W8: merged commits on main already name this row, so a short verify job")
+        elif r["row"] in listed:
+            picked[r["row"]] = ("haiku", "low", "G17.34: the row names a pull request or job as unfinished that is over: a short verify job")
     # one job holds rows of ONE model and ONE repository: a Gorilla.Opencode row batched behind a Fieldkit head ran in
     # the Fieldkit tree and was left open as "not checked out here" (2026-12-15, G14.101)
     key_of = lambda r: (*picked[r["row"]][:2], r.get("repo") or "")   # noqa: E731

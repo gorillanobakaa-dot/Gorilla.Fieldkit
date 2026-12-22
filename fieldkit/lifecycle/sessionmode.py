@@ -173,6 +173,7 @@ def antigravity_spawn_refusal(payload):
                           "tool_name": name, "tool_input": call.get("args") or {}})
 
 
+
 def inherit(src_record, sid):
     """A rotated or peer session starts under the same mode (section D of the findings): write the carried record."""
     code = (src_record or {}).get("mode")

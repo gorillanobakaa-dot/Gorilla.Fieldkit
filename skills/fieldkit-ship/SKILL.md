@@ -8,6 +8,9 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 
 # GitHub, one cookbook (fieldkit ship)
 
+> Before you build or change a hook, loop, guard, check, CI step or a port here: `fk dont` (what NOT to build and
+> what works instead, measured; `fieldkit/method/dont.yaml`). A roadblock you find becomes a row there the same day.
+
 This is the only GitHub procedure. Captured release and sync recipes (fieldkit/method/workflows/) are historical.
 
 | Step | Do | Evidence it is done | Recovery |

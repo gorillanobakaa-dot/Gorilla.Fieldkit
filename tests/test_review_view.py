@@ -79,7 +79,7 @@ class _FakeIb:
     def done(self, n, note="", approved=None, answer="", exit_code=0):
         self.log.append(("done", n))
 
-    def keep_approved(self, n, answer=""):
+    def keep_approved(self, n, answer="", needs_terminal=False):
         self.log.append(("keep", n))
 
 

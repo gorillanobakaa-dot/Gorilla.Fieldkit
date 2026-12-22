@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from . import nested
+from .roles import kept
 
 
 def zero_station():
@@ -58,8 +59,8 @@ def log_defect(session_id, what, path=None, now=None, cause=""):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now)),
-                                "session": str(session_id or ""), "what": str(what)[:300],
-                                "cause": str(cause)[:300]}) + "\n")
+                                "session": str(session_id or ""), "what": kept(what, 300),
+                                "cause": kept(cause, 300)}) + "\n")
     except OSError:
         pass                                           # the refusal stands without its note
 

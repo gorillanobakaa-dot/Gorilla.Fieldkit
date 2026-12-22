@@ -1,0 +1,57 @@
+# The DON'T / DO list (2026-12-22): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/dont_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dont.py
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        if proof and not proof.lower().startswith(\"open:\") and not (root / proof).is_file():"
+  - "        if False:"
+  why: a proof that names no file is no proof
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        if DONT_REF not in Path(f).read_text(encoding=\"utf-8\"):"
+  - "        if False:"
+  why: a project that does not link the list never sees it
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "            if not str(r.get(k) or \"\").strip():"
+  - "            if False:"
+  why: a rule without its cost or its replacement is an opinion
+- file: fieldkit/method/lessons.py
+  swap:
+  - "        mf = mistakes.check() + mistakes.dont_check()"
+  - "        mf = mistakes.check()"
+  why: the check CI runs must read the list
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "            if not (root / d).is_file() or \"fk dont\" not in (root / d).read_text(encoding=\"utf-8\"):"
+  - "            if False:"
+  why: a harness front page that does not name the list hides it from that harness
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        areas = [a for a in areas if t - float(seen.get(a) or 0) > again]"
+  - "        areas = list(areas)"
+  why: the same rules on every edit are noise a model learns to skip
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        seen.update({a: t for a in areas})"
+  - "        pass"
+  why: what was shown must be remembered, per session
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - "                          dont_hint(call), _room(call)) if x)"
+  - "                          _room(call)) if x)"
+  why: the rules reach a model at the edit, not through a command it has to think of
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        if str(r.get(\"id\") or \"\").split(\".\")[0] in areas:"
+  - "        if True:"
+  why: a model gets the rules of the area it is changing, not the whole list
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "    known = mistakes.dont_brief(text)"
+  - "    known = \"\""
+  why: a worker repeats a roadblock the harness already paid for
+- file: fieldkit/lifecycle/roles.py
+  swap:
+  - "    known = mistakes.dont_brief(task)"
+  - "    known = \"\""
+  why: the reviewer passes a change that does what the list forbids
