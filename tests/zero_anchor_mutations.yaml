@@ -32,3 +32,13 @@
   swap: ['        os._exit(0 if hook else 1)', '        pass']
 - file: fieldkit/zero/anchor.py
   swap: ['        with Lock():', '        if True:']
+- file: fieldkit/zero/anchor.py
+  swap:
+  - '    notice = title_guard(call) if event == "UserPromptSubmit" and holds_seat(sid) else ""'
+  - '    notice = title_guard(call) if event == "UserPromptSubmit" else ""'
+  why: a session the net does not name as Zero is never told to take the seat's title
+- file: fieldkit/zero/anchor.py
+  swap:
+  - '    return not name or name == "?" or str(sid or "").startswith(name)'
+  - '    return bool(name) and str(sid or "").startswith(name)'
+  why: with no net naming anyone, the listed session still hears that its title is lost

@@ -301,6 +301,20 @@ def title_ok(title):
     return SEAT_NAME.lower() in str(title or "").lower()
 
 
+def holds_seat(sid, net=None):
+    """False only when the net names ANOTHER session as Zero. rules/permanent_zero.json also lists a session that is
+    merely never rotated; on 2026-12-22 such a session was told at every prompt to take the seat's title while the
+    net named the real Zero: two sessions with one title would have hidden Zero from the owner. No net, a closed
+    net or an unreadable one names nobody else: True."""
+    try:
+        from . import net as zero_net
+        seat = zero_net.zero_of(zero_net.load_net() if net is None else net)
+    except Exception:  # noqa: BLE001 - a hook never stops the session
+        return True
+    name = str(seat or "").split(":", 1)[-1].split("@", 1)[0]
+    return not name or name == "?" or str(sid or "").startswith(name)
+
+
 def title_guard(call):
     """-> a notice telling the seat holder to restore its title, or "" when it is right, empty or unreadable.
     Runs every turn; it only speaks, it never edits the transcript."""
@@ -328,7 +342,7 @@ def repeat_notice(call):
 
 def on_zero_event(sid, call, event, now=None):
     """Seat title guard first, then the repeat reminder, then the anchor (see _anchor_event)."""
-    notice = title_guard(call) if event == "UserPromptSubmit" else ""
+    notice = title_guard(call) if event == "UserPromptSubmit" and holds_seat(sid) else ""
     repeats = ""
     if event == "UserPromptSubmit":                    # G15.46: the repeat count of conduct slips, quiet at the target 0
         try:
