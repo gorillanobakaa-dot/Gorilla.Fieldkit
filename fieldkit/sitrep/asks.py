@@ -8,12 +8,24 @@ from __future__ import annotations
 import sys
 
 KEYS = "Keys for each ask: a = approve, n = no, s = later (the same as fk inbox). Enter = skip."
+def word(key, **blanks):
+    """One word of the asks in the person's language (asks_words.yaml, G17.50); English where one is missing."""
+    from pathlib import Path
+    import yaml
+    from ..core import uilang
+    try:
+        d = yaml.safe_load(Path(__file__).with_name("asks_words.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        d = {}
+    return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)
+
+
 KIND = {"a": "a", "n": "f"}                 # review.apply: a = approve, f = drop; "later" changes nothing
 
 
 def commands(items):
     """-> the lines that say how to answer each ask with no screen: the exact command, one per item."""
-    return [f"  Answer {i['n']}: fk inbox show {i['n']}" for i in items]
+    return [word("answer", n=i["n"]) for i in items]
 
 
 def answer(items, key=None, say=print, root=None):
@@ -25,15 +37,15 @@ def answer(items, key=None, say=print, root=None):
     for k, it in enumerate(items, 1):
         e = numbered.get(it["n"])
         if e is None:
-            say(f"  Ask {k}: no keys here; use fk inbox show {it['n']}")
+            say(word("no_keys", k=k, n=it["n"]))
             continue
-        say(f"  Ask {k} of {len(items)} (inbox {it['n']}): a = approve, n = no, s = later, Enter = skip")
+        say(word("ask", k=k, total=len(items), n=it["n"]))
         sys.stdout.flush()
         c = (key() or "").lower()
         if c in KIND:
             review.apply([e], KIND[c], "", root, None, say)
             done.append((it["n"], "approved" if c == "a" else "no"))
         elif c == "s":
-            say("  Later: nothing changes.")
+            say(word("later"))
             done.append((it["n"], "later"))
     return done

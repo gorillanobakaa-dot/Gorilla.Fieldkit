@@ -27,6 +27,7 @@ item per title). Every finding is also written to state/lifecycle/task-watch.jso
 Evidence (2026-10-29 23:17 to 00:04): a VAIO job ended `blocked` at 23:2x; Zero sat idle for about 45 minutes because
 nothing woke it and no one polled. Zero tokens: plain code, no model.
 """
+import functools
 import json
 import os
 import re
@@ -44,6 +45,7 @@ ENDED = ("blocked", "failed", "not-started", "died")
 CLOSED = re.compile(r"\bclosed\b", re.I)
 
 
+@functools.lru_cache(maxsize=20000)          # a ledger of thousands asks for the same stamps over and over
 def _t(s):
     try:
         return time.mktime(time.strptime(s, "%Y-%m-%d %H:%M:%S"))

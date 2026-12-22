@@ -53,6 +53,27 @@ def reused(t, create_time=coreproc.create_time):
     return now is not None and now > at + LEGACY_LATE_S
 
 
+def lock_left(path, empty_s=30, pid_alive=None, create_time=coreproc.create_time):
+    """Did the holder of this lock file (its PID is the text) end without removing it? Proof only: the process is gone, or
+    the number now belongs to a program born after the lock. A holder that is slow keeps it; the waiter gives up by
+    itself. A lock with no PID in it (a crash between two lines, an older version) is left behind after `empty_s`."""
+    try:
+        since = path.stat().st_mtime
+        text = path.read_text(encoding="ascii", errors="replace").strip()
+    except OSError:
+        return False
+    if not text.isdigit():
+        return time.time() - since > empty_s
+    pid = int(text)
+    try:
+        if not (pid_alive or _pid_alive)(pid):
+            return True
+        born = create_time(pid, "psutil")
+    except (OSError, ValueError):
+        return False
+    return born is not None and born > since + coreproc.CT_TOLERANCE
+
+
 def alive(t, pid_alive=None):
     """Does this job's own process run? `pid_alive` (a test's fake) answers alone."""
     if pid_alive is not None:

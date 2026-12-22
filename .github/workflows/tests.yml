@@ -1,5 +1,6 @@
 # The GitHub fast path (plan G11.44; R7 before it). A pull request runs only the tests covering its change, on Windows
 # and on Linux, and only the e2e jobs whose own script it changes. The whole suite and every e2e job run on main after
+# (e2e jobs of one simple shape share machines there: job e2e-pack, .github/ci_e2e.py)
 # a merge and every night; passes whose recorded inputs are unchanged are reused. One main run at a time: a newer merge
 # replaces the queued one, so a run covers every merge since the last. A red main gets a fix job (fieldkit ci mainred).
 # The required status checks keep their names, `test (windows-latest)` and `test (ubuntu-latest)`.
@@ -79,6 +80,7 @@ jobs:
     outputs:
       e2e: ${{ steps.plan.outputs.e2e }}
       e2e_l15: ${{ steps.plan.outputs.e2e_l15 }}
+      e2e_pack: ${{ steps.plan.outputs.e2e_pack }}
       n_windows: ${{ steps.runners.outputs.n_windows }}
       n_ubuntu: ${{ steps.runners.outputs.n_ubuntu }}
       matrix_windows: ${{ steps.runners.outputs.matrix_windows }}
@@ -146,6 +148,33 @@ jobs:
     with:
       selected: ${{ needs.selection.outputs.e2e_l15 }}
 
+  e2e-pack:
+    # A whole run only (.github/ci_e2e.py packs): e2e jobs that are one install line and ONE script share a machine.
+    # Before: 263 machines for 297 machine-minutes per main run, 68 s each, most of it set-up (run 51029545675).
+    # Each script is still run and reported by name, in its own HOME and temp folder; a red one never stops the next
+    # and turns this job, and with it both required statuses, red.
+    needs: selection
+    if: always() && !cancelled() && needs.selection.result == 'success' && needs.selection.outputs.e2e_pack != '[]'
+    name: e2e-pack (${{ matrix.id }})
+    timeout-minutes: 120     # the same backstop as a shard: only for a job GitHub itself cannot end
+    strategy:
+      fail-fast: false
+      # how many at once, never which: after a merge main takes at most 6 machines here, so pull requests keep theirs
+      max-parallel: ${{ github.event_name == 'push' && 6 || 16 }}
+      matrix:
+        include: ${{ fromJSON(needs.selection.outputs.e2e_pack) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: ${{ matrix.depth }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e "${{ matrix.install }}"
+      - name: each e2e script of this pack, by name (a red one does not stop the next)
+        run: python .github/ci_e2e_run.py "${{ matrix.jobs }}"
+
   shard-windows-latest:
     needs: selection
     # N runners, not a fixed 20: `fieldkit ci plan` sizes it from the selected work (0 = no runner at all)
@@ -158,6 +187,9 @@ jobs:
     strategy:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
+      # how many at once, never which: after a merge main takes half its machines at a time (2026-12-22: 91 of 121
+      # waiting jobs were one main run, pull requests of 6-11 checks waited behind it)
+      max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_windows) }}
     runs-on: windows-latest
@@ -263,6 +295,7 @@ jobs:
     strategy:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
+      max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}      # as on Windows above
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_ubuntu) }}
     runs-on: ubuntu-latest
@@ -411,7 +444,7 @@ jobs:
     # The required status checks stay `test (windows-latest)` and `test (ubuntu-latest)` (the ruleset is the owner's):
     # each is green only when EVERY shard of its OS is green. Skipped or cancelled shards are red here.
     name: test (${{ matrix.os }})
-    needs: [selection, coverage, e2e, e2e-l15, shard-windows-latest, shard-ubuntu-latest]
+    needs: [selection, coverage, e2e, e2e-l15, e2e-pack, shard-windows-latest, shard-ubuntu-latest]
     if: always()
     strategy:
       fail-fast: false
@@ -429,6 +462,8 @@ jobs:
           MAIN_RESULT: ${{ needs.e2e.result }}
           L15_SELECTED: ${{ needs.selection.outputs.e2e_l15 }}
           L15_RESULT: ${{ needs.e2e-l15.result }}
+          PACK_SELECTED: ${{ needs.selection.outputs.e2e_pack }}
+          PACK_RESULT: ${{ needs.e2e-pack.result }}
         run: |
           echo "coverage: ${{ needs.coverage.result }}"
           test "${{ needs.coverage.result }}" = success || exit 1
@@ -443,6 +478,12 @@ jobs:
             test "$L15_RESULT" = skipped || exit 1
           else
             test -n "$L15_SELECTED" && test "$L15_RESULT" = success || exit 1
+          fi
+          echo "E2E packs: $PACK_RESULT"
+          if [ "$PACK_SELECTED" = '[]' ]; then
+            test "$PACK_RESULT" = skipped || exit 1
+          else
+            test -n "$PACK_SELECTED" && test "$PACK_RESULT" = success || exit 1
           fi
           result="${{ needs[format('shard-{0}', matrix.os)].result }}"
           echo "shards of ${{ matrix.os }}: $result"

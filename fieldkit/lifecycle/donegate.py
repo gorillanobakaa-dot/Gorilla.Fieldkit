@@ -13,6 +13,13 @@ import json
 from fieldkit import proc as fkproc
 
 PUSH = "fieldkit ship push --auto"
+NO_CODE = "No code changed? Send the same report without --branch"
+_NONE = ("none", "-", "no", "n/a", "null")
+
+
+def no_branch(name):
+    """`--branch none` says there is no branch; it is not the name of one."""
+    return "" if str(name or "").strip().lower() in _NONE else name
 
 
 READ_PR = ("gh", "pr", "view")
@@ -54,13 +61,13 @@ def refusal(branch, pr="", cwd=None, run=_run):
         rc3, _, _ = run(["git", "rev-parse", "--verify", "-q", f"origin/{branch}"], cwd)
         if rc3 != 0:
             return (f"branch {branch} exists neither here nor on GitHub: check the name given to --branch "
-                    "(`git branch --show-current` prints it)")
+                    f"(`git branch --show-current` prints it). {NO_CODE}")
     elif ahead.strip() not in ("", "0"):
         return f"branch {branch} has {ahead.strip()} commit(s) not on GitHub. Next: {PUSH}"
     rc, out, err = run(["gh", "pr", "view", pr or branch, "--json", "state,statusCheckRollup,url"], cwd)
     if rc != 0:
         if "no pull requests found" in err or "Could not resolve" in err:
-            return f"branch {branch} has no pull request. Next: {PUSH}"
+            return f"branch {branch} has no pull request. Next: {PUSH}. {NO_CODE}"
         return (f"NOT verified: GitHub could not be read ({err.strip()[-120:] or 'no answer'}). "
                 "Next: run the same report again when `gh auth status` is fine")
     try:
@@ -79,19 +86,24 @@ def refusal(branch, pr="", cwd=None, run=_run):
     return ""
 
 
-def open_row_refusal(task, branch="", pr="", repo=None, main_text=None):
+def open_row_refusal(task, branch="", pr="", note="", repo=None, main_text=None):
     """-> why a plan-row job with neither branch nor pull request may not say done, or ''. 2026-12-14..20: G14.101 was
     reported done 59 times with no pull request while the plan still called it open, so it was started again (93 jobs).
-    Done means the plan agrees: the row is closed on main, or this job's own pull request closes it."""
+    Done means the plan agrees: the row is closed on main, or this job's own pull request closes it. In a job with
+    several rows only a row the note calls done has to be closed: one it calls blocked is reported as open."""
     if branch or pr:
         return ""
     from pathlib import Path
 
-    from . import slotfill
+    from . import batchrows, slotfill
     repo = Path(repo or Path(__file__).resolve().parents[2])
     read = main_text or slotfill.git_main_text
     still = []
-    for rid in slotfill._row_ids_of_brief((task or {}).get("brief")):
+    rows = slotfill._row_ids_of_brief((task or {}).get("brief"))
+    said = batchrows.outcomes(note) if len(rows) > 1 else {}
+    for rid in rows:
+        if said.get(rid, ("done", ""))[0] != "done":
+            continue
         text = read(repo, repo / "docs" / "plan" / "rows" / f"{rid}.md")
         if text and slotfill.startable([slotfill.row_of_text(rid, text)]):
             still.append(rid)

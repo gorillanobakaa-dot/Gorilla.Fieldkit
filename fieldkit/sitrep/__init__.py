@@ -70,9 +70,21 @@ SECTIONS = ORDER_ASK_FIRST
 NUMBERED = {"What happened", "What I need from you"}
 
 
+_LOADED = {}          # file -> (size, mtime_ns, parsed): a report asks for the rules ~190 times; parse once
+
+
 def _load(name):
-    with open(os.path.join(HERE, name), encoding="utf-8") as fh:
-        return yaml.safe_load(fh) or {}
+    import copy
+    path = os.path.join(HERE, name)
+    st = os.stat(path)
+    key = (st.st_size, st.st_mtime_ns)
+    hit = _LOADED.get(path)
+    if hit and hit[0] == key:
+        return copy.deepcopy(hit[1])
+    with open(path, encoding="utf-8") as fh:
+        d = yaml.safe_load(fh) or {}
+    _LOADED[path] = (key, copy.deepcopy(d))
+    return d
 
 
 def headings():
