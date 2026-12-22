@@ -267,7 +267,8 @@ def ending(name, rc):
         safe = "It finished and found something to look at, shown above. What it had already done stays done."
     else:
         safe = "It stopped before the end; the reason is above. What it had already done stays done."
-    return f"{safe}\nNext: type  fk man {name}  to see what it does and what to type after the name."
+    # never a second "Next:": the command may have said one, and two next steps are a question again
+    return f"{safe}\nAbout this command: fk man {name}"
 
 
 def main(argv=None, run=fkproc.run):
