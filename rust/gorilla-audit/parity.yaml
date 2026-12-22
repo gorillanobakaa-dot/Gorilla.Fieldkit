@@ -1443,8 +1443,9 @@ commands:
     - id: rotate:opt:--cwd
       kind: option
       what: --cwd
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate check and handover`, which WRITE: check appends verdicts.jsonl; handover writes the note, brief and journal"
     - id: rotate:opt:--done
       kind: option
       what: --done
@@ -1454,13 +1455,15 @@ commands:
     - id: rotate:opt:--exclude
       kind: option
       what: --exclude
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate finished`, which saves a meter cache for every session it measures (rotate.measure)"
     - id: rotate:opt:--gh
       kind: option
       what: --gh
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate finished`, which STARTS gh for each PR the sessions mention and saves meter caches"
     - id: rotate:opt:--hook
       kind: option
       what: --hook
@@ -1470,8 +1473,9 @@ commands:
     - id: rotate:opt:--hours
       kind: option
       what: --hours
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate check and finished`, which WRITE: check appends verdicts.jsonl; finished saves meter caches"
     - id: rotate:opt:--install
       kind: option
       what: --install
@@ -1487,8 +1491,9 @@ commands:
     - id: rotate:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate check, handover, takeover and finished`, which WRITE or save caches (see the verb rows)"
     - id: rotate:opt:--learned
       kind: option
       what: --learned
@@ -1504,8 +1509,9 @@ commands:
     - id: rotate:opt:--newest
       kind: option
       what: --newest
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate check`, which WRITES: it appends verdicts.jsonl"
     - id: rotate:opt:--next
       kind: option
       what: --next
@@ -1539,8 +1545,9 @@ commands:
     - id: rotate:opt:--session
       kind: option
       what: --session
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate check`, which WRITES: it appends verdicts.jsonl and rewrites a missing mark of the session asked for"
     - id: rotate:opt:--session-id
       kind: option
       what: --session-id
@@ -1559,8 +1566,9 @@ commands:
     - id: rotate:opt:--source
       kind: option
       what: --source
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate check and finished`, which WRITE: check appends verdicts.jsonl; finished saves meter caches"
     - id: rotate:opt:--stop-hook
       kind: option
       what: --stop-hook
@@ -1576,8 +1584,9 @@ commands:
     - id: rotate:opt:--transcript
       kind: option
       what: --transcript
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover and endcheck`, which WRITE: handover writes the note, brief and journal; endcheck saves the meter cache"
     - id: rotate:opt:--verify
       kind: option
       what: --verify
@@ -2001,13 +2010,15 @@ commands:
     - id: rotate:fn:rotate.endcheck
       kind: routine
       what: fieldkit/tokens/rotate.py::endcheck
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES through rotate.measure, which saves each session's meter cache state/rotate/meters/ID.json; the Claude Code reading and the verdict are Rust verbs; it also STARTS gh for each pushed PR"
     - id: rotate:fn:rotate.finished
       kind: routine
       what: fieldkit/tokens/rotate.py::finished
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES through rotate.measure, which saves each session's meter cache state/rotate/meters/ID.json; the Claude Code reading and the verdict are Rust verbs; with --gh it also STARTS gh for each PR"
     - id: rotate:fn:rotate.get
       kind: routine
       what: fieldkit/tokens/rotate.py::get
@@ -2053,8 +2064,9 @@ commands:
     - id: rotate:fn:rotate.known
       kind: routine
       what: fieldkit/tokens/rotate.py::known
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS gh: it is the part of stop_hook that asks GitHub for each PR's state"
     - id: rotate:fn:rotate.log
       kind: routine
       what: fieldkit/tokens/rotate.py::log
