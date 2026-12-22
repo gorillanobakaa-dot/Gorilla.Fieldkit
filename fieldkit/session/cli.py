@@ -7,6 +7,7 @@ Every old command keeps working; `fieldkit session VERB --help` names it.
 import difflib
 import json
 import sys
+from fieldkit.readable import err as _readable_err
 
 from . import core
 
@@ -66,7 +67,7 @@ def main(argv=None):
     if verb not in core.ROUTES:
         near = difflib.get_close_matches(verb, list(core.ROUTES), n=1, cutoff=0.5)
         hint = f" Closest verb: {near[0]}." if near else ""
-        print(f"fieldkit session: no verb '{verb}'.{hint}\nNEXT: fk session --help", file=sys.stderr)
+        _readable_err(f"fieldkit session: no verb '{verb}'.{hint}\nNEXT: fk session --help")
         return 2
     if rest[:1] in (["-h"], ["--help"]):
         print(verb_help(verb))
