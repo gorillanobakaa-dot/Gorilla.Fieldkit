@@ -167,6 +167,7 @@ DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": 
             "hang": {"factor": 10, "floor": 120, "cap": 900, "default": 300},
             "slots": {"reserve": 0,
                       "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 1, "linux": 1}}},
+            "e2e_pack": {"per_pack": 12},           # read by .github/ci_e2e.py; named here so this loader knows the key
             "pull_request": {}}
 
 

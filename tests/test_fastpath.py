@@ -35,7 +35,13 @@ def test_main_runs_everything(monkeypatch, tmp_path):
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     e2e.main("full")
-    assert out.read_text(encoding="utf-8").split() == ['e2e=["*"]', 'e2e_l15=["*"]']
+    import json
+    got = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines())
+    alone = {wf: set(json.loads(got[wf])) for wf in e2e.WORKFLOWS}
+    packed = {wf: {j.split("/", 1)[1] for row in json.loads(got["e2e_pack"]) for j in row["jobs"].split(",")
+                   if j.startswith(wf + "/")} for wf in e2e.WORKFLOWS}
+    for wf in e2e.WORKFLOWS:                               # everything = every job of the file, alone or in a pack, once
+        assert alone[wf] | packed[wf] == set(e2e.workflow_jobs(wf)) and not alone[wf] & packed[wf]
     text = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
     assert "merge-proof" not in text                       # a pull request's partial run is no proof for main
     assert "*) base=full ;;" in text and '"17 3 * * *"' in text
@@ -268,6 +274,10 @@ def test_a_dead_fix_job_is_replaced_at_once_while_main_stays_red():
         assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": ended}}) == key, ended
     assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": "done"}}) == key          # done without a PR
     assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": "done", "pr": "u/1"}}) == ""  # its fix is in the train
+    # G14.47: 25 h later the job still runs: no second fix job for the clock alone
+    assert mainred.due(red, running, 1000.0 + 25 * 3600, 24, {"T-1": {"status": "started"}}) == ""
+    assert mainred.due(red, running, 1000.0 + 25 * 3600, 24, {"T-1": {"status": "waiting-auth"}}) == ""
+    assert mainred.due(red, running, 1000.0 + 25 * 3600, 24, {}) == key                       # no proof it runs: the clock
     third = {key: {"at": 1000.0, "job": "T-1", "n": 3}}
     assert mainred.due(red, third, 1060.0, 24, {"T-1": {"status": "died"}}) == ""             # max_jobs_per_streak
 

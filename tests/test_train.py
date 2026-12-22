@@ -101,6 +101,10 @@ class FakeGH:
         (self._prs[n]["labels"].add if add else self._prs[n]["labels"].discard)(train.LABEL)
         return True, ""
 
+    def undraft(self, n):
+        self._prs[n]["isDraft"] = False
+        return True, ""
+
     def _srv_merge(self, into, other):
         git(self.srv, "fetch", "-q", "origin")
         git(self.srv, "checkout", "-q", "-B", into, f"origin/{into}")
@@ -680,6 +684,38 @@ def test_after_one_spent_back_off_later_calls_fail_at_once():
 
 
 # -- P54: push --auto declares final; ready works from any checkout by SHA -----------------------------------------------
+class _Draft:
+    """One draft PR, as far as a declaration touches it."""
+
+    def __init__(self, refuses=False):
+        self.said, self.refuses = [], refuses
+
+    def pr(self, n):
+        return {"headRefName": "feat/a", "headRefOid": "a" * 40, "state": "OPEN", "isDraft": True}
+
+    def comment(self, n, body):
+        return True, ""
+
+    def label(self, n, add=True):
+        self.said.append("label")
+
+    def undraft(self, n):
+        self.said.append("undraft")
+        return (False, "no permission") if self.refuses else (True, "")
+
+
+def test_a_draft_that_is_declared_final_stops_being_a_draft():
+    """2026-12-22, PR 2368: declared final, green, and GitHub refused it: "Pull Request is still a draft"."""
+    a, b = _Draft(), _Draft()
+    assert train.declare(None, 1, a, "a" * 40, {})["state"] == "declared" and a.said == ["label", "undraft"]
+    assert train.ready(None, 1, b, remote=True)["state"] == "declared" and b.said == ["label", "undraft"]
+
+
+def test_a_draft_github_will_not_open_is_not_called_declared():
+    r = train.declare(None, 1, _Draft(refuses=True), "a" * 40, {})
+    assert not r["ok"] and r["state"] == "still-draft" and "gh pr ready 1" in r["next"]
+
+
 def test_push_auto_declaration_then_train_merges_from_another_checkout(world):
     w, gh = world, world["gh"]
     d = session_pr(w, 1, "feat/a", "b.txt")

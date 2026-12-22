@@ -90,3 +90,6 @@
 - file: fieldkit/lifecycle/friction.py
   swap: ["        if s[\"archived\"] and not recent:", "        if s[\"archived\"]:"]
   why: "a click from a session archived since still counts"
+- file: fieldkit/lifecycle/sweep.py
+  swap: ["        elif not any(x[\"state\"] in (\"MERGED\", \"CLOSED\") for x in s[\"prs\"]):", "        elif False:"]
+  why: "quiet time with no merged or closed PR is not proof a session is finished"

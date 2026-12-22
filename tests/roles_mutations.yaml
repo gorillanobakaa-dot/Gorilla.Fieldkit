@@ -1,0 +1,11 @@
+# G14.47: fieldkit mutate --plan tests/roles_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_roles.py
+- file: fieldkit/lifecycle/roles.py
+  swap:
+  - "    except subprocess.TimeoutExpired:\n        return UNFINISHED,"
+  - "    except subprocess.TimeoutExpired:\n        return False,"
+  why: a wait that ran out is not a failure
+- file: fieldkit/lifecycle/roles.py
+  swap:
+  - "    if accept_ok == UNFINISHED:\n        return {\"kind\": \"not_finished\""
+  - "    if False:\n        return {\"kind\": \"not_finished\""
+  why: an unfinished acceptance command is never passed or sent back

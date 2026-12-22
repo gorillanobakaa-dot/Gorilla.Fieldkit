@@ -9,7 +9,8 @@ Owner 2026-12-12 (W3, docs/GITHUB-HARNESS.md). LONG HORIZON core rule: no action
                                          exact local path (fieldkit ship update, then fieldkit ship push).
     fk gh close PR --why WORDS --carried-by N   close a pull request whose work another one carries. Proof: N exists
                                          in the same repository and is open or merged. The branch is NOT deleted
-                                         (that stays fieldkit ship prune).
+                                         (that stays fieldkit ship prune). An EMPTY pull request (GitHub counts
+                                         0 changed files) needs only --why: there is no work to carry.
     fk gh supersede RUN [--repo O/N]     cancel a QUEUED main run that a newer main run replaces (mandate class
                                          'superseded-main-run'). Proof: the run is queued (never running), a push on
                                          main, and a newer run of the SAME workflow on main exists whose commit
@@ -85,7 +86,7 @@ def pr_facts(gh, repo, n):
     return {"number": n, "state": d.get("state"), "merged": bool(d.get("merged_at")), "head": (d.get("head") or {}).get("sha"),
             "branch": (d.get("head") or {}).get("ref"), "mergeable_state": d.get("mergeable_state"),
             "base": (d.get("base") or {}).get("ref") or "main",
-            "title": d.get("title") or ""}
+            "title": d.get("title") or "", "files": d.get("changed_files")}
 
 
 def runs_of_head(gh, repo, head):
@@ -163,21 +164,24 @@ def update(n, repo, gh=None, act=None, dry=False):
 
 def close(n, repo, why, carried_by, gh=None, act=None, dry=False):
     gh = gh or ghcore.reader()
-    if not (why or "").strip() or not carried_by:
-        raise Stop("A close needs both --why WORDS and --carried-by N (the pull request that carries this work).", 2)
-    n, carried_by = int(n), int(carried_by)
+    n, carried_by = int(n), int(carried_by) if carried_by else None
     if n == carried_by:
         raise Stop("A pull request cannot carry itself.", 2)
-    p = pr_facts(gh, repo, n)
-    c = pr_facts(gh, repo, carried_by)
+    p = pr_facts(gh, repo, n) if (why or "").strip() else {}
+    empty = p.get("files") == 0                        # GitHub's own count; unknown (None) is not empty
+    if not p or not (carried_by or empty):
+        raise Stop("A close needs both --why WORDS and --carried-by N (the pull request that carries this work); "
+                   "only an empty pull request (0 changed files) closes with --why alone.", 2)
+    c = pr_facts(gh, repo, carried_by) if carried_by else None
     base = {"action": "close", "repo": repo, "target": n, "head": p["head"], "carried_by": carried_by}
     if p["state"] != "open":
         return record({**base, "result": "refused", "why": f"#{n} is already {'merged' if p['merged'] else p['state']}",
                        "next": "fk gh pr"})
-    if not (c["state"] == "open" or c["merged"]):
+    if c and not (c["state"] == "open" or c["merged"]):
         return record({**base, "result": "refused", "why": f"#{carried_by} is closed without merging: it carries nothing",
                        "next": f"fk gh pr {carried_by}"})
-    text = (f"Closed as carried by #{carried_by} ({'merged' if c['merged'] else 'open'}): {why.strip()}\n\n"
+    how = f"carried by #{carried_by} ({'merged' if c['merged'] else 'open'})" if c else "empty (0 changed files)"
+    text = (f"Closed as {how}: {why.strip()}\n\n"
             "(fk gh close; the branch is kept: deleting it is fieldkit ship prune)")
     if dry:
         return {**base, "result": "dry-run", "why": why.strip(), "would": f"comment, then close #{n}; branch kept"}
@@ -187,7 +191,7 @@ def close(n, repo, why, carried_by, gh=None, act=None, dry=False):
         rc, _, err = a._gh("pr", "close", str(n), "-R", repo)
         ok, msg = rc == 0, err.strip()[:160]
     return record({**base, "result": "done" if ok else "failed", "why": why.strip(), "error": None if ok else msg,
-                   "next": f"fk gh pr {carried_by}" if ok else f"fk gh pr {n}"})
+                   "next": f"fk gh pr {carried_by}" if ok and c else f"fk gh pr {n}"})
 
 
 def supersede(run_id, repo, gh=None, act=None, dry=False):
