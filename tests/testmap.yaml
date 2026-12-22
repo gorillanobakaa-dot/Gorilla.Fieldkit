@@ -80,6 +80,19 @@
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
 - {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py]}     # the map reads every module's help text
+# the parity map lists every option and function of these readers: a new one with no row reddened main on 2026-12-22
+- {glob: "fieldkit/agentsessions/*.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/capture/cli.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/desk/relapse.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/github/kpi.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/handoff.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/harvest/*.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/lifecycle/__init__.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/lifecycle/roundup.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/metrics.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/refusals.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}

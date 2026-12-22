@@ -1,0 +1,8 @@
+# The parity map takes one new row alone, and a change to an old reader runs its gate.
+#   python -m fieldkit mutate --plan tests/parity_map_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_session_parity.py
+- file: rust/gorilla-audit/parity_gen.py
+  swap: ["            if prev:                                       # after", "            if False:                                      # after"]
+  why: a new row goes in after its neighbour, as a whole block
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"fieldkit/capture/cli.py\", tests: [tests/test_session_parity.py], also: true}", "# gone"]
+  why: a change to an old reader runs the parity gate
