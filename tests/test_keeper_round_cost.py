@@ -1,6 +1,7 @@
 """G17.53: a keeper round stays cheap. The task ledger (thousands of lines, only ever appended to) is parsed once per
 round, only its new tail is read again, and the cache never changes what a rule decides."""
 import json
+import os
 import time
 
 import pytest
@@ -51,6 +52,8 @@ def test_cached_ledger_equals_a_full_read_after_growth_cut_and_rewrite(life):
     life.write_text(life.read_text(encoding="utf-8")[:2000].rsplit("\n", 1)[0] + "\n", encoding="utf-8")   # cut shorter
     assert tasks.ledger() == _reference(life)
     life.write_text(life.read_text(encoding="utf-8").replace("done", "dead"), encoding="utf-8")            # rewritten
+    st = life.stat()                        # same size inside one clock tick (Windows, ~16 ms): the time is what tells
+    os.utime(life, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
     assert tasks.ledger() == _reference(life)
 
 
