@@ -681,7 +681,10 @@ commands:
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_candidates
       wave: 1
-      status: gap
+      status: rust
+      rust: cost-report
+      proof: tests/test_session_parity_w1_rest.py::test_cost_report_text_and_peer_candidates_are_the_same
+      proven_by: tests/test_session_parity_w1_rest.py::test_cost_report_text_and_peer_candidates_are_the_same
     - id: cost:fn:cost_report.peer_days
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_days
@@ -702,7 +705,10 @@ commands:
       kind: routine
       what: fieldkit/tokens/cost_report.py::text
       wave: 1
-      status: gap
+      status: rust
+      rust: cost-report
+      proof: tests/test_session_parity_w1_rest.py::test_cost_report_text_and_peer_candidates_are_the_same
+      proven_by: tests/test_session_parity_w1_rest.py::test_cost_report_text_and_peer_candidates_are_the_same
     - id: cost:verb:daily
       kind: verb
       what: daily
@@ -841,8 +847,12 @@ commands:
     - id: session-cost:opt:--abbrev-ref
       kind: option
       what: --abbrev-ref
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --facts
+      proof: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
+      proven_by: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
     - id: session-cost:opt:--assume
       kind: option
       what: --assume
@@ -864,8 +874,12 @@ commands:
     - id: session-cost:opt:--doctor
       kind: option
       what: --doctor
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --doctor
+      proof: tests/test_session_parity_w1_rest.py::test_doctor_lists_the_same_prices_and_sources
+      proven_by: tests/test_session_parity_w1_rest.py::test_doctor_lists_the_same_prices_and_sources
     - id: session-cost:opt:--interval
       kind: option
       what: --interval
@@ -950,33 +964,51 @@ commands:
     - id: session-cost:fn:session_cost._activity_mtime
       kind: routine
       what: fieldkit/tokens/session_cost.py::_activity_mtime
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._call
       kind: routine
       what: fieldkit/tokens/session_cost.py::_call
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._con
       kind: routine
       what: fieldkit/tokens/session_cost.py::_con
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_opencode_session_totals_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_opencode_session_totals_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._get
       kind: routine
       what: fieldkit/tokens/session_cost.py::_get
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._git_branch
       kind: routine
       what: fieldkit/tokens/session_cost.py::_git_branch
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
+      proven_by: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
     - id: session-cost:fn:session_cost._ints
       kind: routine
       what: fieldkit/tokens/session_cost.py::_ints
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._k
       kind: routine
       what: fieldkit/tokens/session_cost.py::_k
@@ -988,13 +1020,19 @@ commands:
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_zstd_rollouts_are_read_and_the_same_at_every_level
+      proven_by: tests/test_session_parity_w1_rest.py::test_zstd_rollouts_are_read_and_the_same_at_every_level
     - id: session-cost:fn:session_cost._opencode_data
       kind: routine
       what: fieldkit/tokens/session_cost.py::_opencode_data
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_opencode_data_folder_follows_the_same_rules
+      proven_by: tests/test_session_parity_w1_rest.py::test_opencode_data_folder_follows_the_same_rules
     - id: session-cost:fn:session_cost._parse_ts
       kind: routine
       what: fieldkit/tokens/session_cost.py::_parse_ts
@@ -1006,38 +1044,60 @@ commands:
     - id: session-cost:fn:session_cost._pb
       kind: routine
       what: fieldkit/tokens/session_cost.py::_pb
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._read_transcript_calls
       kind: routine
       what: fieldkit/tokens/session_cost.py::_read_transcript_calls
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._repo_root
       kind: routine
       what: fieldkit/tokens/session_cost.py::_repo_root
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
+      proven_by: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
     - id: session-cost:fn:session_cost._transcript_for
       kind: routine
       what: fieldkit/tokens/session_cost.py::_transcript_for
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._varint
       kind: routine
       what: fieldkit/tokens/session_cost.py::_varint
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._zstd_reader
       kind: routine
       what: fieldkit/tokens/session_cost.py::_zstd_reader
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_zstd_rollouts_are_read_and_the_same_at_every_level
+      proven_by: tests/test_session_parity_w1_rest.py::test_zstd_rollouts_are_read_and_the_same_at_every_level
     - id: session-cost:fn:session_cost.adapters_for
       kind: routine
       what: fieldkit/tokens/session_cost.py::adapters_for
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --source
+      proof: tests/test_session_parity_w1_rest.py::test_all_sources_window_and_session_id_are_the_same
+      proven_by: tests/test_session_parity_w1_rest.py::test_all_sources_window_and_session_id_are_the_same
     - id: session-cost:fn:session_cost.canonical_model
       kind: routine
       what: fieldkit/tokens/session_cost.py::canonical_model
@@ -1049,18 +1109,29 @@ commands:
     - id: session-cost:fn:session_cost.doctor
       kind: routine
       what: fieldkit/tokens/session_cost.py::doctor
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --doctor
+      proof: tests/test_session_parity_w1_rest.py::test_doctor_lists_the_same_prices_and_sources
+      proven_by: tests/test_session_parity_w1_rest.py::test_doctor_lists_the_same_prices_and_sources
     - id: session-cost:fn:session_cost.facts
       kind: routine
       what: fieldkit/tokens/session_cost.py::facts
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --facts
+      proof: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
+      proven_by: tests/test_session_parity_w1_rest.py::test_facts_are_the_same_for_every_source
     - id: session-cost:fn:session_cost.files
       kind: routine
       what: fieldkit/tokens/session_cost.py::files
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.in_window
       kind: routine
       what: fieldkit/tokens/session_cost.py::in_window
@@ -1072,8 +1143,11 @@ commands:
     - id: session-cost:fn:session_cost.is_file
       kind: routine
       what: fieldkit/tokens/session_cost.py::is_file
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_opencode_session_totals_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_opencode_session_totals_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost.live
       kind: routine
       what: fieldkit/tokens/session_cost.py::live
@@ -1118,8 +1192,11 @@ commands:
     - id: session-cost:fn:session_cost.owns
       kind: routine
       what: fieldkit/tokens/session_cost.py::owns
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_a_file_named_on_the_command_line_is_read_by_the_source_that_owns_it
+      proven_by: tests/test_session_parity_w1_rest.py::test_a_file_named_on_the_command_line_is_read_by_the_source_that_owns_it
     - id: session-cost:fn:session_cost.price_call
       kind: routine
       what: fieldkit/tokens/session_cost.py::price_call
@@ -1147,8 +1224,11 @@ commands:
     - id: session-cost:fn:session_cost.read
       kind: routine
       what: fieldkit/tokens/session_cost.py::read
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost.report
       kind: routine
       what: fieldkit/tokens/session_cost.py::report
@@ -1176,13 +1256,19 @@ commands:
     - id: session-cost:fn:session_cost.stat
       kind: routine
       what: fieldkit/tokens/session_cost.py::stat
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_opencode_session_totals_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_opencode_session_totals_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost.stem
       kind: routine
       what: fieldkit/tokens/session_cost.py::stem
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_a_file_named_on_the_command_line_is_read_by_the_source_that_owns_it
+      proven_by: tests/test_session_parity_w1_rest.py::test_a_file_named_on_the_command_line_is_read_by_the_source_that_owns_it
     - id: session-cost:fn:session_cost.summarize
       kind: routine
       what: fieldkit/tokens/session_cost.py::summarize
@@ -1194,8 +1280,11 @@ commands:
     - id: session-cost:fn:session_cost.title
       kind: routine
       what: fieldkit/tokens/session_cost.py::title
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost.touched_since
       kind: routine
       what: fieldkit/tokens/session_cost.py::touched_since
@@ -3559,8 +3648,12 @@ commands:
     - id: handoff:fn:handoff._now
       kind: routine
       what: fieldkit/handoff.py::_now
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff now
+      flag: now
+      proof: tests/test_session_parity_w5d.py::test_now_has_the_same_shape
+      proven_by: tests/test_session_parity_w5d.py::test_now_has_the_same_shape
     - id: handoff:fn:handoff._parse_sqlite
       kind: routine
       what: fieldkit/handoff.py::_parse_sqlite
@@ -3573,8 +3666,12 @@ commands:
     - id: handoff:fn:handoff._private_terms_re
       kind: routine
       what: fieldkit/handoff.py::_private_terms_re
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff terms
+      flag: terms
+      proof: tests/test_session_parity_w5d.py::test_terms_both_readers
+      proven_by: tests/test_session_parity_w5d.py::test_terms_both_readers
     - id: handoff:fn:handoff._run
       kind: routine
       what: fieldkit/handoff.py::_run
@@ -3702,8 +3799,12 @@ commands:
     - id: handoff:fn:handoff.configured_private_terms
       kind: routine
       what: fieldkit/handoff.py::configured_private_terms
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff terms
+      flag: terms
+      proof: tests/test_session_parity_w5d.py::test_terms_both_readers
+      proven_by: tests/test_session_parity_w5d.py::test_terms_both_readers
     - id: handoff:fn:handoff.dispatch
       kind: routine
       what: fieldkit/handoff.py::dispatch
@@ -3754,8 +3855,9 @@ commands:
     - id: handoff:fn:handoff.fieldkit_scan
       kind: routine
       what: fieldkit/handoff.py::fieldkit_scan
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'the privacy gate before a card leaves this computer is `fieldkit privacy scan`; a second, weaker copy of that scan in Rust would weaken a guard, so the verb keeps calling the one scan'
     - id: handoff:fn:handoff.find_brain_dir
       kind: routine
       what: fieldkit/handoff.py::find_brain_dir
@@ -3768,8 +3870,12 @@ commands:
     - id: handoff:fn:handoff.find_local_json
       kind: routine
       what: fieldkit/handoff.py::find_local_json
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff local-json
+      flag: local-json
+      proof: tests/test_session_parity_w5d.py::test_local_json_found_in_a_parent
+      proven_by: tests/test_session_parity_w5d.py::test_local_json_found_in_a_parent
     - id: handoff:fn:handoff.find_sessions
       kind: routine
       what: fieldkit/handoff.py::find_sessions
@@ -3809,8 +3915,12 @@ commands:
     - id: handoff:fn:handoff.lmstudio_models
       kind: routine
       what: fieldkit/handoff.py::lmstudio_models
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff lmstudio-models
+      flag: lmstudio-models
+      proof: tests/test_session_parity_w5d.py::test_lmstudio_models_from_a_server_and_the_fallback
+      proven_by: tests/test_session_parity_w5d.py::test_lmstudio_models_from_a_server_and_the_fallback
     - id: handoff:fn:handoff.load_config
       kind: routine
       what: fieldkit/handoff.py::load_config
@@ -3866,8 +3976,9 @@ commands:
     - id: handoff:fn:handoff.privacy_gate_hook
       kind: routine
       what: fieldkit/handoff.py::privacy_gate_hook
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'blocks a launch (raises Blocked, exit 3) on what `fieldkit privacy scan` finds and sets the card''s privacy_scan field; it is the launch gate itself and stays beside the scan it calls'
     - id: handoff:fn:handoff.prompt_choice
       kind: routine
       what: fieldkit/handoff.py::prompt_choice
@@ -3887,13 +3998,21 @@ commands:
     - id: handoff:fn:handoff.redact
       kind: routine
       what: fieldkit/handoff.py::redact
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff redact
+      flag: redact
+      proof: tests/test_session_parity_w5d.py::test_redact_same_text
+      proven_by: tests/test_session_parity_w5d.py::test_redact_same_text
     - id: handoff:fn:handoff.redact_hook
       kind: routine
       what: fieldkit/handoff.py::redact_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff redact-card
+      flag: redact-card
+      proof: tests/test_session_parity_w5d.py::test_redact_card_hook_same
+      proven_by: tests/test_session_parity_w5d.py::test_redact_card_hook_same
     - id: handoff:fn:handoff.register
       kind: routine
       what: fieldkit/handoff.py::register
