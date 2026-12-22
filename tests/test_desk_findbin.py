@@ -8,8 +8,8 @@ from fieldkit.desk import findbin
 def test_the_programs_that_come_with_fieldkit_are_there_and_built_from_these_sources():
     known = findbin.manifest()
     assert known.get("source") == findbin.fingerprint(), (
-        "rust/fieldkit-find changed: take new programs from the find-binaries run of this branch with "
-        "`fieldkit emerge run fieldkit-find-packaged --var run=ID`")
+        "rust/fieldkit-find changed: push the branch, then take its new programs with "
+        "`fieldkit emerge run fieldkit-find-packaged` and commit them")
     assert sorted(known["files"]) == sorted(findbin.PROGRAMS)
     for name, digest in known["files"].items():
         assert findbin.sha256(findbin.FOLDER / name) == digest, name
@@ -74,6 +74,25 @@ def test_a_run_that_is_still_going_is_waited_for_and_must_then_succeed(tmp_path,
     got = findbin.fetch(run="1", src=str(tmp_path))
     assert asked == ["view", "watch", "view"]
     assert got["ok"] is False and "not a successful" in got["detail"]
+
+
+def test_the_run_built_from_these_sources_is_found_without_its_number(tmp_path, monkeypatch):
+    """main red 2026-12-22 (PR 2403): the sources changed, the ready programs did not; the repair wanted a run number."""
+    runs = [{"databaseId": 5, "headSha": "other", "status": "completed", "conclusion": "success"},
+            {"databaseId": 4, "headSha": "same", "status": "completed", "conclusion": "failure"},
+            {"databaseId": 3, "headSha": "same", "status": "completed", "conclusion": "success"}]
+
+    def run(cmd, input="", **_):
+        if cmd[0] == "gh":
+            return SimpleNamespace(returncode=0, stdout=json.dumps(runs), stderr="")
+        said = ["aa tree 99" if line.split(":")[0] in ("HEAD", "same") else f"{line} missing" for line in input.splitlines()]
+        return SimpleNamespace(returncode=0, stdout="\n".join(said), stderr="")
+
+    monkeypatch.setattr(findbin.fkproc, "run", run)
+    assert findbin.matching_run(tmp_path) == "3"
+    runs[:] = runs[:2]
+    got = findbin.fetch(src=str(tmp_path))
+    assert got["ok"] is False and "push the branch" in got["detail"]
 
 
 def test_a_wheel_without_the_rust_sources_still_uses_the_program_that_came_with_it(tmp_path):

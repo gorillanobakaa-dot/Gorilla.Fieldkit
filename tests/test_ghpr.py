@@ -88,7 +88,7 @@ def test_entry_point_json_and_next(fake):
                        cwd=ROOT)
     assert r.returncode == 0 and len(json.loads(r.stdout)["prs"]) == 7
     r = subprocess.run([sys.executable, "-m", "fieldkit", "gh", "pr", "3", "--fresh"], capture_output=True, text=True, cwd=ROOT)
-    assert "RED: own fault" in r.stdout and "NEXT: fk gh log 3" in r.stdout
+    assert "RED: own fault" in r.stdout and "NEXT: fk gh log 3 --repo acme/App" in r.stdout   # runs as printed
 
 def test_a_red_rollup_past_the_checks_read_is_never_green(fake):
     # GitHub gives at most 100 checks per head; a run with more hides its red shards past them (PR 1168, 2026-12-12)

@@ -397,8 +397,12 @@ def line(r, command=""):
 
 
 _ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\.gnupg/|\.aws/|\.config/(gh|gcloud)/)"
-                      r"|(^|/)(config|settings|auth|state)\.json$|\.env|id_(rsa|ed25519)|\.(pem|key|pfx|p12|kdbx)$"
-                      r"|/(user data|profiles?)/|\.vscdb$|cookies|login data")
+                      r"|(^|/)auth\.json$|\.env|id_(rsa|ed25519)|\.(pem|key|pfx|p12|kdbx)$|\.vscdb$|cookies|login data")
+#: names an application's own store uses and a project uses for plain data: a browser's `Profiles/` and `User Data/`,
+#: `config.json`, `state.json` (`auth.json` stays closed always). Closed, except program text and data tables that git tracks: 4 tracked tables under
+#: fieldkit/bugreport/profiles/ and 20 tracked STATE.json files of docs/dual-track/ were refused as "a credential
+#: file" (found 2026-12-22: audit batch B104 could not be read). What git tracks in a public repository is not a secret.
+_ACCOUNT_SHAPE = re.compile(r"(?i)(^|/)(config|settings|state)\.json$|/(user data|profiles?)/")
 #: a word that marks a credential store, except in program text that git tracks: fieldkit/tokens/trim.py and 61 more
 #: tracked source files were refused as "a credential file" for the word alone (found 2026-12-22, no model could Read them)
 _WORDS = re.compile(r"(?i)oauth|token|credential|secret")
@@ -422,6 +426,8 @@ def _secret(path):
         return True
     from ..harvest.discover import is_secret
     name = norm.rsplit("/", 1)[-1]       # not os.path.basename: on Linux a backslash path would be one "name" holding the folder words
+    if _ACCOUNT_SHAPE.search(norm) and not ((_CODE.search(norm) or _DATA.search(name)) and _tracked(path)):
+        return True
     if not (_WORDS.search(norm) or is_secret(name)):
         return False
     # a data file opens only when the one flagged word is `token` in a FOLDER name (fieldkit/tokens/surfaces.yaml: three
