@@ -358,6 +358,18 @@ def test_owner_rule_a_green_file_whose_sources_did_not_change_is_not_run_again()
     assert why == {"change since that run could not be mapped": 1, "other runner image or packages": 1}
 
 
+def test_a_receipt_that_gives_nothing_always_says_which_of_the_two_reasons():
+    # main red at 0 of 74 on 2026-12-21: 17 receipts passed every check and the line said nothing true
+    proof = _file_proof()
+    context = {"image": "x", "python": "3.12", "tree": "t1"}
+    receipt = {"schema": 3, "context": context, "_head": "h1", "nodes": [], "passed": ["tests/test_a.py"]}
+    why = {}
+    assert proof.reusable_files(["tests/test_a.py"], context, [receipt], {"h1": {"tests/test_a.py"}}, why) == set()
+    assert proof.reusable_files(["tests/test_z.py"], context, [receipt], {"h1": set()}, why) == set()
+    assert sorted(why) == ["every passed file changed since that head (1 of 1 covered by the change map)",
+                           "its passed files are not selected here (e.g. tests/test_a.py vs tests/test_z.py)"]
+
+
 def test_reuse_plan_takes_whole_green_files_out_of_the_run(monkeypatch, capsys):
     proof = _file_proof()
     context = {"image": {"RUNNER_OS": "Linux"}, "python": "3.12", "tree": "t2"}
