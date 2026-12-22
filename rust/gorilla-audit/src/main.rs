@@ -24,6 +24,7 @@ mod proc;
 mod sqlite;
 mod reader;
 mod sessions;
+mod sessions_w2; // wave 2: agent-sessions agents|list|read|current --agent --home --json --project --limit --depth --max-chars --cwd
 mod sessions_w2b;
 mod feed;
 mod cost;
@@ -602,6 +603,8 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
+    if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
     if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id
     // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
     if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
@@ -707,7 +710,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
         "audit" | "status" | "resume" | "report" | "evidence" | "review" => run::command(cmd, &rest, &o),
         "schema" => {
             println!(
-                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\",\"relapse scan|check|rules|debts|pay|cost|models|archive\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\",\"agent-sessions agents|list|find|read|export|export-all|table|current\",\"relapse scan|check|rules|debts|pay|cost|models|archive\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
                 js(SCHEMA)
             );
             Ok(0)

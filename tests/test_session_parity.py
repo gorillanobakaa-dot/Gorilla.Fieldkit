@@ -59,6 +59,21 @@ def test_it_fails_when_a_rust_verb_is_not_in_the_help():
     assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
 
 
+def test_agent_sessions_has_no_gap_left_and_every_row_names_its_test():
+    rows = DATA["commands"]["agent-sessions"]["entries"]
+    assert [e["id"] for e in rows if e["status"] != "rust"] == []
+    assert all(e.get("proven_by") and e.get("proof") for e in rows)
+    assert next(h for h in DATA["hooks"] if h["command"] == "agent-sessions")["status"] == "rust"
+
+
+def test_it_fails_when_a_row_names_a_test_that_does_not_exist():
+    d = copy.deepcopy(DATA)
+    e = next(x for x in d["commands"]["agent-sessions"]["entries"] if x["id"] == "agent-sessions:verb:table")
+    e["proven_by"] = "tests/test_session_w2_agents_parity.py::test_no_such_test"
+    assert any("agent-sessions:verb:table" in p and "proven_by" in p for p in chk.problems(d, chk.binary()))
+
+
+
 def test_with_no_built_program_a_module_counts_by_its_help_text_only():
     """2026-12-22: `ga metrics` prints its own HELP (counters_w2c.rs); the check read help.rs and main.rs only: main red."""
     text = chk.rust_help("metrics report", None)
