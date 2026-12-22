@@ -85,9 +85,6 @@ def sweep(shard=None, workers=3, idle=None):
     if not os.environ.get("CI"):       # 2026-12-22: on a person's laptop it opened windows and changed settings
         raise SystemExit("Not started, and nothing was changed: this runs every fk command, also the ones that change the "
                          "computer, so it runs only on a throwaway test machine.\nNEXT: fk tester-path \"fk next\"")
-    if not os.environ.get("CI"):       # 2026-12-22: on a person's laptop it opened windows and changed settings
-        raise SystemExit("Not started, and nothing was changed: this runs every fk command, also the ones that change the "
-                         "computer, so it runs only on a throwaway test machine.\nNEXT: fk tester-path \"fk next\"")
     kept, skipped_n = names(shard)
     with ThreadPoolExecutor(max_workers=workers) as ex:
         results = list(ex.map(lambda n: judge("fk " + n, idle), kept))

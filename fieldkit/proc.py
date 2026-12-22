@@ -261,7 +261,7 @@ def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, s
                 size = os.fstat(out.fileno()).st_size + os.fstat(err.fileno()).st_size if screen else 0
                 if size != shown:
                     shown, before, lines = size, lines, _lines((out.name, err.name))
-                    shown_at = now
+                    shown_at = now if lines != before else shown_at
                 if shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):
                     kill_tree(proc.pid)
                     proc.wait()
