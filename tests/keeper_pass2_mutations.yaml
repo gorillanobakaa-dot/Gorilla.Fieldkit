@@ -1,0 +1,12 @@
+- file: fieldkit/lifecycle/costguard.py
+  swap: ['path=paths[sid], pol=pol)', 'pol=pol)']
+  why: every session walks all project folders again
+- file: fieldkit/lifecycle/costguard.py
+  swap: ['out[s] = max((Path(h)', 'out[s] = min((Path(h)']
+  why: an old transcript of a live session calls it idle
+- file: fieldkit/lifecycle/costguard.py
+  swap: ['and k in n[len(head):]]', 'and n.startswith(k)]']
+  why: a Codex session is never found
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['settled[t["id"]] = ctx["stamp"]', 'pass']
+  why: GitHub is asked about every merged job at every pass
