@@ -812,10 +812,12 @@ def rule_batch_join(p, cfg, st, ctx):
         batchwatch.observe(prs if batching else [], parked=p.parked, now=now)   # [] forgets: no hook line
     ctx["batch_hold"] = set(d["behind"]) if batching and len(d["waiting"]) >= 2 else set()
     waiting = batchwatch.waiting_of(prs, p.parked)
+    held, said = _waits_for_main(p, st, ctx)
+    out += said
     for pr in waiting:                                   # a red PR goes back to its own session, never into a batch
         n, head = pr["number"], pr["headRefOid"]
         key = f"batchred:{n}:{head}"
-        if key in st["done"] or ctx["ci"](head)[0] != "red" or not hasattr(p, "comment"):
+        if key in st["done"] or n in held or ctx["ci"](head)[0] != "red" or not hasattr(p, "comment"):
             continue
         from ..method import strikes
         st["done"][key] = ctx["stamp"]
@@ -824,12 +826,6 @@ def rule_batch_join(p, cfg, st, ctx):
             ok, ids, msg = p.rerun_failed(head)
             out.append(_act("batch_join", key, f"PR {n} red at {head[:8]} by infrastructure ({strikes.infra(log)[:60]}): failed jobs re-run once" +
                             ("" if ok else f" (FAILED {msg[:80]})"), ok))
-            continue
-        from ..method import mainred as _mr
-        if hasattr(p, "rerun_failed") and _mr.main_red_only(st, strikes.failed_tests(log), (st.get("main") or {}).get("state")):
-            ok, ids, msg = p.rerun_failed(head)            # red only because main was red: re-run the failed jobs once
-            out.append(_act("batch_join", key, f"PR {n} was red at {head[:8]} only because main was red (same failing tests): "
-                            "failed jobs re-run once" + ("" if ok else f" (FAILED {msg[:80]})"), ok))
             continue
         note = batchwatch.red_note if batching else batchwatch.red_note_auto
         ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
@@ -1240,14 +1236,22 @@ def fix_brief(pr, plan, tests, log_tail, left=None, model=None):
             f"PLAN ITEM: {plan}\n")
 
 
+def _waits_for_main(p, st, ctx):
+    """The red pull requests whose only fault is a red main, decided once per round (method/mainred.waits_for_main)."""
+    from ..method import mainred
+    red = [pr for pr in ctx["prs"] if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES)
+           and not p.parked(pr["headRefName"]) and ctx["ci"](pr["headRefOid"])[0] == "red"]
+    return mainred.waits_for_main(p, st, ctx, red)
+
+
 def rule_red_fix(p, cfg, st, ctx):
     from ..method import strikes
-    out = []
+    held, out = _waits_for_main(p, st, ctx)
     for pr in ctx["prs"]:
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
         if pr.get("isDraft") or not branch.startswith(BRANCHES) or p.parked(branch):
             continue
-        if ctx["ci"](head)[0] != "red":
+        if ctx["ci"](head)[0] != "red" or n in held:
             continue
         key = f"fix:{branch}:{head}"
         if key in st["done"]:
