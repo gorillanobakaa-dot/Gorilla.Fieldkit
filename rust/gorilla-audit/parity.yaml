@@ -5078,6 +5078,11 @@ commands:
       flag: 'ledger'
       proof: '--peer says NOT BUILT YET and exits 2 in both'
       proven_by: tests/test_session_parity_w5f.py::test_peer_is_not_built_yet_in_both
+    - id: capture:fn:cli._one_recipe
+      kind: routine
+      what: fieldkit/capture/cli.py::_one_recipe
+      status: gap
+      wave: 5
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
