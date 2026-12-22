@@ -49,3 +49,33 @@
   - "if \"plan_rows\" not in src and"
   - "if False and"
   why: "a repo with plan rows shows no whole-plan line unless the file names the source"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    return got, sorted(n for n in numbers if n not in got)"
+  - "    return got, []"
+  why: "a pull request that could not be read is reported as nothing wrong"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    if nums and all(n in prs for n in nums):"
+  - "    if nums and any(n in prs for n in nums):"
+  why: "done is derived from only some of the pull requests a stage names"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    if names and all(r in rows for r in names):"
+  - "    if names and names[0] in rows:"
+  why: "a stage is derived from a part of the rows it names"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "(?<!not )(?<!n't )\\b(merged|closed)"
+  - "(?<!not )(?<!n't )\\b(mergedX|closedX)"
+  why: "a row that already says merged is called false"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if STALE_MARK in old or not f or f.group(1) != fp or not STAMP.search(old):"
+  - "if not f or not STAMP.search(old):"
+  why: "a changed or failed page is served from the shortcut"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "keep = [r for r in old if r.get(\"id\") in u[\"rows\"] and r[\"id\"] not in have]"
+  - "keep = []"
+  why: "an unreadable source empties the keeper's list"

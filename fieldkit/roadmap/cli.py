@@ -125,12 +125,12 @@ def rows_check(repo=".", write=False):
     """-> {ok, rows: [{id, state, true}]}: the false rows of origin/main. With write, also the file the keeper's verify jobs read."""
     repo = Path(repo).resolve()
     rows, where = core.rows_at(repo)
-    got = core.false_rows(rows, repo)
+    c = core.check_rows(rows, repo)
+    got = c["rows"]
     if write:
-        f = false_rows_file()
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps({"at": time.time(), "from": where, "rows": got}, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"ok": True, "from": where, "rows": got}
+        core.leave_false_rows({"false_rows": got, "unread": {"rows": c["unread_rows"]}}, where)
+    return {"ok": True, "from": where, "rows": got, "unread_prs": c["unread_prs"], "unread_jobs": c["unread_jobs"],
+            "unread_rows": c["unread_rows"]}
 
 
 def first_time(cfg, as_json=False):
@@ -210,21 +210,29 @@ def main(args):
     if verb == "rows":
         r = rows_check(rest[0] if rest and not rest[0].startswith("-") else ".", "--write" in rest)
         lines = [f"{x['id']}: {x['state'][:70]}  ->  {x['true']}" for x in r["rows"]]
-        return emit(r, "\n".join(lines + [f"{len(lines)} row(s) out of date (read at {r['from']}); none edited"]) +
+        bad = len(r["unread_prs"]) + len(r["unread_jobs"])
+        tail = [f"{bad} could not be checked (PR {r['unread_prs']}, job {r['unread_jobs']}): this count may be too low"] if bad else []
+        return emit(r, "\n".join(lines + [f"{len(lines)} row(s) out of date (read at {r['from']}); none edited"] + tail) +
                     "\nNEXT: bring each row up to date with its proof; DONE only when the whole row is proven")
     if verb == "list":
         jobs, res = load_jobs(), {}
         for k, v in jobs.items():
             line = core.age_line(job_out(k, v), None, int(v.get("every_min") or core.EVERY_MIN), core.language(v))
-            clash = []
+            clash, unread = [], {}
             try:
-                clash = core.model(v, job_repo(v)).get("clash") or []
-            except Exception:
-                pass
-            res[k] = {"out": str(job_out(k, v)), "old": line, "clash": clash}
+                mm = core.model(v, job_repo(v))
+                clash, unread = mm.get("clash") or [], mm.get("unread") or {}
+            except Exception as e:
+                unread = {"error": f"{type(e).__name__}: {e}"[:120]}
+            res[k] = {"out": str(job_out(k, v)), "old": line, "clash": clash, "unread": unread}
         text = []
         for k, d in res.items():
             text += [f"{k}  {d['out']}"] + ([f"  {d['old']}"] if d["old"] else [])
+            u = d["unread"]
+            if u.get("error"):
+                text.append(f"  COULD NOT CHECK: {u['error']}")
+            elif any(u.get(x) for x in ("prs", "jobs", "stages")):
+                text.append(f"  COULD NOT CHECK: PR {u.get('prs', [])}, job {u.get('jobs', [])}; stage(s) shown unconfirmed: {u.get('stages', [])}")
             text += [f"  WARNING: stage {c['stage']} typed {c['typed']}, the plan or GitHub says {c['true']}" for c in d["clash"]]
         return emit({"ok": True, "jobs": res}, "\n".join(text) or f"no jobs in {state_file()}")
     if verb == "write":

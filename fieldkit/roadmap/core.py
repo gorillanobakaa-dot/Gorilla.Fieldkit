@@ -224,6 +224,9 @@ def pr_numbers(text, unfinished=False):
     for m in PR_MENTION.finditer(text or ""):
         nums = [int(x) for x in re.findall(r"\d+", m.group(1) or m.group(2))]
         if unfinished:
+            before = re.split(r"[;.,]|\bPRs?\b", text[:m.start()])[-1]
+            if re.search(r"(?<!not )(?<!n't )\b(merged|closed)\W*$", before, re.I):
+                continue                                   # "merged (PR 7, CI green)": the claim is the merge; "green" is the checks
             clause = re.split(r"[;/.]|\bPRs?\b", re.sub(r"\([^)]*\)", "", text[m.end():]), 1)[0][:90]
             first = STATUS.search(clause)                  # the FIRST status word after the number is the claim
             if not first or not UNFINISHED.fullmatch(first.group(0)):
@@ -232,9 +235,9 @@ def pr_numbers(text, unfinished=False):
     return sorted(set(out))
 
 
-def pr_states(repo, numbers, facts=None):
-    """{number: MERGED|CLOSED|OPEN} for the numbers asked: the list the page already read, then one `gh pr view` each
-    for the rest (old pull requests are past the list's 200). A number that cannot be read is left out."""
+def pr_read(repo, numbers, facts=None):
+    """-> ({number: MERGED|CLOSED|OPEN}, [numbers that could not be read]): the list the page already read, then one
+    `gh pr view` each for the rest (old pull requests are past the list's 200). Unread is never the same as "fine"."""
     known = {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
     got = {n: known[n] for n in numbers if n in known}
     for n in numbers:
@@ -251,11 +254,15 @@ def pr_states(repo, numbers, facts=None):
                     got[n] = "MERGED" if d.get("merged_at") else str(d.get("state") or "").upper()
             except Exception:
                 continue
-    return {n: s for n, s in got.items() if s}
+    got = {n: s for n, s in got.items() if s}
+    return got, sorted(n for n in numbers if n not in got)
 
+def pr_states(repo, numbers, facts=None):
+    """{number: state} for the numbers that could be read (pr_read says which could not)."""
+    return pr_read(repo, numbers, facts)[0]
 
-def job_ends(ids):
-    """{job id: why it is not running} for the jobs the ledger says are over or gone."""
+def job_read(ids):
+    """-> ({job id: why it is not running}, [ids the ledger could not say anything about]). Unread is never "still running"."""
     try:
         from fieldkit.lifecycle import tasks
         book, now = tasks.ledger(), time.time()
@@ -265,26 +272,30 @@ def job_ends(ids):
             if any(j.encode() in raw for j in lost):
                 tasks._fold(book, raw.decode("utf-8", "replace"))
     except Exception:
-        return {}
-    out = {}
+        return {}, sorted(ids)
+    out, unread = {}, []
     for j in ids:
         t = book.get(j)
         if t is None:
+            unread.append(j)
             continue
         if t.get("status") != "started" and not tasks.is_live(t, now, None):    # the ledger's own word that it is over; a silent one is not
             out[j] = str(t.get("status") or "ended")
-    return out
+    return out, unread
 
+def job_ends(ids):
+    return job_read(ids)[0]
 
-def false_rows(rows, repo, facts=None):
-    """-> [{id, state, true}]: rows not DONE whose state names a pull request or job as unfinished while it is over.
-    Lists only; a merged pull request proves the merge, not the whole row, so nothing is ever written DONE here."""
+def check_rows(rows, repo, facts=None):
+    """-> {rows: [{id, state, true}], unread_prs, unread_jobs, unread_rows}: rows not DONE whose state names a pull request
+    or job as unfinished while it is over. Lists only; nothing is ever written DONE here. What could not be read is
+    reported apart: "could not check" is never the same answer as "nothing wrong"."""
     cand = {k: v for k, v in rows.items() if row_class(v) in ("open", "parked")}
     claim = {k: pr_numbers(v, True) for k, v in cand.items()}
     prs = sorted({n for v in claim.values() for n in v})
-    seen = pr_states(repo, prs, facts) if prs else {}
+    seen, bad_prs = pr_read(repo, prs, facts) if prs else ({}, [])
     jobs_of = {k: JOB_MENTION.findall(v) if re.search(r"\brunning\b", v, re.I) else [] for k, v in cand.items()}
-    ended = job_ends(sorted({j for v in jobs_of.values() for j in v}))
+    ended, bad_jobs = job_read(sorted({j for v in jobs_of.values() for j in v})) if any(jobs_of.values()) else ({}, [])
     out = []
     for k in sorted(cand):
         wrong = [n for n in claim[k] if seen.get(n) in ("MERGED", "CLOSED")]
@@ -292,8 +303,11 @@ def false_rows(rows, repo, facts=None):
         if wrong or jobs:
             true = [f"PR {n} is {seen[n].lower()}" for n in wrong] + [f"job {j} ended ({ended[j]})" for j in jobs]
             out.append({"id": k, "state": str(cand[k])[:160], "true": "; ".join(true)})
-    return out
+    unread_rows = sorted(k for k in cand if any(n in bad_prs for n in claim[k]) or any(j in bad_jobs for j in jobs_of[k]))
+    return {"rows": out, "unread_prs": bad_prs, "unread_jobs": bad_jobs, "unread_rows": unread_rows}
 
+def false_rows(rows, repo, facts=None):
+    return check_rows(rows, repo, facts)["rows"]
 
 def src_parity(cfg, repo):
     f, ref = cfg.get("file"), cfg.get("ref")
@@ -394,19 +408,24 @@ def _list(v):
 
 
 def derived_state(stage, facts):
-    """The state the plan row or the pull request(s) of a stage give, or None when the stage names none (or none is known)."""
+    """The state the plan row or the pull request(s) of a stage give, or None when the stage names none, or when any
+    row or pull request it names could not be read: "done" is never derived from a part of what was named."""
     rows, prs = facts.get("rows", {}), facts.get("pr_seen", {})
-    got = [row_class(rows[r]) for r in map(str, _list(stage.get("row"))) if r in rows]
-    if got:
+    names = list(map(str, _list(stage.get("row"))))
+    if names and all(r in rows for r in names):
+        got = [row_class(rows[r]) for r in names]
         if all(g in ("done", "dropped") for g in got):
             return "done"
-        first = str(rows[str(_list(stage.get("row"))[0])]).upper()
+        first = str(rows[names[0]]).upper()
         return "doing" if first.startswith(("PARTLY", "DOING")) or "done" in got else "todo"
-    sts = [prs[int(n)] for n in _list(stage.get("pr")) if str(n).isdigit() and int(n) in prs]
-    if sts:
+    nums = [int(n) for n in _list(stage.get("pr")) if str(n).isdigit()]
+    if nums and all(n in prs for n in nums):
+        sts = [prs[n] for n in nums]
         return "done" if all(x == "MERGED" for x in sts) else "doing" if "OPEN" in sts or "MERGED" in sts else "todo"
     return None
 
+def names_a_source(stage):
+    return bool(_list(stage.get("row")) or _list(stage.get("pr")))
 
 def stage_state(stage, facts, repo):
     d = derived_state(stage, facts)
@@ -426,21 +445,33 @@ def model(cfg, repo):
     facts, notes, warns = gather(cfg, repo)
     stages = cfg.get("stages") or []
     need = sorted({int(n) for s in stages for n in _list(s.get("pr")) if str(n).isdigit()})
+    unread = {"prs": [], "jobs": [], "rows": [], "stages": []}
     if need:
-        facts["pr_seen"] = pr_states(repo, need, facts)
+        facts["pr_seen"], unread["prs"] = pr_read(repo, need, facts)
     stages = [dict(s, _state=stage_state(s, facts, repo)) for s in stages]
+    for s in stages:                                     # a typed word used because the plan or GitHub could not be read
+        if names_a_source(s) and derived_state(s, facts) is None:
+            s["_unconfirmed"] = True
+            unread["stages"].append(str(s.get("id") or s.get("title") or "?"))
     clash = []
     for s in stages:
         typed = str(s.get("state") or "").lower()
         if typed in ("done", "doing", "todo") and derived_state(s, facts) and typed != s["_state"]:
             clash.append({"stage": str(s.get("id") or s.get("title") or "?"), "typed": typed, "true": s["_state"]})
-    out = {"cfg": cfg, "facts": facts, "notes": notes, "warns": warns, "stages": stages, "clash": clash}
+    out = {"cfg": cfg, "facts": facts, "notes": notes, "warns": warns, "stages": stages, "clash": clash, "unread": unread}
     if facts.get("rows") and facts.get("plan"):
         try:
-            out["false_rows"] = false_rows(facts["rows"], repo, facts)
-        except Exception:
-            out["false_rows"] = []
+            c = check_rows(facts["rows"], repo, facts)
+            out["false_rows"] = c["rows"]
+            unread["prs"] = sorted(set(unread["prs"]) | set(c["unread_prs"]))
+            unread["jobs"], unread["rows"] = c["unread_jobs"], c["unread_rows"]
+        except Exception as e:
+            unread["error"] = f"{type(e).__name__}: {e}"[:120]       # the row check itself failed: no count, no list
     return out
+
+def unread_count(m):
+    u = m.get("unread") or {}
+    return len(u.get("prs", [])) + len(u.get("jobs", [])) + len(u.get("stages", [])) + (1 if u.get("error") else 0)
 
 
 # ---- render ----------------------------------------------------------------------------------------------------
@@ -468,7 +499,11 @@ def render(m, lang, now=None, since=None, text=False):
         line = w["plan_line"].format(**pl)
         if m.get("false_rows"):
             line += ". " + w["words_old"].format(n=len(m["false_rows"]))
+        if unread_count(m):
+            line += ". " + w["unread"].format(n=unread_count(m))
         out += [line, ""]
+    elif unread_count(m):
+        out += [w["unread"].format(n=unread_count(m)), ""]
     if m["stages"]:
         out += [f"{w['progress']}: {_bar(done, len(m['stages']))}", ""]
     if f.get("parity"):
@@ -493,7 +528,8 @@ def render(m, lang, now=None, since=None, text=False):
         out += [f"| {w['stage']} | {w['state']} |", "|---|---|"]
     for s in m["stages"]:
         label = f"{s.get('id', '')}. {s.get('title', '')}".strip(". ") + (f" ({s['words']})" if s.get("words") else "")
-        out.append(f"  {w[s['_state']]:<12} {label}" if text else f"| {label} | {w[s['_state']]} |")
+        st = w[s["_state"]] + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
+        out.append(f"  {st:<12} {label}" if text else f"| {label} | {st} |")
     out.append("")
     if f.get("prs"):
         out += [h2 + w["prs"], ""] + ([] if text else [f"| {w['pr']} | {w['state']} | {w['what']} |", "|---|---|---|"])
@@ -536,12 +572,17 @@ def build_page(cfg, repo, out_path, now=None, leave=False):
     lang, now = language(cfg), now or time.time()
     since = last_ok(out_path)
     try:
+        fp = fingerprint(cfg, repo, now)
+        same = _same_page(out_path, fp, cfg, lang, now)
+        if same:
+            return same                                  # nothing it reads changed: only the time and the stamp move
         m = model(cfg, repo)
         if leave:
             leave_false_rows(m)
         body = "\n".join(render(m, lang, now, since)) + "\n"
         stamp = since if m["warns"] else time.strftime("%Y-%m-%d_%H:%M", time.localtime(now))
-        return body + (f"<!-- fk-roadmap ok={stamp} -->\n" if stamp else "")
+        clean = not m["warns"] and not unread_count(m)
+        return body + (f"<!-- fk-roadmap ok={stamp} -->\n" if stamp else "") + (f"<!-- fk-roadmap fp={fp} -->\n" if clean and fp else "")
     except Exception as e:
         try:
             old = Path(out_path).read_text(encoding="utf-8")
@@ -553,6 +594,49 @@ def build_page(cfg, repo, out_path, now=None, leave=False):
         line = words(lang)["stale"].format(since=since or words(lang)["never"], why=f"{type(e).__name__}: {e}"[:160])
         return line + " " + STALE_MARK + "\n\n" + "\n".join(keep) + "\n"
 
+
+FP = re.compile(r"<!-- fk-roadmap fp=(\w+) -->\n?")
+
+def fingerprint(cfg, repo, now=None):
+    """A cheap hash of everything a page reads: origin/main and HEAD, the pull-request snapshots, the job ledger's size and
+    time, the roadmaps file's time, the definition itself and the local date ("closed today"). Never a network call."""
+    import hashlib
+    bits = [json.dumps(cfg, sort_keys=True, default=str), str(repo), time.strftime("%Y-%m-%d", time.localtime(now or time.time()))]
+    try:
+        bits.append(_run(["git", "rev-parse", "--quiet", "--verify", "origin/main", "HEAD"], repo, 10))
+    except (SourceError, OSError, subprocess.TimeoutExpired):
+        bits.append("nogit")
+    try:
+        from fieldkit.github import ghcore
+        from fieldkit.lifecycle import tasks
+        from . import cli
+        for f in [*tasks.ledger_files(), cli.state_file(), *sorted(ghcore.state_dir().glob("ghpr-*"))]:
+            try:
+                st = f.stat()
+                bits.append(f"{f.name}:{st.st_size}:{st.st_mtime_ns}")
+            except OSError:
+                bits.append(f"{f.name}:-")
+    except Exception:
+        return ""                                        # a source of the fingerprint cannot be read: always rebuild
+    return hashlib.sha1("\n".join(bits).encode("utf-8", "replace")).hexdigest()[:16]
+
+def _same_page(out_path, fp, cfg, lang, now):
+    """The old page with a new "Updated" time and stamp, when it was built clean from the same fingerprint; else ''."""
+    if not fp:
+        return ""
+    try:
+        old = Path(out_path).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    f = FP.search(old)
+    if STALE_MARK in old or not f or f.group(1) != fp or not STAMP.search(old):
+        return ""
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(now))
+    pat = re.escape(words(lang)["updated"]).replace(re.escape("{when}"), r"\d{4}-\d\d-\d\d \d\d:\d\d")
+    new, n = re.subn(pat, lambda _: words(lang)["updated"].format(when=when), old, 1)
+    if not n:
+        return ""
+    return STAMP.sub(f"<!-- fk-roadmap ok={time.strftime('%Y-%m-%d_%H:%M', time.localtime(now))} -->", new, 1)
 
 def write(cfg, repo, out_path, now=None, leave=False):
     text = build_page(cfg, repo, out_path, now, leave)
@@ -566,16 +650,25 @@ def write(cfg, repo, out_path, now=None, leave=False):
 
 def leave_false_rows(m, ref="origin/main"):
     """The false rows the page just counted, for the keeper's verify jobs (state/roadmap/false_rows.json); nothing is read twice.
+    A row whose pull request or job could not be read keeps its last good entry; a failed row check leaves the file alone.
     A failure to write never stops the page."""
     if "false_rows" not in m:
         return
+    u = m.get("unread") or {}
     try:
         f = false_rows_file()
+        keep = []
+        if u.get("rows"):
+            try:
+                old = json.loads(f.read_text(encoding="utf-8")).get("rows") or []
+            except (OSError, ValueError):
+                old = []
+            have = {r["id"] for r in m["false_rows"]}
+            keep = [r for r in old if r.get("id") in u["rows"] and r["id"] not in have]
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps({"at": time.time(), "from": ref, "rows": m["false_rows"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+        f.write_text(json.dumps({"at": time.time(), "from": ref, "rows": m["false_rows"] + keep}, ensure_ascii=False, indent=1), encoding="utf-8")
     except OSError:
         pass
-
 
 def age_line(out_path, now=None, every_min=EVERY_MIN, lang="en"):
     """"" when the page is fresh; else ONE line: older than two refresh periods, and the reason. Reads the file only."""
