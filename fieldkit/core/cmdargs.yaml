@@ -19,6 +19,7 @@ commands:
   models allow:   {args: 1, flags: [--why], takes: [--hours], values: {"0": model}}
   models revoke:  {args: 1, values: {"0": model}}
   models remember: {args: 5, values: {"3": model}}
+  models profile use: {args: 1, takes: [--ceiling, --hours, --session]}   # the mode's own code reads these options
   route choose:   {one_of: [--session-agent, --session-mode, --mode],
                    takes: [--session-provider, --session-thinking, --session, --agent, --thinking, --search-spent],
                    values: {--session-model: model, --model: model, --mode: [solo, multi]}}
