@@ -16,7 +16,19 @@
   swap:
   - 'if now_said and now_said.get("status") != "started":'
   - 'if False:'
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - ' or bool(t.get("checking")) or being_checked(t.get("id"))'
+  - ''
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - 'tasks.settle(led, gate_fn=tasks.gate)'
-  - 'tasks.settle(led)'
+  - 'if not t.get("awaits_check") or tasks.being_checked(t["id"]):'
+  - 'if not t.get("awaits_check"):'
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if not routing.admit(led)[0]:'
+  - 'if False:'
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        self.checks_start(led)'
+  - '        pass'

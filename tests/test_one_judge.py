@@ -45,14 +45,45 @@ def test_looking_at_the_job_list_starts_no_check(tmp_path, monkeypatch):
     assert tasks._w("awaits_check") in tasks.lines(led, alive=lambda pid: False)[0]
 
 
-def test_the_keeper_brings_the_check(monkeypatch):
-    from fieldkit.lifecycle import keeper
-    brought = []
+def _keeper(monkeypatch, places):
+    from fieldkit.lifecycle import keeper, routing
+    ports, started = keeper.Ports(repo="."), []
     monkeypatch.setattr(keeper.tasks, "ingest", lambda *a: [])
     monkeypatch.setattr(keeper.tasks, "collect_jobs", lambda *a: [])
-    monkeypatch.setattr(keeper.tasks, "settle", lambda led, **kw: brought.append(kw.get("gate_fn")))
-    keeper.Ports(repo=".").ledger()
-    assert brought == [tasks.gate]
+    monkeypatch.setattr(tasks, "gate", _no_check)                         # the round itself never checks
+    monkeypatch.setattr(routing, "admit", lambda led: (sum(bool(t.get("checking")) for t in led.values()) < places, ""))
+    monkeypatch.setattr(ports, "check_start", started.append)
+    return ports, started
+
+
+def test_the_keeper_starts_the_check_beside_its_round_as_far_as_places_are_free(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import jobpid
+    monkeypatch.setattr(jobpid, "alive", lambda t, alive=None: False)
+    _started(tmp_path)
+    _started(tmp_path, id="T2")
+    ports, started = _keeper(monkeypatch, places=1)
+    ports.ledger()
+    assert started == ["T1"]                                              # one place: the other waits for the next round
+    _held_by_a_live_process()
+    started.clear()
+    ports.ledger()
+    assert started == ["T2"]                                              # T1 is being checked: never a second check
+
+
+def test_a_job_under_check_still_holds_its_place(tmp_path):
+    from fieldkit.lifecycle import routing
+    led = _started(tmp_path)
+    assert routing.running(led, alive=lambda pid: False) == []
+    _held_by_a_live_process()
+    assert routing.running(led, alive=lambda pid: False) == [led["T1"]]
+
+
+def test_the_check_of_its_own_process_writes_the_verdict(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import jobpid
+    monkeypatch.setattr(jobpid, "alive", lambda t, alive=None: False)
+    monkeypatch.setattr(tasks, "gate", lambda *a: {"kind": "pass", "why": "ok"})
+    _started(tmp_path)
+    assert tasks.check_ended("T1") == ["T1"] and tasks.ledger()["T1"]["verdict"] == "pass"
 
 
 def test_a_second_report_and_a_second_round_do_not_check_beside_the_first(tmp_path, monkeypatch):

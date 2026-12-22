@@ -672,6 +672,20 @@ class _Judge:
         self._lock.__exit__(*a)
 
 
+def being_checked(tid):
+    """Is a live process checking this job's result right now (its reviewer may be repairing the work)?"""
+    lock = _Judge(tid)._lock
+    h = lock._holder()
+    return bool(h) and not lock._stale(h)
+
+
+def check_ended(tid):
+    """Check one ended job, in a process of its own: a reviewer may read and repair for an hour, and the keeper's round
+    waited for it, so nothing was merged or started (2026-12-22, 16:17 to 16:46)."""
+    led = {k: t for k, t in ledger().items() if k == tid}
+    return settle(led, gate_fn=gate)
+
+
 class E2EMissing(ValueError):
     """A port-to-an-OS task reported done without the end-to-end CI job that proves it ran there (plan P37)."""
 
@@ -879,8 +893,8 @@ def ingest(items=None):
 
 
 def settle(tasks, alive=None, merged=None, gate_fn=None):
-    """A job with an acceptance command is checked only for the caller that brings `gate_fn` (the keeper's round): reading
-    the job list never starts a reviewer (2026-12-22). A task started here whose process is gone and that never reported is `died`, not `started` forever
+    """A job with an acceptance command is checked only for the caller that brings `gate_fn` (check_ended, started by the
+    keeper): reading the job list never starts a reviewer (2026-12-22). A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report. A PID another program has now is not this job's (jobpid)."""
     from . import jobpid
@@ -1108,7 +1122,7 @@ def is_live(t, now, alive):
         return t.get("status") in LIVE
     if t.get("on") == "here" and t.get("pid"):
         from . import jobpid
-        return jobpid.alive(t, alive)
+        return jobpid.alive(t, alive) or bool(t.get("checking")) or being_checked(t.get("id"))      # its check repairs it: the place is still taken
     if t.get("on") not in (None, "", "here"):
         # G14.47: a job on another computer is that computer's to report (settle): this one cannot see its process, and
         # silence past its limit is not an end, so no second copy starts. It ends by its report or a person's mark.
