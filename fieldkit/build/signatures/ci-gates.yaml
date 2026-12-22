@@ -961,9 +961,9 @@ signatures:
   fix: "call releasecandidate.create_draft for a draft and promote_draft to publish; never write a second `release create` line"
 
 - id: ci-find-programs-older-than-their-sources
-  pattern: "rust/fieldkit-find changed: take new programs from the find-binaries run"
+  pattern: "rust/fieldkit-find changed: |the search program is missing: python -m fieldkit emerge run fieldkit-find|the ready program was built from other sources"
   whole_log: true
   gate: tests/test_desk_findbin.py
   source: "main red 2026-12-22, run 51101815917: PR 2403 changed rust/fieldkit-find without new programs; the PR ran only tests/test_desk_finder.py"
   cause: The Rust search source changed but the ready programs in fieldkit/desk/find_bin were not rebuilt.
-  fix: "Push, wait for the find-binaries run of the branch, then `fieldkit emerge run fieldkit-find-packaged --var run=ID` and commit the programs."
+  fix: "Push, then `fieldkit emerge run fieldkit-find-packaged` (it finds the run built from these sources and waits for it) and commit fieldkit/desk/find_bin."
