@@ -237,7 +237,25 @@ def replace(tmp, target, reopen=True, wait_s=WAIT_S):
                 if reopen and _reopen(exe, target):
                     _note("reopened", target, program=Path(exe).name)
                 return "closed"
-    # step 4: unsaved work (or no window to ask): back up, write beside, go on
+    return _park(tmp, target, holders)
+
+
+def replace_quiet(tmp, target):
+    """G18.10/L69: like replace() for a path a session hook reaches. Steps 1, 2 and 4 only: replace, write in place,
+    else park. It never looks for a window, closes one or starts a program (the churn gate sees no program start
+    behind it, so it needs no allow row; the no-new-os.replace gate is met too). -> 'replaced', 'in-place' or 'parked'."""
+    tmp, target = Path(tmp), Path(target)
+    if _try_replace(tmp, target, tries=5):
+        Path(str(target) + ".new").unlink(missing_ok=True)
+        return "replaced"
+    if in_place(tmp, target):
+        Path(str(target) + ".new").unlink(missing_ok=True)
+        return "in-place"
+    return _park(tmp, target, [])
+
+
+def _park(tmp, target, holders):
+    """Step 4: unsaved work (or no window to ask): back up, write beside, go on."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
     backup = target.with_name(f"{target.name}.bak-{stamp}")
     try:
