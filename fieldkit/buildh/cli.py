@@ -2076,7 +2076,7 @@ def run(a, emit):
                  lambda r: print(f"session {sid}\n" + "\n".join(recorder.lines(f)) + f"\n\nsaved: {out}"))
             return 3 if any(x["level"] == "incident" for x in f) else 0
         seen = set()
-        print(f"watching task {tid} (Ctrl+C to stop) - every incident is printed as it appears")
+        print(f"watching task {tid} (Ctrl+C to stop) - every incident is printed as it appears", flush=True)
         while True:
             sid, f = findings()
             for x in f:

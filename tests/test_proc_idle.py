@@ -44,6 +44,16 @@ def test_a_program_that_stays_open_is_read_and_closed():
     assert r.returncode is proc.STAYS_OPEN and r.stdout.strip() == "ready on port 1"
 
 
+def test_a_watch_that_rewrites_its_status_line_is_closed():
+    """2026-12-22: `fk build-harness-watch` rewrote its clock every 5 s and held a CI shard for 88 minutes, twice."""
+    moving = iter(range(10 ** 6))
+    code = ("import time\nprint('watching (Ctrl+C to stop)', flush=True)\n"
+            "for i in range(600): print(f'\\r{i} steps ', end='', flush=True); time.sleep(0.1)")
+    r = proc.run_idle([sys.executable, "-c", code], idle=300, clock=Clock(30), sample=lambda pid: next(moving), tick=0.3,
+                      screen=True)
+    assert r.returncode is proc.STAYS_OPEN and "watching" in r.stdout and "599 steps" not in r.stdout
+
+
 def test_a_program_that_prints_on_and_on_is_closed_too():
     moving = iter(range(10 ** 6))
     r = proc.run_idle([sys.executable, "-c", "for _ in range(300000): print('x' * 1000, flush=True)"], idle=10 ** 9,

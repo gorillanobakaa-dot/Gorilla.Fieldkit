@@ -24,3 +24,6 @@
 - file: fieldkit/proc.py
   swap: ['if quiet and not shown and', 'if False and']
   why: nobody can say which command holds the sweep
+- file: fieldkit/proc.py
+  swap: ['shown_at = now if lines != before else shown_at', 'shown_at = now']
+  why: a watch that rewrites its clock line is never closed and holds a CI shard

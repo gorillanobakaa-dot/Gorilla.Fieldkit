@@ -132,6 +132,20 @@ def test_hand_over_when_clean(monkeypatch, capsys):
     assert "HAND OVER: fk next" in capsys.readouterr().out
 
 
+def test_the_sweep_never_runs_on_a_persons_computer(monkeypatch):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(tester_path, "names", lambda shard: ([], 0))
+    with pytest.raises(SystemExit, match="nothing was changed"):
+        tester_path.sweep()
+
+
+def test_the_sweep_never_runs_on_a_persons_computer(monkeypatch):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(tester_path, "names", lambda shard: ([], 0))
+    with pytest.raises(SystemExit, match="nothing was changed"):
+        tester_path.sweep()
+
+
 @pytest.mark.parametrize("shard", range(SHARDS))
 def test_sweep_every_short_name_with_no_arguments(shard):
     res = tester_path.sweep((shard, SHARDS))
