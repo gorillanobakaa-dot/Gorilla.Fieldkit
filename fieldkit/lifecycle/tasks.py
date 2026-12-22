@@ -76,6 +76,7 @@ def ledger_path():
 _CACHE = {}
 PARSED = [0]          # lines parsed since the program began: a test counts them (a round parses the ledger once)
 _TAIL = 64
+_FRESH_NS = 2 * 10 ** 9   # a file changed this short a time before it was read can change again with the same size and time
 
 
 def _fold(out, data):
@@ -94,10 +95,11 @@ def ledger():
     gets its own copy of each task (settle changes them in place)."""
     path = ledger_path()
     try:
+        read_ns = time.time_ns()
         st = path.stat()
         key = (str(path), st.st_size, st.st_mtime_ns)
         c = _CACHE
-        if c.get("key") == key:
+        if c.get("key") == key and st.st_mtime_ns < c["read_ns"] - _FRESH_NS:
             return {k: dict(v) for k, v in c["out"].items()}
         with open(path, "rb") as f:
             pos = c.get("pos", 0)
@@ -118,7 +120,7 @@ def ledger():
                 tail = f.read(min(base + end, _TAIL))
             _CACHE.update(path=str(path), pos=base + end, tail=tail, out=out)
             if end == len(data):
-                _CACHE["key"] = key
+                _CACHE.update(key=key, read_ns=read_ns)
         return {k: dict(v) for k, v in out.items()}
     except OSError:
         return {}
