@@ -6,6 +6,21 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  extreme-fable:
+    examples:
+    - args:
+      - extreme-fable
+      - --show
+      out: 'extreme-fable = the top model as the brain, never swapped out (Opus executes, Haiku helps). It can drain
+        your bank account: you type the most it may spend first. At a terminal (full command: fieldkit models profile
+        use extreme-fable)'
+    errors:
+    - when: 'REFUSED: mode extreme-fable opens'
+      next: fk extreme-fable
+    - when: EXTREME FABLE PAUSED
+      next: fk profile ceiling DOLLARS
+    see:
+    - fieldkit models profile
   space:
     examples: []
     errors:
@@ -166,8 +181,8 @@ pages:
     - args:
       - profile
       - --show
-      out: 'profile = the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show
-        | cost | ask MODEL --why W | check (full command: fieldkit models profile)'
+      out: 'profile = the model modes with price and tier (economy, crunch, budget, extreme-fable): fk profile use
+        crunch | show | cost | ask MODEL --why W | check | ceiling DOLLARS (full command: fieldkit models profile)'
     errors:
     - when: 'REFUSED: mode crunch opens'
       next: fk profile use crunch
