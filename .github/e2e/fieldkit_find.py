@@ -133,10 +133,6 @@ with tempfile.TemporaryDirectory(prefix="căutare ") as folder:
     r = subprocess.run([alone], input="ordenador lento\n1\n1\n0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
                        env={**bare, "FIELDKIT_LANG": "es"}, timeout=60)
     assert r.returncode == 0 and "fieldkit cards show hog" in r.stdout and "What do you want" not in r.stdout, (r.stdout, r.stderr)
-    # The computer's own language never decides: no FIELDKIT_LANG, so English.
-    r = subprocess.run([alone], input="0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
-                       env={**bare, "LANG": "es_ES.UTF-8"}, timeout=60)
-    assert "What do you want to do?" in r.stdout, (r.stdout, r.stderr)
 if os.environ.get("CI"):                                # never on somebody's own desktop
     made = find("--shortcut")
     assert "Find with Fieldkit" in made and "nothing to do" in find("--shortcut", "--check"), made

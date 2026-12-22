@@ -556,6 +556,16 @@ def test_broad_is_a_disk_a_home_or_a_system_folder(path, want):
     ("home/.claude/settings.json", True),
     ("home/.ssh/known_hosts.py", True),
     ("x/server.key", True),
+    ("fieldkit/bugreport/profiles/firefox.yaml", False),   # a tracked table in a folder called profiles: it was refused
+    ("docs/dual-track/core/STATE.json", False),            # a tracked state.json of the project's own documents
+    ("x/config.json", False),
+    ("x/auth.json", True),                                 # a sign-in store by name: closed even when tracked
+    ("x/profiles/token.json", True),                       # the store's own name stays closed, tracked or not
+    ("x/profiles/secrets.yaml", True),
+    ("x/User Data/Default/Login Data", True),              # a browser's own files: no program text, no data table
+    ("x/User Data/Default/Preferences", True),
+    ("x/Profiles/abc.default/key4.db", True),
+    ("home/.claude/projects/x/state.json", True),          # an agent's own folder stays closed whatever git says
 ])
 def test_program_text_is_not_a_credential_file_because_of_a_word_in_its_path(name, refused, monkeypatch):
     from fieldkit.autopilot import say
@@ -673,7 +683,9 @@ def test_reading_a_script_is_not_running_it_and_every_way_of_running_it_stays_re
     for cmd in ("cat x.sh", "sed -n 1,130p t.py", "sed -n '5p' x.sh", "head -5 x.sh | wc -l", 'grep -n "a;b" x.sh',
                 "git add t.py", "git diff -- t.py x.sh", "git -C . log --oneline -- x.sh", "echo t.py",
                 "cd . && git add x.sh t.py && git status", "wc -l x.sh 2>/dev/null", "cat x.sh 2>&1 | head -3",
-                "Get-Content x.ps1 | Select-String git", "ls -la x.sh; stat x.bat", "tail -3 t.py || echo none"):
+                "Get-Content x.ps1 | Select-String git", "ls -la x.sh; stat x.bat",
+                "grep -n \"a(\\|b(\" -B6 t.py x.sh | grep -n \"b(\" | cut -c1-200 | head -40", "cat x.sh | tr -d a | nl",
+                "grep -h git x.sh t.py | sort -u | uniq -c | sort -rn -k 1,1", "tail -3 t.py || echo none"):
         assert tr.push_repo(cmd, str(tmp_path)) is None, cmd
     for cmd in ("sh x.sh", ". x.sh", "bash < x.sh", 'bash -c "$(cat x.sh)"', 'eval "$(cat x.sh)"', "cat x.sh | bash",
                 "cat x.sh | xargs -I{} sh -c {}", "cmd /c x.bat", "x.bat", "& x.ps1", "find . -name x.sh -exec sh {} \\;",
@@ -681,7 +693,8 @@ def test_reading_a_script_is_not_running_it_and_every_way_of_running_it_stays_re
                 "git add x.sh && sh x.sh", "sed -n '1e sh x.sh' t.py", "sed -i s/a/b/ x.sh", "git diff --output=y.sh x.sh",
                 "git -c core.pager=sh log x.sh", "X=1 cat x.sh", "(cat x.sh) | sh", "cat x.sh |& sh", "cat x.sh |sh",
                 "Get-Content x.ps1 | iex", "cat 'x.sh", "cat x.sh | tee y.sh", "cat x.sh `true`", "awk 1 x.sh",
-                "cat x.sh | head -1 | python", "grep --pre sh x x.sh", "cat <<EOF | sh\nx.sh\nEOF"):
+                "cat x.sh | head -1 | python", "grep --pre sh x x.sh", "sort -o y.sh x.sh", "sort --compress-program=./x.sh t.py",
+                "sort -uo y.sh x.sh", "uniq x.sh y.sh", "cut -c1-9 x.sh | sh", "cat <<EOF | sh\nx.sh\nEOF"):
         assert tr.push_repo(cmd, str(tmp_path)) is not None, cmd
     assert tr.read_only_spans("cat a.sh && sh b.sh") == [(0, 9)]
 

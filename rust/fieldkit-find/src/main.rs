@@ -401,8 +401,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         None
     };
     // The language of the screens, and the file that remembers another choice.
-    // English unless a person chose: the computer's own language (LANG, LC_*) never decides.
-    let mut language = env::var("FIELDKIT_LANG").unwrap_or_default();
+    // Opened on its own, without Fieldkit, it looks at what the system says.
+    let mut language = ["FIELDKIT_LANG", "LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|name| env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default();
     let mut remember = None;
     let mut kind = None;
     while let Some(option) = args.next_if(|a| a == "--lang" || a == "--lang-file" || a == "--kind") {

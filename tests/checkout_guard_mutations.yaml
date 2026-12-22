@@ -42,3 +42,9 @@
 - file: fieldkit/emerge/runner.py
   swap: ['(b["branch"], b["head"]) != (after[r]["branch"], after[r]["head"])', '(b["head"],) != (after[r]["head"],)']
   why: a branch switch with an unchanged HEAD is a move too
+- file: fieldkit/zero/checkout_guard.py
+  swap: ['                and seen.count(m.group(1)) == 1:', '                and True:']
+  why: a word set twice is not known, so the command stays refused
+- file: fieldkit/zero/checkout_guard.py
+  swap: ['    names = named_folders(text) if "$" in text else {}', '    names = {}']
+  why: a worktree named by a plain word is free
