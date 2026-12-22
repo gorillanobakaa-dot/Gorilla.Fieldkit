@@ -64,19 +64,22 @@ def log(kind, now=None, **kw):
         f.write(json.dumps({"ts": time.time() if now is None else now, "kind": kind, **kw}) + "\n")
 
 
-def ledger():
+def rows(kind=None):
+    """Ledger rows one at a time (never the whole log in memory); only `kind` when given."""
     try:
-        lines = filecache.iter_lines(home() / "ledger.jsonl")
-        out = []
-        for x in lines:
+        for x in filecache.iter_lines(home() / "ledger.jsonl"):
             try:
-                out.append(json.loads(x))
+                r = json.loads(x)
             except ValueError:
                 continue
-        return out
+            if kind is None or (isinstance(r, dict) and r.get("kind") == kind):
+                yield r
     except OSError:
-        return []
+        return
 
+def ledger():
+    """Every row as a list: small ledgers and tests only; the callers in this file use rows()."""
+    return list(rows())
 
 # -- 1. what a wake costs ----------------------------------------------------------------------------------------------
 def key(session):
@@ -320,13 +323,18 @@ def start_pending(now=None, pol=None, start=None):
     handover waits, and each sweep starts it when a place is free. -> the hashes started."""
     pol = pol or policy()
     now = time.time() if now is None else now
-    led = ledger()
-    done = {r.get("hash") for r in led if r["kind"] == "fresh"}
-    today = sum(1 for r in led if r["kind"] == "fresh" and now - r["ts"] < 86400 and r.get("started"))
+    done, today, pend = set(), 0, []
+    for r in rows():
+        if r["kind"] == "fresh":
+            done.add(r.get("hash"))
+            if now - r["ts"] < 86400 and r.get("started"):
+                today += 1
+        elif r["kind"] == "pending":
+            pend.append({k: r.get(k) for k in ("hash", "brief", "cwd", "session")})
     out = []
-    for r in led:
+    for r in pend:
         h = r.get("hash")
-        if r["kind"] != "pending" or h in done or not Path(r.get("brief") or "").is_file():
+        if h in done or not Path(r.get("brief") or "").is_file():
             continue
         if today >= int(pol["fresh"]["max_per_day"]):
             break
@@ -376,7 +384,7 @@ def fresh_job(session, task, why, now=None, pol=None, start=None):
     pol = pol or policy()
     now = time.time() if now is None else now
     h = hashlib.sha256(f"{key(session)}\n{task}".encode()).hexdigest()[:16]
-    seen = [r for r in ledger() if r["kind"] == "fresh"]
+    seen = rows("fresh")
     if any(r.get("hash") == h for r in seen):
         return {"started": False, "detail": "a fresh job for this task was already started"}
     rec = retired(session)
@@ -642,7 +650,7 @@ def main(argv=None, prog="fieldkit costguard"):
                              "month": round(sum(v for k, v in d.items() if k[:7] == today[:7]), 2)}
                          for p, d in spend.items()},
                "over": over(spend),
-               "saved_usd": round(sum(r.get("saved_usd", 0) for r in ledger() if r["kind"] == "refused"), 2)}
+               "saved_usd": round(sum(r.get("saved_usd", 0) for r in rows("refused")), 2)}
         code, nxt = 3 if out["over"] else 0, "fk cap DAILY MONTHLY (at a terminal)" if out["over"] else "nothing to do"
     if a.json:
         print(json.dumps(out))
