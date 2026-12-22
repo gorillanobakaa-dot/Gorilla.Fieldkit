@@ -531,6 +531,7 @@ def main(argv=None, prog="fieldkit hog"):
                 print(live)
         if cmd == "watch":
             registry_.note_loop("hog watch")           # what this run cost: `hog check` counts it like any process
+            return 3 if rules.worst(found) else 0      # a timer runs it: 1 would read as "the timer does no work"
         return rules.worst(found)
     if cmd == "leaks":
         from . import leaks
