@@ -303,3 +303,30 @@ def test_a_new_red_streak_is_re_run_once_before_a_fix_job():
     assert mainred.rerun_due(mainred.judge(waiting), {}) == ""      # a re-run would push the newest commit's run out
     runs[0]["attempt"] = 2
     assert mainred.rerun_due(mainred.judge(runs), {}) == ""                                  # re-run already: red stands
+
+
+def test_a_change_of_a_python_file_runs_the_e2e_scripts_that_import_it(monkeypatch):
+    """2026-12-13, 12-19, 12-22: a change of autopilot/inbox.py merged green and the inbox e2e script turned main red."""
+    monkeypatch.chdir(ROOT)
+    assert ".github/e2e/mandate_inbox.py" in e2e.readers()["fieldkit/autopilot/inbox.py"]
+    got = e2e.select(["fieldkit/autopilot/inbox.py"])
+    want = e2e.select([".github/e2e/mandate_inbox.py"])
+    assert any(want.values()) and all(set(want[w]) <= set(got[w]) for w in want), (got, want)
+    assert e2e.select(["fieldkit/cli.py"]) == {"e2e": [], "e2e_l15": []}, "a file no script imports selects nothing"
+
+
+def test_the_import_lines_of_a_script_are_read_in_every_shape(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    for f in ("fieldkit/__init__.py", "fieldkit/one.py", "fieldkit/pack/__init__.py", "fieldkit/pack/two.py",
+              "fieldkit/pack/three.py", "fieldkit/deep/four.py"):
+        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / f).write_text("", encoding="utf-8")
+    scripts = tmp_path / ".github" / "e2e"
+    scripts.mkdir(parents=True)
+    (scripts / "a.py").write_text("from fieldkit import one, missing\nfrom fieldkit.pack import (two,\n    three as t)\n"
+                                  "import fieldkit.deep.four\n", encoding="utf-8")
+    (scripts / "b.py").write_text('run("python", "-c", "from fieldkit.pack import two; two.go()")\n'
+                                  "from fieldkit.pack.two import go\n", encoding="utf-8")
+    a, b = ".github/e2e/a.py", ".github/e2e/b.py"
+    assert e2e.readers() == {"fieldkit/one.py": {a}, "fieldkit/__init__.py": {a}, "fieldkit/pack/two.py": {a, b},
+                             "fieldkit/pack/three.py": {a}, "fieldkit/deep/four.py": {a}}
