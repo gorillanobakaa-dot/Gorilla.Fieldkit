@@ -378,20 +378,23 @@ class Server:
         self.bind, self.port, self.allow, self.idle, self.once, self.say = bind, port, allow, idle, once, say
         self.last = time.monotonic()
         self.stop = threading.Event()
-        # port 0: UDP picks first - its ephemeral port honours UDP's excluded ranges, which a free TCP port did not
-        # (WinError 10013 twenty times in a row on windows-latest, PR 297); TCP may still find it taken, so retry
-        for attempt in range(20 if port == 0 else 1):
+        # port 0: each protocol has its own excluded ranges (WinError 10013), the one that picks the port honours only
+        # its own, and ports are handed out in order, so 20 UDP picks in a row sat in one TCP range (main,
+        # 2026-12-22): take turns, so TCP picks every second attempt.
+        tries = 200 if port == 0 else 1
+        for attempt in range(tries):
             self.tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            first, second = (self.tcp, self.udp) if attempt % 2 else (self.udp, self.tcp)
             try:
-                self.udp.bind((bind, port))
-                self.port = self.udp.getsockname()[1]
-                self.tcp.bind((bind, self.port))
+                first.bind((bind, port))
+                self.port = first.getsockname()[1]
+                second.bind((bind, self.port))
                 break
             except OSError:
                 self.tcp.close()
                 self.udp.close()
-                if port != 0 or attempt == 19:
+                if attempt == tries - 1:
                     raise
         self.tcp.listen(4)
         self.tcp.settimeout(0.5)

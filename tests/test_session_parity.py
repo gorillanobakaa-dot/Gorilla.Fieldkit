@@ -57,3 +57,10 @@ def test_it_fails_when_a_rust_verb_is_not_in_the_help():
     assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
     e["flag"], e["rust"] = "", "nosuchverb"
     assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
+
+
+def test_with_no_built_program_a_module_counts_by_its_help_text_only():
+    """2026-12-22: `ga metrics` prints its own HELP (counters_w2c.rs); the check read help.rs and main.rs only: main red."""
+    text = chk.rust_help("metrics report", None)
+    assert "--transcripts" in text and "--handovers" in text
+    assert "fn transcripts(" not in text                 # the parser of the module is not its help
