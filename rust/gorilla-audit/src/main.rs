@@ -20,6 +20,7 @@ mod verdict;
 mod sweep;
 mod json;
 mod inflate;
+mod zstd;
 mod proc;
 mod sqlite;
 mod reader;
