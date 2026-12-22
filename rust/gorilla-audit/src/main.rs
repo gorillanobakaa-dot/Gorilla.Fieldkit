@@ -28,6 +28,7 @@ mod sessions_w2; // wave 2: agent-sessions agents|list|read|current --agent --ho
 mod sessions_w2b;
 mod feed;
 mod cost;
+mod meter;
 mod relapse;
 mod relapse_w3;
 mod handoff_w5;
@@ -583,6 +584,8 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "convert" | "md" | "to-md" => "convert",
         "sessions" | "session" | "s" => "sessions",
         "relapse" | "again" => "relapse",
+        "session-cost" | "meter" => "session-cost",
+        "cost-report" => "cost-report",
         "teach" => "teach",
         "deps" | "d" | "dependencies" | "dep" => "deps",
         "install" | "install-self" => "install",
@@ -603,6 +606,14 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    // G17.29 wave 1: the old session-cost and cost report options, parsed as the old readers parse them.
+    if !args.iter().any(|a| a == "-h" || a == "--help") {
+        match args.first().map(String::as_str) {
+            Some("session-cost" | "meter") => return meter::session_cost(&args[1..]),
+            Some("cost-report") => return meter::cost_report(&args[1..]),
+            _ => {}
+        }
+    }
     if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
     if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
     if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id

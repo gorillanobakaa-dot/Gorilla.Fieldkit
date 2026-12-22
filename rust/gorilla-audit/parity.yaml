@@ -455,8 +455,12 @@ commands:
     - id: cost:opt:--bill
       kind: option
       what: --bill
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --bill
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--date
       kind: option
       what: --date
@@ -468,28 +472,48 @@ commands:
     - id: cost:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--mine
       kind: option
       what: --mine
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --mine
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--peer
       kind: option
       what: --peer
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --peer
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--since
       kind: option
       what: --since
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --since
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--until
       kind: option
       what: --until
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --until
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_daily._cut
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_cut
@@ -573,13 +597,19 @@ commands:
     - id: cost:fn:cost_report.combine
       kind: routine
       what: fieldkit/tokens/cost_report.py::combine
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.days_in
       kind: routine
       what: fieldkit/tokens/cost_report.py::days_in
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.local_day
       kind: routine
       what: fieldkit/tokens/cost_report.py::local_day
@@ -588,13 +618,19 @@ commands:
     - id: cost:fn:cost_report.main
       kind: routine
       what: fieldkit/tokens/cost_report.py::main
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.measure
       kind: routine
       what: fieldkit/tokens/cost_report.py::measure
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_candidates
@@ -603,13 +639,19 @@ commands:
     - id: cost:fn:cost_report.peer_days
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_days
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.peer_numbers
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_numbers
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.text
       kind: routine
       what: fieldkit/tokens/cost_report.py::text
@@ -626,8 +668,11 @@ commands:
     - id: cost:verb:report
       kind: verb
       what: report
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:verb:firstcall
       kind: verb
       what: firstcall
@@ -671,8 +716,12 @@ commands:
     - id: cost:output:--json one object
       kind: output
       what: --json one object
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
   session-cost:
     modules:
     - fieldkit/tokens/session_cost.py
@@ -737,13 +786,21 @@ commands:
     - id: session-cost:opt:--assume
       kind: option
       what: --assume
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --assume
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--calls
       kind: option
       what: --calls
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --calls
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--doctor
       kind: option
       what: --doctor
@@ -757,13 +814,21 @@ commands:
     - id: session-cost:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--list
       kind: option
       what: --list
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --list
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--live
       kind: option
       what: --live
@@ -779,9 +844,10 @@ commands:
       what: --since
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --since
-      proof: 'same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452'
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--source
       kind: option
       what: --source
@@ -792,14 +858,19 @@ commands:
       what: --until
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --until
-      proof: --until is exclusive, as in the old reader
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--warn-usd
       kind: option
       what: --warn-usd
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --warn-usd
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._activity_mtime
       kind: routine
       what: fieldkit/tokens/session_cost.py::_activity_mtime
@@ -833,8 +904,11 @@ commands:
     - id: session-cost:fn:session_cost._k
       kind: routine
       what: fieldkit/tokens/session_cost.py::_k
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
@@ -848,8 +922,11 @@ commands:
     - id: session-cost:fn:session_cost._parse_ts
       kind: routine
       what: fieldkit/tokens/session_cost.py::_parse_ts
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._pb
       kind: routine
       what: fieldkit/tokens/session_cost.py::_pb
@@ -888,8 +965,11 @@ commands:
     - id: session-cost:fn:session_cost.canonical_model
       kind: routine
       what: fieldkit/tokens/session_cost.py::canonical_model
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.doctor
       kind: routine
       what: fieldkit/tokens/session_cost.py::doctor
@@ -908,8 +988,11 @@ commands:
     - id: session-cost:fn:session_cost.in_window
       kind: routine
       what: fieldkit/tokens/session_cost.py::in_window
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.is_file
       kind: routine
       what: fieldkit/tokens/session_cost.py::is_file
@@ -923,23 +1006,35 @@ commands:
     - id: session-cost:fn:session_cost.load_prices
       kind: routine
       what: fieldkit/tokens/session_cost.py::load_prices
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.main
       kind: routine
       what: fieldkit/tokens/session_cost.py::main
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.measure
       kind: routine
       what: fieldkit/tokens/session_cost.py::measure
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.newest
       kind: routine
       what: fieldkit/tokens/session_cost.py::newest
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.owns
       kind: routine
       what: fieldkit/tokens/session_cost.py::owns
@@ -948,18 +1043,27 @@ commands:
     - id: session-cost:fn:session_cost.price_call
       kind: routine
       what: fieldkit/tokens/session_cost.py::price_call
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.prices
       kind: routine
       what: fieldkit/tokens/session_cost.py::prices
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.rate
       kind: routine
       what: fieldkit/tokens/session_cost.py::rate
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.read
       kind: routine
       what: fieldkit/tokens/session_cost.py::read
@@ -968,18 +1072,27 @@ commands:
     - id: session-cost:fn:session_cost.report
       kind: routine
       what: fieldkit/tokens/session_cost.py::report
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.resolve
       kind: routine
       what: fieldkit/tokens/session_cost.py::resolve
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.sessions
       kind: routine
       what: fieldkit/tokens/session_cost.py::sessions
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.stat
       kind: routine
       what: fieldkit/tokens/session_cost.py::stat
@@ -993,8 +1106,11 @@ commands:
     - id: session-cost:fn:session_cost.summarize
       kind: routine
       what: fieldkit/tokens/session_cost.py::summarize
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.title
       kind: routine
       what: fieldkit/tokens/session_cost.py::title
@@ -1008,23 +1124,36 @@ commands:
     - id: session-cost:fn:session_cost.warning
       kind: routine
       what: fieldkit/tokens/session_cost.py::warning
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.when
       kind: routine
       what: fieldkit/tokens/session_cost.py::when
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:output:one JSON object per session (NDJSON)
       kind: output
       what: one JSON object per session (NDJSON)
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:output:text table
       kind: output
       what: text table
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_text_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_text_is_the_same_bytes
   rotate:
     modules:
     - fieldkit/tokens/rotate.py
@@ -4562,6 +4691,7 @@ commands:
     - fieldkit/github/traffic.py
     - fieldkit/hog/churn_allow.yaml
     - fieldkit/lifecycle/keeper.py
+    - fieldkit/method/cireuse.py
     - fieldkit/reports/jobstate.py
     - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
@@ -4947,8 +5077,8 @@ commands:
       wave: 2
       rust: session-read
       flag: --depth
-      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
-      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proof: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
+      proven_by: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
   sessions-where:
     modules: []
     modules_present: []
@@ -4968,8 +5098,8 @@ commands:
       wave: 2
       rust: session-where
       flag: --home
-      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
-      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proof: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
+      proven_by: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
   id:
     modules: []
     modules_present: []
@@ -4989,5 +5119,5 @@ commands:
       wave: 2
       rust: session-id
       flag: --cwd
-      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
-      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches
