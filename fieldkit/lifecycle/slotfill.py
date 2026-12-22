@@ -593,6 +593,48 @@ def _git_main_text(repo, path):
     return out if isinstance(out, str) else out.decode("utf-8", "replace")   # a stand-in for git may already hand back text
 
 
+def main_file_rows(repo, rel=None):
+    return _once(("rowfiles", str(repo), rel or ROWS_REL), lambda: _main_file_rows(repo, rel or ROWS_REL))
+
+
+def _main_file_rows(repo, rel):
+    """The row files as origin/main has them -> rows, or None when origin/main cannot be read (no remote, no git): then
+    the caller falls back to the files of the checkout. Two git calls whatever the number of rows: the list of files,
+    then every text through one `git cat-file --batch`. Read from the checkout, a row merged DONE an hour ago was
+    still OPEN there and went to a new job (2026-12-22: four jobs on rows that were done, dropped or in work)."""
+    import subprocess
+    from fieldkit import proc as fkproc
+    try:
+        ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
+                        capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
+        if ls.returncode != 0:
+            return None
+        want = []
+        for line in ls.stdout.splitlines():
+            meta, _, name = line.partition("\t")
+            kind, stem = meta.split(), Path(name).stem
+            if len(kind) == 3 and kind[1] == "blob" and name.endswith(".md") and (ROW_ID.match(stem) or GAP_ROW_ID.match(stem)):
+                want.append((stem, kind[2]))
+        if not want:
+            return []
+        r = fkproc.run(["git", "-C", str(repo), "cat-file", "--batch"], input="".join(f"{sha}\n" for _, sha in want).encode(),
+                       capture_output=True)
+        if r.returncode != 0:
+            return None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out, data, at = [], r.stdout, 0
+    for stem, _ in want:                                 # each answer: "SHA blob SIZE", a line end, SIZE bytes, a line end
+        end = data.find(b"\n", at)
+        head = data[at:end].split() if end >= 0 else []
+        if len(head) != 3 or head[1] != b"blob" or not head[2].isdigit():
+            return None                                  # half an answer is no answer: never a plan with rows missing
+        size = int(head[2])
+        out.append(row_of_text(stem, data[end + 1:end + 1 + size].decode("utf-8", "replace")))
+        at = end + 1 + size + 1
+    return out
+
+
 def recheck_closed(mine, now):
     """G15.20: drop the keeper's `closed` mark on a row the plan still calls open. A row closed for "done with no PR"
     gets ONE verify job (the job flips it DONE with evidence, or reopens it); the rest simply start again."""

@@ -1,0 +1,37 @@
+# G18.19: a push gate reads the files the push changed. Every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/push_gates_read_the_change_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_push_gates_read_the_change.py
+- file: fieldkit/method/shippreflight.py
+  swap:
+  - '    return None if names & set(whole) else names'
+  - '    return names'
+  why: a changed allow list or a changed gate program must judge every file again
+- file: fieldkit/method/shippreflight.py
+  swap:
+  - '    if not everything and files and any(g.get("changed_arg") for g in todo):'
+  - '    if files and any(g.get("changed_arg") for g in todo):'
+  why: --all must read every file, never the change only
+- file: fieldkit/method/shippreflight.py
+  swap:
+  - '        if changed and gate.get("changed_arg"):'
+  - '        if False:'
+  why: the gate never gets the change and walks every file again (the 54 s push gate)
+- file: fieldkit/no_console.py
+  swap:
+  - '                       if only is None or k.split(":", 1)[0] in only or (go_all and k.split(":", 1)[0].endswith(".go")))'
+  - '                       if True)'
+  why: a narrowed scan must not call the allowance of an unread file stale
+- file: fieldkit/loop_gate.py
+  swap:
+  - '                  if k not in found and (only is None or k.split("::")[0] in only)]'
+  - '                  if k not in found]'
+  why: a narrowed scan must not call the allowance of an unread file stale
+- file: fieldkit/method/preflight.yaml
+  swap:
+  - '  changed_arg: "--changed"   # as no-console'
+  - '  # as no-console'
+  why: the loop gate walks every file on each push again
+- file: fieldkit/method/preflight.yaml
+  swap:
+  - '  when: ["*.py", "**/*.py", "*.rs", "**/*.rs", "*.go", "**/*.go", "fieldkit/proc_allow.yaml"]'
+  - '  when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]'
+  why: a Rust or Go change wakes the console gate, which reads both

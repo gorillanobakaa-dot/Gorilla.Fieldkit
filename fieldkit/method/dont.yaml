@@ -291,3 +291,79 @@ rules:
     cost: "A refused merge was recorded as 'the files equal main's'; true, and not the cause. Running the proof on the real commit showed files deleted on main in two minutes (2026-12-22)."
     do: "Run the failing check on the real commit or the real log first; write the cause only after the run shows it, and quote the line."
     proof: "open: no check can see it; fieldkit/build/signatures asks for the run in `source`, nothing asks for the reproduction"
+  # ---- added 2026-12-22 night: lessons of the repair evening that had no rule yet (plan row G18.33) --------------------
+  - id: owner.read-the-answer-of-an-add
+    dont: "Take an owner item for filed because the add was called and raised nothing."
+    cost: "A refused add returns a row with number 0 and raises nothing; the same number 0 also means 'ledger only', 'already answered' and 'sent to Zero'. On 2026-12-22 an item was refused for a missing --drop-effect that the command's own printed example did not have."
+    do: "Read the answer: the item's number must be there (`ADDED [N]`, or `n` above 0 from the function). On `routed: refused`, read `why`, fix the call and file it again."
+    proof: "open: add() returns n 0 for four different outcomes (gate.one-value-one-meaning); no test pins that every caller reads `routed`"
+  - id: tool.search-before-saying-nothing-does-it
+    dont: "Say 'nothing does X' or 'no tool starts by itself' from memory."
+    cost: "A cleaner for ended work folders was proposed on 2026-12-22 while `reap` existed and was started by the keeper; the owner had to name it. 416 folders and 27 GB were waiting on a tool that was there."
+    do: "Search first: `fk what WORDS`, then the verb in the whole package. Then name the tool that was found, or the search that found nothing."
+    proof: "open: no check can see a claim made in chat; tool.find-before-build covers the build, not the claim"
+  - id: session.read-the-list-before-add-all
+    dont: "Run `git add -A` without reading `git status` first."
+    cost: "A state file a local run had left in the work folder (lifecycle/reap.stamp) went into a commit on 2026-12-22 and needed a second commit to take out; it was pushed before it was seen."
+    do: "`git status --short` first; add the job's files by name when anything else is listed, and recycle what the job does not own."
+    proof: "open: no push gate names a file a commit adds outside the folders git tracks for the package (state and lifecycle folders at the top of a work folder)"
+  - id: gate.judge-the-change-not-the-wording
+    dont: "Let a gate decide from words in a commit message or a title."
+    cost: "The push gate main-fix-lesson refused a change on 2026-12-22 because its message held the words 'a red main'; the change repaired no red run. The message was reworded and the same change passed: the gate judged nothing."
+    do: "A gate reads what the change is: the branch name the tools gave it, the files, the run it names. A message is for people."
+    proof: tests/test_main_red_causes.py
+  - id: ci.a-start-is-as-slow-as-the-load
+    dont: "Give a test a deadline of a few seconds for a real program to start."
+    cost: "Two tests gave a child program 6 and 8 seconds to write its first file; on a loaded Windows CI machine it took longer, and a whole run went red for a change that touched neither test (run 51171872160, 2026-12-22)."
+    do: "Wait for the program's own sign (a file, a line) with a deadline far above any load (25 s there), and measure the hang the test is about only after that sign."
+    proof: tests/test_liveness.py
+  - id: gate.one-finding-one-file
+    dont: "Make a push gate read every file when its finding belongs to one file."
+    cost: "Measured 2026-12-22 on the laptop, one gate at a time: the console gate took 12.1 s and the loop gate 6.4 s of a 54 s push check for a change of 4 files. With the list of changed files they take 0.3 s and 0.2 s."
+    do: "Give the gate the list of changed files (changed_arg in fieldkit/method/preflight.yaml). It reads every file again when its own program or allow list changed, with --all, and in CI."
+    proof: tests/test_push_gates_read_the_change.py
+  - id: gate.a-prefix-rule-reads-your-branch-name
+    dont: "Start a branch name with words a gate reads as a prefix (fix/main-, hotfix/main-) when the work is something else."
+    cost: "2026-12-22: a branch named fix/main-fix-gate-reads-a-declared-tag, a change ABOUT the main-fix gate, was refused by that gate as a repair of a red main with no lesson. The branch was renamed and the same commit passed."
+    do: "Start the name with the thing changed (fix/lesson-gate-...). Keep fix/main- for a repair of a red main."
+    proof: "open: the refusal of main-fix-lesson does not name the prefix it matched, and no check warns at branch creation"
+  - id: data.a-file-nobody-loads
+    dont: "Add a data file (YAML, JSON) of a kind that no test loads."
+    cost: "tests/cmdtree_mutations.yaml reached main on 2026-12-22 with a quote YAML cannot read. Its 9 rows could never run and nothing said so: no test loaded all 337 mutation files."
+    do: "One test loads every file of the kind (tests/test_mergedriver.py loads the test map and every mutation file). A new kind of data file gets the same test the day it appears."
+    proof: tests/test_mergedriver.py
+  - id: tool.help-and-typos-write-nothing
+    dont: "Let a program do its work when it is asked for help or given an option it does not know."
+    cost: "`python rust/gorilla-audit/parity_gen.py --help` rewrote the parity map on 2026-12-22: a model that asked how a tool works changed a tracked file."
+    do: "Help prints the usage and exits 0. An unknown option names the options, says nothing was written, and exits 2."
+    proof: tests/test_session_parity.py
+  - id: ci.a-summing-job-is-not-the-cause
+    dont: "Read the cause of a red run from the job that only sums up other jobs."
+    cost: "Main run 51180711110 (2026-12-22): one test failed in a Windows shard. The summing job was labelled with a lesson about the find list, after a script name in its own settings, while its log said the end-to-end run passed."
+    do: "`fk gh log RUN` names the part that failed (sum-of-jobs: shards of windows-latest ended as failure). Read that part's own lines."
+    proof: tests/test_ghpr.py
+  - id: tool.a-capture-asks-for-the-whole-output
+    dont: "Capture a command's output for a record or a comparison without switching the output limit off."
+    cost: "2026-12-22: the man page recorder, run by an agent, stored '... 8 more lines. Next page:' as a page's example, and the push gate then failed on it. Recording every page also started 424 programs for one new command."
+    do: "The program that captures sets FIELDKIT_BUDGET=off for its child (fieldkit/man.py run_example), and records one page: python -m fieldkit.man --record NAME."
+    proof: tests/test_man.py
+  - id: loop.read-the-row-from-main-before-a-job
+    dont: "Start a job for a plan row from a copy of the row's state, or for a row a live session is working."
+    cost: "2026-12-22: a brief written 22:53 said OPEN for a row DONE on main since 22:25 and for a row DROPPED since 22:10; four briefs named every row a live session was working, and one job's change duplicated a change merged 15 minutes later. Each job is a paid session."
+    do: "Read the row from origin/main after a fetch at the moment the brief is written. A row whose state names a branch with an open pull request is not free. A row a live session holds says so in the row, and the filler honors it."
+    proof: "open: slot_fill reads a held copy of the row before origin/main, and a row has no line that says who holds it"
+  - id: guard.a-narrow-reading-falls-back-when-unsure
+    dont: "Narrow what a guard reads (to parsed calls, to literal arguments) without the old reading for everything the narrow one cannot see."
+    cost: "2026-12-22, a worker's change to the push guard: 4 of 8 probe scripts the guard refused the day before passed (a list in a variable, os.execl, a keyword argument, getattr of the runner). It had 4 green checks when it was taken out of the merge train."
+    do: "The narrow reading may say 'safe' only when it saw everything: any argument that is not a literal, any runner it does not know, exec or eval, and the old whole-text reading decides. Probe the change with scripts that try to pass, before the push."
+    proof: "open: the held change must name the four scripts in its test before it is declared final again"
+  - id: ci.a-test-cleans-only-its-own-folders
+    dont: "Let a test fixture delete files under the real home folder."
+    cost: "2026-12-22, a worker's change: an autouse fixture unlinked every file new under the home folder's skill folders after each test. The test setup gives tests no home of their own, and jobs run tests on the laptop (fieldkit mutate): a skill installed meanwhile would be deleted for good."
+    do: "Give the tests a home folder of their own (HOME and USERPROFILE in a temp folder), then nothing outside needs cleaning."
+    proof: "open: tests/conftest.py sets no HOME, and no check refuses an unlink under the home folder in a test"
+  - id: loop.a-job-never-changes-the-model-ladder
+    dont: "Let a row job change which model a profile chooses."
+    cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
+    do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
+    proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"
