@@ -95,6 +95,142 @@ def test_reap_never_touches_a_worktree_it_did_not_make(tmp_path):
     assert real_reap(co, root=root, alive=lambda pid: False)["removed"] == [] and other.exists()
 
 
+def _row(**r):
+    """One line in the job ledger of this test (the current month's file)."""
+    with open(tasks.ledger_path(), "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(r) + "\n")
+
+def _shipped(wt, branch):
+    """A commit in the job's folder, pushed to its own branch on origin."""
+    _g(wt, "switch", "-qc", branch)
+    (wt / "job.txt").write_text(branch + "\n")
+    _g(wt, "add", "-A")
+    _g(wt, "commit", "-qm", "job")
+    _g(wt, "push", "-q", "origin", branch)
+
+def _kept(r, wt):
+    return " ".join(w for p, w in r["kept"] if Path(p).name == wt.name)
+
+def test_a_folder_with_no_process_record_goes_when_the_ledger_says_its_job_ended(tmp_path):
+    """2026-12-22: 91 of 181 job folders had no record beside them (a job that waited for the model login is
+    relaunched without one), so nothing ever removed them."""
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    r = real_reap(co, root=root, alive=lambda pid: pid == 7)
+    assert r["removed"] == [] and "a person looks" in _kept(r, a)        # no record, no such job: nothing is known
+    _row(id="T-1-a", status="started", on="here", pid=7, at="2026-12-22 10:00:00")
+    r = real_reap(co, root=root, alive=lambda pid: pid == 7)
+    assert r["removed"] == [] and "live" in _kept(r, a)                  # the ledger says it runs
+    _row(id="T-1-a", status="done")
+    head = _g(a, "rev-parse", "HEAD")
+    r = real_reap(co, root=root, alive=lambda pid: pid == 7)             # ended, and PID 7 still runs (another program)
+    assert [Path(p).name for p in r["removed"]] == [a.name] and not a.exists()
+    line = json.loads((tmp_path / "lc" / "reaped.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert line["task"] == "T-1-a" and line["head"] == head and head in line["restore"] and "worktree add" in line["restore"]
+
+def test_a_job_that_ended_in_an_older_month_is_found_in_that_months_file(tmp_path):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    (tmp_path / "lc").mkdir(exist_ok=True)
+    (tmp_path / "lc" / "tasks-202601.jsonl").write_text(
+        json.dumps({"id": "T-1-a", "status": "started", "on": "here", "pid": 7}) + "\n" + "not json\n"
+        + json.dumps({"id": "T-1-a", "status": "done"}) + "\n", encoding="utf-8")
+    _row(id="T-2-b", status="started", on="here", pid=8, at="2026-12-22 10:00:00")
+    assert "T-1-a" not in tasks.ledger()                                 # an ordinary read sees the current month only
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
+def test_a_stopped_job_keeps_its_folder_until_its_commits_are_in_main(tmp_path):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    _shipped(a, "feat/job-a")
+    _row(id="T-1-a", status="failed")
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert r["removed"] == [] and "a repair may need it" in _kept(r, a)  # on origin, not in main: its repair works here
+    _g(a, "push", "-q", "origin", "feat/job-a:main")                     # merged
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
+def test_a_job_whose_result_is_not_judged_yet_keeps_its_folder(tmp_path):
+    """2026-12-22: merged jobs 341f34 and 24a1f0 read as failed: the folder went before the acceptance command ran."""
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    Path(str(a) + ".json").write_text(json.dumps({"pid": 7}))
+    _row(id="T-1-a", status="started", on="here", pid=7, at="2026-12-22 10:00:00", accept="file job.txt exists")
+    r = real_reap(co, root=root, alive=lambda pid: False)                # its process ended; clean, at origin/main
+    assert r["removed"] == [] and "live" in _kept(r, a) and a.exists()
+    _row(id="T-1-a", status="done", verdict="pass")
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
+def test_a_folder_another_live_job_works_in_stays(tmp_path):
+    from fieldkit.lifecycle import joblease
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    _row(id="T-1-a", status="done")
+    joblease.take("T-9-repair", 55, worktree=str(a), alive=lambda pid: pid == 55, host="h")
+    import socket
+    lease = joblease._path("T-9-repair")
+    lease.write_text(json.dumps({**json.loads(lease.read_text(encoding="utf-8")), "host": socket.gethostname(),
+                                 "born": None}), encoding="utf-8")
+    r = real_reap(co, root=root, alive=lambda pid: pid == 55)
+    assert r["removed"] == [] and "live" in _kept(r, a) and a.exists()   # a repair of the ended job runs in its folder
+    r = real_reap(co, root=root, alive=lambda pid: False)                # the repair's process is gone
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
+def test_an_unreadable_ledger_deletes_nothing(tmp_path, monkeypatch):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    Path(str(a) + ".json").write_text(json.dumps({"pid": 99}))
+    def broken():
+        raise OSError("the disk is busy")
+    monkeypatch.setattr(tasks, "ledger", broken)
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert r["removed"] == [] and a.exists()
+
+def test_a_pass_deletes_a_few_folders_and_the_next_pass_goes_on_where_it_stopped(tmp_path):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    wts = [real_make(co, f"T-{i}-x", root=root)[0] for i in (1, 2, 3)]
+    for i in (1, 2, 3):
+        _row(id=f"T-{i}-x", status="done")
+    r = real_reap(co, root=root, alive=lambda pid: False, limit=1)
+    assert len(r["removed"]) == 1 and sum("next one goes on" in w for _, w in r["kept"]) == 2
+    (wts[1] / "new.txt").write_text("unshipped\n")                       # the second folder can never go
+    seen = []
+    for _ in range(4):                                                   # one folder looked at per pass
+        r = real_reap(co, root=root, alive=lambda pid: False, look=1)
+        seen += [Path(p).name for p in r["removed"]]
+    assert seen == [wts[2].name] and wts[1].exists()                     # the refused folder did not hold the pass up
+
+def test_origin_is_asked_once_a_pass_and_no_answer_deletes_nothing(tmp_path):
+    from fieldkit import proc as fkproc
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    wts = [real_make(co, f"T-{i}-x", root=root)[0] for i in (1, 2, 3)]
+    for i in (1, 2, 3):
+        _row(id=f"T-{i}-x", status="done")
+    asked = []
+    def down(cmd, *a, **k):
+        if "fetch" in cmd:
+            asked.append(cmd)
+            return type("R", (), {"returncode": 1, "stdout": "no network", "stderr": ""})()
+        return fkproc.run(cmd, *a, **k)
+    r = real_reap(co, root=root, alive=lambda pid: False, run=down)
+    assert r["removed"] == [] and all(w.exists() for w in wts) and len(asked) == 1
+    assert sum("could not be asked" in w for _, w in r["kept"]) == 3
+    def up(cmd, *a, **k):
+        if "fetch" in cmd:
+            asked.append(cmd)
+        return fkproc.run(cmd, *a, **k)
+    del asked[:]
+    r = real_reap(co, root=root, alive=lambda pid: False, run=up)
+    assert len(r["removed"]) == 3 and len(asked) == 1                    # 39 s for 63 folders when each one asked
+
+def test_the_reap_stamp_lies_with_the_ledger_not_in_a_new_folder_of_the_checkout(tmp_path):
+    from fieldkit import lifecycle
+    W = type("W", (), {"reap": staticmethod(lambda repo: {"removed": ["x"], "kept": [], "told": []})})
+    assert lifecycle._reap_now(W, "r", now=1000.0)["removed"] == ["x"]
+    assert (tmp_path / "lc" / "reap.stamp").is_file()
+
 def test_task_start_here_runs_the_job_in_the_worktree_it_made(tmp_path):
     made = []
     rec = tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 7, "log": "L"}, now=NOW,

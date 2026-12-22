@@ -107,9 +107,9 @@ REAP_EVERY_S = 600
 def _reap_now(worktrees, repo, now=None, stamp=None):
     """-> worktrees.reap(repo), or an empty result when it ran less than REAP_EVERY_S ago (a stamp file)."""
     import time
-    from ..core.settings import state_root
+    from .tasks import state_dir
     now = time.time() if now is None else now
-    stamp = Path(stamp or state_root() / "lifecycle" / "reap.stamp")
+    stamp = Path(stamp or state_dir() / "reap.stamp")    # with the ledger; state_root()/lifecycle was a new folder in the checkout
     try:
         if now - stamp.stat().st_mtime < REAP_EVERY_S:
             return {"removed": [], "kept": [], "told": []}
@@ -349,9 +349,9 @@ def cmd_task(argv):
     new = tasks.ingest()
     done = tasks.collect_jobs(tasks.ledger())          # run jobs whose signed result came back
     from . import worktrees
-    gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     led = tasks.ledger()
-    tasks.settle(led)
+    tasks.settle(led)                                    # judged first: a job's check runs in its folder
+    gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     resumed = tasks.resume_waiting(led)                  # P9 f: a job that waited for the claude login goes on
     tasks.attach_owner_actions(led)
     if a.json:

@@ -13,8 +13,8 @@
   why: two jobs never share one tree
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '        if running:'
-  - '        if False:'
+  - '            if running:'
+  - '            if False:'
   why: a running job's tree is never removed
 - file: fieldkit/desk/saferemove.py
   swap:
@@ -28,8 +28,8 @@
   why: a tree the conditions refuse stays
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - 'if path.parent.resolve() != root or not path.name.startswith(PREFIX):'
-  - 'if path.parent.resolve() != root:'
+  - 'if p.parent.resolve() == root and p.name.startswith(PREFIX)]'
+  - 'if p.parent.resolve() == root]'
   why: only wt-job-* trees, the ones a job start made, are reaped
 - file: fieldkit/lifecycle/tasks.py
   swap:
@@ -96,3 +96,68 @@
   - '    line += lessons_note(ls)'
   - '    pass'
   why: the plan line carries the count
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        elif not pid and said is None:"
+  - "        elif False:"
+  why: "a folder with no record and no job in the ledger stays: nothing is known about it"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if said == \"live\":"
+  - "        if False:"
+  why: "a job the ledger or a lease calls live keeps its folder"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if tid in self.now:\n            return self.now[tid]\n        if self.old is None:"
+  - "        if tid in self.now:\n            return self.now[tid]\n        if False:"
+  why: "a job that ended in an older month is looked up in that month's file"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if said == \"stopped\" and _git("
+  - "        if False and _git("
+  why: "a stopped job's folder stays while its commits are not in main"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - " or (path and joblease.holder(str(path), alive=alive)):"
+  - " or False:"
+  why: "another live job working in the folder keeps it"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "    except Exception:  # noqa: BLE001\n        return \"live\""
+  - "    except Exception:  # noqa: BLE001\n        return None"
+  why: "an unreadable ledger is a doubt, and a doubt never deletes"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if looked >= look or len(out[\"removed\"]) >= limit:"
+  - "        if False:"
+  why: "a pass deletes and looks at a few folders only"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "    return rows[at + 1:] + rows[:at + 1]"
+  - "    return rows"
+  why: "the next pass goes on after the folder the last one stopped at"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if asked is None:                                  # origin is asked once"
+  - "        if True:                                           # origin is asked once"
+  why: "origin is asked once a pass, not once per folder"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if not asked:"
+  - "        if False:"
+  why: "no answer from origin deletes nothing"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "            _note_removed(facts, sha, task, log)"
+  - "            pass"
+  why: "each deleted folder leaves one line with its commit and the command that makes it again"
+- file: fieldkit/lifecycle/__init__.py
+  swap:
+  - "    stamp = Path(stamp or state_dir() / \"reap.stamp\")"
+  - "    stamp = Path(stamp or Path.cwd() / \"lifecycle\" / \"reap.stamp\")"
+  why: "the reap stamp lies with the ledger, never in a new folder of the checkout"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if t.get(\"status\") in (\"started\", \"done\") and t.get(\"accept\") and not t.get(\"verdict\"):"
+  - "        if False:"
+  why: "a job whose result is not judged yet keeps its folder: its check runs there"

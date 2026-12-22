@@ -163,8 +163,99 @@ def _keep_job_reports(path, main):
         return None
 
 
-def reap(repo, run=fkproc.run, root=None, alive=None):
-    """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}."""
+REAP_PER_ROUND = 8        # folders deleted in one pass: each holds about 5,000 files, so a 5400 rpm disk stays usable;
+                          # 8 every ten minutes is over a thousand a day (2026-12-22: 181 job folders stood)
+LOOK_PER_ROUND = 16       # folders git is asked about in one pass (0.3 s each, measured on 181): a status read waits
+                          # for this; the next pass goes on where this one stopped
+DONE = ("done", "merged", "cancelled")
+
+
+class Jobs:
+    """The job ledger for one pass. The current month is asked first; the older files (4.8 MB on 2026-12-22) are read
+    once, only when a folder's job is not in the current one, and only the jobs asked about are kept."""
+
+    def __init__(self, wanted=()):
+        self.wanted, self.now, self.old = set(wanted), None, None
+
+    def get(self, tid):
+        from . import tasks
+        if self.now is None:
+            self.now = tasks.ledger()
+        if tid in self.now:
+            return self.now[tid]
+        if self.old is None:
+            old = {}
+            for path in tasks.ledger_files():
+                if path == tasks.ledger_path():
+                    continue
+                with open(path, encoding="utf-8", errors="replace") as fh:      # an unreadable file raises: unknown
+                    for line in fh:
+                        try:
+                            r = json.loads(line)
+                        except ValueError:
+                            continue
+                        if r.get("id") in self.wanted or r.get("id") == tid:
+                            old.setdefault(r["id"], {}).update({k: v for k, v in r.items() if v not in (None, "")})
+            self.old = old
+        return self.old.get(tid)
+
+
+def job_state(task_id, alive, jobs=None, path=None):
+    """What the lease and the job ledger say about the job a folder is named for -> "live", "done", "stopped" or
+    None (no such job: nothing is known). A job whose result is not judged yet is live: its check runs in the
+    folder. A job that waited for the model login is relaunched with no record beside
+    its folder (38 of 91 such folders on 2026-12-22, kept forever); the ledger knows every start, relaunch and end.
+    Any error answers "live": a doubt never deletes."""
+    try:
+        from . import joblease, tasks
+        held = joblease.read(task_id)
+        if (held and joblease.live(held, alive=alive)[0]) or (path and joblease.holder(str(path), alive=alive)):
+            return "live"                                  # its own runner, or another job (a repair, a check) in it
+        t = (jobs or Jobs()).get(task_id)
+        if not t:
+            return None
+        if tasks.is_live(t, time.time(), alive) or t.get("checking") or tasks.being_checked(task_id):
+            return "live"
+        if t.get("status") in ("started", "done") and t.get("accept") and not t.get("verdict"):
+            return "live"                                  # 2026-12-22: two merged jobs read as failed, because
+                                                           # their acceptance command had no folder left to start in
+        return "done" if t.get("status") in DONE else "stopped"
+    except Exception:  # noqa: BLE001
+        return "live"
+
+
+def _state_file(name):
+    from .tasks import state_dir
+    return state_dir() / name
+
+
+def _note_removed(facts, sha, task, log=None):
+    """One line per deleted folder, so it can be made again: where, which job, which commit, the command. Never raises."""
+    try:
+        row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "path": facts["path"], "task": task, "head": sha,
+               "ref": facts["ref"], "bytes": facts["bytes"],
+               "restore": f'git -C "{facts["main"]}" worktree add "{facts["path"]}" {sha}'}
+        with open(log or _state_file("reaped.jsonl"), "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(row) + "\n")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _from_mark(rows, mark):
+    """`rows` turned so the pass begins after the folder the last pass stopped at (its name is in the file `mark`)."""
+    try:
+        last = Path(mark).read_text(encoding="utf-8").strip()
+    except OSError:
+        return rows
+    at = next((i for i, r in enumerate(rows) if r[0].name == last), -1)
+    return rows[at + 1:] + rows[:at + 1]
+
+
+def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER_ROUND, look=LOOK_PER_ROUND,
+         log=None, mark=None):
+    """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}.
+    A folder goes only when its job is over (the process recorded beside it is gone, or the ledger says the job
+    ended), no lease or ledger row calls it live, and desk/saferemove.py approves it. Never on age."""
     if alive is None:
         from ..peers.peers import pid_alive as alive
     from ..desk import saferemove
@@ -173,21 +264,47 @@ def reap(repo, run=fkproc.run, root=None, alive=None):
     if main is None:
         return out
     root = Path(root or scratch_root()).resolve()
-    for path, _sha in listed(main, run=run):
-        if path.parent.resolve() != root or not path.name.startswith(PREFIX):
-            continue
+    mine = [(p, sha) for p, sha in listed(main, run=run) if p.parent.resolve() == root and p.name.startswith(PREFIX)]
+    jobs = Jobs(p.name[len(PREFIX):] for p, _ in mine)
+    over = []                                              # the folders whose job is over: only these cost a git call
+    for path, sha in mine:
+        task = path.name[len(PREFIX):]
+        said = state(task, alive, path) if state else job_state(task, alive, jobs, path)
         pid = _owner(path).get("pid")
-        if not pid:
-            out["kept"].append((str(path), "no process recorded for it"))
+        if said == "live":
+            out["kept"].append((str(path), "its job is live (ledger or lease)"))
+        elif not pid and said is None:
+            out["kept"].append((str(path), "no process recorded for it and the ledger has no such job: a person looks"))
+        else:
+            over.append((path, sha, task, said, pid))
+    if not over:
+        return out
+    mark = Path(mark or _state_file("reap-next.txt"))
+    asked, looked, last = None, 0, None
+    for path, sha, task, said, pid in _from_mark(over, mark):
+        if pid:
+            try:
+                running = alive(int(pid))
+            except (OSError, ValueError):
+                running = True
+            if running:                                    # a number another program may hold now: the next pass asks again
+                out["kept"].append((str(path), f"its job (PID {pid}) is running"))
+                continue
+        if looked >= look or len(out["removed"]) >= limit:
+            out["kept"].append((str(path), "not looked at in this pass: the next one goes on from here"))
             continue
-        try:
-            running = alive(int(pid))
-        except (OSError, ValueError):
-            running = True
-        if running:
-            out["kept"].append((str(path), f"its job (PID {pid}) is running"))
+        if asked is None:                                  # origin is asked once per pass, not once per folder
+            asked = _git(main, "fetch", "--quiet", "--prune", "origin", run=run,
+                         timeout=120)[0] == 0              # waiter: this pass gives up; nothing is deleted
+        if not asked:
+            out["kept"].append((str(path), "origin (GitHub) could not be asked, so nothing proves the work is there"))
             continue
-        facts, why = saferemove.assess(path, run=run)     # the one set of conditions for a direct delete
+        looked, last = looked + 1, path.name
+        if said == "stopped" and _git(main, "merge-base", "--is-ancestor", sha, "refs/remotes/origin/main",
+                                      run=run)[0] != 0:
+            out["kept"].append((str(path), "its job stopped with commits that are not in main: a repair may need it"))
+            continue
+        facts, why = saferemove.assess(path, run=run, fetch=False)     # the one set of conditions for a direct delete
         if facts is None:
             out["kept"].append((str(path), why or "not a git worktree"))
             continue
@@ -196,6 +313,12 @@ def reap(repo, run=fkproc.run, root=None, alive=None):
         if ok:
             out["removed"].append(str(path))
             out["told"].append(line)
+            _note_removed(facts, sha, task, log)
         else:
             out["kept"].append((str(path), line))
+    if last:
+        try:
+            mark.write_text(last, encoding="utf-8")
+        except OSError:
+            pass
     return out
