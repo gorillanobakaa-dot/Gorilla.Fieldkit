@@ -1478,8 +1478,12 @@ commands:
     - id: rotate:fn:rotate._facts
       kind: routine
       what: fieldkit/tokens/rotate.py::_facts
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate facts
+      flag: facts
+      proof: tests/test_session_parity_w4i.py::test_facts_are_the_same
+      proven_by: tests/test_session_parity_w4i.py::test_facts_are_the_same
     - id: rotate:fn:rotate._fmt
       kind: routine
       what: fieldkit/tokens/rotate.py::_fmt
