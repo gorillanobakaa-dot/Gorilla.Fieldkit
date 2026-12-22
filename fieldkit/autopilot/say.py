@@ -477,12 +477,12 @@ def close_paths(full, most=3, budget=3000):
         folder, depth = queue.pop(0)
         try:
             with os.scandir(folder) as entries:
-                for e in entries:
+                for e in sorted(entries, key=lambda e: e.name):     # disk order differs per disk; the budget cut must not
                     seen += 1
                     if seen > budget:
                         break
                     if e.is_dir(follow_symlinks=False):
-                        if depth < (0 if wide else 2) and not e.name.startswith(".") and e.name not in ("node_modules", "target"):
+                        if depth < (0 if wide else 2) and not e.name.startswith(".") and e.name not in ("node_modules", "target", "__pycache__"):
                             queue.append((e.path, depth + 1))
                         continue
                     score = difflib.SequenceMatcher(None, want, e.name.lower()).ratio()

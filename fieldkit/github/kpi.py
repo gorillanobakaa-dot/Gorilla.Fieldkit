@@ -403,6 +403,11 @@ def run(ports, cfg=None, now=None, send=send_zero):
         state = {}
     res, state = judge(collect(ports, now), cfg, state, now)
     res["sent"], res["not_sent"] = [], []
+    try:                                                  # G12.4: machine-minutes CI reuse saved today (an estimate)
+        from ..method import cireuse
+        res["reuse_saved_min"] = cireuse.saved_minutes(now=now)
+    except Exception:  # noqa: BLE001 - a missing number never costs the nine KPIs
+        res["reuse_saved_min"] = None
     for r in res["kpis"]:
         if r["status"] == "alarm" and not state[r["id"]].get("sent"):
             try:
@@ -455,6 +460,8 @@ def render(res):
     L = [line(res), "", f"read at {time.strftime('%H:%M', time.localtime(res['at']))}"]
     L += [f"  {mark[r['status']]}  {r['name']}: {r['text']}" + (f"  -> {r['actor']}" if r["status"] == "alarm" else "")
           for r in res["kpis"]]
+    if res.get("reuse_saved_min") is not None:
+        L.append(f"  CI reuse saved about {res['reuse_saved_min']} machine-minutes today (estimate from the shard budget)")
     L.append("NEXT: fk kpi --compute")
     return "\n".join(L)
 
@@ -473,6 +480,14 @@ def main(argv=None):
         from . import traffic
         return traffic.main(["--compute"])
     res = None if a.compute else saved()
+    if res is not None:                  # G17.29 wave 2c: the Rust reader, the Python one when it is not here
+        from fieldkit.desk import rust_w2c
+        from datetime import datetime
+        off = int(datetime.fromtimestamp(res.get("at") or 0).astimezone().utcoffset().total_seconds() // 60)
+        got = rust_w2c.ask("kpi", ["kpi", "--state", home(), "--tz-minutes", off] + (["--json"] if a.json else ["--line"] if a.line else []))
+        if got:
+            sys.stdout.write(got[1])
+            return got[0]
     if res is None:
         from fieldkit.core import lowprio
         lowprio.lower()

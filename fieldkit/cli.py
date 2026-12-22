@@ -2285,6 +2285,10 @@ def build_parser():
                               "send, control; no verb opens a menu (fk session)")
     ses.add_argument("args", nargs=argparse.REMAINDER)
     ses.set_defaults(fn=lambda a: __import__("fieldkit.session.cli", fromlist=["main"]).main(a.args))
+    flw = sub.add_parser("flow", add_help=False,
+                         help="the one runner: workflows as data with checkpoints and resume; plan, bench, report (fk flow)")
+    flw.add_argument("args", nargs=argparse.REMAINDER)
+    flw.set_defaults(fn=lambda a: __import__("fieldkit.flow.cli", fromlist=["main"]).main(a.args))
     sd = sub.add_parser("send", add_help=False,
                         help="send a note, file or picture to any agent or link: fieldkit send TARGET text (fk send)")
     sd.add_argument("args", nargs=argparse.REMAINDER)
@@ -4512,6 +4516,9 @@ def _main(argv=None):
     if args[:1] == ["session"]:                       # one front door for every session tool (fieldkit/session, G17.29)
         from .session import cli as session_cli
         return session_cli.main(args[1:])
+    if args[:1] == ["flow"]:                          # the one runner for every harness (fieldkit/flow, G17.29 stage C)
+        from .flow import cli as flow_cli
+        return flow_cli.main(args[1:])
     if args[:1] == ["send"]:                          # one send for every agent and link (fieldkit/send, G15.48)
         from .send import cli as send_cli
         return send_cli.main(args[1:])
