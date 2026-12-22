@@ -975,3 +975,11 @@ signatures:
   source: "main red 2026-12-22, run 51101815917: PR 2403 changed rust/fieldkit-find without new programs; the PR ran only tests/test_desk_finder.py"
   cause: The Rust search source changed but the ready programs in fieldkit/desk/find_bin were not rebuilt.
   fix: "Push, then `fieldkit emerge run fieldkit-find-packaged` (it finds the run built from these sources and waits for it) and commit fieldkit/desk/find_bin."
+
+- id: ci-rust-twin-older-than-its-python-reader
+  pattern: "AssertionError: an old reader and the Rust program differ"
+  whole_log: true
+  gate: .github/ci_e2e.py twins()
+  source: "PR 2450, run 51145485466, 2026-12-22: PR 2412 changed the brief text of lifecycle/roundup.py, not its twin rust/gorilla-audit/src/roundup_w5.rs; it merged green because a Python change selected no Rust job"
+  cause: A Python reader and its twin in rust/gorilla-audit give different text or numbers.
+  fix: "change both in one commit; the named test shows the difference. ci_e2e.py now runs the comparison for every reader the parity tests name"
