@@ -309,9 +309,12 @@ class Ports:
             return []
         from ..zero import net
         start = max(0, net.log_size() - 1048576)
-        items = [e for _, e in net.entries(start) if e.get("kind") == "msg" and e.get("from") == zero
+        log = [e for _, e in net.entries(start)]                    # one read and parse of the 1 MB, not two
+        items = [e for e in log if e.get("kind") == "msg" and e.get("from") == zero
                  and e.get("to") in (me, me.rsplit("@", 1)[0])]
-        acked = {e.get("ref") for _, e in net.entries(start) if e.get("kind") == "ack" and e.get("from") == me}
+        if not items:
+            return []
+        acked = {e.get("ref") for e in log if e.get("kind") == "ack" and e.get("from") == me}
         return [e for e in items if e.get("id") not in acked]
 
     def live(self):

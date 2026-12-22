@@ -301,8 +301,9 @@ def _alive(num, alive):
     return ci_wake.running(num, None, alive or ci_wake.pid_alive) or (ci_wake.waits_dir() / "handed" / f"pr-{num}.json").is_file()
 
 
-def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive=None, parked=None):
-    """-> the findings of one worktree: [{kind, root, branch, detail, next, age_h, blocking}]."""
+def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive=None, parked=None, blocking_only=False):
+    """-> the findings of one worktree: [{kind, root, branch, detail, next, age_h, blocking}]. blocking_only: the caller
+    reads only UNCOMMITTED and UNPUSHED (the Stop hook, the archive refusal, the pool), so the gh pr list is never asked."""
     now = time.time() if now is None else now
     gh = gh or _gh_prs
     root = Path(root)
@@ -330,7 +331,7 @@ def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive
     default = _default_ref(root)
     if n.isdigit() and int(n) > 0:
         add("UNPUSHED", why, f'cd "{root}" && fieldkit ship push --auto', _age_h(root, now))
-    elif branch and branch not in MAIN_NAMES and default and _git(root, "merge-base", "--is-ancestor", "HEAD", default) is None \
+    elif not blocking_only and branch and branch not in MAIN_NAMES and default and _git(root, "merge-base", "--is-ancestor", "HEAD", default) is None \
             and _git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}") is not None:
         head = (_git(root, "rev-parse", "HEAD") or "").strip()
         prs = gh(root, branch)
@@ -358,7 +359,7 @@ def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive
     return out
 
 
-def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, gh_open=None, *, keeper=False):
+def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, gh_open=None, *, keeper=False, blocking_only=False):
     """-> every finding. session = a transcript path (scope to what it touched), repos = extra repository roots."""
     from ..core import sync
     if parked is None:
@@ -397,7 +398,7 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
         checked += 1
         only = roots_scope is not None and not _linked(wt)
         try:
-            found += scan_worktree(wt, edited, only, now_val, gh_fn, alive, parked)
+            found += scan_worktree(wt, edited, only, now_val, gh_fn, alive, parked, blocking_only)
         except Exception:  # noqa: BLE001 - one broken worktree never hides the others
             continue
     if keeper:
@@ -409,6 +410,10 @@ def line(f):
     return f"{f['kind']:<11} {f['root']} [{f['branch'] or '(detached)'}]: {f['detail']} NEXT: {f['next']}"
 
 
+def _scan_blocking(**kw):
+    return scan(blocking_only=True, **kw)
+
+
 def blocking(found):
     return [f for f in found if f["blocking"]]
 
@@ -416,7 +421,7 @@ def blocking(found):
 def stop_reasons(transcript, scan_fn=None):
     """-> the end-of-turn reasons for the Stop hook ([] = the turn may end). Never raises."""
     try:
-        fs = blocking((scan_fn or scan)(session=transcript))
+        fs = blocking((scan_fn or _scan_blocking)(session=transcript))
         return [f"PERMANENCE: {line(f)}" for f in fs]
     except Exception:  # noqa: BLE001
         return []
@@ -436,7 +441,7 @@ def archive_refusal(call, scan_fn=None, records=None):
             tp = transcript_for(cli) if cli else None
         if not tp:
             return None
-        fs = blocking((scan_fn or scan)(session=tp))
+        fs = blocking((scan_fn or _scan_blocking)(session=tp))
         if not fs:
             return None
         from .archive_override import tail

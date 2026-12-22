@@ -779,10 +779,39 @@ def _session_pr_urls(cid: str, home_dir: Path | None = None, max_bytes: int = 52
     return found
 
 
+def _merged_path():
+    from ..core import settings
+    return Path(settings.state_root()) / "state" / "antigravity" / "pr-merged.json"
+
+
+def _merged_known() -> set:
+    try:
+        d = json.loads(_merged_path().read_text(encoding="utf-8"))
+        return set(d) if isinstance(d, list) else set()
+    except (OSError, ValueError):
+        return set()
+
+
+def _remember_merged(url: str) -> None:
+    """A merged PR never becomes anything else: GitHub is not asked about it again on the next sweep."""
+    try:
+        known = _merged_known()
+        known.add(url)
+        p = _merged_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(sorted(known)[-5000:]), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass
+
+
 def _gh_pr_state(url: str) -> str | None:
     """Return uppercase GitHub PR state ('OPEN', 'MERGED', 'CLOSED') or None on error (fail-closed)."""
     from .. import proc as fkproc
 
+    if url in _merged_known():
+        return "MERGED"
     try:
         r = fkproc.run(["gh", "pr", "view", url, "--json", "state", "-q", ".state"], capture_output=True, text=True, timeout=20)
     except Exception:  # noqa: BLE001
@@ -790,6 +819,8 @@ def _gh_pr_state(url: str) -> str | None:
     if r.returncode != 0:
         return None
     val = (r.stdout or "").strip().upper()
+    if val == "MERGED":
+        _remember_merged(url)
     return val if val in ("OPEN", "MERGED", "CLOSED") else None
 
 
