@@ -279,5 +279,7 @@ def test_a_new_red_streak_is_re_run_once_before_a_fix_job():
     r = mainred.judge(runs)
     assert mainred.rerun_due(r, {}) == "77"
     assert mainred.rerun_due(r, {"rerun:77": 1.0}) == ""
+    waiting = [{"status": "queued", "conclusion": "", "headSha": "d" * 40}, *runs]
+    assert mainred.rerun_due(mainred.judge(waiting), {}) == ""      # a re-run would push the newest commit's run out
     runs[0]["attempt"] = 2
     assert mainred.rerun_due(mainred.judge(runs), {}) == ""                                  # re-run already: red stands

@@ -486,6 +486,8 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
         try:
             r = launch(["runbook", "run", str(rb)])
             rec.update(how="autopilot runbook", runbook=str(rb), pid=r.get("pid"), log=r.get("log"))
+            from . import jobpid
+            rec["born"] = jobpid.birth(r.get("pid"))
             worktrees.own(wt, r.get("pid"), tid)
             if r.get("pid"):
                 try:
@@ -752,14 +754,13 @@ def ingest(items=None):
 def settle(tasks, alive=None, merged=None, gate_fn=None):
     """A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
-    ids it marked. A peer task is the peer's to report."""
-    if alive is None:
-        from ..peers.peers import pid_alive as alive
+    ids it marked. A peer task is the peer's to report. A PID another program has now is not this job's (jobpid)."""
+    from . import jobpid
     out = []
     for t in tasks.values():
         if t.get("status") == "started" and t.get("on") == "here" and t.get("pid"):
             try:
-                gone = not alive(int(t["pid"]))
+                gone = not jobpid.alive(t, alive)
             except (OSError, ValueError):
                 gone = False
             if gone:
@@ -940,14 +941,15 @@ def resume_waiting(tasks, check=None, launch=None):
     except Exception as e:  # noqa: BLE001 - it stays waiting; the next pass tries again
         t["answer"] = f"relaunch after the login came back failed: {e}"[:300]
         return []
-    t.update(status="started", pid=r.get("pid"), log=r.get("log"), resumed="auth")
+    from . import jobpid
+    t.update(status="started", pid=r.get("pid"), log=r.get("log"), resumed="auth", born=jobpid.birth(r.get("pid")))
     if r.get("pid"):
         try:
             joblease.take(t["id"], r.get("pid"), t.get("worktree") or "", t.get("hash") or "", r.get("log") or "",
                           wall=int(t.get("wall") or 120))
         except joblease.Held:
             pass
-    _append({"id": t["id"], "status": "started", "pid": r.get("pid"), "log": r.get("log"), "resumed": "auth",
+    _append({"id": t["id"], "status": "started", "pid": r.get("pid"), "log": r.get("log"), "resumed": "auth", "born": t["born"],
              "at": time.strftime("%Y-%m-%d %H:%M:%S")})
     _room(f"task:{t['id']}", f"task resumed after the claude login came back: {t.get('title', '')}")
     return [t["id"]]
@@ -958,7 +960,8 @@ def is_live(t, now, alive):
     if t.get("status") != "started":
         return t.get("status") in LIVE
     if t.get("on") == "here" and t.get("pid"):
-        return bool(alive(int(t["pid"])))
+        from . import jobpid
+        return jobpid.alive(t, alive)
     try:
         age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
     except (KeyError, ValueError):
@@ -980,8 +983,6 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
     `everything=False` keeps only the newest ENDED_SHOWN ended jobs and says how many are not shown."""
     roots = roots or [jobcard.REPO]
     newest = sorted(tasks.values(), key=lambda t: (t.get("at") or "", t["id"]), reverse=True)
-    if alive is None:
-        from ..peers.peers import pid_alive as alive
     now = time.time() if now is None else now
     live = [t for t in newest if is_live(t, now, alive)]
     ended = [t for t in newest if t not in live]
