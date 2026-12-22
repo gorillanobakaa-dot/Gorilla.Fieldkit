@@ -93,7 +93,7 @@ commands:
       status: rust
       wave: 3
       rust: relapse
-      flag: '--baseline'
+      flag: --baseline
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--dest
       kind: option
@@ -149,7 +149,7 @@ commands:
       status: rust
       wave: 3
       rust: relapse
-      flag: '--mistakes'
+      flag: --mistakes
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--out
       kind: option
@@ -212,19 +212,22 @@ commands:
       what: fieldkit/desk/relapse.py::_rust_args
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse._rust_first
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_first
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse._rust_program
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_program
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse.cost
       kind: routine
       what: fieldkit/desk/relapse.py::cost
@@ -455,7 +458,7 @@ commands:
       status: rust
       wave: 1
       rust: cost-report
-      flag: '--bill'
+      flag: --bill
       proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
       proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--date
@@ -472,7 +475,7 @@ commands:
       status: rust
       wave: 1
       rust: cost-report
-      flag: '--json'
+      flag: --json
       proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
       proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--mine
@@ -481,7 +484,7 @@ commands:
       status: rust
       wave: 1
       rust: cost-report
-      flag: '--mine'
+      flag: --mine
       proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
       proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--peer
@@ -490,7 +493,7 @@ commands:
       status: rust
       wave: 1
       rust: cost-report
-      flag: '--peer'
+      flag: --peer
       proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
       proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--since
@@ -499,7 +502,7 @@ commands:
       status: rust
       wave: 1
       rust: cost-report
-      flag: '--since'
+      flag: --since
       proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
       proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--until
@@ -508,7 +511,7 @@ commands:
       status: rust
       wave: 1
       rust: cost-report
-      flag: '--until'
+      flag: --until
       proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
       proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_daily._cut
@@ -716,7 +719,7 @@ commands:
       status: rust
       wave: 1
       rust: cost-report
-      flag: '--json'
+      flag: --json
       proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
       proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
   session-cost:
@@ -786,7 +789,7 @@ commands:
       status: rust
       wave: 1
       rust: session-cost
-      flag: '--assume'
+      flag: --assume
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--calls
@@ -795,7 +798,7 @@ commands:
       status: rust
       wave: 1
       rust: session-cost
-      flag: '--calls'
+      flag: --calls
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--doctor
@@ -814,7 +817,7 @@ commands:
       status: rust
       wave: 1
       rust: session-cost
-      flag: '--json'
+      flag: --json
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--list
@@ -823,7 +826,7 @@ commands:
       status: rust
       wave: 1
       rust: session-cost
-      flag: '--list'
+      flag: --list
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--live
@@ -841,9 +844,10 @@ commands:
       what: --since
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --since
-      proof: 'same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452'
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--source
       kind: option
       what: --source
@@ -854,16 +858,17 @@ commands:
       what: --until
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --until
-      proof: --until is exclusive, as in the old reader
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--warn-usd
       kind: option
       what: --warn-usd
       status: rust
       wave: 1
       rust: session-cost
-      flag: '--warn-usd'
+      flag: --warn-usd
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._activity_mtime
@@ -1138,7 +1143,7 @@ commands:
       status: rust
       wave: 1
       rust: session-cost
-      flag: '--json'
+      flag: --json
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:output:text table
@@ -3630,6 +3635,11 @@ commands:
       what: fieldkit/capture/cli.py::_not_built
       status: gap
       wave: 5
+    - id: capture:fn:cli._sz
+      kind: routine
+      what: fieldkit/capture/cli.py::_sz
+      status: gap
+      wave: 5
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
@@ -3723,6 +3733,11 @@ commands:
     - id: capture:fn:cli.main
       kind: routine
       what: fieldkit/capture/cli.py::main
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.store_size
+      kind: routine
+      what: fieldkit/capture/cli.py::store_size
       status: gap
       wave: 5
     - id: capture:fn:cli.work
@@ -4324,6 +4339,7 @@ commands:
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/economy/core.py
     - fieldkit/github/findings.yaml
+    - fieldkit/hog/churn_allow.yaml
     - fieldkit/integration/mutations.yaml
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/antigravity_harness.py
@@ -4411,6 +4427,11 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._hook_rust
+      kind: routine
+      what: fieldkit/refusals.py::_hook_rust
+      status: gap
+      wave: 2
     - id: refusals:fn:refusals._load
       kind: routine
       what: fieldkit/refusals.py::_load
@@ -4666,6 +4687,7 @@ commands:
     - fieldkit/github/ghnow.py
     - fieldkit/github/kpi.yaml
     - fieldkit/github/traffic.py
+    - fieldkit/hog/churn_allow.yaml
     - fieldkit/lifecycle/keeper.py
     - fieldkit/reports/jobstate.py
     - fieldkit/session/core.py

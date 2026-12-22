@@ -78,8 +78,8 @@ MAPPED = {
     "relapse:verb:debts": ("relapse", "debts", "relapse debts DIR --ledger FILE"),
     "relapse:verb:PATH (scan a log)": ("relapse", "scan", "relapse scan PATH --out DIR"),
     "cost:opt:--date": ("relapse", "--date", "2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452"),
-    "session-cost:opt:--since": ("relapse", "--since", "same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452"),
-    "session-cost:opt:--until": ("relapse", "--until", "--until is exclusive, as in the old reader"),
+    "session-cost:opt:--since": ("session-cost", "--since", "tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning"),
+    "session-cost:opt:--until": ("session-cost", "--until", "tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning"),
 }
 
 # Hooks, loops and timers that call an old reader. If the old reader goes, each of these breaks until its row says rust.
@@ -321,7 +321,7 @@ def build(old, with_callers=True):
             if eid in MAPPED:
                 v, f, pr = MAPPED[eid]
                 e.update(status="rust", rust=v, flag=f, proof=pr)
-                if "_w2c.py" in pr:
+                if "_w2c.py" in pr or "_w1.py" in pr:
                     e["proven_by"] = pr
             if eid in KEEP:
                 e.update(status="keep-python", why=KEEP[eid])

@@ -9,3 +9,6 @@
 - file: rust/gorilla-audit/parity_check.py
   swap: ['if e["rust"].split()[0] not in text or (e.get("flag") and e["flag"] not in text):', 'if False:']
   why: a Rust verb or flag absent from the help goes unnoticed
+- file: rust/gorilla-audit/parity_check.py
+  swap: ['if e.get("proven_by") and not test_exists(e["proven_by"], root):', 'if False:']
+  why: a row may name a proof test that was never committed
