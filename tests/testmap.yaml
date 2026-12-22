@@ -11,6 +11,13 @@
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
+# tests/test_procs.py reads every file of these folders for a background start with no record (main red 2026-12-22:
+# lifecycle/tune.py got one, and its pull request ran other tests only)
+- {glob: "fieldkit/autopilot/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/emerge/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/thermal/*.py", tests: [tests/test_procs.py], also: true}
+- {glob: "fieldkit/peers/*.py", tests: [tests/test_procs.py], also: true}
 # every command a signature's fix names must exist (main red 2026-12-22, run 51113479403: the PR ran 7 other files)
 - {glob: "fieldkit/build/signatures/*.yaml", tests: [tests/test_signature_commands.py], also: true}
 # a card completed in tools.yaml must leave the debt list (main red twice: 2026-12-14 a7726766 and after G8.1 safety

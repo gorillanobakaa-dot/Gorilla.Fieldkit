@@ -291,10 +291,16 @@ def _pip_reason(stderr):
 
 
 def wheel(src=None, run=fkproc.run, stamp=None, scripts=None):
-    """Install Fieldkit as a wheel (not editable) from `src` (the main checkout, else this folder) and stamp the
-    commit it was built from. -> exit code; one line, and the command when it fails."""
+    """Install Fieldkit as a wheel (not editable) from `src` and stamp the commit it was built from. With no `src`:
+    the tree level with origin/main (level_source), else the folder in the stamp, else this folder.
+    -> exit code; one line, and the command when it fails."""
     # from a wheel, ROOT is site-packages: the stamp remembers the folder it was built from
-    src = Path(src or main_checkout() or read_stamp(stamp).get("source") or ROOT)
+    if src is None:
+        # 2026-12-22 19:05: `fieldkit doctor --wheel` took the main checkout, 148 merges behind, and replaced a newer
+        # running copy with older code. The repair already asked level_source (2026-12-20); this door did not.
+        main = main_checkout()
+        src = level_source(main, run=run) if main else None
+    src = Path(src or read_stamp(stamp).get("source") or ROOT)
     argv = nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "--disable-pip-version-check", "-q", str(src))
     # only the real pip run touches the real launchers: a test's fake run writes none (2026-12-15: a sanity call of the
     # old test renamed the live fk.exe away and fk was gone for 3 minutes)

@@ -9,3 +9,18 @@
   - "    if accept_ok == UNFINISHED:\n        return {\"kind\": \"not_finished\""
   - "    if False:\n        return {\"kind\": \"not_finished\""
   why: an unfinished acceptance command is never passed or sent back
+- file: fieldkit/lifecycle/roles.py
+  swap:
+  - "    if kind is None and res.get(\"session_id\"):"
+  - "    if False:"
+  why: a reviewer whose turns ran out is not asked for its verdict, and the finished job is sent back
+- file: fieldkit/lifecycle/roles.py
+  swap:
+  - "    return float(minutes) * 60 or None"
+  - "    return float(minutes or 15) * 60"
+  why: the reviewer is stopped by the clock again
+- file: fieldkit/lifecycle/roles.py
+  swap:
+  - "    return fkproc.run_idle(cmd, idle=timeout, **kw) if timeout else"
+  - "    return fkproc.run(cmd, timeout=timeout, **kw) if timeout else"
+  why: a slow acceptance command is cut off while it works
