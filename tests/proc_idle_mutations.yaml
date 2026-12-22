@@ -16,14 +16,20 @@
   - out.read().decode(enc or "utf-8", errs))
   why: the error output is lost
 - file: fieldkit/proc.py
-  swap: ['if shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):', 'if shown and shown >= SCREEN_BYTES:']
+  swap: ['if waits or shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):', 'if waits or shown and shown >= SCREEN_BYTES:']
   why: a server or a watch holds a CI shard until its last minute
 - file: fieldkit/proc.py
-  swap: ['if shown and (now - shown_at >= idle or', 'if (now - shown_at >= idle or']
+  swap: ['if waits or shown and (now - shown_at >= idle or', 'if waits or (now - shown_at >= idle or']
   why: a slow program that has shown nothing yet is closed
 - file: fieldkit/proc.py
-  swap: ['if quiet and not shown and', 'if False and']
+  swap: ['if quiet and not shown:', 'if False:']
   why: nobody can say which command holds the sweep
 - file: fieldkit/proc.py
   swap: ['shown_at = now if lines != before else shown_at', 'shown_at = now']
   why: a watch that rewrites its clock line is never closed and holds a CI shard
+- file: fieldkit/proc.py
+  swap: ['if waits or shown and', 'if shown and']
+  why: a program that only waits, and moves a little for ever, holds a CI shard until its last minute
+- file: fieldkit/method/tester_path.py
+  swap: ['        note(f"start {command}")', '        pass']
+  why: a stopped shard cannot say which command it was running

@@ -219,6 +219,7 @@ def progress(pid) -> float:
 
 
 STAYS_OPEN = None     # the return code of a program that showed its screen and did not end: a server, a watch, a menu
+WAITS = 0.05          # CPU seconds plus megabytes per second, over a whole idle window: below this it waits, it does not work
 SCREEN_BYTES = 65536  # more text than a person reads: a program that prints on and on has shown what it has
 
 
@@ -241,8 +242,9 @@ def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, s
 
     screen=True is for a reader of what a program SHOWS: a live program (a server, a watch) uses some CPU for ever, so it
     never counts as stuck and held a CI shard for 88 minutes (2026-12-22). Once it has shown text and no new line came for
-    `idle` seconds, or it has shown SCREEN_BYTES, it is closed and comes back with returncode STAYS_OPEN. One that works
-    and has shown nothing is left alone; quiet(args) is called once per idle window so a log can name it."""
+    `idle` seconds, or it has shown SCREEN_BYTES, or it did next to nothing (WAITS) for a whole idle window, it is closed
+    and comes back with returncode STAYS_OPEN: a loop that looks again every few seconds moves a little for ever. One that works and has shown nothing is left alone; quiet(args) is called once per
+    idle window so a log can name it."""
     import tempfile
     idle = IDLE_WINDOW if idle is None else idle
     for k in ("stdout", "stderr", "capture_output", "text", "timeout"):
@@ -252,7 +254,7 @@ def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, s
             open(os.path.join(box, "out"), "w+b") as out, open(os.path.join(box, "err"), "w+b") as err:
         proc = Popen(args, stdout=out, stderr=err, **kw)
         seen, since = sample(proc.pid), clock()
-        shown, lines, shown_at, said_at = 0, 0, since, since
+        shown, lines, shown_at, said_at, moved = 0, 0, since, since, 0.0
         while proc.poll() is None:
             try:
                 proc.wait(timeout=tick)          # waiter: one poll tick; progress decides
@@ -262,14 +264,18 @@ def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, s
                 if size != shown:
                     shown, before, lines = size, lines, _lines((out.name, err.name))
                     shown_at = now if lines != before else shown_at
-                if shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):
+                moved += abs(used - seen)        # a child that ended takes its count away: that was work too
+                window = screen and now - said_at >= idle
+                waits = window and moved < WAITS * (now - said_at)
+                if waits or shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):
                     kill_tree(proc.pid)
                     proc.wait()
                     proc.returncode = STAYS_OPEN
                     break
-                if quiet and not shown and now - said_at >= idle:
-                    said_at = now
-                    quiet(args)
+                if window:
+                    said_at, moved = now, 0.0
+                    if quiet and not shown:
+                        quiet(args)
                 if used != seen:
                     seen, since = used, now
                 elif now - since >= idle:

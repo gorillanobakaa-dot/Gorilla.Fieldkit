@@ -20,6 +20,7 @@ import subprocess
 from fieldkit import proc as fkproc
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -46,18 +47,29 @@ def argv_for(command):
     return [sys.executable, "-m", "fieldkit", *words]
 
 
+def note(text):
+    """One line in a file CI keeps with the test log (tests.yml uploads fieldkit-pytest-*.log), at once: a shard that is
+    stopped still says which command it was running. pytest hides what a running test prints."""
+    box = os.environ.get("RUNNER_TEMP")
+    if box and os.environ.get("CI"):
+        with open(Path(box) / f"fieldkit-pytest-sweep-{os.getpid()}.log", "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+
+
 def run_fresh(command, idle=None):
     """-> (exit code, output) of one command from an empty home folder, as a fresh install would."""
     with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
         env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1",
                    FIELDKIT_HUB_NOAUTO="1")               # a hook it runs must not leave the agents' room running
+        note(f"start {command}")
         try:
             r = fkproc.run_idle(argv_for(command), idle=idle, cwd=home, env=env, stdin=subprocess.DEVNULL, screen=True,
-                                quiet=lambda _: print(f"tester-path: {command} still works and has shown nothing yet",
-                                                      file=sys.__stderr__, flush=True))
+                                quiet=lambda _: note(f"still works and has shown nothing yet: {command}"))
         except subprocess.TimeoutExpired as e:
             return 124, "stopped: no progress for %d s (no CPU, no disk) and no output a reader can use" % e.timeout
+        finally:
+            note(f"end {command}")
         return 0 if r.returncode is fkproc.STAYS_OPEN else r.returncode, (r.stdout + r.stderr).strip()
 
 
