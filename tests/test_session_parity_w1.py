@@ -89,7 +89,7 @@ def test_cost_report_mine_is_the_same(env):
 @needs_exe
 def test_cost_report_peer_and_bill_is_the_same(env):
     (_, out), = same(env, "cost report --peer --bill", 1)
-    assert "12.345" in out                               # the peer's dollars were read, not skipped
+    assert json.loads(out)["usd_peer"] == round(12.345, 2)     # the peer's dollars were read, not skipped (cents)
 
 
 @needs_exe
