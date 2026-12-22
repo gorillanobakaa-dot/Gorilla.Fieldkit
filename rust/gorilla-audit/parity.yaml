@@ -1628,8 +1628,12 @@ commands:
     - id: rotate:fn:rotate._title_from_transcript
       kind: routine
       what: fieldkit/tokens/rotate.py::_title_from_transcript
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate title-of
+      flag: FILE
+      proof: tests/test_session_parity_w4d.py::test_title_of_is_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_title_of_is_the_same
     - id: rotate:fn:rotate._under
       kind: routine
       what: fieldkit/tokens/rotate.py::_under
@@ -1658,13 +1662,21 @@ commands:
     - id: rotate:fn:rotate._worktree_branch
       kind: routine
       what: fieldkit/tokens/rotate.py::_worktree_branch
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-branch
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:fn:rotate._worktree_head
       kind: routine
       what: fieldkit/tokens/rotate.py::_worktree_head
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-head
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:fn:rotate._zero_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::_zero_lines
