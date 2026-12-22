@@ -1696,8 +1696,12 @@ commands:
     - id: rotate:fn:rotate._inherit_work_for_session
       kind: routine
       what: fieldkit/tokens/rotate.py::_inherit_work_for_session
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate inherit-work
+      flag: inherit-work
+      proof: tests/test_session_parity_w4o.py::test_inherit_work_is_the_same
+      proven_by: tests/test_session_parity_w4o.py::test_inherit_work_is_the_same
     - id: rotate:fn:rotate._is_archived
       kind: routine
       what: fieldkit/tokens/rotate.py::_is_archived
@@ -1991,8 +1995,9 @@ commands:
     - id: rotate:fn:rotate.doctor
       kind: routine
       what: fieldkit/tokens/rotate.py::doctor
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it creates and removes a probe file in state/rotate to prove the folder is writable, and it asks the room hook for its state"
     - id: rotate:fn:rotate.endcheck
       kind: routine
       what: fieldkit/tokens/rotate.py::endcheck
@@ -2100,8 +2105,9 @@ commands:
     - id: rotate:fn:rotate.preflight_check
       kind: routine
       what: fieldkit/tokens/rotate.py::preflight_check
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it calls rotate.check, which appends the verdict to state/rotate/verdicts.jsonl; the verdict itself is the Rust verbs judged and table"
     - id: rotate:fn:rotate.release_launch
       kind: routine
       what: fieldkit/tokens/rotate.py::release_launch
@@ -2135,8 +2141,12 @@ commands:
     - id: rotate:fn:rotate.rule_text
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_text
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate rule-text
+      flag: rule-text
+      proof: tests/test_session_parity_w4o.py::test_rule_text_is_the_same
+      proven_by: tests/test_session_parity_w4o.py::test_rule_text_is_the_same
     - id: rotate:fn:rotate.sessions
       kind: routine
       what: fieldkit/tokens/rotate.py::sessions
