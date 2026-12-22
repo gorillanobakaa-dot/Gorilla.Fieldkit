@@ -14,6 +14,7 @@ stripped, so "head moved (abc -> def)" is one reason), full text, time, session.
 the table of state/coordination/ZERO-OPEN-PROBLEMS.md (next number, the problem, OPEN, "repeated refusal: KEY (N times)").
 record() never raises: a ledger that cannot be written must not turn one refusal into two failures.
 """
+import functools
 import argparse
 import hashlib
 import json
@@ -143,6 +144,11 @@ def is_fixture(text):
 BURST_S = 600                                            # repeats of one key closer than this are one occurrence
 
 
+@functools.lru_cache(maxsize=20000)
+def _epoch_t(s):
+    return time.mktime(time.strptime(s, "%Y-%m-%dT%H:%M:%S"))
+
+
 def _shown(root):
     """-> the rows a person sees: fixtures dropped, and a burst of one key (each within BURST_S of the last) is one row."""
     last, out = {}, []
@@ -150,7 +156,7 @@ def _shown(root):
         if is_fixture(r.get("text")):
             continue
         try:
-            t = time.mktime(time.strptime(r.get("t") or "", "%Y-%m-%dT%H:%M:%S"))
+            t = _epoch_t(r.get("t") or "")
         except ValueError:
             t = None
         k, prev = r.get("key"), last.get(r.get("key"))

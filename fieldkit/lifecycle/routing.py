@@ -18,6 +18,7 @@ RouteLLM and Langfuse are doors to a vendor; the same three moves are done here 
 A model is never raised above the owner's ceiling. A job whose risk needs the park_at rung (Fable) is parked in the
 owner inbox and not started. Every decision is one line in state/lifecycle/routing.jsonl.
 """
+import functools
 import json
 import os
 import re
@@ -212,6 +213,11 @@ def cascade(model, failures, ceiling, data=None):
     return lad[nxt] if nxt > cur else ""
 
 
+@functools.lru_cache(maxsize=20000)
+def _began(at):
+    return time.mktime(time.strptime(at, "%Y-%m-%d %H:%M:%S"))
+
+
 def running(tasks, now=None, alive=None):
     """The tasks still running: started, inside their wall time, and (here) with a live process of its own (jobpid)."""
     from . import jobpid
@@ -221,8 +227,8 @@ def running(tasks, now=None, alive=None):
         if t.get("status") != "started":
             continue
         try:
-            began = time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))
-        except (KeyError, ValueError):
+            began = _began(t["at"])
+        except (KeyError, ValueError, TypeError):
             continue
         if now > began + (int(t.get("wall") or 120) + 15) * 60:
             continue
