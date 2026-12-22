@@ -1045,6 +1045,17 @@ def is_live(t, now, alive):
     return not past_wall(t, age)
 
 
+def _w(key, **blanks):
+    """One word of `fk task status` in the person's language (task_status_words.yaml, G17.50); English where one is missing."""
+    import yaml
+    from fieldkit.core import uilang
+    try:
+        d = yaml.safe_load(Path(__file__).with_name("task_status_words.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        d = {}
+    return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)
+
+
 def elapsed_cell(t, now):
     """G14.103: 'ran 12 of 120 min' for a job that is running, so the agent and the reader pace against the limit; 'ran 12 min' when it has none."""
     try:
@@ -1052,7 +1063,7 @@ def elapsed_cell(t, now):
     except (KeyError, ValueError, TypeError):
         return ""
     wall = limit_of(t)
-    return f"  ran {max(age, 0)}" + (f" of {wall} min" if wall else " min")
+    return _w("ran_of", age=max(age, 0), wall=wall) if wall else _w("ran", age=max(age, 0))
 
 
 def lines(tasks, everything=True, roots=None, now=None, alive=None):
@@ -1066,15 +1077,15 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
     hidden = 0 if everything else max(0, len(ended) - ENDED_SHOWN)
     L = []
     for t in live + ended[:len(ended) - hidden]:
-        title = jobcard.clean(t.get("title"))[:jobcard.TITLE_MAX] or "(no title)"
+        title = jobcard.clean(t.get("title"))[:jobcard.TITLE_MAX] or _w("no_title")
         part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
-        status = "no report" if t.get("status") == "started" and t not in live else t.get("status", "?")
+        status = _w("no_report") if t.get("status") == "started" and t not in live else t.get("status", "?")
         L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
                  + (elapsed_cell(t, now) if t in live and t.get("status") == "started" else "")
-                 + (f"  branch {t['branch']}" if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
+                 + (_w("branch", name=t["branch"]) if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
                  + (f"  ({t['answer'][:120]})" if t.get("status") in ("not-started", "died", "waiting-auth") else "")
                  + (f"  {owner_cell(t)[2:]}" if "owner_actions" in t else "")
-                 + f"\n    PART OF: {part}")
+                 + "\n    " + _w("part_of", part=part))
     if hidden:
-        L.append(f"{hidden} older ended job(s) not shown: fk task status --all")
-    return L or ["no tasks"]
+        L.append(_w("hidden", n=hidden))
+    return L or [_w("none")]
