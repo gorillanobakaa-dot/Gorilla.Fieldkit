@@ -34,7 +34,6 @@
   "temp_act_c": 95,
   "disk_warn_free_pct": 10,
   "disk_act_free_pct": 5,
-  "orphan_cap_h": 4,
   "sample_keep_min": 120,
   "sample_top": 40,
   "hook_fresh_min": 15,
