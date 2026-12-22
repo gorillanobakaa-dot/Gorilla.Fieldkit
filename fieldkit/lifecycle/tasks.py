@@ -69,8 +69,93 @@ def state_dir():
     return d()
 
 
-def ledger_path():
-    return state_dir() / "tasks.jsonl"
+LEGACY = "tasks.jsonl"          # the one file before 2026-12 (G17.52): never changed, never deleted
+_ENDED = {"done", "failed", "blocked", "cancelled", "merged"}
+
+
+def ledger_path(month=None):
+    """The CURRENT month's ledger file (tasks-YYYYMM.jsonl). An ordinary call reads only this one."""
+    return state_dir() / f"tasks-{month or time.strftime('%Y%m')}.jsonl"
+
+
+def ledger_files():
+    """-> every ledger file, oldest first: the legacy file, then one per month."""
+    d = state_dir()
+    return ([d / LEGACY] if (d / LEGACY).is_file() else []) + sorted(d.glob("tasks-??????.jsonl"))
+
+
+def _carry_over(path):
+    """A new month's file starts with the jobs that did not end yet, each as one merged line, so a running job is found
+    in the current file; the old files stay as they are."""
+    older = [f for f in ledger_files() if f != path]
+    if path.exists() or not older:
+        return
+    out = {}
+    try:
+        with open(older[-1], "rb") as fh:
+            _fold(out, fh.read().decode("utf-8", "replace"))
+    except OSError:
+        return
+    lines = "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in out.values() if t.get("status") not in _ENDED)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(lines, encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+
+
+def find(tid):
+    """-> the job `tid` from whichever ledger file holds it (the current one first), or None."""
+    t = ledger().get(tid)
+    if t:
+        return t
+    for f in reversed(ledger_files()):
+        if f == ledger_path():
+            continue
+        out = {}
+        try:
+            _fold(out, f.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        if tid in out:
+            return out[tid]
+    return None
+
+
+# ---- a job's full report: one file per job; the ledger line keeps the first line, the path and ROWS ----------------
+def reports_dir():
+    return state_dir() / "reports"
+
+
+def stored(tid, text):
+    """-> the ledger fields for a report: `note` (first line + ROWS line only), `note_file`, `rows`. The whole text
+    (up to report.max_words) goes to reports/<id>.md, written to a temporary name and renamed."""
+    from . import roles
+    text = roles.kept(text)
+    rows = (re.findall(r"ROWS:[^\n]*", text) or [""])[-1].strip()
+    first = next((l.strip() for l in text.splitlines() if l.strip()), "")[:300]
+    if len(text) <= len(first) + len(rows) + 2:
+        return {"note": text, **({"rows": rows} if rows else {})}
+    d = reports_dir()
+    path = d / f"{tid}.md"
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        os.replace(tmp, path)
+    except OSError:
+        return {"note": text, **({"rows": rows} if rows else {})}      # no file: the line keeps the text, as before
+    short = first if not rows or rows in first else f"{first} {rows}"
+    return {"note": short, "note_file": str(path), **({"rows": rows} if rows else {})}
+
+
+def full_note(t):
+    """The ONE reader of a job's whole report: its file, or (an old line, a missing file) the ledger line's note."""
+    f = (t or {}).get("note_file")
+    if f:
+        try:
+            return Path(f).read_text(encoding="utf-8")
+        except OSError:
+            pass
+    return str((t or {}).get("note") or "")
 
 
 _CACHE = {}
@@ -94,6 +179,7 @@ def ledger():
     gets its own copy of each task (settle changes them in place)."""
     path = ledger_path()
     try:
+        _carry_over(path)                                              # a new month: the running jobs come along
         st = path.stat()
         key = (str(path), st.st_size, st.st_mtime_ns)
         c = _CACHE
@@ -125,6 +211,7 @@ def ledger():
 
 
 def _append(rec):
+    _carry_over(ledger_path())
     with open(ledger_path(), "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
@@ -692,7 +779,7 @@ def sent_back(rec, task):
 def report(tid, status, branch="", pr="", note="", source="local", reviewer=None, fixer=None):
     if status not in STATUSES[1:]:
         raise ValueError(f"status is one of {', '.join(STATUSES[1:])}")
-    task = ledger().get(tid) or {}
+    task = find(tid) or {}
     if status == "done" and source != "verdict":
         why = e2e_refusal(task, note)
         if why:
@@ -706,7 +793,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
         ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-4000:]} | worker said: {note}"
-            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, **stored(tid, note), "source": source,
                    "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
                    "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
             sent_back(rec, task)
@@ -718,7 +805,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)
             status = "failed"
             note = f"verdict {verdict['kind']}: {verdict['why']} | worker said: {note}"
-    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
+    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, **stored(tid, note), "source": source,
            "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
     unbacked = honesty_of(task, note) if status == "done" else []
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
@@ -812,7 +899,7 @@ def ingest(items=None):
         if not m or m["id"] not in have or f"{i.get('from_host')}:{i.get('n')}" in seen:
             continue
         rec = {"id": m["id"], "status": m["status"], "branch": m["branch"] or "", "pr": m["pr"] or "",
-               "note": kept_note(m["note"]), "source": f"link {i.get('from_host')}",
+               **stored(m["id"], m["note"]), "source": f"link {i.get('from_host')}",
                "link_n": f"{i.get('from_host')}:{i.get('n')}", "reported": i.get("at")}
         _append(rec)
         board(m["id"])
@@ -882,9 +969,9 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-    note = kept_note(note)
-    t.update(status=status, note=note, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
-    _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, "note": note,
+    kept = stored(t["id"], note)
+    t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
+    _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
 
 
