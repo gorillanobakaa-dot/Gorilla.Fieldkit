@@ -126,6 +126,13 @@ EXAMPLES
   JSON:     ga prs --repo . --format json
 NEXT: merge or push what is LOCAL-AHEAD
 ",
+        "teach" => "ga teach propose LOG.md --out DIR [--name N] [--home H]
+  privilege: none      network: none      exit: 0 | 1 | 2
+  a pipeline draft, signature stubs and card candidates from a teaching log (old: fieldkit teach propose)
+EXAMPLES
+  ga teach propose teaching.md --out drafts
+NEXT: edit the drafts, then fieldkit pipeline plan NAME
+",
         "relapse" => "ga relapse scan PATH ... --out DIR [--parts N] [--prices FILE] [--rules FILE]
   aliases: relapse, again      privilege: none      network: none
   Which failures came back after somebody promised to repair them. Reads session logs line by line, so a 1 GB file
@@ -139,6 +146,11 @@ NEXT: merge or push what is LOCAL-AHEAD
     --prices FILE             the price table (fieldkit/tokens/prices.json); without it every dollar is $0
     --parts N                 also cuts the text worth reading into N parts for N readers; `check DIR` then refuses
                               every finding whose quote is not in its text
+    show DIR | open DIR | json DIR   the screen of what came back | the whole count as text | the result as data
+    todo DIR [--mistakes FILE]       the work list (WORKLIST.md): one row per failure, its barrier, its next step; --format json for a model
+    export DIR [--dest OUT]          CSV tables for Excel or a database: failures, occurrences, promises, by_day, calls, messages, worklist.json, README.md
+    verify DIR [FILE ...] --prices FILE   counts every call, error and dollar again with a second reader; writes VERIFY.md and MANIFEST.json (SHA-256 of every file); exit 3 if they differ
+    week DIR --baseline FILE         this week's outcomes against the audited week, per 1,000 calls
     debts DIR --ledger FILE   failures seen twice become debts; prints the one to repair next
     pay ID ... --commit SHA --test PATH   closes a debt only if the commit is on main and changes that test
     rules                     the failure rules as text; change a copy and pass it with --rules

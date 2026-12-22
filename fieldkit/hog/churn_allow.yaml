@@ -28,3 +28,9 @@ allow:
   "fieldkit.hub.client:start:subprocess.Popen": >-
     Starts the agents' room once, at SessionStart, and only when no room answers (client.ensure reuses a room that is
     up; FIELDKIT_HUB_NOAUTO=1 stops it); one hidden process per computer, never per tool call.
+  "fieldkit.desk.rust_w2c:program:subprocess.run": >-
+    One `gorilla-audit help VERB` per process, to see that the built program has the wave-2c verb; the room hook reaches
+    it only when the refusals ledger changed (refusals._hook_rust keeps the last answer), never per tool call.
+  "fieldkit.desk.rust_w2c:ask:subprocess.run": >-
+    One start of the built gorilla-audit to read the refusals ledger, only when the ledger, defects, problems table or
+    policy changed since the last answer (refusals._hook_rust); a person's fk refusals / fk kpi is one start per command.

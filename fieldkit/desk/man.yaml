@@ -109,7 +109,8 @@ pages:
     - args:
       - cost.week
       - --show
-      out: 'cost.week = what every AI agent session on this machine cost this week, one true number from one reader, per agent, model, day and session (full command: fieldkit relapse cost --week)'
+      out: 'cost.week = what every AI agent session on this machine cost this week, one true number from one reader,
+        per agent, model, day and session (full command: fieldkit relapse cost --week)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -118,7 +119,8 @@ pages:
     - args:
       - cost.mixes
       - --show
-      out: 'cost.mixes = the real tokens of the same week re-priced under other model mixes, with the cost per merged pull request (full command: fieldkit relapse cost --week --mixes)'
+      out: 'cost.mixes = the real tokens of the same week re-priced under other model mixes, with the cost per merged
+        pull request (full command: fieldkit relapse cost --week --mixes)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -127,7 +129,8 @@ pages:
     - args:
       - cost.models
       - --show
-      out: 'cost.models = one table per model and week: tool calls, failures split into blocked by our own harness and the own failures of the model, output per message (full command: fieldkit relapse models --week)'
+      out: 'cost.models = one table per model and week: tool calls, failures split into blocked by our own harness
+        and the own failures of the model, output per message (full command: fieldkit relapse models --week)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -136,7 +139,8 @@ pages:
     - args:
       - cost.keep
       - --show
-      out: 'cost.keep = copy every agent session log into one folder so the evidence survives the own cleanup of the agent (never deletes) (full command: fieldkit relapse archive)'
+      out: 'cost.keep = copy every agent session log into one folder so the evidence survives the own cleanup of
+        the agent (never deletes) (full command: fieldkit relapse archive)'
     errors:
     - when: the price table or the audit program is missing
       next: fk installed sync
@@ -376,8 +380,8 @@ pages:
     - args:
       - step-audit
       - --show
-      out: 'step-audit = does every procedure step have a real hook, loop, gate or test behind it? exit 3 if not (full
-        command: fieldkit cookbook audit)'
+      out: 'step-audit = does every procedure step have a real hook, loop, gate or test behind it? exit 3 if not
+        (full command: fieldkit cookbook audit)'
     errors:
     - when: a step names an enforcement that does not exist
       next: fk step
@@ -1916,8 +1920,8 @@ pages:
     - args:
       - gh-reds
       - --show
-      out: 'gh-reds = every red GitHub CI job sorted by failure kind, with the local check that catches each kind (full
-        command: fieldkit gh reds)'
+      out: 'gh-reds = every red GitHub CI job sorted by failure kind, with the local check that catches each kind
+        (full command: fieldkit gh reds)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -2166,7 +2170,8 @@ pages:
     - args:
       - tools.measure
       - --show
-      out: 'tools.measure = how many tool cards are left to merge, and the list size in tokens (full command: fieldkit tools measure)'
+      out: 'tools.measure = how many tool cards are left to merge, and the list size in tokens (full command: fieldkit
+        tools measure)'
   sync:
     examples:
     - args:
@@ -3169,6 +3174,19 @@ pages:
     see:
     - fk law
     - fk law-sources
+  doors:
+    examples:
+    - args:
+      - doors
+      - --show
+      out: 'doors = which tools lack a command door, a text-screen door, or work for one agent only (full command:
+        fieldkit integration check --repo . --doors)'
+    errors:
+    - when: it lists tools with no text screen
+      next: give the card doors.tui or a true doors.tui_why in fieldkit/desk/tools.yaml, then delete its line in
+        fieldkit/desk/doors_baseline.txt
+    see:
+    - fk integrate
   integrate:
     examples:
     - args:
@@ -4088,8 +4106,8 @@ pages:
     - args:
       - ac
       - --show
-      out: 'ac = school and university work: one tool, the step is the next word (fk ac countries, fk ac check, fk ac refs)
-        (full command: fieldkit academic countries)'
+      out: 'ac = school and university work: one tool, the step is the next word (fk ac countries, fk ac check,
+        fk ac refs) (full command: fieldkit academic countries)'
     errors:
     - when: no course is set up
       next: fk ac init
@@ -4164,10 +4182,13 @@ pages:
     - args:
       - tester-path
       - --show
-      out: "tester-path = before a tester gets a command: run it from an empty home folder and refuse it if it leaves a reader wondering (fk tester-path 'next' 'sitrep') (full command: fieldkit tester-path)"
+      out: 'tester-path = before a tester gets a command: run it from an empty home folder and refuse it if it leaves
+        a reader wondering (fk tester-path ''next'' ''sitrep'') (full command: fieldkit tester-path)'
     errors:
-    - when: a command prints a path with 'missing', a traceback, a cut word, a count shown as ?, or an error with no word on what is lost and what to do
-      next: "fix the message with fieldkit.ui.plainmsg.say() (what happened, why, is anything lost, what to do next), then fk tester-path again"
+    - when: a command prints a path with 'missing', a traceback, a cut word, a count shown as ?, or an error with
+        no word on what is lost and what to do
+      next: fix the message with fieldkit.ui.plainmsg.say() (what happened, why, is anything lost, what to do next),
+        then fk tester-path again
     see:
     - fk next
     - docs/VISION.md
@@ -4176,13 +4197,26 @@ pages:
     - args:
       - deadend
       - --show
-      out: 'deadend = walk the first-run screens; fails when one ends with no key or command to go on (full command: fieldkit
-        deadend)'
+      out: 'deadend = walk the first-run screens; fails when one ends with no key or command to go on (full command:
+        fieldkit deadend)'
     errors:
     - when: A screen ends with no key and no command.
       next: fk deadend
     see:
     - fk theme
+  roadmap:
+    examples:
+    - args:
+      - roadmap
+      - --show
+      out: 'roadmap = one page of where this project or job stands (stages, PRs, commits), written by a program;
+        init makes roadmap.yaml, --write saves ROADMAP.md (full command: fieldkit roadmap)'
+    errors:
+    - when: 'roadmap: a source named in the file cannot be read'
+      next: fk roadmap   (the first line of the page says which source and why; fix the path in roadmap.yaml)
+    see:
+    - fk status
+    - fk sitrep
   session:
     examples:
     - args:
@@ -4517,3 +4551,69 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-where
+  flow:
+    examples:
+    - args:
+      - flow
+      - --show
+      out: 'flow = the one runner: run a workflow with checkpoints and resume, fit the plan to this machine, prove
+        the speed (full command: fieldkit flow)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  flow.run:
+    examples:
+    - args:
+      - flow.run
+      - toy-chain
+      - --show
+      out: 'flow.run = run a workflow (data) step by step; a stopped run resumes at the first unfinished step (full
+        command: fieldkit flow run toy-chain)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  flow.plan:
+    examples:
+    - args:
+      - flow.plan
+      - --show
+      out: 'flow.plan = how this machine reads big logs: readers, block size, RAM ceiling (full command: fieldkit
+        flow plan)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  flow.bench:
+    examples:
+    - args:
+      - flow.bench
+      - --show
+      out: 'flow.bench = speed test with synthetic logs: time, MB/s and RAM peak at three sizes (full command: fieldkit
+        flow bench)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  session.flow:
+    examples:
+    - args:
+      - session.flow
+      - --show
+      out: 'session.flow = audit the whole week end to end, by itself, with resume (full command: fieldkit flow run
+        audit-week)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session

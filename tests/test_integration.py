@@ -31,9 +31,10 @@ def test_each_surface_omission_is_named_and_the_clean_fixture_passes(tmp_path, k
 def test_every_rule_has_a_surface_number_a_reason_and_a_known_type():
     for kind, ctype, rid in CASES:
         rule = next(x for x in RULES[kind]["capabilities"][ctype]["surfaces"] if x["id"] == rid)
-        assert rid[0] in "123456" and rule.get("what") and rule["type"] in (
+        assert rid[0] in "1234567" and rule.get("what") and rule["type"] in (
             "word_in", "exists", "manifest", "systems", "block", "kind_has", "card_field", "card_path", "card_test",
-            "card_platforms", "card_e2e", "package_card", "hotpath_compiled", "card_rationale", "card_undo", "card_only")
+            "card_platforms", "card_e2e", "package_card", "hotpath_compiled", "card_rationale", "card_undo", "card_only",
+            "card_cli", "card_tui", "card_agents")
 
 
 @pytest.mark.parametrize("kind", ["opencode", "fieldkit"])
