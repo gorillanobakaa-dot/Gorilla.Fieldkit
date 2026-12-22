@@ -1,0 +1,15 @@
+- file: fieldkit/core/uilang_tables.py
+  swap: ['    for code in sorted(set(table) - set(uilang.LANGUAGES)):', '    for code in []:']
+  why: a language outside the five fails
+- file: fieldkit/core/uilang_tables.py
+  swap: ['        bad += [f"{code}: no word for {w}" for w in sorted(set(english) - set(said))]', '        pass']
+  why: a missing word fails
+- file: fieldkit/core/uilang_tables.py
+  swap: ['            if sorted(BLANK.findall(str(said[w]))) != sorted(BLANK.findall(str(english[w]))):', '            if False:']
+  why: other blanks fail
+- file: fieldkit/core/uilang_tables.py
+  swap: ['        elif not problems(_yaml(path)):', '        elif False:']
+  why: the baseline may only shrink
+- file: fieldkit/desk/findlist.py
+  swap: ['        if code not in uilang.LANGUAGES:', '        if False:']
+  why: Find offers only the five

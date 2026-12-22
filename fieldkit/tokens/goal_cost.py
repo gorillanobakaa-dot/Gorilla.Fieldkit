@@ -122,12 +122,8 @@ def warning(data=None, agent="claude", lang="en", model=None):
 
 
 def language(env=None):
-    env = os.environ if env is None else env
-    for k in ("FIELDKIT_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
-        v = str(env.get(k) or "")
-        if v[:2].isalpha():
-            return v[:2].lower()
-    return "en"
+    from fieldkit.core import uilang          # one list, one choice; the computer's own language never decides (G17.50)
+    return uilang.pick(env=env)
 
 
 # ---- the hook ---------------------------------------------------------------------------------------------------
