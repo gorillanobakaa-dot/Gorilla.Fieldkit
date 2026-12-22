@@ -4,7 +4,7 @@ empty leftovers, and recycle with the exact list shown and a yes asked first. Ev
 (`fk space biggest|files|find NAME|types|empty|recycle`), so a pipe, a job or a model gets the same words.
 No network, no model; reads with the size program, acts only through `fieldkit size recycle` (verified, undoable)."""
 import json
-import subprocess
+from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
 
@@ -25,7 +25,7 @@ def words(lang=None):
 
 
 def _size(args):
-    return subprocess.run([sys.executable, "-m", "fieldkit", "size", *args], capture_output=True, text=True,
+    return fkproc.run([sys.executable, "-m", "fieldkit", "size", *args], capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
 
 
