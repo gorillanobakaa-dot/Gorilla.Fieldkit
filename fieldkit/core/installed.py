@@ -8,7 +8,7 @@ main stayed dead on this machine (`fieldkit agent-models audit` answered "invali
 
     fieldkit installed check [--json]    PASS / FAIL: installed HEAD against origin/main (last fetched ref; says so when
                                          it could not fetch). Exit 0 level, 3 behind / dirty / diverged / not found.
-                                         G15.46: also FAIL (STALE-RUN) when what Python imports is not the installed tree,
+                                         also FAIL (STALE-RUN) when what Python imports is not the installed tree,
                                          a plain fieldkit copy sits in site-packages, or the main checkout runs behind main.
     fieldkit installed sync [--json]    fetch origin main, move the installed tree to it, verify, print ONE line.
     fieldkit installed where             the installed tree this command found.
@@ -47,6 +47,19 @@ BRANCH = "main"
 def _git(repo, *a, timeout=60):
     r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=timeout)
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
+
+
+def updated_folder(default=None, env=None):
+    """The folder a Fieldkit that starts by itself stands in (a timer, a watcher, a check beside the keeper's round).
+    `python -m fieldkit` takes the code of that folder. The timers stood in the working folder, which moves only to a
+    green main, so on 2026-12-22 the keeper and the watchers ran code from 15:03 all day, a repair merged at 17:10 did not
+    reach them, and one finished job got seven reviewer sessions. The `Fieldkit-installed` tree follows every merge.
+    `python -P` is no answer: it takes the copy in site-packages, which was built from the same old working folder.
+    No such tree (one plain copy): `default`, as before."""
+    env = os.environ if env is None else env
+    if env.get("FIELDKIT_INSTALLED_DIR"):
+        return Path(env["FIELDKIT_INSTALLED_DIR"])
+    return _sibling_installed(env) or default
 
 
 def locate(env=None, run=fkproc.run):

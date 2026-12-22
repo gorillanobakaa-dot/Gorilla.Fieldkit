@@ -290,6 +290,9 @@ def cmd_task(argv):
             from .. import refusals
             refusals.record("task", f"not reported done: {e}")
             return 3
+        except tasks.BeingJudged as e:
+            print(f"NOT RECORDED YET  {e}")
+            return 0
         print(f"TASK {rec['id']}  {rec['status']}" + (f"  verdict {rec['verdict']}: {rec['verdict_why']}"
                                                        if rec.get("verdict") else ""))
         if a.status == "done" and rec["status"] == "done":    # G15.4: old open plan rows this change touched, said once
@@ -446,7 +449,7 @@ def main(argv=None, prog="fieldkit sessions"):
             print(sweep.summary(rows))
             for ln in sweep.opus_lines(rows):
                 print(ln)
-        return 1 if sweep.totals(rows)["finished"] else 0
+        return 3 if sweep.totals(rows)["finished"] else 0        # 3 = findings (AGENTS.md); 1 is an error
     if cmd == "protocol":
         print(protocol.done_protocol(a.task, a.headless, code=not a.no_code), end="")
         return 0

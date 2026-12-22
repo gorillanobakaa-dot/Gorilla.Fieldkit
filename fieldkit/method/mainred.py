@@ -18,7 +18,9 @@ reverted, closed or blocked: merging goes on.
 """
 import argparse
 import json
+import os
 import re
+from pathlib import Path
 
 WORKFLOW = "tests.yml"
 RED = ("failure", "timed_out", "startup_failure")
@@ -102,6 +104,37 @@ def fix_landed(messages):
     return next((int(m[1]) for m in (FIX_MERGE.match(str(x)) for x in reversed(list(messages))) if m), 0)
 
 
+def _files_cache_path():
+    from ..core import settings
+    return Path(settings.state_root()) / "state" / "main-red" / "commit-files.json"
+
+
+def _commit_files(gh, sha):
+    """-> the file names of one commit. A commit never changes, so its list is asked of GitHub once and kept (a red
+    range of 100 merges cost 100 calls on every keeper pass until main turned green)."""
+    path = _files_cache_path()
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
+    if sha and sha in saved:
+        return list(saved[sha])
+    files = [f.get("filename", "") for f in ((gh._json("api", f"repos/{gh.slug}/commits/{sha}") or {}).get("files") or [])]
+    if sha and files:
+        saved[sha] = files
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(dict(list(saved.items())[-2000:])), encoding="utf-8")
+            from ..core import heldfile
+            heldfile.replace(tmp, path, reopen=False)
+        except OSError:
+            pass                                       # no saved answer: the next pass asks again, nothing breaks
+    return files
+
+
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
@@ -114,8 +147,7 @@ def read(gh):
             msg = (c.get("commit") or {}).get("message", "")
             if not MERGE.search(msg.split("\n")[0]) and not BATCH.match(msg.split("\n")[0]):
                 continue
-            files = [f.get("filename", "") for f in ((gh._json("api", f"repos/{gh.slug}/commits/{c.get('sha', '')}") or {})
-                                                     .get("files") or [])]
+            files = _commit_files(gh, c.get("sha", ""))
             for n in prs_of(msg):
                 out["merges"].append({"pr": n, "sha": c.get("sha", "")[:8], "full": c.get("sha", ""),
                                       "plan_only": plan_only(files)})
@@ -240,29 +272,70 @@ def _said_red(r, cfg, seen, ctx):
 
 def _remember_failures(p, r, st):
     """G12.2: the test ids main failed on while red, kept (never more than 20 streaks): a PR red only because main was
-    red is re-run once main is green (keeper rule batch_join, `main_red_only`)."""
+    red waits for the green main (`waits_for_main`)."""
     if r["state"] != "red" or not r.get("newest_red") or not hasattr(p, "failed_log"):
         return
     book = st.setdefault("main_failed", {})
-    if r["newest_red"] in book:
+    if book.get(r["newest_red"]):
         return
     try:
         from . import strikes
-        book[r["newest_red"]] = sorted(strikes.failed_tests(p.failed_log(r["newest_red"])))[:200]
+        named = sorted(strikes.failed_tests(p.failed_log(r["newest_red"])))[:200]
     except Exception:  # noqa: BLE001 - unreadable log: nothing recorded, the PR keeps its own red
         return
-    for k in list(book)[:-20]:
-        book.pop(k)
+    book[r["newest_red"]] = named
+    empty = [k for k in book if not book[k]]                # the log of a run still going names nothing: read again next round
+    for k in empty + list(book)[:-20]:                      # (2026-12-22: 19 of 20 entries were empty for good)
+        book.pop(k, None)
 
 
-def main_red_only(st, tests, main_state):
-    """Pure: True when main is green NOW and every failed test of the PR (a non-empty set) failed on main while it was
-    red. Then the PR's red was main's, and re-running its failed jobs is the whole fix."""
-    mine = set(tests or [])
-    if not mine or main_state != "green":
-        return False
+def fails_like_main(st, tests):
+    """Pure: every failed test (a non-empty set) also failed on main while main was red."""
     theirs = {t for v in (st.get("main_failed") or {}).values() for t in v}
-    return mine <= theirs
+    return bool(tests) and set(tests) <= theirs
+
+
+def waits_for_main(p, st, ctx, red):
+    """-> (numbers of the red pull requests that wait for main, actions). No model, no comment, no alarm for them.
+    `red`: the pull requests whose checks failed. One is held while main is red and it fails only what main fails;
+    when main is green it is updated to the new main ONCE (a re-run of the old run would test the old main again).
+    Red again after that: the failure is its own and the usual path takes it."""
+    if "main_waits" in ctx:
+        return ctx["main_waits"], []
+    from ..lifecycle import keeper
+    from . import strikes
+    held, out, main = set(), [], (st.get("main") or {}).get("state")
+    book, names = st.setdefault("main_waits", {}), st.setdefault("red_tests", {})
+    heads, numbers = {x["headRefOid"] for x in red}, {str(x["number"]) for x in ctx["prs"]}
+    for k in [k for k in names if k not in heads]:
+        names.pop(k)
+    for k in [k for k in book if k not in numbers]:
+        book.pop(k)                                         # a pull request that is closed is forgotten
+    for pr in red:
+        n, head = pr["number"], pr["headRefOid"]
+        if main not in ("red", "green") or book.get(str(n), {}).get("sent"):
+            continue
+        seen = names.get(head) or {}
+        if not seen.get("tests") and ctx["now"] - float(seen.get("at", 0)) >= 1800:    # no names: the run still goes, or its log has none
+            seen = names[head] = {"at": ctx["now"], "tests": sorted(strikes.failed_tests(p.failed_log(head)))[:200]}
+        if not fails_like_main(st, seen.get("tests")):
+            book.pop(str(n), None)
+            continue
+        key = f"mainwait:{n}:{head}"
+        if main == "red":
+            if book.get(str(n), {}).get("head") != head:
+                book[str(n)] = {"head": head}
+                out.append(keeper._act("main_red", key, f"PR {n} fails only what main fails: it waits for main, no model needed"))
+            held.add(n)
+            continue
+        ok, why = p.update_branch(n, head)
+        book[str(n)] = {"head": head, "sent": ctx["stamp"]}
+        out.append(keeper._act("main_red", key, f"PR {n} was red only because main was red: updated to the green main, its checks run again"
+                               if ok else f"PR {n} was red only because main was red, and the update to the green main FAILED ({why[:100]})", bool(ok)))
+        if ok:
+            held.add(n)
+    ctx["main_waits"] = held
+    return held, out
 
 
 def revert_target(r):

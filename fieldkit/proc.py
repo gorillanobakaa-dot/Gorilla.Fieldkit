@@ -190,3 +190,99 @@ def kill_tree(pid) -> int:
         except psutil.Error:
             pass
     return 0
+
+
+IDLE_WINDOW = 120.0   # seconds with NO progress at all (no CPU, no bytes moved); never a wall on the whole run
+
+
+def progress(pid) -> float:
+    """CPU seconds plus megabytes read and written by a process and its children: any change is progress (a 5400 rpm
+    disk or a slow download uses little CPU but moves bytes)."""
+    try:
+        import psutil
+    except ImportError:
+        return time.monotonic()   # cannot measure: every look counts as progress, so nothing is ever stopped
+    total = 0.0
+    try:
+        root = psutil.Process(pid)
+        for p in [root, *root.children(recursive=True)]:
+            try:
+                total += sum(p.cpu_times()[:2])
+                io = p.io_counters()
+                total += (getattr(io, "read_bytes", 0) + getattr(io, "write_bytes", 0)
+                          + getattr(io, "other_bytes", 0)) / 1e6
+            except (psutil.Error, AttributeError, NotImplementedError):
+                continue
+    except psutil.Error:
+        pass
+    return total
+
+
+STAYS_OPEN = None     # the return code of a program that showed its screen and did not end: a server, a watch, a menu
+WAITS = 0.05          # CPU seconds plus megabytes per second, over a whole idle window: below this it waits, it does not work
+SCREEN_BYTES = 65536  # more text than a person reads: a program that prints on and on has shown what it has
+
+
+def _lines(paths):
+    """How many lines a program has shown. A clock or a counter that rewrites its own line (\\r) shows nothing new.
+    Each file is opened again: a read, or a map on Windows, through the child's own handle moves the place where the
+    child writes next."""
+    n = 0
+    for p in paths:
+        with open(p, "rb") as f:
+            text = f.read(SCREEN_BYTES)
+        n += text.count(b"\n") + 1 if text else 0
+    return n
+
+
+def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, screen=False, quiet=None, **kw):
+    """Run a child until it ends; stop it ONLY after `idle` seconds with no progress at all (owner 2026-12-21: a 2010
+    laptop with 4 GB and a slow network is slow, not dead). -> CompletedProcess with text output.
+    Raises subprocess.TimeoutExpired(output="no progress") when it stopped moving.
+
+    screen=True is for a reader of what a program SHOWS: a live program (a server, a watch) uses some CPU for ever, so it
+    never counts as stuck and held a CI shard for 88 minutes (2026-12-22). Once it has shown text and no new line came for
+    `idle` seconds, or it has shown SCREEN_BYTES, or it did next to nothing (WAITS) for a whole idle window, it is closed
+    and comes back with returncode STAYS_OPEN: a loop that looks again every few seconds moves a little for ever. One that works and has shown nothing is left alone; quiet(args) is called once per
+    idle window so a log can name it."""
+    import tempfile
+    idle = IDLE_WINDOW if idle is None else idle
+    for k in ("stdout", "stderr", "capture_output", "text", "timeout"):
+        kw.pop(k, None)
+    enc, errs = kw.pop("encoding", "utf-8"), kw.pop("errors", "replace")
+    with tempfile.TemporaryDirectory(prefix="fk-idle-", ignore_cleanup_errors=True) as box, \
+            open(os.path.join(box, "out"), "w+b") as out, open(os.path.join(box, "err"), "w+b") as err:
+        proc = Popen(args, stdout=out, stderr=err, **kw)
+        seen, since = sample(proc.pid), clock()
+        shown, lines, shown_at, said_at, moved = 0, 0, since, since, 0.0
+        while proc.poll() is None:
+            try:
+                proc.wait(timeout=tick)          # waiter: one poll tick; progress decides
+            except subprocess.TimeoutExpired:
+                now, used = clock(), sample(proc.pid)
+                size = os.fstat(out.fileno()).st_size + os.fstat(err.fileno()).st_size if screen else 0
+                if size != shown:
+                    shown, before, lines = size, lines, _lines((out.name, err.name))
+                    shown_at = now if lines != before else shown_at
+                moved += abs(used - seen)        # a child that ended takes its count away: that was work too
+                window = screen and now - said_at >= idle
+                waits = window and moved < WAITS * (now - said_at)
+                if waits or shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):
+                    kill_tree(proc.pid)
+                    proc.wait()
+                    proc.returncode = STAYS_OPEN
+                    break
+                if window:
+                    said_at, moved = now, 0.0
+                    if quiet and not shown:
+                        quiet(args)
+                if used != seen:
+                    seen, since = used, now
+                elif now - since >= idle:
+                    proc.kill()
+                    proc.wait()
+                    raise subprocess.TimeoutExpired(args, idle, output="no progress")
+        out.seek(0)
+        err.seek(0)
+        return subprocess.CompletedProcess(args, proc.returncode, out.read().decode(enc or "utf-8", errs),
+                                           err.read().decode(enc or "utf-8", errs))

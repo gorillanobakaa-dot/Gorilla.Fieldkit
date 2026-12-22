@@ -69,8 +69,152 @@ def state_dir():
     return d()
 
 
-def ledger_path():
-    return state_dir() / "tasks.jsonl"
+LEGACY = "tasks.jsonl"          # the one file before 2026-12 (G17.52): never changed, never deleted
+_ENDED = {"done", "failed", "blocked", "cancelled", "merged"}
+
+
+def ledger_path(month=None):
+    """The CURRENT month's ledger file (tasks-YYYYMM.jsonl). An ordinary call reads only this one."""
+    return state_dir() / f"tasks-{month or time.strftime('%Y%m')}.jsonl"
+
+
+def ledger_files():
+    """-> every ledger file, oldest first: the legacy file, then one per month."""
+    d = state_dir()
+    return ([d / LEGACY] if (d / LEGACY).is_file() else []) + sorted(d.glob("tasks-??????.jsonl"))
+
+
+def _carry_over(path):
+    """A new month's file starts with the jobs that did not end yet, each as one merged line, so a running job is found
+    in the current file; the old files stay as they are."""
+    older = [f for f in ledger_files() if f != path]
+    if path.exists() or not older:
+        return
+    out = {}
+    try:
+        with open(older[-1], "rb") as fh:
+            _fold(out, fh.read().decode("utf-8", "replace"))
+    except OSError:
+        return
+    lines = "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in out.values() if t.get("status") not in _ENDED)
+    path.write_text(lines, encoding="utf-8", newline="\n")
+    _seen_legacy(_size(state_dir() / LEGACY))
+
+
+LATE_BYTES = 1 << 20    # with no mark yet, only this much of the end of the old file is read: a late line is always at its end
+
+
+def _size(f):
+    try:
+        return f.stat().st_size
+    except OSError:
+        return 0
+
+
+def _seen_legacy(size=None):
+    """The mark: how many bytes of the old ledger file are already taken over (read, or written when `size` is given)."""
+    f = state_dir() / "tasks-legacy.seen"
+    if size is None:
+        try:
+            return int(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    try:
+        f.write_text(str(size), encoding="utf-8", newline="\n")
+    except OSError:
+        pass                                                           # not marked: the same lines are looked at again, no harm
+    return size
+
+
+def _take_late_lines(path):
+    """An update can come while jobs run. A job started from an older copy still writes to the old file, and its "done"
+    was then read by nobody: the job looked dead and was started again, for money (2026-12-22, four jobs at once). Lines
+    added to the old file after the split are taken over here. A job that already ended in the current file is left
+    alone. The old file is never changed; nothing new in it costs one look at its size."""
+    old = state_dir() / LEGACY
+    size, seen = _size(old), _seen_legacy()
+    if not size or size == seen or not path.exists():
+        return
+    start = seen if seen is not None and seen < size else max(0, size - LATE_BYTES)
+    late, now = {}, {}
+    try:
+        with open(old, "rb") as fh:
+            fh.seek(start)
+            data = fh.read(size - start)
+        with open(path, "rb") as fh:
+            _fold(now, fh.read().decode("utf-8", "replace"))
+    except OSError:
+        return
+    end = data.rfind(b"\n") + 1                                       # a half-written last line waits for its end
+    _fold(late, data[:end].decode("utf-8", "replace"))
+    out = []
+    for tid, t in late.items():
+        cur, ended = now.get(tid), t.get("status") in _ENDED
+        if cur and cur.get("status") in _ENDED:
+            continue
+        if seen is not None or bool(cur) == ended:                     # no mark: only the end of a job still open here, or a new start
+            out.append(json.dumps(t, ensure_ascii=False) + "\n")
+    if out:
+        with open(path, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("".join(out))
+    _seen_legacy(start + end)
+
+
+def find(tid):
+    """-> the job `tid` from whichever ledger file holds it (the current one first), or None."""
+    t = ledger().get(tid)
+    if t:
+        return t
+    for f in reversed(ledger_files()):
+        if f == ledger_path():
+            continue
+        out = {}
+        try:
+            _fold(out, f.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        if tid in out:
+            return out[tid]
+    return None
+
+
+# ---- a job's full report: one file per job; the ledger line keeps the first line, the path and ROWS ----------------
+def reports_dir():
+    return state_dir() / "reports"
+
+
+def stored(tid, text):
+    """-> the ledger fields for a report: `note` (first line, the worker's own first line and ROWS), `note_file`, `rows`. The whole text
+    (up to report.max_words) goes to reports/<id>.md, written to a temporary name and renamed."""
+    from . import roles
+    text = roles.kept(text)
+    rows = (re.findall(r"ROWS:[^\n]*", text) or [""])[-1].strip()
+    first = next((l.strip() for l in text.splitlines() if l.strip()), "")[:300]
+    said = re.search(r"\| worker said:[^\n]*", text)           # a refused done: why it was refused AND what the worker claimed
+    if said and said.group(0) not in first:
+        first = f"{first} {said.group(0)[:300]}"
+    if len(text) <= len(first) + len(rows) + 2:
+        return {"note": text, **({"rows": rows} if rows else {})}
+    d = reports_dir()
+    path = d / f"{tid}.md"
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    except OSError:
+        return {"note": text, **({"rows": rows} if rows else {})}      # no file: the line keeps the text, as before
+    short = first if not rows or rows in first else f"{first} {rows}"
+    return {"note": short, "note_file": str(path), **({"rows": rows} if rows else {})}
+
+
+def full_note(t):
+    """The ONE reader of a job's whole report: its file, or (an old line, a missing file) the ledger line's note."""
+    f = (t or {}).get("note_file")
+    if f:
+        try:
+            return Path(f).read_text(encoding="utf-8")
+        except OSError:
+            pass
+    return str((t or {}).get("note") or "")
 
 
 _CACHE = {}
@@ -95,6 +239,8 @@ def ledger():
     gets its own copy of each task (settle changes them in place)."""
     path = ledger_path()
     try:
+        _carry_over(path)                                              # a new month: the running jobs come along
+        _take_late_lines(path)                                         # and what an older copy still wrote to the old file
         read_ns = time.time_ns()
         st = path.stat()
         key = (str(path), st.st_size, st.st_mtime_ns)
@@ -127,6 +273,7 @@ def ledger():
 
 
 def _append(rec):
+    _carry_over(ledger_path())
     with open(ledger_path(), "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
@@ -239,6 +386,15 @@ def row_still_open(plan, root=None):
     return False
 
 
+def _edited_since(brief, t):
+    """True when the brief file was changed after the finished job `t` started: new words are new work, not a repeat."""
+    try:
+        began = time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))
+        return Path(brief).stat().st_mtime > began + 2
+    except (KeyError, ValueError, TypeError, OSError):
+        return False
+
+
 def finished_twin(h, brief, plan="", tasks=None, root=None):
     """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
 
@@ -249,7 +405,8 @@ def finished_twin(h, brief, plan="", tasks=None, root=None):
     for t in tasks.values():
         if t.get("status") != "done":
             continue
-        same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want
+        same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want \
+            and not _edited_since(brief, t)
         same_row = row_counts and t.get("plan") == plan
         if t.get("hash") == h or same_file or same_row:
             return t
@@ -642,6 +799,50 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     return v
 
 
+class BeingJudged(ValueError):
+    """This job's result is being checked by another process right now, or was checked and passed; the message says which."""
+
+
+class _Judge:
+    """One check of one job at a time (2026-12-22: four reviewers, each allowed to repair, worked in the one worktree of
+    job 8e38dd, because `task report` ran three times and every reader of the job list started a check too). The holder is
+    known by its process: when that is gone the next check takes over. A second one never waits: the first writes the verdict."""
+
+    def __init__(self, tid):
+        from ..zero import anchor
+        self._lock = anchor.Lock(wait=0)
+        self._lock.path = state_dir() / "judging" / f"{tid}.lock"
+        self.tid = tid
+
+    def __enter__(self):
+        from ..zero import anchor
+        try:
+            self._lock.__enter__()
+        except anchor.LockBusy:
+            h = self._lock._holder() or {}
+            since = time.strftime("%H:%M", time.localtime(h["at"])) if h.get("at") else "just now"
+            raise BeingJudged(f"{self.tid} is already being checked (process {h.get('pid', '?')}, since {since}); its verdict is "
+                              f"written when that check ends. Do not report again: `fieldkit task watch {self.tid}` waits for it")
+        return self
+
+    def __exit__(self, *a):
+        self._lock.__exit__(*a)
+
+
+def being_checked(tid):
+    """Is a live process checking this job's result right now (its reviewer may be repairing the work)?"""
+    lock = _Judge(tid)._lock
+    h = lock._holder()
+    return bool(h) and not lock._stale(h)
+
+
+def check_ended(tid):
+    """Check one ended job, in a process of its own: a reviewer may read and repair for an hour, and the keeper's round
+    waited for it, so nothing was merged or started (2026-12-22, 16:17 to 16:46)."""
+    led = {k: t for k, t in ledger().items() if k == tid}
+    return settle(led, gate_fn=gate)
+
+
 class E2EMissing(ValueError):
     """A port-to-an-OS task reported done without the end-to-end CI job that proves it ran there (plan P37)."""
 
@@ -704,9 +905,19 @@ def not_finished(tid, task, branch, pr, source, note):
 
 
 def report(tid, status, branch="", pr="", note="", source="local", reviewer=None, fixer=None):
+    """Write one report. A done of a job with an acceptance command is checked first, one check at a time (BeingJudged)."""
     if status not in STATUSES[1:]:
         raise ValueError(f"status is one of {', '.join(STATUSES[1:])}")
-    task = ledger().get(tid) or {}
+    if status == "done" and source != "verdict" and (find(tid) or {}).get("accept"):
+        with _Judge(tid):
+            last = find(tid) or {}
+            if last.get("status") == "done" and last.get("verdict") == "pass" and pr in ("", last.get("pr")):
+                return last                             # checked and passed already: the same claim is not checked again
+            return _report(tid, status, branch, pr, note, source, reviewer, fixer)
+    return _report(tid, status, branch, pr, note, source, reviewer, fixer)
+
+def _report(tid, status, branch, pr, note, source, reviewer, fixer):
+    task = find(tid) or {}
     if status == "done" and source != "verdict":
         why = e2e_refusal(task, note)
         if why:
@@ -722,7 +933,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             return not_finished(tid, task, branch, pr, source, f"{text[-1500:]} | worker said: {note}")
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-4000:]} | worker said: {note}"
-            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, **stored(tid, note), "source": source,
                    "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
                    "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
             sent_back(rec, task)
@@ -736,7 +947,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)
             status = "failed"
             note = f"verdict {verdict['kind']}: {verdict['why']} | worker said: {note}"
-    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
+    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, **stored(tid, note), "source": source,
            "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
     unbacked = honesty_of(task, note) if status == "done" else []
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
@@ -830,7 +1041,7 @@ def ingest(items=None):
         if not m or m["id"] not in have or f"{i.get('from_host')}:{i.get('n')}" in seen:
             continue
         rec = {"id": m["id"], "status": m["status"], "branch": m["branch"] or "", "pr": m["pr"] or "",
-               "note": kept_note(m["note"]), "source": f"link {i.get('from_host')}",
+               **stored(m["id"], m["note"]), "source": f"link {i.get('from_host')}",
                "link_n": f"{i.get('from_host')}:{i.get('n')}", "reported": i.get("at")}
         _append(rec)
         board(m["id"])
@@ -839,7 +1050,8 @@ def ingest(items=None):
 
 
 def settle(tasks, alive=None, merged=None, gate_fn=None):
-    """A task started here whose process is gone and that never reported is `died`, not `started` forever
+    """A job with an acceptance command is checked only for the caller that brings `gate_fn` (check_ended, started by the
+    keeper): reading the job list never starts a reviewer (2026-12-22). A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report. A PID another program has now is not this job's (jobpid)."""
     from . import jobpid
@@ -866,19 +1078,19 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                     continue
                 fin = finished_ok(t.get("log"))
                 if fin:                                  # P59: exit 0 + "ok": true + a done: line is a finished job
-                    _settle_end(t, fin["status"], fin["note"], fin["pr"] or t.get("pr", ""), "log", gate_fn)
-                    out.append(t["id"])
+                    if _settle_end(t, fin["status"], fin["note"], fin["pr"] or t.get("pr", ""), "log", gate_fn):
+                        out.append(t["id"])
                     continue
                 pr = merged_pr(t.get("log"), merged)
                 if pr:                                   # P120: its PR merged, the process ended before it reported
                     note = f"PR merged ({pr}); the process ended before its report, closed from the merged PR"
-                    _settle_end(t, "done", note, pr, "merged-pr", gate_fn)
-                    out.append(t["id"])
+                    if _settle_end(t, "done", note, pr, "merged-pr", gate_fn):
+                        out.append(t["id"])
                     continue
                 if _checkpoint_done(t):                  # keeper item 4: CHECKPOINT.json status done = done, never "died"
                     note = "CHECKPOINT.json says done; the process ended before its report"
-                    _settle_end(t, "done", note, t.get("pr", ""), "checkpoint", gate_fn)
-                    out.append(t["id"])
+                    if _settle_end(t, "done", note, t.get("pr", ""), "checkpoint", gate_fn):
+                        out.append(t["id"])
                     continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
@@ -891,19 +1103,38 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
     """G15.4: every way settle() closes a job whose process ended (its log, its merged PR, its CHECKPOINT.json) is
     only the worker's claim. A job with an acceptance command is done only when that command passes, as in report().
     2026-12-20: the 0.1.187 publish job wrote "not published" and was settled done from its log; the acceptance job
-    was settled done from its checkpoint while its PR 2073 was red. In place on t; appends the ledger line."""
+    was settled done from its checkpoint while its PR 2073 was red. In place on t; appends the ledger line.
+    -> True when it closed the job; False when its check waits for the keeper or runs in another process."""
+    if status == "done" and t.get("accept"):
+        if gate_fn is None:
+            t["awaits_check"] = True
+            return False
+        try:
+            with _Judge(t["id"]):
+                now_said = ledger().get(t["id"])
+                if now_said and now_said.get("status") != "started":     # another check ended between our read and the lock
+                    t.update(now_said)
+                    return True
+                return _close(t, status, note, pr, source, gate_fn)
+        except BeingJudged:
+            t["awaits_check"] = True
+            return False
+    return _close(t, status, note, pr, source, gate_fn)
+
+def _close(t, status, note, pr, source, gate_fn):
     extra = {}
     if status == "done" and t.get("accept"):
-        v = (gate_fn or gate)(t["id"], t, note) or {}
+        v = gate_fn(t["id"], t, note) or {}
         if v and v.get("kind") != "pass":
             status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-    note = kept_note(note)
-    t.update(status=status, note=note, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
-    _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, "note": note,
+    kept = stored(t["id"], note)
+    t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
+    _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
+    return True
 
 
 def _checkpoint_done(t):
@@ -1048,7 +1279,7 @@ def is_live(t, now, alive):
         return t.get("status") in LIVE
     if t.get("on") == "here" and t.get("pid"):
         from . import jobpid
-        return jobpid.alive(t, alive)
+        return jobpid.alive(t, alive) or bool(t.get("checking")) or being_checked(t.get("id"))      # its check repairs it: the place is still taken
     if t.get("on") not in (None, "", "here"):
         # G14.47: a job on another computer is that computer's to report (settle): this one cannot see its process, and
         # silence past its limit is not an end, so no second copy starts. It ends by its report or a person's mark.
@@ -1094,7 +1325,7 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
     for t in live + ended[:len(ended) - hidden]:
         title = jobcard.clean(t.get("title"))[:jobcard.TITLE_MAX] or _w("no_title")
         part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
-        status = _w("no_report") if t.get("status") == "started" and t not in live else t.get("status", "?")
+        status = _w("awaits_check") if t.get("awaits_check") else _w("no_report") if t.get("status") == "started" and t not in live else t.get("status", "?")
         L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
                  + (elapsed_cell(t, now) if t in live and t.get("status") == "started" else "")
                  + (_w("branch", name=t["branch"]) if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")

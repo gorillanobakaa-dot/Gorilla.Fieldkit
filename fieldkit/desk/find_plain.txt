@@ -404,6 +404,7 @@ tool:task|Starts a job that runs without you.|Pornește o lucrare care merge fă
 tool:teach|Shows every command a session ran, as a lesson.|Arată fiecare comandă dintr-o sesiune, ca lecție.
 tool:telemetry|Finds and removes spying and tracking code.|Găsește și scoate codul care urmărește utilizatorul.
 tool:terminal|Opens a terminal with a command ready for you.|Deschide un terminal cu o comandă pregătită.
+tool:tester-path|Checks that the commands a tester gets read clearly, before they are handed over.|Verifică dacă comenzile date unui tester se citesc clar, înainte să fie predate.
 tool:testcost|Picks the cheapest tests that are enough.|Alege cele mai ieftine teste suficiente.
 tool:thermal-ensure|Makes sure the heat guard is running.|Se asigură că paznicul de temperatură merge.
 tool:thermal-profile|Shows or changes how the laptop cools.|Arată sau schimbă modul de răcire al laptopului.
@@ -1804,7 +1805,6 @@ command:voice say|Speaks one sentence using the configured voice.|Rostește o pr
 command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
-command:tester-path|Checks that the commands a tester gets read clearly, before they are handed over.|Verifică dacă comenzile date unui tester se citesc clar, înainte să fie predate.
 command:icons crisp check|Checks an icon has transparent corners, fills its frame and has a sharp frame per size.|Verifică dacă o pictogramă are colțuri transparente, umple cadrul și are un cadru clar pentru fiecare mărime.
 command:icons crisp describe|Writes or checks the description of what an icon looks like.|Scrie sau verifică descrierea felului în care arată o pictogramă.
 command:icons crisp make|Turns a picture into a transparent, trimmed icon with every size.|Transformă o imagine într-o pictogramă transparentă, tăiată la margini, cu toate mărimile.

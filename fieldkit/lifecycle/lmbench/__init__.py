@@ -73,14 +73,19 @@ def measured_here(path=None):
     return d if isinstance(d, dict) else {}
 
 
-def file_of(key, ls_json, home=None, dirs=None):
-    """The .gguf file name (without .gguf, lower case) LM Studio's model key stands for, or None."""
+def gguf_files(dirs):
+    """-> [(folder, file)] of every model file under the folders: one walk, kept by the caller for all its keys."""
+    return [(d, f) for d in dirs if d.is_dir() for f in sorted(d.rglob("*.gguf"))]
+
+
+def file_of(key, ls_json, home=None, dirs=None, files=None):
+    """The .gguf file name (without .gguf, lower case) LM Studio's model key stands for, or None. `files` = gguf_files()
+    already walked: record() walks the model folders once for every finished run, not once per run."""
     from .. import tune
-    for d in dirs or tune.models_dirs():
-        for f in sorted(d.rglob("*.gguf")) if d.is_dir() else []:
-            rel = f.relative_to(d).as_posix()[:-5]
-            if "mmproj" not in f.name.lower() and tune.lms_name(ls_json, rel, home) == key:
-                return f.stem.lower()
+    for d, f in files if files is not None else gguf_files(dirs or tune.models_dirs()):
+        rel = f.relative_to(d).as_posix()[:-5]
+        if "mmproj" not in f.name.lower() and tune.lms_name(ls_json, rel, home) == key:
+            return f.stem.lower()
     return None
 
 
@@ -90,7 +95,12 @@ def record(folder, path=None, name_of=None):
     if name_of is None:
         lms = tune.find_lms()
         ls = tune._run([lms, "ls", "--json"]) if lms else ""
-        name_of = lambda key: file_of(key, ls, tune.lmstudio_home())
+        walked = []                                      # the folders are walked on the first key only, then kept
+
+        def name_of(key):
+            if not walked:
+                walked.append(gguf_files(tune.models_dirs()))
+            return file_of(key, ls, tune.lmstudio_home(), files=walked[0])
     p = Path(path or store_path())
     kept, out = measured_here(p), []
     for plan in sorted(Path(folder).rglob("plan.json")):

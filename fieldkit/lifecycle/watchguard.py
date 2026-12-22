@@ -14,6 +14,7 @@ import os
 import re
 from pathlib import Path
 
+from ..core import filecache
 from ..core.settings import state_root as _state_root
 
 SAFE = re.compile(r"[^A-Za-z0-9_-]")
@@ -86,8 +87,9 @@ def start_watcher(tid):
     import sys
 
     from .. import proc as fkproc
+    from ..core.installed import updated_folder
     try:
-        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+        kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
               "env": {**os.environ, "FIELDKIT_BUDGET": "off", "FIELDKIT_AUTOWATCH": "off"}}
         if os.name == "nt":
             kw["creationflags"] = fkproc.BACKGROUND
@@ -133,31 +135,34 @@ def check_commands(entries, now=None):
             f"finished>\" --timeout 900"]
 
 
+_FINISHED = re.compile(r"<task-id>(\w+)</task-id>.*?<status>(?:completed|failed|killed)")
+
+
 def background_commands(transcript_path):
     """Read the Claude transcript: -> [(command, output_file_mtime)] for each background Bash call with no finish note.
     Unreadable transcript -> [] (no refusal on a state it cannot see)."""
     import os as _os
-    try:
-        lines = Path(transcript_path).read_text(encoding="utf-8", errors="replace").splitlines()
+    cmds, outs, finished = {}, {}, set()
+    try:                                          # one pass, one line at a time: a long transcript is never held whole
+        for ln in filecache.iter_lines(transcript_path, errors="replace"):
+            finished.update(m.group(1) for m in _FINISHED.finditer(ln))
+            try:
+                msg = json.loads(ln).get("message") or {}
+            except ValueError:
+                continue
+            content = msg.get("content")
+            for b in (content if isinstance(content, list) else []):
+                if b.get("type") == "tool_use" and (b.get("input") or {}).get("run_in_background"):
+                    cmds[b["id"]] = str(b["input"].get("command", ""))
+                elif b.get("type") == "tool_result" and b.get("tool_use_id") in cmds:
+                    m = re.search(r"ID: (\w+).*?written to: (\S+)", json.dumps(b.get("content")).replace("\\n", " "))
+                    if m:
+                        outs[b["tool_use_id"]] = (m.group(1), m.group(2).rstrip('"\\.'))
     except OSError:
         return []
-    cmds, outs, text = {}, {}, "\n".join(lines)
-    for ln in lines:
-        try:
-            msg = json.loads(ln).get("message") or {}
-        except ValueError:
-            continue
-        content = msg.get("content")
-        for b in (content if isinstance(content, list) else []):
-            if b.get("type") == "tool_use" and (b.get("input") or {}).get("run_in_background"):
-                cmds[b["id"]] = str(b["input"].get("command", ""))
-            elif b.get("type") == "tool_result" and b.get("tool_use_id") in cmds:
-                m = re.search(r"ID: (\w+).*?written to: (\S+)", json.dumps(b.get("content")).replace("\\n", " "))
-                if m:
-                    outs[b["tool_use_id"]] = (m.group(1), m.group(2).rstrip('"\\.'))
     res = []
     for tid, (bid, path) in outs.items():
-        if re.search(rf"<task-id>{bid}</task-id>.*?<status>(completed|failed|killed)", text, re.S):
+        if bid in finished:
             continue
         try:
             mt = _os.path.getmtime(path)

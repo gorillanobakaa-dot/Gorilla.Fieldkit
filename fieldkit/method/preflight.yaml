@@ -133,6 +133,14 @@ gates:
   fix: "fix the rule the finding names in rules/rules.yaml, then `fieldkit rules build`"
   source: "Zero lesson 2026-12-10: rules.yaml unquoted colon, lint finding on GOAL edit"
 
+- id: instructions-budget
+  what: this checkout's AGENTS.md / CLAUDE.md / GEMINI.md stay inside their token budget (rules/song.yaml)
+  fn: fieldkit.rules_song:gate
+  when: ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", "rules/song.yaml"]
+  fix: "cut what the finding counts: keep only what this file owns, point to a doc (each added line needs a shorter one)"
+  source: "main red 2026-12-22 (PR 2421 grew AGENTS.md to 1415 of 1400; its selection did not run tests/test_rules_song.py); trimmed twice before, 2026-12"
+  timeout: 20
+
 - id: parity-os
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]
@@ -231,13 +239,13 @@ ci_workflows: [.github/workflows/tests.yml, .github/workflows/e2e.yml, .github/w
 e2e_smoke:
 - agents doctor --json
 - cards rationale
-- compileonce check
 - exam report
 - explain peers-shot
 - explain power-control
 - explain rationale-check
 - peers list --json
 - power sleep --json
+- tester-path "fk version"
 ci_steps:
 - {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
@@ -265,8 +273,9 @@ ci_steps:
 - {run: fieldkit ci durations, exempt: "fetches and merges recorded test timings from GitHub artifacts; a missing one only degrades the shard split"}
 - {run: "fieldkit agents doctor --json", gate: e2e-cli-smoke}
 - {run: "fieldkit cards rationale", gate: e2e-cli-smoke}
-- {run: "fieldkit compileonce check", gate: e2e-cli-smoke}
+- {run: "fieldkit compileonce check", exempt: "judges this computer's compiled files, not the commit (none is committed); CI runs it after its own build"}
 - {run: "fieldkit exam report", gate: e2e-cli-smoke}
+- {run: "fieldkit tester-path \"fk version\"", gate: e2e-cli-smoke}
 - {run: "fieldkit explain peers-shot", gate: e2e-cli-smoke}
 - {run: "fieldkit explain power-control", gate: e2e-cli-smoke}
 - {run: "fieldkit explain rationale-check", gate: e2e-cli-smoke}
