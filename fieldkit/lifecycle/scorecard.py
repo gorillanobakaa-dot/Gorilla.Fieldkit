@@ -107,7 +107,8 @@ def jsonl(path):
 def read_ledger(life):
     """-> {id: task} with the reports merged, plus `_evidence` from the job's state file."""
     out = {}
-    for r in jsonl(Path(life) / "tasks.jsonl"):
+    files = [Path(life) / "tasks.jsonl", *sorted(Path(life).glob("tasks-??????.jsonl"))]
+    for r in (r for f in files for r in jsonl(f)):
         if r.get("id"):
             out.setdefault(r["id"], {}).update({k: v for k, v in r.items() if v not in (None, "")})
     for tid, t in out.items():
