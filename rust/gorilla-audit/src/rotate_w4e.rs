@@ -108,7 +108,7 @@ fn clean(p: std::path::PathBuf) -> String {
 }
 
 /// state_root(ROOT) of fieldkit/core/settings.py without the installed-layout branch: the main checkout of a linked worktree.
-fn state_root(root: &str) -> String {
+pub(crate) fn state_root(root: &str) -> String {
     let rp = std::path::Path::new(root);
     let Ok(line) = std::fs::read_to_string(rp.join(".git")) else { return root.to_string() };
     let line = line.trim();
@@ -154,7 +154,7 @@ pub fn run(verb: &str, a: &[String]) -> Option<Result<u8, (u8, String)>> {
         "coordination-dir" => { println!("{}", coordination_dir(pos.first().map(|s| s.as_str()).unwrap_or("."))); Ok(0) }
         _ => {
             let (src, key) = (pos.first().map(|s| s.to_lowercase()).unwrap_or_default(), pos.get(1).map(|s| s.to_string()).unwrap_or_default());
-            let data = match crate::yaml::parse(SURFACES) { Ok(d) => d, Err(e) => return Some(Err((1, format!("rotate agent-rule: {e}")))) };
+            let data = match crate::yaml::parse(SURFACES.split("\nsurfaces:").next().unwrap_or(SURFACES)) { Ok(d) => d, Err(e) => return Some(Err((1, format!("rotate agent-rule: {e}")))) };
             let own = data.get("agents").get(src.trim());
             let mut v = own.get(&key).clone();
             if key == "rotate_at" && v.is_null() { v = data.get("rotate_at").clone(); }

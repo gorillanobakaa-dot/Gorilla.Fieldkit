@@ -204,7 +204,7 @@ fn match_cmd(text: &str, lead: &[&str], alts: &[&[&str]]) -> bool {
     false
 }
 
-fn stop_allows(cmd: &str) -> bool {
+pub(crate) fn stop_allows(cmd: &str) -> bool {
     match_cmd(cmd, &["fieldkit"], &[&["rotate"], &["ship"], &["task"], &["privacy"], &["testcost"], &["zero"], &["inbox"], &["sessions"], &["sitrep"], &["antigravity", "start-session"]])
         || match_cmd(cmd, &["git"], &[&["status"], &["add"], &["commit"], &["log"], &["diff"], &["show"], &["rev-parse"], &["branch"], &["worktree", "list"]])
         || match_cmd(cmd, &["gh", "pr"], &[&["create"], &["view"], &["checks"]])
@@ -223,6 +223,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
     if let Some(r) = crate::rotate_w4c::run(verb, &args[1..]) { return r; }
     if let Some(r) = crate::rotate_w4d::run(verb, &args[1..]) { return r; }
     if let Some(r) = crate::rotate_w4e::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4f::run(verb, &args[1..]) { return r; }
     let mut kv: HashMap<&str, String> = HashMap::new();
     let (mut zero, mut no_compact, mut json, mut pos) = (false, false, false, Vec::new());
     let mut i = 1;

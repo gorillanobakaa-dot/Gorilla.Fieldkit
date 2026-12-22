@@ -187,6 +187,7 @@ NEXT: ga cost-report --since DAY --bill USD
   rotate title-of FILE | worktree-branch FOLDER | worktree-head FOLDER
   rotate stem PATH | ago-h TS NOW | under CWD FOLDER | cell TEXT | user-text (JSON on stdin) | is-archived ID GONE...
   rotate caller | start-text|next-step|done-line [--owner] [--transcript F] (row JSON on stdin) | agent-rule SOURCE KEY | can-compact (row on stdin) | note-drop CTX (meter on stdin) | coordination-dir ROOT
+  rotate zero-session|permanent-zero STEM [--host H] [--root R] | said-dir|pr-cache-file ROOT | read-mark FILE | successor STEM [--root R] | handover-call TOOL (input JSON on stdin)
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
   privilege: none   network: none
   The rotate rule of fk rotate with no AI model: WARN at 60 %, ROTATE at 75 % of the model's real window; a compacting

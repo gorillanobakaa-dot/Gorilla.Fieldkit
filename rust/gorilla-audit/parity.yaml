@@ -1550,8 +1550,12 @@ commands:
     - id: rotate:fn:rotate._load
       kind: routine
       what: fieldkit/tokens/rotate.py::_load
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate agent-rule
+      flag: agent-rule
+      proof: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
     - id: rotate:fn:rotate._load_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_load_meter
@@ -1578,8 +1582,12 @@ commands:
     - id: rotate:fn:rotate._note_drop
       kind: routine
       what: fieldkit/tokens/rotate.py::_note_drop
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate note-drop
+      flag: note-drop
+      proof: tests/test_session_parity_w4e.py::test_note_drop_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_note_drop_is_the_same
     - id: rotate:fn:rotate._pr_cache_file
       kind: routine
       what: fieldkit/tokens/rotate.py::_pr_cache_file
@@ -1613,8 +1621,12 @@ commands:
     - id: rotate:fn:rotate._surface_data
       kind: routine
       what: fieldkit/tokens/rotate.py::_surface_data
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate agent-rule
+      flag: agent-rule
+      proof: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
     - id: rotate:fn:rotate._table
       kind: routine
       what: fieldkit/tokens/rotate.py::_table
@@ -1704,8 +1716,12 @@ commands:
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate caller
+      flag: caller
+      proof: tests/test_session_parity_w4e.py::test_caller_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_caller_is_the_same
     - id: rotate:fn:rotate.can_compact
       kind: routine
       what: fieldkit/tokens/rotate.py::can_compact
@@ -1751,8 +1767,12 @@ commands:
     - id: rotate:fn:rotate.coordination_dir
       kind: routine
       what: fieldkit/tokens/rotate.py::coordination_dir
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate coordination-dir
+      flag: coordination-dir
+      proof: tests/test_session_parity_w4e.py::test_coordination_dir_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_coordination_dir_is_the_same
     - id: rotate:fn:rotate.ctx_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::ctx_lines
@@ -1780,8 +1800,12 @@ commands:
     - id: rotate:fn:rotate.get
       kind: routine
       what: fieldkit/tokens/rotate.py::get
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate agent-rule
+      flag: agent-rule
+      proof: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
     - id: rotate:fn:rotate.handover
       kind: routine
       what: fieldkit/tokens/rotate.py::handover
@@ -1834,8 +1858,12 @@ commands:
     - id: rotate:fn:rotate.next_step
       kind: routine
       what: fieldkit/tokens/rotate.py::next_step
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate next-step
+      flag: next-step
+      proof: tests/test_session_parity_w4e.py::test_texts_are_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_texts_are_the_same
     - id: rotate:fn:rotate.owner_turn
       kind: routine
       what: fieldkit/tokens/rotate.py::owner_turn
@@ -1873,8 +1901,12 @@ commands:
     - id: rotate:fn:rotate.rotation_done_line
       kind: routine
       what: fieldkit/tokens/rotate.py::rotation_done_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate done-line
+      flag: done-line
+      proof: tests/test_session_parity_w4e.py::test_texts_are_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_texts_are_the_same
     - id: rotate:fn:rotate.rule_present
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_present
@@ -1897,8 +1929,12 @@ commands:
     - id: rotate:fn:rotate.start_text
       kind: routine
       what: fieldkit/tokens/rotate.py::start_text
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate start-text
+      flag: start-text
+      proof: tests/test_session_parity_w4e.py::test_texts_are_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_texts_are_the_same
     - id: rotate:fn:rotate.state_dir
       kind: routine
       what: fieldkit/tokens/rotate.py::state_dir
