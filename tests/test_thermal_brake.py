@@ -175,7 +175,7 @@ def test_the_sensor_proof_for_the_always_on_governor_never_runs_powercfg(tmp_pat
     from fieldkit.thermal import governor, sensors
     monkeypatch.delenv("FIELDKIT_THERMAL_PROOF", raising=False)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
-    monkeypatch.setattr(buildrun, "cool_down", lambda say: 40.0)
+    monkeypatch.setattr(buildrun, "cool_down", lambda say, **k: 40.0)
     monkeypatch.setattr(buildrun, "wait_for_idle", lambda say: 0)
     monkeypatch.setattr(sensors, "PROVIDERS", [("die", lambda: 50.0)])
     monkeypatch.setattr(sensors, "best", lambda **k: ("die", lambda: 50.0, "under load [die sensor]"))

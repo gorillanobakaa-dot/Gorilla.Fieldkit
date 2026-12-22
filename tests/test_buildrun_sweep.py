@@ -36,7 +36,48 @@ def test_a_hot_laptop_cools_before_any_load():
     temps = iter([86.0, 80.0, 70.0])
     waited = []
     assert buildrun.cool_down(lambda m: None, sleep=waited.append, read=lambda: next(temps)) == 70.0
-    assert waited == [30, 30]
+    assert waited == [2, 2]
+
+
+def _sensor_env(monkeypatch, tmp_path, proven, temp):
+    import json
+    import time
+    from fieldkit.buildh import buildrun
+    from fieldkit.thermal import governor, sensors
+    c = tmp_path / "proof.json"
+    monkeypatch.setenv("FIELDKIT_THERMAL_PROOF", str(c))
+    if proven:
+        c.write_text(json.dumps({"boot": buildrun._boot_time(), "when": time.time(), "name": "die", "detail": "x"}))
+    monkeypatch.setattr(governor, "restore_stale_cap", lambda say: None)
+    monkeypatch.setattr(governor, "read_cap", lambda: 100)
+    monkeypatch.setattr(governor, "set_cap", lambda pct: None)
+    monkeypatch.setattr(buildrun, "wait_for_idle", lambda say: 0)
+    monkeypatch.setattr(sensors, "PROVIDERS", [("die", lambda: temp)])
+    monkeypatch.setattr(sensors, "best", lambda **k: ("die", lambda: temp, "[die sensor]"))
+    waits = []
+    monkeypatch.setattr(buildrun.time, "sleep", waits.append)
+    ticks = iter(range(0, 10**6, 700))
+    return buildrun, waits, ticks
+
+
+def test_proven_sensor_at_82_starts_at_once(monkeypatch, tmp_path):
+    b, waits, _ = _sensor_env(monkeypatch, tmp_path, True, 82.0)
+    b.thermal_sensor(lambda m: None)
+    assert waits == []
+
+
+def test_proven_sensor_at_91_waits(monkeypatch, tmp_path):
+    b, waits, ticks = _sensor_env(monkeypatch, tmp_path, True, 91.0)
+    monkeypatch.setattr(b.time, "time", lambda: next(ticks))
+    b.thermal_sensor(lambda m: None)
+    assert waits
+
+
+def test_new_proof_at_82_waits(monkeypatch, tmp_path):
+    b, waits, ticks = _sensor_env(monkeypatch, tmp_path, False, 82.0)
+    monkeypatch.setattr(b.time, "time", lambda: next(ticks))
+    b.thermal_sensor(lambda m: None)
+    assert waits
 
 
 def test_a_compiled_resource_older_than_the_icons_is_removed(tmp_path):
