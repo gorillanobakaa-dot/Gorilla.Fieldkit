@@ -447,7 +447,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     rec["part_of"] = jobcard.part_of(plain, rec["plan"], text, roots)
     rec["by"] = jobcard.started_by(by)
     if why_again:
-        rec["again"] = why_again[:300]
+        rec["again"] = kept_note(why_again)
     warns = [m for sev, m in findings if sev == "warn"]
     if warns:
         rec["warnings"] = warns
@@ -603,6 +603,8 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     failures = int(task.get("failures") or 0)
     brief = Path(task["brief"]).read_text(encoding="utf-8") if task.get("brief") and Path(task["brief"]).is_file() \
         else task.get("title", "")
+    if task.get("brief"):
+        brief = f"TASK FILE: {task['brief']}\n\n{brief}"
     v = (reviewer or roles.review)(brief, result, task["accept"], failures, cwd=cwd)
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
@@ -635,6 +637,30 @@ def e2e_refusal(task, note, root="."):
             "of .github/workflows in --note (e.g. e2e-leakgate-linux), or `E2E: JOB` in the brief")
 
 
+def kept_note(note):
+    from . import roles
+    return roles.kept(note)
+
+
+def still_works(task, alive=None):
+    """Is the job's own process, proven by its start time and not by its number alone, still running here?"""
+    born = task.get("born")
+    if task.get("on") != "here" or not task.get("pid") or not isinstance(born, dict) or not born.get("create_time"):
+        return False
+    from . import jobpid
+    try:
+        return jobpid.alive(task, alive)
+    except (OSError, ValueError):
+        return False
+
+
+def sent_back(rec, task):
+    """The ledger line of a job whose `done` was refused. Its worker reads the refusal and goes on in the same process,
+    so the job keeps its place and its pull request until that process ends (settle() then judges it again). Written
+    as failed while it worked, it was counted as a free place and a second job started on the same work (2026-12-22)."""
+    _append(dict(rec, status="started", sent_back=rec["reported"]) if still_works(task) else rec)
+
+
 def report(tid, status, branch="", pr="", note="", source="local", reviewer=None, fixer=None):
     if status not in STATUSES[1:]:
         raise ValueError(f"status is one of {', '.join(STATUSES[1:])}")
@@ -651,11 +677,11 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
         early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
         ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
         if not ok:
-            note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"
-            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": note[:600], "source": source,
+            note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-4000:]} | worker said: {note}"
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
                    "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
                    "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
-            _append(rec)
+            sent_back(rec, task)
             _room(f"task:{tid}", f"task failed acceptance: {note[:200]}")
             board(tid)
             return rec
@@ -664,15 +690,18 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)
             status = "failed"
             note = f"verdict {verdict['kind']}: {verdict['why']} | worker said: {note}"
-    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, "note": note[:300], "source": source,
+    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
            "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
     unbacked = honesty_of(task, note) if status == "done" else []
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
         rec["honesty"] = unbacked
     if verdict:
-        rec.update(verdict=verdict["kind"], verdict_why=verdict["why"][:300],
+        rec.update(verdict=verdict["kind"], verdict_why=kept_note(verdict["why"]),
                    failures=int(task.get("failures") or 0) + (0 if verdict["kind"] == "pass" else 1))
-    _append(rec)
+    if verdict and verdict["kind"] != "pass":
+        sent_back(rec, task)
+    else:
+        _append(rec)
     _room(f"task:{tid}", f"task {status}: branch {branch or '-'} PR {pr or '-'} {note[:200]}")
     board(tid)
     return rec
@@ -727,7 +756,7 @@ def board(tid, jobs=None):
     with open(plan, "a", encoding="utf-8") as f:
         f.write(f"| Task (fieldkit task) {cell(tid)} | {cell(t.get('on'))} | {cell(t.get('status'))} | "
                 f"{cell(title)} | branch {cell(t.get('branch'))}, PR {cell(t.get('pr'))} | "
-                f"{cell(t.get('note'))}{owner_cell(t)} |\n")
+                f"{cell(t.get('note'))[:300]}{owner_cell(t)} |\n")
     return True
 
 
@@ -755,7 +784,7 @@ def ingest(items=None):
         if not m or m["id"] not in have or f"{i.get('from_host')}:{i.get('n')}" in seen:
             continue
         rec = {"id": m["id"], "status": m["status"], "branch": m["branch"] or "", "pr": m["pr"] or "",
-               "note": (m["note"] or "")[:300], "source": f"link {i.get('from_host')}",
+               "note": kept_note(m["note"]), "source": f"link {i.get('from_host')}",
                "link_n": f"{i.get('from_host')}:{i.get('n')}", "reported": i.get("at")}
         _append(rec)
         board(m["id"])
@@ -823,9 +852,9 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
         if v and v.get("kind") != "pass":
             status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
         if v:
-            extra = {"verdict": v["kind"], "verdict_why": str(v.get("why", ""))[:300],
+            extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-    note = note[:300]
+    note = kept_note(note)
     t.update(status=status, note=note, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, "note": note,
              "source": source, "reported": t["reported"], **extra})
@@ -902,7 +931,7 @@ def finished_ok(log, read=None):
         return None
     note = done[-1].split("done:", 1)[1].strip()
     prs = re.findall(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+", text)
-    return {"status": "blocked" if _NOT_DONE.search(note) else "done", "note": note[:300],
+    return {"status": "blocked" if _NOT_DONE.search(note) else "done", "note": kept_note(note),
             "pr": prs[-1] if prs else ""}
 
 

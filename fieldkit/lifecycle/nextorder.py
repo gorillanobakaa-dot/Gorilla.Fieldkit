@@ -91,7 +91,8 @@ def _safe(key):
 # -- leases: one holder per plan row or orphaned order ------------------------------------------------------------------
 @contextlib.contextmanager
 def _locked(name="leases", wait_s=5.0):
-    """A cross-process lock file (O_EXCL); a lock older than 30 s is a crashed holder's and is broken."""
+    """A cross-process lock file (O_EXCL) with the holder's PID; it is broken only when that process is gone."""
+    from .jobpid import lock_left
     p = home() / f".{name}.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
     end = time.time() + wait_s
@@ -103,7 +104,7 @@ def _locked(name="leases", wait_s=5.0):
             break
         except FileExistsError:
             with contextlib.suppress(OSError):
-                if time.time() - p.stat().st_mtime > 30:
+                if lock_left(p):
                     p.unlink()
                     continue
             if time.time() > end:

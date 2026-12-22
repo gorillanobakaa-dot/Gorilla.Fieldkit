@@ -1,4 +1,5 @@
 cannot_undo:
+  free: a window closed politely is opened again with --reopen or by the writer; a backup NAME.bak-STAMP is kept; --force kills a holder and its unsaved text is gone, so it needs a person at a terminal
   send: a sent message cannot be unsent; the receiver has it
   flow: it runs the steps a workflow names and writes only into its own output folder
   session: it reads sessions and routes to other tools; a note sent through it cannot be unsent

@@ -1244,6 +1244,8 @@ def rule_red_fix(p, cfg, st, ctx):
                                             f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
                                     "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
                 continue
+        if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+            continue                                     # its own job is at work and sees the red; looked at again next pass
         plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
@@ -1272,12 +1274,26 @@ def conflict_brief(pr, plan):
             f"PLAN ITEM: {plan}\n")
 
 
-def _job_on_pr(led, n, now, alive=None):
-    """-> the live job that already works on PR `n` (its title or brief names it), or ''. 2026-12-22: PR 2290 got a
-    second repair job while its first one was still at work. Not marked done: a dead job's PR is repaired next pass."""
+def _branch_in(worktree):
+    """-> the branch a worktree stands on, read from its files (no program is started), or ''."""
+    try:
+        git = Path(worktree) / ".git"
+        if git.is_file():
+            git = Path(worktree, git.read_text(encoding="utf-8").split("gitdir:", 1)[1].strip())
+        head = (git / "HEAD").read_text(encoding="utf-8").strip()
+    except (OSError, IndexError, UnicodeDecodeError):
+        return ""
+    return head.removeprefix("ref: refs/heads/") if head.startswith("ref: ") else ""
+
+
+def _job_on_pr(led, n, now, alive=None, branch=""):
+    """-> the live job that already works on PR `n`: its title or brief names it, or its worktree stands on the PR's
+    branch; else ''. 2026-12-22: PR 2290 got a second repair job while its first one was still at work, and PR 2347 while
+    the job that made it was merging main into it. Not marked done: a dead job's PR is repaired next pass."""
     rx = re.compile(rf"\bpr[ #-]*{n}\b", re.I)
     return next((t["id"] for t in (led or {}).values() if t.get("status") == "started" and tasks.is_live(t, now, alive)
-                 and rx.search(f"{t.get('title') or ''} {Path(str(t.get('brief') or '')).stem}")), "")
+                 and (rx.search(f"{t.get('title') or ''} {Path(str(t.get('brief') or '')).stem}")
+                      or (branch and t.get("worktree") and _branch_in(t["worktree"]) == branch))), "")
 
 
 def _conflict_repairs(p, cfg, st, ctx):
@@ -1291,7 +1307,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"]):
+        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
@@ -1442,7 +1458,7 @@ def rule_died_restart(p, cfg, st, ctx):
                 f"still holds its work ({why}). Read " + (f"{h}" if h else "its git log and status") +
                 " first, carry on from there in that worktree, do not start over, commit what passes.")
         if t.get("accept_failed"):                       # G15.4: said done, its acceptance command failed: once more, with the output
-            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{(t.get('note') or '')[:600]}"
+            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{t.get('note') or ''}"
         plan = t.get("plan") or ""
         if plan and "PLAN ITEM" not in text:
             note += f"\nPLAN ITEM: {plan}"
@@ -1956,6 +1972,44 @@ SLOW_RULE_CPU_S = 1.0
 SLOW_RULE_WALL_S = 20         # a note in the state file, nothing is stopped
 
 
+STARTS_FIRST = ("main_red", "waiting_start")      # these run before anything that reads the CI of every open PR
+REFILL_EVERY_S = 60                               # how often a long pass looks again for a place that came free
+
+
+def read_ci(cache, prs, ask):
+    """Fill `cache` with the CI state of every open PR, a few at a time (one per processor, 4 at most)."""
+    from concurrent.futures import ThreadPoolExecutor
+    want = [s for s in dict.fromkeys(pr.get("headRefOid") for pr in prs
+                                   if not pr.get("isDraft") and str(pr.get("headRefName") or "").startswith(BRANCHES))
+            if s and s not in cache]
+
+    def one(sha):
+        try:
+            return sha, ask(sha)
+        except Exception as e:  # noqa: BLE001 - one unreadable PR never hides the others
+            return sha, ("none", str(e)[:80])
+    if want:
+        with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1, len(want))) as pool:
+            cache.update(pool.map(one, want))
+
+
+def refill(p, cfg, st, ctx):
+    """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: the oldest
+    waiting job takes that place now, not at the next pass (2026-12-22: places stood empty up to 35 minutes)."""
+    from . import waiting
+    rc = cfg["rules"].get("waiting_start") or {}
+    if not rc.get("enabled") or not getattr(p, "free_slots", None):
+        return
+    try:
+        if not waiting.items():
+            return
+        ctx["led"] = p.ledger()
+        if p.free_slots(ctx["led"]) > 0:
+            ctx["actions"] += rule_waiting_start(p, rc, st, ctx)
+    except Exception as e:  # noqa: BLE001 - the pass goes on; the next look or the next pass starts it
+        ctx["actions"].append(_act("waiting_start", "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
+
+
 def tick(p=None, cfg=None, now=None, dry=False):
     """One pass. -> {"actions": [...], "open": bool, "timer": ..., "held": bool}. Never raises."""
     p = p or Ports()
@@ -1991,8 +2045,6 @@ def tick(p=None, cfg=None, now=None, dry=False):
         ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
                "retry": [], "actions": [], "watch": watched, "dry": dry, "own": st["own"],
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
-        if not dry:
-            slots_alarm(p, cfg, st, ctx)
         if dry:
             found = [f["line"] for f in watched]
             if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):
@@ -2004,7 +2056,14 @@ def tick(p=None, cfg=None, now=None, dry=False):
                                  f"(waiting {d['waiting']}, BEHIND {d['behind']})")
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
                     "findings": found, "gh": gh_err}
+        alarmed, looked = False, time.monotonic()
         for name, fn in RULES.items():
+            if not alarmed and name not in STARTS_FIRST:
+                # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
+                # another stood before the first start)
+                alarmed = True
+                read_ci(cache, prs, lambda sha: p.ci_state(sha))
+                slots_alarm(p, cfg, st, ctx)
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
                 continue
@@ -2023,6 +2082,9 @@ def tick(p=None, cfg=None, now=None, dry=False):
                 st.setdefault("slow_walls", {})[name] = round(waited)
             else:
                 st.get("slow_walls", {}).pop(name, None)
+            if name not in STARTS_FIRST and time.monotonic() - looked >= REFILL_EVERY_S:
+                refill(p, cfg, st, ctx)
+                looked = time.monotonic()
         for k in ctx["retry"]:
             st["done"].pop(k, None)
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])

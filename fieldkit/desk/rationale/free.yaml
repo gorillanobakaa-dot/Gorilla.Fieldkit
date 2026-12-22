@@ -1,0 +1,7 @@
+problem: A person leaves files open all the time; Windows then refuses to replace them and the program only crashed.
+without_it: The roadmap page stayed two hours old because a reader had it open.
+analogy: A helper who needs a sheet from your desk. First slides it under the pile, then asks politely to close the folder, and never takes a page you are still writing on.
+it_term: held-file replace ladder (replace, in-place write, polite window close, backup plus NAME.new)
+protects_against: Lost work from a forced close, and silent stale pages.
+how_it_works: It tries the plain replace, then writing over the file, then asks only the window showing that file to close. If that window has unsaved text it leaves it alone, keeps a backup and puts the new text in NAME.new until the file is free.
+limits: Office lock files, a terminal's current folder and an unejectable drive are named, not freed.

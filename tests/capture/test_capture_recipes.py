@@ -237,3 +237,25 @@ def test_cleanup_group_needs_a_size_or_scratch_command(s):
     episodes(s, "cleanup")
     r = R.build(s, "cleanup")
     assert r["episodes"]["in_group"] == 3 and r["episodes"]["without_anchor_command"] == 1
+
+
+def test_all_intents_covers_every_group_once(s):
+    """G14.15: `--intent all` walks every intent group: the fixed list first, then any stored one, never twice."""
+    from fieldkit.capture import distill as D
+    flow(s, "a", ["git add .", "git commit -m x"])
+    episodes(s, intent="install")
+    got = R.all_intents(s)
+    assert got[:len(D.INTENTS)] == [k for k, _ in D.INTENTS]
+    assert got.count("install") == 1 and len(got) == len(set(got))
+
+
+def test_cli_intent_all_distills_every_group(s, monkeypatch, capsys):
+    """G14.15: one deterministic command converts every intent group of the capture, not only `release`."""
+    from fieldkit.capture import cli
+    built = []
+    monkeypatch.setattr(cli, "_one_recipe", lambda st_, a, i, sigs: built.append(i) or
+                        {"accepted": i == "release", "steps": 3, "replayed_ok": "1 of 1"})
+    monkeypatch.setattr(cli.st, "Store", lambda *a, **k: s)
+    rc = cli.main(["distill", "recipes", "--intent", "all", "--json"])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and built == R.all_intents(s) and out["intents"] == len(built) and out["accepted"] == 1
