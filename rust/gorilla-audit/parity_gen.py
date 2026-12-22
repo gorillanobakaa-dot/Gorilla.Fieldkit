@@ -77,7 +77,7 @@ EXTRA = {
 MAPPED = {
     "relapse:verb:debts": ("relapse", "debts", "relapse debts DIR --ledger FILE"),
     "relapse:verb:PATH (scan a log)": ("relapse", "scan", "relapse scan PATH --out DIR"),
-    "cost:opt:--date": ("relapse", "--date", "2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452"),
+    "cost:opt:--date": ("cost-daily", "--date", "tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same"),
     "session-cost:opt:--since": ("session-cost", "--since", "tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning"),
     "session-cost:opt:--until": ("session-cost", "--until", "tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning"),
     # wave 2b (G17.29): proven field by field on synthetic stores by tests/test_session_parity_w2b.py
