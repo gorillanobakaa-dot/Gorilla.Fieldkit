@@ -71,8 +71,7 @@ def test_it_fails_when_proven_by_names_a_test_that_does_not_exist():
 def test_with_no_built_program_only_help_text_is_read(monkeypatch, tmp_path):
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "help.rs").write_text("ga realverb", encoding="utf-8")
-    (tmp_path / "src" / "own.rs").write_text('pub const HELP: &str = "ga ownverb --documented";
-"--parsed-but-undocumented"',
+    (tmp_path / "src" / "own.rs").write_text('pub const HELP: &str = "ga ownverb --documented";\n"--parsed-but-undocumented"',
                                              encoding="utf-8")
     monkeypatch.setattr(chk, "CRATE", tmp_path)
     text = chk.rust_help("realverb", None)
