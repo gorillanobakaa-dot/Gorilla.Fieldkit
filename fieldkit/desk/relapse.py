@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from fieldkit.readable import err as _readable_err
 from pathlib import Path
 
 from ..core import settings
@@ -373,7 +374,7 @@ def main(argv: list[str], run=None) -> int:
         return screen(where)
     missing = [a for a in argv if not a.startswith("-") and not Path(a).exists()]
     if missing:
-        print(f"There is no file or folder named {missing[0]}\nNEXT: fk relapse FULL-PATH-OF-THE-FILE", file=sys.stderr)
+        _readable_err(f"There is no file or folder named {missing[0]}\nNEXT: fk relapse FULL-PATH-OF-THE-FILE")
         return 2
     where.mkdir(parents=True, exist_ok=True)
     # The files read, by full path: `fk relapse verify` counts them again with a second reader.

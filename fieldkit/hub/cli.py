@@ -87,7 +87,8 @@ def main(argv=None):
         return 0
     except client.HubError as e:
         print(f"error: {e}", file=sys.stderr)
-        print("NEXT: fk hub status", file=sys.stderr)
+        from fieldkit.readable import err as _err
+        _err("NEXT: fk hub status")
         return 1
 
 

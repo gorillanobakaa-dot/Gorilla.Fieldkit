@@ -132,6 +132,37 @@ def _owner_alive(note):
     return not isinstance(began, (int, float)) or abs(now - began) < 2
 
 
+def staged_now(repo="."):
+    """-> the staged files that hold a broken line a mutate run put there for its test. 2026-12-22: a commit made while
+    a run was testing took the broken line with it, and it was pushed. Read by hooks/pre-commit; changes nothing."""
+    import base64
+    notes = sorted(_journal_dir().glob("*.json"))
+    if not notes:
+        return []
+    def git(*a):
+        return fkproc.run(["git", *a], cwd=repo, capture_output=True, text=True).stdout
+
+    top = git("rev-parse", "--show-toplevel").strip()
+    good = {}
+    for j in notes if top else []:
+        try:
+            note = json.loads(j.read_text(encoding="utf-8"))
+            rel = Path(note["file"]).resolve().relative_to(Path(top).resolve()).as_posix()
+            original = base64.b64decode(note["original"])
+        except (OSError, ValueError, KeyError):            # just ended, or a file of another checkout
+            continue
+        good[rel] = {hashlib.sha1(b"blob %d\0" % len(t) + t).hexdigest() for t in (original, original.replace(b"\r\n", b"\n"))}
+    if not good:
+        return []
+    staged = {}                                            # path -> blob: two git calls, however many files are tested
+    for line in git("-C", top, "-c", "core.quotepath=off", "ls-files", "--stage").splitlines():
+        meta, _, path = line.partition("\t")
+        if path in good:
+            staged[path] = meta.split()[1]
+    changed = set(git("-C", top, "-c", "core.quotepath=off", "diff", "--cached", "--name-only").splitlines())
+    return sorted(f for f, blob in staged.items() if f in changed and blob not in good[f])
+
+
 def recover():
     """Put back every file a killed mutate run left mutated (lesson 2026-12-11: a run killed by a timeout, SIGKILL or
     taskkill cannot run its finally, and the broken line was nearly committed). -> the paths restored."""
@@ -284,6 +315,12 @@ def _lines(d):
 
 def main(argv=None, prog="fieldkit mutate"):
     argv = list(argv or [])
+    if argv == ["--staged"]:                   # hooks/pre-commit
+        bad = staged_now()
+        for f in bad:
+            print(f"{f}: fieldkit mutate is testing this file now, and the staged copy holds its broken line. "
+                  f"NEXT: when that run ends, `git add {f}` and commit again")
+        return 1 if bad else 0
     # --help needs no command after --: `fieldkit cards check` asks every tool for its help (2026-10-18: refused)
     if "--" not in argv and any(x in ("-h", "--help") for x in argv):
         argv = argv + ["--"]
