@@ -135,7 +135,7 @@ pub fn epoch(v: &Json, fallback: f64) -> f64 {
     }
 }
 fn pystr_any(j: &Json) -> String { match j { Json::Null => "None".into(), o => o.text() } }
-fn iso_secs(t: &str) -> Option<f64> {
+pub(crate) fn iso_secs(t: &str) -> Option<f64> {
     let t = t.trim().replace('Z', "+00:00");
     let (date, rest) = match t.find(|c| c == 'T' || c == ' ') { Some(i) => (&t[..i], &t[i + 1..]), None => (t.as_str(), "") };
     let dp: Vec<&str> = date.split('-').collect();

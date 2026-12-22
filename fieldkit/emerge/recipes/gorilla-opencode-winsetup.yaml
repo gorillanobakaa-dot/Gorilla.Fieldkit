@@ -12,6 +12,7 @@ vars:
   iscc: "${HOME}/AppData/Local/Programs/Inno Setup 6/ISCC.exe"   # per-user install; not on PATH (override: --var iscc=PATH)
   version: ""
   dist: ""
+  slug: gorillanobakaa-dot/Gorilla.Opencode
 sources:
   - {id: src, git: "{src}", track: tree}
 config:
@@ -42,3 +43,16 @@ stages:
     outputs: ["{dist}/LOCAL-BUILD-SHA256SUMS.txt"]
     uses: []
     needs: [setup]
+
+  # the DRAFT release release-inputs.yml reads its local build files from (never published by this stage)
+  - id: draft
+    run:
+      python: "fieldkit.emerge.stages:draft_release"
+      args: {slug: "{slug}", tag: "v{version}", title: "Gorilla OpenCode {version}",
+             notes: "{src}/ReleaseNotes/GITHUB-RELEASE-NOTES-v{version}.md",
+             files: ["{dist}/gorilla-opencode-{version}-windows-x86_64-setup.exe", "{dist}/gorilla-opencode_{version}_amd64.deb",
+                     "{dist}/gorilla-opencode-{version}-1.x86_64.rpm", "{dist}/gorilla-opencode-linux-x86_64.tar.gz",
+                     "{dist}/gorilla-opencode-{version}-mac-10.13-x86_64.zip", "{dist}/gorilla-opencode-{version}-mac-10.13-x86_64.pkg",
+                     "{dist}/LOCAL-BUILD-SHA256SUMS.txt"]}
+    uses: []
+    needs: [localsums]

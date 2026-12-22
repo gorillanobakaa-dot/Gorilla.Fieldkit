@@ -91,7 +91,15 @@ def pending(folder=None):
     return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def helper_installed(run=fkproc.run):
+def _linux_command(digest):
+    return ["sudo", "-n"] + helper_command(digest).replace('"', "").split()
+
+def helper_installed(run=fkproc.run, digest=None):
+    if sys.platform.startswith("linux"):         # sudoers rule set up once: `sudo -n -l CMD` succeeds without a prompt
+        if not digest:
+            return False
+        cmd = _linux_command(digest)
+        return run(cmd[:2] + ["-l"] + cmd[2:], capture_output=True).returncode == 0
     if sys.platform != "win32":
         return False
     return run(["schtasks", "/query", "/tn", TASK], capture_output=True).returncode == 0

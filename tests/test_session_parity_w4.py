@@ -37,7 +37,7 @@ def ga(*args, env=None):
     import os
     r = subprocess.run([str(EXE), "rotate", *map(str, args)], capture_output=True, text=True, encoding="utf-8",
                        env={**os.environ, **(env or {})})
-    return r.returncode, r.stdout.replace("\r\n", "\n").strip()
+    return r.returncode, r.stdout.replace("\r\n", "\n").rstrip("\n")   # a leading space is part of the answer
 
 
 SOURCES = ["claude-code", "antigravity", "codex", "kiro", "ibm-bob", "gorilla-opencode", "generic", "nobody", ""]
@@ -110,7 +110,12 @@ def test_a_claude_code_that_cannot_compact_can_rotate(monkeypatch):
         _, got2 = ga_env_judged(env)
         monkeypatch.delenv(env)
         assert want["level"] == "ROTATE" and got2["level"] == want["level"] and got2["why"] == want["why"], env
-    assert got["compactable"] is True
+        assert got["compactable"] == want["compactable"], env      # asked WITH the variable set
+        assert got["level"] == want["level"] and got2["compactable"] == want["compactable"], env
+    # and with none of them set the same question is answered alike (the fixture cleared the variables)
+    want = py_judged("claude-code", "", "cli", 160_000, 1.0)
+    _, got = rust_judged("claude-code", "", "cli", 160_000, 1.0, extra=())
+    assert got["compactable"] == want["compactable"] and got["level"] == want["level"]
 
 
 def ga_env_judged(env):
