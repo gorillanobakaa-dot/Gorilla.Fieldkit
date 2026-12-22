@@ -197,6 +197,9 @@ pub(crate) fn decode_ignore(b: &[u8]) -> String {
     }
 }
 
+/// What Python's text mode gives for a file read with read_text(): "\r\n" and a lone "\r" both become "\n".
+fn universal(t: &str) -> String { t.replace("\r\n", "\n").replace('\r', "\n") }
+
 fn read_haystack(p: &Path) -> String {
     use std::io::{Read, Seek, SeekFrom};
     let Ok(mut f) = fs::File::open(p) else { return String::new() };
@@ -805,7 +808,7 @@ fn blank_card() -> Card {
 }
 
 fn read_brain(brain: &Path) -> Vec<(String, String)> {
-    ["task.md", "implementation_plan.md", "walkthrough.md"].iter().filter(|n| brain.join(n).exists()).map(|n| (n.to_string(), fs::read(brain.join(n)).map(|b| decode_ignore(&b)).unwrap_or_default())).collect()
+    ["task.md", "implementation_plan.md", "walkthrough.md"].iter().filter(|n| brain.join(n).exists()).map(|n| (n.to_string(), fs::read(brain.join(n)).map(|b| universal(&decode_ignore(&b))).unwrap_or_default())).collect()
 }
 
 fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
@@ -821,7 +824,7 @@ fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
         card.cwd = std::env::current_dir().map(|p| p.to_string_lossy().to_string()).unwrap_or_default(); card.card_path = u.clone();
         skip_write = true;
     } else if let Some(f) = &o.file {
-        let text = if f == "-" { let mut b = Vec::new(); let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut b); decode_ignore(&b) } else { decode_ignore(&fs::read(f).map_err(|e| (1, format!("{f}: {e}")))?) };
+        let text = if f == "-" { let mut b = Vec::new(); let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut b); universal(&decode_ignore(&b)) } else { universal(&decode_ignore(&fs::read(f).map_err(|e| (1, format!("{f}: {e}")))?)) };
         let title = o.query.clone().unwrap_or_else(|| name_of(Path::new(f)));
         card.source_agent = "pasted".into(); card.source_path = title.clone(); card.session_id = tail(&title, 24);
         card.project_name = o.project.clone().unwrap_or_else(|| "external".into());
