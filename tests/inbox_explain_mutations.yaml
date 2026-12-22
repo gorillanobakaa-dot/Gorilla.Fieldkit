@@ -77,3 +77,18 @@
   - '            "   WORST CASE: " + one("worst_case"),'
   - '            "   WORST CASE: ",'
   why: the first screen answers the worst case
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if m.group(1) == "fk":                 # a short name is read the way the launcher reads it, never as a verb'
+  - '        if False:'
+  why: a short name is read as the verb of the same name (fk profile as fieldkit profile)
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '            if needs:'
+  - '            if False:'
+  why: a command that lacks its argument reaches the owner
+- file: fieldkit/gdocs/checks.py
+  swap:
+  - '    if captured is None and any(a.nargs == argparse.REMAINDER for a in p._actions):'
+  - '    if False:'
+  why: every option of a verb that reads its own words is called unknown

@@ -690,8 +690,12 @@ def build_llama_server(gguf, s, port=8080):
     return argv
 
 def _start_detached(argv):
-    """llama-server in the background, no window, no console of its own, output dropped."""
-    return fkproc.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """llama-server in the background, no window, no console of its own, output dropped. It outlives this command on
+    purpose (the model stays loaded), so it is recorded: the process check then knows whose it is."""
+    p = fkproc.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    from ..core import procs
+    procs.record(p.pid, "model-server", "llama-server started by the model tuner, because this computer has no lms")
+    return p
 
 
 def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, gguf_path=None, start=None):

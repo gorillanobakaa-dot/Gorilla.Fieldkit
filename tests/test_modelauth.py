@@ -136,3 +136,25 @@ def test_start_with_lost_login_records_waiting_and_does_not_launch(iso, monkeypa
                       launch=lambda argv: launched.append(argv) or {"pid": 1})
     assert rec["status"] == modelauth.WAITING and not launched
     assert "MODEL AUTH: WAITING" in rec["answer"]
+
+
+def test_a_job_that_waited_for_the_login_leaves_its_record_beside_its_folder(iso):
+    """G18.2: 38 of 91 kept folders had no record, so nothing could say whose they were."""
+    from fieldkit.lifecycle import worktrees
+    rb, wt = iso / "T1.md", iso / "wt-job-T1"
+    rb.write_text("runbook")
+    wt.mkdir()
+    led = {"T1": {"id": "T1", "status": modelauth.WAITING, "on": "here", "runbook": str(rb), "worktree": str(wt)}}
+    tasks.resume_waiting(led, check=lambda: {"ok": True}, launch=lambda argv: {"pid": 77, "log": "l"})
+    assert worktrees._owner(wt) == {"pid": 77, "task": "T1"}
+
+
+def test_the_keepers_round_cleans_job_folders_on_its_own_beat():
+    from types import SimpleNamespace
+    from fieldkit.lifecycle import keeper
+    ran, st = [], {}
+    p = SimpleNamespace(folders_clean=lambda: ran.append(1))
+    for now in (10_000, 10_300, 10_700):
+        assert keeper.rule_job_folders(p, {"every_min": 10}, st, {"now": now}) == []
+    assert len(ran) == 2 and keeper.rule_job_folders(SimpleNamespace(), {}, {}, {"now": 1}) == []
+    assert "job_folders" in keeper.RULES and keeper.load()["rules"]["job_folders"]["enabled"]
