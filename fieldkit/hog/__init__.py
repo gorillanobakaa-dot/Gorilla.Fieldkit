@@ -473,6 +473,8 @@ def main(argv=None, prog="fieldkit hog"):
     co.add_argument("--reap", action="store_true", help="stop, by PID, empty console hosts, idle orphan shells, "
                                                         "and any terminal holding 20+ windows with no live program")
     co.add_argument("--scan-repo", default=None, help="run the cross-language static no-console gate on REPO")
+    co.add_argument("--changed", default=None, metavar="LIST",
+                    help="with --scan-repo: read only the files named in LIST, one a line (the push gate gives it)")
     co.add_argument("--flash", nargs="?", type=float, const=20.0, default=None, metavar="SECS",
                     help="windows open and close by themselves: watch SECS (20), name the program, the cause and the fix")
     co.add_argument("--json", action="store_true")

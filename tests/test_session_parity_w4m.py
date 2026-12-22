@@ -72,3 +72,55 @@ def test_stop_refusal_is_the_same(tmp_path, monkeypatch):
     assert ga({"transcript_path": "C:/t/fresh.jsonl", "tool_name": "Bash", "tool_input": {}}, env) == (4, "python")
     assert ga(calls[0], {**env, "FIELDKIT_ROTATE": "off"}) == (4, "python")
     assert ga(calls[0], {**env, "FIELDKIT_JOB_DIR": str(tmp_path)}) == (0, "none")
+
+
+def test_a_spending_ceiling_is_answered_by_python(tmp_path, monkeypatch):
+    """G17.29 round 3: Rust gives exit 4 (ask Python) whenever a ceiling holds, and the Python answer is the owner's rule."""
+    rd = tmp_path / "rotate"
+    (rd / "said").mkdir(parents=True)
+    coord = tmp_path / "coord"
+    coord.mkdir()
+    perm = tmp_path / "perm.json"
+    perm.write_text(json.dumps({"transcripts": ["zero"]}), encoding="utf-8")
+    prof = tmp_path / "active.json"
+    env = {"FIELDKIT_ROTATE_DIR": str(rd), "FIELDKIT_COORDINATION_DIR": str(coord), "FIELDKIT_PERMANENT_ZERO": str(perm),
+           "FIELDKIT_MODEL_PROFILE": str(prof)}
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    for k in ("FIELDKIT_JOB_DIR", "FIELDKIT_ROTATE"):
+        monkeypatch.delenv(k, raising=False)
+
+    def call(stem, cmd):
+        return {"transcript_path": f"C:/t/{stem}.jsonl", "tool_name": "Bash", "tool_input": {"command": cmd}}
+
+    def mark(stem, **kw):
+        (rd / "said" / f"{stem}.json").write_text(json.dumps({"level": "ROTATE", "how": "handover", **kw}), encoding="utf-8")
+
+    # 1. paused brain (ceiling holds): inbox allowed, handover refused, everything else the paused text
+    prof.write_text(json.dumps({"ceiling_usd": 50, "brain": "brain"}), encoding="utf-8")
+    mark("brain", ceiling=50, usd=51)
+    for cmd, allowed in [("fieldkit inbox add x y", True), ("python -m fieldkit rotate handover --job x", False), ("ls", False)]:
+        c = call("brain", cmd)
+        want = rotate_stop.stop_refusal(c)
+        assert (want is None) == allowed, cmd
+        if not allowed:
+            assert "EXTREME FABLE PAUSED" in want
+        assert ga(c, env) == (4, "python"), cmd
+    # 2. Zero over its ceiling is held (Rust no longer exempts it)
+    prof.write_text(json.dumps({"ceiling_usd": 50, "brain": "zero"}), encoding="utf-8")
+    mark("zero", ceiling=50, usd=51)
+    c = call("zero", "ls")
+    assert "EXTREME FABLE PAUSED" in rotate_stop.stop_refusal(c)
+    assert ga(c, env) == (4, "python")
+    # 3. the ceiling raised: the ordinary rule, Rust answers itself and agrees
+    prof.write_text(json.dumps({"ceiling_usd": 90, "brain": "brain"}), encoding="utf-8")
+    c = call("brain", "ls")
+    assert rotate_stop.stop_refusal(c) is None
+    assert ga(c, env) == (4, "python")      # the mark still names a ceiling: Python re-reads the line (never wrong)
+    # 4. no ceiling holds (no profile file): Zero is exempt and the plain handover rule is the same in both
+    prof.unlink()
+    mark("plain")
+    for stem in ("zero", "plain"):
+        c = call(stem, "ls")
+        want = rotate_stop.stop_refusal(c)
+        assert ga(c, env) == ((0, "none") if want is None else (3, want)), stem

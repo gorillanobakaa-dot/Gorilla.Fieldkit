@@ -18,6 +18,25 @@ fn truthy(j: &Json) -> bool {
     match j { Json::Null | Json::Bool(false) => false, Json::Num(x) => *x != 0.0, Json::Str(s) => !s.is_empty(), Json::Arr(a) => !a.is_empty(), Json::Obj(o) => !o.is_empty(), _ => true }
 }
 
+/// brain.ceiling(stem) is not None, read the way fieldkit/tokens/brain.py reads it; true also when this side cannot tell.
+fn brain_ceiling_holds(stem: &str) -> bool {
+    let f = match env("FIELDKIT_MODEL_PROFILE") {
+        Some(p) => p,
+        None => {
+            let home = if cfg!(windows) { env("USERPROFILE") } else { env("HOME") };
+            match home { Some(h) => format!("{}/.fieldkit/model-profile/active.json", h.trim_end_matches(|c| c == '/' || c == '\\')), None => return true }
+        }
+    };
+    let Ok(t) = std::fs::read(&f) else { return false };
+    let Ok(j) = json::parse(String::from_utf8_lossy(&t).trim_start_matches('\u{feff}')) else { return false };
+    if !matches!(j, Json::Obj(_)) { return false; }
+    match j.get("ceiling_usd") {
+        Json::Null | Json::Bool(false) => false,
+        Json::Num(x) => *x > 0.0 && match j.get("brain") { Json::Null => false, Json::Str(b) => b == stem, _ => true },
+        _ => true,
+    }
+}
+
 /// Ok(None) = allow, Ok(Some(text)) = refuse, Err(()) = the old Python must answer.
 pub fn stop_refusal(call: &Json, root: &str, host: &str) -> Result<Option<String>, ()> {
     if env("FIELDKIT_JOB_DIR").is_some() { return Ok(None); }
@@ -25,7 +44,10 @@ pub fn stop_refusal(call: &Json, root: &str, host: &str) -> Result<Option<String
     let tp = match call.get("transcript_path") { Json::Str(s) if !s.is_empty() => s.clone(), _ => return Ok(None) };
     let name = tp.rsplit(|c| c == '/' || c == '\\').next().unwrap_or("");
     let stem = match name.rfind('.') { Some(i) if i > 0 && i + 1 < name.len() => &name[..i], _ => name };
-    if permanent_zero(stem, host, root) { return Ok(None); }
+    if permanent_zero(stem, host, root) {
+        // owner 2026-12-22: Session 0 is exempt only when no spending ceiling holds for it (brain.ceiling): Python answers then.
+        return if brain_ceiling_holds(stem) { Err(()) } else { Ok(None) };
+    }
     let tool = call.get("tool_name").str().unwrap_or("").to_lowercase();
     let ti = if truthy(call.get("tool_input")) { call.get("tool_input").clone() } else { Json::Obj(Vec::new()) };
     let mark = format!("{}/{stem}.json", said_dir(root).trim_end_matches(|c| c == '/' || c == '\\'));
@@ -37,6 +59,8 @@ pub fn stop_refusal(call: &Json, root: &str, host: &str) -> Result<Option<String
             return Ok(Some(format!("SESSION ROTATION STOP (unknown state): the rotate mark for this session is unreadable, or it has none and could not be measured, so only the handover runs (fail closed). Run `python -m fieldkit rotate check --session {stem}` to write it; set FIELDKIT_ROTATE=off only to repair this (each use is logged).")));
         }
     };
+    // a mark with a ceiling at ROTATE (the paused brain): the ceiling rule and its text live in Python only (exit 4).
+    if truthy(m.get("ceiling")) && m.get("level").str() == Some("ROTATE") { return Err(()); }
     let how = m.get("how").str().unwrap_or("");
     if m.get("level").str() != Some("ROTATE") || handover_call(&tool, &ti) || how == "in-place" || how == "advise" { return Ok(None); }
     if how == "window" {

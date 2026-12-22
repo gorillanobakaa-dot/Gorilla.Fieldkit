@@ -113,6 +113,21 @@ def test_a_commit_that_says_main_was_red_marks_the_branch():
     assert f and "main was red" in f
 
 
+def test_only_the_subject_line_declares_a_fix_of_main():
+    """2026-12-22, PR 2486: the body said 'every fix of a red main appends to the same file' and the push was refused;
+    the change repaired no red main. The subject line is the declaration, the body is explanation."""
+    body_only = "lesson files merge entry by entry\n\nEvery fix of a red main appends to the same file, so two always conflicted."
+    assert mainfix.finding("fix/lesson-files-merge", [body_only], ["a.py"]) is None
+    assert mainfix.finding("feat/x", ["e2e packs run for a pack change\n\na mistake would have turned main red."], ["a.py"]) is None
+    for subject in ("main red: the model server start is recorded", "icons: the printed command is real; fixes red main",
+                    "pages workflow: install before the check (main red: No module named 'yaml')",
+                    "fix main: the front page names the report languages again", "Hotfix main: lint"):
+        f = mainfix.finding("feat/x", [subject + "\n\nwords about something else"], ["a.py"])
+        assert f and "subject line" in f and "must not say it does" in f, subject
+    for subject in ("fix the main menu: one key per row", "prefix mainly reworded", "fix mainline docs"):
+        assert mainfix.finding("feat/x", [subject], ["a.py"]) is None, subject
+
+
 def test_a_main_fix_with_a_signature_or_an_ordinary_branch_passes():
     assert mainfix.finding("fix/main-abc", [], ["a.py", SIG]) is None
     assert mainfix.finding("feat/x", ["add a thing"], ["a.py"]) is None
