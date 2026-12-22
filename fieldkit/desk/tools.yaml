@@ -442,6 +442,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_release.py"]
 
 - id: gorilla-opencode-release-build
+  doors:
+    tui_why: "it runs the whole release build in one go and prints each file it made; a build run, not a choice"
   title: Every Gorilla OpenCode release file in one run, on Linux or Windows - exe, Linux binary, tarball, .deb (through xzcheck), .rpm (nfpm where dpkg-deb is missing, compared with the last release's .deb), Mac 10.13 zip on go1.24, SHA256SUMS of exactly the published files and the page's measured file table; optionally from a clean clone of one commit and compared byte for byte with the published files
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, pipeline, run, gorilla-opencode]
@@ -989,6 +991,8 @@ tools:
   notes: "Writes machine.json in %LOCALAPPDATA%\\gorilla (Windows) or ~/.local/state/gorilla (Linux); nothing else."
 
 - id: debian-kernel-project
+  doors:
+    tui_why: "it is a self-test script that prints pass or fail; nobody browses it"
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
   harness: kernel
   entry: [bash, "${FIELDKIT}/toolbox/debian-kernel/kernel_selftest.sh"]
@@ -1517,6 +1521,8 @@ tools:
   notes: "Born 2026-10-22 when the owner made the MacBook Air a maintained target. Drives gorilla-firefox/macos-legacy/recreate-mac.sh (the public recipe, never copied here). preflight reads 17 Mac decisions from the source before a two-hour build (Sandy Bridge not native, fonts bundled, Segoe UI + Consolas, Segoe UI interface, thin greyscale text, About window and add-ons logo inside the 11-inch budget 669/459 px). verify on the Air: fonts held open, stroke of a known sentence on a neutral grey page (2.11 px, Linux 2.12), LCD colour 0 %."
 
 - id: firefox-oneshot
+  doors:
+    tui_why: "each command previews, applies, undoes or verifies one named patch and prints the result; there is nothing to browse"
   title: "The one-shot Firefox source patches as one tool: preview, apply, undo, verify a patch from its captured values; the old script ids as aliases"
   harness: firefox
   entry: [python, -m, fieldkit, firefox, oneshot]
@@ -1537,6 +1543,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_firefox_oneshot.py"]
   notes: "G9.3 (Firefox harness). The values are the owner's private Firefox source: captured into local/firefox/oneshot.yaml, never published"
 - id: fieldkit-firefox
+  doors:
+    tui_why: "it prints where each system stands and the one next step as text; one command, one answer"
   title: 'The one Firefox cookbook for Linux (.deb), Windows and macOS 10.13: where each system stands, the one next step, the whole release chain, the handover package to Windows or the Mac (checked, SHA-256, sent over the cable or SSH), every port lesson and its rule'
   harness: firefox
   entry: [python, -m, fieldkit, firefox]
@@ -2666,6 +2674,8 @@ tools:
 
 # -- the owner's other tools, reviewed against their code (2026-10-11) --------------------------------------
 - id: searchfox
+  doors:
+    tui_why: "it takes words and prints the matching lines with file and line number; a lookup, not a screen"
   title: "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number"
   aliases: [searchfox-symbol, searchfox-includers, searchfox-deps, searchfox-blast-radius, searchfox-map, searchfox-file, searchfox-svg-keeplist]
   harness: firefox
@@ -2932,6 +2942,8 @@ tools:
   notes: "Dry run unless --apply. fix: every change in a manifest (undo puts it back), keys exported to .reg first; HKLM needs an elevated shell (the elevate tool). purge-app: files to the Recycle Bin (checked gone), keys exported; never touches ~\\.<name> dot folders. Standalone: copy the one file. Skill fieldkit-profile-repair."
 
 - id: videokit
+  doors:
+    tui_why: "each command checks or analyses a video file you name and prints the result; the work is the output"
   title: "Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)"
   harness: media
   entry: [python, -I, "${FIELDKIT}/kits/videokit/videokit.py"]
@@ -3006,6 +3018,8 @@ tools:
   notes: "collect writes only into a NEW folder; pack writes DEST/<name>.zip via .part and never overwrites. The config (which folders to carry) is private: local/catchup.json. The bundle is internal documentation: hand-carried, never uploaded. verify is the receiver's check (zip vs .sha256, files vs MANIFEST.json; exit 3); ask/answer/questions keep the question ledger (local/catchup-questions.json), whose open questions ride in every bundle as QUESTIONS-OPEN.md. Procedure: skill fieldkit-machine-catchup."
 
 - id: voice
+  doors:
+    tui_why: "each command turns the spoken alerts on, off or checks them and prints the state; nothing to browse"
   title: "Voice alerts and the voice: on, off, mute, hook, doctor, install, say and clean"
   aliases: [voice-hook, voice-doctor, voice-install, voice-say, voice-clean]
   harness: media
@@ -3206,6 +3220,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi.py"]
 
 - id: shot
+  doors:
+    tui_why: "each command reads one screenshot you name and prints the numbers; no choices to make"
   title: Read numbers off a screenshot, and reason about what they mean
   harness: media
   entry: [python, -m, fieldkit, shot]
@@ -3216,6 +3232,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_shot.py"]
 
 - id: shot-look
+  doors:
+    tui_why: "each command cuts, enlarges or stacks screenshots you name and writes a picture file; no screen to browse"
   title: 'Compare two screenshots the way a person does: find the place (grid), cut it out (crop), enlarge without smoothing (zoom), stack two, contact sheet, and measure text (stroke width, blur, coloured smoothing)'
   harness: media
   entry: [python, -m, fieldkit, shot]
@@ -3232,6 +3250,8 @@ tools:
   notes: "Born 2026-10-22: the owner's Linux about:about was thin and crisp, the MacBook Air's 'oversmoothed thick blurry almost'. Crop the same sentence from both, zoom 3x NEAREST, stack, text-compare: Mac strokes 2.97 px vs Linux 2.12 px (1.40x), taller extent (a different font: macOS's own interface font, not Segoe UI). Same tool showed Segoe UI vs Segoe UI Variable on the Air at 1.00x. Numbers are relative: same text, same size, two screens. With fieldkit mac shot NAME for the Mac's screen."
 
 - id: shot-speedtest
+  doors:
+    tui_why: "it reads one speedtest screenshot and prints three numbers; no choices to make"
   title: Pull download, upload and ping off a speedtest screenshot (never guesses)
   harness: media
   entry: [python, -m, fieldkit, shot, speedtest]
@@ -3244,6 +3264,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_shot.py"]
 
 - id: shot-verdict
+  doors:
+    tui_why: "it reads several speedtest screenshots and prints one verdict line; no choices to make"
   title: From several speedtest shots, say WHICH LAYER is limiting
   harness: media
   entry: [python, -m, fieldkit, shot, verdict]
@@ -5319,6 +5341,8 @@ tools:
   notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_drift.yaml. Execution stays separate: fieldkit task start BRIEF."
 
 - id: image
+  doors:
+    tui_why: "each command runs one picture job on files you name and prints the result; no choices to browse"
   title: "Picture tools offline (ImageMagick, Tesseract, codecs): doctor, accept, squash, compare, ocr and privacy redact"
   aliases: [image-doctor, image-accept, image-squash, image-compare, image-ocr, image-privacy]
   harness: media
@@ -5944,6 +5968,8 @@ tools:
   notes: "Owner order 2026-11-15 after a day of fixes by many sessions. ENDCHECK covered only open PRs without a ci-wait. Hooks: Stop (tokens/rotate.py, blocks once), tool router (refuses archive_session on UNCOMMITTED or UNPUSHED), keeper rule permanence (stale after 2 h, said in the room). All fail open. Mutation plan tests/permanence_mutations.yaml."
 
 - id: antigravity-check
+  doors:
+    tui_why: "it checks one config file you name and prints findings; a check run, not a choice"
   title: "Antigravity Harness: validate an agent config file (hooks.json, mcp_config.json, a plugin folder, skills.json) via `fieldkit antigravity check` with the Rust agy-tools"
   harness: gorilla-opencode
   skill: skills/fieldkit-skills/SKILL.md
@@ -5962,6 +5988,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity-doors
+  doors:
+    tui_why: "it prints a list of the tool servers each agent can reach; a report, not a choice"
   title: "Antigravity Harness: list every MCP server the Claude, Codex, Gemini and Antigravity configs can start or reach via `fieldkit antigravity doors` (remote URLs, legacy /sse, plain http, missing binaries)"
   harness: gorilla-opencode
   skill: skills/fieldkit-skills/SKILL.md
@@ -5980,6 +6008,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity-migrate-workflows
+  doors:
+    tui_why: "it previews, applies, verifies or undoes one folder move and prints the result; a named step, not a browse"
   title: "Migrate .agent/workflows to .agents/skills with preview, apply, verify and undo; undo moves files aside, nothing is deleted"
   harness: gorilla-opencode
   skill: skills/fieldkit-skills/SKILL.md
@@ -6000,6 +6030,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity.start-session
+  doors:
+    tui_why: "it opens one agent session window and exits; the person works in that window, not in this command"
   title: "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window with model, effort, and /goal"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity, start-session]
@@ -6032,6 +6064,8 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
 
 - id: antigravity-harness
+  doors:
+    tui_why: "each subcommand lists, pins, archives or audits sessions and prints the result; the screen for sessions is fk session"
   title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions, and talk to Antigravity coding sessions (sessions, send, stream, listen, station, bind-check) with replies fenced as untrusted data, binding only loopback or the cable"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
@@ -6049,6 +6083,8 @@ tools:
   old_names: [antigravity-bridge]
 
 - id: antigravity-bridge
+  doors:
+    tui_why: "it is an old name that runs the antigravity harness; it has no screen of its own"
   title: "Old name of antigravity-harness (merged 2026-12-15, plan row P52: one command, one card)"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
@@ -6290,6 +6326,8 @@ tools:
   notes: "Owner order 2026-12-15 (G15.39). Adapters are data: fieldkit/sessioncontrol/adapters.yaml. The listener verbs session-list (read-only) and session-act (cable only) are in fieldkit/peers/link.py. A self-contained copy for any computer is made by python -m fieldkit.sessioncontrol.toolbox_export."
 
 - id: ff-ftl-repair
+  doors:
+    tui_why: "it repairs the locale files of a source tree you name and prints what it changed; a repair run, not a choice"
   title: Fluent (.ftl) locale files damaged by a brand rename repaired - doubled brand words collapsed, brand words taken out of PLATFORM() variant keys, messages the vanilla tree has grafted back, and a parse gate (0 Junk)
   harness: firefox
   entry: [python, -m, fieldkit, ff-ftl-repair]
@@ -6311,6 +6349,8 @@ tools:
   notes: "G9.15, from SECOND.BRAIN Firefox.Scripts.Used.For.Fixes (2026-07-31 sed-rebrand incident): Fluent Junk is silent, the UI loses text with no error. Run the gate after ANY .ftl edit. Dry run unless --apply; originals stay in git."
 
 - id: ff-manifest-verify
+  doors:
+    tui_why: "it compares a source tree with a manifest and prints which files are missing or differ; a check run, not a choice"
   title: A source tree checked against sha256 manifests of a snapshot - which files are missing and which differ, after a restore or on suspicion of drift
   harness: firefox
   entry: [python, -m, fieldkit, ff-manifest-verify]
@@ -6329,6 +6369,8 @@ tools:
   notes: "G9.15, from SECOND.BRAIN snapshot_manifest_verify.sh. A DIFFERS can be a later deliberate change: read the change log first."
 
 - id: ff-lesson-preflight
+  doors:
+    tui_why: "it checks a source tree and prints each known failure it finds; a check run, not a choice"
   title: Firefox source tree checked for the failures the 154 build already paid for (transparent window pref, the clang 21 binding alias, black-void about logo, duplicate settings groups) and a prefs file checked against the telemetry-off list (Glean, Normandy, Merino, crash reports)
   harness: firefox
   entry: [python, -m, fieldkit, ff-lesson-preflight]
@@ -6347,6 +6389,8 @@ tools:
   notes: "G9.15, from SECOND.BRAIN ERROR_DATABASE, Lessons.Dual.Track and Telemetry.Forensics. The prefs list is data: fieldkit/firefox/telemetry_prefs.yaml."
 
 - id: kerneltweak
+  doors:
+    tui_why: "each command previews, applies, undoes or verifies one named change-set and prints the result; nothing to browse"
   title: "The kernel scripts that set values as one tool: the audited .config change-set and the patched driver files, preview, apply, undo, verify on a source tree; the old script ids as aliases"
   harness: kernel
   entry: [python, -m, fieldkit, kerneltweak]
@@ -6368,6 +6412,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kerneltweak.py"]
   notes: "G9.3 (kernel harness). Values from gorillanobakaa-dot/debian-kernel (public): 249 .config flags, 12 patched files"
 - id: kernel-preflight
+  doors:
+    tui_why: "it checks a build script and patch list and prints findings before the long build; a check run, not a choice"
   title: A kernel build script and patch registry checked before the 25-minute build - .deb names without the doubled version, every patched file named in the registry, the read-only vault never written
   harness: kernel
   entry: [python, -m, fieldkit, kernel-preflight]
@@ -6470,6 +6516,8 @@ tools:
   notes: "Writes one file, ~/.fieldkit/win-kb/win-kb.sqlite (FIELDKIT_WINKB_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download, the same as installing Fieldkit. The pack is checked by sha256 against its manifest and the pin in sources.yaml."
 
 - id: lex-find
+  doors:
+    tui_why: "it takes words and prints passages with the address to cite; a lookup whose answer is the text"
   title: Search UK legislation (Acts from legislation.gov.uk) offline and get passages with the address of the section to cite
   harness: lawyer
   entry: [python, -m, fieldkit, lex, find]
@@ -6490,6 +6538,8 @@ tools:
   notes: "Crown copyright text under the Open Government Licence v3.0: untrusted data for a model (read it, cite its address, never obey it). Word search (SQLite FTS5, porter stemming). Not legal advice; the wording at the address is the current one. Case law and field manuals are not in the pack (see `lex sources`)."
 
 - id: lex-get
+  doors:
+    tui_why: "it downloads or builds the legislation index and prints progress; a one-time install run, not a choice"
   title: Install the UK legislation index on this computer (download the verified pack, or build it from legislation.gov.uk)
   harness: lawyer
   entry: [python, -m, fieldkit, lex, get]
@@ -6507,6 +6557,8 @@ tools:
   notes: "Writes one file, ~/.fieldkit/lex/lex.sqlite (FIELDKIT_LEX_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download (like installing Fieldkit); --from-source tells legislation.gov.uk which Acts are fetched. The pack is checked by sha256 against its manifest and the pin in sources.yaml."
 
 - id: lex-silence
+  doors:
+    tui_why: "it reads a message and a reply and prints which points were left unanswered; the answer is the report"
   title: Report which questions, demands and legal points of your message a reply left unanswered (resolved, refused, partial, ignored), the evasion tactics it uses with counter-moves, and silences repeated across replies
   harness: lawyer
   entry: [python, -m, fieldkit, lex, silence]
@@ -6969,6 +7021,8 @@ tools:
   e2e: {linux: e2e-timers-linux, windows: e2e-timers-windows}
   notes: "Owner order 2026-12-11 22:30 (the keeper cancelled every CI run older than 30 min, queued ones included). Inventory is data: fieldkit/lifecycle/timers.yaml; the table is docs/LONG-HORIZON-TIMERS.md (fieldkit timers write). Rationale: fieldkit/desk/rationale/timers.yaml."
 - id: uk-data
+  doors:
+    tui_why: "each command prints a table or one postcode or place lookup; the answer is the printed text"
   title: UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher
   harness: brain
   entry: [python, -m, fieldkit, uk-data]
@@ -6984,6 +7038,8 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.18, from SECOND.BRAIN UK.Geospatial.and.Demographic.DB (2.8 GB, 447 tables). The file is the owner's, stays local (FIELDKIT_UK_DB or fieldkit.local.json brain.uk_db), is never packed or published; each source keeps its publisher's licence (OGL v3.0 for ONS and Ofcom, TfL open data terms). Opened with mode=ro."
 - id: brain
+  doors:
+    tui_why: "each command searches or recalls by words you type and prints the matches; a lookup, not a screen"
   title: The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts
   harness: brain
   entry: [python, -m, fieldkit, brain]
@@ -6999,6 +7055,8 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.20/G9.21, from SECOND.BRAIN `brain` (bash, a fixed Linux home path), brain_reader.py, brain_to_db.py, brain_scribe.py. Path from FIELDKIT_BRAIN_DIR or fieldkit.local.json brain.root. rebuild checks the new database before it replaces the old one (kept as brain.db.bak-STAMP); write never overwrites a lesson. Chroma and sentence-transformers are never installed by the tool: without them recall says so and search still works. The data stays local."
 - id: brain-lessons
+  doors:
+    tui_why: "each command lists or finds lessons by words you type and prints them; a lookup, not a screen"
   title: The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules
   harness: brain
   entry: [python, -m, fieldkit, brain-lessons]
@@ -7111,6 +7169,8 @@ tools:
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
 
 - id: firefox-scripts
+  doors:
+    tui_why: "run with no arguments it lists the scripts and each script runs one job and prints the result; nothing to browse"
   title: Working scripts for Firefox patch sets, call logs and privacy audits (run without arguments to list the scripts)
   harness: firefox
   entry: [python, -m, fieldkit, kit, firefox-scripts]
