@@ -161,6 +161,8 @@ def remove_plan(platform=None, home=None, job=NET):
 
 def windows_timers(run=fkproc.run):
     """The names of our timers. Names first: the full table of every task takes 8 s."""
+    if run is fkproc.run and sys.platform != "win32":          # Linux and macOS have no schtasks
+        return []
     try:
         out = run(["schtasks", "/Query", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace").stdout or ""
     except OSError:
