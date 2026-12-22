@@ -58,3 +58,14 @@ def long_blocks(text: str, limit: int = BLOCK_LIMIT) -> list:
                 out.append((start, n))
             n = 0
     return out
+
+
+def err(*parts, stream=None, env=None) -> None:
+    """print(..., file=sys.stderr) with the NEXT line highlighted at a terminal (G15.34 stage 4: the stderr family).
+    A pipe, a file or NO_COLOR get the same words, same order, plain."""
+    import sys
+    stream = sys.stderr if stream is None else stream
+    tty = getattr(stream, "isatty", lambda: False)()
+    color = color_wanted(tty, env)
+    text = " ".join(str(p) for p in parts)
+    stream.write("\n".join(highlight(x, color) for x in text.split("\n")) + "\n")
