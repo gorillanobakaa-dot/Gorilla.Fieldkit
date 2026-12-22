@@ -33,7 +33,7 @@ gates:
   reads: ["fieldkit/desk/commit_identity.yaml", "fieldkit/method/identity.py"]
 
 - id: main-fix-lesson
-  what: a fix of a red main (branch fix/main-* or a commit saying main was red) also changes the mistakes library
+  what: a fix of a red main (branch fix/main-* or a commit whose subject line says main was red) also changes the mistakes library
   fn: fieldkit.method.mainfix:gate
   fix: "add a signature for the red log line to fieldkit/build/signatures/ci-gates.yaml (gate = the test that fails on it), then push"
   source: "P23, 2026-12-13: five causes made main red 01:05-08:45; only one fix left a signature; repeat-failure rate 70 percent"
@@ -88,7 +88,7 @@ gates:
   what: a new command has a short name, a man page with every section, and a line in docs/METHODS.md
   fn: fieldkit.method.shippreflight:registry_gate
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/aliases*.yaml", "fieldkit/desk/man.yaml", "docs/METHODS.md"]
-  fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record); name a method in docs/METHODS.md"
+  fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record NAME); name a method in docs/METHODS.md"
   source: "PRs 977 982 990 (2026-12-07..10): test_alias_coverage, test_man, test_methods, test_fk_front red"
 
 - id: no-console
