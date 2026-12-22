@@ -3559,8 +3559,12 @@ commands:
     - id: handoff:fn:handoff._now
       kind: routine
       what: fieldkit/handoff.py::_now
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff now
+      flag: now
+      proof: tests/test_session_parity_w5d.py::test_now_has_the_same_shape
+      proven_by: tests/test_session_parity_w5d.py::test_now_has_the_same_shape
     - id: handoff:fn:handoff._parse_sqlite
       kind: routine
       what: fieldkit/handoff.py::_parse_sqlite
@@ -3573,8 +3577,12 @@ commands:
     - id: handoff:fn:handoff._private_terms_re
       kind: routine
       what: fieldkit/handoff.py::_private_terms_re
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff terms
+      flag: terms
+      proof: tests/test_session_parity_w5d.py::test_terms_both_readers
+      proven_by: tests/test_session_parity_w5d.py::test_terms_both_readers
     - id: handoff:fn:handoff._run
       kind: routine
       what: fieldkit/handoff.py::_run
@@ -3702,8 +3710,12 @@ commands:
     - id: handoff:fn:handoff.configured_private_terms
       kind: routine
       what: fieldkit/handoff.py::configured_private_terms
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff terms
+      flag: terms
+      proof: tests/test_session_parity_w5d.py::test_terms_both_readers
+      proven_by: tests/test_session_parity_w5d.py::test_terms_both_readers
     - id: handoff:fn:handoff.dispatch
       kind: routine
       what: fieldkit/handoff.py::dispatch
@@ -3754,8 +3766,9 @@ commands:
     - id: handoff:fn:handoff.fieldkit_scan
       kind: routine
       what: fieldkit/handoff.py::fieldkit_scan
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'the privacy gate before a card leaves this computer is `fieldkit privacy scan`; a second, weaker copy of that scan in Rust would weaken a guard, so the verb keeps calling the one scan'
     - id: handoff:fn:handoff.find_brain_dir
       kind: routine
       what: fieldkit/handoff.py::find_brain_dir
@@ -3768,8 +3781,12 @@ commands:
     - id: handoff:fn:handoff.find_local_json
       kind: routine
       what: fieldkit/handoff.py::find_local_json
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff local-json
+      flag: local-json
+      proof: tests/test_session_parity_w5d.py::test_local_json_found_in_a_parent
+      proven_by: tests/test_session_parity_w5d.py::test_local_json_found_in_a_parent
     - id: handoff:fn:handoff.find_sessions
       kind: routine
       what: fieldkit/handoff.py::find_sessions
@@ -3809,8 +3826,12 @@ commands:
     - id: handoff:fn:handoff.lmstudio_models
       kind: routine
       what: fieldkit/handoff.py::lmstudio_models
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff lmstudio-models
+      flag: lmstudio-models
+      proof: tests/test_session_parity_w5d.py::test_lmstudio_models_from_a_server_and_the_fallback
+      proven_by: tests/test_session_parity_w5d.py::test_lmstudio_models_from_a_server_and_the_fallback
     - id: handoff:fn:handoff.load_config
       kind: routine
       what: fieldkit/handoff.py::load_config
@@ -3866,8 +3887,9 @@ commands:
     - id: handoff:fn:handoff.privacy_gate_hook
       kind: routine
       what: fieldkit/handoff.py::privacy_gate_hook
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'blocks a launch (raises Blocked, exit 3) on what `fieldkit privacy scan` finds and sets the card''s privacy_scan field; it is the launch gate itself and stays beside the scan it calls'
     - id: handoff:fn:handoff.prompt_choice
       kind: routine
       what: fieldkit/handoff.py::prompt_choice
@@ -3887,13 +3909,21 @@ commands:
     - id: handoff:fn:handoff.redact
       kind: routine
       what: fieldkit/handoff.py::redact
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff redact
+      flag: redact
+      proof: tests/test_session_parity_w5d.py::test_redact_same_text
+      proven_by: tests/test_session_parity_w5d.py::test_redact_same_text
     - id: handoff:fn:handoff.redact_hook
       kind: routine
       what: fieldkit/handoff.py::redact_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff redact-card
+      flag: redact-card
+      proof: tests/test_session_parity_w5d.py::test_redact_card_hook_same
+      proven_by: tests/test_session_parity_w5d.py::test_redact_card_hook_same
     - id: handoff:fn:handoff.register
       kind: routine
       what: fieldkit/handoff.py::register

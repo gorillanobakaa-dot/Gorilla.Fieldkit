@@ -39,6 +39,10 @@ def rust(*args, stdin=None):
 
 # ---------------------------------------------------------------- handoff
 
+def ho(*args, stdin=None):
+    return rust("handoff", *args, stdin=stdin)
+
+
 TEXT = "\n".join([
     "path C:\\Users\\bob\\Documents\\x and C:\\\\Users\\\\amy\\y and D:/Users/cy/z and C:\\Users\\Public\\ok and C:\\Users\\<name>",  # privacy-scan: allow (fake)
     "linux /home/dave/proj and /home/_x-1/q and /home/ ",  # privacy-scan: allow (fake)
@@ -74,14 +78,14 @@ def test_redact_same_text(tmp_path, monkeypatch):
     terms = ["Zorbax", "lumen", "ab", "ZorbaxY"]
     home = tmp_path / "HOMEDIR"
     want, local = _py_redact(tmp_path, monkeypatch, TEXT.replace("HOMEDIR", str(home).replace("\\", "/")), terms, terms)
-    code, out, err = rust("redact", "--home", home, "--local", local, stdin=TEXT.replace("HOMEDIR", str(home).replace("\\", "/")))
+    code, out, err = ho("redact", "--home", home, "--local", local, stdin=TEXT.replace("HOMEDIR", str(home).replace("\\", "/")))
     assert code == 0, err
     assert out == want
 
 
 def test_redact_without_terms(tmp_path, monkeypatch):
     want, local = _py_redact(tmp_path, monkeypatch, TEXT, [], [])
-    code, out, _ = rust("redact", "--home", tmp_path / "HOMEDIR", "--local", local, stdin=TEXT)
+    code, out, _ = ho("redact", "--home", tmp_path / "HOMEDIR", "--local", local, stdin=TEXT)
     assert (code, out) == (0, want)
 
 
@@ -95,16 +99,18 @@ def test_terms_both_readers(tmp_path, monkeypatch):
     monkeypatch.setattr(handoff, "_TERMS_RE", handoff._UNLOADED)
     rx = handoff._private_terms_re()
     want_re = [p for p in rx.pattern.split("|")] if rx else []
-    code, out, _ = rust("terms", "re", "--local", local)
+    code, out, _ = ho("terms", "re", "--local", local)
     got = json.loads(out)
-    assert code == 0 and [re.escape(t) for t in got] == want_re
+    # equal-length terms come out in set order in Python (random per run): same terms, longest first
+    assert code == 0 and sorted(re.escape(t) for t in got) == sorted(want_re)
+    assert [len(t) for t in got] == sorted((len(t) for t in got), reverse=True)
     monkeypatch.setattr(privacy, "private_terms", lambda local_=None: [t for t in terms if isinstance(t, str) and t and len(t) > 2])
     handoff.configured_private_terms.cache_clear()
     want = list(handoff.configured_private_terms())
     handoff.configured_private_terms.cache_clear()
-    code, out, _ = rust("terms", "configured", "--local", local)
+    code, out, _ = ho("terms", "configured", "--local", local)
     assert (code, json.loads(out)) == (0, want)
-    code, out, _ = rust("terms", "re", "--local", tmp_path / "none.json")
+    code, out, _ = ho("terms", "re", "--local", tmp_path / "none.json")
     assert json.loads(out) == []
 
 
@@ -115,23 +121,23 @@ def test_local_json_found_in_a_parent(tmp_path, monkeypatch):
     deep.mkdir(parents=True)
     monkeypatch.chdir(deep)
     want = handoff.find_local_json()
-    code, out, _ = rust("local-json", "--cwd", deep)
+    code, out, _ = ho("local-json", "--cwd", deep)
     assert code == 0 and Path(out.strip()).resolve() == Path(want).resolve() == (tmp_path / "fieldkit.local.json").resolve()
     (tmp_path / "fieldkit.local.json").write_text("{}", encoding="utf-8")
-    code, out, _ = rust("local-json", "--cwd", deep)
+    code, out, _ = ho("local-json", "--cwd", deep)
     assert code == 0
 
 
 def test_now_has_the_same_shape(tmp_path):
     from fieldkit import handoff
-    code, out, _ = rust("now")
+    code, out, _ = ho("now")
     assert code == 0
     shape = lambda s: re.sub(r"\d", "9", s)
     assert shape(out.strip()) == shape(handoff._now())
-    code, out, _ = rust("now-of", 1766500000, 123456)
+    code, out, _ = ho("now-of", 1766500000, 123456)
     import datetime as dt
     assert out.strip() == dt.datetime.fromtimestamp(1766500000, dt.timezone.utc).replace(microsecond=123456).isoformat()
-    code, out, _ = rust("now-of", 1766500000)
+    code, out, _ = ho("now-of", 1766500000)
     assert out.strip() == dt.datetime.fromtimestamp(1766500000, dt.timezone.utc).isoformat()
 
 
@@ -145,7 +151,7 @@ def test_redact_card_hook_same(tmp_path, monkeypatch):
     c = types.SimpleNamespace(**data)
     _py_redact(tmp_path, monkeypatch, "", [], [])
     want = handoff.redact_hook(c)
-    code, out, err = rust("redact-card", "--home", tmp_path / "HOMEDIR", "--local", tmp_path / "fieldkit.local.json", stdin=json.dumps(data))
+    code, out, err = ho("redact-card", "--home", tmp_path / "HOMEDIR", "--local", tmp_path / "fieldkit.local.json", stdin=json.dumps(data))
     assert code == 0, err
     got = json.loads(out)
     for k in data:
@@ -175,11 +181,11 @@ def test_lmstudio_models_from_a_server_and_the_fallback():
     try:
         handoff.LMSTUDIO_URL = url
         want = handoff.lmstudio_models()
-        code, out, _ = rust("lmstudio-models", "--url", url)
+        code, out, _ = ho("lmstudio-models", "--url", url)
         assert (code, json.loads(out)) == (0, want) and want == ["m-one", "m-two"]
     finally:
         srv.shutdown()
     handoff.LMSTUDIO_URL = url
     want = handoff.lmstudio_models()
-    code, out, _ = rust("lmstudio-models", "--url", url)
+    code, out, _ = ho("lmstudio-models", "--url", url)
     assert (code, json.loads(out)) == (0, want) and want == ["auto-detect-local-server"]
