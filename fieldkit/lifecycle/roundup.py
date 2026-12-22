@@ -38,6 +38,7 @@ sessions talking freely across devices can run a user's API bill up fast, so onl
 """
 import argparse
 import contextlib
+from ..core import heldfile
 import json
 import os
 import re
@@ -140,7 +141,7 @@ def read_transcript(path, cache=None):
             Path(cache).parent.mkdir(parents=True, exist_ok=True)
             tmp = Path(str(cache) + f".{os.getpid()}.tmp")
             tmp.write_text(json.dumps(kept_all), encoding="utf-8")
-            os.replace(tmp, cache)
+            heldfile.replace(tmp, cache, reopen=False)
     return facts
 
 

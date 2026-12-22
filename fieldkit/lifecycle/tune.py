@@ -14,6 +14,7 @@ runs `lms load` with only the flags the installed `lms load --help` prints (neve
 Nothing leaves the machine: no network, no telemetry. Who can act through it: LM Studio's own local server.
 """
 import json
+from fieldkit.core import heldfile
 import os
 import re
 import shlex
@@ -509,7 +510,7 @@ def gguf_list(d, keep=None, walk=None):
         Path(keep).parent.mkdir(parents=True, exist_ok=True)
         tmp = Path(str(keep) + f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps(kept), encoding="utf-8")
-        os.replace(tmp, keep)
+        heldfile.replace(tmp, keep, reopen=False)
     except OSError:
         pass
     return files
