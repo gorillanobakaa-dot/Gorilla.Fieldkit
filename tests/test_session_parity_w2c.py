@@ -293,14 +293,15 @@ def test_the_judging_reaches_every_status_and_every_cause(kpi_mod, monkeypatch):
 
 def test_every_rust_row_of_these_three_commands_names_a_test_that_exists():
     data = yaml.safe_load((CRATE / "parity.yaml").read_text(encoding="utf-8"))
-    src = Path(__file__).read_text(encoding="utf-8")
     n = 0
     for name in ("metrics", "refusals", "kpi"):
         for e in data["commands"][name]["entries"]:
             if e["status"] == "rust":
                 n += 1
                 f, _, t = e["proven_by"].partition("::")
-                assert f == "tests/test_session_parity_w2c.py" and f"def {t}(" in src, e["id"]
+                # a later wave (w2d) proves the rest of metrics: the row names the file that holds the proof
+                assert f in ("tests/test_session_parity_w2c.py", "tests/test_session_parity_w2d.py"), e["id"]
+                assert f"def {t}(" in (ROOT / f).read_text(encoding="utf-8"), e["id"]
                 assert e["proof"] == e["proven_by"]
             if e["status"] == "keep-python":
                 assert len(e["why"]) > 20, e["id"]
