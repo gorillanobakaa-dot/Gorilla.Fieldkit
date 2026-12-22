@@ -99,7 +99,7 @@ def nobody_chose(toy, monkeypatch):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(settings, "local_settings", lambda *a, **k: {})
     monkeypatch.setattr(finder, "home", lambda: toy / "home")
-    monkeypatch.setattr(finder, "system_language", lambda: "es_ES")
+    monkeypatch.setenv("LANG", "es_ES")                    # the computer's language decides nothing
     return {k: v for k, v in CFG.items() if k != "language"}
 
 

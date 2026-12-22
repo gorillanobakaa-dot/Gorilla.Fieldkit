@@ -24,7 +24,7 @@ fieldkit find --read ID       how to use it, as a short page
 fieldkit find --start ID      does it: asks for what is missing, and for a yes before a change
 fieldkit find --shortcut      a "Find with Fieldkit" shortcut on the desktop and in the menu (--check, --remove)
 fieldkit find --harness [NAME]  the tools by the job they do (windows, firefox, github, ...); a name lists its tools
-Languages: the system's, or the one chosen on the first screen; FIELDKIT_LANG=ro for once
+Languages: English, or the one chosen on the first screen; FIELDKIT_LANG=ro for once
 To search files: fieldkit size find"""
 
 
@@ -36,7 +36,7 @@ def home() -> Path:
 
 def language() -> str:
     """The language of the screens: FIELDKIT_LANG, else the one chosen before, else the host's default
-    (FIELDKIT_LANG_DEFAULT: Gorilla OpenCode sets `en`), else the system's."""
+    (FIELDKIT_LANG_DEFAULT: Gorilla OpenCode sets `en`), else English."""
     return language_and_source()[0]
 
 
@@ -53,7 +53,8 @@ def language_and_source() -> tuple[str, str]:
         return chosen, f"your choice, kept in {saved}"
     if os.environ.get("FIELDKIT_LANG_DEFAULT"):
         return os.environ["FIELDKIT_LANG_DEFAULT"], "the program that opened Find"
-    return system_language(), "this computer's language"
+    from fieldkit.core import uilang          # English unless somebody chose: the computer's language never decides (G17.50)
+    return uilang.pick(), "the default, English"
 
 
 def where_from(code: str, source: str) -> str:
@@ -62,21 +63,6 @@ def where_from(code: str, source: str) -> str:
     doc = findlist.languages().get(short)
     name = findlist.shown_name(doc) if doc else "English"
     return f"Language: {name}, from {source}. To change it, choose Language (2)."
-
-
-def system_language() -> str:
-    if sys.platform == "win32":
-        import ctypes
-        import locale
-        return locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "en")
-    said = next((os.environ[k] for k in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(k)), "")
-    if sys.platform == "darwin" and said.split(".")[0] in ("", "C", "POSIX"):       # a Mac says it in its settings
-        try:
-            r = fkproc.run(["defaults", "read", "-g", "AppleLocale"], capture_output=True, text=True, timeout=5)
-            said = r.stdout.strip()
-        except OSError:
-            pass
-    return said or "en"
 
 
 def snapshot_name(root: Path | None = None) -> str:
