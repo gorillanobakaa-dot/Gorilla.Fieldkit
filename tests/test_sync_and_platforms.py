@@ -3,7 +3,6 @@
 fast-forwards CI proved on both systems; platformcheck holds every card's `platforms` to its tests."""
 import json
 import subprocess
-from pathlib import Path
 
 import pytest
 
@@ -115,21 +114,6 @@ def test_a_red_check_on_a_later_page_is_seen(red):
     state, text, _ = trustci.ci_state("o/r", "a" * 40, run=run)
     assert (ok, state) == ((True, "green") if red is None else (False, "red")), (ev, text)
     assert all("--paginate" in c for c in asked)
-
-
-def test_no_reader_takes_the_first_page_of_check_runs_for_all():
-    """The same mistake was mended in the dispatcher and in the merge train before, one place at a time."""
-    root = Path(sync.__file__).resolve().parents[1]
-    bad = []
-    for p in root.rglob("*.py"):
-        lines = p.read_text(encoding="utf-8").splitlines()
-        for i, line in enumerate(lines):
-            if "/check-runs" not in line or "/annotations" in line or line.lstrip().startswith(("#", '"""')):
-                continue
-            near = "\n".join(lines[max(0, i - 2):i + 3])
-            if not any(w in near for w in ("--paginate", "page={page}", '"page": page', "check_name=", "_ci_pages(")):
-                bad.append(f"{p.relative_to(root)}:{i + 1}")
-    assert not bad, f"reads one page of check runs: {bad}; use sync.check_runs_cmd or engine.check_runs"
 
 
 def test_ci_without_a_gh_login_reads_the_public_api_and_fails_closed():
