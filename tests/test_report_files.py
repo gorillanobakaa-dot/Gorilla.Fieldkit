@@ -2,6 +2,7 @@
 import json
 import time
 import tracemalloc
+from pathlib import Path
 
 import pytest
 
@@ -66,3 +67,9 @@ def test_read_with_100000_old_jobs_touches_only_the_current_file(life):
     assert set(first) == set(again) == {"LIVE"}
     assert t2 - t1 < 0.5
     assert peak < 250
+
+
+def test_a_refused_done_keeps_the_workers_own_sentence_in_the_short_note(life):
+    f = tasks.stored("T9", "NOT DONE: acceptance `x` failed: exit 1\nline two\nline three | worker said: all green\nmore")
+    assert f["note"] == "NOT DONE: acceptance `x` failed: exit 1 | worker said: all green"
+    assert "line two" in Path(f["note_file"]).read_text(encoding="utf-8")

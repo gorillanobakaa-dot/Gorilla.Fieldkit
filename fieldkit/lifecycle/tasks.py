@@ -124,12 +124,15 @@ def reports_dir():
 
 
 def stored(tid, text):
-    """-> the ledger fields for a report: `note` (first line + ROWS line only), `note_file`, `rows`. The whole text
+    """-> the ledger fields for a report: `note` (first line, the worker's own first line and ROWS), `note_file`, `rows`. The whole text
     (up to report.max_words) goes to reports/<id>.md, written to a temporary name and renamed."""
     from . import roles
     text = roles.kept(text)
     rows = (re.findall(r"ROWS:[^\n]*", text) or [""])[-1].strip()
     first = next((l.strip() for l in text.splitlines() if l.strip()), "")[:300]
+    said = re.search(r"\| worker said:[^\n]*", text)           # a refused done: why it was refused AND what the worker claimed
+    if said and said.group(0) not in first:
+        first = f"{first} {said.group(0)[:300]}"
     if len(text) <= len(first) + len(rows) + 2:
         return {"note": text, **({"rows": rows} if rows else {})}
     d = reports_dir()
