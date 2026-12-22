@@ -84,6 +84,10 @@ def test_an_unchanged_transcript_is_not_scanned_again(tmp_path, monkeypatch):
     assert len(calls) == 2
 
 
+import pytest
+
+
+@pytest.mark.real_modelauth
 def test_a_login_that_failed_is_not_asked_again_at_once(tmp_path, monkeypatch):
     monkeypatch.setattr(modelauth, "state_file", lambda: tmp_path / "auth.json")
     (tmp_path / "auth.json").write_text(json.dumps({"ok": False, "at": 1000.0, "why": "not logged in"}), encoding="utf-8")
