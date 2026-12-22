@@ -88,10 +88,8 @@ def last_turn(path):
     return Path(path).stat().st_mtime
 
 
-def room_last(cli, log=None):
-    """-> this session's last room line as 'HH:MM verb object', or ''."""
-    if not cli:
-        return ""
+def _room_lines(log=None):
+    """-> the tail of the room log (read once for a whole report), [] when unreadable."""
     try:
         if log is None:
             from ..autopilot import room
@@ -99,14 +97,22 @@ def room_last(cli, log=None):
         with open(log, "rb") as f:
             f.seek(0, 2)
             f.seek(max(0, f.tell() - TAIL))
-            lines = f.read().decode("utf-8", "replace").splitlines()
+            return f.read().decode("utf-8", "replace").splitlines()
     except OSError:
-        return ""
+        return []
+
+
+def _last_of(lines, cli):
     for line in reversed(lines):
         p = line.split("\t")
         if len(p) >= 5 and p[2] == cli:
             return f"{p[0][11:16]} {p[3]} {p[4][:60]}"
     return ""
+
+
+def room_last(cli, log=None):
+    """-> this session's last room line as 'HH:MM verb object', or ''."""
+    return _last_of(_room_lines(log), cli) if cli else ""
 
 
 def git_facts(cwd):
@@ -218,16 +224,21 @@ def rows_for(target="all", rows=None, jobs=None):
 
 def sitrep(target="all", rows=None, jobs=None, now=None, board=None, log=None):
     now = now or time.time()
-    out, boards = [], {}
+    out, boards, facts = [], {}, {}
+    room_lines = None                                    # the room log is read once for every row, not once per row
     for r in rows_for(target, rows, jobs):
-        r = dict(r, **git_facts(r.get("cwd")))
+        if r.get("cwd") not in facts:                    # four git programs once per folder, not once per session
+            facts[r.get("cwd")] = git_facts(r.get("cwd"))
+        r = dict(r, **facts[r.get("cwd")])
         if board is None and r.get("cwd") and r.get("branch") and r["cwd"] not in boards:
             boards[r["cwd"]] = board_prs(r["cwd"])
         r["pr"], r["pr_state"] = pr_of(r, board if board is not None else boards.get(r.get("cwd")) or {})
         if r["provider"] != "headless":
             r["state"] = state_of(r, now)
         r["age_min"] = int(max(0, now - (r.get("last") or 0)) // 60)
-        r["room"] = room_last(r.get("cli"), log)
+        if room_lines is None:
+            room_lines = _room_lines(log)
+        r["room"] = _last_of(room_lines, r["cli"]) if r.get("cli") else ""
         r["said"] = " ".join(last_report(r.get("transcript")).split())[:200] if r.get("transcript") else \
             str((r.get("task") or {}).get("note") or "")[:200]
         out.append({k: r.get(k) for k in ("id", "cli", "provider", "title", "state", "age_min", "branch",

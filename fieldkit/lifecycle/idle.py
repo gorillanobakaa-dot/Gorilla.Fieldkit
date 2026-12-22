@@ -71,12 +71,14 @@ def open_spans(tasks, prs, now):
 
 def gaps(spans, acts, since, now, min_s=1800):
     """-> [{start, end, minutes}]: inside open work, between two acting lines (or the span's edge), >= min_s long."""
+    import bisect
     out = []
+    acts = sorted(acts)                       # once; each span then takes its slice by bisection, not a full scan
     for a, b in spans:
         a, b = max(a, since), min(b, now)
         if b <= a:
             continue
-        marks = [a] + [x for x in acts if a < x < b] + [b]
+        marks = [a] + acts[bisect.bisect_right(acts, a):bisect.bisect_left(acts, b)] + [b]
         for lo, hi in zip(marks, marks[1:]):
             if hi - lo >= min_s:
                 out.append({"start": lo, "end": hi, "minutes": int((hi - lo) / 60)})
