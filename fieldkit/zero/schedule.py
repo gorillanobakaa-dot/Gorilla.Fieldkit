@@ -10,6 +10,7 @@ Without --apply it prints what it would write and run, and changes nothing.
 """
 import csv
 import os
+import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -209,7 +210,8 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
 
 def failing(platform=None, run=fkproc.run):
     """The Fieldkit timers whose last start failed -> [(name, code)]. 2026-12-18 to 22 every Windows timer ended with
-    code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures.
+    code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures,
+    nor is a timer somebody switched off: it keeps the code of its last run for months.
     Columns are read by position: Windows translates their names."""
     platform = platform or sys.platform
 
@@ -226,8 +228,11 @@ def failing(platform=None, run=fkproc.run):
     else:
         rows = [(r[0], "1") for r in map(str.split, lines("systemctl", "--user", "list-units", "--failed", "--plain",
                                                            "--no-legend", "fieldkit-*")) if r]
-    return sorted({(n, c) for n, c in rows if c.lstrip("-").isdigit() and int(c) not in (0, 3)
-                   and not 267008 <= int(c) <= 267014})
+    bad = {(n, c) for n, c in rows if c.lstrip("-").isdigit() and int(c) not in (0, 3) and not 267008 <= int(c) <= 267014}
+    if platform == "win32":
+        off = re.compile(r"<Settings>(?:(?!</Settings>).)*<Enabled>false</Enabled>", re.S)
+        bad = {(n, c) for n, c in bad if not off.search("\n".join(lines("schtasks", "/Query", "/TN", n, "/XML")))}
+    return sorted(bad)
 
 
 def apply(steps, run=fkproc.run, say=print):
