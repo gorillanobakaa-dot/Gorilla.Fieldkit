@@ -255,6 +255,29 @@ class GH:
         except subprocess.TimeoutExpired:
             pass
 
+    #: how many failed jobs of one run are read one by one when the whole-run log cannot be fetched
+    FAILED_JOBS = 12
+
+    def failed_job_logs(self, rid):
+        """-> the logs of the failed jobs of run `rid`, each read by itself ("" when none can be read).
+        Why (2026-12-22, run 51051233796, 318 jobs): `gh run view RUN --log-failed` fetches the log of the WHOLE run
+        and ended twice with "failed to get run log: stream error ... CANCEL", also with --job; the red was then
+        "unproven" and no culprit could be named. One job's log is small and is read through the API; gh prints
+        nothing for a log with colour codes unless --allow-escape-sequences is given."""
+        rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
+                              "--jq", "[.jobs[] | select(.conclusion == \"failure\") | .id]")
+        ids = [i for page in (out or "").splitlines() if page.strip() and rc == 0 for i in json.loads(page)]
+        parts = []
+        for job_id in ids[:self.FAILED_JOBS]:
+            rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs",
+                                   timeout=300)
+            if rc2 == 0 and log.strip():
+                parts.append(log)
+        if len(ids) > self.FAILED_JOBS:
+            parts.append(f"({len(ids) - self.FAILED_JOBS} more failed job(s) of run {rid} not read: "
+                         f"gh api --allow-escape-sequences repos/{self.slug}/actions/jobs/ID/logs)")
+        return "\n".join(parts)
+
     def failed_log(self, sha, lines=30):
         """Keep failing pytest IDs alongside the tail, even when aggregate jobs log last."""
         rc, out, _ = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
@@ -263,7 +286,9 @@ class GH:
         for rid in (json.loads(out or "[]") if rc == 0 else [])[:3]:
             rc2, log, _ = self._gh("run", "view", str(rid), "-R", self.slug, "--log-failed", timeout=300)
             out_lines.append(f"-- run {rid}")
-            if rc2:
+            if rc2 or not log.strip():
+                log = self.failed_job_logs(rid)
+            if not log.strip():
                 out_lines.append("(log unreadable)")
                 continue
             log_lines = log.splitlines()

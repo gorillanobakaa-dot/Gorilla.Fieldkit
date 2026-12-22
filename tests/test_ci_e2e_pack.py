@@ -224,6 +224,42 @@ def test_the_failed_log_keeps_a_red_packed_script_that_the_tail_cut_off():
     assert "FAILED-E2E [e2e / e2e-ci-linux]" in GH().failed_log("abc", lines=5)
 
 
+def test_a_run_whose_whole_log_cannot_be_fetched_is_read_one_failed_job_at_a_time():
+    """Run 51051233796 (318 jobs): `gh run view --log-failed` ended with a stream error; ci-wait said "(log unreadable)"
+    and the red was unproven, though each failed job's own log named the red script."""
+    from fieldkit.method import train
+
+    asked = []
+
+    class GH(train.GH):
+        def __init__(self):
+            self.slug = "o/r"
+
+        def _gh(self, *args, timeout=120):
+            asked.append(args)
+            if args[0] == "run":
+                return 1, "", "failed to get run log: stream error: stream ID 1; CANCEL; received from peer"
+            if "head_sha=abc" in args[1]:
+                return 0, "[7]", ""
+            if "/runs/7/jobs" in args[2]:
+                return 0, "[11]\n[12]", ""                       # two pages of failed job ids
+            if args[1] == "--allow-escape-sequences" and args[2].endswith("/jobs/11/logs"):
+                return 0, "2026-12-22T12:10:45Z \x1b[31mFAILED-E2E [e2e-l15 / e2e-tidy-linux] exit 1\x1b[0m\n" + "x\n" * 40, ""
+            if args[1] == "--allow-escape-sequences" and args[2].endswith("/jobs/12/logs"):
+                return 0, "FAILED tests/test_a.py::test_one - assert 1 == 2\n" + "y\n" * 40, ""
+            return 1, "", "the response contains terminal escape sequences; pass --allow-escape-sequences"
+
+    out = GH().failed_log("abc", lines=5)
+    assert "(log unreadable)" not in out
+    assert strikes.failed_e2e(out) == {"e2e-l15 / e2e-tidy-linux"} and strikes.failed_tests(out) == {"tests/test_a.py::test_one"}
+
+    class Dead(GH):
+        def _gh(self, *args, timeout=120):
+            return (0, "[7]", "") if args[0] == "api" and "head_sha" in args[1] else (1, "", "no")
+
+    assert Dead().failed_log("abc") == ["-- run 7", "(log unreadable)"]          # nothing readable: still said, never guessed
+
+
 def test_the_runner_planner_reads_the_same_config_file_without_refusing_the_pack_key():
     """Run 51046247066: `fieldkit ci plan` refused .github/ci.yaml ("unknown key 'e2e_pack'"), so nothing ran at all."""
     from fieldkit.method import ciplan

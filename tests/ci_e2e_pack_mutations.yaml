@@ -45,3 +45,13 @@
   - 'out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))'
   - 'pass'
   why: the name of a red packed script is cut off with the log tail
+- file: fieldkit/method/train.py
+  swap:
+  - '                log = self.failed_job_logs(rid)'
+  - '                log = ""'
+  why: a run too large for one log download reads as unproven, and no red script or test is named
+- file: .github/ci_e2e_run.py
+  swap:
+  - '        if real and not env.get(key):'
+  - '        if False:'
+  why: a packed Rust proof finds no cargo, green alone and red in its pack
