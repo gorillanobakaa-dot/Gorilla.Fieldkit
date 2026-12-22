@@ -71,6 +71,7 @@ tools:
 - id: ps-compat-check
   title: Detect and fix PowerShell 5.1/7 compatibility issues in .ps1 files before CI runs (Expand-Archive, Get-FileHash, ConvertFrom-Json -AsHashtable)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks .ps1 files for PowerShell 5.1/7 faults; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, repair, ps-compat-check]
   path: ${FIELDKIT}/fieldkit/repair/ps_compat_check.py
   inputs:
@@ -267,6 +268,7 @@ tools:
 - id: pref-conflicts
   title: One pref, one value - no two definitions the Firefox patch set adds may disagree (also in set-proof and the build gate)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks that no two Firefox pref definitions disagree; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, build-harness, pref-conflicts]
   path: ${FIELDKIT}/fieldkit/buildh/prefconflicts.py
   inputs:
@@ -279,6 +281,7 @@ tools:
 - id: platform-check
   title: Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason
   harness: fieldkit
+  doors: {tui: null, tui_why: "it holds every card's platforms to its tests; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit.desk.platformcheck]
   path: ${FIELDKIT}/fieldkit/desk/platformcheck.py
   platforms: [windows, linux]
@@ -288,6 +291,7 @@ tools:
 - id: rationale-check
   title: "Every tool card says why it exists in plain words (fieldkit/desk/rationale/); a new or changed card without one fails"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks that every card has its plain rationale file; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, cards, rationale]
   inputs: []
   path: ${FIELDKIT}/fieldkit/desk/rationalecheck.py
@@ -365,6 +369,7 @@ tools:
 - id: refcheck
   title: Which files named in a list (manifest), link or import do not exist
   harness: fieldkit
+  doors: {tui: null, tui_why: "it lists the named files that do not exist; a read-only list with nothing to pick"}
   entry: [python, -m, fieldkit, refcheck]
   path: ${FIELDKIT}/fieldkit/build/refcheck.py
   inputs:
@@ -752,6 +757,7 @@ tools:
 - id: gorilla-size-watch
   title: Re-measure a folder every N seconds and raise an alert when it grows faster than a limit (a build filling the disk)
   harness: files
+  doors: {tui: null, tui_why: "it runs unattended and raises an alert when a folder grows too fast; there is nothing to pick"}
   entry: [python, -m, fieldkit, size, watch, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -770,6 +776,7 @@ tools:
 - id: gorilla-size-free
   title: Free space on every drive with its kind (NVMe, SSD, HDD, removable) - preflight for builds and gates
   harness: files
+  doors: {tui: null, tui_why: "it prints free space for every drive in one table; a read-only list with nothing to pick"}
   entry: [python, -m, fieldkit, size, free, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -797,6 +804,7 @@ tools:
 - id: gorilla-size-hash
   title: SHA-256 of files or whole folders, on the CPU's SHA instructions when it has them - proof for releases and vaults
   harness: files
+  doors: {tui: null, tui_why: "it prints the SHA-256 of the given files or folders; the hash line is the whole answer"}
   entry: [python, -m, fieldkit, size, hash, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -945,6 +953,7 @@ tools:
 - id: gorilla-size-apply
   title: Carry out a plan written for a large move or recycle, after it was reviewed; refused when the files changed
   harness: files
+  doors: {tui: null, tui_why: "it carries out one plan that was already reviewed; the review is the step a person sees"}
   entry: [python, -m, fieldkit, size, apply, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -961,6 +970,7 @@ tools:
 - id: gorilla-size-bench
   title: Two programs, or the calibrated thread count against every core, timed alternately - a verdict or INCONCLUSIVE
   harness: files
+  doors: {tui: null, tui_why: "a timed run of two programs that ends in a verdict line; nothing to pick while it runs"}
   entry: [python, -m, fieldkit, size, bench, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -978,6 +988,7 @@ tools:
 - id: gorilla-size-profile
   title: This machine as gorilla-size sees it - CPU, P/E cores, SHA path, the fastest thread count per disk
   harness: files
+  doors: {tui: null, tui_why: "it measures this computer once and prints the result; nothing to pick"}
   entry: [python, -m, fieldkit, size, profile, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
   repo: gorillanobakaa-dot/gorilla-size
@@ -1008,6 +1019,7 @@ tools:
 - id: sensors-gorilla
   title: Terminal dashboard of every readable hardware sensor (Linux)
   harness: thermal
+  doors: {cli: sensors.gorilla, tui: null, tui_why: "the program is itself a full-screen terminal dashboard kept in its own repository; Fieldkit only starts it, so a second screen would show the same readings twice"}
   entry: [python3, "${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla"]
   path: ${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla
   effects: [reads-files, hardware, admin]   # sudo smartctl -A and sudo cat of root-only sensor files (sensors.gorilla:123,175); systemctl is-active is a status query only
@@ -1789,6 +1801,7 @@ tools:
 - id: peers-type
   title: "Type text into a Gorilla OpenCode session's window like a person, on this computer or --on HOST (macOS: System Events, read back; Linux: tmux or xdotool); a dropped keystroke is detected, Enter only if it landed"
   harness: devices
+  doors: {tui: null, tui_why: "it types one given text into one session window; the text is the whole input"}
   entry: [python, -m, fieldkit, peers, type]
   path: ${FIELDKIT}/fieldkit/peers/remote.py
   inputs:
@@ -1807,6 +1820,7 @@ tools:
 - id: peers-shot
   title: "A screenshot of the screen of this computer or --on HOST (macOS screencapture with the display woken; Linux scrot/import), fetched here"
   harness: devices
+  doors: {tui: null, tui_why: "it takes one screenshot and saves the file; the person looks at the picture"}
   entry: [python, -m, fieldkit, peers, shot]
   path: ${FIELDKIT}/fieldkit/peers/remote.py
   inputs:
@@ -1822,6 +1836,7 @@ tools:
 - id: peers-try
   title: "Try a new Gorilla OpenCode binary on --on HOST: copy, --version, a NEW 80x24 window and a full-screen one, /help and /model typed, a screenshot each time; the owner's open sessions are never touched"
   harness: devices
+  doors: {tui: null, tui_why: "it tries one new binary on one computer and prints each step's result; nothing to pick"}
   entry: [python, -m, fieldkit, peers, try]
   path: ${FIELDKIT}/fieldkit/peers/remote.py
   inputs:
@@ -1869,6 +1884,7 @@ tools:
 - id: peers-link-probe
   title: "Fixed read-only probes over the cable (agents, where PROGRAM, disk, temps, load, versions, sessions) and the one agent finder: PATH, the running process's own file, the known install places"
   harness: devices
+  doors: {tui: null, tui_why: "it runs fixed read-only probes over the cable and prints their answers; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, probe]
   path: ${FIELDKIT}/fieldkit/peers/link_probe.py
   inputs:
@@ -2070,6 +2086,7 @@ tools:
 - id: orchestrate-place
   title: "A test suite placed where there is room: here when a slot is free, else on an idle capable device over the cable (signed result recorded in testcost for that tree hash and OS), else here after the queue"
   harness: devices
+  doors: {tui: null, tui_why: "it places one test suite where there is room and prints where; nothing to pick"}
   entry: [python, -m, fieldkit, orchestrate, place]
   path: ${FIELDKIT}/fieldkit/orchestrate_load.py
   inputs:
@@ -2090,6 +2107,7 @@ tools:
 - id: orchestrate-offload
   title: "The pre-commit suite on an idle Linux device over the cable: a signed result and its JUnit report back, only the test files that device skipped run here; down, BUSY, unsigned or 0 tests -> the full suite here"
   harness: devices
+  doors: {tui: null, tui_why: "it runs one test suite on an idle device and brings back a signed result; nothing to pick while it runs"}
   entry: [python, -m, fieldkit, orchestrate, offload]
   path: ${FIELDKIT}/fieldkit/suite_offload.py
   inputs:
@@ -2149,6 +2167,7 @@ tools:
 - id: peers-link-rescue
   title: "The rescue door: a second, tiny listener on the cable address only (link port + 1, 47078) that answers devices the household marks cable, signed with the household key, with two verbs only - rescue-status (listening? keep-alive? the last lines of watchdog.log, serve.log, link.log and the user journal of the two units) and rescue-restart (the listener, through the service manager) - every request in rescue.log"
   harness: devices
+  doors: {tui: null, tui_why: "a tiny second listener that answers only when the main one is down; it runs unattended"}
   entry: [python, -m, fieldkit, peers, link, rescue]
   path: ${FIELDKIT}/fieldkit/peers/link_rescue.py
   inputs:
@@ -2165,6 +2184,7 @@ tools:
 - id: peers-link-keepalive
   title: "Keep the cable listener alive without a person: Linux systemd user units (fieldkit-link.service + fieldkit-link-rescue.service, Restart=always, RestartSec=5, no start limit) + loginctl enable-linger + the watchdog timer (KillMode=process, restarts through systemctl); Windows a scheduled task at logon and every 5 minutes (IgnoreNew, RestartCount 999, not elevated); status says what is missing, peers link doctor shows both ends"
   harness: devices
+  doors: {tui: null, tui_why: "it installs a background service that keeps the cable listener alive with no person; there is nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, keepalive]
   modes:
     undo: [python, -m, fieldkit, peers, link, keepalive, uninstall]
@@ -2182,6 +2202,7 @@ tools:
 - id: peers-wait
   title: "Be a session for a while and return the messages that arrive (fenced: text from another program, not orders)"
   harness: devices
+  doors: {tui: null, tui_why: "it waits for messages and returns them to the session that called it; a session uses it, not a person"}
   entry: [python, -m, fieldkit, peers, wait]
   path: ${FIELDKIT}/fieldkit/peers/peers.py
   inputs:
@@ -2223,6 +2244,7 @@ tools:
 - id: mandate-gate
   title: "The pre-push gate a repository's hook calls: a push goes without the owner flag ONLY when it came through fieldkit ship push, a mandate in force names the repository, every branch is allowed and fast-forwards under its own name, every tag is new on a commit GitHub has; no deletes, no moved tags"
   harness: fieldkit
+  doors: {tui: null, tui_why: "the pre-push hook calls it on every push; no person runs it"}
   entry: [python, -m, fieldkit, mandate, gate]
   path: ${FIELDKIT}/fieldkit/mandate/gate.py
   inputs:
@@ -2322,6 +2344,7 @@ tools:
 - id: peers-link-relay
   title: "One session per computer that only listens on the cable: listen until a note comes (no time limit), the brief a relay follows, status, doctor (PRECHECK: exit 3 when nobody listens)"
   harness: devices
+  doors: {tui: null, tui_why: "a session that only listens on the cable until a note comes; it runs unattended"}
   entry: [python, -m, fieldkit, peers, link, relay]
   path: ${FIELDKIT}/fieldkit/peers/link_relay.py
   inputs:
@@ -2358,6 +2381,7 @@ tools:
 - id: peers-link-startcheck
   title: "PRECHECK before this computer starts a session for the peer: approval, folder, python 3.11+, which fieldkit a started session loads, autopilot's options, claude found, the brief on stdin"
   harness: devices
+  doors: {tui: null, tui_why: "a precheck that prints pass or fail lines before a session starts; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, startcheck]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   inputs:
@@ -2374,6 +2398,7 @@ tools:
 - id: peers-link-restart
   title: "Restart the cable listener on THIS checkout's code and check its port (stops only a process that is a link listener)"
   harness: devices
+  doors: {tui: null, tui_why: "it restarts the cable listener and checks its port in one step; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, restart]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   effects: [processes, network]
@@ -2388,6 +2413,7 @@ tools:
 - id: peers-link-watchdog
   title: "The cable listener on a heartbeat: restarted with no person involved, every step logged; two failed restarts in a row stop the restarts and go to the owner's inbox; on the boss it also looks after open jobs"
   harness: devices
+  doors: {tui: null, tui_why: "a heartbeat that restarts the cable listener by itself and logs each step; it runs unattended"}
   entry: [python, -m, fieldkit, peers, link, watchdog]
   modes:
     undo: [python, -m, fieldkit, peers, link, watchdog, --uninstall]
@@ -2410,6 +2436,7 @@ tools:
 - id: peers-link-verify-start
   title: "Wait for a started session's [DONE] note with evidence after inbox number N: the only proof a session ran"
   harness: devices
+  doors: {tui: null, tui_why: "it waits for one started session's done note and prints the evidence; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, verify-start]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   inputs:
@@ -3498,6 +3525,7 @@ tools:
 - id: bh-leakgate-ci
   title: The Linux leak gate on a GitHub ubuntu runner (kernel with no veth) - pack the context here, run there, record the result here
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the leak gate on a GitHub runner and records the verdict; it runs unattended"}
   entry: [python, -m, fieldkit, build-harness, leakgate-ci]
   path: ${FIELDKIT}/fieldkit/leakgate/ci.py
   inputs:
@@ -3516,6 +3544,7 @@ tools:
 - id: bh-leakgate-selftest
   title: Can the leak gate run on this Linux machine (root, ip, nft, ...)? Changes nothing; needs no task
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks once whether the leak gate can run here and changes nothing; nothing to pick"}
   entry: [python, -m, fieldkit, build-harness, leakgate-selftest]
   path: ${FIELDKIT}/fieldkit/leakgate/linux.py
   inputs: []
@@ -3758,6 +3787,7 @@ tools:
 - id: i18n
   title: Translation tables checked - complete, unique per language, every used string covered; disjoint word lists
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the translation tables; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, i18n]
   path: ${FIELDKIT}/fieldkit/method/i18n.py
   inputs:
@@ -4204,6 +4234,7 @@ tools:
 - id: xzcheck
   title: An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks one xz archive's size and memory cap and prints the verdict; nothing to pick"}
   entry: [python, -m, fieldkit, xzcheck]
   path: ${FIELDKIT}/fieldkit/method/xzcheck.py
   inputs:
@@ -5268,6 +5299,7 @@ tools:
 - id: machine
   title: "Machine tags - this machine's tag [MODEL-OS] ([VAIO-LNX], [L15-WIN], [AIR-MAC]) made once from the hardware model and the OS by fixed rules and stored in the household registry (never retyped); every device with its tag, OS, link address and last seen; a SessionStart hook line telling a session to title itself with the tag"
   harness: devices
+  doors: {tui: null, tui_why: "it prints this computer's one tag; a single line with nothing to pick"}
   entry: [python, -m, fieldkit, machine]
   path: ${FIELDKIT}/fieldkit/peers/machine.py
   inputs:
@@ -5426,6 +5458,7 @@ tools:
 - id: pdf-bbox-check
   title: "Check form-field rectangles for overlap and entry height smaller than its font; reports indexes only"
   harness: files
+  doors: {tui: null, tui_why: "it checks one PDF form and prints the indexes of bad fields; nothing to pick"}
   entry: [python, -m, fieldkit, office, form-bbox-check]
   path: ${FIELDKIT}/fieldkit/office/forms.py
   inputs:
@@ -5440,6 +5473,7 @@ tools:
 - id: pdf-fillable-check
   title: "Count fillable PDF form fields without exposing field names or values; refuses encrypted PDFs"
   harness: files
+  doors: {tui: null, tui_why: "it counts the fillable fields of one PDF and prints the number; nothing to pick"}
   entry: [python, -m, fieldkit, office, fillable-check]
   path: ${FIELDKIT}/fieldkit/office/forms.py
   inputs:
@@ -5454,6 +5488,7 @@ tools:
 - id: skill-frontmatter-check
   title: "Validate a skill's Agent Skills metadata and folder contract; recommendations are errors"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks one skill's metadata; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, skills, validate, --strict]
   path: ${FIELDKIT}/fieldkit/skills/spec.py
   inputs:
@@ -5468,6 +5503,7 @@ tools:
 - id: pptx-chart-check
   title: "Check bounded PPTX chart XML for known label-position and axis-reference failure patterns"
   harness: files
+  doors: {tui: null, tui_why: "it checks one PowerPoint file and prints each known chart fault; nothing to pick"}
   entry: [python, -m, fieldkit, office, pptx-chart-check]
   path: ${FIELDKIT}/fieldkit/office/pptx_checks.py
   inputs:
@@ -5482,6 +5518,7 @@ tools:
 - id: pptx-master-check
   title: "Check bounded PPTX master relationships for a known shared-theme failure pattern"
   harness: files
+  doors: {tui: null, tui_why: "it checks one PowerPoint file for one known master fault and prints pass or fail; nothing to pick"}
   entry: [python, -m, fieldkit, office, pptx-master-check]
   path: ${FIELDKIT}/fieldkit/office/pptx_checks.py
   inputs:
@@ -5496,6 +5533,7 @@ tools:
 - id: pptx-schema-verdict
   title: "Classify known fatal PowerPoint slide-schema diagnostic categories without echoing source text"
   harness: files
+  doors: {tui: null, tui_why: "it sorts one PowerPoint diagnostic into a known category and prints the verdict; nothing to pick"}
   entry: [python, -m, fieldkit, office, pptx-schema-verdict]
   path: ${FIELDKIT}/fieldkit/office/pptx_checks.py
   inputs:
@@ -5591,6 +5629,7 @@ tools:
 - id: brace-parity-check
   title: "C and C++ delimiter balance ({} () []) before a two-hour compile; comments, strings and preprocessor lines are blanked first; lexical only"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks C and C++ brace balance before a compile; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, repair, brace-parity-check]
   path: ${FIELDKIT}/fieldkit/repair/brace_parity_check.py
   inputs:
@@ -5607,6 +5646,7 @@ tools:
 - id: pwsh-syntax-check
   title: "PowerShell .ps1 files with bash written into them (heredoc, export, $(cmd)) or unbalanced braces; also asks powershell/pwsh's own parser when present"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks PowerShell files for bash written into them; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, repair, pwsh-syntax-check]
   path: ${FIELDKIT}/fieldkit/repair/pwsh_syntax_check.py
   inputs:
@@ -5639,6 +5679,7 @@ tools:
 - id: pid-guarded-stop
   title: "Stop a process only when its name AND start time match the PID you meant; check by default, --stop ends it and its children"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks or stops one process given by its PID; the PID is the whole input"}
   entry: [python, -m, fieldkit, repair, pid-guarded-stop]
   path: ${FIELDKIT}/fieldkit/repair/pid_guarded_stop.py
   inputs:
@@ -5872,6 +5913,7 @@ tools:
 - id: pycache-compare
   title: "The hook-timing test in the main checkout against a fresh job worktree: what a worker pays for having no bytecode; slow hook worktree pycache"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it times one hook test in two checkouts and prints both numbers; nothing to pick"}
   entry: [python, -m, fieldkit, pycache, compare]
   path: ${FIELDKIT}/fieldkit/pycache/compare.py
   inputs:
@@ -6202,6 +6244,7 @@ tools:
 - id: hookd
   title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; "rust" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's
   harness: fieldkit
+  doors: {tui: null, tui_why: "a resident server that answers the hooks of every session; no person talks to it"}
   entry: [python, -m, fieldkit.hookd.switch]
   path: ${FIELDKIT}/fieldkit/hookd/switch.py
   inputs:
@@ -6460,6 +6503,7 @@ tools:
 - id: size-dupfuncs
   title: Python functions defined under the same name in more than one file of a folder (copy-paste drift, dead twins), found with ast
   harness: files
+  doors: {tui: null, tui_why: "it scans one folder and prints each function name defined twice; a read-only list"}
   entry: [python, -m, fieldkit, size-dupfuncs]
   path: ${FIELDKIT}/fieldkit/core/dupfuncs.py
   inputs:
@@ -6639,6 +6683,7 @@ tools:
 - id: peers-ear
   title: "The always-on ear: a service per computer (systemd user unit / Windows user task every 5 min, no window) that takes every cable and net note into the unread ledger and escalates past deadlines; exit 3 when the ear is down (Windows and Linux)"
   harness: devices
+  doors: {tui: null, tui_why: "a background service every few minutes on each computer; it runs unattended, a person reads its notes with fk peers unread"}
   entry: [python, -m, fieldkit, peers, ear]
   modes:
     undo: [python, -m, fieldkit, peers, ear, uninstall]
@@ -6718,6 +6763,7 @@ tools:
 - id: validate-json
   title: Check that every JSON file in a folder parses (UTF-8, BOM or UTF-16)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks that every JSON file in one folder parses; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, kit, validate-json]
   path: ${FIELDKIT}/fieldkit/kits/validate_json.py
   inputs:
@@ -6732,6 +6778,7 @@ tools:
 - id: validate-pwsh
   title: Syntax-check every PowerShell script in a folder
   harness: fieldkit
+  doors: {tui: null, tui_why: "it syntax-checks every PowerShell script in one folder; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, kit, validate-pwsh]
   path: ${FIELDKIT}/fieldkit/kits/validate_pwsh.py
   inputs:
@@ -7366,6 +7413,8 @@ tools:
     tui_why: it runs a workflow's steps unattended and writes a log; the command line is the door, a screen would only wait for a key
 
 - id: roadmap
+  doors:
+    tui_why: "it writes one plain page (ROADMAP.md) from the project files and prints it; there is nothing to pick on a screen"
   title: 'Where a job or project stands on one page, written by a program: fk roadmap, init, write, tick; plain words, any project, ro/en, no model'
   harness: fieldkit
   entry:
