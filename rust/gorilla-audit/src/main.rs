@@ -40,6 +40,8 @@ mod handoff_w5b;
 mod roundup_w5;
 mod harvest_w5;
 mod counters_w2c;
+mod counters_w2d;
+mod rx;
 mod yaml;
 mod debt;
 mod redact;

@@ -99,6 +99,7 @@ commands:
       rust: relapse
       flag: --baseline
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--dest
       kind: option
       what: --dest
@@ -107,6 +108,7 @@ commands:
       rust: relapse
       flag: --dest
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:opt:--format
       kind: option
       what: --format
@@ -115,6 +117,7 @@ commands:
       rust: relapse
       flag: --format
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--from
       kind: option
       what: --from
@@ -123,6 +126,7 @@ commands:
       rust: relapse
       flag: --from
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--help
       kind: option
       what: --help
@@ -131,6 +135,7 @@ commands:
       rust: relapse
       flag: ''
       proof: tests/test_session_parity_w3.py::test_every_word_table_of_the_python_readers_is_in_the_rust_file
+      proven_by: tests/test_session_parity_w3.py::test_every_word_table_of_the_python_readers_is_in_the_rust_file
     - id: relapse:opt:--json
       kind: option
       what: --json
@@ -139,6 +144,7 @@ commands:
       rust: relapse
       flag: --format
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:opt:--ledger
       kind: option
       what: --ledger
@@ -147,6 +153,7 @@ commands:
       rust: relapse
       flag: --ledger
       proof: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
+      proven_by: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
     - id: relapse:opt:--mistakes
       kind: option
       what: --mistakes
@@ -155,6 +162,7 @@ commands:
       rust: relapse
       flag: --mistakes
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--out
       kind: option
       what: --out
@@ -163,6 +171,7 @@ commands:
       rust: relapse
       flag: --out
       proof: tests/test_session_parity_w3.py::test_the_scan_of_the_fixture_has_work_to_compare
+      proven_by: tests/test_session_parity_w3.py::test_the_scan_of_the_fixture_has_work_to_compare
     - id: relapse:opt:--prices
       kind: option
       what: --prices
@@ -171,6 +180,7 @@ commands:
       rust: relapse
       flag: --prices
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse:opt:--to
       kind: option
       what: --to
@@ -179,6 +189,7 @@ commands:
       rust: relapse
       flag: --to
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--week
       kind: option
       what: --week
@@ -187,6 +198,7 @@ commands:
       rust: relapse
       flag: --week
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse._clip
       kind: routine
       what: fieldkit/desk/relapse.py::_clip
@@ -195,6 +207,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._day
       kind: routine
       what: fieldkit/desk/relapse.py::_day
@@ -203,6 +216,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._rest
       kind: routine
       what: fieldkit/desk/relapse.py::_rest
@@ -211,6 +225,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._rust_args
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_args
@@ -240,6 +255,7 @@ commands:
       rust: relapse
       flag: cost
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.export
       kind: routine
       what: fieldkit/desk/relapse.py::export
@@ -248,6 +264,7 @@ commands:
       rust: relapse
       flag: export
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:fn:relapse.folder
       kind: routine
       what: fieldkit/desk/relapse.py::folder
@@ -256,6 +273,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.lines
       kind: routine
       what: fieldkit/desk/relapse.py::lines
@@ -264,6 +282,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.main
       kind: routine
       what: fieldkit/desk/relapse.py::main
@@ -272,6 +291,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.result
       kind: routine
       what: fieldkit/desk/relapse.py::result
@@ -280,6 +300,7 @@ commands:
       rust: relapse
       flag: json
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:fn:relapse.screen
       kind: routine
       what: fieldkit/desk/relapse.py::screen
@@ -288,6 +309,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.todo
       kind: routine
       what: fieldkit/desk/relapse.py::todo
@@ -296,6 +318,7 @@ commands:
       rust: relapse
       flag: todo
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
     - id: relapse:fn:relapse.week
       kind: routine
       what: fieldkit/desk/relapse.py::week
@@ -304,6 +327,7 @@ commands:
       rust: relapse
       flag: week
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse.week_table
       kind: routine
       what: fieldkit/desk/relapse.py::week_table
@@ -312,6 +336,7 @@ commands:
       rust: relapse
       flag: week
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse.work_lines
       kind: routine
       what: fieldkit/desk/relapse.py::work_lines
@@ -320,6 +345,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
+      proven_by: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
     - id: relapse:verb:todo
       kind: verb
       what: todo
@@ -328,6 +354,7 @@ commands:
       rust: relapse
       flag: todo
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
     - id: relapse:verb:export
       kind: verb
       what: export
@@ -336,6 +363,7 @@ commands:
       rust: relapse
       flag: export
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:verb:verify
       kind: verb
       what: verify
@@ -344,6 +372,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse:verb:open
       kind: verb
       what: open
@@ -352,6 +381,7 @@ commands:
       rust: relapse
       flag: open
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:verb:debts
       kind: verb
       what: debts
@@ -360,6 +390,7 @@ commands:
       rust: relapse
       flag: debts
       proof: relapse debts DIR --ledger FILE
+      proven_by: tests/test_session_parity_w3.py::test_the_debts_are_the_failures_seen_twice
     - id: relapse:verb:PATH (scan a log)
       kind: verb
       what: PATH (scan a log)
@@ -368,6 +399,7 @@ commands:
       rust: relapse
       flag: scan
       proof: relapse scan PATH --out DIR
+      proven_by: tests/test_session_parity_w3.py::test_the_scan_of_a_log_counts_what_the_old_reader_counts
     - id: relapse:output:--json (last result as data)
       kind: output
       what: --json (last result as data)
@@ -376,6 +408,7 @@ commands:
       rust: relapse
       flag: json
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:output:WORKLIST.md / worklist.json
       kind: output
       what: WORKLIST.md / worklist.json
@@ -384,6 +417,7 @@ commands:
       rust: relapse
       flag: todo
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:output:export/*.csv + README.md
       kind: output
       what: export/*.csv + README.md
@@ -392,6 +426,7 @@ commands:
       rust: relapse
       flag: export
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
   relapse-verify:
     modules: []
     modules_present: []
@@ -412,6 +447,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_a_ledger_that_does_not_match_the_log_is_caught_by_both
+      proven_by: tests/test_session_parity_w3.py::test_a_ledger_that_does_not_match_the_log_is_caught_by_both
     - id: relapse-verify:output:VERIFY.md
       kind: output
       what: VERIFY.md
@@ -420,6 +456,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)
       kind: output
       what: MANIFEST.json (SHA-256 of every file read and written)
@@ -428,6 +465,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
   cost:
     modules:
     - fieldkit/tokens/cost_daily.py
@@ -5341,8 +5379,12 @@ commands:
     - id: metrics:fn:metrics.net_part
       kind: routine
       what: fieldkit/metrics.py::net_part
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics net-part
+      flag: net-part
+      proof: 'test_the_net_part_is_the_same_field_by_field: old metrics.net_part and Rust compared field by field on a synthetic net log, 4 net states [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_net_part_is_the_same_field_by_field
     - id: metrics:fn:metrics.read_transcript
       kind: routine
       what: fieldkit/metrics.py::read_transcript
@@ -5364,8 +5406,12 @@ commands:
     - id: metrics:fn:metrics.tasks_part
       kind: routine
       what: fieldkit/metrics.py::tasks_part
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics tasks-part
+      flag: tasks-part
+      proof: 'test_the_tasks_part_is_the_same_field_by_field: old metrics.tasks_part and Rust compared field by field on a synthetic ledger, 3 windows [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_tasks_part_is_the_same_field_by_field
     - id: metrics:fn:metrics.transcript_files
       kind: routine
       what: fieldkit/metrics.py::transcript_files
@@ -5610,8 +5656,12 @@ commands:
     - id: refusals:fn:refusals.blocking_defect
       kind: routine
       what: fieldkit/refusals.py::blocking_defect
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals blocking
+      flag: blocking
+      proof: 'test_the_blocking_defect_is_the_same_for_every_branch: old refusals.blocking_defect and Rust compared on 8 briefs, every branch [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_blocking_defect_is_the_same_for_every_branch
     - id: refusals:fn:refusals.chunks
       kind: routine
       what: fieldkit/refusals.py::chunks
@@ -6145,8 +6195,12 @@ commands:
     - id: kpi:fn:kpi.saved_line
       kind: routine
       what: fieldkit/github/kpi.py::saved_line
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi sitrep
+      flag: sitrep
+      proof: 'test_the_sitrep_line_is_the_same: old kpi.saved_line and Rust compared as text on 9 saved passes (age, long blocker, traffic) [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_sitrep_line_is_the_same
     - id: kpi:fn:kpi.send_zero
       kind: routine
       what: fieldkit/github/kpi.py::send_zero
