@@ -1,0 +1,128 @@
+"""The DON'T / DO list (owner 2026-12-22): the experience of the audit reaches every harness, and stays checked."""
+from pathlib import Path
+
+import io
+import json
+
+from fieldkit.autopilot import toolrouter
+from fieldkit.cookbook import skeleton
+from fieldkit.method import lessons, mistakes
+
+ROOT = Path(__file__).resolve().parent.parent
+GOOD = {"id": "guard.x", "dont": "a", "cost": "b", "do": "c", "proof": "AGENTS.md"}
+
+
+def why(*rules):
+    return " | ".join(f["why"] for f in mistakes.dont_check(list(rules), root=ROOT, projects=[]))
+
+
+def test_the_list_in_the_repository_is_sound_and_every_project_links_it():
+    assert mistakes.dont_check() == []
+    assert len(mistakes.dont_load()) >= 30
+    assert len(sorted((ROOT / "projects").glob("*/project.yaml"))) >= 6
+    assert "`fk dont`" in (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+
+
+def test_a_rule_with_a_gap_is_a_finding():
+    assert why(GOOD) == ""
+    assert "proof tests/not_there.py is not a file" in why(dict(GOOD, proof="tests/not_there.py"))
+    assert why(dict(GOOD, proof="open: the gate is not built")) == ""
+    assert "cost is blank" in why(dict(GOOD, cost=" "))
+    assert "do is blank" in why(dict(GOOD, do=""))
+    assert "AREA.short-name" in why(dict(GOOD, id="nowhere.x"))
+    assert "duplicate id" in why(GOOD, GOOD)
+
+
+def test_a_project_that_does_not_link_the_list_is_a_finding(tmp_path):
+    (tmp_path / "projects" / "newone").mkdir(parents=True)
+    f = tmp_path / "projects" / "newone" / "project.yaml"
+    f.write_text("id: newone\ncookbook:\n  - {repo: fieldkit, path: projects/newone/cookbook.yaml}\n", encoding="utf-8")
+    found = mistakes.dont_check([], root=tmp_path, projects=[f])
+    assert [x["id"] for x in found] == ["newone"] and "does not link fieldkit/method/dont.yaml" in found[0]["why"]
+    f.write_text(f.read_text(encoding="utf-8") + "  - {repo: fieldkit, path: fieldkit/method/dont.yaml}\n", encoding="utf-8")
+    assert mistakes.dont_check([], root=tmp_path, projects=[f]) == []
+
+
+def test_a_harness_front_page_without_the_link_is_a_finding(tmp_path):
+    found = {x["id"] for x in mistakes.dont_check([], root=tmp_path)}       # an empty tree: no page names it
+    assert found == set(mistakes.DONT_LINKED)
+    for d in mistakes.DONT_LINKED:
+        (tmp_path / d).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / d).write_text("see `fk dont`\n", encoding="utf-8")
+    assert mistakes.dont_check([], root=tmp_path) == []
+
+
+def test_a_new_project_is_born_with_the_link():
+    made = skeleton.files("newone", "New One", "a purpose", "acme/NewOne", "newone")
+    assert any(mistakes.DONT_REF in text for name, text in made.items() if name.endswith("project.yaml"))
+
+
+def test_fk_dont_shows_one_line_each_and_whole_rules_for_words(capsys):
+    assert lessons.main(["dont"]) == 0
+    out = capsys.readouterr().out
+    assert "guard.judge-the-action" in out and "NEXT: fk dont AREA" in out and "COST" not in out
+    assert lessons.main(["dont", "port"]) == 0
+    out = capsys.readouterr().out
+    assert "port.measure-first" in out and "  DON'T  " in out and "  DO     " in out and "  PROOF  " in out
+    assert lessons.main(["dont", "zzz-no-such-word"]) == 0
+    assert "no rule holds" in capsys.readouterr().out
+
+
+def test_the_lessons_check_reads_the_list(monkeypatch, capsys):
+    monkeypatch.setattr(mistakes, "dont_load", lambda path=None: [dict(GOOD, do="")])
+    monkeypatch.setattr(lessons, "check", lambda *a, **k: [])
+    monkeypatch.setattr(lessons, "conduct_check", lambda *a, **k: [])
+    monkeypatch.setattr(mistakes, "check", lambda *a, **k: [])
+    assert lessons.main(["check"]) == 3
+    assert "do is blank" in capsys.readouterr().out
+
+
+# ---- the list reaches a MODEL by itself (owner 2026-12-22: "it is made for the models, not for a command") ------------
+def test_a_model_about_to_change_a_guard_file_is_shown_the_rules_once(tmp_path):
+    first = mistakes.dont_hint("C:\\repo\\fieldkit\\autopilot\\hardlines.py", "s1", seen_dir=tmp_path)
+    assert first.startswith("DON'T / DO before you change this file (guard, hook;")
+    assert "(guard.judge-the-action)" in first and "(hook.pay-per-command)" in first and "(port." not in first
+    assert " DO: " in first and "fk dont guard" in first
+    assert mistakes.dont_hint("/repo/fieldkit/autopilot/hardlines.py", "s1", seen_dir=tmp_path) == "", "once per session"
+    assert mistakes.dont_hint("/repo/fieldkit/autopilot/hardlines.py", "s2", seen_dir=tmp_path), "another session sees it"
+    later = mistakes.dont_hint("/repo/fieldkit/autopilot/hardlines.py", "s1", seen_dir=tmp_path,
+                               now=lambda: __import__("time").time() + 7 * 3600)
+    assert later, "after six hours again: a compacted session forgot"
+
+
+def test_any_other_file_costs_nothing_and_says_nothing(tmp_path):
+    for f in ("README.md", "C:/work/app/src/main.py", "", None):
+        assert mistakes.dont_hint(f, "s1", seen_dir=tmp_path) == ""
+    assert list(tmp_path.iterdir()) == []
+    assert mistakes.dont_hint("fieldkit/autopilot/say.py", "s1", seen_dir=tmp_path / "f", path=tmp_path / "gone.yaml") == ""
+
+
+def test_every_area_has_its_paths_and_its_words_and_a_port_gets_the_port_rules(tmp_path):
+    head = mistakes._dont_head()
+    assert set(head["when_editing"]) == set(mistakes.AREAS) == set(head["when_words"])
+    assert "(port.measure-first)" in mistakes.dont_hint("rust/gorilla-audit/src/main.rs", "s", seen_dir=tmp_path)
+    assert "(ci.test-what-changed)" in mistakes.dont_hint(".github/workflows/tests.yml", "s", seen_dir=tmp_path)
+    assert "(rules.one-source)" in mistakes.dont_hint("AGENTS.md", "s", seen_dir=tmp_path)
+
+
+def test_a_brief_gets_the_rules_its_words_call_for():
+    block = mistakes.dont_brief("Port the session reader to Rust and add a keeper loop")
+    assert block.startswith("DON'T / DO for this job (loop, port;") and "(port.one-tool-one-change)" in block
+    assert "(loop.never-wait-on-one)" in block and "(guard." not in block
+    assert mistakes.dont_brief("Fix a typo in the German greeting") == ""
+    assert "(gate.seconds-not-minutes)" in mistakes.dont_brief("files: fieldkit/method/preflight.yaml")
+
+
+def test_the_tool_call_hook_puts_the_rules_in_front_of_the_edit(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(tmp_path))
+    monkeypatch.setattr(toolrouter, "verdict", lambda call: None)
+    monkeypatch.setattr(toolrouter, "_room", lambda call: "")
+    call = {"session_id": "s9", "hook_event_name": "PreToolUse", "tool_name": "Edit", "cwd": str(tmp_path),
+            "tool_input": {"file_path": str(tmp_path / "fieldkit" / "lifecycle" / "keeper.py"), "old_string": "a",
+                           "new_string": "b"}}
+    assert toolrouter.hook(io.StringIO(json.dumps(call))) == 0
+    ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "DON'T / DO before you change this file (loop" in ctx and "(loop.looking-is-not-acting)" in ctx
+    assert toolrouter.hook(io.StringIO(json.dumps(call))) == 0
+    assert capsys.readouterr().out == "", "the second edit of the session is not told again"
+    assert toolrouter.dont_hint(dict(call, tool_name="Bash", tool_input={"command": "ls fieldkit/lifecycle"})) == ""

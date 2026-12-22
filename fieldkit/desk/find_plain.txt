@@ -1559,6 +1559,7 @@ command:lessons causes|Names the three mistakes that came back most this week an
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
 command:lessons slip|Records that an agent made a known mistake again and counts repeats.|Notează că un agent a făcut din nou o greșeală cunoscută și numără repetările.
 command:lessons mistake|Records a mistake that happened again from the template, so every barrier gets filled.|Notează o greșeală care s-a repetat din șablon, ca fiecare barieră să fie completată.
+command:lessons dont|Shows what not to build in the harness and what works instead, with what each mistake cost.|Arată ce să nu construiești în harness și ce merge în loc, cu cât a costat fiecare greșeală.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
 tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.

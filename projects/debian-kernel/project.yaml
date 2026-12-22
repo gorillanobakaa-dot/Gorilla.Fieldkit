@@ -9,6 +9,7 @@ recipes: [debian-kernel, kernel-7.0.9-unleashed, kernel-7.0.5-release, kernel-6.
 cookbook:
   - {repo: fieldkit, path: projects/debian-kernel/cookbook.yaml, what: "every procedure: new version, moving patches, build, install, roll back (fieldkit cookbook next debian-kernel PROCEDURE)"}
   - {repo: fieldkit, path: fieldkit/emerge/recipes/debian-kernel.yaml, what: "the kernel build as stages"}
+  - {repo: fieldkit, path: fieldkit/method/dont.yaml, what: "what NOT to build (hooks, loops, guards, CI, ports) and what works instead, measured (fk dont)"}
 entry:
   - {cmd: "fieldkit emerge plan debian-kernel", what: "what a kernel build would do"}
   - {cmd: "fieldkit emerge status debian-kernel", what: "the last run, stage by stage"}
