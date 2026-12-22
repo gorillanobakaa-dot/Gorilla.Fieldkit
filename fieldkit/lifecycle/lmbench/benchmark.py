@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core import filecache
 
 ROOT = Path(__file__).resolve().parent
 HOST = "http://127.0.0.1:1234"
@@ -481,7 +482,7 @@ def load(node, model, identifier, profile, memory, path, ttl_ms=600000):
         finally:
             cancel_loader(proc)
         log.seek(0)
-        last = log.read(65536).splitlines()[-1:]
+        last = log.read().splitlines()[-1:]
         if proc.returncode or not last:
             raise Failure("SDK loading or effective-config query failed")
         effective = json.loads(last[0])["effectiveLoad"]
@@ -593,7 +594,7 @@ def measure(output, node, args, number, reasoning_off, via=None):
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return filecache.sha256_file(path)
 
 
 def profile_name(number, generic):

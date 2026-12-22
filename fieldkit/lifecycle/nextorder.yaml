@@ -3,7 +3,7 @@
 nextorder:
   # in this order; a source switched off here is skipped
   sources: [own_pr, zero_order, orphan_order, plan_row]
-  plans: [docs/P53-ACTION-PLAN.md, docs/HARNESS-PLAN.md]   # oldest open row: first file first, top of the file first
+  plans: [master]   # the one master plan (`fk master`): the tables with the row files over them; a DONE or alias row is never leased
   skip_status: [PARKED, OWNER, BLOCKED, HOLD, WAIT, W10, DROPPED, LATER, NOT STARTED BY OWNER]   # a row in one of these is nobody's next job
   lease_min: 180            # a plan-row or order lease with no new stop of its holder for this long is free again
   rows_in_hand: 2           # a session holding this many live row leases gets no new row: it finishes what it has

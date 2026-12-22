@@ -8,6 +8,7 @@ this runs the check, revives the cable through `fieldkit peers link heal --reviv
 flags silent stations on the PLAN.md Board, with nobody awake. Undo: `fieldkit net schedule --remove`.
 Without --apply it prints what it would write and run, and changes nothing.
 """
+import csv
 import os
 import subprocess
 from fieldkit import proc as fkproc
@@ -113,25 +114,31 @@ def launchd_plist(python, root, every=EVERY_MIN, job=NET):
 """
 
 
+def _updated(root):
+    from ..core.installed import updated_folder
+    return updated_folder(root)
+
+
 def plan(platform=None, python=None, root=None, home=None, state=None, job=NET):
     """-> steps ("write"|"write-utf16", path, text) / ("run", argv). Pure: the tests read it without touching the OS."""
     platform = platform or sys.platform
     python = python or sys.executable
     root = root or ROOT
     home = Path(home or Path.home())
+    work = _updated(root)
     if platform == "win32":
         xml = Path(state or (Path(root) / "state" / "coordination")) / ("net-task.xml" if job is NET else f"{job['unit']}.xml")
-        return [("write-utf16", xml, task_xml(python, root, every=job["every"], job=job)),
+        return [("write-utf16", xml, task_xml(python, work, every=job["every"], job=job)),
                 ("run", ["schtasks", "/Create", "/TN", job["task"], "/XML", str(xml), "/F"])]
     if platform.startswith("linux"):
         d = home / ".config" / "systemd" / "user"
-        svc, tmr = systemd_units(python, root, every=job["every"], job=job)
+        svc, tmr = systemd_units(python, work, every=job["every"], job=job)
         return [("write", d / f"{job["unit"]}.service", svc), ("write", d / f"{job["unit"]}.timer", tmr),
                 ("run", ["systemctl", "--user", "daemon-reload"]),
                 ("run", ["systemctl", "--user", "enable", "--now", f"{job["unit"]}.timer"])]
     if platform == "darwin":
         p = home / "Library" / "LaunchAgents" / f"{job["label"]}.plist"
-        return [("write", p, launchd_plist(python, root, every=job["every"], job=job)),
+        return [("write", p, launchd_plist(python, work, every=job["every"], job=job)),
                 ("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job["label"]}"]),
                 ("run", ["launchctl", "bootstrap", f"gui/{os.getuid()}", str(p)])]
     return []
@@ -152,6 +159,77 @@ def remove_plan(platform=None, home=None, job=NET):
     return []
 
 
+def windows_timers(run=fkproc.run):
+    """The names of our timers. Names first: the full table of every task takes 8 s."""
+    try:
+        out = run(["schtasks", "/Query", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace").stdout or ""
+    except OSError:
+        return []
+    names = {r[0].strip("\\") for r in csv.reader(out.splitlines()) if r}
+    return sorted(n for n in names if n.lower().startswith("fieldkit"))
+
+
+def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None):
+    """Every timer of ours that stands in the working folder `old` is moved to the updated copy `new` -> [names].
+    Each tool writes its own timer (thermal, link, capture, scorecard), and all of them ran the older code
+    (2026-12-22). Only the folder changes: when it runs, as whom and what it starts stay as they were."""
+    platform = platform or sys.platform
+    if not new or Path(old) == Path(new):
+        return []
+    was, now = escape(str(old)), escape(str(new))
+    done = []
+    if platform == "win32":
+        keep = Path(scratch)
+        for n in windows_timers(run):
+            xml = run(["schtasks", "/Query", "/TN", n, "/XML"], capture_output=True, text=True, errors="replace").stdout or ""
+            here = f"<WorkingDirectory>{was}</WorkingDirectory>"
+            if here.lower() not in xml.lower():
+                continue
+            at = xml.lower().index(here.lower())
+            keep.mkdir(parents=True, exist_ok=True)
+            f = keep / f"moved-{n.replace(' ', '-')}.xml"
+            f.write_text((xml[:at] + f"<WorkingDirectory>{now}</WorkingDirectory>" + xml[at + len(here):]).strip(), encoding="utf-16")
+            r = run(["schtasks", "/Create", "/F", "/TN", n, "/XML", str(f)], capture_output=True, text=True, errors="replace")
+            done.append(n if r.returncode == 0 else f"{n} NOT moved")
+        return done
+    home = Path(home or Path.home())
+    mac = platform == "darwin"
+    where = home / "Library" / "LaunchAgents" if mac else home / ".config" / "systemd" / "user"
+    for f in sorted(where.glob("com.fieldkit.*.plist" if mac else "fieldkit*.service")):
+        lines = f.read_text(encoding="utf-8").splitlines(keepends=True)
+        moved = [x.replace(was, now) if x.strip() in (f"WorkingDirectory={was}", f"Environment=PYTHONPATH={was}",
+                                                       f"<string>{was}</string>") else x for x in lines]
+        if moved != lines:
+            f.write_text("".join(moved), encoding="utf-8")
+            done.append(f.name)
+    if done and not mac:                             # macOS reads the file at the next login; nothing running is stopped
+        run(["systemctl", "--user", "daemon-reload"], capture_output=True, text=True)
+    return done
+
+
+def failing(platform=None, run=fkproc.run):
+    """The Fieldkit timers whose last start failed -> [(name, code)]. 2026-12-18 to 22 every Windows timer ended with
+    code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures.
+    Columns are read by position: Windows translates their names."""
+    platform = platform or sys.platform
+
+    def lines(*args):
+        try:
+            return (run(list(args), capture_output=True, text=True, errors="replace").stdout or "").splitlines()
+        except OSError:
+            return []
+    if platform == "win32":
+        rows = [(n, r[6]) for n in windows_timers(run)
+                for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+    elif platform == "darwin":
+        rows = [(r[2], r[1]) for r in map(str.split, lines("launchctl", "list")) if len(r) == 3 and r[2].startswith("com.fieldkit.")]
+    else:
+        rows = [(r[0], "1") for r in map(str.split, lines("systemctl", "--user", "list-units", "--failed", "--plain",
+                                                           "--no-legend", "fieldkit-*")) if r]
+    return sorted({(n, c) for n, c in rows if c.lstrip("-").isdigit() and int(c) not in (0, 3)
+                   and not 267008 <= int(c) <= 267014})
+
+
 def apply(steps, run=fkproc.run, say=print):
     """Carry the steps out. -> 0, or 1 when a command failed (launchctl bootout of a missing agent is not a failure)."""
     rc = 0
@@ -170,6 +248,36 @@ def apply(steps, run=fkproc.run, say=print):
             say(f"{'ran' if ok else 'FAILED'}: {' '.join(s[1])}" + ("" if ok else f"  ({(r.stderr or r.stdout).strip()[:200]})"))
             rc = rc or (0 if ok else 1)
     return rc
+
+
+def differs(steps):
+    """Does a file this version writes for a timer differ from the one on disk, or is it missing?"""
+    for s in steps or []:
+        if s[0] in ("write", "write-utf16"):
+            try:
+                if Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8") != s[2]:
+                    return True
+            except (OSError, UnicodeError):
+                return True
+    return False
+
+
+def follow_update(apply_fn=None):
+    """The comms check and the resource watch follow an update as the keeper's own timer does: a timer that is on and was
+    written by an older version is written again (2026-12-22: both still stood in the older working folder). One that the
+    person never switched on, or removed, stays off. -> [the names written again]."""
+    from ..capture.switch import python_exe
+    from ..core import settings
+    from ..hog import install as hog
+    py, root = python_exe(), settings.state_root()
+    out = []
+    for name, steps, on in (
+            (NET["task"], plan(python=py, root=root, state=Path(root) / "state" / "coordination"), lambda: scheduled()[0]),
+            (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0])):
+        if differs(steps) and on():
+            rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
+            out.append(name + ("" if rc == 0 else " NOT written"))
+    return out
 
 
 def scheduled(platform=None, run=fkproc.run, home=None, job=NET):

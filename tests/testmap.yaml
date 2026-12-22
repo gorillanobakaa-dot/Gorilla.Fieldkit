@@ -2,6 +2,8 @@
 # A changed file no rule covers makes CI run the whole suite (5,402 tests): 17 of 38 PR runs did that between
 # 2026-10-26 and 2026-11-01 because data files had no mapping. `fieldkit testcost unmapped --all` must print 0.
 # tests: [] is a declaration, with its why, that no test reads the file (the whole suite would prove nothing more).
+# A document (.md, .txt, a picture) outside the code trees runs the tests that have its file name, and the tests of a
+# row here; with neither it runs nothing (2026-12-22: AGENTS.md reached main over its budget, no test had been selected).
 - {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
 # a new or changed e2e job must still be run by a whole run, packed or alone (tests/test_ci_e2e_pack.py, 2026-12-22)
 - {glob: ".github/workflows/e2e*.yml", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
@@ -9,6 +11,8 @@
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
+# every command a signature's fix names must exist (main red 2026-12-22, run 51113479403: the PR ran 7 other files)
+- {glob: "fieldkit/build/signatures/*.yaml", tests: [tests/test_signature_commands.py], also: true}
 # a card completed in tools.yaml must leave the debt list (main red twice: 2026-12-14 a7726766 and after G8.1 safety
 # classes, because only the registry tests ran)
 - {glob: "fieldkit/desk/tools.yaml", tests: [tests/test_card_debt.py], also: true}
@@ -125,4 +129,6 @@
 - {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}
 - {glob: "fieldkit/masterplan_allow.yaml", tests: [tests/test_masterplan.py]}
 - {glob: "docs/release/defaults/**", tests: [tests/test_release_defaults.py]}
+# the labels every test-filed owner inbox item carries; the tests that import it are the ones that prove it
+- {glob: "tests/inbox_labels.py", tests: [tests/test_inbox_index.py, tests/test_inbox_explain.py, tests/test_review.py]}
 - {glob: "site/*.html", tests: [tests/test_pages_site.py]}

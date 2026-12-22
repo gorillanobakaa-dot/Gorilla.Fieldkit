@@ -151,6 +151,23 @@ def _str(s):
     return s.read(n).decode("utf-8", "replace")
 
 
+def _skip_value(s, t):
+    if t in _SCALAR:
+        s.skip(struct.calcsize(_SCALAR[t]))
+    elif t == 8:
+        n = _u64(s)
+        if n > MAX_STR:
+            raise GgufError("a string in the header is absurdly long: not a model header")
+        s.skip(n)
+    elif t == 9:
+        et, n = _u32(s), _u64(s)
+        if n > MAX_HEADER:
+            raise GgufError("an array in the header is absurdly long: not a model header")
+        for _ in range(n):
+            _skip_value(s, et)
+    else:
+        raise GgufError(f"unknown value type {t}: not a GGUF this reader knows")
+
 def _value(s, t):
     if t in _SCALAR:
         fmt = _SCALAR[t]
@@ -164,8 +181,11 @@ def _value(s, t):
         if et in _SCALAR and n > KEEP_ARRAY:
             s.skip(n * struct.calcsize(_SCALAR[et]))          # numeric tables: never fetched
             return {"array_len": n}
-        vals = [_value(s, et) for _ in range(n)]
-        return vals if n <= KEEP_ARRAY else {"array_len": n}
+        if n > KEEP_ARRAY:
+            for _ in range(n):                                  # a long table is walked, never held
+                _skip_value(s, et)
+            return {"array_len": n}
+        return [_value(s, et) for _ in range(n)]
     raise GgufError(f"unknown value type {t}: not a GGUF this reader knows")
 
 
@@ -334,14 +354,16 @@ def cache_path():
 
 def measure_bandwidth(mib=128, rounds=4):
     """Copy benchmark, GB/s counting bytes read plus bytes written (STREAM convention). Best of `rounds`."""
-    src, dst = bytearray(mib << 20), bytearray(mib << 20)
-    src[::4096] = b"\x01" * len(src[::4096])
+    half = (mib << 20) // 2         # one buffer, two halves: half the RAM, the same 128 MiB working set
+    buf = bytearray(mib << 20)
+    src, dst = memoryview(buf)[:half], memoryview(buf)[half:]
+    buf[:half:4096] = b"\x01" * len(buf[:half:4096])
     best = 0.0
     for _ in range(rounds):
         t0 = time.perf_counter()
         dst[:] = src
         dt = time.perf_counter() - t0
-        best = max(best, 2 * (mib << 20) / dt / 1e9)
+        best = max(best, 2 * half / dt / 1e9)
     return best
 
 

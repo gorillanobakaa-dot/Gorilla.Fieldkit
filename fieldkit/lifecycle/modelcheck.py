@@ -18,6 +18,7 @@ import os
 import platform
 import sys
 import time
+from .roles import ends as _ends
 
 PROVIDERS = ("antigravity", "google", "gemini-cli", "openai", "anthropic", "local", "ollama", "llamacpp",
              "openrouter", "copilot")
@@ -99,7 +100,7 @@ def record(result, cwd=None, timeout=None, path=None):
     try:
         from . import runtrace
         line["trace"] = runtrace.summarize(result.get("stdout"))
-        line["stderr_tail"] = (result.get("stderr") or "")[-500:]
+        line["stderr_tail"] = _ends(result.get("stderr") or "", 500, 1500)
     except Exception:
         pass
     try:

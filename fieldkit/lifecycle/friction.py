@@ -29,6 +29,12 @@ from pathlib import Path
 
 from . import desktop
 
+
+def _first(i, n=400):
+    """A note's first words for the owner's row; a longer note says where the whole of it is."""
+    t = " ".join((i.get("text") or "").split())
+    return t if len(t) <= n else f"{t[:n]} [... whole note: `fieldkit peers unread`, #{i.get('n')} from {i.get('from_host')}]"
+
 NEEDS_YOU = re.compile(r"\[\s*NEEDS YOU\s*\]", re.I)
 NEEDS_YOU_HOURS = 48
 
@@ -60,7 +66,7 @@ def _row(kind, key, line, fix):
 CLICKED_HOURS = 24
 
 
-def desktop_rows(sessions, scan=desktop.scan, transcript=desktop.transcript, me=None, now=None):
+def desktop_rows(sessions, scan=desktop.scan_cached, transcript=desktop.transcript, me=None, now=None):
     """Pending cards, cards the owner had to click in the last 24 h (each one a click that should not have been
     asked: the owner, 2026-10-26: "we really need to fix these problems once for all"), questions, modes."""
     now = now or time.time()
@@ -208,7 +214,7 @@ def needs_you_rows(items=None, now=None):
             continue
         if now - at > NEEDS_YOU_HOURS * 3600 or not NEEDS_YOU.search(i.get("text") or "") or not for_owner(i):
             continue
-        first = " ".join((i.get("text") or "").split())[:120]
+        first = _first(i, 400)
         rows.append(_row("needs-you", f"needs-you:{i.get('from_host')}:{i.get('n')}", f"[NEEDS YOU] #{i.get('n')} "
                          f"from {i.get('from_host')}: {first}", "do it under the mandate if it covers it, else move "
                          f"it to `fieldkit inbox`; then `fieldkit friction ack needs-you:{i.get('from_host')}:{i.get('n')}`"))
@@ -232,7 +238,7 @@ def unread_rows(items=None, now=None, upto=None):
     for i in late:
         if NEEDS_YOU.search(i.get("text") or "") and for_owner(i):
             continue                                       # already a needs-you row
-        first = " ".join((i.get("text") or "").split())[:100]
+        first = _first(i, 400)
         key = f"unread:{i.get('from_host')}:{i.get('n')}"
         rows.append(_row("unread", key, f"note #{i.get('n')} from {i.get('from_host')}"
                          f"{' for ' + i['to'] if i.get('to') else ''} unread after {i['age_minutes']} min: {first}",
@@ -307,8 +313,11 @@ def peer_rows(call=None, household=None):
     except Exception:  # noqa: BLE001
         return []
     out = []
-    for d in others:
-        r = call({"verb": "friction"}, timeout=30, device=d["name"])
+    # every peer is asked at once: a silent one costs its own 30 s, not 30 s on top of each peer before it
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(8, len(others)))) as pool:
+        answers = list(pool.map(lambda d: call({"verb": "friction"}, timeout=30, device=d["name"]), others))  # waiter: the asker gives up on a silent peer, nothing it works on is cut
+    for d, r in zip(others, answers):
         if r.get("ok"):
             out.append((d["name"], r.get("rows") or []))
         elif "unknown verb" in str(r.get("error")):

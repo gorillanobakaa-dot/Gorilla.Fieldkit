@@ -126,11 +126,12 @@ def test_check_runs_it():
 
 
 def test_a_roadblock_question_reaches_the_owner_inbox_not_the_ledger(tmp_path, monkeypatch):
+    from inbox_labels import LABELS
     from fieldkit.autopilot import inbox
     monkeypatch.setattr(inbox, "INBOX", tmp_path / "inbox")
     monkeypatch.setattr(inbox, "ledger_file", lambda: tmp_path / "ledger.jsonl")
     monkeypatch.setattr(inbox, "_refresh", lambda: None)
     res = inbox.add("Eliminate roadblock R-1?", "Eliminate this roadblock? x. It costs 1 a day. YES = y. NO = keep it, because z.",
-                    kind="roadblock")
+                    kind="roadblock", explain=LABELS)
     assert res.get("routed") != "ledger" and res["kind"] == "roadblock" and res["n"] == 1
     assert (tmp_path / "inbox" / "0001-roadblock.json").is_file()

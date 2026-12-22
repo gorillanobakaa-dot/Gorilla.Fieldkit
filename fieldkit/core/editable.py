@@ -98,17 +98,41 @@ def stale(root=ROOT, found=None, run=fkproc.run, mode=None, stamp=None):
             "install": f'"{sys.executable}" -m pip install --no-deps -e "{main}"'}
 
 
+def _behind(folder, want, run):
+    """-> how many commits of `want` the folder's HEAD lacks; None when it carries work `want` has not (a job's
+    branch is never a source) or git cannot say."""
+    if not (Path(folder) / ".git").exists():
+        return None
+    try:
+        lacks, own = (int((run(["git", "-C", str(folder), "rev-list", "--count", span], capture_output=True,
+                               text=True).stdout or "").strip()) for span in (f"HEAD..{want}", f"{want}..HEAD"))
+    except ValueError:
+        return None
+    return lacks if own == 0 else None
+
+
 def level_source(main, run=fkproc.run, others=None):
-    """-> the folder a wheel is built from: the main checkout when its HEAD is origin/main, else the tree that is.
+    """-> the folder a wheel is built from: the main checkout when its HEAD is origin/main, else the tree that is,
+    else the tree that lacks the FEWEST commits of origin/main.
     2026-12-20: `stale` accepted a wheel of origin/main, then this repair rebuilt it from a main checkout 67 commits
-    behind, and `fk relapse` in the owner's terminal ran old code after `installed sync` said PASS (four times)."""
+    behind, and `fk relapse` in the owner's terminal ran old code after `installed sync` said PASS (four times).
+    2026-12-22: "no tree is level" fell back to the main checkout. The installed tree shares its git folder, so any
+    session's `git fetch` moves origin/main past it; in that window the copy `fk` runs was rebuilt from 15:03 code,
+    and its waits started duplicate reviewer sessions (a repair merged at 17:10 was not in it)."""
     want = _commit(main, "refs/remotes/origin/main", run)
     if not want or _commit(main, "HEAD", run) == want:
         return main
     if others is None:
         from . import installed
         others = [t for t in (installed._sibling_installed(os.environ),) if t]
-    return next((t for t in others if _commit(t, "HEAD", run) == want), main)
+    best, least = main, _behind(main, want, run)
+    for t in others:
+        if _commit(t, "HEAD", run) == want:
+            return t
+        n = _behind(t, want, run)
+        if n is not None and (least is None or n < least):
+            best, least = t, n
+    return best
 
 
 def repair(row=None, main=None, run=fkproc.run):

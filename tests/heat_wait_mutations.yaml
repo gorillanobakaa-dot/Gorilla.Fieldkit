@@ -1,0 +1,12 @@
+# the heat wait: a proven sensor starts under the pause line, a new proof still waits for 75 C.
+#   fieldkit mutate --plan tests/heat_wait_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_buildrun_sweep.py
+- file: fieldkit/buildh/buildrun.py
+  swap:
+  - '    limit = keeper.HOT_PAUSE if proven else START_MAX_C'
+  - '    limit = START_MAX_C'
+  why: a proven sensor at 82 C must start at once
+- file: fieldkit/buildh/buildrun.py
+  swap:
+  - '        cool_down(say)                                     # a new proof'
+  - '        cool_down(say, proven=True)                        # a new proof'
+  why: a new proof at 82 C must wait

@@ -605,7 +605,7 @@ def sdk_load(identifier, model_key, fields, ttl_s=0, host=None):
         spec.write_text(json.dumps({"load": {"fields": fields}}), encoding="utf-8")
         try:
             r = fkproc.run([node, str(benchmark.ROOT / "load.mjs"), str(spec), identifier, model_key, host, str(int(ttl_s) * 1000)],
-                           capture_output=True, text=True, timeout=1800, errors="replace", stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, timeout=None, errors="replace", stdin=subprocess.DEVNULL)
         except (OSError, subprocess.SubprocessError) as e:
             return None, str(e)
     last = (r.stdout.strip().splitlines() or [""])[-1]
@@ -685,7 +685,7 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, ggu
         saved = f"NOT SAVED  per-model default: {e}"
     lines += [saved] if saved else []
     try:
-        r = fkproc.run([lms, "load"] + argv, capture_output=True, text=True, timeout=1800, errors="replace")
+        r = fkproc.run([lms, "load"] + argv, capture_output=True, text=True, timeout=None, errors="replace")
     except (OSError, subprocess.SubprocessError) as e:
         return False, lines + [f"lms load failed: {e}"]
     if r.returncode != 0:
@@ -893,7 +893,8 @@ def main(argv):
 
 def prepare_for_launch(model, wanted_ctx=None, probe=None, do_apply=None, dirs=None):
     """Before an agent starts on `model`: if it names ONE local GGUF under LM Studio's folder, analyse the host and load
-    it with the chosen settings. Never raises and never blocks the launch. -> {"tuned": bool, "why": str, "log": [..]}.
+    it with the chosen settings. Never raises: a failure lets the model load on its defaults. It does WAIT for the
+    load (`lms load` is given up to 30 minutes, twice: a big model on a 5400 rpm disk needs it). -> {"tuned": bool, "why": str, "log": [..]}.
     A cloud model (no local file matches) returns tuned False at once."""
     if not model or os.environ.get("FIELDKIT_NO_AUTOTUNE"):
         return {"tuned": False, "why": "no local model named", "log": []}

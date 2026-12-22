@@ -21,6 +21,7 @@ of each one:
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
                     after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
+    timer_failed    a timer of ours whose last start ended with a fault -> wake Zero once per timer and code
     job_truth       a job said done, its PR not merged after after_min: green -> ci-wait --merge, red -> repair job, no PR -> --again
     combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
@@ -64,6 +65,7 @@ import time
 from pathlib import Path
 
 from . import jobcard, tasks, watch
+from ..core.installed import updated_folder
 
 # yaml is imported where it is used (load, queue), never at module level: every session hook imports this module
 # (rotate.hook_line -> hook_tick) and the YAML parser cost ~20 ms there, ~40 ms on a Windows CI runner, which put
@@ -182,6 +184,10 @@ class HookPorts:
     def timer_on(self):
         return install()
 
+    def timers_follow(self):
+        from ..zero import schedule
+        return schedule.follow_update()
+
     def timer_stale(self):
         return timer_stale()
 
@@ -221,7 +227,7 @@ class Ports(HookPorts):
         log = tasks.state_dir() / "judging" / f"{tid}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "ab") as out:                   # a check that breaks says why there
-            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(self.repo)}
+            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(updated_folder(self.repo))}
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND
             else:
@@ -279,9 +285,11 @@ class Ports(HookPorts):
             self._gh = train.GH(self.repo)
         return self._gh
 
+    PRS_MAX = 1000                 # the long horizon: 1,000 PRs queued; a list this long was cut, and tick() says so
+
     def prs(self):
         g = self.gh()
-        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", "100", "--json",
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
@@ -312,6 +320,15 @@ class Ports(HookPorts):
             return None
         row = installed.inspect(tree, fetch=True)
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
+
+    def timers_failing(self):                            # rule timer_failed
+        from ..zero import schedule
+        return schedule.failing()
+
+    def timers_move(self):                               # rule timer_failed: first onto the updated copy
+        from ..core.installed import updated_folder
+        from ..zero import schedule
+        return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
 
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
@@ -418,7 +435,7 @@ class Ports(HookPorts):
     def train_start(self):                               # rule train_run: `fieldkit ship train` detached, no model
         argv = [sys.executable, "-m", "fieldkit", "ship", "train"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(self.repo),
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo)),
                   "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND
@@ -439,7 +456,7 @@ class Ports(HookPorts):
     def merge_start(self, n):                            # rule clean_merge
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(self.repo)}
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo))}
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND
             else:
@@ -755,16 +772,8 @@ def timer_stale(plan_fn=None):
         steps = (plan_fn or _plan)()
     except Exception:  # noqa: BLE001
         return False
-    for s in steps or []:
-        if s[0] not in ("write", "write-utf16"):
-            continue
-        try:
-            have = Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8")
-        except (OSError, UnicodeError):
-            return True
-        if have != s[2]:
-            return True
-    return False
+    from ..zero import schedule
+    return schedule.differs(steps)
 
 
 def remove(apply_fn=None):
@@ -812,10 +821,12 @@ def rule_batch_join(p, cfg, st, ctx):
         batchwatch.observe(prs if batching else [], parked=p.parked, now=now)   # [] forgets: no hook line
     ctx["batch_hold"] = set(d["behind"]) if batching and len(d["waiting"]) >= 2 else set()
     waiting = batchwatch.waiting_of(prs, p.parked)
+    held, said = _waits_for_main(p, st, ctx)
+    out += said
     for pr in waiting:                                   # a red PR goes back to its own session, never into a batch
         n, head = pr["number"], pr["headRefOid"]
         key = f"batchred:{n}:{head}"
-        if key in st["done"] or ctx["ci"](head)[0] != "red" or not hasattr(p, "comment"):
+        if key in st["done"] or n in held or ctx["ci"](head)[0] != "red" or not hasattr(p, "comment"):
             continue
         from ..method import strikes
         st["done"][key] = ctx["stamp"]
@@ -824,12 +835,6 @@ def rule_batch_join(p, cfg, st, ctx):
             ok, ids, msg = p.rerun_failed(head)
             out.append(_act("batch_join", key, f"PR {n} red at {head[:8]} by infrastructure ({strikes.infra(log)[:60]}): failed jobs re-run once" +
                             ("" if ok else f" (FAILED {msg[:80]})"), ok))
-            continue
-        from ..method import mainred as _mr
-        if hasattr(p, "rerun_failed") and _mr.main_red_only(st, strikes.failed_tests(log), (st.get("main") or {}).get("state")):
-            ok, ids, msg = p.rerun_failed(head)            # red only because main was red: re-run the failed jobs once
-            out.append(_act("batch_join", key, f"PR {n} was red at {head[:8]} only because main was red (same failing tests): "
-                            "failed jobs re-run once" + ("" if ok else f" (FAILED {msg[:80]})"), ok))
             continue
         note = batchwatch.red_note if batching else batchwatch.red_note_auto
         ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
@@ -1016,6 +1021,25 @@ def rule_stale_checkout(p, cfg, st, ctx):
                 done[key] = ctx["now"]
             out.append(a)
     return out
+
+def rule_timer_failed(p, cfg, st, ctx):
+    """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
+    days). Every every_min the last result of each is read; a failure is told to Zero once, a repaired one is forgotten."""
+    read = getattr(p, "timers_failing", None)
+    told, fresh, moved = st.setdefault("timers_failed", {}), {}, []
+    if read and ctx["now"] - float(st.get("timers_read_at") or 0) >= float(cfg.get("every_min", 30)) * 60:
+        moved = [n for n in (p.timers_move() if hasattr(p, "timers_move") else []) if n not in st.get("timers_moved", [])]
+        st["timers_moved"] = (st.get("timers_moved", []) + moved)[-40:]
+        found = dict(read() or [])
+        fresh = {n: c for n, c in found.items() if told.get(n) != c}
+        st["timers_read_at"], st["timers_failed"] = ctx["now"], found
+    for n, c in st["timers_failed"].items():
+        ctx["wake"].append({"key": f"timer_failed:{n}:{c}", "state": "FAILED",
+                            "line": f"the timer {n} ends with code {c}: it does no work",
+                            "next": "read state/liveness/last-crash.txt; repair the cause in the source"})
+    return [_act("timer", "moved", f"runs the updated copy: {n}", "NOT" not in n) for n in moved] + [
+        _act("timer_failed", f"timer_failed:{n}:{c}", f"the timer {n} ends with code {c}", False) for n, c in fresh.items()]
+
 
 def rule_dispatch(p, cfg, st, ctx):
     """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
@@ -1240,14 +1264,22 @@ def fix_brief(pr, plan, tests, log_tail, left=None, model=None):
             f"PLAN ITEM: {plan}\n")
 
 
+def _waits_for_main(p, st, ctx):
+    """The red pull requests whose only fault is a red main, decided once per round (method/mainred.waits_for_main)."""
+    from ..method import mainred
+    red = [pr for pr in ctx["prs"] if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES)
+           and not p.parked(pr["headRefName"]) and ctx["ci"](pr["headRefOid"])[0] == "red"]
+    return mainred.waits_for_main(p, st, ctx, red)
+
+
 def rule_red_fix(p, cfg, st, ctx):
     from ..method import strikes
-    out = []
+    held, out = _waits_for_main(p, st, ctx)
     for pr in ctx["prs"]:
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
         if pr.get("isDraft") or not branch.startswith(BRANCHES) or p.parked(branch):
             continue
-        if ctx["ci"](head)[0] != "red":
+        if ctx["ci"](head)[0] != "red" or n in held:
             continue
         key = f"fix:{branch}:{head}"
         if key in st["done"]:
@@ -1924,7 +1956,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
@@ -2074,8 +2106,10 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         try:
             prs = p.prs()
             gh_err = ""
+            most = getattr(p, "PRS_MAX", 0)              # a port with no real number there has no known limit
+            cut = isinstance(most, int) and 0 < most <= len(prs or [])
         except Exception as e:  # noqa: BLE001 - gh down or signed out: the task rules still run
-            prs, gh_err = [], f"gh unreadable: {str(e)[:120]}"
+            prs, gh_err, cut = [], f"gh unreadable: {str(e)[:120]}", False
         cache = {}
 
         def ci(sha):
@@ -2092,8 +2126,11 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
                "retry": [], "actions": [], "watch": watched, "dry": dry, "own": st["own"],
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+        if cut:
+            ctx["actions"].append(_act("gh", "list cut", f"the open PR list was cut at {most}: the older ones were not read "
+                                       "in this pass", False))
         if dry:
-            found = [f["line"] for f in watched]
+            found = [f["line"] for f in watched] + [a["what"] for a in ctx["actions"]]
             if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):
                 from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
                 d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),
@@ -2150,6 +2187,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 elif getattr(p, "timer_stale", None) and p.timer_stale():
                     timer = p.timer_on()                 # an update changed the timer (2026-12-14: no 5-minute stop)
                     ctx["actions"].append(_act("timer", "refresh", f"the installed timer was an older version: {timer}"))
+                for name in p.timers_follow() if hasattr(p, "timers_follow") else ():
+                    ctx["actions"].append(_act("timer", "refresh", f"written again after an update: {name}"))
         save_state(st)
         journal(p, ctx["actions"], now)
         if gh_err:
@@ -2212,7 +2251,7 @@ def hook_tick(now=None, spawn=None, port=None):
             if spawn:
                 spawn(argv)
             else:
-                kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+                kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
                 if os.name == "nt":
                     kw["creationflags"] = fkproc.BACKGROUND
                 else:

@@ -129,10 +129,26 @@ def transcript(cli, env=None):
         p = _index(c).get(cli)
         if p is not None and p.exists():
             return p
+        sig = _folders_sig(c)
+        if _MISS.get((str(c), cli)) == sig:              # no project folder changed since this id was last looked for
+            continue
         for p in c.glob(f"projects/*/{cli}.jsonl"):     # a transcript born after the index was built
             _index(c)[cli] = p
             return p
+        _MISS[(str(c), cli)] = sig
     return None
+
+
+_MISS = {}                                               # (config dir, id) -> the folders' signature when it was not found
+
+
+def _folders_sig(c):
+    """-> (name, mtime) of every project folder: a new transcript changes its folder's mtime, so an id that was not
+    found stays not found until one does. One listing and one stat each, not a listing of every folder."""
+    try:
+        return tuple(sorted((d.name, d.stat().st_mtime_ns) for d in (c / "projects").iterdir() if d.is_dir()))
+    except OSError:
+        return ()                                        # no projects folder: nothing to find, until one appears
 
 
 def _ts(rec):
@@ -144,6 +160,37 @@ def _ts(rec):
         return datetime.fromisoformat(str(t).replace("Z", "+00:00")).timestamp()
     except ValueError:
         return None
+
+
+SCAN_CACHE_S = 3600   # a cached scan is trusted this long: a card's one-week age cannot change in an hour
+
+
+def scan_cached(path, now=None, cache_file=None):
+    """scan(path), but a transcript that has not changed (same size and modified time) is not read again by the next
+    audit: its answer is kept in state/lifecycle/scan-cache.json for an hour. Any doubt = scan."""
+    now = now or time.time()
+    try:
+        st = os.stat(path)
+        key, sig = str(path), [st.st_mtime_ns, st.st_size]
+        if cache_file is None:
+            from ..core import settings
+            cache_file = settings.state_root() / "state" / "lifecycle" / "scan-cache.json"
+        cache_file = Path(cache_file)
+        try:
+            book = json.loads(cache_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            book = {}
+        hit = book.get(key)
+        if hit and hit.get("sig") == sig and 0 <= now - float(hit.get("at") or 0) < SCAN_CACHE_S:
+            return hit["v"]
+        v = scan(path, now)
+        book = {k: e for k, e in book.items() if now - float(e.get("at") or 0) < SCAN_CACHE_S}
+        book[key] = {"sig": sig, "at": now, "v": v}
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps(book), encoding="utf-8")
+        return v
+    except (OSError, ValueError, TypeError, KeyError):
+        return scan(path, now)
 
 
 def scan(path, now=None):

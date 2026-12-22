@@ -1488,16 +1488,29 @@ def cmd_inbox(a):
             return 2
         from .lifecycle import onestart
         from .method import undo
+        how, old = (inbox.asked_before(a.rest[0]) if a.kind in inbox.OWNER_KINDS and not getattr(a, "changed", "")
+                    else ("", None))
+        if how == "similar":                              # the same question in other words (six times, 2026-12)
+            print(f"ASKED BEFORE, IN OTHER WORDS: {inbox.answer_line(old)}")
+            print(f"  that item's title: {old.get('title')}")
+            print("NOT added for the owner. If yours is the same question, act on that answer.")
+            print('NEXT: only if yours is another question or a fact changed, add it again with --changed "WHAT IS DIFFERENT"')
+            return 3
         with undo.record("setting", [inbox.INBOX], journal=inbox.INBOX.parent / "undo",
                          what="of the owner inbox (a new item)"):
             it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                          snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
+                          snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", changed=getattr(a, "changed", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
         if it.get("routed") == "refused":                 # P54: the refusal first, then ONE complete example
             print("REFUSED: " + it["why"])
             print("NEXT: one complete example:\n  " + inbox.example_add())
+            return 3
+        if it.get("routed") == "answered":                # 2026-12-22: an answered question is not asked twice
+            print(f"ALREADY ANSWERED: {it['asked_before']}")
+            print("NOT added for the owner. Act on that answer.")
+            print('NEXT: only if a fact changed since that answer, add it again with --changed "WHAT CHANGED"')
             return 3
         print(f"ADDED [{it.get('n')}]")                  # P54: the id is the first line, never buried in the JSON
         print(json.dumps(it, indent=1, ensure_ascii=False))
@@ -2867,6 +2880,8 @@ def build_parser():
     ib.add_argument("--item-repo", dest="item_repo", help="add: the repository the item is about (own-repo-push)")
     ib.add_argument("--branch", help="add: the branch the item is about (own-repo-push)")
     ib.add_argument("--model", help="add: the model the item chooses (model-in-ladder)")
+    ib.add_argument("--changed", help="add: the owner closed this question in the last 30 days; say in plain words what "
+                    "changed since, and it is asked again with that line on top")
     ib.add_argument("--platform", choices=["windows", "linux", "macos"], help="add: the one system COMMAND is for (needed when it "
                     "names a program of one system only; better: put the work in a fieldkit command)")
     ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
@@ -3182,7 +3197,7 @@ def build_parser():
     st.add_argument("--all", dest="all_sessions", action="store_true", help="roundup: include archived sessions")
     st.add_argument("--session", help="check: also back every claim with this session's tool output "
                                       "(fieldkit honesty; rule HONESTY)")
-    st.add_argument("--lang", default="en", help="heading language: en es pt it de ro")
+    st.add_argument("--lang", default=None, help="heading language: en es it pt ro (default: the one you chose, else English)")
     st.add_argument("--order", choices=["ask-first", "classic"], default="ask-first",
                     help="ask-first puts 'What I need from you' second; classic is the military order, asks last")
     st.add_argument("--md", action="store_true", help="render as markdown instead of plain text")
@@ -3747,6 +3762,8 @@ def _sitrep_draft(a):
 
 def cmd_sitrep(a):
     from . import sitrep
+    from .core import uilang
+    a.lang = uilang.short(a.lang) or uilang.pick()   # G17.50: the chosen language, else English; never the computer's
     if a.action == "doctor":
         from . import reports as _r
         d = sitrep.doctor()
@@ -4232,6 +4249,7 @@ def main(argv=None):
     and the next step, never a traceback (E10 test 1, 2026-12-11)."""
     from .core import nowindow
     nowindow.attach_terminal()                       # fk.exe written for pythonw: take the person's window
+    nowindow.ensure_stdio()                          # a timer has no output at all: never crash on that (2026-12-22)
     if sys.stderr.isatty():                          # G15.46: say once when this runs from a checkout behind main
         from .core import installed as _inst
         _old = _inst.running_behind()

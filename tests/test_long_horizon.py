@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from inbox_labels import LABELS  # noqa: E402
+
 from fieldkit.autopilot import budget, checkpoint, goal, goal_fresh, hardlines, inbox, job, run, runbook
 
 FAKE = str(Path(__file__).with_name("fake_claude.py"))
@@ -506,7 +508,7 @@ def test_only_a_hardline_reaches_the_owner_inbox(tmp_path):
     assert inbox.add("PARKED feat/x", "two reds")["routed"] == "ledger"
     assert inbox.add("station MISSING", "net", kind="net")["routed"] == "ledger"
     assert not inbox.items() and len(ledger()) == 2
-    it = inbox.add("push outside the mandate", "a HARD LINE", kind="hardline")
+    it = inbox.add("push outside the mandate", "a HARD LINE", kind="hardline", explain=LABELS)
     assert it["n"] == 1 and [i["title"] for i in inbox.items()] == ["push outside the mandate"]
 
 

@@ -39,6 +39,7 @@ import socket
 import sys
 import time
 from pathlib import Path
+from .roles import kept
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -236,7 +237,7 @@ def add_order(station, key, text, now=None):
         d = _read(f, {})
         if key in d:
             return False
-        d[key] = {"text": text[:1200], "at": now or time.time(), "delivered": 0}
+        d[key] = {"text": kept(text, 1000), "at": now or time.time(), "delivered": 0}
         _write(f, d)
         return True
 
@@ -309,9 +310,12 @@ class Ports:
             return []
         from ..zero import net
         start = max(0, net.log_size() - 1048576)
-        items = [e for _, e in net.entries(start) if e.get("kind") == "msg" and e.get("from") == zero
+        log = [e for _, e in net.entries(start)]                    # one read and parse of the 1 MB, not two
+        items = [e for e in log if e.get("kind") == "msg" and e.get("from") == zero
                  and e.get("to") in (me, me.rsplit("@", 1)[0])]
-        acked = {e.get("ref") for _, e in net.entries(start) if e.get("kind") == "ack" and e.get("from") == me}
+        if not items:
+            return []
+        acked = {e.get("ref") for e in log if e.get("kind") == "ack" and e.get("from") == me}
         return [e for e in items if e.get("id") not in acked]
 
     def live(self):
@@ -324,6 +328,8 @@ class Ports:
         return rotate.archived_ids()
 
     def plan_text(self, rel):
+        if rel == MASTER:
+            return master_text(self.cwd if self.cwd and (Path(self.cwd) / "docs/plan/rows").is_dir() else ROOT)
         base = Path(self.cwd) if self.cwd and (Path(self.cwd) / rel).is_file() else ROOT
         from .. import planrows
         return planrows.plan_text(rel, base)
@@ -332,6 +338,21 @@ class Ports:
         """-> {pr: title + branch} of the open PRs, as the keeper's last pass saw them (save_open_prs). The Stop hook
         starts no program (hog churn budget: Stop 0), so it never asks GitHub itself."""
         return {int(k): v for k, v in (_read(home() / "open-prs.json", {}).get("prs") or {}).items()}
+
+
+MASTER = "master"                  # nextorder.yaml plans: the one master plan (fk master), never a retired list
+
+
+def master_text(root):
+    """The master plan as one table: every row once, its own row file's state, an alias id never offered again. The
+    action plan first, then the master table, then the rows that live only in their own file."""
+    from .. import masterplan, planrows
+    rank = {planrows.DEFAULT: 0, "docs/HARNESS-PLAN.md": 1}
+    rows = sorted(masterplan.entries(root).items(), key=lambda kv: rank.get(kv[1]["plan"], 2))
+    out = ["| Step | What | State |", "|---|---|---|"]
+    for ident, r in rows:
+        out.append(f"| {ident} | {' '.join(r['text'].split()).replace('|', '/')} | {r['state'].replace('|', '/')} |")
+    return "\n".join(out) + "\n"
 
 
 def save_open_prs(prs, now=None):
@@ -392,7 +413,7 @@ def src_zero_order(ctx):
             continue
         st["zero_given"][e["id"]] = n + 1
         return {"kind": "zero_order", "key": e["id"],
-                "text": (f"Zero's order {e['id']} is unread: {str(e.get('text', ''))[:900]} -- do it, then "
+                "text": (f"Zero's order {e['id']} is unread: {kept(e.get('text', ''), 1000)} -- do it, then "
                          f"`fieldkit net ack {e['id']}` and report with `fieldkit zero send`.")}
     return None
 
@@ -411,8 +432,8 @@ def src_orphan_order(ctx):
         if ok:
             return {"kind": "orphan_order", "key": key,
                     "text": (f"order {o.get('id')} of archived station {station} was never finished; you hold it now: "
-                             f"{str(o.get('objective', ''))[:600]}. Its last report: "
-                             f"{str((rec.get('report') or {}).get('text', '(none)'))[:300]}. Finish it and report to Zero "
+                             f"{kept(o.get('objective', ''), 500)}. Its last report: "
+                             f"{kept((rec.get('report') or {}).get('text', '(none)'), 500)}. Finish it and report to Zero "
                              "with `fieldkit zero send`.")}
     return None
 

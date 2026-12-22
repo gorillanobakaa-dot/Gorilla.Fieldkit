@@ -5,7 +5,7 @@ Why: a 30-day `models allow` grant once turned every worker into Opus, because s
 
     flags (--agent/--model/--thinking)  an explicit pick; refused above the job's level AND above the live ceiling
     difficulty (normal|hard|extreme)    the only thing that SELECTS a stronger model (with the ladder step)
-    mode (profiles.yaml, owner's pick)  which table row `normal` uses (economy, crunch, budget)
+    mode (profiles.yaml, owner's pick)  which table row `normal` uses (economy, crunch, budget, extreme-fable)
     grants (`models allow`)             only RAISE the ceiling: permission, never a choice
     the coordinator's own model         never an input
 

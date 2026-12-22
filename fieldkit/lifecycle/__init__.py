@@ -138,6 +138,7 @@ def cmd_task(argv):
                     help="minutes after which the job is stopped; default 0 = never while it works (a stuck one is still found)")
     ap.add_argument("--title", help="start: the job in plain words (default: the brief's first heading)")
     ap.add_argument("--all", action="store_true", help="status: every ended job, not only the newest")
+    ap.add_argument("--since", help="truth: only jobs ended on or after this date (YYYY-MM-DD)")
     ap.add_argument("--for", dest="for_", choices=["small"], help="lint: also check the brief for a small model "
                     "(one command per step, exact push command, PR branch said, an IF REFUSED line)")
     ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/plan/rows; `fk master` lists them) the brief serves")
@@ -449,7 +450,7 @@ def main(argv=None, prog="fieldkit sessions"):
             print(sweep.summary(rows))
             for ln in sweep.opus_lines(rows):
                 print(ln)
-        return 1 if sweep.totals(rows)["finished"] else 0
+        return 3 if sweep.totals(rows)["finished"] else 0        # 3 = findings (AGENTS.md); 1 is an error
     if cmd == "protocol":
         print(protocol.done_protocol(a.task, a.headless, code=not a.no_code), end="")
         return 0

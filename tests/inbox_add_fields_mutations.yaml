@@ -1,0 +1,41 @@
+# fieldkit mutate --plan tests/inbox_add_fields_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_add_fields.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if miss:'
+  - '        if False:'
+  why: an owner item without project, plain line or effects must be refused
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '            bad = review_view.prompt_problem(command)'
+  - '            bad = ""'
+  why: a command that would stop and ask the owner must be refused
+- file: fieldkit/lifecycle/modelauth.py
+  swap:
+  - 'project="Fieldkit", plain="The Claude program'
+  - 'plain="The Claude program'
+  why: the lost-login warning is refused by the label check and never reaches the owner
+- file: fieldkit/github/standing.py
+  swap:
+  - 'project="GitHub", plain='
+  - 'plain='
+  why: the GitHub settings question is refused by the label check
+- file: fieldkit/github/findings.py
+  swap:
+  - 'project="Fieldkit", plain=r["what"]'
+  - 'plain=r["what"]'
+  why: the roadblock question is refused by the label check
+- file: fieldkit/capture/switch.py
+  swap:
+  - 'explain=dict(project="Fieldkit", plain='
+  - 'explain=dict(plain='
+  why: the recording question is refused by the label check
+- file: fieldkit/lifecycle/modelauth.py
+  swap:
+  - '                  platform={"win32": "windows"'
+  - '                  made_on={"win32": "windows"'
+  why: the login command names a program of one system and the item is refused on Windows (seen on main)
+- file: fieldkit/github/standing.py
+  swap:
+  - 'have limits that slow the merges'
+  - 'have GitHub settings that cap merges'
+  why: the word settings without a place refuses the question (seen on main)

@@ -30,3 +30,45 @@ def load(path, parse, shared=False):
 
 def clear():
     _CACHE.clear()
+
+
+# -- readers that never hold a whole growing file (old-hardware row G17.59) ---------------------------------------------
+def iter_lines(path, errors="strict"):
+    """Yield the lines of a text file one at a time (the file is not held in memory). Raises OSError on open."""
+    with open(path, encoding="utf-8", errors=errors, newline=None) as f:
+        for line in f:
+            yield line.rstrip("\n")
+
+
+def tail_text(path, nbytes, errors="replace"):
+    """The last `nbytes` bytes of a file as text (a cut first character is replaced). Raises OSError."""
+    with open(path, "rb") as f:
+        size = f.seek(0, os.SEEK_END)
+        f.seek(max(0, size - nbytes))
+        return f.read().decode("utf-8", errors=errors)
+
+
+def tail_lines(path, n, block=1 << 16, errors="replace"):
+    """The last `n` lines of a text file, reading blocks from the end only. Raises OSError."""
+    with open(path, "rb") as f:
+        size = f.seek(0, os.SEEK_END)
+        data, pos = b"", size
+        while pos > 0 and data.count(b"\n") <= n:
+            step = min(block, pos)
+            pos -= step
+            f.seek(pos)
+            data = f.read(step) + data
+    lines = data.decode("utf-8", errors=errors).splitlines()
+    if pos > 0 and lines:
+        lines = lines[1:]           # the first line is cut
+    return lines[-n:] if n else []
+
+
+def sha256_file(path, block=1 << 20):
+    """Hex SHA-256 of a file read in blocks. Raises OSError."""
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(block), b""):
+            h.update(b)
+    return h.hexdigest()

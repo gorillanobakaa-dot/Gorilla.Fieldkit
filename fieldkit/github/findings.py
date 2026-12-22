@@ -103,7 +103,9 @@ def ask_owner(rows, add_item=None):
     for r in sorted((r for r in rows if _wants_ask(r)), key=lambda r: -float(r.get("cost_per_day") or 0)):
         if open_now >= MAX_ASKED:
             break
-        res = add_item(f"Eliminate roadblock {r['id']}?", question(r), kind="roadblock", what=question(r))
+        res = add_item(f"Eliminate roadblock {r['id']}?", question(r), kind="roadblock", what=question(r), explain=dict(
+            project="Fieldkit", plain=r["what"], approve_effect=r.get("yes") or "The fix named in the register is made.",
+            leave_effect="It stays, because " + (r.get("no_because") or "it is worth its cost") + "."))
         if res.get("routed") == "refused":
             r["ask_refused"] = res.get("why", "")
             continue

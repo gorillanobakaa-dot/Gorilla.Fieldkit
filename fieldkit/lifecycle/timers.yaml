@@ -238,7 +238,7 @@ timers:
   reason: On request, by recorded PID.
 - where: fieldkit/lifecycle/keeper.py:rerun
   acts_on: CI runs of a PR head
-  trigger: ids from batchwatch.stuck (in progress or queued over 30 min)
+  trigger: ids from batchwatch.stuck (an in-progress run only; a queued run is never listed and rerun never cancels)
   basis: fixed
   reason: 'Was time only: cancelled every queued run, which read as red behind 20 PRs. PR 1151 (fix/keeper-stuck-queued) never
     cancels a queued run; an in-progress run only after 90 min. Slow is not stuck.'
@@ -459,7 +459,7 @@ timers:
   reason: Owner order, not a timer.
 - where: fieldkit/method/batchwatch.py:stuck
   acts_on: CI runs of a PR head
-  trigger: created more than 30 min ago, queued or in progress
+  trigger: an in-progress run past the stuck limit (a queued run is never listed)
   basis: fixed
   reason: Chose the runs the keeper cancelled; PR 1151 drops queued runs and raises in-progress to 90 min; the run's own job
     timeout-minutes counts only while it runs.
@@ -471,7 +471,7 @@ timers:
     replaced; a slow live holder is journalled once (lock-held-slow) and left alone.'
 - where: fieldkit/lifecycle/joblease.py:live
   acts_on: a job lease
-  trigger: no heartbeat for 30 min
+  trigger: a process here proven gone or reused; silence from another computer is only reported
   basis: fixed
   reason: 'Was: a lease from another computer was dropped and taken over on silence. Now it stays held and says who holds
     it; only a gone process (here) frees a lease; a local process runs on until its wall budget plus slack, which the harness

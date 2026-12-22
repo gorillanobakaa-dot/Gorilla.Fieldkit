@@ -348,6 +348,15 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
         if found:
             bad = ("not plain words for the owner (a lay person, maybe reading in a second language): " + "; ".join(found)
                    + ". Say what changes for them, in short everyday words; technical detail goes in WHY.")
+    if not bad and kind in OWNER_KINDS and not (one_system_problem(command, str(facts.get("platform") or "")) or read_only_problem(command)):                      # G15.50: no owner item without its labels and effects
+        miss = [n for n, v in (("KIND", kind), ("PROJECT", facts.get("project")), ("PLAIN line", facts.get("plain")),
+                               ("yes effect (approve_effect)", facts.get("approve_effect")),
+                               ("no effect (leave_effect)", facts.get("leave_effect"))) if not str(v or "").strip()]
+        if miss:
+            bad = "an owner item needs: " + ", ".join(miss) + " (fk inbox-explain writes them)"
+        elif command:
+            from fieldkit import review_view
+            bad = review_view.prompt_problem(command)       # a command that would stop and ask is refused
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     return _add(title, why, command, kind, files, plan, what, if_approve, if_leave, opts, **facts)
@@ -397,6 +406,16 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
             p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
             _refresh()
             return _by_mandate(it)
+    changed = " ".join(str(facts.get("changed") or "").split())
+    how, old = asked_before(title)
+    if how == "same" and not changed:       # an answered question is not asked twice: the asker gets the answer
+        row = {"n": 0, "routed": "answered", "kind": kind, "title": title, "why": why, "command": command,
+               "asked_before": answer_line(old), "added": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "ledger"}
+        _ledger_write(row)
+        _refresh()
+        return row
+    if old and changed:
+        why = f"Asked before ({answer_line(old)}). What changed since: {changed}. {why}"
     n = 1 + max([int(p.stem.split("-")[0]) for p in INBOX.glob("*.json") if p.stem.split("-")[0].isdigit()] or [0])
     item = {"n": n, "kind": kind, "title": title, "why": why, "command": command, "files": list(files),
             "added": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "open"}
@@ -460,6 +479,54 @@ def _route_to_zero(title, why, command, facts):
     _ledger_write(row)
     _refresh()
     return row
+
+
+#: how long a closed owner item still answers the same question (a changed fact asks again with --changed)
+ANSWERED_DAYS = 30
+_SMALL = frozenset("that this with from your yours have will must should needs need cannot when then than into over "
+                   "each every some more most only also once owner agent agents item".split())
+
+
+def _title_words(title):
+    return {w for w in re.findall(r"[a-z][a-z0-9.\-]{3,}", str(title or "").lower()) if w not in _SMALL}
+
+
+def _closed_owner_items(now=None):
+    """Owner items closed in the last ANSWERED_DAYS days, newest first: the inbox folder and the archive beside it."""
+    t, out = now or time.time(), []
+    for d in (INBOX, INBOX.parent / "inbox-archive"):
+        for p in sorted(d.glob("*.json")) if d.is_dir() else []:
+            try:
+                it = json.loads(p.read_text(encoding="utf-8"))
+                when = time.mktime(time.strptime(str(it.get("done"))[:19], "%Y-%m-%d %H:%M:%S"))
+            except (OSError, ValueError, AttributeError):
+                continue
+            if it.get("state") == "done" and it.get("kind") in OWNER_KINDS and 0 <= t - when <= ANSWERED_DAYS * 86400:
+                out.append((when, it))
+    return [it for _, it in sorted(out, key=lambda x: -x[0])]
+
+
+def asked_before(title, now=None):
+    """-> ("same", item): an owner item closed in the last ANSWERED_DAYS days under this very title;
+    ("similar", item): one whose title shares 3 or more content words covering 60% of the shorter title;
+    ("", None) otherwise. `_add` refuses only "same" (a program that files items cannot say what changed);
+    `fieldkit inbox add` also stops on "similar", because an agent that types can. Measured on the real inbox, 2026-12-22: of 267 owner items 7 repeated a closed title and
+    23 resembled one (the Google account for Antigravity: six items, answered each time)."""
+    key, mine, like = " ".join(str(title or "").split()).casefold(), _title_words(title), None
+    for it in _closed_owner_items(now):
+        if " ".join(str(it.get("title") or "").split()).casefold() == key:
+            return "same", it
+        both = mine & _title_words(it.get("title"))
+        if like is None and len(both) >= 3 and len(both) >= 0.6 * min(len(mine), len(_title_words(it.get("title")))):
+            like = it
+    return ("similar", like) if like else ("", None)
+
+
+def answer_line(old):
+    """One line: what the owner said to an earlier item, for the agent that asks again."""
+    said = "yes" if old.get("approved") else "no" if old.get("approved") is False else "closed"
+    note = " ".join(str(old.get("note") or old.get("answer") or "").split())
+    return f"item {old.get('n')}, {said} on {str(old.get('done'))[:10]}" + (f": {note}" if note else "")
 
 
 def done_for_you():
@@ -567,11 +634,14 @@ def items(state="open"):
     return out
 
 
-def keep_approved(n, answer=""):
-    """The owner said "I'll do it": the item stays OPEN, marked approved; only `done` closes it."""
+def keep_approved(n, answer="", needs_terminal=False):
+    """The owner said yes: the item stays OPEN, marked approved; only `done` closes it. `needs_terminal`: its command
+    asked questions when it ran, so it stays the owner's (review.owner_hand); else an agent does it."""
     for p in sorted(INBOX.glob(f"{int(n):04d}-*.json")):
         it = json.loads(p.read_text(encoding="utf-8"))
         it.update(approved=True, answer=answer, approved_at=time.strftime("%Y-%m-%d %H:%M:%S"))
+        if needs_terminal:
+            it["needs_terminal"] = True
         p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
         _refresh()
         return it
@@ -697,6 +767,8 @@ def lines(its):
         if it.get("approved") and it.get("state") == "open":
             mark = _w("approved_tag") + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
+        kind = "DECIDE" if it.get("options") else "JOB"       # G15.50: kind, project, date on their own line
+        out += [f"      {kind:<6} {(it.get('project') or 'Fieldkit')[:16]:<16} {str(it.get('added') or '')[:10]}"]
         out += _wrap(_summary(it["why"]), "      ") + [""]
     out += [_w("read_one"), f"  fk inbox show {its[0]['n']}"]
     done = done_for_you()

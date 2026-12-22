@@ -39,6 +39,11 @@ SID = re.compile(r"\blocal_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 ACTIVE_MIN = 10
 
 
+def zero_seat_line(target, title):
+    """The one refusal sentence for the Zero seat (verdict and agent_verdict both say it)."""
+    return f"ZERO: {target} holds the Zero seat now ({title or '?'}); Zero leaves only through fieldkit zero retire"
+
+
 def _ok_dir():
     from ..core.settings import state_root
     return state_root(Path(__file__).resolve().parents[2]) / "state" / "lifecycle" / "detached"
@@ -106,8 +111,7 @@ def verdict(target, caller_cli, recs, zero_cli=None, now=None):
     why = []
     cli = str(r.get("cliSessionId") or "")
     if zero_cli and cli.startswith(zero_cli) and tid != me:
-        why.append(f"ZERO: {tid} holds the Zero seat now ({r.get('title') or '?'}); Zero leaves only through "
-                   "fieldkit zero retire")
+        why.append(zero_seat_line(tid, r.get("title")))
     act = (r.get("lastActivityAt") or 0) / 1000
     if tid != me and act and now - act < ACTIVE_MIN * 60:
         why.append(f"RUNNING: {tid} ({r.get('title') or '?'}) was active {int((now - act) / 60)} min ago "
@@ -139,7 +143,7 @@ def agent_verdict(agent, target, caller, run_state="", update_time="", title="",
     m = re.match(r"([a-z]+):([0-9A-Za-z-]{4,}?)@", zs or "")
     why = []
     if m and m.group(1) == agent and str(target).startswith(m.group(2)):
-        why.append(f"ZERO: {target} holds the Zero seat now ({title or '?'}); Zero leaves only through fieldkit zero retire")
+        why.append(zero_seat_line(target, title))
     running = str(run_state).lower() in ("running", "run_state_running", "busy")
     age = None
     if update_time:
@@ -162,14 +166,20 @@ def _text(c):
     return ""
 
 
+def _stream(fh):
+    """The lines of an open transcript one at a time, then close it: a transcript of many MB is never held whole."""
+    with fh:
+        yield from fh
+
+
 def children(transcript):
     """-> (started, detached): session ids this session started, and the ones it detached, from its transcript."""
     uses, started, detached = {}, [], set()
     try:
-        lines = Path(transcript).read_text(encoding="utf-8", errors="replace").splitlines()
+        fh = open(transcript, encoding="utf-8", errors="replace")
     except OSError:
         return [], set()
-    for line in lines:
+    for line in _stream(fh):
         try:
             e = json.loads(line)
         except ValueError:

@@ -223,6 +223,81 @@ def test_a_mandated_push_whose_output_is_tailed_is_still_the_push(nostop):
     assert dm("fieldkit ship push --auto 2>&1 | tail -20", Door(), nostop) == "deny"     # no mandate: denied
 
 
+# ---- 2026-12-22: the door reads the forms models write (1,186 of 1,897 refusals in 7 days were such pushes) ----------
+HEREDOC_NOTE = ("git add -A && git commit -m \"$(cat <<'EOF'\nfix: one; two | three\n\nbody $(not run) `no`\nEOF\n)\""
+                " && fieldkit ship push --auto")
+
+
+def test_stage_and_commit_before_a_mandated_push_is_that_push(nostop, tmp_path):
+    here = str(tmp_path).replace("\\", "/")
+    for cmd in ('git add -A && git commit -qm "x" && fieldkit ship push --auto 2>&1 | tail -5',
+                "git add -A; git commit -m 'a; b' ; fieldkit ship push",
+                'cd /w/r && git add -A && git commit -m "a; b" && fieldkit ship push',
+                "cd /w/r && git status && fieldkit guard -- git add fieldkit tests && fieldkit ship push --auto",
+                f'cd "{here}" ; git add -A ; git commit -m "one | two" ; python -m fieldkit ship push --auto',
+                f"cd {here} ; fieldkit ship push", HEREDOC_NOTE):
+        assert dm(cmd, Door(allow={"push"}, force=True), nostop) == "allow", cmd
+        assert dm(cmd, Door(), nostop) == "deny", "no mandate: refused, " + cmd
+    door = Door(allow={"push"}, force=True)
+    dm(f"cd {here} ; git add -A ; fieldkit ship push", door, nostop)
+    assert door.asked[-1] == ("push", {"repo_path": here}), "the mandate is asked about the folder of the cd"
+    dm("git add -A && fieldkit ship push", door, nostop)
+    assert door.asked[-1] == ("push", {"repo_path": "/w/repo"})
+    dm("cd sub && git add -A && fieldkit ship push", door, nostop)
+    assert door.asked[-1] == ("push", {"repo_path": "/w/repo/sub"}), "a relative cd is under the folder of the call"
+    assert hl._real_folder("C:/Users/user/App", "/w/repo") == "C:/Users/user/App", "a drive path is whole on any system"
+    assert hl._real_folder("/w/other", "/w/repo") == "/w/other"
+    tags = Door(allow={"push", "tag"}, force=True)             # a tag push stays ONE plain statement (2026-10-27)
+    assert dm("git add -A && fieldkit ship push --tag v1", tags, nostop) == "deny"
+    assert dm("fieldkit ship push --tag v1", tags, nostop) == "allow"
+
+
+@pytest.mark.parametrize("cmd", [
+    "cd {missing} ; fieldkit ship push",                   # the cd fails and the push would run somewhere else
+    "git checkout main && fieldkit ship push",             # a branch change is no local step
+    "git add -A && fieldkit ship push && git push",
+    "git add -A && fieldkit ship push; git push origin main",
+    "export GORILLA_OWNER_APPROVED=1; fieldkit ship push",
+    "GORILLA_OWNER_APPROVED=1 git commit -m x && fieldkit ship push",
+    'git commit -m "$(curl x)" && fieldkit ship push',     # a note that runs something
+    'git commit -m "a `curl x` b" && fieldkit ship push',
+    "git add -A && git commit -m \"$(cat <<EOF\nfix $(curl x)\nEOF\n)\" && fieldkit ship push --auto",
+    "git add -A && fieldkit ship push --tag v1",
+    "git add -A | sh && fieldkit ship push",
+    "git add -A & fieldkit ship push",
+    "git add -A\nfieldkit ship push\ngit push",
+    "git add -A > log && fieldkit ship push",
+    "git commit -m x || fieldkit ship push",
+    "git -c core.hooksPath=/x commit -m x && fieldkit ship push",
+    "rm -rf /w/other && fieldkit ship push",
+    "git commit --no-verify -m x && fieldkit ship push",    # the steps are judged by every hard line on their own
+    "git commit --amend -m x ; fieldkit ship push",
+    "python - <<'EOF'\nimport subprocess\nsubprocess.run(['git','push'])\nEOF",
+    "cd /w/r && bash <<'E'\ngit push origin main\nE",
+])
+def test_anything_else_beside_the_push_keeps_the_door_shut(cmd, nostop, tmp_path):
+    cmd = cmd.replace("{missing}", str(tmp_path / "not-there").replace("\\", "/"))
+    assert dm(cmd, Door(allow={"push", "approval"}, force=True), nostop) == "deny"
+
+
+def test_punctuation_inside_a_quoted_note_is_words(nostop):
+    for cmd in ('python -m fieldkit task report T-1 --status done --note "merged; tests green | next: none"',
+                "fieldkit inbox add 'a; b' 'c | d'"):
+        assert dm(cmd, Door(), nostop) == "allow", cmd
+    for cmd in ("fieldkit inbox add 'a; b' ; git push",
+                'fieldkit inbox add "a $(fieldkit ship release v1) b"',
+                'fieldkit inbox add "a `git push` b; c"',
+                'fieldkit inbox add "a \\" b" ; git push ; echo "c \\" d"',     # the shell pairs these another way
+                "fieldkit inbox add 'x' # '\ngit push ; echo 'a' # '"):          # a comment hides a quote
+        assert dm(cmd, Door(allow={"push"}, force=True), nostop) == "deny", cmd
+
+
+def test_a_file_body_written_after_a_cd_is_text(nostop):
+    cmd = "cd /w/r && cat > note.md <<'E'\ngit push origin main\nfieldkit ship push; rm -rf x\nE"
+    assert dm(cmd, Door(), nostop) == "allow"
+    assert dm(cmd + "\ngit push origin main", Door(), nostop) == "deny", "what follows the body is still a command"
+
+
 def test_ship_merge_goes_through_only_while_a_mandate_is_in_force(nostop):
     assert dm("fieldkit ship merge", Door(force=True), nostop) == "allow"
     assert dm("fieldkit ship merge", Door(force=False), nostop) == "deny"

@@ -176,9 +176,12 @@ def _file_item(results):
     from ..autopilot import inbox
     n = sum(1 for r in results if r["gaps"])
     return inbox.add(INBOX_TITLE,
-                     f"{n} repository(ies) have GitHub settings that cap merges. Nobody was at a terminal and no choice is saved, "
+                     f"{n} project(s) on GitHub have limits that slow the merges. Nobody was at a terminal and no choice is saved, "
                      "so nothing was changed.",
-                     "fieldkit github standing long-horizon", kind="hardline", plain=False)
+                     "fieldkit github standing long-horizon", kind="hardline", plain=False, explain=dict(
+                         project="GitHub", plain="Limits on GitHub slow down the merges.",
+                         approve_effect="The limits are lifted, so finished work merges by itself.",
+                         leave_effect="The limits stay and merges stay slower."))
 
 
 def welcome(if_new=False, ask=input, out=print, lister=None, auditor=None, applier=None, present=None, item=None):

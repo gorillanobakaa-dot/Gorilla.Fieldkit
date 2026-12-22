@@ -31,7 +31,7 @@ def plain_crash(error):
 
 def run():
     from .cli import main
-    if not os.environ.get("FIELDKIT_PLAIN_USAGE"):
+    if not os.environ.get("FIELDKIT_PLAIN_USAGE") and sys.stderr is not None:      # no output (a timer): keep the fault
         return main()
     try:
         return main()

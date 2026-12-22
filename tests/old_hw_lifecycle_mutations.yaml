@@ -1,0 +1,82 @@
+# G17.59: every old-hardware repair must be CAUGHT.
+#   fieldkit mutate --plan tests/old_hw_lifecycle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_old_hw_lifecycle.py
+- file: fieldkit/core/filecache.py
+  swap:
+  - '        lines = lines[1:]           # the first line is cut'
+  - '        pass'
+  why: a tail whose first line is cut must drop it
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - '        lines = filecache.iter_lines(home() / "ledger.jsonl")'
+  - '        lines = (home() / "ledger.jsonl").read_text(encoding="utf-8").splitlines()'
+  why: the ledger is read whole again
+- file: fieldkit/lifecycle/idle.py
+  swap:
+  - '    return list(filecache.iter_lines(room._log(), errors="replace"))'
+  - '    return Path(room._log()).read_text(encoding="utf-8", errors="replace").splitlines()'
+  why: the room log is read whole again
+- file: fieldkit/lifecycle/gguf.py
+  swap:
+  - '    half = (mib << 20) // 2         # one buffer, two halves: half the RAM, the same 128 MiB working set'
+  - '    half = (mib << 20)'
+  why: two full buffers again
+- file: fieldkit/lifecycle/gguf.py
+  swap:
+  - '                _skip_value(s, et)'
+  - '                _value(s, et)'
+  why: a long string table is parsed and held again
+- file: fieldkit/lifecycle/lmbench/benchmark.py
+  swap:
+  - '    return filecache.sha256_file(path)'
+  - '    return hashlib.sha256(path.read_bytes()).hexdigest()'
+  why: a whole file is read to hash it
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap:
+  - '        for line in filecache.iter_lines(p):'
+  - '        for line in Path(p).read_text(encoding="utf-8").splitlines():'
+  why: the spend ledger is read whole again
+- file: fieldkit/lifecycle/nested.py
+  swap:
+  - '    for line in _stream(fh):'
+  - '    for line in fh.read().splitlines():'
+  why: the transcript is read whole again
+- file: fieldkit/lifecycle/onestart.py
+  swap:
+  - '        for line in filecache.iter_lines(p):'
+  - '        for line in p.read_text(encoding="utf-8").splitlines():'
+  why: the journal is read whole again
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - 'filecache.tail_lines(_ledger_dir() / slug / "journal.jsonl", 4000)'
+  - '(_ledger_dir() / slug / "journal.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]'
+  why: the merge journal is read whole again
+- file: fieldkit/lifecycle/routing.py
+  swap:
+  - 'filecache.tail_lines(state_dir() / "routing.jsonl", 2000)'
+  - '(state_dir() / "routing.jsonl").read_text(encoding="utf-8").splitlines()[-2000:]'
+  why: the routing log is read whole again
+- file: fieldkit/lifecycle/scorecard.py
+  swap:
+  - '            for line in _lines_of(f):'
+  - '            for line in _text_of(f).splitlines():'
+  why: a transcript is read whole again
+- file: fieldkit/lifecycle/tune.py
+  swap:
+  - 'capture_output=True, text=True, timeout=None, errors="replace", stdin=subprocess.DEVNULL)'
+  - 'capture_output=True, text=True, timeout=1800, errors="replace", stdin=subprocess.DEVNULL)'
+  why: a working model load is killed on time alone again
+- file: fieldkit/lifecycle/watchguard.py
+  swap:
+  - '        if bid in finished:'
+  - '        if False:'
+  why: a finished background command is reported as still running
+- file: fieldkit/method/cireuse.py
+  swap:
+  - '                if json.loads(text)["run"] == str(run_id):'
+  - '                if False:'
+  why: a run is recorded twice
+- file: fieldkit/method/throughput.py
+  swap:
+  - '            if not any(m in line for m in marks):'
+  - '            if False:'
+  why: the prefilter that skips unrelated journal lines is gone

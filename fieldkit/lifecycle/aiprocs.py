@@ -72,6 +72,8 @@ def _live():
     for p in psutil.process_iter(["pid", "name", "cmdline", "create_time", "memory_info"]):
         try:
             i = p.info
+            if not _agent_of(i.get("name")):    # scan() drops it anyway: no parent/terminal call for the hundreds of others
+                continue
             par = p.parent()
             term = bool(p.terminal()) if sys.platform != "win32" else False   # Windows: the parent program decides
             out.append({"pid": i["pid"], "name": i.get("name") or "", "cmdline": i.get("cmdline") or [],

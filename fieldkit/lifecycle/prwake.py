@@ -21,6 +21,8 @@ import json
 import time
 from pathlib import Path
 
+from ..core import filecache
+
 from . import nextorder as no
 
 
@@ -152,6 +154,24 @@ class Ports:
             pass
         return (best[1], best[2]) if best else (None, None)
 
+    def owner_gone(self, station, sid, now=None):
+        """True on PROOF that nobody will read the PR's order: no owner known, its session archived, or its job not
+        live. A session that is only quiet (not warm) is NOT gone: it reads the order at its next stop."""
+        if not station:
+            return True
+        now = time.time() if now is None else now
+        try:
+            if str(station).startswith("task:"):
+                from . import tasks
+                t = tasks.ledger().get(str(station)[5:])
+                return not t or not tasks.is_live(t, now, None)
+            if not sid:
+                return True
+            from ..tokens import rotate
+            return any(g and (g == sid or sid.startswith(g)) for g in rotate.archived_ids())
+        except Exception:  # noqa: BLE001 - unknown is not gone: never a second worker on a guess
+            return False
+
     def warm(self, session_id, warm_s, now):
         """True when the session's transcript was written within warm_s (its prompt cache is still warm)."""
         if not session_id:
@@ -194,7 +214,7 @@ class Ports:
     def _last_merge(self, slug):
         last = 0.0
         try:
-            for raw in (_ledger_dir() / slug / "journal.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
+            for raw in filecache.tail_lines(_ledger_dir() / slug / "journal.jsonl", 4000):
                 if '"merged"' not in raw:
                     continue
                 e = json.loads(raw)
@@ -277,7 +297,11 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
                 except Exception as e:  # noqa: BLE001
                     out.append(keeper._act("pr_events", ev["key"], f"PR #{ev['pr']}: note NOT sent ({e})"[:200], False))
             continue
-        if ev["kind"] in set(pol.get("fix_job_kinds") or []):
+        gone = getattr(ports, "owner_gone", None)
+        if station and gone is not None and not gone(station, sid):     # a quiet owner reads its order: one worker, not two
+            out.append(keeper._act("pr_events", ev["key"], f"PR #{ev['pr']} {ev['kind']}: on disk for {station}, no fix job "
+                                   "(its owner is not gone)"))
+        elif ev["kind"] in set(pol.get("fix_job_kinds") or []):
             bp = keeper._brief_dir() / f"prwake-{no._safe(ev['key'])}.md"
             if ev["kind"] == "conflict":
                 ev = dict(ev, why=text_of(ev))
@@ -294,6 +318,17 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
             out.append(keeper._act("pr_events", ev["key"], f"PR #{ev['pr']} {ev['kind']}: on disk for {station}"))
     save_state(st)
     return out
+
+
+def heartbeat_messages(lines, limit=1500):
+    """-> the heartbeat notes: every line, in as many notes as the limit needs (a line past a cut was marked sent and lost)."""
+    head, out, cur = "HEARTBEAT (keeper, G11.42): ", [], ""
+    for ln in lines:
+        if cur and len(head + cur) + 3 + len(ln) > limit:
+            out.append(head + cur)
+            cur = ""
+        cur = f"{cur} | {ln}" if cur else ln
+    return out + [head + cur]
 
 
 def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
@@ -328,11 +363,13 @@ def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
     out = []
     if lines and not ctx["dry"]:
         zero = ports.zero()
-        msg = "HEARTBEAT (keeper, G11.42): " + " | ".join(lines)[:1500]
+        msgs = heartbeat_messages(lines)
+        msg = msgs[0]
         try:
             if not zero:
                 raise RuntimeError("no Zero on the net")
-            ports.send(zero, msg)
+            for m in msgs:                                 # every line goes out: a cut line would never be sent again
+                ports.send(zero, m)
             out.append(keeper._act("zero_heartbeat", keys[0], f"woke Zero: {msg[28:200]}"))
         except Exception as e:  # noqa: BLE001 - the keys stay sent: a heartbeat is never a flood
             out.append(keeper._act("zero_heartbeat", keys[0], f"note to Zero NOT sent ({e})"[:200], False))

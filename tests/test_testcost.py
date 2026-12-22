@@ -189,9 +189,37 @@ def test_a_file_that_is_not_a_version_file_is_never_version_only():
 
 
 def test_docs_state_and_version_together_are_no_code_but_one_code_file_is_not():
-    paths = ["docs/HARNESS-PLAN.md", "state/coordination/PLAN.md", "pyproject.toml"]
+    quiet = "docs/a-page-no-" + "test-names.md"          # in two pieces: written whole, this file would name it
+    paths = [quiet, "state/coordination/PLAN.md", "pyproject.toml"]
     assert _plan(paths, {"pyproject.toml": VERSION_BUMP})["no_code"]
     assert not _plan(paths + ["fieldkit/testcost.py"], {"pyproject.toml": VERSION_BUMP})["no_code"]
+
+
+def test_a_document_a_test_reads_runs_that_test(tmp_path):
+    """main red 2026-12-22, the third time since 2026-12: AGENTS.md grew past its budget. Documentation selected no
+    test at all, so the one test that reads AGENTS.md never ran before the merge."""
+    r = _repo(tmp_path, {"tests/test_rules.py": 'TEXT = (ROOT / "AGENTS.md").read_text()\n',
+                         "tests/test_other.py": "x = 1  # MYAGENTS.md, AGENTS.mdx and README.md are other names\n",
+                         "tests/test_mapped.py": "y = 1\n",
+                         "AGENTS.md": "# rules\n", "README.md": "# front page\n",
+                         "docs/guide.md": "# no test reads this\n", "docs/PLAN.md": "# plan\n"},
+              testmap='- {glob: "docs/PLAN.md", tests: [tests/test_mapped.py]}\n')
+    plan = lambda p: testcost.plan(r, paths=[p], diff_lines=lambda q: [])
+    pl = plan("AGENTS.md")
+    assert [Path(t).name for t in pl["tests"]] == ["test_rules.py"]
+    assert not pl["docs_only"] and not pl["no_code"]             # CI reads either of these two as "run nothing"
+    quiet = plan("docs/guide.md")
+    assert quiet["tests"] == [] and quiet["docs_only"] and quiet["no_code"] and quiet["unmapped"] == []
+    mapped = plan("docs/PLAN.md")                                # a map row counts for a document too
+    assert [Path(t).name for t in mapped["tests"]] == ["test_mapped.py"] and not mapped["no_code"]
+    shared = plan("README.md")                                   # a name every tree has says nothing about this file
+    assert shared["tests"] == [] and shared["docs_only"]
+
+
+def test_the_real_agents_md_runs_its_budget_test():
+    pl = testcost.plan(ROOT, paths=["AGENTS.md"], diff_lines=lambda q: [])
+    assert "test_rules_song.py" in {Path(t).name for t in pl["tests"]}
+    assert not pl["docs_only"] and not pl["no_code"]
 
 
 def test_only_the_named_version_files_can_be_version_only():
@@ -362,6 +390,14 @@ def test_a_search_source_change_checks_the_ready_programs():
     picked = {t for g, ts in testcost.testmap(root) if testcost._glob_match("rust/fieldkit-find/src/main.rs", g)
               for t in ts}
     assert "tests/test_desk_findbin.py" in picked
+
+
+def test_a_signature_change_checks_the_commands_it_names():
+    """main red 2026-12-22 (run 51113479403): a fix text named a command that does not exist, and the PR never ran the check."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root)
+              if testcost._glob_match("fieldkit/build/signatures/ci-gates.yaml", g) for t in ts}
+    assert "tests/test_signature_commands.py" in picked
 
 
 def test_a_new_package_wide_check_is_noticed(tmp_path):

@@ -5,6 +5,7 @@ worktree name) and sorts each done job: merged, open, closed, no PR, acceptance 
 Linux. Exit 3 when a done job is neither merged nor passed by its acceptance. The full list is written to a file."""
 import functools
 import json
+import os
 import re
 import subprocess
 import time
@@ -57,6 +58,37 @@ def _gh(argv):
     except ValueError:
         return None
 
+def _merged_path():
+    from ..core import settings
+    return Path(settings.state_root()) / "state" / "jobtruth" / "merged.json"
+
+
+def _view(url):
+    """gh pr view of one pull request URL. A MERGED answer never changes, so it is kept and GitHub is not asked again
+    (the done list only grows: every truth run asked once per done job)."""
+    path = _merged_path()
+    try:
+        kept = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    if not isinstance(kept, dict):
+        kept = {}
+    if url in kept:
+        return kept[url]
+    d = _gh(["pr", "view", url, "--json", "url,state,number,headRefOid"])
+    if isinstance(d, dict) and d.get("state") == "MERGED":
+        kept[url] = d
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(dict(list(kept.items())[-5000:])), encoding="utf-8")
+            from ..core import heldfile
+            heldfile.replace(tmp, path, reopen=False)
+        except OSError:
+            pass
+    return d
+
+
 def _worktree_branch(wt):
     """The branch a job's worktree is on ('' when gone, detached or unreadable): a job that never said its branch."""
     if not wt or not Path(wt).is_dir():
@@ -87,7 +119,7 @@ def lookup(t):
     None for a repo gh cannot read (unknown is not 'no PR')."""
     out, seen, unknown = [], set(), False
     for m in _PR.finditer(t.get("pr") or ""):
-        d = _gh(["pr", "view", m.group(0), "--json", "url,state,number,headRefOid"])
+        d = _view(m.group(0))
         if d is None:
             unknown = True
         elif d["url"] not in seen:
