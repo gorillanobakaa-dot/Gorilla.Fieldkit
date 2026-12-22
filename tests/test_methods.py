@@ -166,7 +166,7 @@ def test_probe_names_a_server_that_does_not_speak_the_protocol(tmp_path):
     r = mcp_probe.probe([PY, str(noisy)], timeout=20)
     assert not r["ok"]
     assert any("1999-01-01" in p for p in r["problems"]) and any("stdout" in p for p in r["problems"])
-    silent = mcp_probe.probe([PY, "-c", "import time; time.sleep(30)"], timeout=1)
+    silent = mcp_probe.probe([PY, "-c", "import time; time.sleep(30)"], timeout=1)   # hang-only: nothing depends on the start
     assert not silent["ok"] and "no answer to initialize" in silent["problems"][0]
 
 
