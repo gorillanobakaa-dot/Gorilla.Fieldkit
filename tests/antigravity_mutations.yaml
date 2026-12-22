@@ -91,3 +91,6 @@
   - '    if name in AGENT_INTERNAL:'
   - '    if False:'
   why: an unattended run must not stop on Antigravity's own bookkeeping tools
+- file: fieldkit/lifecycle/antigravity_harness.py
+  swap: ["            and status in (\"superseded\", \"rotate-idle\", \"finished-idle\")", "            and status in (\"superseded\", \"rotate-idle\", \"stale-idle\", \"finished-idle\")"]
+  why: "a session idle for 24 hours is reported, never archived by the clock"

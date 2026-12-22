@@ -62,10 +62,10 @@ def test_not_done_is_kept():
 
 def test_unclean_or_unprovable_is_kept_never_recycled():
     for verdict in (False, None):
-        p = run([S(2, "[VAIO-LNX] job")], reserve=0, clean_fn=lambda i, v=verdict: v)
+        p = run([S(2, "[VAIO-LNX] job", done=True)], reserve=0, clean_fn=lambda i, v=verdict: v)
         assert act(p)[sid(2)] == "KEEP"
         assert "permanence check --session" in p["decisions"][0]["why"]
-    p = run([S(2, "[VAIO-LNX] job")], reserve=0, clean_fn=lambda i: None, clean={sid(2)})
+    p = run([S(2, "[VAIO-LNX] job", done=True)], reserve=0, clean_fn=lambda i: None, clean={sid(2)})
     assert act(p)[sid(2)] == "RECYCLE"
 
 
@@ -91,7 +91,7 @@ def test_surplus_reserves_archived_oldest_first_with_rc_off():
 
 
 def test_recycled_count_as_reserves_so_no_start():
-    ss = [S(2, "[VAIO-LNX] a"), S(3, "[VAIO-LNX] b")]
+    ss = [S(2, "[VAIO-LNX] a", done=True), S(3, "[VAIO-LNX] b", done=True)]
     p = run(ss, reserve=2)
     assert "start_session" not in tools(p) and tools(p).count("clear_session") == 2
     titles = [s["args"]["title"] for s in p["steps"] if s["tool"].endswith("set_session_title")]
@@ -133,3 +133,10 @@ def test_cli_reads_a_file_and_json(tmp_path, capsys):
 def test_default_rules_load():
     r = pool.load_rules()
     assert r["reserve"] == 2 and r["idle_minutes"] > 0
+
+
+def test_quiet_time_alone_never_clears_a_session_without_a_done_mark():
+    """G14.47: idle 90 min, no done mark, no PR: kept. The old code recycled it on the clock plus a clean tree."""
+    p = run([S(2, "[VAIO-LNX] job")], reserve=0)
+    assert act(p)[sid(2)] == "KEEP" and "no proof" in p["decisions"][0]["why"]
+    assert act(run([S(2, "[VAIO-LNX] job", done=True)], reserve=0))[sid(2)] == "RECYCLE"
