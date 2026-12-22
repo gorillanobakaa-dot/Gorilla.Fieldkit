@@ -349,9 +349,9 @@ def cmd_task(argv):
     new = tasks.ingest()
     done = tasks.collect_jobs(tasks.ledger())          # run jobs whose signed result came back
     from . import worktrees
-    gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     led = tasks.ledger()
-    tasks.settle(led)
+    tasks.settle(led)                                    # judged first: a job's check runs in its folder
+    gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     resumed = tasks.resume_waiting(led)                  # P9 f: a job that waited for the claude login goes on
     tasks.attach_owner_actions(led)
     if a.json:

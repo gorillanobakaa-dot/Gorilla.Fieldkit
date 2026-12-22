@@ -184,7 +184,8 @@ class Jobs:
 
 def job_state(task_id, alive, jobs=None, path=None):
     """What the lease and the job ledger say about the job a folder is named for -> "live", "done", "stopped" or
-    None (no such job: nothing is known). A job that waited for the model login is relaunched with no record beside
+    None (no such job: nothing is known). A job whose result is not judged yet is live: its check runs in the
+    folder. A job that waited for the model login is relaunched with no record beside
     its folder (38 of 91 such folders on 2026-12-22, kept forever); the ledger knows every start, relaunch and end.
     Any error answers "live": a doubt never deletes."""
     try:
@@ -195,8 +196,11 @@ def job_state(task_id, alive, jobs=None, path=None):
         t = (jobs or Jobs()).get(task_id)
         if not t:
             return None
-        if tasks.is_live(t, time.time(), alive):
+        if tasks.is_live(t, time.time(), alive) or t.get("checking") or tasks.being_checked(task_id):
             return "live"
+        if t.get("status") in ("started", "done") and t.get("accept") and not t.get("verdict"):
+            return "live"                                  # 2026-12-22: two merged jobs read as failed, because
+                                                           # their acceptance command had no folder left to start in
         return "done" if t.get("status") in DONE else "stopped"
     except Exception:  # noqa: BLE001
         return "live"

@@ -151,6 +151,18 @@ def test_a_stopped_job_keeps_its_folder_until_its_commits_are_in_main(tmp_path):
     r = real_reap(co, root=root, alive=lambda pid: False)
     assert [Path(p).name for p in r["removed"]] == [a.name]
 
+def test_a_job_whose_result_is_not_judged_yet_keeps_its_folder(tmp_path):
+    """2026-12-22: merged jobs 341f34 and 24a1f0 read as failed: the folder went before the acceptance command ran."""
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    Path(str(a) + ".json").write_text(json.dumps({"pid": 7}))
+    _row(id="T-1-a", status="started", on="here", pid=7, at="2026-12-22 10:00:00", accept="file job.txt exists")
+    r = real_reap(co, root=root, alive=lambda pid: False)                # its process ended; clean, at origin/main
+    assert r["removed"] == [] and "live" in _kept(r, a) and a.exists()
+    _row(id="T-1-a", status="done", verdict="pass")
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
 def test_a_folder_another_live_job_works_in_stays(tmp_path):
     from fieldkit.lifecycle import joblease
     co, root = _repo(tmp_path), tmp_path / "scratch"

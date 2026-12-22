@@ -156,3 +156,8 @@
   - "    stamp = Path(stamp or state_dir() / \"reap.stamp\")"
   - "    stamp = Path(stamp or Path.cwd() / \"lifecycle\" / \"reap.stamp\")"
   why: "the reap stamp lies with the ledger, never in a new folder of the checkout"
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - "        if t.get(\"status\") in (\"started\", \"done\") and t.get(\"accept\") and not t.get(\"verdict\"):"
+  - "        if False:"
+  why: "a job whose result is not judged yet keeps its folder: its check runs there"
