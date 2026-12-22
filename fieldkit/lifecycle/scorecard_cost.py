@@ -145,7 +145,7 @@ def claude_runs(sc, sessions, desktop):
                     "title": s.get("title") or d.get("title") or "", "cwd": s.get("cwd") or "",
                     "branches": set(s.get("branches") or ()), "prs": set(s.get("prs") or ()) | set(d.get("prs") or ()),
                     "committed": bool(s.get("committed")), "turns": s.get("turns") or 0, "path": s.get("path"),
-                    "msgs": None, "usage_rows": s.get("usage_rows"),
+                    "msgs": None, "usage_rows": s.get("usage_rows") if s.get("usage_of") == s.get("path") else None,
                     "model": sc.most(s["models"], "") or d.get("model") or sc.UNKNOWN,
                     "effort": sc.most(s["efforts"], "") or d.get("effort") or ""})
     return out
