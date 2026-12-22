@@ -25,7 +25,7 @@
     fieldkit capture distill recipes --intent release [--name] [--apply]  P18 stage 5: align an intent group into a recipe
     fieldkit capture classify [--apply] [--json]             P18 stage 8: every open item gets a final state with evidence
     fieldkit capture weaktest [--model ID] [--json]         P18 stage 6: recipes vs the sitrep rules and a small local model
-    fieldkit capture workflow list|show ID|offer REQUEST    P18 stage 7: the recipes one step at a time; the one a request matches
+    fieldkit capture workflow list|show ID|offer REQUEST|check    P18 stage 7: the recipes one step at a time; the one a request matches
     fieldkit capture adopted [ID]                            tools the build loop adopted by itself (autoadopt.py): list, or run one
     fieldkit capture self-test --first-use|--context|--failed|--before-processing|--crash
 
@@ -410,6 +410,12 @@ def cmd_workflow(a):
     from . import workflows as WF
     if a.what == "list":
         lines = WF.list_lines()
+    elif a.what == "check":
+        found = WF.check_all()
+        _emit(a, {"findings": found, "ok": not found,
+                  "next": "fix the step in fieldkit/method/workflows/ or add a rule to fieldkit/capture/workflow_rules.yaml"},
+              WF.check_lines(found))
+        return 3 if found else 0
     elif a.what == "offer":
         line = WF.offer_line(" ".join(a.words))
         lines = [line or "no recipe matches this request"]
@@ -577,7 +583,7 @@ def main(argv=None):
     w.add_argument("--model", help="LM Studio model id to load, ask and unload (heavy: run under fieldkit guard)")
     w.add_argument("--json", action="store_true")
     wf = sub.add_parser("workflow", help="P18 stage 7: serve the recipes, offer the one that matches a request")
-    wf.add_argument("what", choices=["list", "show", "offer"])
+    wf.add_argument("what", choices=["list", "show", "offer", "check"])
     wf.add_argument("words", nargs="*")
     wf.add_argument("--json", action="store_true")
     ad = sub.add_parser("adopted", help="tools the capture loop adopted by itself: list them, or run one by ID")

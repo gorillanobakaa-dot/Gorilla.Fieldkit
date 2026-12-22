@@ -1,0 +1,36 @@
+# Commands a workflow recipe must never hand to a weak model (G14.15, P18 stage 5/7). Each rule is a regular
+# expression matched against a step's `command`; `fieldkit capture workflow check` lists every hit and exits 3, and
+# `workflow offer` (the prompt hook) never offers a recipe that has one. Data, not code: add a rule here.
+rules:
+- id: tests-run-locally
+  pattern: '^(python3? -m )?pytest\b'
+  why: tests run in GitHub CI, not on the laptop (rules/CORE.md TESTS ONCE)
+  instead: fieldkit testcost staged
+- id: heavy-outside-the-guard
+  pattern: '^(cargo|go|make|cmake|ninja|npm|msbuild)\s+(build|test|install|run|ci)\b'
+  why: heavy builds and tests run under the guard, one at a time (rules/CORE.md TESTS ONCE, BUILDS)
+  instead: fieldkit guard -- COMMAND (builds - fieldkit emerge run RECIPE)
+- id: raw-push
+  pattern: '^git\s+pu[s]h\b'
+  why: pushes go only through ship (rules/CORE.md HARD LINES)
+  instead: fieldkit ship push --auto
+- id: raw-merge-or-release
+  pattern: '^gh\s+(pr\s+merge|release\s+create)\b'
+  why: main moves only by PR on green CI, releases through ship (rules/CORE.md HARD LINES)
+  instead: fieldkit ship push --auto, or fieldkit ship gh-release
+- id: tag-move
+  pattern: '^git\s+tag\s+.*(-f\b|--force|-d\b)'
+  why: a tag is never moved (rules/CORE.md HARD LINES)
+  instead: a new tag
+- id: permanent-delete
+  pattern: '^(rm|del|rmdir|Remove-Item)\b|^git\s+(branch\s+-D|clean\b)'
+  why: local deletes go to the recycle bin (rules/CORE.md HARD LINES)
+  instead: fieldkit size recycle PATH
+- id: bad-git-flag
+  pattern: '^git\s+(add\s+-a\b|commit\s+(-q\s+)?-f\b)'
+  why: git has no such flag (git add -a, git commit -f), so the step fails as written
+  instead: git add -A, or git commit -m MESSAGE
+- id: garbled-placeholder
+  pattern: '<N>>&<N>'
+  why: a redirection the distiller turned into a placeholder; the command cannot be typed as shown
+  instead: the command without the redirection
