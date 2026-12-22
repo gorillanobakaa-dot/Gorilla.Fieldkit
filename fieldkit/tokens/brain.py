@@ -45,8 +45,9 @@ def claim(session, model):
         p = active_path()
         tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps({**a, "brain": str(session)}, indent=1), encoding="utf-8")
-        os.replace(tmp, p)
-    except OSError:
+        from ..core import heldfile                # only here, once per claim: the per-call readers stay standard library
+        heldfile.replace(tmp, p, reopen=False)
+    except (OSError, ImportError):
         return False
     return ceiling(session) is not None            # read back: two sessions asking at once, one of them holds it
 
