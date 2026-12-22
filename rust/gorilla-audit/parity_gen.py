@@ -482,7 +482,19 @@ def add_missing(text, new):
     return "".join(lines), added
 
 
+KNOWN = ("--add", "--check")
+
+
 def main(argv):
+    # 2026-12-22: `parity_gen.py --help` rewrote parity.yaml (16 lines): every word it did not know meant "generate"
+    if any(a in ("-h", "--help") for a in argv):
+        print(__doc__.strip())
+        return 0
+    unknown = [a for a in argv if a not in KNOWN]
+    if unknown:
+        print(f"parity_gen: unknown option {unknown[0]}: it takes --add, --check, --help, or nothing. Nothing was written.",
+              file=sys.stderr)
+        return 2
     old = yaml.safe_load(OUT.read_text(encoding="utf-8")) if OUT.is_file() else {}
     old = old or {}
     new = {"schema": 1,
