@@ -122,7 +122,7 @@ def _git_blobs(repo, ref, paths):
     if not paths:
         return {}
     r = fkproc.run(["git", "cat-file", "--batch"], cwd=str(repo), input="".join(f"{ref}:{x}\n" for x in paths).encode(),
-                   capture_output=True, timeout=30)
+                   capture_output=True)
     data, i, got = r.stdout, 0, {}
     for x in paths:
         nl = data.find(b"\n", i)
