@@ -108,3 +108,24 @@ def test_no_scheduled_task_off_windows(monkeypatch):
     assert h.create_task("abc", "me", run=lambda *a, **k: ran.append(a)) == 1
     assert h.trigger(run=lambda *a, **k: ran.append(a)) is False
     assert ran == []
+
+
+def test_linux_sudoers_rule_is_narrow_and_checked(monkeypatch):
+    import pytest
+    from fieldkit.desk import ownership_helper as h
+    d = "a" * 64
+    line = h.sudoers_rule(d, user="ana")
+    assert line.startswith("ana ALL=(root) NOPASSWD: ")
+    assert f"run-queue --pin {d}" in line and '"' not in line
+    with pytest.raises(ValueError):
+        h.sudoers_rule(d, user="ana ALL")
+    with pytest.raises(ValueError):
+        h.sudoers_rule("zz", user="ana")
+    monkeypatch.setattr(h.sys, "platform", "linux")
+    seen = []
+
+    class R:
+        returncode = 0
+    assert h.helper_installed(run=lambda c, **k: seen.append(c) or R(), digest=d)
+    assert seen[0][:3] == ["sudo", "-n", "-l"]
+    assert not h.helper_installed(run=lambda c, **k: R())
