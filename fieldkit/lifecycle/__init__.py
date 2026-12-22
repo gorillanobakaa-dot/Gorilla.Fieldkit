@@ -275,8 +275,9 @@ def cmd_task(argv):
             return 2
         if a.status == "done":                         # G15.4: done needs the work on GitHub, green or pending, not red
             from . import batchrows, donegate
+            a.branch = donegate.no_branch(a.branch)
             why = (batchrows.refusal(tasks.ledger().get(a.arg), a.note) or donegate.refusal(a.branch, a.pr)
-                   or donegate.open_row_refusal(tasks.ledger().get(a.arg), a.branch, a.pr))
+                   or donegate.open_row_refusal(tasks.ledger().get(a.arg), a.branch, a.pr, a.note))
             if why:
                 print(f"NOT REPORTED  {why}")
                 from .. import refusals

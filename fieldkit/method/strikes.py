@@ -174,6 +174,25 @@ def failed_tests(log_lines):
     return {m.group(1) for x in log_lines or () for m in FAILED_TEST.finditer(x)}
 
 
+# A whole run packs e2e scripts onto shared machines (job `e2e-pack (...)`, .github/ci_e2e_run.py). The check name then
+# says which machine, not which script; the log line `FAILED-E2E [e2e / NAME]` carries the name the script's own check
+# has when it runs alone.
+FAILED_E2E = re.compile(r"\bFAILED-E2E \[([^\]]+)\]")
+PACK_CHECK = "e2e-pack ("
+
+
+def failed_e2e(log_lines):
+    """-> the e2e scripts a failed pack log names, each as its own check name (`e2e / e2e-ci-linux`)."""
+    return {m.group(1).strip() for x in log_lines or () for m in FAILED_E2E.finditer(x)}
+
+
+def checks_by_script(checks, log_lines):
+    """-> the failed checks with each red pack replaced by the scripts its log names. A red pack whose log names no
+    script stays as it is: unknown is never read as "the same failure"."""
+    checks, named = set(checks or ()), failed_e2e(log_lines)
+    return ({c for c in checks if not str(c).startswith(PACK_CHECK)} | named) if named else checks
+
+
 def timing_tests(p=None):
     """-> the listed timing-sensitive pytest ids (forward slashes). Plain line reading: the hook path loads no YAML."""
     try:
@@ -264,7 +283,8 @@ def mains_failure(own_log, main_log, own_checks=(), main_checks=()):
     if own:
         return (f"main's head fails the same test(s): {', '.join(sorted(own)[:3])}"
                 if own <= mains else "")
-    own_c, main_c = set(own_checks or ()), set(main_checks or ())
+    # a packed e2e script is compared by its own name, never by the machine it shared (two scripts of one pack differ)
+    own_c, main_c = checks_by_script(own_checks, own_log), checks_by_script(main_checks, main_log)
     if own_c and own_c <= main_c:
         return f"main's head fails the same check(s): {', '.join(sorted(own_c)[:3])}"
     return ""
