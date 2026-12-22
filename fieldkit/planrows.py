@@ -29,12 +29,19 @@ FOLDER = "docs/plan/rows"
 MARK = f"{FOLDER}/README.md"          # a branch started from a main that has this file must use row files
 DEFAULT = "docs/P53-ACTION-PLAN.md"
 PLANS = (DEFAULT, "docs/HARNESS-PLAN.md")
-ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?$")
+ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?:-[a-z0-9]+)*$")     # G11.45-rules-agents-md-95528f: a row `fk gaps` wrote
 TABLE_ROW = re.compile(r"^\|\s*[*`]*([A-Z]{1,2}\d+(?:\.\d+)*[a-z]?)[*`]*\s*\|")
 
 
 class RowError(Exception):
     pass
+
+
+def _unquoted(value):
+    """A state written between quotation marks says the same: `"DONE: ..."` was counted as a row still open (G17.59)."""
+    if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1].replace('\\"', '"') if value[0] == '"' else value[1:-1].replace("''", "'")
+    return value
 
 
 def parse(blob):
@@ -46,7 +53,7 @@ def parse(blob):
             for line in text[4:end].split("\n"):
                 key, sep, value = line.partition(":")
                 if sep:
-                    head[key.strip()] = value.strip()
+                    head[key.strip()] = _unquoted(value.strip())
             text = text[end + 5:]
     if not head.get("state"):
         raise RowError("no `state:` line between the --- marks")

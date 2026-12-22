@@ -54,3 +54,8 @@
 - file: fieldkit/lifecycle/nested.py
   swap: ['    return f"ZERO: {target} holds the Zero seat now', '    return f"ZERO!: {target} holds the Zero seat now']
   why: one sentence for the Zero seat (B022-26)
+- file: fieldkit/lifecycle/tune.py
+  swap:
+  - '    procs.record(p.pid, "model-server", "llama-server started by the model tuner, because this computer has no lms")'
+  - '    pass'
+  why: a model server started in the background is unknown to the process check

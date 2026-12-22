@@ -169,6 +169,28 @@ def test_review_runs_acceptance_then_the_reviewer_on_a_small_context(tmp_path):
     assert f["kind"] == "send_back" and f["accept_ok"] is False
 
 
+def test_a_reviewer_has_no_clock_and_is_asked_again_when_it_gave_no_verdict():
+    """2026-12-22: stopped after 15 minutes of reading, no verdict: a merged job was sent back as failed."""
+    asked = []
+
+    def claude(prompt, **kw):
+        asked.append((prompt, kw))
+        first = len(asked) == 1
+        return {"ok": not first, "rc": 0, "result": {"result": "" if first else "all there\nVERDICT: PASS good", "session_id": "s1",
+                                                     "total_cost_usd": 0.5}}
+    v = roles.review("t", "r", None, 1, claude=claude)
+    assert v["kind"] == "pass" and v["usd"] == 1.0 and len(asked) == 2
+    assert asked[0][1]["timeout"] is None and asked[1][1]["resume"] == "s1" and "VERDICT" in asked[1][0]
+
+
+def test_a_slow_acceptance_command_is_not_cut_off_while_it_works(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(roles.fkproc, "run_idle", lambda cmd, idle=None, **kw: seen.update(idle=idle) or
+                        __import__("types").SimpleNamespace(returncode=0, stdout="3 passed", stderr=""))
+    ok, text = roles.run_acceptance("anything", timeout=1800)
+    assert ok is True and "3 passed" in text and seen == {"idle": 1800}
+
+
 def test_fix_itself_passes_only_when_acceptance_passes_afterwards(tmp_path):
     flag = tmp_path / "fixed"
     acc = f"{PY} -c \"import sys,pathlib; sys.exit(0 if pathlib.Path(r'{flag}').exists() else 1)\""
