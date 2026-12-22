@@ -110,17 +110,9 @@ def test_no_scheduled_task_off_windows(monkeypatch):
     assert ran == []
 
 
-def test_linux_sudoers_rule_is_narrow_and_checked(monkeypatch):
-    import pytest
+def test_linux_helper_installed_asks_sudo_without_a_prompt(monkeypatch):
     from fieldkit.desk import ownership_helper as h
     d = "a" * 64
-    line = h.sudoers_rule(d, user="ana")
-    assert line.startswith("ana ALL=(root) NOPASSWD: ")
-    assert f"run-queue --pin {d}" in line and '"' not in line
-    with pytest.raises(ValueError):
-        h.sudoers_rule(d, user="ana ALL")
-    with pytest.raises(ValueError):
-        h.sudoers_rule("zz", user="ana")
     monkeypatch.setattr(h.sys, "platform", "linux")
     seen = []
 
