@@ -858,6 +858,26 @@ def done_evidence(note, row, mates):
     return m.group(0).strip() if m else ""
 
 
+RANGE = re.compile(r"(?<![\w.])([A-Z]{1,3}(?:\d+\.)?)(\d+)-(\d+)(?![\w.-]*\w)")
+
+
+def row_evidence(note, row):
+    """-> the evidence a batch job names for THIS row, when its ROWS line names several rows and calls it done; else ''.
+    Only the part of the note that names the row counts (`G17.41-43 PR 2312` names three): one row's proof never
+    closes another."""
+    from . import batchrows
+    said = batchrows.outcomes(note)
+    if len(said) < 2 or said.get(row, ("", ""))[0] != "done":
+        return ""
+    text = re.sub(r"ROWS:[^\n]*", "", note)
+    text = RANGE.sub(lambda m: " ".join(f"{m[1]}{i}" for i in range(int(m[2]), min(int(m[3]), int(m[2]) + 50) + 1)), text)
+    for part in re.split(r"[,;]\s+(?=[A-Z]{1,3}\d)|\.\s+(?=[A-Z])", text):
+        m = EVIDENCE.search(part) if names_row(part, row) else None
+        if m:
+            return m.group(0).strip()
+    return ""
+
+
 def e2e_split(groups, text_of):
     """G15.2: a batch brief the lint refuses for a missing `E2E: JOB` line is split so the rows that need no line start.
     -> (groups to start, [row ids skipped: the row ports to an OS and its own text has no E2E line])."""
@@ -1004,6 +1024,17 @@ def rule_plan_flip(p, cfg, st, ctx):
             continue
         if t.get("status") != "done" or not n:
             continue
+        # a batch job reports one PR, and rows it found finished on main are not in it: each closes on its own proof
+        # (2026-12-22: 14 finished rows stayed open and were given out again, job after job)
+        ev = row_evidence(t.get("note") or "", row)
+        if ev and pr_number(ev) != n:
+            master, status = p.plan_files()
+            if _mark_done(p, pend, row, master, f"DONE: verified already on main ({ev[:80]}) by job {rec['job']}"):
+                if status and Path(status).is_file():
+                    pend.write(status, refresh_counts(pend.read(status), (row,)), row)
+                rec.update(closed=ctx["now"], kind="done")
+                out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, already on main ({ev[:60]}), job {rec['job']}", True))
+                continue
         m = p.pr_merged(n) or {}
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick

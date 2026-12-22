@@ -1,0 +1,7 @@
+# A newer red commit takes nothing back and is read first (2026-12-22): each guard must be able to fail
+- file: fieldkit/method/mainred.py
+  swap: ["t = None if later_red(r) else revert_target(r)", "t = revert_target(r)"]
+  why: "a merge whose fault is already repaired is taken back"
+- file: fieldkit/method/mainred.py
+  swap: ["if later_red(r) else [])]", "if False else [])]"]
+  why: "the fix job reads the old failure and not the newest one"
