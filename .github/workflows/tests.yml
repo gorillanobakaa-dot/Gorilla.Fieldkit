@@ -417,7 +417,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    # Both names are judged on a Linux runner: the step only compares result words, it runs nothing of the OS it names.
+    # Measured 2026-12-22 (run 51035004044): shards ended 10:43:41, the Windows copy of this 4 s step got a machine at
+    # 10:46:38, behind 44 waiting Windows jobs. The check names, needs and if stay as they were.
+    runs-on: ubuntu-latest
     steps:
       - name: every shard of this OS passed
         shell: bash

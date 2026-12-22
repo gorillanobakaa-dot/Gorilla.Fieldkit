@@ -14,7 +14,7 @@ A roadmap definition (roadmap.yaml in a project, or one entry of state/roadmaps.
       git: true             # local log, always works offline
       github: auto          # or {keys: [G17.29]}: PR list, only with a remote and `gh`
       plan_rows: auto       # Fieldkit plan rows (docs/plan/rows), or {ids: [G17.29]}
-      parity: {file: rust/x/parity.yaml, ref: origin/main, done_status: rust, waves: {1: "costs"}}
+      parity: {file: rust/x/parity.yaml, ref: origin/main, done_status: rust, kept_status: keep-python, waves: {1: "costs"}}
       jobs: [T-2026...]     # job ids: state/jobs/ID/state.json
       running: true         # the jobs that run on this computer right now, and the ones waiting for a place
 
@@ -135,13 +135,16 @@ def src_parity(cfg, repo):
         d = _yaml().safe_load(text) or {}
     except (SourceError, OSError, subprocess.TimeoutExpired) as e:
         raise SourceError(f"{f}: {e}")
-    per, done = {}, cfg.get("done_status", "done")
+    per, done, kept, stay = {}, cfg.get("done_status", "done"), cfg.get("kept_status"), 0
     for c in (d.get("commands") or {}).values():
         for e in c.get("entries", []):
+            if kept and e.get("status") == kept:         # decided to stay, with its reason: not work that is left
+                stay += 1
+                continue
             row = per.setdefault(e.get("wave", c.get("wave")), [0, 0])
             row[1] += 1
             row[0] += e.get("status") == done
-    return {"parity": per}, ""
+    return {"parity": per, "parity_kept": stay}, ""
 
 
 def src_jobs(cfg, repo):
@@ -262,6 +265,8 @@ def render(m, lang, now=None, since=None, text=False):
         for k in sorted((k for k in f["parity"] if k is not None), key=str):
             v, nm = f["parity"][k], names.get(k, names.get(str(k), ""))
             out.append(f"  {k}  {nm}  {v[0]} / {v[1]}" if text else f"- {k}. {nm}: {v[0]} / {v[1]}")
+        if f.get("parity_kept"):
+            out.append(("  " if text else "- ") + w["parity_kept"].format(n=f["parity_kept"]))
         out.append("")
     if "running" in f:
         pre = "  " if text else "- "
