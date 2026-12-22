@@ -1746,8 +1746,12 @@ commands:
     - id: rotate:fn:rotate.cfg_for_source
       kind: routine
       what: fieldkit/tokens/rotate.py::cfg_for_source
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate cfg-for-source
+      flag: cfg-for-source
+      proof: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
+      proven_by: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
     - id: rotate:fn:rotate.check
       kind: routine
       what: fieldkit/tokens/rotate.py::check
@@ -1774,8 +1778,12 @@ commands:
     - id: rotate:fn:rotate.config
       kind: routine
       what: fieldkit/tokens/rotate.py::config
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate config
+      flag: config
+      proof: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
+      proven_by: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
     - id: rotate:fn:rotate.coordination_dir
       kind: routine
       what: fieldkit/tokens/rotate.py::coordination_dir
