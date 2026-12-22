@@ -85,12 +85,16 @@ def test_an_unchanged_transcript_is_not_scanned_again(tmp_path, monkeypatch):
 
 
 def test_a_login_that_failed_is_not_asked_again_at_once(tmp_path, monkeypatch):
-    monkeypatch.setattr(modelauth, "_read", lambda: {"ok": False, "at": 1000.0, "why": "the claude CLI is not logged in"})
-    monkeypatch.setattr(modelauth, "status", lambda run=None: (_ for _ in ()).throw(AssertionError("asked again")))
-    assert modelauth.check(now=1010.0)["ok"] is False
-    monkeypatch.setattr(modelauth, "status", lambda run=None: {"loggedIn": True})
-    monkeypatch.setattr(modelauth, "_write", lambda d: None)
-    assert modelauth.check(now=1000.0 + modelauth.NOT_OK_TTL + 1)["ok"] is True
+    monkeypatch.setattr(modelauth, "state_file", lambda: tmp_path / "auth.json")
+    (tmp_path / "auth.json").write_text(json.dumps({"ok": False, "at": 1000.0, "why": "not logged in"}), encoding="utf-8")
+    calls = []
+
+    def run(*a, **k):
+        calls.append(1)
+        raise OSError("no claude here")
+    assert modelauth.check(now=1010.0, run=run)["ok"] is False and not calls
+    modelauth.check(now=1000.0 + modelauth.NOT_OK_TTL + 1, run=run)
+    assert calls                                              # after the minute it asks again
 
 
 def test_a_fetch_a_minute_ago_is_not_repeated(tmp_path):
