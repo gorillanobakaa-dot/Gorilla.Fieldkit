@@ -403,6 +403,8 @@ _ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\
 #: tracked source files were refused as "a credential file" for the word alone (found 2026-12-22, no model could Read them)
 _WORDS = re.compile(r"(?i)oauth|token|credential|secret")
 _CODE = re.compile(r"(?i)\.(py|pyi|rs|go|c|h|cpp|js|ts)$")
+_DATA = re.compile(r"(?i)\.(ya?ml|toml|json|md|txt)$")
+_STORE_WORDS = re.compile(r"(?i)oauth|credential|secret")
 
 
 def _tracked(path):
@@ -419,9 +421,15 @@ def _secret(path):
     if hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm):
         return True
     from ..harvest.discover import is_secret
-    if not (_WORDS.search(norm) or is_secret(os.path.basename(path))):
+    name = os.path.basename(path)
+    if not (_WORDS.search(norm) or is_secret(name)):
         return False
-    return not (_CODE.search(norm) and _tracked(path))
+    # a data file opens only when the one flagged word is `token` in a FOLDER name (fieldkit/tokens/surfaces.yaml: three
+    # tracked tables of the session-length check were still refused on 2026-12-22). A file NAMED token.json or
+    # secrets.yaml stays closed, and so does any data file under a folder called secrets, credentials or oauth.
+    plain = _CODE.search(norm) or (_DATA.search(name) and not _WORDS.search(name) and not is_secret(name)
+                                   and not _STORE_WORDS.search(norm))
+    return not (plain and _tracked(path))
 
 
 def _same_project(folder, other):

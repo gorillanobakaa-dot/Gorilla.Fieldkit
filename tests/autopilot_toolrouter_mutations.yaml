@@ -12,3 +12,9 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["            if modelpolicy.canonical(w) == modelpolicy.canonical(ti.get(\"model\")):", "            if False:"]
   why: "the guard accepts the standing worker model its own DEGRADE line names (G14.77)"
+- file: fieldkit/autopilot/say.py
+  swap: ["                                   and not _STORE_WORDS.search(norm))", "                                   )"]
+  why: "a tracked data file under a folder called secrets or credentials is opened by the Read tool"
+- file: fieldkit/autopilot/say.py
+  swap: ["    return not (plain and _tracked(path))", "    return not plain"]
+  why: "a private file git does not know (get_token.py, tokens/notes.yaml) is opened by the Read tool"

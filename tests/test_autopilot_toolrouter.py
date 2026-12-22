@@ -540,6 +540,12 @@ def test_broad_is_a_disk_a_home_or_a_system_folder(path, want):
     ("fieldkit/kits/prompt_tokens.py", False),
     ("src/oauth_client.rs", False),
     ("x/secret_scan.ts", False),
+    ("fieldkit/tokens/surfaces.yaml", False),      # a tracked data table under a folder called tokens
+    ("fieldkit/tokens/prices.json", False),
+    ("x/secrets/prod.yaml", True),                 # data under a folder called secrets, credentials, oauth: closed
+    ("x/credentials/list.txt", True),
+    ("x/oauth/app.json", True),
+    ("x/tokens/secrets.yaml", True),
     ("x/token.json", True),                        # the stores themselves stay closed
     ("x/tokens.txt", True),
     ("x/secrets.yaml", True),
@@ -571,6 +577,12 @@ def test_the_read_tool_opens_tracked_source_code_in_a_folder_called_tokens(tmp_p
     private.write_text("KEY = 'x'\n", encoding="utf-8")
     store = tmp_path / "tokens" / "token.json"
     store.write_text("{}", encoding="utf-8")
+    table = tmp_path / "tokens" / "surfaces.yaml"                # a data table: the word is only in the folder name
+    table.write_text("a: 1\n", encoding="utf-8")
+    named = tmp_path / "tokens" / "secrets.yaml"                 # the word is in the file's own name: a store
+    named.write_text("a: 1\n", encoding="utf-8")
+    loose = tmp_path / "tokens" / "notes.yaml"                   # a data file git does not know
+    loose.write_text("a: 1\n", encoding="utf-8")
     proj = str(tmp_path)
 
     def read(path):
@@ -578,8 +590,13 @@ def test_the_read_tool_opens_tracked_source_code_in_a_folder_called_tokens(tmp_p
 
     assert read(code)["hookSpecificOutput"]["permissionDecision"] == "deny"      # no repository yet: nothing is tracked
     subprocess.run(["git", "init", "-q", proj], check=True, capture_output=True)
-    subprocess.run(["git", "-C", proj, "add", "tokens/trim.py", "tokens/token.json"], check=True, capture_output=True)
+    assert read(table)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    subprocess.run(["git", "-C", proj, "add", "tokens/trim.py", "tokens/token.json", "tokens/surfaces.yaml",
+                    "tokens/secrets.yaml"], check=True, capture_output=True)
     assert read(code) is None
+    assert read(table) is None                                   # fieldkit/tokens/surfaces.yaml was refused on 2026-12-22
+    assert read(named)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert read(loose)["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert read(private)["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert read(store)["hookSpecificOutput"]["permissionDecision"] == "deny"     # a tracked store is still a store
 
