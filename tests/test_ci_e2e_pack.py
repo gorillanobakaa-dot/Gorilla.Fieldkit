@@ -147,6 +147,17 @@ def test_each_script_gets_a_fresh_home_and_temp_and_keeps_the_rest_of_the_enviro
         assert env["USERPROFILE"] == env["HOME"] and env["LOCALAPPDATA"].startswith(env["HOME"])
 
 
+def test_a_fresh_home_does_not_hide_the_rust_toolchain_of_the_machine(tmp_path):
+    """Run 51051233796: fieldkit-find, gorilla-audit and tidy were green alone and red in a pack (no default cargo)."""
+    env = runner.own_env(tmp_path / "01", {"PATH": "p", "HOME": "/srv/box"})
+    assert Path(env["RUSTUP_HOME"]) == Path("/srv/box/.rustup") and Path(env["CARGO_HOME"]) == Path("/srv/box/.cargo")
+    assert env["HOME"] == str(tmp_path / "01" / "home")
+    win = runner.own_env(tmp_path / "02", {"USERPROFILE": "D:/box", "HOME": "/c/other"})
+    assert Path(win["RUSTUP_HOME"]) == Path("D:/box/.rustup")
+    kept = runner.own_env(tmp_path / "03", {"HOME": "/srv/box", "RUSTUP_HOME": "/opt/rustup", "CARGO_HOME": "/opt/cargo"})
+    assert kept["RUSTUP_HOME"] == "/opt/rustup" and kept["CARGO_HOME"] == "/opt/cargo"       # the machine's own setting wins
+
+
 def test_the_checkout_is_put_back_after_a_script_and_ignored_files_stay():
     ran = []
 

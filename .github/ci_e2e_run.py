@@ -44,9 +44,20 @@ def resolve(names, jobs_of=ci_e2e.workflow_jobs, here=None):
     return found, refused
 
 
+#: a toolchain the machine installed under its real home: a script with a fresh HOME must still find it. Found by the
+#: first whole run (51051233796): three Rust proofs were green alone and red packed, "rustup could not choose a version
+#: of cargo to run ... no default is configured", because rustup looks for its settings in HOME/.rustup.
+TOOLCHAINS = {"RUSTUP_HOME": ".rustup", "CARGO_HOME": ".cargo"}
+
+
 def own_env(root, env=None):
-    """A fresh HOME and temp folder under `root` for one script; every other variable as the machine has it."""
+    """A fresh HOME and temp folder under `root` for one script; every other variable as the machine has it, and the
+    machine's own toolchain folders (TOOLCHAINS) named so that the fresh HOME does not hide them."""
     env = dict(os.environ if env is None else env)
+    real = env.get("USERPROFILE") or env.get("HOME") or ""
+    for key, folder in TOOLCHAINS.items():
+        if real and not env.get(key):
+            env[key] = str(Path(real) / folder)
     home, tmp = Path(root) / "home", Path(root) / "tmp"
     for d in (home, tmp, home / "AppData" / "Roaming", home / "AppData" / "Local"):
         d.mkdir(parents=True, exist_ok=True)
