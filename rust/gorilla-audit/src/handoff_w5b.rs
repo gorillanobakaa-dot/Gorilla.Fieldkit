@@ -16,6 +16,9 @@ pub const HELP: &str = "gorilla-audit handoff: the read side of `fieldkit handof
   handoff QUERY|--file F|--use-card CARD.md --dry-run --provider P [--model M] [--light-model M] [--thinking low|medium|high]\n\
           [--economy|--no-economy] [-p PROJECT] [--approve] [--json]\n\
   QUERY is a session id, a name part, or title words. --home DIR reads another home folder.\n\
+  handoff now | now-of SECS [MICROS] | local-json [--cwd D] [--also D] | terms [re|configured] [--local FILE]   the clock, the local settings file, the private words\n\
+  handoff redact [FILE|-] [--home D] [--local FILE] | redact-card [FILE|-]   the text or the card with secrets, paths and private words replaced\n\
+  handoff lmstudio-models [--url URL]   the model ids the local server offers\n\
   A real launch (no --dry-run) stays in `fieldkit handoff`: it writes the card and starts the other agent.\n";
 
 const LEVELS: [&str; 3] = ["low", "medium", "high"];
