@@ -7,8 +7,11 @@
   swap: ['            pending = [name for name in pending if name not in same]', '            pass']
   why: whole green files are run again after every push (the owner's bottleneck)
 - file: .github/ci_file_proof.py
-  swap: ['        if not isinstance(prior, dict) or {k: v for k, v in prior.items() if k != "tree"} != environment:\n            why["other runner image or packages"]', '        if False:\n            why["other runner image or packages"]']
+  swap: ['        same_environment = isinstance(prior, dict) and {k: v for k, v in prior.items() if k != "tree"} == environment', '        same_environment = True']
   why: a result from another runner image or other packages would be reused
 - file: .github/ci_file_proof.py
-  swap: ['DELTA_TIMEOUT = 180', 'DELTA_TIMEOUT = 30']
-  why: the change map times out on Windows and nothing is reused, silently
+  swap: ['                if used != seen:', '                if False:']
+  why: a slow helper that still makes progress (old laptop, slow network) is stopped by a clock
+- file: .github/ci_file_proof.py
+  swap: ['                elif now - since >= idle:', '                elif False:']
+  why: a helper that makes no progress at all is waited on forever

@@ -369,8 +369,8 @@ def _inner_script(m):
 def heavy_refusal(command, cwd="", platform=None):
     """-> HEAVY_GUARD when, on Windows, the command runs heavy work outside `fieldkit guard` and not on the other
     computer; else None. Heavy: a pytest suite (no path, a folder, more than 3 files, -n), fieldkit mutate, fieldkit
-    admit suite, cargo/go builds and tests, npm/vite builds, make/msbuild/ninja/cmake --build/mach build, and a git
-    commit in a Fieldkit checkout (its hook runs the full suite)."""
+    admit suite, cargo/go builds and tests, npm/vite builds, make/msbuild/ninja/cmake --build/mach build. A git
+    commit is NOT heavy: the pre-commit hook runs no pytest locally (tests run in CI), so it is never refused."""
     import os
     platform = sys.platform if platform is None else platform
     if platform != "win32" or not command or GUARDED.search(command) or REMOTE.search(command):
@@ -388,18 +388,6 @@ def heavy_refusal(command, cwd="", platform=None):
         return HEAVY_GUARD
     if any(_pytest_heavy(m.group(1)) for m in PYTEST.finditer(command)):
         return HEAVY_GUARD
-    m = GIT_COMMIT.search(raw) if GIT_COMMIT.search(command) else None      # the paths come from the raw command
-    if m:
-        dash_c = re.findall(r"-C\s+(\"[^\"]+\"|'[^']+'|\S+)", m.group(3) or "")
-        cds = [x for x in CD.finditer(raw) if x.start() < m.start()]
-        where = cwd or os.getcwd()
-        if cds:
-            where = os.path.join(where, os.path.expanduser(_unquote(cds[-1].group(1))))
-        for c in dash_c:
-            where = os.path.join(where, os.path.expanduser(_unquote(c)))
-        no_hook = re.search(r"\s(--no-verify|-n)\b", raw[m.end():].split("\n")[0])   # no hook = no suite
-        if _is_fieldkit_checkout(where) and not no_hook:
-            return HEAVY_GUARD
     return None
 
 

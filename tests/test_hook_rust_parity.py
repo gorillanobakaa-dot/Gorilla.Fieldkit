@@ -167,3 +167,12 @@ def test_a_missing_client_never_silences_the_owner(binary, tmp_path):
     other.parent.mkdir(parents=True)
     other.write_text("import sys; sys.exit(0)")
     assert code("fieldkit.autopilot.toolrouter") == 0, "the main checkout's hook takes over"
+
+
+def test_the_proof_reads_a_name_no_other_test_writes():
+    """2026-12-21: the proof's Read of a missing file used x.py, a name other tests create in the repository root
+    while the proof runs; the Python hook then saw it missing and the Rust client saw it present. A Read in the proof
+    names a file nothing else makes."""
+    data = json.loads(rustproof.CORPUS.read_text(encoding="utf-8"))
+    reads = [ti["file_path"] for t, ti in data["tools"] if t == "Read"]
+    assert reads and "x.py" not in reads

@@ -85,6 +85,7 @@ def test_act_writes_inbox_pings_once_and_hook_shows_it(tmp_path, monkeypatch):
     assert rooms and len(done) == 2
     watch.act(found, **{**kw, "now": NOW + 60})            # the next run: no second ping, no second room line
     assert pings == [("vaio", "T-2")] and len(rooms) == 1
+    monkeypatch.setattr(watch, "slots_line_safe", lambda now=None: "")
     lines = watch.hook_lines(now=NOW + 120)
     assert len(lines) == 2 and lines[0].startswith("TASK WATCH") and "T-1" in lines[0]
     assert watch.hook_lines(now=NOW + 7200) == []          # an old run says nothing

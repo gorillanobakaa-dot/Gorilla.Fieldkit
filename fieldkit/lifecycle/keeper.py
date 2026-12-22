@@ -1269,6 +1269,14 @@ def conflict_brief(pr, plan):
             f"PLAN ITEM: {plan}\n")
 
 
+def _job_on_pr(led, n, now, alive=None):
+    """-> the live job that already works on PR `n` (its title or brief names it), or ''. 2026-12-22: PR 2290 got a
+    second repair job while its first one was still at work. Not marked done: a dead job's PR is repaired next pass."""
+    rx = re.compile(rf"\bpr[ #-]*{n}\b", re.I)
+    return next((t["id"] for t in (led or {}).values() if t.get("status") == "started" and tasks.is_live(t, now, alive)
+                 and rx.search(f"{t.get('title') or ''} {Path(str(t.get('brief') or '')).stem}")), "")
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
@@ -1280,7 +1288,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"]:
+        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"]):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
@@ -1823,6 +1831,13 @@ def rule_kpi(p, cfg, st, ctx):
     return kpi.rule_kpi(p, cfg, st, ctx)
 
 
+def rule_ci_reuse(p, cfg, st, ctx):
+    """G12.4: reuse 0 on 3 re-pushed PR runs in a row, for a reason other than 'sources changed': one alarm to Zero
+    per reason (method/cireuse.py). Reads only; no model; no time limit."""
+    from ..method import cireuse
+    return cireuse.rule_ci_reuse(p, cfg, st, ctx)
+
+
 def rule_milestone_aar(p, cfg, st, ctx):
     """G15.47: a draft after-action review at each milestone; said once in Zero's hook file; no model (aarwake.py)."""
     from . import aarwake
@@ -1850,7 +1865,7 @@ def cfg_rules(cfg):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,

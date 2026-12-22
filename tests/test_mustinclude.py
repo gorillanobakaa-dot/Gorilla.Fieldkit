@@ -57,6 +57,15 @@ def test_commit_not_ancestor_refuses(tmp_path):
     assert not r["ok"] and "not in this release" in r["failed"][0]
 
 
+def test_a_commit_of_digits_only_is_checked_and_a_date_is_not():
+    row = "| Fix | {} | x |\n"
+    assert mustinclude.parse(row.format("1234567890"))[0]["commits"] == ["1234567890"]
+    assert mustinclude.parse(row.format("12ab567"))[0]["commits"] == ["12ab567"]
+    assert mustinclude.parse(row.format("merged 20261215")) == []
+    assert mustinclude.parse(row.format("defaced")) == []
+    assert mustinclude.parse(row.format("2281"))[0]["prs"] == ["2281"]
+
+
 def test_missing_list_skips_the_gate(tmp_path):
     r = mustinclude.check(tmp_path, "o/r", "HEAD", path=tmp_path / "none.md")
     assert r["ok"] and r["state"] == "must-include-skipped"

@@ -68,6 +68,7 @@ aliases:
   # everyday work (I-41)
   bug.report:   {run: "bugreport", does: "report a bug or ask for a feature upstream, one step at a time"}
   integrate:    {run: "integration fix --repo {path=.}", does: "write the pieces a new tool still lacks: skill, help, alias, platforms"}
+  doors:        {run: "integration check --repo {path=.} --doors", does: "which tools lack a command door, a text-screen door, or work for one agent only"}
   push:         {run: "ship push", does: "send this branch to GitHub safely"}
   rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
   explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
@@ -470,3 +471,8 @@ aliases:
   win11-explorer-separate: {run: "wintweak win11 run explorer-separate apply", does: "Open folder windows in their own process (old name kept)"}
   win11-text-input-guard: {run: "wintweak win11 run text-input-guard apply", does: "Install guard that ends a stuck TextInputHost (old name kept)"}
   tester-path:  {run: "tester-path", does: "before a tester gets a command: run it from an empty home folder and refuse it if it leaves a reader wondering (fk tester-path 'next' 'sitrep')"}
+  flow:         {run: "flow", does: "the one runner: run a workflow with checkpoints and resume, fit the plan to this machine, prove the speed"}
+  flow.run:     {run: "flow run {name}", does: "run a workflow (data) step by step; a stopped run resumes at the first unfinished step"}
+  flow.plan:    {run: "flow plan", does: "how this machine reads big logs: readers, block size, RAM ceiling"}
+  flow.bench:   {run: "flow bench", does: "speed test with synthetic logs: time, MB/s and RAM peak at three sizes"}
+  session.flow: {run: "flow run audit-week", does: "audit the whole week end to end, by itself, with resume"}

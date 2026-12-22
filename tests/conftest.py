@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -360,6 +361,26 @@ def pytest_xdist_node_collection_finished(node, ids):
     _NODES["planned"].update(ids)
 
 
+_NODES_FLUSHED = [0.0]
+
+
+def _write_nodes():
+    """The node record on disk: written at the end and, G12.4, every 15 s while running, so a run that a newer push
+    cancels still leaves the tests that passed (the next push reuses them). Atomic: a kill never leaves half a file."""
+    out = os.environ.get("FIELDKIT_NODES_OUT")
+    if not out or os.environ.get("PYTEST_XDIST_WORKER"):      # an xdist worker never writes: the controller owns the file
+        return
+    passed = sorted(_NODES["passed"] - _NODES["failed"])
+    try:
+        with open(out + ".part", "w", encoding="utf-8") as handle:
+            json.dump({"passed": passed, "failed": sorted(_NODES["failed"]), "planned": len(_NODES["planned"]),
+                       "not_run": sorted(_NODES["planned"] - _NODES["ran"]),
+                       "skipped_by_receipt": _NODES["skipped_by_receipt"]}, handle)
+        os.replace(out + ".part", out)
+    except OSError:
+        pass
+
+
 def pytest_runtest_logreport(report):
     """C5: the controller process records which node ids passed and failed (workers report to it under xdist)."""
     _NODES["ran"].add(report.nodeid)                # passed, failed or skipped: pytest reached it
@@ -368,19 +389,14 @@ def pytest_runtest_logreport(report):
             _NODES["passed"].add(report.nodeid)
         elif report.outcome == "failed" or report.when == "setup":
             _NODES["failed"].add(report.nodeid)
+    if os.environ.get("FIELDKIT_NODES_OUT") and time.monotonic() - _NODES_FLUSHED[0] >= 15:
+        _NODES_FLUSHED[0] = time.monotonic()
+        _write_nodes()
 
 
 def pytest_sessionfinish(session, exitstatus):
-    out = os.environ.get("FIELDKIT_NODES_OUT")
-    if out and not hasattr(session.config, "workerinput"):
-        passed = sorted(_NODES["passed"] - _NODES["failed"])
-        try:
-            with open(out, "w", encoding="utf-8") as handle:
-                json.dump({"passed": passed, "failed": sorted(_NODES["failed"]), "planned": len(_NODES["planned"]),
-                           "not_run": sorted(_NODES["planned"] - _NODES["ran"]),
-                           "skipped_by_receipt": _NODES["skipped_by_receipt"]}, handle)
-        except OSError:
-            pass
+    if not hasattr(session.config, "workerinput"):
+        _write_nodes()
 
 
 # ============================================================================

@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_waiting.py fail
+#   fieldkit mutate --plan tests/waiting_kept_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_waiting.py
+- file: fieldkit/lifecycle/waiting.py
+  swap: ["        os.replace(md, kept / md.name)", "        md.unlink()"]
+  why: the brief of a started queued job is deleted again, and a failed one can never restart
+- file: fieldkit/lifecycle/waiting.py
+  swap: ["        if kept.is_file():\n            return kept", "        if False:\n            return kept"]
+  why: the kept copy is never found

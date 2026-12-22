@@ -24,8 +24,60 @@ RELEASE_FIXTURES = {
 }
 
 
-def command(*args, env=None, timeout=30):
-    return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=timeout, env=env).strip()
+def idle_window():
+    """Seconds with NO progress before a helper is given up: `hang.idle` of .github/ci.yaml (the CI watchdog's own
+    window), never a fixed limit. A slow machine or a slow network that still makes progress is never stopped."""
+    try:
+        from fieldkit.method import ciplan
+        return float(ciplan.load_config()["hang"]["idle"])
+    except Exception:                                  # no config to read: the watchdog's documented least window
+        return 120.0
+
+
+def progress(proc):
+    """CPU seconds plus bytes read and written by the process tree: any change is progress (a 5400 rpm disk or a slow
+    download uses little CPU but moves bytes)."""
+    import psutil
+    total = 0.0
+    try:
+        root = psutil.Process(proc.pid)
+        for p in [root, *root.children(recursive=True)]:
+            try:
+                total += sum(p.cpu_times()[:2])
+                io = p.io_counters()
+                total += (getattr(io, "read_bytes", 0) + getattr(io, "write_bytes", 0)
+                          + getattr(io, "other_bytes", 0)) / 1e6
+            except (psutil.Error, AttributeError, NotImplementedError):
+                continue
+    except psutil.Error:
+        pass
+    return total
+
+
+def command(*args, env=None, idle=None, clock=time.monotonic, sample=progress, tick=1.0):
+    """Run a helper until it ends. It is stopped only after `idle` seconds with no progress at all (owner 2026-12-21:
+    old laptops, 4 GB, slow networks; a time limit is only the waiter's, never a reason to give up working code)."""
+    idle = idle_window() if idle is None else idle
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        proc = subprocess.Popen(args, stdout=out, stderr=err, env=env)
+        seen, since = sample(proc), clock()
+        while proc.poll() is None:
+            try:
+                proc.wait(timeout=tick)
+            except subprocess.TimeoutExpired:
+                now, used = clock(), sample(proc)
+                if used != seen:
+                    seen, since = used, now
+                elif now - since >= idle:
+                    proc.kill()
+                    proc.wait()
+                    raise subprocess.TimeoutExpired(args, idle, output=b"no progress")
+        out.seek(0)
+        err.seek(0)
+        text, problem = out.read().decode("utf-8", "replace"), err.read().decode("utf-8", "replace")
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, args, output=text, stderr=problem)
+    return text.strip()
 
 
 def context():
@@ -77,7 +129,7 @@ def passed_files(report):
     return passing - incomplete
 
 
-def write_receipt(output, report, selected, identity, inputs=None, nodes=None):
+def write_receipt(output, report, selected, identity, inputs=None, nodes=None, reused=None):
     """`nodes` (C5): node ids that passed, from the pytest hook; recorded even when the run was red."""
     junit = xml.parse(report)
     matched = sorted(set(selected) & passed_files(junit))
@@ -95,19 +147,61 @@ def write_receipt(output, report, selected, identity, inputs=None, nodes=None):
                                  if item.get("name", "").startswith("fieldkit_fixture_")
                                  and item.get("value", "").isdigit()}
     nodes = sorted(n for n in (nodes or []) if isinstance(n, str) and n.split("::", 1)[0] in selected)
-    if matched or timings or nodes:
+    reused = clean_reused(reused)
+    if matched or timings or nodes or reused:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps({"schema": 3 if nodes else 2, "context": identity, "passed": matched,
                                      "inputs": scoped_inputs(matched) if inputs is None else inputs,
-                                     "nodes": nodes,
+                                     "nodes": nodes, "reused": reused,
                                      "fixture_seconds": timings, "fixture_counts": counts}), encoding="utf-8")
     print(f"ci-tests: recorded passes for {len(matched)} of {len(selected)} test files, {len(nodes)} tests", flush=True)
+
+
+def clean_reused(reused):
+    """{file: run id it was first proven in}: the files this run did not run because an earlier run had them green."""
+    return {k: str(v) for k, v in sorted((reused or {}).items()) if isinstance(k, str) and k.endswith(".py")}
+
+
+def write_carry(output, identity, reused, nodes=None):
+    """G12.4: a receipt with no junit report. Used when every selected file was reused (nothing ran) and when a run was
+    cancelled (`salvage`): what was reused or passed so far is handed on, so a chain of pushes never loses it."""
+    reused, nodes = clean_reused(reused), sorted(n for n in (nodes or []) if isinstance(n, str))
+    if not (reused or nodes):
+        return False
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps({"schema": 3, "context": identity, "passed": [], "inputs": {}, "nodes": nodes,
+                                  "reused": reused, "fixture_seconds": {}, "fixture_counts": {}}), encoding="utf-8")
+    return True
+
+
+def salvage(output, nodes_file, carried_file):
+    """G12.4 item 1: a run a newer push cancels never reaches write_receipt. The workflow runs this in an `always()` step:
+    when no receipt exists it is built from the node record pytest keeps on disk every 15 s and from the files reused.
+    Returns what it wrote ('' if a receipt already existed or there was nothing to keep)."""
+    if Path(output).is_file():
+        return ""
+    identity = context()
+    if not identity:
+        return ""
+    try:
+        record = json.loads(Path(nodes_file).read_text(encoding="utf-8"))
+        nodes = [n for n in record.get("passed", []) if isinstance(n, str)]
+    except (OSError, ValueError, AttributeError):
+        nodes = []
+    try:
+        carried = json.loads(Path(carried_file).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        carried = {}
+    if not isinstance(carried, dict):
+        carried = {}
+    done = write_carry(Path(output), identity, carried, nodes)
+    return f"{len(clean_reused(carried))} reused files, {len(nodes)} passed tests" if done else ""
 
 
 def trusted_run(run, repo, head, red_ok=False):
     return (run.get("head_sha") == head and (run.get("head_repository") or {}).get("full_name") == repo
             and run.get("status") == "completed"
-            and (run.get("conclusion") == "success" or (red_ok and run.get("conclusion") == "failure"))
+            and (run.get("conclusion") == "success" or (red_ok and run.get("conclusion") in ("failure", "cancelled")))   # G12.4: a run a newer push cancelled kept its passes
             and run.get("event") in ("pull_request", "push", "workflow_dispatch")
             and run.get("path", "").split("@", 1)[0] == ".github/workflows/tests.yml")
 
@@ -154,6 +248,7 @@ def receipts(repo, heads, system, token="", red_ok=False):
                     proof = json.loads(path.read_text(encoding="utf-8"))
                     if isinstance(proof, dict):
                         proof["_head"] = head
+                        proof["_run"] = run_id
                     yield proof
 
 
@@ -178,10 +273,7 @@ def skippable_nodes(files, identity, receipts, deltas):
     return skip
 
 
-DELTA_TIMEOUT = 180   # seconds; was the 30 s of every gh call, and a Windows testcost plan can take longer (no reuse, silently)
-
-
-def reusable_files(files, identity, receipts, deltas, why=None):
+def reusable_files(files, identity, receipts, deltas, why=None, sources=None):
     """Owner rule (2026-12-21): a test file that passed at an earlier head of this pull request is not run again when
     nothing it covers changed since that head (it is not in that head's delta). A failed file is never in `passed`, so
     it always runs. Same environment (image, python, git, packages) required; an unknown delta reuses nothing.
@@ -195,22 +287,36 @@ def reusable_files(files, identity, receipts, deltas, why=None):
             why["old receipt"] = why.get("old receipt", 0) + 1
             continue
         prior = proof.get("context")
-        if not isinstance(prior, dict) or {k: v for k, v in prior.items() if k != "tree"} != environment:
+        same_environment = isinstance(prior, dict) and {k: v for k, v in prior.items() if k != "tree"} == environment
+        if not same_environment:
             why["other runner image or packages"] = why.get("other runner image or packages", 0) + 1
             continue
         delta = deltas.get(proof.get("_head"))
         if delta is None:
             why["change since that run could not be mapped"] = why.get("change since that run could not be mapped", 0) + 1
             continue
-        reuse.update(n for n in proof["passed"] if isinstance(n, str) and n in wanted and n not in delta)
+        carried = proof.get("reused") if isinstance(proof.get("reused"), dict) else {}   # G12.4: handed on by that run
+        passed = {n for n in [*proof["passed"], *carried] if isinstance(n, str)}
+        got = {n for n in passed if n in wanted and n not in delta}
+        if not got:                                   # say exactly why this receipt gave nothing (owner 2026-12-21)
+            if not passed & wanted:
+                key = "its passed files are not selected here (e.g. %s vs %s)" % (
+                    next(iter(sorted(passed)), "-"), next(iter(sorted(wanted)), "-"))
+            else:
+                key = "every passed file changed since that head (%d of %d covered by the change map)" % (
+                    len(passed & wanted & delta), len(passed & wanted))
+            why[key] = why.get(key, 0) + 1
+        for n in got:
+            reuse.add(n)
+            if sources is not None:
+                sources.setdefault(n, str(carried.get(n) or proof.get("_run") or ""))
     return reuse
 
 
 def delta_files(head):
     """Test files covering the change since `head`, or None when it cannot be told."""
     try:
-        plan = json.loads(command(sys.executable, "-m", "fieldkit", "testcost", "plan", "--base", head, "--json",
-                                  timeout=DELTA_TIMEOUT))
+        plan = json.loads(command(sys.executable, "-m", "fieldkit", "testcost", "plan", "--base", head, "--json"))
     except (subprocess.SubprocessError, ValueError, OSError):
         return None
     if plan.get("unmapped") or not isinstance(plan.get("tests"), list):
@@ -223,6 +329,14 @@ def deltas_of(evidence):
     PR 1021's shards spent their whole 10 minutes here (run 48569810842) and ran no test."""
     heads = dict.fromkeys(proof.get("_head") for proof in evidence if isinstance(proof, dict))
     return {head: delta_files(head) for head in heads}
+
+
+def reasons_of(why, evidence):
+    return "; ".join(f"{k}: {v}" for k, v in sorted(why.items())) or (
+        "sources changed" if evidence else "no earlier run of this pull request left results")
+
+
+LAST = {}      # G12.4 item 5: what the last reuse_plan did (heads read, files reused with their run, files run, reason)
 
 
 def reuse_plan(files, token="", repair=False):
@@ -240,18 +354,25 @@ def reuse_plan(files, token="", repair=False):
             return files, set(), 0
         evidence = list(receipts(repo, heads, identity["image"]["RUNNER_OS"], token=token, red_ok=repair))
         pending = missing_files(files, identity, evidence, scoped_inputs(files))
-        skip, why = set(), {}
+        skip, why, sources = set(), {}, {}
         if repair:
             deltas = deltas_of(evidence)
-            same = reusable_files(pending, identity, evidence, deltas, why)
+            same = reusable_files(pending, identity, evidence, deltas, why, sources)
             pending = [name for name in pending if name not in same]
             skip = skippable_nodes(pending, identity, evidence, deltas)
+        if repair:
+            print("ci-tests: change map per earlier head: " + ", ".join(
+                f"{h[:9]}={'unknown' if d is None else len(d)}" for h, d in deltas.items()), flush=True)
         print(f"ci-tests: reused recorded passes for {len(files) - len(pending)} of {len(files)} test files, "
               f"{len(skip)} single tests, in {time.monotonic() - started:.2f} s", flush=True)
         if repair and len(pending) == len(files):
-            reasons = "; ".join(f"{k}: {v}" for k, v in sorted(why.items())) or "no earlier run of this pull request left results"
+            reasons = reasons_of(why, evidence)
             print(f"ci-tests: nothing reused from {len(evidence)} earlier result file(s) of heads {', '.join(h[:9] for h in heads)}"
                   f" - {reasons}", flush=True)
+        LAST.clear()
+        LAST.update({"heads": [h[:9] for h in heads], "receipts": len(evidence), "selected": len(files),
+                     "files_reused": {n: sources.get(n, "") for n in files if n not in pending},
+                     "files_run": len(pending), "reason": "" if len(pending) < len(files) else reasons_of(why, evidence)})
         return pending, skip, len(files) - len(pending)
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
         print("ci-tests: previous file evidence unavailable; running all selected checks", flush=True)
@@ -260,3 +381,7 @@ def reuse_plan(files, token="", repair=False):
 
 def reuse(files, token=""):
     return reuse_plan(files, token)[0]
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "salvage":
+    print("ci-tests: salvage -", salvage(*sys.argv[2:5]) or "nothing to keep (a receipt exists or nothing passed)")
