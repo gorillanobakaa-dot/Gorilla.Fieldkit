@@ -70,7 +70,7 @@ def _fetched_lately(main, run=fkproc.run, now=None):
 
 
 def _fetch_origin(main, run=fkproc.run):
-    rc, _ = _git(main, "fetch", "--quiet", "origin", run=run, timeout=120)
+    rc, _ = _git(main, "fetch", "--quiet", "origin", run=run, timeout=120)   # waiter: only the job start gives up; its failure is harmless
     if rc == 0:
         try:
             f = _stamp(main, run)
