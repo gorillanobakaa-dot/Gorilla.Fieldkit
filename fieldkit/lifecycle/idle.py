@@ -37,13 +37,16 @@ def parse_since(s, now):
     return now - int(m.group(1)) * {"h": 3600, "d": 86400, "m": 60}[m.group(2)]
 
 
-def acting_times(room_lines):
-    """-> sorted epoch seconds of the room lines an acting station wrote (not a job's own worktree)."""
+def acting_times(room_lines, since=None):
+    """-> sorted epoch seconds of the room lines an acting station wrote (not a job's own worktree); `room_lines` may be
+    an iterator, and with `since` only the times from then on are kept."""
     out = []
     for ln in room_lines:
         f = ln.split("\t")
-        if len(f) >= 4 and _t(f[0]) is not None and not WORKER.search(f[1]):
-            out.append(_t(f[0]))
+        if len(f) >= 4 and not WORKER.search(f[1]):
+            t = _t(f[0])
+            if t is not None and (since is None or t >= since):
+                out.append(t)
     return sorted(out)
 
 
@@ -99,16 +102,16 @@ def lines(report):
 def report(room_lines, tasks, prs, since="24h", min_minutes=30, now=None, prs_error=""):
     now = time.time() if now is None else now
     sec = parse_since(since, now)
-    g = gaps(open_spans(tasks, prs, now), acting_times(room_lines), sec, now, min_minutes * 60)
+    g = gaps(open_spans(tasks, prs, now), acting_times(room_lines, sec - 86400), sec, now, min_minutes * 60)
     return {"since": since, "min": min_minutes, "gaps": g, **({"prs_error": prs_error} if prs_error else {})}
 
 
 def _room_lines():
     from ..autopilot import room
     try:
-        return list(filecache.iter_lines(room._log(), errors="replace"))
+        yield from filecache.iter_lines(room._log(), errors="replace")
     except OSError:
-        return []
+        return
 
 
 def main(argv=None):

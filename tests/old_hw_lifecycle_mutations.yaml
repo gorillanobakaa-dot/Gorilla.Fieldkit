@@ -2,18 +2,18 @@
 #   fieldkit mutate --plan tests/old_hw_lifecycle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_old_hw_lifecycle.py
 - file: fieldkit/core/filecache.py
   swap:
-  - '        lines = lines[1:]           # the first line is cut'
-  - '        pass'
-  why: a tail whose first line is cut must drop it
+  - '        while pos > 0 and data.count(b"\n") <= n:'
+  - '        while pos > 0 and data.count(b"\n") < n:'
+  why: a block boundary that cuts a line must not stop the tail one line early
 - file: fieldkit/lifecycle/costguard.py
   swap:
-  - '        lines = filecache.iter_lines(home() / "ledger.jsonl")'
-  - '        lines = (home() / "ledger.jsonl").read_text(encoding="utf-8").splitlines()'
+  - '        for x in filecache.iter_lines(home() / "ledger.jsonl"):'
+  - '        for x in (home() / "ledger.jsonl").read_text(encoding="utf-8").splitlines():'
   why: the ledger is read whole again
 - file: fieldkit/lifecycle/idle.py
   swap:
-  - '    return list(filecache.iter_lines(room._log(), errors="replace"))'
-  - '    return Path(room._log()).read_text(encoding="utf-8", errors="replace").splitlines()'
+  - '        yield from filecache.iter_lines(room._log(), errors="replace")'
+  - '        yield from Path(room._log()).read_text(encoding="utf-8", errors="replace").splitlines()'
   why: the room log is read whole again
 - file: fieldkit/lifecycle/gguf.py
   swap:
@@ -38,7 +38,7 @@
 - file: fieldkit/lifecycle/nested.py
   swap:
   - '    for line in _stream(fh):'
-  - '    for line in fh.read().splitlines():'
+  - '    for line in Path(transcript).read_text(encoding="utf-8", errors="replace").splitlines():'
   why: the transcript is read whole again
 - file: fieldkit/lifecycle/onestart.py
   swap:
@@ -77,6 +77,6 @@
   why: a run is recorded twice
 - file: fieldkit/method/throughput.py
   swap:
-  - '            if not any(m in line for m in marks):'
-  - '            if False:'
-  why: the prefilter that skips unrelated journal lines is gone
+  - '        for line in filecache.iter_lines(dispatch.home(slug) / "journal.jsonl", errors="replace"):'
+  - '        for line in (dispatch.home(slug) / "journal.jsonl").read_text(encoding="utf-8", errors="replace").splitlines():'
+  why: the journal is read whole again
