@@ -43,8 +43,17 @@
   swap: ["        if r.get(\"cwd\") not in facts:", "        if True:"]
   why: four git programs start for every session of the same folder
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["    if isinstance(seen, dict) and (seen.get(\"settled\") or ctx[\"now\"] < float(seen.get(\"recheck\") or 0)):\n        return []", "    if False:\n        return []"]
-  why: GitHub is asked for each waiting PR's runs on every tick (B021-06)
+  swap: ["    if isinstance(seen, dict) and ctx[\"now\"] < float(seen.get(\"recheck\") or 0):", "    if False:"]
+  why: GitHub is asked on every tick about a run that cannot be stuck yet (B021-06)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if isinstance(seen, dict) and ctx[\"now\"] < float(seen.get(\"recheck\") or 0):", "    if isinstance(seen, dict) and (seen.get(\"settled\") or ctx[\"now\"] < float(seen.get(\"recheck\") or 0)):"]
+  why: a head saved as settled stays blind to a stuck re-run (B021-06)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["            look.pop(key, None)\n", "            look[key] = {\"recheck\": float(\"inf\")}\n"]
+  why: a head whose runs all ended is never asked again, so a stuck re-run is never said (B021-06)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["                self._ingested = sig ", "                self._ingested = self._inbox_sig() "]
+  why: a cable note that lands during the read is recorded as read (B021-22)
 - file: fieldkit/lifecycle/keeper.py
   swap: ["            if sig != getattr(self, \"_ingested\", None):", "            if True:"]
   why: refill parses every cable note again on every look (B021-22)
