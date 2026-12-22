@@ -6,6 +6,13 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  space:
+    examples: []
+    errors:
+    - when: gorilla-size is not built here
+      next: fk size doctor --install
+    see:
+    - fieldkit size screen
   signin:
     examples: []
     errors:

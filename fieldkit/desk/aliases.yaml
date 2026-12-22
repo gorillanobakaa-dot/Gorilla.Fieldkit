@@ -98,6 +98,7 @@ aliases:
   overrides:    {run: "override report", does: "which gates were overridden and whether they are fixed"}
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
+  space:        {run: "size screen", does: "where did the disk space go: a screen with the arrow keys (biggest folders and files, find, recycle with a check first)"}
   find:         {run: "size find", does: "find files, or lines in a file"}
   who:          {run: "hog who", does: "who started this program, when and why (a name or a pid)"}
   crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}

@@ -283,6 +283,9 @@ def main(argv, prog="fieldkit size"):
     done = list_shallow(argv)
     if done is not None:
         return done
+    if argv[:1] == ["screen"]:
+        from .size_screen import main as screen
+        return screen(argv[1:])
     if argv[:1] == ["integrate"]:
         from .size_install import main as integrate
         return integrate(argv[1:], source_dir() / "target" / "release")
