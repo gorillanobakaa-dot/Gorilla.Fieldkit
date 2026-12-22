@@ -301,46 +301,8 @@ web-search
 sensors-gorilla
 # --- network (0)
 # --- github (13)
-gh
-github
-kpi
-merge-driver
-merge-train
-release
-release-check
-release-publish
-release-table
-release-verify
-ship
-ship-preflight
-tidy
 # --- models (13)
-exam
-jobmodel
-model-eval
-model-eval-grade
-models
-models-bench
-models-gguf
-models-menu
-models-preset
-models-profile
-models-remember
-models-scorecard
-models-tune
 # --- windows (12)
-powertoys
-recycle-bin-viewer
-take-ownership
-take-ownership-helper
-trashmenu
-win-kb-find
-win-kb-fix
-win-kb-get
-winadmin
-windows-diagnostics
-wintrace
-wintweak
 # --- gorilla-opencode (0)
 # --- firefox (0)
 # --- media (0)
