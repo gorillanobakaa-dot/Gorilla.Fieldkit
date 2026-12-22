@@ -10,6 +10,8 @@ import calendar
 import json
 import time
 
+from ..core import filecache
+
 
 def _stamp(text):
     try:
@@ -20,18 +22,20 @@ def _stamp(text):
 
 def journal_rows(slug, kinds):
     from . import dispatch
-    try:
-        text = (dispatch.home(slug) / "journal.jsonl").read_text(encoding="utf-8", errors="replace")
+    out = []
+    marks = [f'"{k}"' for k in kinds]
+    try:                                     # one line at a time; a line naming none of the kinds is never parsed
+        for line in filecache.iter_lines(dispatch.home(slug) / "journal.jsonl", errors="replace"):
+            if not any(m in line for m in marks):
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("kind") in kinds:
+                out.append(row)
     except OSError:
         return []
-    out = []
-    for line in text.splitlines():
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
-        if row.get("kind") in kinds:
-            out.append(row)
     return out
 
 

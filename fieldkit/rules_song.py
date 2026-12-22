@@ -251,6 +251,18 @@ def lint(rows=None, home=None, root=None, pol=None):
     return found
 
 
+def gate(root, base="main"):
+    """Push gate `instructions-budget`: the instruction files of THIS checkout against their budget, before the push.
+    `rules lint --files` reads the installed projects under HOME, never the folder being pushed, so the over-budget
+    AGENTS.md was only seen by one test on main (red 3 times, last 2026-12-22). -> None (pass) or the finding."""
+    pol = policy(root)
+    limit = pol["budget"]["project"]["limit"]
+    rows = inventory(root, root, dict(pol, projects=["."]), git=lambda p: True)
+    over = [f"{Path(r['path']).name}: {r['tokens']} tokens, limit {limit}, cut {r['tokens'] - limit} or more"
+            for r in rows if r["kind"] == "project" and r["tokens"] > limit]
+    return "; ".join(over) or None
+
+
 # ------------------------------------------------------------------------------------------------ sync
 
 def store_dir(root=None):

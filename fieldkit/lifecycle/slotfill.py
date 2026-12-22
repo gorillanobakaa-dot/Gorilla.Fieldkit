@@ -22,6 +22,7 @@ gets DONE, the PR number and the merge commit written into that row's Status cel
 changes nothing.
 """
 import contextlib
+import functools
 import json
 import re
 import sys
@@ -419,12 +420,17 @@ def owned_by_named_plan(led, row_text):
 
 
 def _row_ids_of_brief(brief):
-    name = Path(str(brief or "")).name
+    return list(_row_ids_cached(str(brief or "")))     # one regex split per brief text, not one per row x job
+
+
+@functools.lru_cache(maxsize=65536)
+def _row_ids_cached(brief):
+    name = Path(brief).name
     if not (name.startswith("row-") and name.endswith(".md")):
-        return []
+        return ()
     # cut only where the next id begins: G11.45-skill-trash-9a96cb is ONE row. Cut at every "-" it was never found in the
     # ledger, so its tries were never counted and the same finished row was started again and again (2026-12-22)
-    return re.split(r"-(?=[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?:-|$))", name[4:-3])
+    return tuple(re.split(r"-(?=[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?:-|$))", name[4:-3]))
 
 
 def ledger_jobs(led, row):
@@ -476,9 +482,13 @@ def pr_waits(p, n):
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
-    live = any(t.get("status") == "started" for t in ledger_jobs(led, row))
-    jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))
-            and not died_before_model(t) and _epoch(t.get("at")) > since]   # G15.21: reset_at and gate deaths do not count
+    live, jobs = False, []
+    for t in led.values():                          # one pass over the ledger, not two (G14.47)
+        named = row in _row_ids_cached(str(t.get("brief") or ""))
+        if named or (t.get("plan") or "") == row:
+            live = live or t.get("status") == "started"
+        if named and not died_before_model(t) and _epoch(t.get("at")) > since:   # G15.21: reset_at and gate deaths do not count
+            jobs.append(t)
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr")))
     return live, len(jobs), done_no_pr

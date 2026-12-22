@@ -307,8 +307,11 @@ def peer_rows(call=None, household=None):
     except Exception:  # noqa: BLE001
         return []
     out = []
-    for d in others:
-        r = call({"verb": "friction"}, timeout=30, device=d["name"])
+    # every peer is asked at once: a silent one costs its own 30 s, not 30 s on top of each peer before it
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(8, len(others)))) as pool:
+        answers = list(pool.map(lambda d: call({"verb": "friction"}, timeout=30, device=d["name"]), others))  # waiter: the asker gives up on a silent peer, nothing it works on is cut
+    for d, r in zip(others, answers):
         if r.get("ok"):
             out.append((d["name"], r.get("rows") or []))
         elif "unknown verb" in str(r.get("error")):

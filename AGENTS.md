@@ -4,8 +4,7 @@ The rules for every project are in `rules/CORE.md` (the one source; your global 
 ~/.codex/AGENTS.md carries a copy). This file holds only what is Fieldkit's own. Details: `docs/AGENTS-REFERENCE.md`. An agent with no
 global rules file (Gorilla OpenCode) reads `rules/CORE.md` first.
 Read once per session: `docs/MANIFESTO.md` (the goal, and what sabotage means here) and `PHILOSOPHY.md` (why and for whom).
-Where the harness is going: `docs/VISION.md`; the work, item by item: `fk master` (the one master plan, `docs/plan/rows`;
-`docs/HARNESS-PLAN.md` is its history).
+Where the harness is going: `docs/VISION.md`; the work, item by item: `fk master` (the one master plan, `docs/plan/rows`).
 Where a plan, idea, hand-over or brief goes: `docs/WHERE-THINGS-LIVE.md`.
 
 Prefer Fieldkit commands to one-off scripts: the model chooses, Fieldkit runs it deterministically. Find one: `fk what WORDS`, `fk man NAME`.
@@ -13,11 +12,10 @@ Prefer Fieldkit commands to one-off scripts: the model chooses, Fieldkit runs it
 ## Commands
 
 Commands accept `--json` and print the next step as `NEXT:`. Exit codes: 0 fine, 1 error, 2 bad usage, 3 findings
-(problems, secrets or a failed stage). Find tools with `fieldkit tools find WORDS`, `fieldkit tools list`,
-`fieldkit cards show NAME`, or fieldkit-* skills.
+(problems, secrets or a failed stage).
 
 ```
-fieldkit emerge list|plan|run|status RECIPE      every build, compile and package (rules/CORE.md BUILDS)
+fieldkit emerge list|plan|run|status RECIPE      every build, compile and package
 fieldkit emerge repair RECIPE --files F ...       a small frontend fix in one step: no stages, checked, next patch
 fieldkit testcost staged                          the tests CI runs for your change (the pre-commit hook prints them)
 fieldkit mandate status --repo .                   check existing approval at the start of a job that needs to ship
@@ -40,7 +38,6 @@ owner says "add it to git" (a plan-row document is the exception: rules/CORE.md 
 
 - Before a new hook, loop, guard, check, CI step, rules file or port: `fk dont` (`fieldkit/method/dont.yaml`).
 - "Built in" has one definition, all six conditions: `docs/INTEGRATION.md`. `fieldkit integration check` enforces it.
-
 - Tests run in CI (rules/CORE.md TESTS ONCE). A new check needs a test that proves it can fail (`fieldkit mutate`).
 - Pipelines, signatures, recipes and the registry are data (YAML). Change the data before the code.
 - A tool is written for Windows and Linux; CI runs both. A card naming one system needs `platforms_why`. After
@@ -74,5 +71,5 @@ security claim is made true and proven, never deleted.
 - Notes between the computers: `fieldkit peers link send`. The tool numbers and signs them; `--needs-you` and
   `--done --evidence ...` set the tags. A `!! LINK CHECK` line is a fact to resolve, never noise.
 - The agent net: `fieldkit zero` says who Zero is; Claude Code sessions are checked in by the hook, other agents run
-  `fieldkit zero checkin --as AGENT:NAME`. Owner words "zero", "roll call", "comms check" (owner, 2026-10-31): run
+  `fieldkit zero checkin --as AGENT:NAME`. Owner words "zero", "roll call", "comms check": run
   `fieldkit zero check`, then `fieldkit zero rollcall --wait 10`; "sitrep": skill fieldkit-sitrep. Details: skill fieldkit-net.
