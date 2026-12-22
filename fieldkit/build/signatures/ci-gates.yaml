@@ -872,6 +872,14 @@ signatures:
   cause: "A PR's green CI ran on an older main; another merge since then changed what its docs or README must agree with."
   fix: "the train now tests a lone PR again on the newest main when main moved in code, tests or docs (batch.needs_fresh_run); a red main with one named merge gets a revert PR from the keeper"
 
+- id: ci-reuse-stays-zero
+  pattern: "ci-tests: nothing reused from \\d+ earlier result file\\(s\\) of heads .* - (other runner image or packages|change since that run could not be mapped|old receipt|no earlier run of this pull request left results)"
+  whole_log: true
+  gate: tests/test_cireuse.py
+  source: "G12.4, 2026-12-21: a one-line fix re-ran all 94 check runs of PR 2270; the keeper alarm names this id when reuse is 0 on 3 re-pushed runs in a row"
+  cause: A re-pushed PR run reused no green test file, for a reason that is not 'sources changed' (receipts missing or cancelled-run results not kept, other runner image, change map failed).
+  fix: "Read the reason on the shard line `ci-tests: nothing reused ...` and fix that cause (.github/ci_file_proof.py, fieldkit/method/cireuse.py); the keeper rule ci_reuse tells Zero once per reason."
+
 - id: ci-printed-command-unknown
   pattern: "a command printed by the code does not run"
   whole_log: true
@@ -879,3 +887,11 @@ signatures:
   source: "main red 2026-12-21, run 50863002502 (PR 2253 printed `fk emerge run resvg`; fk has no emerge name)"
   cause: "Code printed a NEXT or hint with a command that is not in the command tree (fk emerge instead of fieldkit emerge)."
   fix: "print the real command (fieldkit emerge run resvg); the scan names the file and line"
+
+- id: ci-windows-reserved-port-range
+  pattern: "test_linkcheck\\.py[\\s\\S]{0,200}WinError 10013"
+  whole_log: true
+  gate: tests/test_linkcheck.py
+  source: "main red 2026-12-22, run 50928968191, windows shard 14"
+  cause: "Windows excludes port ranges per protocol; UDP picked the port every time and 20 ports in a row were excluded for TCP."
+  fix: "a server that needs one port for both lets TCP and UDP take turns choosing it (kits/linkcheck/linkcheck.py Server)"

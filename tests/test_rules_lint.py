@@ -98,6 +98,15 @@ def test_every_agent_file_leaves_room_for_a_local_block(data):
     assert ("budget", "FILE gemini") in kinds(L.lint(data, ROOT))
 
 
+
+def test_every_agent_file_fits_with_the_local_reserve():
+    # G11.45: installed files carried a ~340-byte local-rules block the lint never counted, so they went over 8192
+    data = L.load()
+    for agent in L.AGENTS:
+        assert len(L.assembled(data, agent).encode("utf-8")) + L.LOCAL_RESERVE <= L.FILE_LIMIT, agent
+    assert ("budget", f"FILE {L.AGENTS[0]}") not in kinds(L.lint(data, ROOT))
+
+
 def test_install_marks_an_unmarked_tail_once_and_check_finds_a_changed_block(tmp_path):
     home = tmp_path
     for p in rules.global_files(home).values():

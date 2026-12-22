@@ -1,0 +1,42 @@
+# G12.4 CI reuse: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/cireuse_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cireuse.py
+- file: .github/ci_file_proof.py
+  swap:
+  - '(red_ok and run.get("conclusion") in ("failure", "cancelled"))'
+  - '(red_ok and run.get("conclusion") in ("failure",))'
+  why: a run a newer push cancelled keeps its passes for the next push
+- file: .github/ci_file_proof.py
+  swap:
+  - '    if Path(output).is_file():'
+  - '    if False:'
+  why: salvage never overwrites a real receipt
+- file: .github/ci_file_proof.py
+  swap:
+  - '        for n in [*proof["passed"], *carried]:'
+  - '        for n in [*proof["passed"]]:'
+  why: files a run reused are handed on, so a chain of pushes never loses them
+- file: fieldkit/method/cireuse.py
+  swap:
+  - '    if len(last) < STREAK:'
+  - '    if len(last) < 1:'
+  why: the alarm needs three runs in a row
+- file: fieldkit/method/cireuse.py
+  swap:
+  - '        if NORMAL in (s.get("reason") or ""):'
+  - '        if False:'
+  why: sources changed is the one normal reason for reuse 0, never an alarm
+- file: fieldkit/method/cireuse.py
+  swap:
+  - '    if reason in said:'
+  - '    if False:'
+  why: one alarm per reason, not one per pass
+- file: fieldkit/method/cireuse.py
+  swap:
+  - '    if str(run_id) in seen:'
+  - '    if False:'
+  why: a run's saved minutes are counted once
+- file: fieldkit/method/cireuse.py
+  swap:
+  - "    return (f\"CI reuse: ran {s['ran']} tests"
+  - "    return (f\"CI reuse: ran {s['reused']} tests"
+  why: ci-wait says the real ran number

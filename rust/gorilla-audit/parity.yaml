@@ -4943,8 +4943,12 @@ commands:
     - id: 'sessions-read:alias:agent-sessions read ID: one session as readable text'
       kind: alias
       what: 'agent-sessions read ID: one session as readable text'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-read
+      flag: --depth
+      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
   sessions-where:
     modules: []
     modules_present: []
@@ -4960,8 +4964,12 @@ commands:
     - id: 'sessions-where:alias:agent-sessions agents: where each agent keeps sessions'
       kind: alias
       what: 'agent-sessions agents: where each agent keeps sessions'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-where
+      flag: --home
+      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
   id:
     modules: []
     modules_present: []
@@ -4977,5 +4985,9 @@ commands:
     - id: 'id:alias:agent-sessions current: the id of this session'
       kind: alias
       what: 'agent-sessions current: the id of this session'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-id
+      flag: --cwd
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
