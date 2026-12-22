@@ -212,6 +212,9 @@ JOB_MENTION = re.compile(r"\bjob\s+(T-\d{8}-\d{6}-\w+)", re.I)
 UNFINISHED = re.compile(r"\b(open|green|red|waits?|waiting|not merged|conflicting|pending|queued|running|in review|in ci)\b", re.I)
 
 
+STATUS = re.compile(UNFINISHED.pattern.replace("(open|", "(merged|closed|open|", 1), re.I)
+
+
 def pr_numbers(text, unfinished=False):
     """The pull request numbers a row names. With unfinished: only those its OWN words call unfinished (open, green, red,
     waiting, not merged...) in the same clause, right after the number; "stage 2 open" later in the row is not about them."""
@@ -219,9 +222,9 @@ def pr_numbers(text, unfinished=False):
     for m in PR_MENTION.finditer(text or ""):
         nums = [int(x) for x in re.findall(r"\d+", m.group(1) or m.group(2))]
         if unfinished:
-            tail = re.sub(r"^\s*\([^)]*\)", "", text[m.end():])
-            clause = re.split(r"[;/.]|\bPRs?\b", tail, 1)[0][:90]
-            if not UNFINISHED.search(clause) or re.search(r"\bmerged\b", clause.replace("not merged", ""), re.I):
+            clause = re.split(r"[;/.]|\bPRs?\b", re.sub(r"\([^)]*\)", "", text[m.end():]), 1)[0][:90]
+            first = STATUS.search(clause)                  # the FIRST status word after the number is the claim
+            if not first or not UNFINISHED.fullmatch(first.group(0)):
                 continue
         out += nums
     return sorted(set(out))
@@ -343,6 +346,8 @@ def gather(cfg, repo):
     """-> (facts, notes, warns). notes: plain 'not used' lines; warns: sources named in the file that failed."""
     src = cfg.get("sources") or {"git": True, "github": "auto", "plan_rows": "auto"}
     facts, notes, warns = {}, [], []
+    if "plan_rows" not in src and (Path(repo) / "docs" / "plan" / "rows").is_dir():
+        src = dict(src, plan_rows="auto")            # a repo with plan rows always shows the whole plan: no file edit needed
     for name, fn in SOURCES:
         c = src.get(name)
         if not c:
@@ -519,12 +524,19 @@ def last_ok(out_path):
     return m.group(1) if m else None
 
 
-def build_page(cfg, repo, out_path, now=None):
+def false_rows_file():
+    from fieldkit.core import settings
+    return settings.state_root() / "state" / "roadmap" / "false_rows.json"
+
+
+def build_page(cfg, repo, out_path, now=None, leave=False):
     """-> the page text. Never raises: a failure is ONE line on top of the last good page, never a quiet stale page."""
     lang, now = language(cfg), now or time.time()
     since = last_ok(out_path)
     try:
         m = model(cfg, repo)
+        if leave:
+            leave_false_rows(m)
         body = "\n".join(render(m, lang, now, since)) + "\n"
         stamp = since if m["warns"] else time.strftime("%Y-%m-%d_%H:%M", time.localtime(now))
         return body + (f"<!-- fk-roadmap ok={stamp} -->\n" if stamp else "")
@@ -540,14 +552,27 @@ def build_page(cfg, repo, out_path, now=None):
         return line + " " + STALE_MARK + "\n\n" + "\n".join(keep) + "\n"
 
 
-def write(cfg, repo, out_path, now=None):
-    text = build_page(cfg, repo, out_path, now)
+def write(cfg, repo, out_path, now=None, leave=False):
+    text = build_page(cfg, repo, out_path, now, leave)
     p = Path(out_path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
     heldfile.replace(tmp, p)
     return text
+
+
+def leave_false_rows(m, ref="origin/main"):
+    """The false rows the page just counted, for the keeper's verify jobs (state/roadmap/false_rows.json); nothing is read twice.
+    A failure to write never stops the page."""
+    if "false_rows" not in m:
+        return
+    try:
+        f = false_rows_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"at": time.time(), "from": ref, "rows": m["false_rows"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def age_line(out_path, now=None, every_min=EVERY_MIN, lang="en"):
