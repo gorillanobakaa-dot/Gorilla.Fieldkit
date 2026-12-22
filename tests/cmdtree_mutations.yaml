@@ -28,7 +28,7 @@
 - file: fieldkit/core/cmdtree.py
   swap:
   - '    return _QUOTED.sub("__", command)'
-  - '    return _QUOTED.sub(\'""\', command)'
+  - '    return _QUOTED.sub(''""'', command)'
   why: a blanked quote must not look like the start of a quoted command
 - file: fieldkit/core/cmdtree.py
   swap:

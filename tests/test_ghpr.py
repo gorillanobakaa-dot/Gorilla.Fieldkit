@@ -65,6 +65,31 @@ def test_log_of_a_pr_finds_failing_tests_and_strips_escapes(fake):
     assert "\x1b" not in json.dumps(r) and j["first_error"]
     assert j["signature"]
 
+REUSE_LINE = ("ci-tests: nothing reused from 0 earlier result file(s) of heads abc1234 - "
+              "no earlier run of this pull request left results\n")
+
+
+def test_a_named_failing_test_never_gets_a_cause_from_another_line_of_the_log():
+    """2026-12-22, PRs 2481 and 2483: the page said ci-shard-timeout and ci-reuse-stays-zero for reds whose log named
+    the failing test; the lesson had matched a line every run printed."""
+    d = ghpr.digest(REUSE_LINE + "FAILED tests/test_x.py::test_y - AssertionError: the pid file was never written\n")
+    assert d["failed_tests"] == ["tests/test_x.py::test_y"]
+    assert d["signature"] == "UNRECOGNIZED" and d["also"] == ["ci-reuse-stays-zero"]
+    page = ghpr.render_log({"repo": "acme/App", "run": 1, "jobs": [dict(d, name="shard", id=1)], "note": None})
+    assert "known cause: UNRECOGNIZED" in page and "also in the log (not what failed): ci-reuse-stays-zero" in page
+
+
+def test_a_log_with_no_failing_test_keeps_the_cause_found_anywhere_in_it():
+    d = ghpr.digest(REUSE_LINE + "the job ended\n")
+    assert d["failed_tests"] == [] and d["signature"] == "ci-reuse-stays-zero" and d["also"] == []
+
+
+def test_the_lesson_of_the_failing_line_comes_before_one_found_elsewhere():
+    d = ghpr.digest(REUSE_LINE + "ERROR tests/test_x.py::test_y - Failed: LEAK: tests/test_x.py::test_y left a child "
+                    "process running: pid 7 python -m thing\n")
+    assert d["signature"] == "ci-killed-by-another-tests-leftover" and d["also"] == ["ci-reuse-stays-zero"]
+
+
 def test_unreadable_log_is_one_plain_line(fake):
     fake(fake_gh.detail_scenario(time.time()))
     r = ghpr.log_for(900000001, "acme/App")
