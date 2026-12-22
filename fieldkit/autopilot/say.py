@@ -421,7 +421,7 @@ def _secret(path):
     if hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm):
         return True
     from ..harvest.discover import is_secret
-    name = os.path.basename(path)
+    name = norm.rsplit("/", 1)[-1]       # not os.path.basename: on Linux a backslash path would be one "name" holding the folder words
     if not (_WORDS.search(norm) or is_secret(name)):
         return False
     # a data file opens only when the one flagged word is `token` in a FOLDER name (fieldkit/tokens/surfaces.yaml: three
