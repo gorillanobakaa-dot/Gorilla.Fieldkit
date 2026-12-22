@@ -29,9 +29,27 @@ def _size(args):
                           encoding="utf-8", errors="replace")
 
 
+class SizeError(Exception):
+    """The size program refused or failed: its own words and exit code are shown, never hidden."""
+    def __init__(self, result):
+        self.code = result.returncode or 1
+        self.text = (result.stderr or result.stdout or "").strip()
+        try:                                        # the size program's --json error carries its plain sentence
+            self.text = json.loads(result.stdout)["error"]
+        except (ValueError, KeyError, TypeError):
+            pass
+
+
+def _fail(e):
+    print(e.text, file=sys.stderr)
+    return e.code
+
+
 def _biggest_files(root, n=15):
     """-> [(bytes, path)] the biggest files under root, biggest first."""
     r = _size(["find", "--json", "--type", "f", "--sort", "size", "-n", str(n), root])
+    if r.returncode != 0:
+        raise SizeError(r)
     try:
         found = json.loads(r.stdout)["roots"][0]["found"]
     except (ValueError, KeyError, IndexError):
@@ -51,7 +69,10 @@ def run_plain(verb, args, w, root="."):
     if verb == "biggest":
         cmd = [root]
     elif verb == "files":
-        rows = _biggest_files(root)
+        try:
+            rows = _biggest_files(root)
+        except SizeError as e:
+            return _fail(e)
         print("\n".join(f"{_human(b):>10}  {p}" for b, p in rows) or w["nothing"])
         return 0
     elif verb == "find":
@@ -64,7 +85,10 @@ def run_plain(verb, args, w, root="."):
     elif verb == "empty":
         cmd = ["empty", root]
     elif verb == "recycle":
-        rows = _biggest_files(root)
+        try:
+            rows = _biggest_files(root)
+        except SizeError as e:
+            return _fail(e)
         print(w["biggest_files"] + ":")
         print("\n".join(f"{_human(b):>10}  {p}" for b, p in rows) or w["nothing"])
         print("fk size recycle PATH ...")
@@ -73,8 +97,10 @@ def run_plain(verb, args, w, root="."):
         print(w["hint_plain"])
         return 2
     r = _size(cmd)
+    if r.returncode != 0:
+        return _fail(SizeError(r))
     print((r.stdout or "").rstrip() or w["nothing"])
-    return 0 if r.returncode == 0 else 1
+    return 0
 
 
 def _paint(text, role, color):
@@ -120,7 +146,10 @@ def _wait(w, read=input):
 
 
 def recycle_screen(root, w, read=input, read_key=None):
-    rows = _biggest_files(root)
+    try:
+        rows = _biggest_files(root)
+    except SizeError as e:
+        return _fail(e)
     if not rows:
         print(w["nothing"])
         return 0
@@ -140,8 +169,12 @@ def recycle_screen(root, w, read=input, read_key=None):
         return 0
     r = _size(["recycle", *paths])
     print((r.stdout or "").rstrip())
-    print(w["sent"] if r.returncode == 0 else w["failed"])
-    return 0 if r.returncode == 0 else 1
+    if r.returncode != 0:
+        print((r.stderr or "").rstrip(), file=sys.stderr)
+        print(w["failed"], file=sys.stderr)
+        return r.returncode
+    print(w["sent"])
+    return 0
 
 
 def interactive(root, w, read_key=None):

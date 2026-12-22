@@ -123,6 +123,12 @@ timers:
   basis: fixed
   reason: Silence (no output, no CPU) is now reported once and the command runs on; only the wall deadline (run time) and
     a measured spin of a lone process (busy_s) stop it.
+- where: fieldkit/core/heldfile.py:free
+  acts_on: the program that holds one file open
+  trigger: a person typed `fk free FILE --force` at a terminal and answered yes
+  basis: proof
+  reason: The program was found holding this file (Restart Manager or /proc) and it did not close when asked; a person
+    ordered it by name. No job and no hook reaches it. The clock only bounds how long the polite close is waited for.
 - where: fieldkit/core/liveness.py:stop_pid
   acts_on: one recorded member
   trigger: PID and creation time match a step past its deadline or an ORPHAN
