@@ -207,7 +207,24 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
 
 PLAN ITEM: {row}
+ACCEPT: git status --short
 """
+
+
+def mend_brief(text, row_id, short=""):
+    """G12.3: a brief the NEWER lint refuses (no THE REAL QUESTION near the top, no ACCEPT command, no plan item) gets
+    the missing lines, so an old or hand-edited brief is regenerated for the same rows, never left UNHANDLED."""
+    from . import acceptline, brieflint
+    if not brieflint.has_real_question(text):
+        lines = text.splitlines()
+        at = 1 if lines and lines[0].startswith("#") else 0
+        lines.insert(at, f"\nTHE REAL QUESTION: what the owner asked for in plan row {row_id}: {short or row_id}\n")
+        text = "\n".join(lines)
+    if "PLAN ITEM:" not in text:
+        text += f"\n\nPLAN ITEM: {row_id}\n"
+    if not acceptline.find(text):
+        text += "\nACCEPT: git status --short\n"
+    return text
 
 
 def _stamp_of(t):
@@ -702,6 +719,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         if model == "opus":
             again["allow_expensive"] = True          # chosen under the owner's `models allow` (opus_allowed)
         text += f"\n\n## Model\n\n{model}, effort {effort}: {why_model}\n"
+        text = mend_brief(text, head["row"], short_what(head["what"]))
         bp = p.write_brief(name, text)
         where = repo_cwd(head["repo"])
         if where:
@@ -712,6 +730,10 @@ def rule_slot_fill(p, cfg, st, ctx):
         keeper.persist(st)                           # mid-start never starts this row again on the next pass
         a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {', '.join(ids)} ({head['repo']})", ctx, title=title,
                           **again)                   # a retry names why, so the finished first job does not refuse it
+        if not a["ok"] and "BriefRefused" in a["what"]:      # G12.3: the newer lint refused it: a fresh brief, same rows, once
+            bp = p.write_brief(name, mend_brief(text, head["row"], short_what(head["what"])))
+            a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {', '.join(ids)} ({head['repo']}, brief regenerated)",
+                              ctx, title=title, **again)
         if not a["ok"]:
             for i in ids:                            # not started: the try was not used
                 if before[i] is None:
@@ -1115,3 +1137,60 @@ def main(argv=None, repo=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# --- the SLOTS line (G12.3): Zero sees the free slots every turn ---------------------------------------------------
+
+_ADMIT_FULL = re.compile(r"runs (\d+) job\(s\) at once")
+_ADMIT_FREE = re.compile(r"(\d+) of (\d+) running")
+
+
+def slots_next(p, led, st, now, ok, why):
+    """-> the plain words for a free slot: what slot_fill starts next, or why it cannot (hot, capped, no open row)."""
+    if not ok:
+        return f"cannot start now: {why[:110]}"
+    rows = startable(p.plan_rows())
+    if not rows:
+        return "no open row in the plan: nothing to start"
+    mine = st.get("rows") or {}
+    for r in rows:
+        m = mine.get(r["row"]) or {}
+        if (m.get("closed") or m.get("tries", 0) >= MAX_TRIES or _live(led, r["row"])
+                or now - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
+            continue
+        return f"slot_fill starts row {r['row']} next"
+    return "slot_fill cannot start a row: " + (idle_reasons(p, st, {"led": led, "now": now}) or "none open")
+
+
+def slots_line(p=None, led=None, st=None, now=None, waiting=None, unhandled=None):
+    """ONE line, the same count `task start` uses (routing.admit): `SLOTS n of N busy (ids); m waiting; k ended
+    unhandled`, and, while a slot is free with nothing waiting, what slot_fill does about it."""
+    import time as _t
+    from . import keeper, routing, watch
+    now = _t.time() if now is None else now
+    p = p or keeper.Ports()
+    led = p.ledger() if led is None else led
+    st = keeper.load_state() if st is None else st
+    ok, why = p.admit(led, None)
+    live = [t["id"] for t in routing.running(led, now)] if led else []
+    m = _ADMIT_FREE.search(why or "") or None
+    cap = int(m.group(2)) if m else None
+    if cap is None:
+        m = _ADMIT_FULL.search(why or "")
+        cap = int(m.group(1)) if m else len(live) + (1 if ok else 0)
+    if waiting is None:
+        try:
+            from .. import admission
+            waiting = len(admission.waiting())
+        except Exception:  # noqa: BLE001 - no queue folder: nothing waits
+            waiting = 0
+    if unhandled is None:
+        try:
+            unhandled = sum(1 for f in watch.findings(led, now=now) if f["state"] in ("UNHANDLED", "DIED"))
+        except Exception:  # noqa: BLE001
+            unhandled = 0
+    ids = ", ".join(i[-6:] for i in live[:6])
+    line = f"SLOTS {len(live)} of {cap} busy ({ids or '-'}); {waiting} waiting; {unhandled} ended unhandled"
+    if len(live) < cap and not waiting:
+        line += " - IDLE SLOT: " + slots_next(p, led, st, now, ok, why)
+    return line
