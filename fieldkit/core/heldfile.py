@@ -29,6 +29,8 @@ import sys
 import time
 from pathlib import Path
 
+from .. import proc as fkproc
+
 NEVER = {n.lower() for n in """
 claude codex gemini opencode kiro node python pythonw py cmd powershell pwsh bash sh zsh fish wt windowsterminal conhost
 openconsole terminal iterm2 alacritty kitty wezterm gnome-terminal-server konsole xterm tmux
@@ -147,26 +149,25 @@ def _close_windows(target, holders):
         for h in wins:
             u.PostMessageW(h, 0x0010, 0, 0)               # WM_CLOSE
         return lambda: any(u.IsWindow(h) for h in wins), bool(wins)
-    import subprocess
     if sys.platform == "darwin":
-        apps = {Path(e).parent.parent.parent.stem for _, _, e in holders if ".app/" in e}
-        for app in apps:
-            script = (f'tell application "{app}" to close (every document whose path is "{Path(target).resolve()}")')
-            subprocess.run(["osascript", "-e", script], capture_output=True, timeout=20)
+        apps = sorted({Path(e).parent.parent.parent.stem for _, _, e in holders if ".app/" in e})
+        doc = str(Path(target).resolve())
+        script = "\n".join(f'tell application "{a}" to close (every document whose path is "{doc}")' for a in apps)
+        if apps:
+            fkproc.run(["osascript", "-e", script], capture_output=True)
         return lambda: bool(_holders(target)), bool(apps)
     if shutil.which("wmctrl"):
-        r = subprocess.run(["wmctrl", "-c", Path(target).name], capture_output=True, timeout=20)
+        r = fkproc.run(["wmctrl", "-c", Path(target).name], capture_output=True)
         return lambda: bool(_holders(target)), r.returncode == 0
     return (lambda: False), False
 
 
 def _reopen(exe, target):
-    import subprocess
     try:
         if sys.platform == "darwin" and ".app/" in exe:
-            subprocess.Popen(["open", "-a", exe.split(".app/")[0] + ".app", str(target)])
+            fkproc.Popen(["open", "-a", exe.split(".app/")[0] + ".app", str(target)])
         elif exe:
-            subprocess.Popen([exe, str(target)], close_fds=True)
+            fkproc.Popen([exe, str(target)], close_fds=True)
         else:
             return False
         return True
