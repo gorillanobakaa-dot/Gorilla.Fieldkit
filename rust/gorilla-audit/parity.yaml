@@ -5063,8 +5063,12 @@ commands:
     - id: roundup:opt:--all
       kind: option
       what: --all
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'gather-desktop'
+      proof: '--all brings the archived sessions in, in both readers (the test runs both values)'
+      proven_by: tests/test_session_parity_w5d.py::test_gather_desktop_same_rows
     - id: roundup:opt:--hours
       kind: option
       what: --hours
@@ -5088,8 +5092,9 @@ commands:
     - id: roundup:opt:--out
       kind: option
       what: --out
-      status: gap
+      status: keep-python
       wave: 5
+      why: '--out names the folder where handover WRITES one brief file per open session; the reading of the folder name is Rust (roundup out-dir)'
     - id: roundup:opt:--session
       kind: option
       what: --session
@@ -5140,13 +5145,18 @@ commands:
     - id: roundup:fn:roundup._epoch
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_epoch
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'epoch'
+      proof: 'roundup epoch VALUE [--fallback N]: the same seconds as _epoch for numbers, ISO times with offsets and junk'
+      proven_by: tests/test_session_parity_w5d.py::test_epoch_same_as_python
     - id: roundup:fn:roundup._event_wake
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_event_wake
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it spends the wake: fanout_event_ok marks the registered event as used in eventwakes.json and appends event-wake-relayed to the prwake log, so a read-only copy would let one wake pass twice'
     - id: roundup:fn:roundup._fallback_line
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_fallback_line
@@ -5189,8 +5199,12 @@ commands:
     - id: roundup:fn:roundup._midnight
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_midnight
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'midnight'
+      proof: 'roundup midnight NOW: the same local midnight as _midnight, DST days included'
+      proven_by: tests/test_session_parity_w5d.py::test_midnight_same_as_python
     - id: roundup:fn:roundup._msg_text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_msg_text
@@ -5203,8 +5217,12 @@ commands:
     - id: roundup:fn:roundup._out_dir
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_out_dir
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'out-dir'
+      proof: 'roundup out-dir: the same folder as _out_dir, a worktree followed to the main checkout'
+      proven_by: tests/test_session_parity_w5d.py::test_out_dir_follows_a_worktree_to_the_main_checkout
     - id: roundup:fn:roundup._text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_text
@@ -5276,8 +5294,12 @@ commands:
     - id: roundup:fn:roundup.gather_desktop
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather_desktop
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'gather-desktop'
+      proof: 'roundup gather-desktop [--all] [--host-session ID]: the same rows, field by field, as gather_desktop'
+      proven_by: tests/test_session_parity_w5d.py::test_gather_desktop_same_rows
     - id: roundup:fn:roundup.gather_others
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather_others
@@ -5366,8 +5388,12 @@ commands:
     - id: roundup:fn:roundup.up_chain_targets
       kind: routine
       what: fieldkit/lifecycle/roundup.py::up_chain_targets
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'up-chain'
+      proof: 'roundup up-chain SENDER: the same set of up-chain targets as up_chain_targets'
+      proven_by: tests/test_session_parity_w5d.py::test_up_chain_targets_same_set
     - id: roundup:output:one brief per open session + summary
       kind: output
       what: one brief per open session + summary
