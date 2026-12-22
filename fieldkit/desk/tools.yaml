@@ -71,6 +71,7 @@ tools:
 - id: ps-compat-check
   title: Detect and fix PowerShell 5.1/7 compatibility issues in .ps1 files before CI runs (Expand-Archive, Get-FileHash, ConvertFrom-Json -AsHashtable)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks .ps1 files for PowerShell 5.1/7 faults; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, repair, ps-compat-check]
   path: ${FIELDKIT}/fieldkit/repair/ps_compat_check.py
   inputs:
@@ -267,6 +268,7 @@ tools:
 - id: pref-conflicts
   title: One pref, one value - no two definitions the Firefox patch set adds may disagree (also in set-proof and the build gate)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks that no two Firefox pref definitions disagree; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, build-harness, pref-conflicts]
   path: ${FIELDKIT}/fieldkit/buildh/prefconflicts.py
   inputs:
@@ -279,6 +281,7 @@ tools:
 - id: platform-check
   title: Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason
   harness: fieldkit
+  doors: {tui: null, tui_why: "it holds every card's platforms to its tests; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit.desk.platformcheck]
   path: ${FIELDKIT}/fieldkit/desk/platformcheck.py
   platforms: [windows, linux]
@@ -288,6 +291,7 @@ tools:
 - id: rationale-check
   title: "Every tool card says why it exists in plain words (fieldkit/desk/rationale/); a new or changed card without one fails"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks that every card has its plain rationale file; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, cards, rationale]
   inputs: []
   path: ${FIELDKIT}/fieldkit/desk/rationalecheck.py
@@ -365,6 +369,7 @@ tools:
 - id: refcheck
   title: Which files named in a list (manifest), link or import do not exist
   harness: fieldkit
+  doors: {tui: null, tui_why: "it lists the named files that do not exist; a read-only list with nothing to pick"}
   entry: [python, -m, fieldkit, refcheck]
   path: ${FIELDKIT}/fieldkit/build/refcheck.py
   inputs:
@@ -2223,6 +2228,7 @@ tools:
 - id: mandate-gate
   title: "The pre-push gate a repository's hook calls: a push goes without the owner flag ONLY when it came through fieldkit ship push, a mandate in force names the repository, every branch is allowed and fast-forwards under its own name, every tag is new on a commit GitHub has; no deletes, no moved tags"
   harness: fieldkit
+  doors: {tui: null, tui_why: "the pre-push hook calls it on every push; no person runs it"}
   entry: [python, -m, fieldkit, mandate, gate]
   path: ${FIELDKIT}/fieldkit/mandate/gate.py
   inputs:
@@ -3498,6 +3504,7 @@ tools:
 - id: bh-leakgate-ci
   title: The Linux leak gate on a GitHub ubuntu runner (kernel with no veth) - pack the context here, run there, record the result here
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the leak gate on a GitHub runner and records the verdict; it runs unattended"}
   entry: [python, -m, fieldkit, build-harness, leakgate-ci]
   path: ${FIELDKIT}/fieldkit/leakgate/ci.py
   inputs:
@@ -3516,6 +3523,7 @@ tools:
 - id: bh-leakgate-selftest
   title: Can the leak gate run on this Linux machine (root, ip, nft, ...)? Changes nothing; needs no task
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks once whether the leak gate can run here and changes nothing; nothing to pick"}
   entry: [python, -m, fieldkit, build-harness, leakgate-selftest]
   path: ${FIELDKIT}/fieldkit/leakgate/linux.py
   inputs: []
@@ -3735,6 +3743,7 @@ tools:
 - id: i18n
   title: Translation tables checked - complete, unique per language, every used string covered; disjoint word lists
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the translation tables; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, i18n]
   path: ${FIELDKIT}/fieldkit/method/i18n.py
   inputs:
@@ -4181,6 +4190,7 @@ tools:
 - id: xzcheck
   title: An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks one xz archive's size and memory cap and prints the verdict; nothing to pick"}
   entry: [python, -m, fieldkit, xzcheck]
   path: ${FIELDKIT}/fieldkit/method/xzcheck.py
   inputs:
@@ -5431,6 +5441,7 @@ tools:
 - id: skill-frontmatter-check
   title: "Validate a skill's Agent Skills metadata and folder contract; recommendations are errors"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks one skill's metadata; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, skills, validate, --strict]
   path: ${FIELDKIT}/fieldkit/skills/spec.py
   inputs:
@@ -5568,6 +5579,7 @@ tools:
 - id: brace-parity-check
   title: "C and C++ delimiter balance ({} () []) before a two-hour compile; comments, strings and preprocessor lines are blanked first; lexical only"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks C and C++ brace balance before a compile; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, repair, brace-parity-check]
   path: ${FIELDKIT}/fieldkit/repair/brace_parity_check.py
   inputs:
@@ -5584,6 +5596,7 @@ tools:
 - id: pwsh-syntax-check
   title: "PowerShell .ps1 files with bash written into them (heredoc, export, $(cmd)) or unbalanced braces; also asks powershell/pwsh's own parser when present"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks PowerShell files for bash written into them; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, repair, pwsh-syntax-check]
   path: ${FIELDKIT}/fieldkit/repair/pwsh_syntax_check.py
   inputs:
@@ -5616,6 +5629,7 @@ tools:
 - id: pid-guarded-stop
   title: "Stop a process only when its name AND start time match the PID you meant; check by default, --stop ends it and its children"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks or stops one process given by its PID; the PID is the whole input"}
   entry: [python, -m, fieldkit, repair, pid-guarded-stop]
   path: ${FIELDKIT}/fieldkit/repair/pid_guarded_stop.py
   inputs:
@@ -5849,6 +5863,7 @@ tools:
 - id: pycache-compare
   title: "The hook-timing test in the main checkout against a fresh job worktree: what a worker pays for having no bytecode; slow hook worktree pycache"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it times one hook test in two checkouts and prints both numbers; nothing to pick"}
   entry: [python, -m, fieldkit, pycache, compare]
   path: ${FIELDKIT}/fieldkit/pycache/compare.py
   inputs:
@@ -6179,6 +6194,7 @@ tools:
 - id: hookd
   title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; "rust" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's
   harness: fieldkit
+  doors: {tui: null, tui_why: "a resident server that answers the hooks of every session; no person talks to it"}
   entry: [python, -m, fieldkit.hookd.switch]
   path: ${FIELDKIT}/fieldkit/hookd/switch.py
   inputs:
@@ -6695,6 +6711,7 @@ tools:
 - id: validate-json
   title: Check that every JSON file in a folder parses (UTF-8, BOM or UTF-16)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks that every JSON file in one folder parses; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, kit, validate-json]
   path: ${FIELDKIT}/fieldkit/kits/validate_json.py
   inputs:
@@ -6709,6 +6726,7 @@ tools:
 - id: validate-pwsh
   title: Syntax-check every PowerShell script in a folder
   harness: fieldkit
+  doors: {tui: null, tui_why: "it syntax-checks every PowerShell script in one folder; it prints pass or fail lines and runs unattended in CI or a hook"}
   entry: [python, -m, fieldkit, kit, validate-pwsh]
   path: ${FIELDKIT}/fieldkit/kits/validate_pwsh.py
   inputs:
