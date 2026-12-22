@@ -165,11 +165,13 @@ def compact(exe: Path, asked: list[tuple[str, str]]) -> list[dict]:
 def golden(exe: Path | None = None) -> dict:
     """{language: [(query, wanted, first result or "")]} for every golden query that does not put the wanted tool first
     (find_golden.yaml). Each query is asked in its own language."""
+    from fieldkit.core import uilang
     exe = exe or find_binary()
     if exe is None:
         return {"": [("", "", "the search program is not on this computer")]}
     asked = [(code, query, tool)
              for code, wanted in findlist.read_yaml(Path(__file__).with_name("find_golden.yaml")).items()
+             if code in uilang.LANGUAGES         # G17.50: the five are offered; the other tables stay out of the choice
              for tool, queries in wanted.items() for query in queries]
     wrong = {}
     for (code, query, tool), answer in zip(asked, compact(exe, [(code, query) for code, query, _ in asked])):

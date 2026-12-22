@@ -1,5 +1,6 @@
 # The words tables of Fieldkit (G17.50): each says every word in en, es, it, pt, ro. Check: tests/test_uilang_tables.py.
 tables:
   - fieldkit/roadmap/words.yaml
+  - fieldkit/man_words.yaml
 # Tables not yet done. May only shrink: when one is complete, move it to `tables`. Never add to it.
 baseline: []
