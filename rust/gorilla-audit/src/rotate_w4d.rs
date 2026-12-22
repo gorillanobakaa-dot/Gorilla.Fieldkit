@@ -4,7 +4,6 @@
 
 use crate::json;
 use std::io::{Read, Seek, SeekFrom};
-use std::process::Command;
 
 pub const ROTATE_W4D_HELP: &str = "rotate title-of FILE | rotate worktree-branch FOLDER | rotate worktree-head FOLDER";
 pub const VERBS: [&str; 3] = ["title-of", "worktree-branch", "worktree-head"];
@@ -29,7 +28,7 @@ pub fn title_of(file: &str) -> String {
 
 fn git(folder: &str, args: &[&str]) -> Option<String> {
     if !std::path::Path::new(folder).is_dir() { return None; }
-    let out = Command::new("git").arg("-C").arg(folder).args(args).output().ok()?;
+    let out = crate::proc::command("git").arg("-C").arg(folder).args(args).output().ok()?;
     if !out.status.success() { return None; }
     Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
