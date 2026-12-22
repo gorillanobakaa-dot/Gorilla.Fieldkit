@@ -297,12 +297,11 @@ web-download
 web-fetch
 web-more
 web-search
-# --- thermal (1)
-sensors-gorilla
+# --- thermal (0)
 # --- network (0)
-# --- github (13)
-# --- models (13)
-# --- windows (12)
+# --- github (0)
+# --- models (0)
+# --- windows (0)
 # --- gorilla-opencode (0)
 # --- firefox (0)
 # --- media (0)
