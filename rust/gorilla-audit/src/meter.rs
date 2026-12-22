@@ -5,9 +5,9 @@
 //!                   [--assume NAME=PUBLIC] [--since T] [--until T] [--json] [--doctor] [--prices FILE]
 //!   ga cost-report --since T [--until T] [--peer FILE ...] [--bill USD] [--mine] [--json] [--machine TAG]
 //!
-//! Source today: Claude Code transcripts (CLAUDE_CONFIG_DIR or ~/.claude, projects/*/*.jsonl and each session's
-//! subagents/*.jsonl). Antigravity, Codex, Gorilla OpenCode and the generic usage files are still read by the old
-//! reader (parity.yaml says gap, wave 1b). A transcript is read line by line, so a 1 GB file needs little memory.
+//! Sources: Claude Code transcripts (CLAUDE_CONFIG_DIR or ~/.claude, projects/*/*.jsonl and each session's subagents/*.jsonl),
+//! and in meter/sources.rs and meter/antigravity.rs Antigravity, Codex (also .jsonl.zst), Gorilla OpenCode, the generic usage
+//! files and IBM Bob. A transcript is read line by line, so a 1 GB file needs little memory.
 //! Reads files only; writes nothing; no network; std only.
 
 use std::collections::{BTreeMap, HashMap, HashSet};

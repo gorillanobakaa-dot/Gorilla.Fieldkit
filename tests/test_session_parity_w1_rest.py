@@ -492,3 +492,17 @@ def test_cost_report_text_and_peer_candidates_are_the_same(env, tmp_path):
     for extra in ([], ["--bill", "40"], ["--mine"]):      # the text a person reads, byte for byte
         (pc, po, _), (rc, ro, _) = proof.run(py + extra, e), proof.run(ga + extra, e)
         assert pc == rc == 0 and po.strip() and po == ro, extra
+
+
+@needs_exe
+def test_a_file_named_on_the_command_line_is_read_by_the_source_that_owns_it(env):
+    home = Path(env["HOME"])
+    rollout = next((home / ".codex" / "sessions").rglob("rollout-2026-12-20T09-00-00-*.jsonl"))
+    usage = home / "usage" / "agentx" / "s9.jsonl"
+    db = home / ".gemini" / "antigravity" / "conversations" / "ag-one-0001.db"
+    tx = home / ".gemini" / "antigravity-cli" / "brain" / "ag-two-0002" / ".system_generated" / "logs" / "transcript.jsonl"
+    for f in (rollout, usage, db, tx):
+        rows = check_json(env, [str(f), "--calls", "--json"])
+        assert len(rows) == 1 and rows[0]["calls"] > 0, f
+    assert check_json(env, [str(rollout), "--json"])[0]["session"] == rollout.stem      # a named file keeps its own stem
+    assert check_json(env, ["--source", "codex", "--list", "1", "--json"])[0]["session"] != rollout.stem
