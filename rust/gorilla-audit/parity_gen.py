@@ -271,6 +271,45 @@ KEEP = {
     'kpi:output:state.json + kpi.json': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
 }
 
+# G17.29 last 24: the rule that settled each row is the one the rotate verbs already follow (see rotate:verb:check): the Rust program
+# READS and never writes, starts nothing and stops nothing. A row that writes, starts or acts stays in Python with the reason; a row
+# that is only a helper of a reader that is already proven in Rust points at that proof.
+KEEP.update({
+    'capture:opt:--check': 'it asks the operating system: `capture state --check` reads switch.json AND the scheduler (schtasks on Windows, systemctl --user on Linux, see fieldkit/capture/switch.py state); the Rust capture verbs read the journal only',
+    'capture:opt:--device': 'it STARTS the audit on another computer: capture audit --device opens the cable probe or ssh to that peer (fieldkit/capture/audit.py remote)',
+    'capture:opt:--via': 'it STARTS the audit on another computer: --via only picks the road (cable, ssh) that capture audit --device then opens (fieldkit/capture/audit.py remote)',
+    'capture:opt:--find': 'it follows a WRITE: capture scripts --find calls scripthub.index first, which rewrites state/capture/scripts/index.json on every call (fieldkit/capture/scripthub.py)',
+    'capture:opt:--intent': 'it WRITES and may call a model: capture distill recipes --intent aligns a group into fieldkit/method/workflows/*.yaml with --apply and names it with a model with --name (fieldkit/capture/cli.py _one_recipe)',
+    'capture:fn:cli._one_recipe': 'it WRITES and may call a model: with --apply it writes fieldkit/method/workflows/INTENT.yaml and .procedure.yaml and marks the episodes; with --name it asks a model (fieldkit/capture/cli.py)',
+    'rotate:opt:--accept': 'it is an option of rotate handover, which WRITES (see rotate:verb:handover): it only sets the accept line of the brief for a successor started as a job',
+    'rotate:opt:--plan': 'it is an option of rotate handover, which WRITES (see rotate:verb:handover): it only sets the plan row of the brief for a successor started as a job',
+    'rotate:fn:rotate._honesty': 'its only caller is rotate handover, which WRITES (see rotate:verb:handover); it runs fieldkit/method/honesty.py, the honesty checker, which has no Rust twin',
+    'rotate:fn:rotate._root': 'it only returns fieldkit.core.settings.ROOT for the writers that keep state/rotate (_state_root, state_dir); the Rust verbs take the folder from their own arguments',
+    'rotate:fn:rotate.agents_status': 'its only caller is rotate doctor, which WRITES a probe file into state/rotate and asks fieldkit/autopilot/room.py doctor() whether the room hook is wired (no Rust twin)',
+    'rotate:fn:rotate.permanence_reasons': 'its only caller is the Stop hook (rotate:verb:stop-hook), which WRITES and STARTS; it runs git and gh through fieldkit/lifecycle/permanence.py, which has no Rust twin',
+    'rotate:fn:rotate.sessions': 'its callers are rotate check (appends verdicts.jsonl) and the Stop hook pass over finished side sessions (retires them); the plain listing of sessions is already Rust (agent-sessions list)',
+    'rotate:fn:rotate.start_missing': 'its only caller is rotate handover, which WRITES (see rotate:verb:handover); it reads the whole command tree through fieldkit/lifecycle/brieflint.py (no Rust twin)',
+    'roundup:fn:roundup.hidden_rows': 'it only GATHERS the hidden desktop sessions from the process table (fieldkit/lifecycle/hidden.py summary_rows, no Rust twin); the Rust renderer takes them as roundup sitreps --hidden FILE.json (wave 5)',
+})
+
+# G17.29: two helpers of the refusals list that Rust does inside `refusals list`, proven by the burst and fixture test.
+MAPPED.update({
+    'refusals:fn:refusals._epoch_t': ('refusals list', '--policy', 'tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same'),
+    'refusals:fn:refusals._fixture_res': ('refusals list', '--policy', 'tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same'),
+})
+
+# Hooks that stay in Python: the same rule. The hook still starts through the Rust front (rust/gorilla-hook), which calls the Python
+# decision and falls back to fieldkit/hookd/client.py; a session never runs without its check.
+HOOK_KEEP = {
+    "rotate stop hook (Claude Code Stop)": "it WRITES and STARTS: the Stop hook runs the keeper tick, the auto-report and the next-order and asks gh for each PR (see rotate:verb:stop-hook); the Rust front rust/gorilla-hook already carries it to the resident Python decision and falls back to the Python client",
+    "rotate check at session start and per turn": "the decision WRITES: rotate check appends verdicts.jsonl (see rotate:verb:check); the Rust verdict (rotate verdict) is proven, and the Python entry fieldkit/hookd/client.py stays the one that runs it",
+    "Antigravity PreInvocation / PostInvocation": "it WRITES: both calls run rotate.measure, which keeps state/rotate/meters/ID.json (see rotate:verb:measure), and the hook keeps its own state file (fieldkit/antigravity/hooks.py)",
+    "cost guard: brake and idle retire": "it ACTS: the brake and the idle retire write retired.json and the hand-over of a session (fieldkit/lifecycle/costguard.py retire); the numbers it reads (session-cost) are Rust and proven in wave 1",
+    "capture hook (journal before processing)": "it WRITES: the hook appends to the journal and fsyncs it before anything else (fieldkit/capture/hook.py, store.py); the Rust capture verbs only read the journal",
+    "autopilot budget and checkpoint": "it WRITES: hook_pre and hook_post rewrite the job's meter.json on every call (fieldkit/autopilot/budget.py); the dollars it reads (session-cost) are Rust and proven in wave 1",
+    "roundup of open sessions (Zero loop)": "the Zero loop runs fieldkit roundup, whose handover, retire and allow WRITE files (fieldkit/lifecycle/roundup.py); the read-only sitreps part is Rust (roundup sitreps) and proven in wave 5",
+}
+
 # What the Rust program does today (checked against `gorilla-audit relapse --help`; the test re-checks every one).
 RUST = {
     "relapse": ("relapse scan", "the Rust verb is the engine of fk relapse"),
@@ -388,6 +427,8 @@ def hook_entry(n, c, f, w, wv, old):
     kept = next((h for h in (old.get("hooks") or []) if h.get("name") == n), {})
     if kept.get("status") == "rust" and kept.get("proof") and kept.get("proven_by"):
         e.update(status="rust", proof=kept["proof"], proven_by=kept["proven_by"])
+    elif n in HOOK_KEEP:
+        e.update(status="keep-python", why=HOOK_KEEP[n])
     return e
 
 
