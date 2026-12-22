@@ -14,7 +14,7 @@ use std::collections::HashMap;
 
 type Fail = (u8, String);
 
-const SURFACES: &str = include_str!("rotate_surfaces.yaml");
+pub(crate) const SURFACES: &str = include_str!("rotate_surfaces.yaml");
 const NO_COMPACT_ENV: [&str; 2] = ["DISABLE_AUTO_COMPACT", "DISABLE_COMPACT"];
 const LEVELS: [&str; 3] = ["OK", "WARN", "ROTATE"];
 // DEFAULTS of rotate.py
@@ -27,13 +27,13 @@ const WARN_FRAC: f64 = 0.6;
 const ROTATE_FRAC: f64 = 0.75;
 
 #[derive(Default, Clone)]
-struct Agent { compacts: bool, window: Option<i64>, windows: Vec<(String, i64)>, rotate_at: Option<i64> }
-struct Surface { source: String, place: String, how: String }
-struct Table { rotate_at: i64, agents: HashMap<String, Agent>, surfaces: Vec<Surface> }
+pub(crate) struct Agent { compacts: bool, window: Option<i64>, windows: Vec<(String, i64)>, rotate_at: Option<i64> }
+pub(crate) struct Surface { source: String, place: String, how: String }
+pub(crate) struct Table { rotate_at: i64, agents: HashMap<String, Agent>, surfaces: Vec<Surface> }
 
 fn unq(s: &str) -> String { s.trim().trim_matches(|c| c == '"' || c == '\'').to_string() }
 
-fn parse_table(text: &str) -> Table {
+pub(crate) fn parse_table(text: &str) -> Table {
     let mut t = Table { rotate_at: 0, agents: HashMap::new(), surfaces: Vec::new() };
     let (mut sect, mut cur) = ("", String::new());
     for raw in text.lines() {
@@ -74,12 +74,12 @@ fn parse_table(text: &str) -> Table {
 }
 
 /// Python's round(): half to even.
-fn round_even(x: f64) -> i64 {
+pub(crate) fn round_even(x: f64) -> i64 {
     let r = x.round();
     if (x - x.trunc()).abs() == 0.5 && (r as i64) % 2 != 0 { (r - x.signum()) as i64 } else { r as i64 }
 }
 
-fn fmt(v: f64, dollars: bool) -> String {
+pub(crate) fn fmt(v: f64, dollars: bool) -> String {
     if dollars { format!("${:.2}", v) } else { format!("{}k", round_even(v / 1000.0)) }
 }
 
@@ -114,7 +114,7 @@ fn ctx_lines(window: i64) -> (i64, i64) {
 }
 fn round_trunc(x: f64) -> i64 { x as i64 }
 
-fn surface(t: &Table, source: &str, entrypoint: &str, path: &str) -> (String, String, String, bool) {
+pub(crate) fn surface(t: &Table, source: &str, entrypoint: &str, path: &str) -> (String, String, String, bool) {
     let mut src = source.trim().to_lowercase();
     if src == "claude" || (src.is_empty() && entrypoint.starts_with("claude-desktop")) { src = "claude-code".into(); }
     if src == "generic" && !path.is_empty() {
@@ -204,7 +204,7 @@ fn match_cmd(text: &str, lead: &[&str], alts: &[&[&str]]) -> bool {
     false
 }
 
-fn stop_allows(cmd: &str) -> bool {
+pub(crate) fn stop_allows(cmd: &str) -> bool {
     match_cmd(cmd, &["fieldkit"], &[&["rotate"], &["ship"], &["task"], &["privacy"], &["testcost"], &["zero"], &["inbox"], &["sessions"], &["sitrep"], &["antigravity", "start-session"]])
         || match_cmd(cmd, &["git"], &[&["status"], &["add"], &["commit"], &["log"], &["diff"], &["show"], &["rev-parse"], &["branch"], &["worktree", "list"]])
         || match_cmd(cmd, &["gh", "pr"], &[&["create"], &["view"], &["checks"]])
@@ -220,6 +220,15 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
     let Some(verb) = args.first().map(String::as_str) else { return Err((2, "rotate verdict|window|lines|surface|stop-allow (ga help rotate)".into())) };
     if verb == "--help" || verb == "-h" || verb == "help" { print!("{}", help()); return Ok(0); }
     if let Some(r) = crate::rotate_w4b::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4c::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4d::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4e::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4f::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4g::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4h::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4i::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4j::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4k::run(verb, &args[1..]) { return r; }
     let mut kv: HashMap<&str, String> = HashMap::new();
     let (mut zero, mut no_compact, mut json, mut pos) = (false, false, false, Vec::new());
     let mut i = 1;

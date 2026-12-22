@@ -51,8 +51,58 @@ def _quiet():
     return back
 
 
-def build_here(missing_only=False):
-    """Write this checkout's generated files, in this process. -> the paths written."""
+KEEP = 8                                             # commits whose files are kept (about 2 MB each)
+
+
+def _shelf(root=None):
+    """-> the folder that holds the files made for exactly this commit, shared by every worktree of the clone; None when
+    the checkout is changed (then only a real build is right) or git cannot say. A new worktree of a job cost 20 to 60 s
+    of one core for three files another worktree had already made (2026-12-22)."""
+    root = root or ROOT
+    code, tree = _git(root, "rev-parse", "HEAD^{tree}")
+    clean, changed = _git(root, "status", "--porcelain")
+    where, common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if code or clean or where or len(tree) != 1 or changed or not common:
+        return None
+    return Path(common[0]) / "fieldkit-generated" / f"{tree[0]}-py{sys.version_info[0]}.{sys.version_info[1]}"
+
+
+def _take(shelf, root=None):
+    """Copy the kept files here. -> the paths written, or None when the shelf has not all of them."""
+    try:
+        texts = {rel: (shelf / Path(rel).name).read_text(encoding="utf-8") for rel in FILES}
+    except (OSError, ValueError):
+        return None
+    if not all(texts.values()):
+        return None
+    return [rel for rel, text in texts.items() if _put((root or ROOT) / rel, text)]
+
+
+def _keep(shelf, root=None):
+    """Keep what was just made, and only the newest KEEP commits. A full or read-only disk costs nothing but the copy."""
+    import contextlib
+    import shutil
+    with contextlib.suppress(OSError):
+        for rel in FILES:
+            _put(shelf / Path(rel).name, ((root or ROOT) / rel).read_text(encoding="utf-8"))
+        old = sorted((x for x in shelf.parent.iterdir() if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True)
+        for x in old[KEEP:]:
+            shutil.rmtree(x, ignore_errors=True)
+
+
+def build_here(missing_only=False, fresh=False):
+    """Write this checkout's generated files: copied when this very commit was built before, else made here. -> the paths
+    written."""
+    shelf = _shelf()
+    done = _take(shelf) if shelf and not fresh else None
+    if done is None:
+        done = _make_here(missing_only)
+        if shelf:
+            _keep(shelf)
+    return done
+
+
+def _make_here(missing_only=False):
     import contextlib
     import io
 
@@ -138,6 +188,7 @@ def main(argv=None):
     ap.add_argument("action", choices=["build", "check", "heal"], help="build: write them; check: exit 3 when git "
                     "tracks one; heal: take them out of git and build")
     ap.add_argument("--missing", action="store_true", help="build: only the files that are not there")
+    ap.add_argument("--fresh", action="store_true", help="build: make them again, never copy the ones kept for this commit")
     a = ap.parse_args(argv)
     if a.action == "check":
         found = tracked()
@@ -148,7 +199,7 @@ def main(argv=None):
         return 0
     if a.action == "heal":
         print("taken out of git: " + (", ".join(heal()) or "none"))
-    done = build_here(a.missing)
+    done = build_here(a.missing, a.fresh)
     print("built: " + (", ".join(done) or "all current"))
     return 0
 

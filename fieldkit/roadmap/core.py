@@ -4,7 +4,7 @@
 A roadmap definition (roadmap.yaml in a project, or one entry of state/roadmaps.yaml `jobs:`):
 
     name: My project
-    language: ro            # ro | en; else FK_LANG, else fieldkit.local.json "language", else the system, else en
+    language: es            # en, es, it, pt or ro; leave it out for the reader's choice, else English
     out: ROADMAP.md
     stages:                 # plain words; `state` wins, else the first rule that matches
       - {id: A, title: "Login page", words: "people can sign in", done_when: {commit: "login"}}
@@ -52,23 +52,8 @@ def words(lang):
 
 
 def language(cfg=None, env=None):
-    env = os.environ if env is None else env
-    cands = [(cfg or {}).get("language"), env.get("FK_LANG")]
-    try:
-        from fieldkit.core import settings
-        cands.append((settings.local_settings() or {}).get("language"))
-    except Exception:
-        pass
-    try:
-        import locale
-        cands.append((locale.getlocale()[0] or "")[:2])
-    except Exception:
-        pass
-    for c in cands:
-        c = str(c or "").lower()[:2]
-        if c in ("ro", "en"):
-            return c
-    return "en"
+    from fieldkit.core import uilang
+    return uilang.pick((cfg or {}).get("language"), env)
 
 
 def _run(args, cwd, timeout=20):

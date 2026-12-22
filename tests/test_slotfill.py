@@ -415,7 +415,7 @@ def test_the_batch_brief_asks_for_the_rows_line(env):
     env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
     cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
     keeper.tick(env, cfg, NOW)
-    assert "ROWS: R1=done R2=open" in env.started[0][0].read_text(encoding="utf-8")
+    assert "ROWS: R1=done R2=partly:PR_NUMBER" in env.started[0][0].read_text(encoding="utf-8")
 
 
 def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_done(env):

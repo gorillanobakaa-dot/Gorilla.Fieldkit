@@ -157,7 +157,7 @@ class DraftGH:
         if args[1] == "create":
             assert "--draft" in args and "--verify-tag" in args
             page = Path(args[args.index("--notes-file") + 1]).read_text(encoding="utf-8")
-            self.row = {"id": 1, "draft": True, "name": args[args.index("--title") + 1], "body": page, "assets": [],
+            self.row = {"id": 1, "draft": True, "tag_name": "v0.1.185", "name": args[args.index("--title") + 1], "body": page, "assets": [],
                         "html_url": "u"}
         else:
             f = Path(args[3])

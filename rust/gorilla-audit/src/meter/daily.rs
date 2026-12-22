@@ -121,7 +121,7 @@ fn day_peer(day: &str, mine: &str, files: &[PathBuf]) -> Option<(Json, String)> 
     None
 }
 
-pub fn measure_day(ad: &Claude, prices: &Json, day: &str, machine: &str, plan: Option<&Path>) -> Option<Json> {
+pub fn measure_day(ad: &Ad, prices: &Json, day: &str, machine: &str, plan: Option<&Path>) -> Option<Json> {
     let (name, since, until) = window_of_day(day)?;
     let none = BTreeMap::new();
     let mut rows: Vec<(PathBuf, Json)> = vec![];
@@ -181,7 +181,7 @@ pub fn cost_daily(args: &[String]) -> Res {
     let prices = load_prices(&pp).map_err(|e| (1, e))?;
     let machine = a.one("--machine").unwrap_or("");
     let plan = plan_path(a.one("--plan"));
-    let mut r = measure_day(&Claude::here(), &prices, &day, machine, plan.as_deref()).ok_or((2, "--date: not a date".to_string()))?;
+    let mut r = measure_day(&Ad::Claude(Claude::here()), &prices, &day, machine, plan.as_deref()).ok_or((2, "--date: not a date".to_string()))?;
     let files = if peers.is_empty() { peer_candidates() } else { peers };
     let found = day_peer(&day, machine, &files);
     let pj = match &found {

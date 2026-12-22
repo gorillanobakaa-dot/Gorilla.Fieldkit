@@ -253,7 +253,8 @@ def review_lines(rows=None, now=time.time):
         cf = conduct_check() if rows is None else []
     except Exception:  # noqa: BLE001
         return []
-    if not r["reds"] and not f and not cr and not cf:
+    mw = mistake_lines() if rows is None else []
+    if not r["reds"] and not f and not cr and not cf and not mw:
         return []
     out = [f"Repeat-failure rate ({r['days']} days): {r['rate']:.0%} - {r['repeats']} of {r['reds']} CI failure(s) "
            f"came back although a gate existed (target 0)."]
@@ -261,11 +262,31 @@ def review_lines(rows=None, now=time.time):
     if cr or cf:
         out.append(f"Conduct repeats (7 days, target 0): {cr} slip(s) came back although a gate existed.")
         out += [f"    conduct lesson not kept: {x['sig']} seen {x['seen']} times, no gate" for x in cf]
+    out += mw
     try:
         out += [f"    top cause {i}: {t['plain']}" for i, t in enumerate(top_causes(rows, now=now), 1)]
     except Exception:  # noqa: BLE001 - the review never fails on a line
         pass
     return out
+
+
+def mistake_lines(data=None):
+    """G17.12: each agent mistake seen twice that is not yet verified, with its empty barriers (never raises)."""
+    try:
+        from . import mistakes
+        data = mistakes.load() if data is None else data
+        out = []
+        for e in data.get("entries") or []:
+            if e.get("status") == "verified" or len(e.get("seen") or []) < 2:
+                continue
+            b = e.get("barriers") or {}
+            empty = [k for k in mistakes.BARRIERS if not str(b.get(k) or "").strip()
+                     or str(b.get(k)).lower().startswith("pending:")]
+            out.append(f"    mistake seen {len(e['seen'])} times: {e.get('id')} ({e.get('status')}); "
+                       + (f"barriers still empty: {', '.join(empty)}" if empty else "all barriers filled, not yet verified"))
+        return out
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def notes_dir():
