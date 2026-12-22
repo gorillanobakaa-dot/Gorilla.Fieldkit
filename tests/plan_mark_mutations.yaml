@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_sync_update.py fail
+#   fieldkit mutate --plan tests/plan_mark_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sync_update.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if r:\n            if not r", "        if False:\n            if not r"]
+  why: the mark goes into the generated copy again and comes back as a dirty main checkout
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['if not r["state"].startswith("DONE"):', 'if True:']
+  why: a row main already calls DONE gets a second pull request

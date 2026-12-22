@@ -940,6 +940,32 @@ def _part_note(p, row, n, text, pend=None):
         pend.write(path, new, row) if pend is not None else path.write_text(new, encoding="utf-8")
 
 
+def _mark_done(p, pend, row, master, cell):
+    """Mark one row DONE. A row with its own file (docs/plan/rows) is marked THERE, from origin/main's text, and
+    shipped; the owner's copy of the plan is generated from the rows, so it is left alone. Marked in the copy, it
+    looked like an edit by hand and `masterplan.adopt` wrote it into the main checkout: the checkout was dirty and
+    fell behind main (2026-12-22, three rows in one night). -> True when a mark was made or main already has it."""
+    from .. import planrows
+    repo = Path(getattr(p, "repo", "") or ".")
+    f = repo / planrows.FOLDER / f"{row}.md"
+    if hasattr(p, "ship_flips"):
+        try:
+            text = pend.held.get(str(f)) or git_main_text(repo, f) or pend.read(f)
+            r = planrows.parse(text)
+        except (OSError, planrows.RowError):
+            r = None
+        if r:
+            if not r["state"].startswith("DONE"):
+                pend.write(f, planrows.render(dict(r, state=cell)), row)
+            return True
+    if not (master and Path(master).is_file()):
+        return False
+    new, ch = flip_row(pend.read(master), row, "", "", cell)
+    if ch:
+        pend.write(master, new, row)
+    return ch
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
@@ -966,10 +992,8 @@ def rule_plan_flip(p, cfg, st, ctx):
                         wake(f"plan_flip: job {rec['job']} calls row {row} done but names no merge commit, PR or file+test.")
                 continue
             master, status = p.plan_files()
-            if master and Path(master).is_file():
-                new, ch = flip_row(pend.read(master), row, "", "", f"DONE: verified already on main ({ev[:80]}) by job {rec['job']}")
-                if ch:
-                    pend.write(master, new, row)
+            if (master and Path(master).is_file()) or hasattr(p, "ship_flips"):
+                if _mark_done(p, pend, row, master, f"DONE: verified already on main ({ev[:80]}) by job {rec['job']}"):
                     if status and Path(status).is_file():
                         pend.write(status, refresh_counts(pend.read(status), (row,)), row)
                     rec["closed"] = ctx["now"]
@@ -995,13 +1019,7 @@ def rule_plan_flip(p, cfg, st, ctx):
             rec["job"] = ""                            # a batch job's PR is not this row's: the row stays open and is tried again
             continue
         master, status = p.plan_files()
-        done_plan = False
-        if master and Path(master).is_file():
-            txt = pend.read(master)
-            new, ch = flip_row(txt, row, n, m.get("sha") or "")
-            if ch:
-                pend.write(master, new, row)
-                done_plan = True
+        done_plan = _mark_done(p, pend, row, master, f"DONE: PR {n} (merge {str(m.get('sha') or '')[:8]}), NOT verified until released")
         if status and Path(status).is_file():
             pend.write(status, refresh_counts(pend.read(status), (row,)), row)
         rec["closed"] = ctx["now"]
