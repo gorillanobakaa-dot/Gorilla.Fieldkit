@@ -1,0 +1,26 @@
+# fieldkit mutate --plan tests/timers_without_a_screen_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_timers_without_a_screen.py
+- file: fieldkit/cli.py
+  swap:
+  - '    nowindow.ensure_stdio()                          # a timer'
+  - '    pass                                             # a timer'
+  why: every Windows timer stops in its first second again
+- file: fieldkit/__main__.py
+  swap:
+  - ' and sys.stderr is not None:'
+  - ':'
+  why: the fault of a timer is written nowhere
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'not in (0, 3)'
+  - 'not in (0, 1, 3)'
+  why: a crashed timer counts as healthy
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'if n.lower().startswith("fieldkit")'
+  - 'if n'
+  why: timers of other programs are blamed on Fieldkit
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if told.get(n) != c}'
+  - 'if told}'
+  why: a failing timer is never told

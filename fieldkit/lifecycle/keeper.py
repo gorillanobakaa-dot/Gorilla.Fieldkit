@@ -21,6 +21,7 @@ of each one:
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
                     after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
+    timer_failed    a timer of ours whose last start ended with a fault -> wake Zero once per timer and code
     job_truth       a job said done, its PR not merged after after_min: green -> ci-wait --merge, red -> repair job, no PR -> --again
     combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
@@ -319,6 +320,10 @@ class Ports(HookPorts):
             return None
         row = installed.inspect(tree, fetch=True)
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
+
+    def timers_failing(self):                            # rule timer_failed
+        from ..zero import schedule
+        return schedule.failing()
 
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
@@ -1011,6 +1016,23 @@ def rule_stale_checkout(p, cfg, st, ctx):
                 done[key] = ctx["now"]
             out.append(a)
     return out
+
+def rule_timer_failed(p, cfg, st, ctx):
+    """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
+    days). Every every_min the last result of each is read; a failure is told to Zero once, a repaired one is forgotten."""
+    read = getattr(p, "timers_failing", None)
+    told, fresh = st.setdefault("timers_failed", {}), {}
+    if read and ctx["now"] - float(st.get("timers_read_at") or 0) >= float(cfg.get("every_min", 30)) * 60:
+        found = dict(read() or [])
+        fresh = {n: c for n, c in found.items() if told.get(n) != c}
+        st["timers_read_at"], st["timers_failed"] = ctx["now"], found
+    for n, c in st["timers_failed"].items():
+        ctx["wake"].append({"key": f"timer_failed:{n}:{c}", "state": "FAILED",
+                            "line": f"the timer {n} ends with code {c}: it does no work",
+                            "next": "read state/liveness/last-crash.txt; repair the cause in the source"})
+    return [_act("timer_failed", f"timer_failed:{n}:{c}", f"the timer {n} ends with code {c}", False)
+            for n, c in fresh.items()]
+
 
 def rule_dispatch(p, cfg, st, ctx):
     """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
@@ -1927,7 +1949,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}

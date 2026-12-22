@@ -8,6 +8,7 @@ this runs the check, revives the cable through `fieldkit peers link heal --reviv
 flags silent stations on the PLAN.md Board, with nobody awake. Undo: `fieldkit net schedule --remove`.
 Without --apply it prints what it would write and run, and changes nothing.
 """
+import csv
 import os
 import subprocess
 from fieldkit import proc as fkproc
@@ -156,6 +157,30 @@ def remove_plan(platform=None, home=None, job=NET):
         return [("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job["label"]}"]),
                 ("rm", home / "Library" / "LaunchAgents" / f"{job["label"]}.plist")]
     return []
+
+
+def failing(platform=None, run=fkproc.run):
+    """The Fieldkit timers whose last start failed -> [(name, code)]. 2026-12-18 to 22 every Windows timer ended with
+    code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures.
+    Columns are read by position: Windows translates their names."""
+    platform = platform or sys.platform
+
+    def lines(*args):
+        try:
+            return (run(list(args), capture_output=True, text=True, errors="replace").stdout or "").splitlines()
+        except OSError:
+            return []
+    if platform == "win32":                          # names first: the full table of every task takes 8 s
+        names = {r[0].strip("\\") for r in csv.reader(lines("schtasks", "/Query", "/FO", "CSV", "/NH")) if r}
+        rows = [(n, r[6]) for n in sorted(names) if n.lower().startswith("fieldkit")
+                for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+    elif platform == "darwin":
+        rows = [(r[2], r[1]) for r in map(str.split, lines("launchctl", "list")) if len(r) == 3 and r[2].startswith("com.fieldkit.")]
+    else:
+        rows = [(r[0], "1") for r in map(str.split, lines("systemctl", "--user", "list-units", "--failed", "--plain",
+                                                           "--no-legend", "fieldkit-*")) if r]
+    return sorted({(n, c) for n, c in rows if c.lstrip("-").isdigit() and int(c) not in (0, 3)
+                   and not 267008 <= int(c) <= 267014})
 
 
 def apply(steps, run=fkproc.run, say=print):
