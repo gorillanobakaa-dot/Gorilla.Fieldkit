@@ -84,3 +84,32 @@ def test_the_suite_gives_each_test_process_its_own_journal():
     """Parallel workers sharing one journal undid each other's swaps (main red 2026-12-14, autoadopt 'swap(s) survived')."""
     import os
     assert "fieldkit-test-mutate-journal-" in os.environ["FIELDKIT_MUTATE_JOURNAL"]
+
+
+def test_a_line_broken_on_purpose_is_never_committed(tmp_path, monkeypatch, capsys):
+    """2026-12-22: a commit made while a mutate run was testing pushed the broken line."""
+    import subprocess
+    monkeypatch.setenv("FIELDKIT_MUTATE_JOURNAL", str(tmp_path / "j"))
+    repo = tmp_path / "r"
+    repo.mkdir()
+
+    def git(*a):
+        subprocess.run(["git", "-c", "core.autocrlf=false", *a], cwd=repo, check=True, capture_output=True)
+    git("init", "-q")
+    f = repo / "x.py"
+    f.write_bytes(b"ok = 1\n")
+    git("add", "x.py")
+    seen = []
+
+    def while_testing(test, cwd, timeout):
+        seen.append(mu.staged_now(repo))               # staged before the run: the good line, may be committed
+        git("add", "x.py")
+        seen.append(mu.staged_now(repo))               # staged during the run: the broken line
+        monkeypatch.chdir(repo)
+        seen.append(mu.main(["--staged"]))
+        return False, "caught"
+    monkeypatch.setattr(mu, "run_test", while_testing)
+    assert mu.mutate_once(f, "ok = 1", "ok = 2", ["t"])["verdict"] == "caught"
+    assert seen == [[], ["x.py"], 1] and "NEXT:" in capsys.readouterr().out
+    git("add", "x.py")
+    assert mu.staged_now(repo) == []                   # the run ended: nothing to refuse
