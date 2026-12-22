@@ -319,7 +319,8 @@ def test_sweep_classifies_every_live_session(tmp_path):
     assert "local_me" not in st and "local_arch" not in st
     assert st["local_fin"]["state"] == "finished" and "merged https://g/pull/1" in st["local_fin"]["why"]
     assert st["local_fin"]["fix"] == "set_remote_control off, then archive_session local_fin"
-    assert st["local_nopr"]["state"] == "finished" and st["local_nopr"]["fix"] == "archive_session local_nopr"
+    # G14.47: no PR is no proof of an end; the old assertion read quiet time as finished
+    assert st["local_nopr"]["state"] == "idle" and "not proof" in st["local_nopr"]["why"] and "archive_session" not in st["local_nopr"]["fix"]
     assert st["local_idle"]["state"] == "idle" and "open PR" in st["local_idle"]["why"]
     assert st["local_act"]["state"] == "active"
     assert st["local_par"]["state"] == "held" and "still live" in st["local_par"]["why"]
@@ -328,8 +329,8 @@ def test_sweep_classifies_every_live_session(tmp_path):
     assert st["local_ex"]["state"] == "held"
     assert rows[0]["id"] == "local_fin"                          # finished first, biggest first
     t = sweep.totals(rows)
-    assert t == {"finished": 2, "idle": 1, "rss": 4 * 2**30, "rss_finished": 3 * 2**30}
-    assert sweep.summary(rows).startswith("lifecycle: idle agent sessions holding 4.0 GB (2 finished")
+    assert t == {"finished": 1, "idle": 2, "rss": 4 * 2**30, "rss_finished": 3 * 2**30}
+    assert sweep.summary(rows).startswith("lifecycle: idle agent sessions holding 4.0 GB (1 finished")
     kept = sweep.classify(desktop.sessions(), procs, now=NOW, cfg=dict(sweep.DEFAULTS), me="local_me",
                           keep=("local_fin",), zero=set())
     assert next(r for r in kept if r["id"] == "local_fin")["state"] == "held"
@@ -352,7 +353,8 @@ def test_sweep_lists_idle_opus_sessions(tmp_path):
 
 def test_sweep_idle_line_is_the_threshold(tmp_path):
     cfg = dict(sweep.DEFAULTS, idle_minutes=30)
-    store(tmp_path, rec("local_29", last=NOW - 29 * 60), rec("local_30", last=NOW - 30 * 60))
+    done = [{"url": "https://g/pull/9", "state": "MERGED", "branch": "b"}]
+    store(tmp_path, rec("local_29", last=NOW - 29 * 60, prs=done), rec("local_30", last=NOW - 30 * 60, prs=done))
     st = {r["id"]: r["state"] for r in sweep.classify(desktop.sessions(), {}, now=NOW, cfg=cfg, zero=set())}
     assert st == {"local_29": "active", "local_30": "finished"}
 

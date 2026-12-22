@@ -48,3 +48,8 @@
 - file: fieldkit/lifecycle/tasks.py
   swap: ['        from . import routing                            # 2026-12-16: a held lock raised NameError, not "queued"\n', '']
   why: a start while another holds the admit lock is queued with a clear line, never a NameError crash
+- file: fieldkit/lifecycle/routing.py
+  swap:
+  - 'and _past_limit(t, now):'
+  - 'and False:'
+  why: a switched-off computer holds this one's only place for ever

@@ -257,3 +257,28 @@ def _multi_mode_for_task_start(monkeypatch):
     """These tests start several jobs or send one to a peer; the Solo/Multiplayer gate (routing.yaml) is tested in
     tests/test_routing.py, so here the mode is multi."""
     monkeypatch.setenv("FIELDKIT_ROUTING_MODE", "multi")
+
+
+# ---- G14.47: a wait that ran out is "not finished", never "failed" ------------------------------------------------
+
+def _slow(*a, **k):
+    import subprocess
+    raise subprocess.TimeoutExpired("x", 1)
+
+
+def test_an_acceptance_command_that_outlasts_the_wait_is_not_finished_not_failed():
+    ok, text = roles.run_acceptance("anything", run=_slow, timeout=1)
+    assert ok == roles.UNFINISHED and ok is not False and "not finished" in text
+    v = roles.decide(ok, "pass", "reviewer says fine", 0)
+    assert v["kind"] == "not_finished"                              # the reviewer never overrules a silent command
+    assert roles.decide(ok, None, "", 5)["kind"] == "not_finished"  # nor does a long record of failures send it back
+
+
+def test_a_done_report_whose_acceptance_is_still_running_is_blocked_not_sent_back(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import acceptline
+    monkeypatch.setattr(roles.fkproc, "run", _slow)
+    monkeypatch.setattr(acceptline, "run", lambda cmd, cwd=None, **k: roles.run_acceptance(cmd, cwd, run=_slow, timeout=1))
+    t = start_gated(tmp_path, f"{PY} -c \"print(1)\"")
+    r = tasks.report(t["id"], "done", note="all green")
+    assert r["status"] == "blocked" and r["verdict"] == "not_finished" and r["failures"] == 0
+    assert r["note"].startswith("NOT FINISHED") and "sent_back" not in r

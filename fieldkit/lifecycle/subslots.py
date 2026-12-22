@@ -48,6 +48,22 @@ def _ended(jsonl):
     return False
 
 
+def _returned(transcript, use):
+    """Did the parent get this child's answer? The proof a silent child is over (G14.47): a tool_result line naming its
+    tool use id. Read line by line, only for a child that is silent and unmarked; never raises (unread: not returned)."""
+    if not use:
+        return False
+    needle = str(use).encode()
+    try:
+        with open(transcript, "rb") as f:
+            for line in f:
+                if needle in line and b"tool_result" in line:
+                    return True
+    except OSError:
+        pass
+    return False
+
+
 def children(transcript, now=None):
     """-> [{"use": tool use id, "running": bool}] of every child of the session."""
     now = time.time() if now is None else now
@@ -63,7 +79,9 @@ def children(transcript, now=None):
             done = bool(d.get("finished")) or (jsonl.exists() and _ended(jsonl))
         except (OSError, ValueError):
             last, done = now, False
-        out.append({"use": d.get("toolUseId"), "running": not done and now - last < DEAD_S})
+        use = d.get("toolUseId")
+        # silent for DEAD_S is a slow child, not a dead one: it is over only when its parent has its answer
+        out.append({"use": use, "running": not done and (now - last < DEAD_S or not _returned(transcript, use))})
     return out
 
 
