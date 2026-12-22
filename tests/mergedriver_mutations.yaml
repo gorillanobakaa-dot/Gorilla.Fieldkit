@@ -42,3 +42,8 @@
   why: check says NEEDS when the driver is not in the config
 - file: fieldkit/method/mergedriver.py
   swap: ["        sweep_temp_files(Path(a).resolve().parent, keep=(o, a, b))", "        pass"]
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '    return FILES.get(path) or next((k for p, k in FILES.items() if "*" in p and fnmatchcase(path, p)), None)'
+  - '    return FILES.get(path)'
+  why: a lesson file is merged entry by entry (two fixes of a red main no longer conflict)

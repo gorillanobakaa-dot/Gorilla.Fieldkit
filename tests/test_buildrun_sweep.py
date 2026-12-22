@@ -41,13 +41,13 @@ def test_a_hot_laptop_cools_before_any_load():
 
 def _sensor_env(monkeypatch, tmp_path, proven, temp):
     import json
-    import time
     from fieldkit.buildh import buildrun
     from fieldkit.thermal import governor, sensors
     c = tmp_path / "proof.json"
     monkeypatch.setenv("FIELDKIT_THERMAL_PROOF", str(c))
+    monkeypatch.setattr(buildrun, "_boot_time", lambda: 1000)   # psutil reads the clock these tests replace
     if proven:
-        c.write_text(json.dumps({"boot": buildrun._boot_time(), "when": time.time(), "name": "die", "detail": "x"}))
+        c.write_text(json.dumps({"boot": buildrun._boot_time(), "when": 0, "name": "die", "detail": "x"}))
     monkeypatch.setattr(governor, "restore_stale_cap", lambda say: None)
     monkeypatch.setattr(governor, "read_cap", lambda: 100)
     monkeypatch.setattr(governor, "set_cap", lambda pct: None)
@@ -56,26 +56,35 @@ def _sensor_env(monkeypatch, tmp_path, proven, temp):
     monkeypatch.setattr(sensors, "best", lambda **k: ("die", lambda: temp, "[die sensor]"))
     waits = []
     monkeypatch.setattr(buildrun.time, "sleep", waits.append)
-    ticks = iter(range(0, 10**6, 700))
-    return buildrun, waits, ticks
+    ticks = iter(range(0, 10**6, 700))             # always the fake clock: on the real one a broken limit spins 30 min
+    monkeypatch.setattr(buildrun.time, "time", lambda: next(ticks))
+    return buildrun, waits
 
 
 def test_proven_sensor_at_82_starts_at_once(monkeypatch, tmp_path):
-    b, waits, _ = _sensor_env(monkeypatch, tmp_path, True, 82.0)
+    b, waits = _sensor_env(monkeypatch, tmp_path, True, 82.0)
     b.thermal_sensor(lambda m: None)
     assert waits == []
 
 
 def test_proven_sensor_at_91_waits(monkeypatch, tmp_path):
-    b, waits, ticks = _sensor_env(monkeypatch, tmp_path, True, 91.0)
-    monkeypatch.setattr(b.time, "time", lambda: next(ticks))
+    b, waits = _sensor_env(monkeypatch, tmp_path, True, 91.0)
+    said = []
+    b.thermal_sensor(said.append)
+    # the new proof waits at 75 C too: only the line that names 90 C shows the proven sensor itself waited
+    assert waits and "91 C >= 90 C" in " ".join(said), said
+
+
+def test_a_boot_time_two_seconds_off_is_the_same_boot(monkeypatch, tmp_path):
+    b, waits = _sensor_env(monkeypatch, tmp_path, True, 82.0)
+    monkeypatch.setattr(b, "_boot_time", lambda: 1002)
     b.thermal_sensor(lambda m: None)
-    assert waits
+    assert waits == []
+    assert not b._same_boot(1000, 5000) and not b._same_boot(None, 5000)
 
 
 def test_new_proof_at_82_waits(monkeypatch, tmp_path):
-    b, waits, ticks = _sensor_env(monkeypatch, tmp_path, False, 82.0)
-    monkeypatch.setattr(b.time, "time", lambda: next(ticks))
+    b, waits = _sensor_env(monkeypatch, tmp_path, False, 82.0)
     b.thermal_sensor(lambda m: None)
     assert waits
 

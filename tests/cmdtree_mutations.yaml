@@ -30,3 +30,18 @@
   - '    return _QUOTED.sub("__", command)'
   - '    return _QUOTED.sub(\'""\', command)'
   why: a blanked quote must not look like the start of a quoted command
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '        for m in _FK.finditer(line) if fk else ():'
+  - '        for m in ():'
+  why: an fk line is not read, so nothing in it is judged
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '            elif not fk_page(words[0]):'
+  - '            elif False:'
+  why: a short name the launcher does not have passes
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '            if not _BARE_OK.search(line[:m.start()]):'
+  - '            if False:'
+  why: the letters fk in a sentence are read as a command

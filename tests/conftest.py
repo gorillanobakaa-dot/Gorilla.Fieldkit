@@ -7,6 +7,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# The runner's mark: without it a loaded test file cannot reach the state folder (fieldkit/core/settings.py
+# ran_outside_runner). Set before any test file is imported; children inherit it and load no test file anyway.
+os.environ["FIELDKIT_TEST_ISOLATED"] = "1"
 
 # Every child `python -m fieldkit` a test starts imports the Fieldkit UNDER TEST too, not whichever checkout pip
 # installed (2026-10-19: in a second working tree the installed main checkout answered, and a test failed for a

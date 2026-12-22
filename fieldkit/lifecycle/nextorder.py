@@ -347,6 +347,39 @@ def master_text(root):
     """The master plan as one table: every row once, its own row file's state, an alias id never offered again. The
     action plan first, then the master table, then the rows that live only in their own file."""
     from .. import masterplan, planrows
+    sig = _master_sig(root, masterplan, planrows)
+    keep = home() / "master-text.json"
+    got = _read(keep, {})
+    if sig and got.get("sig") == sig and got.get("root") == str(root) and isinstance(got.get("text"), str):
+        return got["text"]                                 # no plan file or row file changed: nothing is read or parsed again
+    text = _master_build(root, masterplan, planrows)
+    if sig:
+        with contextlib.suppress(OSError):
+            _write(keep, {"sig": sig, "root": str(root), "text": text})
+    return text
+
+
+def _master_sig(root, masterplan, planrows):
+    """A hash of the name, size and time of every file the master text is built from; reads no file body. '' = cannot say."""
+    import hashlib
+    h = hashlib.sha256()
+    try:
+        files = [Path(root) / rel for rel in masterplan.PLAN_FILES]
+        for d in (planrows.private_dir(root), Path(root) / planrows.FOLDER):
+            files += sorted(d.glob("*.md"))
+        for f in files:
+            try:
+                st = f.stat()
+            except OSError:
+                h.update(f"{f}:-\n".encode())
+                continue
+            h.update(f"{f}:{st.st_size}:{st.st_mtime_ns}\n".encode())
+    except OSError:
+        return ""
+    return h.hexdigest()
+
+
+def _master_build(root, masterplan, planrows):
     rank = {planrows.DEFAULT: 0, "docs/HARNESS-PLAN.md": 1}
     rows = sorted(masterplan.entries(root).items(), key=lambda kv: rank.get(kv[1]["plan"], 2))
     out = ["| Step | What | State |", "|---|---|---|"]
