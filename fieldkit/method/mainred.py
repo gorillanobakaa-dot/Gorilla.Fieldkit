@@ -173,7 +173,13 @@ def due(r, seen, now, again_h, led=None, max_jobs=3):
 
 
 def rerun_due(r, seen):
-    """Pure: the newest red run of a NEW streak, first attempt, not re-run yet -> its run id, else ''."""
+    """Pure: the newest red run of a NEW streak, first attempt, not re-run yet -> its run id, else ''.
+
+    Never while a newer main run waits or runs: main's runs share one place in the queue, so a re-run of the old commit
+    pushes the newest commit's waiting run out (2026-12-22: run 50935441351 was cancelled that way and the newest commit
+    was never tested). The newer run answers the same question for the code that is on main now."""
+    if r.get("pending"):
+        return ""
     if r["state"] != "red" or r.get("newest_attempt", 1) > 1 or r.get("first_red") != r.get("newest_red"):
         return ""
     m = re.search(r"/actions/runs/(\d+)", r.get("newest_url") or "")
