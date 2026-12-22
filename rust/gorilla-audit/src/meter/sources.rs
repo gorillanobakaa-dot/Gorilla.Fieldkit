@@ -1,7 +1,7 @@
 //! G17.29 wave 1 (rest): the other session sources of `fk session-cost`, read as the old Python adapters read them
 //! (fieldkit/tokens/session_cost.py): Codex rollouts, the generic usage contract, IBM Bob (nothing measured yet).
 //! One `Ad` per source: sessions newest first, a session's name and title, its new calls since the last read.
-//! A .zst rollout needs a zstd decoder the standard library does not have: it is named and left to the old reader.
+//! A .zst rollout is decompressed by src/zstd.rs (std only).
 
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
@@ -13,6 +13,10 @@ use super::antigravity::Antigravity;
 use super::{civil, mtime, stem, Call, Claude, ReadState};
 use crate::sqlite::{Db, Val};
 use crate::json::{self, Json};
+
+/// Paths a person named on the command line: the old reader gives those a plain file stem, where a session found by
+/// listing a Codex folder is a _CodexPath whose stem is the thread id.
+static EXPLICIT: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
 
 pub const NAMES: [&str; 6] = ["claude-code", "antigravity", "codex", "gorilla-opencode", "generic", "ibm-bob"];
 /// The sources this reader reads today (the rest are named in `--doctor` and refused by `--source`).
@@ -75,6 +79,7 @@ impl Ad {
     /// The session's name: a Codex rollout's stem is its thread id.
     pub fn stem(&self, p: &Path) -> String {
         match self {
+            Ad::Codex(_) if EXPLICIT.lock().is_ok_and(|e| e.iter().any(|x| x == p)) => stem(p),
             Ad::Codex(_) => rollout_id(p).unwrap_or_else(|| stem(p)),
             Ad::OpenCode(_) => row_split(p).map_or_else(|| stem(p), |x| x.1),
             _ => stem(p),
@@ -85,7 +90,7 @@ impl Ad {
             Ad::Claude(c) => c.title(p),
             Ad::Antigravity(a) => a.title(p),
             Ad::Codex(c) => {
-                let sid = self.stem(p);
+                let sid = rollout_id(p).unwrap_or_else(|| stem(p));
                 let mut name = String::new();
                 if let Ok(b) = fs::read(c.root.parent().unwrap_or(Path::new("")).join("session_index.jsonl")) {
                     for line in b.split(|c| *c == b'\n') {
@@ -158,7 +163,10 @@ pub fn resolve(arg: &str, ads: &[Ad]) -> Option<(usize, PathBuf)> {
         order.extend(all.iter().filter(|a| a.name() == "claude-code"));
         for a in order {
             if a.owns(&p) {
-                if let Some(ix) = ads.iter().position(|x| x.name() == a.name()) { return Some((ix, p)); }
+                if let Some(ix) = ads.iter().position(|x| x.name() == a.name()) {
+                    if let Ok(mut e) = EXPLICIT.lock() { e.push(p.clone()); }
+                    return Some((ix, p));
+                }
                 break;
             }
         }
@@ -212,6 +220,17 @@ pub fn rollout_id(p: &Path) -> Option<String> {
 /// New complete lines of a growing .jsonl (the byte offset is kept in the state).
 fn new_lines(f: &Path, st: &mut ReadState, key: &str) -> Vec<String> {
     let k = PathBuf::from(format!("{}#{key}", f.display()));
+    if f.to_string_lossy().ends_with(".zst") {
+        // a finished, compressed rollout: all its lines once (the old reader keeps the file size as its mark)
+        let size = fs::metadata(f).map_or(0, |m| m.len());
+        if st.offsets.get(&k) == Some(&size) { return vec![]; }
+        let data = match fs::read(f).map_err(|e| e.to_string()).and_then(|b| crate::zstd::decompress(&b)) {
+            Ok(d) => d,
+            Err(e) => { eprintln!("note: {}: {e}", f.display()); return vec![]; }
+        };
+        st.offsets.insert(k, size);
+        return data.split(|c| *c == b'\n').filter(|l| !l.is_empty()).map(|l| String::from_utf8_lossy(l.strip_suffix(b"\r").unwrap_or(l)).into_owned()).collect();
+    }
     let start = *st.offsets.get(&k).unwrap_or(&0);
     let Ok(mut fh) = File::open(f) else { return vec![] };
     if fh.seek(SeekFrom::Start(start)).is_err() { return vec![]; }
@@ -230,10 +249,6 @@ fn pystr(j: &Json) -> String {
 fn int(j: &Json, k: &str) -> i64 { j.get(k).num().unwrap_or(0.0) as i64 }
 
 fn read_codex(path: &Path, st: &mut ReadState) -> Vec<Call> {
-    if path.to_string_lossy().ends_with(".zst") {
-        eprintln!("note: {} is zstd-compressed; the Rust reader has no zstd decoder, `fk session-cost` reads it", path.display());
-        return vec![];
-    }
     let sid = rollout_id(path).unwrap_or_else(|| stem(path));
     let mut calls = vec![];
     for line in new_lines(path, st, "rollout") {

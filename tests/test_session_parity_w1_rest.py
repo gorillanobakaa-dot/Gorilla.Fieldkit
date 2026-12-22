@@ -373,3 +373,122 @@ def test_facts_are_the_same_for_every_source(env):
     import shutil
     if shutil.which("git"):
         assert three["branch"] == "wave1"
+
+
+# ---------- zstd rollouts, the doctor, the opencode data folder, the cost report's own text and peer files ----------
+
+def _zstd_here():
+    try:
+        import zstandard  # noqa: F401
+        return True
+    except ImportError:
+        pass
+    try:
+        from compression import zstd  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+needs_zstd = pytest.mark.skipif(not _zstd_here(), reason="the old reader needs the zstandard package or Python 3.14 to read .zst")
+
+
+def _zst_rollout(home, name, level, records):
+    import random
+    import zstandard
+    rnd = random.Random(level)
+    day = home / ".codex" / "sessions" / "2026" / "12" / "21"
+    day.mkdir(parents=True, exist_ok=True)
+    rows = [{"timestamp": "2026-12-21T08:00:00Z", "type": "session_meta", "payload": {"model_provider": "openai", "cwd": "/z"}},
+            {"timestamp": "2026-12-21T08:00:01Z", "type": "turn_context", "payload": {"model": "gpt-6.2-sol"}}]
+    for i in range(records):
+        rows.append({"timestamp": "2026-12-21T08:%02d:%02dZ" % (i // 60 % 60, i % 60), "type": "token_usage_record", "payload": {
+            "response_id": "r%d-%x" % (i, rnd.getrandbits(40)), "usage": {"input_tokens": rnd.randint(100, 90000),
+            "cached_input_tokens": rnd.randint(0, 50), "output_tokens": rnd.randint(1, 4000)},
+            "note": " ".join(rnd.choice(["alpha", "beta", "gamma", "delta", "tokens", "cache", "run", "fix"]) for _ in range(rnd.randint(0, 40)))}})
+    data = _j(*rows).encode()
+    out = day / ("rollout-2026-12-21T08-00-00-%s.jsonl.zst" % name)
+    out.write_bytes(zstandard.ZstdCompressor(level=level).compress(data))
+    return out
+
+
+@needs_exe
+@needs_zstd
+def test_zstd_rollouts_are_read_and_the_same_at_every_level(env):
+    home = Path(env["HOME"])
+    paths = [_zst_rollout(home, "3333333%d-aaaa-bbbb-cccc-00000000000%d" % (i, i), lvl, n)
+             for i, (lvl, n) in enumerate(((1, 40), (3, 2500), (9, 9000), (19, 4000), (-5, 300)))]
+    rows = check_json(env, ["--source", "codex", "--list", "9", "--calls", "--json"])
+    assert sum(1 for r in rows if r["session"].startswith("3333333")) == 5
+    big = max(rows, key=lambda r: r["calls"])
+    assert big["calls"] == 9000
+    for p in paths:       # a file named on the command line (its stem is the file's, not the thread id)
+        check_json(env, ["--source", "codex", str(p), "--json"])
+
+
+@needs_exe
+def test_doctor_lists_the_same_prices_and_sources(env):
+    py = proof.run([os.sys.executable, "-m", "fieldkit.tokens.session_cost", "--doctor"], env)
+    ga = proof.run([str(EXE), "session-cost", "--prices", str(proof.PRICES), "--doctor"], env)
+    assert py[0] == ga[0] == 0
+
+    def facts(out):
+        return [x for x in out.splitlines() if x.startswith("  [") and "Python" not in x] + [x for x in out.splitlines() if "standard library only" in x]
+    assert facts(py[1]) == facts(ga[1])
+    assert sum(1 for x in facts(ga[1]) if "session(s) under" in x) == 6
+
+
+@needs_exe
+def test_opencode_data_folder_follows_the_same_rules(env, tmp_path):
+    home = tmp_path / "home2"
+    (home / ".claude" / "projects").mkdir(parents=True)
+    base = {k: v for k, v in env.items() if k not in ("XDG_DATA_HOME",)}
+    base.update(HOME=str(home), USERPROFILE=str(home), CLAUDE_CONFIG_DIR=str(home / ".claude"))
+    old = home / ".local" / "share"
+    (old / "gorilla-opencode").mkdir(parents=True)
+    import shutil
+    shutil.copy(Path(env["HOME"]) / "xdg" / "gorilla-opencode" / "gorilla-opencode.db", old / "gorilla-opencode" / "gorilla-opencode.db")
+    (home / ".config" / "gorilla-opencode").mkdir(parents=True)
+    (home / ".config" / "gorilla-opencode" / "settings.json").write_text("{}", encoding="utf-8")
+    rows = check_json(base, ["--source", "gorilla-opencode", "--list", "5", "--json"])        # the old folder, still holding files
+    assert len(rows) == 2
+    new = home / ".gorilla-opencode"
+    new.mkdir()
+    shutil.copy(old / "gorilla-opencode" / "gorilla-opencode.db", new / "gorilla-opencode.db")
+    (new / ".migrated").write_text("", encoding="utf-8")
+    assert len(check_json(base, ["--source", "gorilla-opencode", "--list", "1", "--json"])) == 1
+    doc = [proof.run(c, base)[1] for c in ([os.sys.executable, "-m", "fieldkit.tokens.session_cost", "--doctor"],
+                                          [str(EXE), "session-cost", "--prices", str(proof.PRICES), "--doctor"])]
+    pick = [next(x for x in o.splitlines() if "gorilla-opencode" in x and "session(s)" in x) for o in doc]
+    assert pick[0] == pick[1] and str(new) in pick[0]
+
+
+def _peer_name(env):
+    r = proof.run([os.sys.executable, "-c", "from fieldkit.tokens import cost_daily as cd; print(cd.peer_name())"], env)
+    return r[1].strip()
+
+
+@needs_exe
+def test_cost_report_text_and_peer_candidates_are_the_same(env, tmp_path):
+    link = tmp_path / "link"
+    (link / "received").mkdir(parents=True)
+    (link / "received" / "cost-report-B.json").write_text(json.dumps(
+        {"kind": "cost-report", "machine": "B-PEER", "days": {"2026-12-20": {"usd": 5.5}, "2026-12-21": {"usd": 1.25}}}), encoding="utf-8")
+    (link / "received" / "cost-daily-B.json").write_text(json.dumps({"machine": "B-PEER", "date": "2026-12-19", "usd": 0.5}), encoding="utf-8")
+    e = dict(env, FIELDKIT_LINK_HOME=str(link), FIELDKIT_SCRATCH_ROOT=str(tmp_path / "scratch"))
+    peer_name = _peer_name(e)
+    rep = ["--since", "2026-12-19T00:00:00Z", "--until", "2026-12-22T00:00:00Z"]
+    py = [os.sys.executable, "-m", "fieldkit.tokens.cost_report"] + rep
+    machine = proof.lines(proof.run(py + ["--mine", "--json"], e)[1])[0]["machine"]      # the old reader asks the peers registry
+    ga = [str(EXE), "cost-report", "--prices", str(proof.PRICES), "--peer-name", peer_name, "--machine", machine] + rep
+    # no --peer file: the newest cost-report-*/cost-daily-* in the link's received folder is found
+    (pc, po, _), (rc, ro, _) = proof.run(py + ["--json"], e), proof.run(ga + ["--json"], e)
+    assert pc == rc == 0
+    a, b = proof.lines(po)[0], proof.lines(ro)[0]
+    assert a["peer_machine"] == "B-PEER" and a["usd_peer"] > 0, a
+    for x in (a, b):
+        x.pop("peer_measured_at", None)
+    assert proof.diff([a], [b]) == []
+    for extra in ([], ["--bill", "40"], ["--mine"]):      # the text a person reads, byte for byte
+        (pc, po, _), (rc, ro, _) = proof.run(py + extra, e), proof.run(ga + extra, e)
+        assert pc == rc == 0 and po.strip() and po == ro, extra
