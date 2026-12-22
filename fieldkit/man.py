@@ -239,6 +239,14 @@ def _list_lines(aliases, names, title=None):
             out += layout.wrap_line(f"  fk {n:<{w}}  {aliases[n].get('does', '')}", layout.MAX_W, hang=w + 6)
     return out
 
+def words(lang=None):
+    """The words of the help screens in the chosen language, English where one is missing (G17.50)."""
+    import yaml
+    from fieldkit.core import uilang
+    d = yaml.safe_load(Path(__file__).with_name("man_words.yaml").read_text(encoding="utf-8"))
+    return dict(d["en"], **d.get(lang or uilang.pick(), {}))
+
+
 def help_screen(aliases, args=()):
     """-> (title, body lines, hint, json data) for `fk help [GROUP | --all]`."""
     groups = help_groups(aliases)
@@ -256,13 +264,14 @@ def help_screen(aliases, args=()):
                 "Next: fk man NAME shows one page     fk NAME runs it     fk help lists the groups",
                 {"id": pick, "title": g["title"], "names": g["names"]})
     w = max(len(g["id"]) for g in groups)
-    body = ["What do you want to do? Pick a group:", ""]
+    t = words()
+    body = [t["pick"], ""]
     for g in groups:
         body.append(f"  fk help {g['id']:<{w}}  {g['title']} - {g['line']}")
-    body += [""] + layout.keybox([("fk help GROUP", "the commands of one group (a name from the list above)"),
-                                  ("fk man NAME", "one command, in full"), ("fk what WORDS", "find a command by saying what you want"),
-                                  ("fk help --all", "every command, grouped (long)")])
-    return ("fk help: what do you want to do?", body, "Next: fk help GROUP     fk what WORDS     fk --json for a script",
+    body += [""] + layout.keybox([("fk help GROUP", t["group_keys"]),
+                                  ("fk man NAME", t["man_key"]), ("fk what WORDS", t["what_key"]),
+                                  ("fk help --all", t["all_key"])])
+    return (t["title"], body, t["hint"],
             [{"id": g["id"], "title": g["title"], "line": g["line"], "count": len(g["names"]),
               "examples": [n for n in g["show"] if n in aliases]} for g in groups])
 
