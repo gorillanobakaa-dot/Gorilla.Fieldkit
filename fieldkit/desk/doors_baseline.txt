@@ -1,7 +1,7 @@
 # Cards with no text-screen door and no doors.tui_why (G17.33, condition 7). This list only shrinks:
 # give the card `doors: {tui: COMMAND}` (a real screen) or `doors: {tui_why: PLAIN REASON}`, then delete its line.
 # Grouped by harness; one plan row per group (docs/plan/rows/G17.35..). Session tools first (G17.29 TUI wave).
-# --- fieldkit (208)
+# --- fieldkit (190)
 accept
 admit
 agent-sandbox
@@ -16,8 +16,6 @@ bh-capture
 bh-clip-check
 bh-decode-test
 bh-leakgate
-bh-leakgate-ci
-bh-leakgate-selftest
 bh-pref-bisect
 bh-profile-check
 bh-release-roundtrip
@@ -25,7 +23,6 @@ bh-release-shots
 bh-request
 black-gorilla-theme
 blast-radius
-brace-parity-check
 brevity
 bugreport
 build-harness
@@ -87,9 +84,7 @@ harness-opencode
 harvest-discover
 harvest-find
 heal-round
-hookd
 hub
-i18n
 ideas
 idle-report
 inbox
@@ -110,7 +105,6 @@ lessons-collect
 lifecycle
 longpath
 mandate
-mandate-gate
 mandate-inbox
 mandate-install-hooks
 many
@@ -131,15 +125,12 @@ pages
 parity
 parity-os
 permanence-check
-pid-guarded-stop
 pins
 pipeline
 plan
 plan-row-insert
-platform-check
 pool-plan
 portable
-pref-conflicts
 prefix-diff
 preflight
 preflight-backup
@@ -149,16 +140,11 @@ profilefix
 project
 prompt-audit
 prompt-tokens
-ps-compat-check
 pwsh-parent-chains
-pwsh-syntax-check
 pycache-audit
-pycache-compare
 pycache-profile
 pycache-warm
 pyliterals
-rationale-check
-refcheck
 refusals
 regress
 rental-inventory-photos
@@ -180,7 +166,6 @@ sessions-control
 sessions-hidden
 signin
 sitrep
-skill-frontmatter-check
 skill-package
 skill-sets
 skills
@@ -202,81 +187,50 @@ tools-external
 trim
 undo
 update-check
-validate-json
-validate-pwsh
 vision-check
 wait
 webtest
 worktree-classify-recycle
-xzcheck
 zero
-# --- devices (38)
+# --- devices (22)
 catchup
 linkcheck
-machine
 orchestrate
 orchestrate-job
 orchestrate-load
-orchestrate-offload
-orchestrate-place
 orchestrate-session
 orchestrate-split
-peers-ear
 peers-link
 peers-link-agents
 peers-link-connect
 peers-link-find
 peers-link-heal
 peers-link-inbox
-peers-link-keepalive
-peers-link-probe
-peers-link-relay
-peers-link-rescue
-peers-link-restart
 peers-link-setup
-peers-link-startcheck
 peers-link-toolset
-peers-link-verify-start
-peers-link-watchdog
 peers-list
 peers-send
-peers-shot
-peers-try
-peers-type
 peers-unread
-peers-wait
 sessions-tag
 sync
 task
 task-adapters
-# --- files (27)
+# --- files (15)
 gorilla-size
 gorilla-size-age
-gorilla-size-apply
-gorilla-size-bench
 gorilla-size-compare
 gorilla-size-copy
 gorilla-size-dupes
 gorilla-size-empty
 gorilla-size-find
-gorilla-size-free
-gorilla-size-hash
 gorilla-size-move
-gorilla-size-profile
 gorilla-size-recycle
 gorilla-size-reparse
 gorilla-size-trash
 gorilla-size-types
 gorilla-size-undo
-gorilla-size-watch
 office
-pdf-bbox-check
-pdf-fillable-check
 pfind
-pptx-chart-check
-pptx-master-check
-pptx-schema-verdict
-size-dupfuncs
 # --- academic (19)
 academic
 docs
@@ -297,12 +251,11 @@ web-download
 web-fetch
 web-more
 web-search
-# --- thermal (1)
-sensors-gorilla
+# --- thermal (0)
 # --- network (0)
-# --- github (13)
-# --- models (13)
-# --- windows (12)
+# --- github (0)
+# --- models (0)
+# --- windows (0)
 # --- gorilla-opencode (0)
 # --- firefox (0)
 # --- media (0)

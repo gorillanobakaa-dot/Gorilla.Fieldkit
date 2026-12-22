@@ -4855,9 +4855,8 @@ commands:
     - id: capture:opt:--check
       kind: option
       what: --check
-      status: keep-python
+      status: gap
       wave: 5
-      why: 'READ, left in Python: `capture state --check` reads the hook files and asks the OS scheduler (schtasks or crontab) through a program; Rust does not run those yet.'
     - id: capture:opt:--closed
       kind: option
       what: --closed
@@ -4870,9 +4869,8 @@ commands:
     - id: capture:opt:--device
       kind: option
       what: --device
-      status: keep-python
+      status: gap
       wave: 5
-      why: 'READ, left in Python: `capture audit --device NAME` audits a paired computer over the link; Rust has no link client.'
     - id: capture:opt:--dispose
       kind: option
       what: --dispose
@@ -4894,9 +4892,8 @@ commands:
     - id: capture:opt:--find
       kind: option
       what: --find
-      status: keep-python
+      status: gap
       wave: 5
-      why: 'READ, left in Python: `capture scripts --find WORDS` ranks the shelf the harvester `capture scripts` builds; its reader lives in the harvester module (scripthub), whose other half writes the shelf.'
     - id: capture:opt:--for
       kind: option
       what: --for
@@ -4912,9 +4909,8 @@ commands:
     - id: capture:opt:--intent
       kind: option
       what: --intent
-      status: keep-python
+      status: gap
       wave: 5
-      why: 'READ, left in Python: `capture distill recipes --intent` picks the intent group; the verb it belongs to writes recipes and can call a paid model (--name).'
     - id: capture:opt:--json
       kind: option
       what: --json
@@ -4951,15 +4947,21 @@ commands:
     - id: capture:opt:--list
       kind: option
       what: --list
-      status: keep-python
+      status: rust
       wave: 5
-      why: 'READ, left in Python: `capture clean --list` prints the AI app profiles from fieldkit/capture profiles spec (maps of lists of aliases and executables); the Rust YAML reader takes only plain lists.'
+      rust: capture
+      flag: 'clean'
+      proof: 'capture clean --list [--json]: the same profile list, text and JSON'
+      proven_by: tests/test_session_parity_w5g.py::test_clean_list_same
     - id: capture:opt:--list-apps
       kind: option
       what: --list-apps
-      status: keep-python
+      status: rust
       wave: 5
-      why: 'READ, left in Python: same as --list (`capture clean --list-apps`).'
+      rust: capture
+      flag: 'clean'
+      proof: 'capture clean --list-apps [--json]: the same profile list, text and JSON'
+      proven_by: tests/test_session_parity_w5g.py::test_clean_list_same
     - id: capture:opt:--lookback
       kind: option
       what: --lookback
@@ -5038,9 +5040,8 @@ commands:
     - id: capture:opt:--via
       kind: option
       what: --via
-      status: keep-python
+      status: gap
       wave: 5
-      why: 'READ, left in Python: `capture audit --via` picks the link transport of a remote audit; Rust has no link client.'
     - id: capture:opt:--wipe
       kind: option
       what: --wipe
@@ -5545,9 +5546,8 @@ commands:
     - id: roundup:fn:roundup.hidden_rows
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_rows
-      status: keep-python
+      status: gap
       wave: 5
-      why: 'READ, left in Python: lifecycle/hidden.scan lists the OS process table and the desktop app stores to find hidden sessions; Rust has the app-store reader but not the process-and-remote-control cross check.'
     - id: roundup:fn:roundup.hidden_section
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_section
