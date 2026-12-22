@@ -87,8 +87,9 @@ def start_watcher(tid):
     import sys
 
     from .. import proc as fkproc
+    from ..core.installed import updated_folder
     try:
-        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+        kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
               "env": {**os.environ, "FIELDKIT_BUDGET": "off", "FIELDKIT_AUTOWATCH": "off"}}
         if os.name == "nt":
             kw["creationflags"] = fkproc.BACKGROUND
