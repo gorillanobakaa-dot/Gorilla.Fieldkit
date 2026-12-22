@@ -116,15 +116,29 @@ def _bounded(kw: dict) -> dict:
     return {**kw, "timeout": min(left, kw.get("timeout") or left)}
 
 
-def _paced(a) -> None:
-    """Every `gh` child waits on the one machine-wide GitHub pace first (fieldkit.ghpace, P59)."""
+def _paced(a, timeout=None):
+    """Every `gh` child waits on the one machine-wide GitHub pace first (fieldkit.ghpace, P59). -> ghpace for a `gh` child,
+    else None. A caller whose own limit ends before a hold does (a hook, a screen) gets its timeout now, never a hang."""
     try:
         from fieldkit import ghpace
         argv = a[0] if a else None
-        if ghpace.is_gh(argv):
+        if not ghpace.is_gh(argv):
+            return None
+        short = timeout is not None and ghpace.hold_left() > timeout
+        if not short:
             ghpace.wait(ghpace.kind(argv[1:]))
     except Exception:
-        pass
+        return None
+    if short:
+        raise subprocess.TimeoutExpired(argv, timeout)
+    return ghpace
+
+
+def _heard(pace, r):
+    """GitHub refused this `gh` child for its burst limit: every other caller hears it from the one hold."""
+    if pace and r.returncode and r.stderr:
+        pace.refused(r.stderr if isinstance(r.stderr, str) else r.stderr.decode("utf-8", "replace"))
+    return r
 
 
 GIT_WAITER = 30.0     # under this many seconds the caller only waits for an answer (a hook, a screen) and may give up
@@ -173,9 +187,9 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
 
 
 def run(*a, **kw):
-    _paced(a)
+    pace = _paced(a, kw.get("timeout"))
     kw = _bounded(_prepare(_text(kw), a))
-    return _run_while_moving(a[0], **kw) if _slow_git(a, kw) else subprocess.run(*a, **kw)
+    return _run_while_moving(a[0], **kw) if _slow_git(a, kw) else _heard(pace, subprocess.run(*a, **kw))
 
 
 def _screenless(kw: dict) -> dict:

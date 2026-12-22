@@ -61,3 +61,62 @@ def test_stale_lock_taken_over(tmp_path, monkeypatch):
     os.utime(lock, (old, old))
     ghpace.wait("read")
     assert (tmp_path / "calls.jsonl").exists()
+
+
+SAID = "gh: You have exceeded a secondary rate limit. Please wait a few minutes before you try again. (HTTP 403)"
+
+
+def _on(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_GH_PACE_DIR", str(tmp_path))
+    monkeypatch.delenv("FIELDKIT_GH_PACE", raising=False)
+
+
+def test_one_refusal_holds_every_caller_and_grows_when_it_comes_back(tmp_path, monkeypatch):
+    _on(tmp_path, monkeypatch)
+    now, slept = [1000.0], []
+    clock = lambda: now[0]                                                    # noqa: E731
+
+    def sleep(s):
+        slept.append(s)
+        now[0] += s
+    assert not ghpace.refused("HTTP 404: Not Found", clock=clock) and ghpace.hold_left(clock) == 0
+    assert ghpace.refused(SAID, clock=clock) and ghpace.hold_left(clock) == 60
+    now[0] += 10
+    ghpace.refused(SAID, clock=clock)                                         # a call already under way: nothing new
+    assert ghpace.hold_left(clock) == 50
+    ghpace.wait("read", clock, sleep)
+    assert sum(slept) >= 50 and ghpace.hold_left(clock) == 0
+    ghpace.refused(SAID, clock=clock)
+    assert ghpace.hold_left(clock) == 120
+    now[0] += 5000
+    ghpace.refused(SAID, "300", clock=clock)
+    assert ghpace.hold_left(clock) == 300
+
+
+def test_a_refused_gh_child_writes_the_hold_and_a_short_caller_does_not_hang(tmp_path, monkeypatch):
+    import subprocess
+    _on(tmp_path, monkeypatch)
+    ran = []
+
+    def fake(*a, **kw):
+        ran.append(a[0])
+        return subprocess.CompletedProcess(a[0], 1, "", SAID)
+    monkeypatch.setattr(proc.subprocess, "run", fake)
+    proc.run(["gh", "api", "x"], capture_output=True, text=True)
+    assert 50 < ghpace.hold_left() <= 60
+    try:
+        proc.run(["gh", "api", "y"], capture_output=True, text=True, timeout=5)
+        raise SystemExit("the caller was not told")
+    except subprocess.TimeoutExpired:
+        pass
+    assert len(ran) == 1
+    proc.run(["git", "status"], timeout=5)
+    assert len(ran) == 2                                                      # git never waits for GitHub
+
+
+def test_the_call_log_does_not_grow_without_an_end(tmp_path, monkeypatch):
+    _on(tmp_path, monkeypatch)
+    monkeypatch.setattr(ghpace, "LOG_MOST", 10)
+    ghpace.wait("read")
+    ghpace.wait("read")
+    assert len((tmp_path / "calls.jsonl").read_text().splitlines()) == 1 and (tmp_path / "calls.old.jsonl").exists()
