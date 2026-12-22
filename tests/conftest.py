@@ -769,3 +769,34 @@ def _code_counts_as_current(request, monkeypatch):
         return
     from fieldkit.core import installed
     monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "")
+
+
+# G18.41: a test that writes skills into the shared home folder must not leak them into the next test (the room
+# hook's skill-list line came from 44 skills an earlier test left behind). Whatever a test newly puts under the
+# skill roots of the home folder is taken out when it ends; files that were there before it are never touched.
+def home_skill_files():
+    from fieldkit.skills.ondemand import HOME_ROOTS
+    home = Path(os.path.expanduser("~"))
+    out = set()
+    for rel in HOME_ROOTS:
+        root = home / rel
+        if root.is_dir():
+            out.update(p for p in root.rglob("*") if p.is_file())
+    return out
+
+
+def take_out_new_home_skill_files(before):
+    for p in sorted(home_skill_files() - before, reverse=True):
+        try:
+            p.unlink()
+            if p.parent.is_dir() and not any(p.parent.iterdir()):
+                p.parent.rmdir()
+        except OSError:
+            pass
+
+
+@pytest.fixture(autouse=True)
+def _home_skills_leave_no_trace():
+    before = home_skill_files()
+    yield
+    take_out_new_home_skill_files(before)
