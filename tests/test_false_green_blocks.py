@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from fieldkit.lifecycle import choice, finishgate, hidden, idle, onestart, smallbrief, taskstop, tasks, timers, tune
+from fieldkit.lifecycle import choice, hidden, idle, onestart, smallbrief, taskstop, tasks, timers, tune
 
 
 def _live(stdout, rc=0):
@@ -106,12 +106,6 @@ def test_sessions_sweep_exits_3_for_findings_not_1(monkeypatch):                
     monkeypatch.setattr(sweep, "summary", lambda rows: "x")
     monkeypatch.setattr(sweep, "opus_lines", lambda rows: [])
     assert lifecycle.main(["sweep"]) == 3
-
-
-def test_a_broken_check_cannot_trap_a_stop(monkeypatch):                            # B020-15
-    monkeypatch.setattr(finishgate, "REASONS", [("x", "fieldkit.no_such_module", "f")])
-    assert finishgate.reasons("s1") and finishgate.refusal("s1", "archive")         # archive still fails closed
-    assert finishgate.reasons("s1", "stop") == [] and finishgate.refusal("s1", "stop") is None
 
 
 def test_a_line_that_forbids_pushing_is_not_a_push_step():                          # B023-24

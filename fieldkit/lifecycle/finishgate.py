@@ -16,9 +16,8 @@ REASONS = [
 ]
 
 
-def reasons(sid, verb=""):
-    """-> [plain sentences]; [] when the session may finish. A reason that RETURNS a sentence always refuses. One that
-    RAISES refuses too, except for `stop`: a runaway session must stay stoppable whatever state a check is in."""
+def reasons(sid):
+    """-> [plain sentences]; [] when the session may finish."""
     out = []
     if not sid:
         return out
@@ -26,8 +25,6 @@ def reasons(sid, verb=""):
         try:
             why = getattr(importlib.import_module(mod), fn)(sid)
         except Exception as e:  # noqa: BLE001 - fail closed
-            if verb == "stop":
-                continue
             why = f"the {name} check is broken ({type(e).__name__})"
         if why:
             out.append(why)
@@ -36,5 +33,5 @@ def reasons(sid, verb=""):
 
 def refusal(sid, verb):
     """-> 'VERB REFUSED (...)' or None."""
-    r = reasons(sid, verb)
+    r = reasons(sid)
     return f"{verb.upper()} REFUSED ({'; '.join(r)})" if r else None

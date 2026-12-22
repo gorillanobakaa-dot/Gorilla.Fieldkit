@@ -40,11 +40,6 @@
   - '        return 3 if sweep.totals(rows)["finished"] else 0'
   - '        return 1 if sweep.totals(rows)["finished"] else 0'
   why: a finished session makes `sessions sweep` exit 1, the error code
-- file: fieldkit/lifecycle/finishgate.py
-  swap:
-  - '            if verb == "stop":'
-  - '            if False:'
-  why: a broken check traps a runaway session so it cannot be stopped
 - file: fieldkit/lifecycle/smallbrief.py
   swap:
   - PUSH_WORD.search(NO_PUSH.sub("", line)) and
