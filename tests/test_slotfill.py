@@ -1072,3 +1072,81 @@ def test_g12_3_mend_brief_adds_every_missing_line():
     out = slotfill.mend_brief("# F4\n\nDo the thing.\n", "F4", "one home")
     assert "THE REAL QUESTION:" in out and "PLAN ITEM: F4" in out and "ACCEPT:" not in out
     assert slotfill.mend_brief(out, "F4") == out
+
+
+# ---- the row files come from main, wherever the plan table lives (2026-12-22: done rows went to new jobs) -------------
+def _row(folder, row, state, what="What the row asks for."):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{row}.md").write_text(f"---\nstate: {state}\n---\n{what}\n", encoding="utf-8")
+
+
+def _behind_checkout(tmp_path, monkeypatch):
+    """A checkout whose rows say OPEN while main, merged from another computer, says DONE / DROPPED / a new row;
+    the plan table is a file OUTSIDE the repository, as on the owner's laptop."""
+    clone = _w8_repo(tmp_path)
+    rows = clone / "docs" / "plan" / "rows"
+    _row(rows, "G18.21", "OPEN")
+    _row(rows, "G18.17", "OPEN")
+    _git(clone, "add", "-A")
+    _git(clone, "commit", "-qm", "rows")
+    _git(clone, "push", "-q", "origin", "main")
+    other = tmp_path / "other"
+    _git(tmp_path, "clone", "-q", str(tmp_path / "origin.git"), str(other))
+    there = other / "docs" / "plan" / "rows"
+    _row(there, "G18.21", "DONE: PR 2496 (merge 52e873a2)")
+    _row(there, "G18.17", "DROPPED: untrue today")
+    _row(there, "G18.46", "PARTLY: the first stage is merged")
+    _git(other, "add", "-A")
+    _git(other, "commit", "-qm", "three rows moved on")
+    _git(other, "push", "-q", "origin", "main")
+    _row(rows, "G9.9", "OPEN")                                   # written here, never shipped: main does not have it
+    desk = tmp_path / "desk" / "MASTER-PLAN.md"
+    desk.parent.mkdir()
+    desk.write_text(W8_PLAN, encoding="utf-8")
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(desk), ""))
+    return keeper.Ports(repo=clone)
+
+
+def test_rows_are_read_from_main_when_the_plan_table_lives_outside_the_repository(tmp_path, monkeypatch):
+    p = _behind_checkout(tmp_path, monkeypatch)
+    got = {r["row"]: r["state"] for r in p.plan_rows()}
+    assert (got["G18.21"], got["G18.17"], got["G18.46"]) == ("DONE", "DROPPED", "PARTLY"), "main is the truth, not the checkout"
+    assert "G9.9" not in got, "a row main does not have is not given out"
+    free = [r["row"] for r in slotfill.startable(p.plan_rows())]
+    assert "G18.21" not in free and "G18.17" not in free, "a finished or dropped row never goes to a new job"
+
+
+def test_the_rows_of_main_cost_two_git_calls_however_many_they_are(tmp_path, monkeypatch):
+    from fieldkit import proc as fkproc
+    p = _behind_checkout(tmp_path, monkeypatch)
+    p.fetch_main()
+    calls, real = [], fkproc.run
+
+    def run(argv, **kw):
+        calls.append(argv[3])
+        return real(argv, **kw)
+    monkeypatch.setattr(fkproc, "run", run)
+    assert len(slotfill._main_file_rows(p.repo, slotfill.ROWS_REL)) == 3 and calls == ["ls-tree", "cat-file"]
+
+
+def test_rows_come_from_the_checkout_only_when_main_cannot_be_read(tmp_path, monkeypatch):
+    solo = tmp_path / "solo"
+    solo.mkdir()
+    _git(solo, "init", "-q", "-b", "main")
+    _row(solo / "docs" / "plan" / "rows", "G9.9", "OPEN")
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: ("", ""))
+    assert slotfill.main_file_rows(solo) is None                 # no origin/main: said, never an empty plan
+    assert "G9.9" in [r["row"] for r in keeper.Ports(repo=solo).plan_rows()]
+
+
+def test_half_an_answer_from_git_is_no_answer(tmp_path, monkeypatch):
+    from fieldkit import proc as fkproc
+
+    def run(argv, **kw):
+        if "ls-tree" in argv:
+            out = "100644 blob aaa\tdocs/plan/rows/G1.1.md\n100644 blob bbb\tdocs/plan/rows/G1.2.md\n"
+            return subprocess.CompletedProcess(argv, 0, out, "")
+        text = b"---\nstate: OPEN\n---\nfirst\n"
+        return subprocess.CompletedProcess(argv, 0, b"aaa blob %d\n%s\nbbb missing\n" % (len(text), text), b"")
+    monkeypatch.setattr(fkproc, "run", run)
+    assert slotfill._main_file_rows(tmp_path, slotfill.ROWS_REL) is None, "a plan with a row missing is never used"
