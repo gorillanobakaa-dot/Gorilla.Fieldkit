@@ -126,3 +126,12 @@ def test_the_tool_call_hook_puts_the_rules_in_front_of_the_edit(tmp_path, monkey
     assert toolrouter.hook(io.StringIO(json.dumps(call))) == 0
     assert capsys.readouterr().out == "", "the second edit of the session is not told again"
     assert toolrouter.dont_hint(dict(call, tool_name="Bash", tool_input={"command": "ls fieldkit/lifecycle"})) == ""
+
+
+def test_the_worker_and_the_reviewer_get_the_rules_of_the_areas_the_brief_names():
+    from fieldkit.lifecycle import roles, tasks
+    brief = "Port the session reader to Rust and add a keeper loop"
+    block = mistakes.dont_brief(brief).strip()
+    assert block and block in tasks.full_brief(brief, "T-1") and block in roles.reviewer_prompt(brief, "done", "PASS")
+    plain = "Fix a typo in the German greeting"
+    assert "DON'T / DO" not in tasks.full_brief(plain, "T-1") + roles.reviewer_prompt(plain, "done", "PASS")

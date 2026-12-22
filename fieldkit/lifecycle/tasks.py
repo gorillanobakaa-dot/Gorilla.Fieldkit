@@ -308,7 +308,9 @@ def full_brief(text, tid, on=None, title=""):
     back = (f"\nREPORT BACK (the command post reads it; do this before you exit): `fieldkit peers link send "
             f"\"fieldkit-task {tid} done branch=<branch> <one line>\"` (failed or blocked instead of done when so).\n"
             if on else "")
-    return text.rstrip() + "\n" + head + protocol.brief_tail(None if on else tid, headless=True) + back
+    from ..method import mistakes
+    known = mistakes.dont_brief(text)                  # the known roadblocks of the areas this brief names, never the whole list
+    return text.rstrip() + "\n" + head + (f"\n{known.strip()}\n" if known else "") + protocol.brief_tail(None if on else tid, headless=True) + back
 
 
 def runbook_text(tid, brief, cwd, wall, model=None, agent=None, thinking=None, title=""):
