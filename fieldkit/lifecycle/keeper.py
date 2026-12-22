@@ -64,6 +64,7 @@ import time
 from pathlib import Path
 
 from . import jobcard, tasks, watch
+from ..core.installed import updated_folder
 
 # yaml is imported where it is used (load, queue), never at module level: every session hook imports this module
 # (rotate.hook_line -> hook_tick) and the YAML parser cost ~20 ms there, ~40 ms on a Windows CI runner, which put
@@ -182,6 +183,10 @@ class HookPorts:
     def timer_on(self):
         return install()
 
+    def timers_follow(self):
+        from ..zero import schedule
+        return schedule.follow_update()
+
     def timer_stale(self):
         return timer_stale()
 
@@ -221,7 +226,7 @@ class Ports(HookPorts):
         log = tasks.state_dir() / "judging" / f"{tid}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "ab") as out:                   # a check that breaks says why there
-            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(self.repo)}
+            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(updated_folder(self.repo))}
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND
             else:
@@ -420,7 +425,7 @@ class Ports(HookPorts):
     def train_start(self):                               # rule train_run: `fieldkit ship train` detached, no model
         argv = [sys.executable, "-m", "fieldkit", "ship", "train"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(self.repo),
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo)),
                   "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND
@@ -441,7 +446,7 @@ class Ports(HookPorts):
     def merge_start(self, n):                            # rule clean_merge
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(self.repo)}
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo))}
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND
             else:
@@ -757,16 +762,8 @@ def timer_stale(plan_fn=None):
         steps = (plan_fn or _plan)()
     except Exception:  # noqa: BLE001
         return False
-    for s in steps or []:
-        if s[0] not in ("write", "write-utf16"):
-            continue
-        try:
-            have = Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8")
-        except (OSError, UnicodeError):
-            return True
-        if have != s[2]:
-            return True
-    return False
+    from ..zero import schedule
+    return schedule.differs(steps)
 
 
 def remove(apply_fn=None):
@@ -2161,6 +2158,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 elif getattr(p, "timer_stale", None) and p.timer_stale():
                     timer = p.timer_on()                 # an update changed the timer (2026-12-14: no 5-minute stop)
                     ctx["actions"].append(_act("timer", "refresh", f"the installed timer was an older version: {timer}"))
+                for name in p.timers_follow() if hasattr(p, "timers_follow") else ():
+                    ctx["actions"].append(_act("timer", "refresh", f"written again after an update: {name}"))
         save_state(st)
         journal(p, ctx["actions"], now)
         if gh_err:
@@ -2223,7 +2222,7 @@ def hook_tick(now=None, spawn=None, port=None):
             if spawn:
                 spawn(argv)
             else:
-                kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+                kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
                 if os.name == "nt":
                     kw["creationflags"] = fkproc.BACKGROUND
                 else:
