@@ -7117,6 +7117,7 @@ tools:
 - id: flow
   title: 'The one runner: fk flow run NAME runs a YAML workflow with checkpoints, resume, an event log and triage-first failures; flow plan fits this machine; flow bench proves the speed'
   harness: fieldkit
+  doors: {cli: fk flow run NAME, tui: null, tui_why: "a runner that other tools start and read back; a person sees its progress through fk flow status and the event log"}
   entry:
   - python
   - -m
@@ -7144,6 +7145,8 @@ tools:
   e2e:
     linux: e2e-flow-linux
     windows: e2e-flow-windows
+  doors:
+    tui_why: it runs a workflow's steps unattended and writes a log; the command line is the door, a screen would only wait for a key
 
 - id: roadmap
   title: 'Where a job or project stands on one page, written by a program: fk roadmap, init, write, tick; plain words, any project, ro/en, no model'

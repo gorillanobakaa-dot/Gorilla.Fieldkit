@@ -36,7 +36,7 @@
     ["MultiEdit", {"file_path": "x.py", "edits": []}],
     ["Read", {"file_path": "proof-read-missing-7f3a.py"}],
     ["Read", {"file_path": "proof-read-missing-7f3a.py", "offset": 1, "limit": 20}],
-    ["Read", {"file_path": "missing/none.py"}],
+    ["Read", {"file_path": "docs/ui/cookbook/READNE.md"}],
     ["Grep", {"pattern": "foo", "path": "."}],
     ["Glob", {"pattern": "**/*.py"}],
     ["Agent", {"description": "d", "prompt": "p"}],

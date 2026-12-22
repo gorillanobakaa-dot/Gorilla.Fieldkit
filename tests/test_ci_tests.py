@@ -451,10 +451,15 @@ def test_f16_cheap_checks_run_first_and_shards_wait_for_them():
     assert "checks" in re.search(r"needs: \[(.*shard-windows-latest.*)\]", text).group(1)
 
 
-def test_f18_pr_shards_time_out_at_10_minutes():
-    text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
-    lines = [ln for ln in text.splitlines() if "contains('pull_request merge_group', github.event_name) && 10 || 90" in ln]
-    assert len(lines) == 2                    # one per OS shard step: 10 on a pull request, 90 for the whole suite
+def test_no_short_wall_ends_a_shard_that_still_passes_tests():
+    """Owner 2026-12-21: no fixed limit gives up on working code. A pull request gets the same bound as main; a stuck
+    test is ended by the no-progress watch (fieldkit/method/cistall.py)."""
+    import yaml
+    wf = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))
+    for job in ("shard-windows-latest", "shard-ubuntu-latest"):
+        step = next(s for s in wf["jobs"][job]["steps"] if s.get("name") == "the tests covering the change")
+        assert step["timeout-minutes"] == 90 and int(step["env"]["FIELDKIT_STEP_BUDGET_S"]) == 90 * 60
+        assert wf["jobs"][job]["timeout-minutes"] > 90
 
 
 def test_c5_a_shard_whose_tests_all_passed_by_receipt_is_green(capsys):
@@ -476,7 +481,7 @@ def test_shard_deadline_fires_before_the_github_step_timeout(monkeypatch):
     assert ci.deadline_cap(spent=0) == 540
     assert ci.deadline_cap() <= 540
     monkeypatch.setenv("FIELDKIT_STEP_BUDGET_S", "5400")
-    assert ci.deadline_cap(spent=0) == 1680
+    assert ci.deadline_cap(spent=0) == 5340
     monkeypatch.delenv("FIELDKIT_STEP_BUDGET_S")
     assert ci.deadline_cap() == 1680
     import yaml
@@ -544,11 +549,11 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
     import subprocess
     conf = (Path(__file__).resolve().parent / "conftest.py").read_text(encoding="utf-8")
     a, b = conf.index("_NODES = {"), conf.index("# ====", conf.index("def pytest_sessionfinish"))
-    (tmp_path / "conftest.py").write_text("import json, os, pytest\n" + conf[a:b], encoding="utf-8")
+    (tmp_path / "conftest.py").write_text("import json, os, time, pytest\n" + conf[a:b], encoding="utf-8")
     (tmp_path / "test_x.py").write_text("def test_1():\n    assert 0\ndef test_2():\n    pass\n", encoding="utf-8")
     out = tmp_path / "nodes.json"
     subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "test_x.py"], cwd=tmp_path,
-                   env={**os.environ, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
+                   env={**{k: v for k, v in os.environ.items() if k != "PYTEST_XDIST_WORKER"}, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
     rec = json.loads(out.read_text(encoding="utf-8"))
     assert rec["planned"] == 2 and rec["not_run"] == ["test_x.py::test_2"]
 
