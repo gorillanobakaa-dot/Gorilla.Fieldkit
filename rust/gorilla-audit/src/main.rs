@@ -44,6 +44,8 @@ mod roundup_w5;
 mod roundup_w5b;
 mod harvest_w5;
 mod counters_w2c;
+mod counters_w2d;
+mod rx;
 mod yaml;
 mod debt;
 mod redact;
