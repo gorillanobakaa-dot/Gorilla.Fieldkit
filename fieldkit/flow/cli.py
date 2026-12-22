@@ -9,6 +9,7 @@ Exit codes: 0 fine, 1 error, 2 bad usage, 3 a step failed. The last line is NEXT
 """
 import json
 import sys
+from fieldkit.readable import err as _readable_err
 from pathlib import Path
 
 
@@ -87,7 +88,7 @@ def main(argv=None):
         rc, nxt = runner.Run(wf, out, project, sets, again).run()
         print(nxt)
         return rc
-    print(f"fieldkit flow: unknown verb {verb!r}\nNEXT: fk flow", file=sys.stderr)
+    _readable_err(f"fieldkit flow: unknown verb {verb!r}\nNEXT: fk flow")
     return 2
 
 
