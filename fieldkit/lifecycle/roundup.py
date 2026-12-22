@@ -72,32 +72,24 @@ def read_transcript(path):
     facts = {"last_report": "", "last_user": "", "calls": 0, "lines": 0}
     if not path:
         return facts
-    try:
-        fh = open(path, encoding="utf-8", errors="replace")
-    except OSError:
-        return facts
-    with fh:
-        for line in fh:
-            facts["lines"] += 1
-            try:
-                d = json.loads(line)
-            except ValueError:
-                continue
-            if not isinstance(d, dict) or d.get("isSidechain"):
-                continue
-            kind = d.get("type")
-            if kind == "assistant":
-                msg = d.get("message") or {}
-                for b in msg.get("content") or []:
-                    if isinstance(b, dict) and b.get("type") == "tool_use":
-                        facts["calls"] += 1
-                t = _text(msg).strip()
-                if len(t) >= 40:
-                    facts["last_report"] = t
-            elif kind == "user" and not d.get("isMeta"):
-                t = _text(d.get("message")).strip()
-                if t and not t.startswith("<") and "cross-session-message" not in t[:200]:
-                    facts["last_user"] = t
+    from .transcriptlines import lines
+    for n, d in lines(path):
+        facts["lines"] = n
+        if d is None or d.get("isSidechain"):
+            continue
+        kind = d.get("type")
+        if kind == "assistant":
+            msg = d.get("message") or {}
+            for b in msg.get("content") or []:
+                if isinstance(b, dict) and b.get("type") == "tool_use":
+                    facts["calls"] += 1
+            t = _text(msg).strip()
+            if len(t) >= 40:
+                facts["last_report"] = t
+        elif kind == "user" and not d.get("isMeta"):
+            t = _text(d.get("message")).strip()
+            if t and not t.startswith("<") and "cross-session-message" not in t[:200]:
+                facts["last_user"] = t
     return facts
 
 

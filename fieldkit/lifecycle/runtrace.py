@@ -6,6 +6,8 @@ anywhere in the tree. `modelcheck.record` puts the summary into each line of sta
 """
 import json
 
+from .roles import ends
+
 TOK_IN = ("input_tokens", "inputTokens", "prompt_tokens", "input")
 TOK_OUT = ("output_tokens", "outputTokens", "completion_tokens", "output")
 COST = ("cost", "total_cost", "cost_usd")
@@ -69,7 +71,7 @@ def summarize(text, max_think=2000):
         for k in ERR:
             v = o.get(k)
             if v:
-                out["errors"].append(str(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))[:2000])
+                out["errors"].append(ends(str(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)), 300, 1500))
         for v in o.values():
             if isinstance(v, (dict, list)):
                 walk(v)

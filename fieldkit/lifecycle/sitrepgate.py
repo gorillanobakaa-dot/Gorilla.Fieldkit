@@ -110,30 +110,28 @@ def read_transcript(path):
     if key and _MEMO.get("key") == key:                       # one archive call asks three times: parse the file once
         return dict(_MEMO["out"])
     out = {"changed": 0.0, "turn": 0.0, "said": "", "typed": ""}
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                d = json.loads(line)
-            except ValueError:
-                continue
-            if d.get("isSidechain"):
-                continue
-            c = (d.get("message") or {}).get("content")
-            blocks = c if isinstance(c, list) else []
-            if d.get("type") == "user":
-                typed = isinstance(c, str) or (blocks and not any(b.get("type") == "tool_result" for b in blocks))
-                if typed and not (d.get("isMeta") or d.get("isCompactSummary") or _injected(c)):
-                    out["turn"] = _stamp(d) or out["turn"]
-                    out["typed"] = c if isinstance(c, str) else " ".join(
-                        b.get("text", "") for b in blocks if b.get("type") == "text")
-                    out["said"] = ""                          # what was shown in an earlier turn does not count
-            elif d.get("type") == "assistant":
-                text = "\n".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
-                if text:
-                    out["said"] = (out["said"] + "\n\n" + text).strip()
-                if any(b.get("type") == "tool_use" and _changes_code(b) for b in blocks):
-                    out["changed"] = _stamp(d) or time.time()
-                    out["said"] = ""                          # a report shown before the change is stale
+    if not os.path.exists(path):
+        raise FileNotFoundError(path)                        # callers catch OSError, as with open()
+    from .transcriptlines import lines
+    for _n, d in lines(path):
+        if d is None or d.get("isSidechain"):
+            continue
+        c = (d.get("message") or {}).get("content")
+        blocks = c if isinstance(c, list) else []
+        if d.get("type") == "user":
+            typed = isinstance(c, str) or (blocks and not any(b.get("type") == "tool_result" for b in blocks))
+            if typed and not (d.get("isMeta") or d.get("isCompactSummary") or _injected(c)):
+                out["turn"] = _stamp(d) or out["turn"]
+                out["typed"] = c if isinstance(c, str) else " ".join(
+                    b.get("text", "") for b in blocks if b.get("type") == "text")
+                out["said"] = ""                          # what was shown in an earlier turn does not count
+        elif d.get("type") == "assistant":
+            text = "\n".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
+            if text:
+                out["said"] = (out["said"] + "\n\n" + text).strip()
+            if any(b.get("type") == "tool_use" and _changes_code(b) for b in blocks):
+                out["changed"] = _stamp(d) or time.time()
+                out["said"] = ""                          # a report shown before the change is stale
     if key:
         _MEMO.update(key=key, out=dict(out))
     return out
