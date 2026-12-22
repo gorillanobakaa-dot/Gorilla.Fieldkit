@@ -219,7 +219,7 @@ class Ports(HookPorts):
             sig = self._inbox_sig()
             if sig != getattr(self, "_ingested", None):      # no new cable note and no new ledger line: nothing to take in
                 tasks.ingest()
-                self._ingested = self._inbox_sig()
+                self._ingested = sig      # taken BEFORE the read: a note that lands during it is a change at the next look
             tasks.collect_jobs(tasks.ledger())
         led = tasks.ledger()
         tasks.settle(led)
@@ -374,7 +374,8 @@ class Ports(HookPorts):
     def stuck_runs(self, pr, after_min=None, now=None):
         """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml).
         Also sets self.stuck_recheck[(number, head)] = the epoch before which asking again cannot find a stuck run
-        (an in-progress run turns stuck only at its start + after_min), or None once every run of the head has ended."""
+        (an in-progress run turns stuck only at its start + after_min), or None when every run of the head has ended (no wait
+        can be kept: a re-run or a later workflow may open one on the same commit)."""
         from ..method import batchwatch
         g = self.gh()
         now = time.time() if now is None else now
@@ -849,20 +850,24 @@ def _act(rule, key, what, ok=True):
 
 
 def _stuck_look(p, cfg, st, ctx, pr):
-    """-> ids of this head's stuck runs. GitHub is asked only when the answer can have changed: an in-progress run turns
-    stuck at its start + the limit, never earlier; a head whose runs all ended has none; a queued run may start any time.
+    """-> ids of this head's stuck runs. While a run is in progress GitHub is not asked before that run's start + the
+    limit: it cannot be stuck earlier. A queued run may start any time, and a head whose runs all ended may get a re-run
+    or a later workflow on the same commit: both are asked at every tick, no answer is kept for them.
     The wait is kept in st['stuck_look'] per head, so a new commit is a new look (B021-06)."""
     key = f"stuck:{pr['number']}:{pr['headRefOid']}"
     look = st.setdefault("stuck_look", {})
     seen = look.get(key)
-    if isinstance(seen, dict) and (seen.get("settled") or ctx["now"] < float(seen.get("recheck") or 0)):
+    if isinstance(seen, dict) and ctx["now"] < float(seen.get("recheck") or 0):   # an old saved 'settled' is ignored
         return []
     from ..method import batchwatch
     ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
     rc = getattr(p, "stuck_recheck", {})
     if (pr["number"], pr["headRefOid"]) in rc:
         wait = rc[(pr["number"], pr["headRefOid"])]
-        look[key] = {"settled": True} if wait is None else {"recheck": wait}
+        if wait is None:
+            look.pop(key, None)
+        else:
+            look[key] = {"recheck": wait}
     return ids
 
 
