@@ -4819,33 +4819,39 @@ commands:
     - id: capture:opt:--agent
       kind: option
       what: --agent
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture hook --agent A` journals one agent hook event: it writes the capture journal.'
     - id: capture:opt:--agents
       kind: option
       what: --agents
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'a `capture start` choice of agents: start writes the lesson switch and installs hooks.'
     - id: capture:opt:--all
       kind: option
       what: --all
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start|clean --all` selects scratch of any age and then recycles it: it deletes files.'
     - id: capture:opt:--app
       kind: option
       what: --app
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture clean --app APP` cleans one AI app profile: it recycles files.'
     - id: capture:opt:--apply
       kind: option
       what: --apply
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`--apply` on classify, distill, clean and slate writes states, data files or recycles scratch.'
     - id: capture:opt:--because
       kind: option
       what: --because
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --dispose PATH --because WHY` records a disposition in the clean-slate ledger: it writes.'
     - id: capture:opt:--check
       kind: option
       what: --check
@@ -4868,18 +4874,21 @@ commands:
     - id: capture:opt:--dispose
       kind: option
       what: --dispose
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --dispose PATH` records that a script is not worth keeping: it writes the ledger.'
     - id: capture:opt:--distill
       kind: option
       what: --distill
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture off --distill` turns the journal into candidate tools and ledger lines: it writes them.'
     - id: capture:opt:--dry-run
       kind: option
       what: --dry-run
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --dry-run` previews a clean slate that otherwise wipes scratch and `capture episodes --dry-run` previews a journal write; both belong to the writers.'
     - id: capture:opt:--find
       kind: option
       what: --find
@@ -4888,13 +4897,15 @@ commands:
     - id: capture:opt:--for
       kind: option
       what: --for
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture on|start --for MINUTES` sets how long the lesson switch stays on: it writes switch.json.'
     - id: capture:opt:--force-undigested
       kind: option
       what: --force-undigested
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --force-undigested` goes past an open queue and then wipes: owner-only write.'
     - id: capture:opt:--intent
       kind: option
       what: --intent
@@ -4912,53 +4923,69 @@ commands:
     - id: capture:opt:--keep-last
       kind: option
       what: --keep-last
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture clean|start --keep-last AGE` recycles older scratch: it deletes files.'
     - id: capture:opt:--legacy
       kind: option
       what: --legacy
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture scan --legacy` backfills every Claude Code project into the journal: it writes.'
     - id: capture:opt:--lesson
       kind: option
       what: --lesson
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture on|start --lesson WHY` writes the lesson switch.'
     - id: capture:opt:--limit
       kind: option
       what: --limit
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture scan --limit N` limits a scan that writes the journal.'
     - id: capture:opt:--list
       kind: option
       what: --list
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'clean'
+      proof: 'capture clean --list [--json]: the same profile list, text and JSON'
+      proven_by: tests/test_session_parity_w5g.py::test_clean_list_same
     - id: capture:opt:--list-apps
       kind: option
       what: --list-apps
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'clean'
+      proof: 'capture clean --list-apps [--json]: the same profile list, text and JSON'
+      proven_by: tests/test_session_parity_w5g.py::test_clean_list_same
     - id: capture:opt:--lookback
       kind: option
       what: --lookback
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --lookback AGE` reads recent calls into the journal: it writes.'
     - id: capture:opt:--model
       kind: option
       what: --model
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture weaktest --model ID` loads, asks and unloads a local model: it starts a model process.'
     - id: capture:opt:--name
       kind: option
       what: --name
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture distill recipes --name` makes one paid Sonnet call and writes the sentences.'
     - id: capture:opt:--older-than
       kind: option
       what: --older-than
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture clean|start --older-than AGE` recycles older scratch: it deletes files.'
     - id: capture:opt:--peer
       kind: option
       what: --peer
@@ -4971,33 +4998,45 @@ commands:
     - id: capture:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --project NAME` writes the lesson switch for one project.'
     - id: capture:opt:--retire-sessions
       kind: option
       what: --retire-sessions
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture clean --retire-sessions` archives and recycles closed native transcripts: it deletes files.'
     - id: capture:opt:--scheduled
       kind: option
       what: --scheduled
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture scan --scheduled` is the timer run of a scan that writes the journal.'
     - id: capture:opt:--session
       kind: option
       what: --session
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --session AGENT=ID` restricts what the lesson captures: it writes the switch.'
     - id: capture:opt:--strict
       kind: option
       what: --strict
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'corrections'
+      proof: 'capture corrections --strict and capture coverage --strict: the same answer and exit 3 while an ungated correction or a GAP session is left'
+      proven_by: tests/test_session_parity_w5g.py::test_corrections_same
     - id: capture:opt:--top
       kind: option
       what: --top
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'corrections'
+      proof: 'capture corrections --top N lists the same N most frequent ungated corrections'
+      proven_by: tests/test_session_parity_w5g.py::test_corrections_same
     - id: capture:opt:--via
       kind: option
       what: --via
@@ -5006,13 +5045,15 @@ commands:
     - id: capture:opt:--wipe
       kind: option
       what: --wipe
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture slate --wipe` moves the agents'' scratch to the Recycle Bin: it deletes.'
     - id: capture:opt:--workspace
       kind: option
       what: --workspace
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`capture start --workspace DIR` writes the lesson boundary.'
     - id: capture:fn:cli._absorb
       kind: routine
       what: fieldkit/capture/cli.py::_absorb
@@ -5067,13 +5108,21 @@ commands:
     - id: capture:fn:cli.cmd_corrections
       kind: routine
       what: fieldkit/capture/cli.py::cmd_corrections
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'corrections'
+      proof: 'capture corrections: the same counts, kinds, gates and ungated list, text and JSON, exit 3 under --strict'
+      proven_by: tests/test_session_parity_w5g.py::test_corrections_same
     - id: capture:fn:cli.cmd_coverage
       kind: routine
       what: fieldkit/capture/cli.py::cmd_coverage
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'coverage'
+      proof: 'capture coverage: the same transcripts on disk, captured and listed with the same reasons (a synthetic home), text and JSON; a paired computer is asked by Python'
+      proven_by: tests/test_session_parity_w5g.py::test_coverage_same
     - id: capture:fn:cli.cmd_distill
       kind: routine
       what: fieldkit/capture/cli.py::cmd_distill
@@ -5119,8 +5168,12 @@ commands:
     - id: capture:fn:cli.cmd_requests
       kind: routine
       what: fieldkit/capture/cli.py::cmd_requests
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'requests'
+      proof: 'capture requests: the same items, sources and distinct requests, text and JSON'
+      proven_by: tests/test_session_parity_w5g.py::test_requests_same
     - id: capture:fn:cli.cmd_scan
       kind: routine
       what: fieldkit/capture/cli.py::cmd_scan
@@ -5160,13 +5213,18 @@ commands:
     - id: capture:fn:cli.cmd_workflow
       kind: routine
       what: fieldkit/capture/cli.py::cmd_workflow
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'workflow'
+      proof: 'capture workflow list, show and offer: the same lines for every recipe, the report phrases (accents, typos) and the intent words'
+      proven_by: tests/test_session_parity_w5g.py::test_workflow_same
     - id: capture:fn:cli.main
       kind: routine
       what: fieldkit/capture/cli.py::main
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it is the bridge: the Python argparse dispatcher that sends the read verbs to Rust and every writer (hook, drain, scan, on, off, start, clean, slate, distill, classify) to its own module.'
     - id: capture:fn:cli.store_size
       kind: routine
       what: fieldkit/capture/cli.py::store_size
@@ -5239,8 +5297,9 @@ commands:
     - id: roundup:opt:--hours
       kind: option
       what: --hours
-      status: gap
+      status: keep-python
       wave: 5
+      why: '`--hours N` only sets how far back gather_others looks; that function is kept in Python (see its row).'
     - id: roundup:opt:--json
       kind: option
       what: --json
@@ -5271,8 +5330,12 @@ commands:
     - id: roundup:opt:--source
       kind: option
       what: --source
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: 'sitreps'
+      proof: 'roundup sitreps --source claude-code gathers the desktop sessions itself and gives the same report; other providers are gather_others'
+      proven_by: tests/test_session_parity_w5d.py::test_sitreps_gathers_by_itself
     - id: roundup:opt:--until
       kind: option
       what: --until
@@ -5456,8 +5519,9 @@ commands:
     - id: roundup:fn:roundup.gather
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it merges gather_desktop (Rust) with gather_others; the others half runs the rotate meters, which save a cache file and price calls through the provider adapters.'
     - id: roundup:fn:roundup.gather_desktop
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather_desktop
@@ -5470,8 +5534,9 @@ commands:
     - id: roundup:fn:roundup.gather_others
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather_others
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it measures every non-Claude session through fieldkit.tokens.rotate.measure, which saves its re-read cache (a write) and prices calls through the adapters, sqlite stores included; Rust has the readers (sessions) but not the meter cache.'
     - id: roundup:fn:roundup.handover
       kind: routine
       what: fieldkit/lifecycle/roundup.py::handover
