@@ -1495,7 +1495,7 @@ commands:
       status: rust
       wave: 4
       rust: rotate fresh-meter
-      flag: --json
+      flag: fresh-meter
       proof: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
       proven_by: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
     - id: rotate:fn:rotate._has_lifecycle_rule
@@ -1731,7 +1731,7 @@ commands:
       status: rust
       wave: 4
       rust: rotate compact-act
-      flag: --row
+      flag: stdin
       proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
       proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.compact_line
@@ -1740,7 +1740,7 @@ commands:
       status: rust
       wave: 4
       rust: rotate compact-line
-      flag: --row
+      flag: stdin
       proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
       proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.config
@@ -1943,7 +1943,7 @@ commands:
       status: rust
       wave: 4
       rust: rotate warn-line
-      flag: --row
+      flag: stdin
       proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
       proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.window_of

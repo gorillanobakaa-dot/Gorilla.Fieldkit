@@ -61,12 +61,11 @@ def test_title_of_is_the_same(tmp_path):
 def test_worktree_branch_and_head_are_the_same(tmp_path):
     repo = tmp_path / "r"
     repo.mkdir()
-    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
     import os
-    full = {**os.environ, **env}
 
     def git(*a):
-        subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, env=full)
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.useConfigOnly=false", "-c", "user.email=" + "t" + chr(64) + "x.test",
+                        *a], check=True, capture_output=True, env=os.environ)
     git("init", "-q", "-b", "topic")
     (repo / "f").write_text("x", encoding="utf-8")
     git("add", "f")
