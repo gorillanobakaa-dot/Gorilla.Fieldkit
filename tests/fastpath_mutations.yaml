@@ -68,3 +68,8 @@
   - '    if own not in scripts and not twins().isdisjoint(paths or []):'
   - '    if False:'
   why: a changed Python reader is compared with its Rust twin before the merge
+- file: .github/ci_e2e.py
+  swap:
+  - '        for s in sorted(read.get(p, ())):'
+  - '        for s in ():'
+  why: a change of a Python file an e2e script imports runs that script before the merge

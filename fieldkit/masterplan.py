@@ -71,14 +71,20 @@ def entries(root=None):
     """-> {id: {state, text, plan, private, alias}}: the plan tables with the row files laid over them, minus every id
     that is only another name of a row (its `alias:`). The one place that says what the plan is."""
     root = Path(root or ROOT)
-    found = planrows.load(root)
-    out = {}
-    for rel in reversed(PLAN_FILES):                      # the action plan wins over the master table on an id clash
+    texts = {}
+    for rel in PLAN_FILES:
         try:
-            text = (root / rel).read_text(encoding="utf-8")
+            texts[rel] = (root / rel).read_text(encoding="utf-8")
         except OSError:
             continue
-        for i, (what, state) in table_entries(text).items():
+    return merged(texts, planrows.load(root))
+
+def merged(texts, found):
+    """The same from what a reader holds: {plan file: its text} and {id: row}. The roadmap page reads both at origin/main;
+    it counted the row files alone and showed another number than `fk master` (2026-12-22: 65 and 70)."""
+    out = {}
+    for rel in reversed(PLAN_FILES):                      # the action plan wins over the master table on an id clash
+        for i, (what, state) in table_entries(texts.get(rel) or "").items():
             out[i] = {"state": state, "text": what, "plan": rel, "private": False, "alias": ""}
     for i, r in found.items():
         table_text = (out.get(i) or {}).get("text", "")          # a state-only row file keeps the table's title
