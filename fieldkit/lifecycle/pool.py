@@ -70,7 +70,7 @@ def _default_clean(session_id):
         tp = permanence.transcript_for(cli)
         if tp is None:
             return None
-        return not permanence.blocking(permanence.scan(session=tp))
+        return not permanence.blocking(permanence.scan(session=tp, blocking_only=True))
     except Exception:  # noqa: BLE001
         return None
 

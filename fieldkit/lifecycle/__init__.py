@@ -450,7 +450,7 @@ def main(argv=None, prog="fieldkit sessions"):
             print(sweep.summary(rows))
             for ln in sweep.opus_lines(rows):
                 print(ln)
-        return 1 if sweep.totals(rows)["finished"] else 0
+        return 3 if sweep.totals(rows)["finished"] else 0        # 3 = findings (AGENTS.md); 1 is an error
     if cmd == "protocol":
         print(protocol.done_protocol(a.task, a.headless, code=not a.no_code), end="")
         return 0

@@ -18,7 +18,9 @@ reverted, closed or blocked: merging goes on.
 """
 import argparse
 import json
+import os
 import re
+from pathlib import Path
 
 WORKFLOW = "tests.yml"
 RED = ("failure", "timed_out", "startup_failure")
@@ -102,6 +104,37 @@ def fix_landed(messages):
     return next((int(m[1]) for m in (FIX_MERGE.match(str(x)) for x in reversed(list(messages))) if m), 0)
 
 
+def _files_cache_path():
+    from ..core import settings
+    return Path(settings.state_root()) / "state" / "main-red" / "commit-files.json"
+
+
+def _commit_files(gh, sha):
+    """-> the file names of one commit. A commit never changes, so its list is asked of GitHub once and kept (a red
+    range of 100 merges cost 100 calls on every keeper pass until main turned green)."""
+    path = _files_cache_path()
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
+    if sha and sha in saved:
+        return list(saved[sha])
+    files = [f.get("filename", "") for f in ((gh._json("api", f"repos/{gh.slug}/commits/{sha}") or {}).get("files") or [])]
+    if sha and files:
+        saved[sha] = files
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(dict(list(saved.items())[-2000:])), encoding="utf-8")
+            from ..core import heldfile
+            heldfile.replace(tmp, path, reopen=False)
+        except OSError:
+            pass                                       # no saved answer: the next pass asks again, nothing breaks
+    return files
+
+
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
@@ -114,8 +147,7 @@ def read(gh):
             msg = (c.get("commit") or {}).get("message", "")
             if not MERGE.search(msg.split("\n")[0]) and not BATCH.match(msg.split("\n")[0]):
                 continue
-            files = [f.get("filename", "") for f in ((gh._json("api", f"repos/{gh.slug}/commits/{c.get('sha', '')}") or {})
-                                                     .get("files") or [])]
+            files = _commit_files(gh, c.get("sha", ""))
             for n in prs_of(msg):
                 out["merges"].append({"pr": n, "sha": c.get("sha", "")[:8], "full": c.get("sha", ""),
                                       "plan_only": plan_only(files)})

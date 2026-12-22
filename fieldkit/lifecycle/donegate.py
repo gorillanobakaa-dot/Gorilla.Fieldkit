@@ -155,11 +155,12 @@ def old_rows(changed, rows_dir="docs/plan/rows", now=None, age_days=AGE_DAYS, fi
             text = f.read_text(encoding="utf-8").lower()
         except OSError:
             continue
+        if not any(s in text for s in stems):     # the cheap text test first: most rows end here, no git program
+            continue
         born = first_seen(f)
         if born is None or (now - born) / 86400 < age_days:
             continue
-        if any(s in text for s in stems):
-            out.append((r["row"], int((now - born) // 86400), (r.get("what") or "")[:90]))
+        out.append((r["row"], int((now - born) // 86400), (r.get("what") or "")[:90]))
     return sorted(out, key=lambda x: -x[1])
 
 

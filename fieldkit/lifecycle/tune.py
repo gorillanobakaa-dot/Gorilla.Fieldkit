@@ -893,7 +893,8 @@ def main(argv):
 
 def prepare_for_launch(model, wanted_ctx=None, probe=None, do_apply=None, dirs=None):
     """Before an agent starts on `model`: if it names ONE local GGUF under LM Studio's folder, analyse the host and load
-    it with the chosen settings. Never raises and never blocks the launch. -> {"tuned": bool, "why": str, "log": [..]}.
+    it with the chosen settings. Never raises: a failure lets the model load on its defaults. It does WAIT for the
+    load (`lms load` is given up to 30 minutes, twice: a big model on a 5400 rpm disk needs it). -> {"tuned": bool, "why": str, "log": [..]}.
     A cloud model (no local file matches) returns tuned False at once."""
     if not model or os.environ.get("FIELDKIT_NO_AUTOTUNE"):
         return {"tuned": False, "why": "no local model named", "log": []}

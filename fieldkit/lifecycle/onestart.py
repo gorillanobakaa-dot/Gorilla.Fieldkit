@@ -94,11 +94,15 @@ def claude_cli_login():
     if not exe:
         return None
     try:
-        from . import modelauth                            # its answer is kept 300 s: one program start, not one per job
-        r = modelauth.check()
+        r = fkproc.run([exe, "auth", "status"], capture_output=True, text=True, timeout=30)
+        if r.stdout.strip():
+            try:
+                return bool(json.loads(r.stdout).get("loggedIn"))
+            except (ValueError, AttributeError):
+                pass  # text output, not JSON: the exit code of `auth status` is the answer
+        return r.returncode == 0
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
-    return None if "status unknown" in str(r.get("why")) else bool(r.get("ok"))
 
 
 def mandate_in_force():

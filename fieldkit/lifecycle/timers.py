@@ -96,6 +96,9 @@ def check(root=None, inventory=None):
         if r.get("basis") not in BASES:
             out.append(f"{w}: basis {r.get('basis')!r} is not allowed (one of {', '.join(BASES)}): a kill, cancel, "
                        "takeover or archive on time alone is forbidden; act on proof or report once")
+        elif r.get("basis") == "fixed" and re.search(r"\b\d+\s*(min|minutes|h|hours|days?)\b", str(r.get("trigger") or "")):
+            out.append(f"{w}: basis fixed, but the trigger still names a time ({r.get('trigger')!r}): write what the "
+                       "trigger is now (proof or a report), or the row is not fixed")
         elif not str(r.get("reason") or "").strip() or len(str(r["reason"]).split()) < 4:
             out.append(f"{w}: write the reason (what the proof or the run-time limit is)")
         for k in ("acts_on", "trigger"):

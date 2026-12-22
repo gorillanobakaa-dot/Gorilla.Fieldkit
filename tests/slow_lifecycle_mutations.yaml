@@ -1,0 +1,44 @@
+# G17.58: each mutation must make tests/test_slow_lifecycle.py fail
+#   python -m fieldkit mutate --plan tests/slow_lifecycle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_slow_lifecycle.py
+- file: fieldkit/lifecycle/aiprocs.py
+  swap: ["            if not _agent_of(i.get(\"name\")):", "            if False:"]
+  why: the parent of every process on the machine is asked again
+- file: fieldkit/lifecycle/donegate.py
+  swap: ["        if not any(s in text for s in stems):     # the cheap text test first: most rows end here, no git program\n            continue\n        born = first_seen(f)", "        born = first_seen(f)\n        if not any(s in text for s in stems):\n            continue"]
+  why: a git program starts for every open row before the cheap name test
+- file: fieldkit/lifecycle/idle.py
+  swap: ["    acts = sorted(acts) ", "    acts = acts; _x = list(acts) "]
+  why: each open span scans every acting time again
+- file: fieldkit/lifecycle/permanence.py
+  swap: ["    elif not blocking_only and branch", "    elif branch"]
+  why: the Stop hook asks GitHub for pull requests it never uses
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["        log = [e for _, e in net.entries(start)] ", "        log = [e for _, e in net.entries(start)]; net.entries(start) "]
+  why: the Zero log is parsed twice at every worker stop
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["@functools.lru_cache(maxsize=65536)", "@functools.lru_cache(maxsize=0)"]
+  why: every brief is split by regex again for every row
+- file: fieldkit/method/mainred.py
+  swap: ["    if sha and sha in saved:", "    if False:"]
+  why: GitHub is asked for the same commit's files on every pass
+- file: fieldkit/lifecycle/desktop.py
+  swap: ["        if _MISS.get((str(c), cli)) == sig:", "        if False:"]
+  why: a missing transcript lists every project folder on every call
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["        if isinstance(hit, list) and hit[:2] == key:", "        if False:"]
+  why: every child transcript is priced again at each Agent call
+- file: fieldkit/lifecycle/friction.py
+  swap: ["        answers = list(pool.map(", "        answers = list(map("]
+  why: a silent peer delays every peer after it
+- file: fieldkit/lifecycle/lmbench/__init__.py
+  swap: ["    for d, f in files if files is not None else", "    for d, f in"]
+  why: the model folders are walked once per key
+- file: fieldkit/lifecycle/antigravity_harness.py
+  swap: ["    if url in _merged_known():", "    if False:"]
+  why: GitHub is asked again for a merged pull request
+- file: fieldkit/lifecycle/jobtruth.py
+  swap: ["    if url in kept:", "    if False:"]
+  why: GitHub is asked again for a merged job pull request
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["        if r.get(\"cwd\") not in facts:", "        if True:"]
+  why: four git programs start for every session of the same folder

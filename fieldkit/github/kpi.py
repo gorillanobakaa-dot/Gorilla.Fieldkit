@@ -433,6 +433,10 @@ def keeper_due(cfg, now):
             newest = max(newest, (home() / name).stat().st_mtime)
         except OSError:
             pass
+    from ..lifecycle import jobpid
+    lock = home() / "pass.lock"                        # a pass that still runs (its PID, proven) is never started twice
+    if lock.exists() and not jobpid.lock_left(lock):
+        return False
     return now - newest >= float(cfg["every_min"]) * 60
 
 
@@ -441,9 +445,10 @@ def spawn(repo):
     from fieldkit import proc as fkproc
     home().mkdir(parents=True, exist_ok=True)
     (home() / "started").write_text(str(int(time.time())), encoding="utf-8")
-    fkproc.Popen([sys.executable, "-m", "fieldkit", "kpi", "--compute"], cwd=str(Path(__file__).resolve().parents[2]),
-                 env={**os.environ, "FIELDKIT_KPI_REPO": str(Path(repo).resolve())}, stdin=subprocess.DEVNULL,
-                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=os.name != "nt")
+    p = fkproc.Popen([sys.executable, "-m", "fieldkit", "kpi", "--compute"], cwd=str(Path(__file__).resolve().parents[2]),
+                     env={**os.environ, "FIELDKIT_KPI_REPO": str(Path(repo).resolve())}, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=os.name != "nt")
+    (home() / "pass.lock").write_text(str(p.pid), encoding="ascii")
 
 
 def rule_kpi(p, cfg, st, ctx, start=spawn):

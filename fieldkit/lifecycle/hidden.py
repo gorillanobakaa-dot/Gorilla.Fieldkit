@@ -55,13 +55,14 @@ def _text(msg):
 def tail_facts(path, nbytes=TAIL_BYTES):
     """-> {last_words, last_user, calls, at}: read only the last `nbytes` of a JSONL transcript (a cut first line is
     dropped). `at` is the newest line's timestamp (epoch seconds) or 0."""
-    out = {"last_words": "", "last_user": "", "calls": 0, "at": 0.0}
+    out = {"last_words": "", "last_user": "", "calls": 0, "at": 0.0, "cut": False}
     try:
         with open(path, "rb") as fh:
             size = fh.seek(0, os.SEEK_END)
             fh.seek(max(0, size - nbytes))
             data = fh.read()
             cut = size > nbytes
+            out["cut"] = cut
     except OSError:
         return out
     lines = data.decode("utf-8", errors="replace").splitlines()
@@ -228,7 +229,8 @@ def sitrep_text(x, facts):
         f"- The session was started {x['age_days'] if x['age_days'] is not None else 'an unknown number of'} days ago.",
         f"- It was hidden because: {why}.", "",
         "# What happened", "",
-        f"1. Fieldkit read the last part of its transcript. It holds {facts['calls']} tool calls.",
+        f"1. Fieldkit read the last part of its transcript. That part holds {facts['calls']} tool calls"
+        + (" (the session is longer, so the whole total is higher)." if facts.get("cut") else "."),
         "2. Nobody woke the session and nothing in the app was changed.", "",
         "# What was achieved", "",
         "- The state of the session is now written down and can be checked.", "",
