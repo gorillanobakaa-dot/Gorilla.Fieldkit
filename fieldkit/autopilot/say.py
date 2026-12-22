@@ -397,15 +397,23 @@ def line(r, command=""):
 
 
 _ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\.gnupg/|\.aws/|\.config/(gh|gcloud)/)"
-                      r"|(^|/)(config|settings|auth|state)\.json$|oauth|token|credential|secret|\.env|id_(rsa|ed25519)|\.(pem|key|pfx|p12|kdbx)$"
+                      r"|(^|/)(config|settings|auth|state)\.json$|\.env|id_(rsa|ed25519)|\.(pem|key|pfx|p12|kdbx)$"
                       r"|/(user data|profiles?)/|\.vscdb$|cookies|login data")
+#: a word that marks a credential store only in a file that is NOT program text: fieldkit/tokens/trim.py and 61 more
+#: tracked source files were refused as "a credential file" for the word alone (found 2026-12-22, no model could Read them)
+_WORDS = re.compile(r"(?i)oauth|token|credential|secret")
+_CODE = re.compile(r"(?i)\.(py|pyi|rs|go|c|h|cpp|js|ts)$")
 
 
 def _secret(path):
     from . import hardlines
-    from ..harvest.discover import is_secret
     norm = "/" + path.replace("\\", "/")
-    return bool(hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm) or is_secret(os.path.basename(path)))
+    if hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm):
+        return True
+    if _CODE.search(norm):
+        return False
+    from ..harvest.discover import is_secret
+    return bool(_WORDS.search(norm) or is_secret(os.path.basename(path)))
 
 
 def _same_project(folder, other):

@@ -535,6 +535,41 @@ def test_broad_is_a_disk_a_home_or_a_system_folder(path, want):
     assert tr.broad(path) is want
 
 
+@pytest.mark.parametrize("name,refused", [
+    ("fieldkit/tokens/trim.py", False),            # program text in a folder called tokens: it was refused, with 61 more
+    ("fieldkit/kits/prompt_tokens.py", False),
+    ("src/oauth_client.rs", False),
+    ("x/secret_scan.ts", False),
+    ("x/token.json", True),                        # the stores themselves stay closed
+    ("x/tokens.txt", True),
+    ("x/secrets.yaml", True),
+    ("x/my-oauth-notes.md", True),
+    ("x/.env", True),
+    ("x/.env.py", True),
+    ("x/id_rsa", True),
+    ("home/.claude/settings.json", True),
+    ("home/.ssh/known_hosts.py", True),
+    ("x/server.key", True),
+])
+def test_program_text_is_not_a_credential_file_because_of_a_word_in_its_path(name, refused):
+    from fieldkit.autopilot import say
+
+    assert say._secret(name) is refused, name
+    assert say._secret(name.replace("/", "\\")) is refused, name
+
+
+def test_the_read_tool_opens_source_code_in_a_folder_called_tokens(tmp_path):
+    (tmp_path / "tokens").mkdir()
+    code = tmp_path / "tokens" / "trim.py"
+    code.write_text("x = 1\n", encoding="utf-8")
+    store = tmp_path / "tokens" / "token.json"
+    store.write_text("{}", encoding="utf-8")
+    proj = str(tmp_path)
+    assert tr.verdict({"tool_name": "Read", "tool_input": {"file_path": str(code)}, "cwd": proj}) is None
+    denied = tr.verdict({"tool_name": "Read", "tool_input": {"file_path": str(store)}, "cwd": proj})
+    assert denied["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
 def test_the_grep_glob_and_read_tools_run_in_a_project_and_refuse_a_sweep_or_a_secret(tmp_path):
     ok = tmp_path / "a.txt"
     ok.write_text("x" * 300000, encoding="utf-8")          # a big file: the Read tool pages it itself
