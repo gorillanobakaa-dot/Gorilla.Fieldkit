@@ -1735,6 +1735,18 @@ pages:
     see:
     - fk lessons
     - fk causes
+  dont:
+    examples:
+    - args:
+      - dont
+      - --show
+      out: 'dont = what NOT to build (hooks, loops, guards, CI, ports) and what works instead, with what it cost (full
+        command: fieldkit lessons dont)'
+    errors:
+    - when: no rule holds your words
+      next: fk dont (every rule, one line each), then fk dont AREA
+    see:
+    - fk mistake
   slip:
     examples:
     - args:

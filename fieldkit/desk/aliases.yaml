@@ -163,6 +163,7 @@ aliases:
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
   slip:         {run: "lessons slip", does: "write down that an agent made a known mistake again, with the proof"}
   mistake:      {run: "lessons mistake {id}", does: "a mistake happened again: record it from the template, then fill every barrier"}
+  dont:         {run: "lessons dont", does: "what NOT to build (hooks, loops, guards, CI, ports) and what works instead, with what it cost"}
   causes:       {run: "lessons causes", does: "the three mistakes that came back most this week, and whether a check stops each"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}

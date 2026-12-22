@@ -2,6 +2,8 @@
 
     fieldkit lessons check            also runs mistakes.check(): the registry fieldkit/method/mistakes.yaml
     fieldkit lessons mistake ID       = fk mistake ID: copy the blank template under ID, fill the date, print STEP 1-3
+    fieldkit lessons dont [WORDS]     = fk dont: what NOT to build (hooks, loops, guards, CI, ports) and what works
+                                      instead, from fieldkit/method/dont.yaml; the check also reads that list
 
 The check fails when: an entry seen twice has a blank barrier (a written "n/a: WHY" is a reason; "pending: WHO"
 is allowed only while status is open); status barrier-built/released/verified has a pending barrier; released
@@ -98,11 +100,74 @@ def new(mid, path=None, today=None):
     p.write_text(text.rstrip("\n") + "\n" + block, encoding="utf-8", newline="\n")
     return entry
 
+# ---------------------------------------------------------------- DON'T / DO (owner 2026-12-22): fk dont
+DONT = Path(__file__).resolve().parent / "dont.yaml"
+DONT_REF = "fieldkit/method/dont.yaml"
+AREAS = ("guard", "hook", "loop", "ci", "gate", "data", "message", "rules", "tool", "port", "session", "owner")
+#: the front page of each harness; every one names `fk dont` (owner 2026-12-22: "each harness links the common place")
+DONT_LINKED = ("AGENTS.md", "docs/METHODS.md", "docs/FIREFOX-COOKBOOK.md", "docs/OPENCODE-COOKBOOK.md",
+               "docs/ANTIGRAVITY-BRIDGE.md", "skills/fieldkit-ship/SKILL.md")
+
+
+def dont_load(path=None):
+    from ..core import settings
+    return (settings.read_file(Path(path or DONT)) or {}).get("rules") or []
+
+
+def dont_check(rules=None, root=None, projects=None):
+    """-> findings [{"id", "why"}]: a rule with a blank field, an area nobody knows, a proof file that is not there,
+    and every project record that does not link the list (the experience must reach every harness)."""
+    root = Path(root or Path(__file__).resolve().parent.parent.parent)
+    rules = dont_load() if rules is None else rules
+    out, seen = [], set()
+    for r in rules:
+        i = str(r.get("id") or "")
+        if not ID.match(i) or i.split(".")[0] not in AREAS:
+            out.append({"id": i or "(no id)", "why": "id must be AREA.short-name, AREA one of: " + " ".join(AREAS)})
+        if i in seen:
+            out.append({"id": i, "why": "duplicate id"})
+        seen.add(i)
+        for k in ("dont", "cost", "do", "proof"):
+            if not str(r.get(k) or "").strip():
+                out.append({"id": i, "why": f"{k} is blank: a rule says what not to do, what it cost, what works, and its proof"})
+        proof = str(r.get("proof") or "").strip()
+        if proof and not proof.lower().startswith("open:") and not (root / proof).is_file():
+            out.append({"id": i, "why": f"proof {proof} is not a file here (write 'open: WHAT IS MISSING' until it is)"})
+    if projects is None:
+        projects = sorted((root / "projects").glob("*/project.yaml"))
+        for d in DONT_LINKED:
+            if not (root / d).is_file() or "fk dont" not in (root / d).read_text(encoding="utf-8"):
+                out.append({"id": d, "why": f"{d} does not name `fk dont`: every harness front page links the list"})
+    for f in projects:
+        if DONT_REF not in Path(f).read_text(encoding="utf-8"):
+            out.append({"id": Path(f).parent.name, "why": f"projects/{Path(f).parent.name}/project.yaml does not link "
+                                                          f"{DONT_REF} in its cookbook: list"})
+    return out
+
+
+def dont_lines(words=(), rules=None):
+    """The list as a person or a small model reads it: one line per rule, or the whole rule when WORDS pick a few."""
+    rules = dont_load() if rules is None else rules
+    words = [w.lower() for w in words]
+    hit = [r for r in rules if all(w in " ".join(str(v) for v in r.values()).lower() for w in words)]
+    if not hit:
+        return [f"no rule holds: {' '.join(words)}", "NEXT: fk dont"]
+    if not words:
+        out = [f"DON'T / DO: {len(hit)} rules from what slowed the harness down ({DONT_REF})"]
+        out += [f"  {r['id']:<30} DON'T {str(r['dont'])[:110]}" for r in hit]
+        return out + ["NEXT: fk dont AREA (" + " ".join(AREAS) + ") or fk dont WORDS"]
+    out = []
+    for r in hit:
+        out += [str(r["id"]), f"  DON'T  {r['dont']}", f"  COST   {r['cost']}", f"  DO     {r['do']}",
+                f"  PROOF  {r['proof']}", ""]
+    return out + [f"NEXT: add a rule the day a roadblock is understood: one row in {DONT_REF}, by pull request"]
+
+
 def report(findings, json_out=False):
     import json
     if json_out:
         return json.dumps({"ok": not findings, "findings": findings})
     lines = [f"MISTAKE NOT BARRIERED: {f['id']}: {f['why']}" for f in findings]
     lines.append(f"{'FAIL' if findings else 'PASS'}: {len(findings)} mistake entr{'y' if len(findings) == 1 else 'ies'} "
-                 "with a gap\nNEXT: " + ("fill the barrier in fieldkit/method/mistakes.yaml" if findings else "none"))
+                 "with a gap\nNEXT: " + ("fill the barrier in fieldkit/method/mistakes.yaml (a DON'T rule: " + DONT_REF + ")" if findings else "none"))
     return "\n".join(lines)

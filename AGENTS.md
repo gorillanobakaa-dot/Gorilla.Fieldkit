@@ -38,6 +38,8 @@ owner says "add it to git" (a plan-row document is the exception: rules/CORE.md 
 
 ## Changing Fieldkit
 
+- Before you build or change a hook, loop, guard, check, CI step, message, rules file or a port: `fk dont` (the
+  measured DON'T / DO list, `fieldkit/method/dont.yaml`). A roadblock you find becomes a row there the same day.
 - "Built in" has one definition, all six conditions: `docs/INTEGRATION.md`. `fieldkit integration check` enforces it.
 
 - Tests run in CI (rules/CORE.md TESTS ONCE). A new check needs a test that proves it can fail (`fieldkit mutate`).

@@ -1,5 +1,8 @@
 # Methods: how the work actually got done, turned into tools
 
+> Before you build or change a hook, loop, guard, check, CI step or a port here: `fk dont` (what NOT to build and
+> what works instead, measured; `fieldkit/method/dont.yaml`). A roadblock you find becomes a row there the same day.
+
 The harness is the visible result. The **method** is what makes the next result possible: how a problem was cut
 up, checked, proven and shipped. A method that lives only in one session's reasoning is lost when the session
 ends, and the next session pays for it again. This file catalogues every method used to build Fieldkit. For each
