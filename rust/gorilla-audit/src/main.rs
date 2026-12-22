@@ -37,6 +37,8 @@ mod rotate_w4c;
 mod rotate_w4d;
 mod handoff_w5;
 mod handoff_w5b;
+mod roundup_w5;
+mod harvest_w5;
 mod counters_w2c;
 mod yaml;
 mod debt;
@@ -625,6 +627,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     if args.len() > 1 && args[0] == "help" && args[1] == "rotate" { return rotate_w4::run(&["--help".to_string()]); }
     if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
     if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
+    if let Some(r) = harvest_w5::try_run(&args) { return r; } // G17.29 wave 5: harvest read, find, markdown
+    if let Some(r) = roundup_w5::try_run(&args) { return r; } // G17.29 wave 5: roundup, the read side
     if let Some(r) = handoff_w5b::try_run(&args) { return r; } // G17.29 wave 5: handoff --list, --dry-run
     if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id
     // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
