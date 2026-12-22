@@ -133,6 +133,18 @@ def left_line(root=None):
 
 
 # -- the generated copy ------------------------------------------------------------------------------------------------
+LABELS = Path(__file__).with_name("plan_labels.yaml")
+
+
+def section_title(letter, path=None):
+    """P135: a plain section title for the letter of a row id ('G' -> 'Owner orders since 2026-12-09 (G)')."""
+    import yaml
+    p = Path(path) if path else LABELS
+    words = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
+    plain = words.get(letter) or f"Older rows, letter {letter}"
+    return f"{plain} ({letter})"
+
+
 def render(root=None):
     rows = entries(root)
     c = counts(root)
@@ -150,7 +162,7 @@ def render(root=None):
         s = re.match(r"[A-Z]+", i).group(0)
         if s != stage:
             stage = s
-            body += ["", f"## Stage {s}", "", "| Row | What | State |", "|---|---|---|"]
+            body += ["", f"## {section_title(s)}", "", "| Row | What | State |", "|---|---|---|"]
         r = rows[i]
         also = f" (also known as {r['alias']})" if r["alias"] else ""
         body.append(f"| {i} | {_flat(r['text'])}{also} | {_flat(r['state'])} |")
