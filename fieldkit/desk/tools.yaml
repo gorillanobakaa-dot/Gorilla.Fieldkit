@@ -3597,6 +3597,7 @@ tools:
 - id: tester-path
   title: Run the commands a tester is given from an empty home folder and hand them over only when no message leaves a reader with an open question (--sweep runs every fk short name)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the commands it is given and prints one verdict line for each; there is nothing to choose on a screen"}
   entry: [python, -m, fieldkit, tester-path]
   path: ${FIELDKIT}/fieldkit/method/tester_path.py
   inputs:
@@ -7134,6 +7135,36 @@ tools:
   e2e:
     linux: e2e-session-linux
     windows: e2e-session-windows
+
+- id: flow
+  title: 'The one runner: fk flow run NAME runs a YAML workflow with checkpoints, resume, an event log and triage-first failures; flow plan fits this machine; flow bench proves the speed'
+  harness: fieldkit
+  doors: {cli: fk flow run NAME, tui: null, tui_why: "a runner that other tools start and read back; a person sees its progress through fk flow status and the event log"}
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - flow
+  path: ${FIELDKIT}/fieldkit/flow/cli.py
+  inputs: []
+  effects:
+  - reads-files
+  - writes-files
+  safety: reversible
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: quick
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_session_workflows.py
+  e2e:
+    linux: e2e-flow-linux
+    windows: e2e-flow-windows
 
 - id: roadmap
   title: 'Where a job or project stands on one page, written by a program: fk roadmap, init, write, tick; plain words, any project, ro/en, no model'

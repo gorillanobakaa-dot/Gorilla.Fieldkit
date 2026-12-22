@@ -69,6 +69,9 @@ groups:
   - name: send
     title: One send command for every agent and link - fk send TARGET text finds the session, agent or computer, picks the route (same computer, cable, ssh) and lists every open session (G15.48)
     sources: [send/*.py]
+  - name: flow
+    title: The one runner - workflows as YAML with checkpoints, resume, an event log, triage-first failures, a machine-fitted plan, incremental reading and a speed curve (G17.29 stage C)
+    sources: [flow/*.py]
   - name: roadmap
     title: One page that shows where a job or project stands - fk roadmap, init, write, tick; plain words, any project, no model (G17.34)
     sources: [roadmap/*.py]

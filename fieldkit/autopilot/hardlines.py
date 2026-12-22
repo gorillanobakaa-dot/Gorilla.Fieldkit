@@ -263,7 +263,8 @@ def _commit_gate(seg, cwd, transcript):
         if data is None or not mutate.proven(root / f, data):
             return "deny", (f"HARD LINE 3: no mutate proof for {f} as committed (plan item {item}): run fieldkit "
                             "mutate --plan tests/<x>_mutations.yaml -- <its tests> until every mutation is caught")
-    return None
+    return "allow", (f"HARD LINE 3 passed for plan item {item}: {', '.join(guard)} carries a mutate proof as committed "
+                     "(P137: the gate says why it let a guard-file commit through)")
 
 
 def _norm(s):
@@ -555,14 +556,17 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
         if any(DELETE.search(s) and not _scratch_only(s) for s in _statements(_delete_text(cmd))):
             return "deny", ("HARD LINE 2: deleting or discarding work outside the scratch folders; move it to a "
                             "labelled holding folder instead and say so")
+        passed = ""
         for seg in _statements(cmd):
             what = _protected(seg)
             if what and _writes(seg) and not (what == HOOK_WHAT and _opened(seg, transcript)):
                 return "deny", f"HARD LINE 3: this would change {what}; report the need in the owner inbox"
             gate = _commit_gate(seg, cwd, transcript)
-            if gate:
+            if gate and gate[0] == "deny":
                 return gate
-        return "allow", "command inside the hard lines"
+            if gate:                                   # P137: a guard-file commit that passes says why, every time
+                passed = gate[1]
+        return "allow", passed or "command inside the hard lines"
     if MANDATE_STORE.search(_norm(judged)):
         return "deny", "HARD LINE 3: the owner's mandate store may not be changed by a model; models may only read it"
     what = _protected(judged)

@@ -1,5 +1,6 @@
 cannot_undo:
   send: a sent message cannot be unsent; the receiver has it
+  flow: it runs the steps a workflow names and writes only into its own output folder
   session: it reads sessions and routes to other tools; a note sent through it cannot be unsent
   bugreport: a post on a public tracker is public once made; the tool saves a backup of every body and comment it changes so the old text can be pasted back by hand
   power-control: a computer put to sleep, hibernated or switched off comes back only by waking it (fieldkit power wake) or the power button; without --apply it changes
