@@ -183,11 +183,14 @@ def _text_out(command):
 #: the programs below, which cannot run what they read, skip the scan; EVERY other way of naming a script is still
 #: scanned, also the ways nobody listed (`. x.sh`, `bash < x.sh`, `timeout 5 ./x.sh`, a bare `x.bat`).
 READERS = {"cat", "head", "tail", "wc", "ls", "stat", "file", "diff", "cmp", "grep", "egrep", "fgrep", "echo", "cd",
-           "pushd", "dir", "type", "findstr", "get-content", "select-string"}
+           "pushd", "cut", "tr", "nl", "dir", "type", "findstr", "get-content", "select-string"}
 GIT_READS = re.compile(r"git(?:\s+-C\s+\S+)?\s+(?:add|diff|log|show|status|blame|ls-files)(?=\s|$)")
 SED_PRINT = re.compile(r"sed\s+-n\s+[\"']?\d+(?:,\d+)?p[\"']?(?:\s+[^\s-]\S*)*")
 #: an option that makes a reader write a file or start a program
-READER_ACTS = re.compile(r"\s--(?:output|ext-diff|pre|exec)\b")
+READER_ACTS = re.compile(r"\s--(?:output|ext-diff|pre|exec|compress-program)\b")
+#: `sort` can write (-o) and `uniq` can (a second file name): only their plain forms read
+SORT_READ = re.compile(r"sort(?:\s+-[bdfghinrsuVz]+|\s+-k\s*[\d.,bdfginrV]+|\s+-t\s*(?:\S|'[^']'|\"[^\"]\"))*(?:\s+[^\s-]\S*)*")
+UNIQ_READ = re.compile(r"uniq(?:\s+-[cdiuz]+)*")
 QUIET = re.compile(r"\d?>\s*(?:&\d|/dev/null|nul)(?![\w./-])", re.I)
 UNSAFE_TEXT = re.compile(r"\$\(|`|<\(|<<|\beval\b")
 
@@ -201,6 +204,8 @@ def _reader(stage):
         return bool(GIT_READS.match(stage))
     if word == "sed":
         return bool(SED_PRINT.fullmatch(stage))
+    if word in ("sort", "uniq"):
+        return bool((SORT_READ if word == "sort" else UNIQ_READ).fullmatch(stage))
     return word.lower() in READERS
 
 
