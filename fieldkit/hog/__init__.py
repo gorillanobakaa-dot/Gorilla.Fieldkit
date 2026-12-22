@@ -295,9 +295,20 @@ def _liveness(watch, watch_pass=None):
         return (liveness.summary(liveness.check(act=True)) + " | " + procs.pass_line(act=True)
                 + " | " + leaks.line(_watch_leaks(watch_pass))
                 + " | " + consoles.flood_line(consoles.reap_floods(act=True))
-                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake(watch_pass))
+                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake(watch_pass) + _roadmap_pages())
     except Exception as e:  # noqa: BLE001 - the hog's own pass never fails on it
         return f"liveness: error {type(e).__name__}: {e}"
+
+
+def _roadmap_pages():
+    """G17.34: the 5-minute watch also refreshes each roadmap page that is due (every 15 min at most; a stat call when none is),
+    so a page never waits on the keeper's round. Reads only. -> ' | roadmap: N page(s) refreshed' or ''."""
+    try:
+        from ..roadmap import cli as roadmap
+        n = sum(1 for r in roadmap.tick() if r["refreshed"])
+        return f" | roadmap: {n} page(s) refreshed" if n else ""
+    except Exception:  # noqa: BLE001 - the watch never fails on a page
+        return ""
 
 
 def _ear_wake(watch_pass=None):

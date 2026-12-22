@@ -7486,6 +7486,7 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_roadmap.py
+  - ${FIELDKIT}/tests/test_roadmap_fresh.py
   e2e:
     linux: e2e-roadmap-linux
     windows: e2e-roadmap-windows

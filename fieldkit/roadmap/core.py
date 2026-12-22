@@ -116,18 +116,178 @@ def src_github(cfg, repo):
     return {"prs": sorted(prs, key=lambda p: -p["number"])}, ""
 
 
-def src_plan_rows(cfg, repo):
+def _git_blobs(repo, ref, paths):
+    """{path: text} of files at REF through ONE `git cat-file --batch` process (467 plan rows are one call, not 467)."""
+    from fieldkit import proc as fkproc
+    if not paths:
+        return {}
+    r = fkproc.run(["git", "cat-file", "--batch"], cwd=str(repo), input="".join(f"{ref}:{x}\n" for x in paths).encode(),
+                   capture_output=True, timeout=30)
+    data, i, got = r.stdout, 0, {}
+    for x in paths:
+        nl = data.find(b"\n", i)
+        if nl < 0:
+            break
+        head = data[i:nl].split()
+        if len(head) < 3 or head[1] != b"blob":
+            i = nl + 1
+            continue
+        size = int(head[2])
+        got[x] = data[nl + 1:nl + 1 + size].decode("utf-8", "replace")
+        i = nl + 1 + size + 1
+    return got
+
+
+def rows_at(repo, ref="origin/main"):
+    """-> ({id: state}, where). The plan rows as origin/main has them (what the team sees), else the folder."""
+    from fieldkit import planrows
+    folder = planrows.FOLDER.replace("\\", "/")
     try:
-        from fieldkit import planrows
-        rows = planrows.load(repo, private=False)
-    except Exception:
+        names = [n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, folder + "/"], repo, 15).splitlines()
+                 if n.endswith(".md") and planrows.ID.match(Path(n).stem)]
         rows = {}
+        for n, text in _git_blobs(repo, ref, names).items():
+            try:
+                rows[Path(n).stem] = planrows.parse(text)["state"]
+            except planrows.RowError:
+                continue
+        if rows:
+            return rows, ref
+    except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
+        pass
+    return {k: v["state"] for k, v in planrows.load(repo, private=False).items()}, "folder"
+
+
+def row_class(state):
+    """done, dropped, parked or open: the first word of a row's state."""
+    w = re.match(r"\W*([A-Za-z]+)", str(state or ""))
+    w = (w.group(1).upper() if w else "")
+    return {"DONE": "done", "DROPPED": "dropped", "PARKED": "parked"}.get(w, "open")
+
+
+def _closed_today(repo, ref, rows):
+    """How many rows became DONE since local midnight: the rows touched today that were not DONE before midnight."""
+    try:
+        midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+        touched = {Path(n).stem: n for n in _run(["git", "log", f"--since={int(midnight)}", "--format=", "--name-only", ref, "--",
+                                                  "docs/plan/rows"], repo, 15).split() if n.endswith(".md")}
+        touched = {k: v for k, v in touched.items() if row_class(rows.get(k)) == "done"}
+        base = _run(["git", "rev-list", "-1", f"--before={int(midnight)}", ref], repo, 10).strip()
+        if not touched or not base:
+            return len(touched)
+        before = _git_blobs(repo, base, list(touched.values()))
+        n = 0
+        for k, path in touched.items():
+            m = re.search(r"^state:\s*(.*)$", before.get(path, ""), re.M)
+            n += not (m and row_class(m.group(1)) == "done")
+        return n
+    except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
+        return 0
+
+
+def plan_summary(repo, ref, rows):
+    c = {"done": 0, "dropped": 0, "parked": 0, "open": 0}
+    for v in rows.values():
+        c[row_class(v)] += 1
+    total = len(rows) - c["dropped"]
+    return {"total": total, "done": c["done"], "open": c["open"], "parked": c["parked"],
+            "today": _closed_today(repo, ref, rows) if ref != "folder" else 0}
+
+
+def src_plan_rows(cfg, repo):
+    rows, where = rows_at(repo)
     ids = (cfg or {}).get("ids") or []
+    whole = plan_summary(repo, where, rows) if rows and not ids else None
     if ids:
         rows = {k: v for k, v in rows.items() if k in ids}
     if not rows:
         return None, "no_rows"
-    return {"rows": {k: v["state"] for k, v in rows.items()}}, ""
+    return {"rows": dict(rows), "plan": whole, "rows_from": where}, ""
+
+
+# ---- a row that names a pull request or a job as not finished, while GitHub or the ledger says it is -------------------
+
+PR_MENTION = re.compile(r"\bPRs?\s*#?(\d+(?:\s*(?:,|and|/|&)\s*#?\d+)*)|(?<![\w/])#(\d{3,5})\b", re.I)
+JOB_MENTION = re.compile(r"\bjob\s+(T-\d{8}-\d{6}-\w+)", re.I)
+UNFINISHED = re.compile(r"\b(open|green|red|waits?|waiting|not merged|conflicting|pending|queued|running|in review|in ci)\b", re.I)
+
+
+def pr_numbers(text, unfinished=False):
+    """The pull request numbers a row names. With unfinished: only those its OWN words call unfinished (open, green, red,
+    waiting, not merged...) in the same clause, right after the number; "stage 2 open" later in the row is not about them."""
+    out = []
+    for m in PR_MENTION.finditer(text or ""):
+        nums = [int(x) for x in re.findall(r"\d+", m.group(1) or m.group(2))]
+        if unfinished:
+            tail = re.sub(r"^\s*\([^)]*\)", "", text[m.end():])
+            clause = re.split(r"[;/.]|\bPRs?\b", tail, 1)[0][:90]
+            if not UNFINISHED.search(clause) or re.search(r"\bmerged\b", clause.replace("not merged", ""), re.I):
+                continue
+        out += nums
+    return sorted(set(out))
+
+
+def pr_states(repo, numbers, facts=None):
+    """{number: MERGED|CLOSED|OPEN} for the numbers asked: the list the page already read, then one `gh pr view` each
+    for the rest (old pull requests are past the list's 200). A number that cannot be read is left out."""
+    known = {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
+    got = {n: known[n] for n in numbers if n in known}
+    for n in numbers:
+        if n in got:
+            continue
+        try:
+            got[n] = str(json.loads(_run(["gh", "pr", "view", str(n), "--json", "state"], repo, 20)).get("state") or "").upper()
+        except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
+            try:                                     # `gh` not logged in: the cached read-only reader, the same one the page uses
+                from fieldkit.github import ghcore
+                o = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?$", _run(["git", "remote", "get-url", "origin"], repo, 10).strip())
+                d, _ = ghcore.reader().json("api", f"repos/{o.group(1)}/{o.group(2)}/pulls/{n}")
+                if d:
+                    got[n] = "MERGED" if d.get("merged_at") else str(d.get("state") or "").upper()
+            except Exception:
+                continue
+    return {n: s for n, s in got.items() if s}
+
+
+def job_ends(ids):
+    """{job id: why it is not running} for the jobs the ledger says are over or gone."""
+    try:
+        from fieldkit.lifecycle import tasks
+        book, now = tasks.ledger(), time.time()
+        lost = [j for j in ids if j not in book]
+        for f in (tasks.ledger_files() if lost else []):       # an ended job is not carried into a new month's file: read the old ones
+            raw = f.read_bytes()
+            if any(j.encode() in raw for j in lost):
+                tasks._fold(book, raw.decode("utf-8", "replace"))
+    except Exception:
+        return {}
+    out = {}
+    for j in ids:
+        t = book.get(j)
+        if t is None:
+            continue
+        if t.get("status") != "started" and not tasks.is_live(t, now, None):    # the ledger's own word that it is over; a silent one is not
+            out[j] = str(t.get("status") or "ended")
+    return out
+
+
+def false_rows(rows, repo, facts=None):
+    """-> [{id, state, true}]: rows not DONE whose state names a pull request or job as unfinished while it is over.
+    Lists only; a merged pull request proves the merge, not the whole row, so nothing is ever written DONE here."""
+    cand = {k: v for k, v in rows.items() if row_class(v) in ("open", "parked")}
+    claim = {k: pr_numbers(v, True) for k, v in cand.items()}
+    prs = sorted({n for v in claim.values() for n in v})
+    seen = pr_states(repo, prs, facts) if prs else {}
+    jobs_of = {k: JOB_MENTION.findall(v) if re.search(r"\brunning\b", v, re.I) else [] for k, v in cand.items()}
+    ended = job_ends(sorted({j for v in jobs_of.values() for j in v}))
+    out = []
+    for k in sorted(cand):
+        wrong = [n for n in claim[k] if seen.get(n) in ("MERGED", "CLOSED")]
+        jobs = [j for j in jobs_of[k] if j in ended]
+        if wrong or jobs:
+            true = [f"PR {n} is {seen[n].lower()}" for n in wrong] + [f"job {j} ended ({ended[j]})" for j in jobs]
+            out.append({"id": k, "state": str(cand[k])[:160], "true": "; ".join(true)})
+    return out
 
 
 def src_parity(cfg, repo):
@@ -222,7 +382,29 @@ def _match(rule, facts, repo):
     return False
 
 
+def _list(v):
+    return [v] if isinstance(v, (str, int)) else list(v or [])
+
+
+def derived_state(stage, facts):
+    """The state the plan row or the pull request(s) of a stage give, or None when the stage names none (or none is known)."""
+    rows, prs = facts.get("rows", {}), facts.get("pr_seen", {})
+    got = [row_class(rows[r]) for r in map(str, _list(stage.get("row"))) if r in rows]
+    if got:
+        if all(g in ("done", "dropped") for g in got):
+            return "done"
+        first = str(rows[str(_list(stage.get("row"))[0])]).upper()
+        return "doing" if first.startswith(("PARTLY", "DOING")) or "done" in got else "todo"
+    sts = [prs[int(n)] for n in _list(stage.get("pr")) if str(n).isdigit() and int(n) in prs]
+    if sts:
+        return "done" if all(x == "MERGED" for x in sts) else "doing" if "OPEN" in sts or "MERGED" in sts else "todo"
+    return None
+
+
 def stage_state(stage, facts, repo):
+    d = derived_state(stage, facts)
+    if d:
+        return d                                   # the plan and GitHub win over a hand-typed word
     s = str(stage.get("state") or "").lower()
     if s in ("done", "doing", "todo"):
         return s
@@ -235,8 +417,23 @@ def stage_state(stage, facts, repo):
 
 def model(cfg, repo):
     facts, notes, warns = gather(cfg, repo)
-    stages = [dict(s, _state=stage_state(s, facts, repo)) for s in cfg.get("stages") or []]
-    return {"cfg": cfg, "facts": facts, "notes": notes, "warns": warns, "stages": stages}
+    stages = cfg.get("stages") or []
+    need = sorted({int(n) for s in stages for n in _list(s.get("pr")) if str(n).isdigit()})
+    if need:
+        facts["pr_seen"] = pr_states(repo, need, facts)
+    stages = [dict(s, _state=stage_state(s, facts, repo)) for s in stages]
+    clash = []
+    for s in stages:
+        typed = str(s.get("state") or "").lower()
+        if typed in ("done", "doing", "todo") and derived_state(s, facts) and typed != s["_state"]:
+            clash.append({"stage": str(s.get("id") or s.get("title") or "?"), "typed": typed, "true": s["_state"]})
+    out = {"cfg": cfg, "facts": facts, "notes": notes, "warns": warns, "stages": stages, "clash": clash}
+    if facts.get("rows") and facts.get("plan"):
+        try:
+            out["false_rows"] = false_rows(facts["rows"], repo, facts)
+        except Exception:
+            out["false_rows"] = []
+    return out
 
 
 # ---- render ----------------------------------------------------------------------------------------------------
@@ -256,8 +453,15 @@ def render(m, lang, now=None, since=None, text=False):
     if m["warns"]:
         why = "; ".join(w["missing"].format(src=n, why=x) for n, x in m["warns"])
         out += [w["stale"].format(since=since or w["never"], why=why) + ("" if text else " " + STALE_MARK), ""]
-    out += [h1 + w["title"].format(name=cfg.get("name") or "project"), "", w["updated"].format(when=when), "",
-            h2 + w["here"], ""]
+    every = int(cfg.get("every_min") or EVERY_MIN)
+    out += [h1 + w["title"].format(name=cfg.get("name") or "project"), "", w["updated"].format(when=when),
+            w["refresh_note"].format(n=every, limit=2 * every), "", h2 + w["here"], ""]
+    pl = f.get("plan")
+    if pl:
+        line = w["plan_line"].format(**pl)
+        if m.get("false_rows"):
+            line += ". " + w["words_old"].format(n=len(m["false_rows"]))
+        out += [line, ""]
     if m["stages"]:
         out += [f"{w['progress']}: {_bar(done, len(m['stages']))}", ""]
     if f.get("parity"):
@@ -290,7 +494,7 @@ def render(m, lang, now=None, since=None, text=False):
             out.append(f"  #{p['number']} {p['state']:<7} {p['title'][:80]}" if text
                        else f"| [{p['number']}]({p['url']}) | {w.get('pr_' + p['state'].lower(), p['state'].lower())} | {p['title'][:90]} |")
         out.append("")
-    if f.get("rows"):
+    if f.get("rows") and not f.get("plan"):          # the whole-plan line above says it in numbers; no row codes on the page
         out += [h2 + w["rows"], ""] + [f"  {k}: {v}" if text else f"- {k}: {v}" for k, v in list(f["rows"].items())[:25]] + [""]
     if f.get("jobs"):
         out += [h2 + w["jobs"], ""] + [f"  {k}: {v}" if text else f"- {k}: {v}" for k, v in f["jobs"].items()] + [""]
@@ -344,6 +548,24 @@ def write(cfg, repo, out_path, now=None):
     tmp.write_text(text, encoding="utf-8", newline="\n")
     heldfile.replace(tmp, p)
     return text
+
+
+def age_line(out_path, now=None, every_min=EVERY_MIN, lang="en"):
+    """"" when the page is fresh; else ONE line: older than two refresh periods, and the reason. Reads the file only."""
+    w = words(lang)
+    try:
+        p = Path(out_path)
+        age = ((now or time.time()) - p.stat().st_mtime) / 60
+        failed = STALE_MARK in p.read_text(encoding="utf-8")
+    except OSError:
+        return w["old_missing"]
+    if age <= 2 * every_min:
+        return ""
+    return w["old"].format(age=_age(age), limit=2 * every_min, why=w["old_why_failed"] if failed else w["old_why_idle"])
+
+
+def _age(minutes):
+    return f"{int(minutes)} min" if minutes < 120 else f"{int(minutes // 60)} h" if minutes < 2880 else f"{int(minutes // 1440)} d"
 
 
 def due(out_path, now=None, every_min=EVERY_MIN):
