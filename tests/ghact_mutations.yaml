@@ -45,3 +45,8 @@
   - '             if r.get("workflow_id") == wid and r.get("id") != rid and (r.get("created_at") or "") > mine'
   - '             if r.get("id") != rid and (r.get("created_at") or "") > mine'
   why: the newer run must be of the same workflow
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    empty = p.get("files") == 0 '
+  - '    empty = True '
+  why: a pull request with work inside is closed on words alone
