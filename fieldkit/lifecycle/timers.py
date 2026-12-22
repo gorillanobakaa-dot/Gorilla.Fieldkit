@@ -147,13 +147,22 @@ def render():
     return HEAD + table() + "\n"
 
 
+def stale_doc(doc=None):
+    """-> [finding]: the page a person reads is not what the inventory writes (2026-12-22: a new row passed `check` here
+    and turned CI red one full run later)."""
+    p = Path(doc or DOC)
+    if p.is_file() and p.read_text(encoding="utf-8").replace("\r\n", "\n") == render():
+        return []
+    return [f"docs/{p.name} is not what the inventory writes: run `fieldkit timers write`"]
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in a
     a = [x for x in a if x != "--json"]
     verb = a[0] if a else "show"
     if verb == "check":
-        f = check()
+        f = check() + stale_doc()
         print(json.dumps({"findings": f}) if as_json else "\n".join(f) or "PASS: every stop that reads a clock acts on proof, a run-time limit, a symptom or only reports")
         if f:
             print("NEXT: fieldkit timers   (the inventory); fix the code to act on proof, then add the row")

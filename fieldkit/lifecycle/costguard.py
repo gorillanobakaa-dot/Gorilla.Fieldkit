@@ -20,6 +20,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..core import filecache
+
 HERE = Path(__file__).resolve().parent
 USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cached_tokens")
 
@@ -64,16 +66,16 @@ def log(kind, now=None, **kw):
 
 def ledger():
     try:
-        lines = (home() / "ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        lines = filecache.iter_lines(home() / "ledger.jsonl")
+        out = []
+        for x in lines:
+            try:
+                out.append(json.loads(x))
+            except ValueError:
+                continue
+        return out
     except OSError:
         return []
-    out = []
-    for x in lines:
-        try:
-            out.append(json.loads(x))
-        except ValueError:
-            continue
-    return out
 
 
 # -- 1. what a wake costs ----------------------------------------------------------------------------------------------

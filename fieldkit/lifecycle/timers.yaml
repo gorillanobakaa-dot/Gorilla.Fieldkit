@@ -364,6 +364,12 @@ timers:
   basis: runtime
   reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
     counts only while it runs
+- where: fieldkit/proc.py:run_idle
+  acts_on: a process this code started
+  trigger: no processor work at all, or no new line on its screen, for a whole idle window
+  basis: symptom
+  reason: the clock measures the length of a standstill, never the run; a slow child that still works is left alone, and
+    only a screen that has shown its text or uses next to nothing is closed as "stays open"
 - where: fieldkit/skills/adopted.py:_stop_tree
   acts_on: a process this code started
   trigger: its own timeout or an explicit stop

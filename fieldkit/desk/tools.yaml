@@ -3751,6 +3751,28 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Never writes the file; runs the --gen command (its safety). Exit 2 when the generator fails or the file is missing."
 
+- id: tester-path
+  title: Run the commands a tester is given from an empty home folder and hand them over only when no message leaves a reader with an open question (--sweep runs every fk short name)
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the commands it is given and prints one verdict line for each; there is nothing to choose on a screen"}
+  entry: [python, -m, fieldkit, tester-path]
+  path: ${FIELDKIT}/fieldkit/method/tester_path.py
+  inputs:
+    - {name: commands, flag: null, type: str, required: false, help: "commands a tester is given, each as one string"}
+    - {name: file, flag: --file, type: str, required: false, help: "a file with one command per line"}
+    - {name: sweep, flag: --sweep, type: flag, required: false, help: "every short name of fk, with no arguments"}
+    - {name: shard, flag: --shard, type: str, required: false, help: "I/N: every Nth short name starting at I"}
+  effects: [reads-files, processes]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
+  output: own
+  exits: {3: "a message leaves a question"}
+  changes: false
+  e2e: {linux: e2e-tester-path-linux, windows: e2e-tester-path-windows}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_message_sweep.py"]
+  skill: skills/fieldkit-methods/SKILL.md
+  notes: "Runs each command with HOME and the folder set to a new empty one. Names skipped because they act on real state: fieldkit/desk/tester_skip.yaml."
+
 - id: merge-driver
   doors:
     tui_why: "git starts it during a merge with no person present; the command line is the only door"
@@ -4671,7 +4693,7 @@ tools:
     pool: [python, -m, fieldkit, plan, pool]
     gaps: [python, -m, fieldkit, plan, gaps]
     idle: [python, -m, fieldkit, plan, idle]
-  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing. `plan master` (fk master) is the ONE master plan - one left number, the owner's copy generated from it, and the gate that finds a second list
+  title: Where the harness plan stands - the current phase of the plan's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing. `plan master` (fk master) is the ONE master plan - one left number, the owner's copy generated from it, and the gate that finds a second list
   harness: fieldkit
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py

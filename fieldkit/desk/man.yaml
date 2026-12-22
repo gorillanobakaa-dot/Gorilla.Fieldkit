@@ -648,7 +648,11 @@ pages:
 
         There is no file or folder named session.md
 
-        NEXT: fk relapse FULL-PATH-OF-THE-FILE'
+        NEXT: fk relapse FULL-PATH-OF-THE-FILE
+
+        Nothing was started, so nothing is lost.
+
+        About this command: fk man relapse'
     errors:
     - when: There is no file or folder named session.md
       next: fk relapse FULL-PATH-OF-THE-FILE
@@ -4194,7 +4198,7 @@ pages:
     errors:
     - when: a command prints a path with 'missing', a traceback, a cut word, a count shown as ?, or an error with
         no word on what is lost and what to do
-      next: fix the message with fieldkit.ui.plainmsg.say() (what happened, why, is anything lost, what to do next),
+      next: fix the message with fieldkit.ui.message.say() (what happened, why, is anything lost, what to do next),
         then fk tester-path again
     see:
     - fk next

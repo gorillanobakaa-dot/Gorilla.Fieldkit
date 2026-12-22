@@ -21,6 +21,8 @@ import json
 import time
 from pathlib import Path
 
+from ..core import filecache
+
 from . import nextorder as no
 
 
@@ -212,7 +214,7 @@ class Ports:
     def _last_merge(self, slug):
         last = 0.0
         try:
-            for raw in (_ledger_dir() / slug / "journal.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
+            for raw in filecache.tail_lines(_ledger_dir() / slug / "journal.jsonl", 4000):
                 if '"merged"' not in raw:
                     continue
                 e = json.loads(raw)

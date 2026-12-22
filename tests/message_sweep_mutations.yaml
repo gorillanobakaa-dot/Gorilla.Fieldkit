@@ -1,0 +1,46 @@
+# E10: fieldkit mutate --plan tests/message_sweep_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_message_sweep.py -k "not sweep_every"
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if PLACE_WORD.search(text) and not PLACE_GIVEN.search(text):'
+  - '    if False:'
+  why: an owner item naming settings with no link or path must be refused
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if not bad and kind in OWNER_KINDS:'
+  - '    if False:'
+  why: the place check must run on owner items
+- file: fieldkit/ui/message.py
+  swap:
+  - '        if not re.search(r["next_words"], text):'
+  - '        if False:'
+  why: a failure with no next step must be caught
+- file: fieldkit/ui/message.py
+  swap:
+  - '        if not re.search(r["safe_words"], text):'
+  - '        if False:'
+  why: a failure with no word on loss must be caught
+- file: fieldkit/aliases.py
+  swap:
+  - '    if rc and "--json" not in rest:'
+  - '    if False:'
+  why: a command that did not end well must say what is lost and what to type
+- file: fieldkit/__main__.py
+  swap:
+  - '    except Exception as e:  # noqa: BLE001 - every fault is told in plain words and kept in full in the file'
+  - '    except ZeroDivisionError as e:'
+  why: a person must never meet a raw crash
+- file: fieldkit/ui/message.py
+  swap:
+  - 'r["refusal_words"] if code == 0 else r["failure_words"]'
+  - 'r["refusal_words"]'
+  why: a failed command that says missing must still be judged
+- file: fieldkit/ui/message.py
+  swap:
+  - 'if not (b.get("fine_when_closed") and closed)'
+  - 'if not closed'
+  why: a traceback must be caught even when help follows it
+- file: fieldkit/method/tester_path.py
+  swap:
+  - '    with own_copy() as root, ThreadPoolExecutor(max_workers=workers) as ex:'
+  - '    with contextlib.nullcontext(ROOT) as root, ThreadPoolExecutor(max_workers=workers) as ex:'
+  why: the sweep's commands must not write into the checkout the other tests run from
