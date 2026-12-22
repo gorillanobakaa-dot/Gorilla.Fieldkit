@@ -1,0 +1,6 @@
+- file: fieldkit/capture/corrections.yaml
+  swap: ['|the worker failed this task|', '|before you go ahead|the worker failed this task|']
+  why: a correction the owner typed is hidden as a job title
+- file: fieldkit/capture/corrections.yaml
+  swap: ['  - name: sync-sessions', '  - name: other']
+  why: a complaint about sessions that clash names no gate

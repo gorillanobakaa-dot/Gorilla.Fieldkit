@@ -76,6 +76,29 @@ def test_a_dead_holder_is_taken_over_at_once_and_a_reused_pid_is_never_killed():
         other.wait()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows lists an ended process while a handle to it is open")
+def test_an_ended_process_that_windows_still_lists_is_dead(monkeypatch):
+    """psutil's wait(0) says "still running" while the PID is listed; the exit code is the proof (red CI 2026-12-22)."""
+    import psutil
+    from fieldkit.core import proc as coreproc
+    child = _sleeper()                                             # its Popen keeps a handle, so the PID stays valid
+    pid = child.pid
+
+    def still_listed(self, timeout=None):
+        raise psutil.TimeoutExpired(timeout, self.pid)
+    monkeypatch.setattr(psutil.Process, "wait", still_listed)
+    try:
+        assert d._born(pid) is not None and coreproc.exited(pid) is False
+    finally:
+        child.kill()
+        child.wait()
+    monkeypatch.setattr(psutil.Process, "__init__", lambda self, pid=None: setattr(self, "_pid", pid))
+    monkeypatch.setattr(psutil.Process, "status", lambda self: "running")
+    monkeypatch.setattr(psutil.Process, "create_time", lambda self: 1.0)
+    assert coreproc.exited(pid) is True
+    assert d._born(pid) is None and coreproc._ct_psutil(pid) is None
+
+
 def test_lock_retries_while_windows_still_shows_a_deleted_lock(monkeypatch):
     """A takeover whose unlink is seen only a few tries later still ends with the lock taken (main red 2026-12-14)."""
     now = time.time()

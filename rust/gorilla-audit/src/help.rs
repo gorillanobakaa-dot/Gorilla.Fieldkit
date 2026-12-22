@@ -7,6 +7,9 @@ use std::path::PathBuf;
 pub fn for_cmd(cmd: &str) -> Option<&'static str> {
     Some(match cmd {
         "agent-sessions" | "as" | "sessions-w2" => crate::sessions_w2::HELP,
+        "handoff" => crate::handoff_w5b::HELP,
+        "roundup" => crate::roundup_w5::HELP,
+        "harvest" => crate::harvest_w5::HELP,
         "audit" => "ga a PATH [--repo R ...] [--repos-under D] [--since 7d|DATE] [--offline] [--out DIR] [--fresh] [--dry-run]
   aliases: audit, a, audit-folder, audit-project     privilege: none   network: GitHub, read only (--offline: none)
   The whole audit in 14 stages, with no AI model. It reads the folder, every repository in it or named in its
@@ -127,11 +130,11 @@ EXAMPLES
   JSON:     ga prs --repo . --format json
 NEXT: merge or push what is LOCAL-AHEAD
 ",
-        "session-cost" => "ga session-cost [SESSION ...] [--list [N]] [--live [--interval S] [--polls N]] [--warn-usd X] [--calls] [--assume NAME=PUBLIC] [--since T] [--until T] [--json] [--doctor] [--prices FILE] [--source all|claude-code]
+        "session-cost" => "ga session-cost [SESSION ...] [--list [N]] [--live [--interval S] [--polls N]] [--warn-usd X] [--calls] [--assume NAME=PUBLIC] [--since T] [--until T] [--json] [--doctor] [--facts] [--prices FILE] [--source all|claude-code|antigravity|codex|gorilla-opencode|generic|ibm-bob]
   aliases: session-cost, meter      privilege: none      network: none
   What an AI coding session costs in dollars, the same numbers and JSON keys as the old `fk session-cost`.
-  Reads Claude Code transcripts (CLAUDE_CONFIG_DIR or ~/.claude); antigravity, codex, gorilla-opencode and generic
-  are still read by the old reader (parity.yaml wave 1b). Writes nothing.
+  Reads Claude Code transcripts (CLAUDE_CONFIG_DIR or ~/.claude), Antigravity, Codex (also .jsonl.zst), Gorilla
+  OpenCode, the generic usage files and IBM Bob (nothing measured yet). Writes nothing.
     SESSION               a transcript .jsonl or a session id (its first characters); none: the newest session
     --list [N]            the N newest sessions (default 5)
     --live                keep running; print the running total after every call (--interval S, default 5)
@@ -142,6 +145,7 @@ NEXT: merge or push what is LOCAL-AHEAD
     --since T --until T   only calls in [T, U); a date is local midnight; --until is exclusive
     --json                one JSON object per session, nothing else on stdout
     --doctor              what this computer has for the meter
+    --facts               after the read, what rotation and hand-over ask of each session: folder, branch, task, pull requests
   exit: 0 fine | 1 error | 2 bad usage or not found | 3 a session passed --warn-usd
 EXAMPLES
   Windows:  ga session-cost --list 3 --prices \"C:\\fieldkit\\tokens\\prices.json\"
@@ -181,7 +185,17 @@ EXAMPLES
 NEXT: ga cost-report --since DAY --bill USD
 ",
         "rotate" => "ga rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
+  rotate compact-act|compact-line|warn-line (row JSON on stdin) | owner-turn PROMPT | rule-present FILE | lifecycle-rule FILE
+  rotate meter-file STATE_DIR PATH | fresh-meter | load-meter FILE
+  rotate title-of FILE | worktree-branch FOLDER | worktree-head FOLDER
   rotate stem PATH | ago-h TS NOW | under CWD FOLDER | cell TEXT | user-text (JSON on stdin) | is-archived ID GONE...
+  rotate caller | start-text|next-step|done-line [--owner] [--transcript F] (row JSON on stdin) | agent-rule SOURCE KEY | can-compact (row on stdin) | note-drop CTX (meter on stdin) | coordination-dir ROOT
+  rotate zero-session|permanent-zero STEM [--host H] [--root R] | said-dir|pr-cache-file ROOT | read-mark FILE | successor STEM [--root R] | handover-call TOOL (input JSON on stdin)
+  rotate taken-over-ids ROTATE_DIR | archived-ids ROTATE_DIR (one id per line)
+  rotate config [--local FILE] | cfg-for-source SOURCE [--local FILE] (JSON)
+  rotate facts FILE (meter JSON on stdin) -> the meter after the new transcript lines
+  rotate judged [--local FILE] [--root R] [--host H] (session facts JSON on stdin) -> level, why, window, compactable
+  rotate cumulative-done|earlier-learned|latest-work JOB --dir D [--max-items N] [--max-chars N] (the handover journal)
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
   privilege: none   network: none
   The rotate rule of fk rotate with no AI model: WARN at 60 %, ROTATE at 75 % of the model's real window; a compacting
