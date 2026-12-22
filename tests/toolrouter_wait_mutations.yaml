@@ -1,0 +1,47 @@
+# A wait runs in the tree that follows every merge; every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/toolrouter_wait_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_toolrouter_wait.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        if _older_folder(_folder(command, m.start(), cwd), tree) and not _sent_there(command[:m.start()], tree):'
+  - '        if False:'
+  why: a wait typed in an older folder is refused
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        if _older_folder(_folder(command, m.start(), cwd), tree) and not _sent_there(command[:m.start()], tree):'
+  - '        if _older_folder(_folder(command, m.start(), cwd), tree):'
+  why: the corrected line passes
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        elif body and WAIT.match(body) and _older_folder(where, tree) and not (prev == "&&" and _sent_there(last, tree)):'
+  - '        elif body and WAIT.match(body) and _older_folder(where, tree):'
+  why: a corrected line is not corrected twice
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        return (bool(tree) and os.path.isfile(os.path.join(where, "fieldkit", "__main__.py"))'
+  - '        return (bool(tree)'
+  why: a folder with no Fieldkit code runs the installed copy and is left alone
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '                and not os.path.samefile(where, tree))'
+  - '                )'
+  why: the updated tree itself is where a wait belongs
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - "            text = f'{lead}(cd \"{tree}\" && {body}){tail}'"
+  - "            text = f'{lead}cd \"{tree}\" && {body}{tail}'"
+  why: the correction is a subshell, so the rest of the line keeps its folder
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '            if prev == "|" or sep == "&" or _COMPOUND.match(body) or re.match(r"\S*=", body.split(None, 1)[0]):'
+  - '            if False:'
+  why: a wait that is not a plain statement is refused, not rewritten by guess
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        tree = named if named and os.path.isdir(named) else installed._sibling_installed(env)'
+  - '        tree = named or installed._sibling_installed(env)'
+  why: a named tree that does not exist is not where a wait is sent
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '           else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"] else None)'
+  - '           else None)'
+  why: the router corrects the line instead of costing a turn

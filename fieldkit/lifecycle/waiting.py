@@ -8,6 +8,7 @@ import json
 import os
 import time
 from pathlib import Path
+from .roles import kept
 
 def folder():
     from . import friction
@@ -31,7 +32,7 @@ def add(brief_path, why, now=None, **args):
     old = d / f"{key}.json"
     at = json.loads(old.read_text(encoding="utf-8"))["at"] if old.is_file() else (time.time() if now is None else now)
     _write(old, {"key": key, "at": at, "brief": str(copy), "brief_name": Path(brief_path).name,
-                 "title": args.get("title"), "why": why[:300], "args": args})
+                 "title": args.get("title"), "why": kept(why, 300), "args": args})
     return key
 
 def items():

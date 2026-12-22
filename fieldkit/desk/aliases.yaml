@@ -163,6 +163,7 @@ aliases:
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
   slip:         {run: "lessons slip", does: "write down that an agent made a known mistake again, with the proof"}
   mistake:      {run: "lessons mistake {id}", does: "a mistake happened again: record it from the template, then fill every barrier"}
+  dont:         {run: "lessons dont", does: "what NOT to build (hooks, loops, guards, CI, ports) and what works instead, with what it cost"}
   causes:       {run: "lessons causes", does: "the three mistakes that came back most this week, and whether a check stops each"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
@@ -170,7 +171,8 @@ aliases:
   tiny.data:    {run: "tinymodel dataset", does: "training pairs for a small local model, from your finished jobs, private data held back: fk tiny.data"}
   scorecard:    {run: "models scorecard", does: "what a finished job really costs per model you start it on, from your own logs: fk scorecard"}
   hard:         {run: "task start {brief} --difficulty hard", does: "start ONE hard job on the stronger model (Opus-class worker): fk hard BRIEF.md; every other job stays cheap"}
-  profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
+  profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget, extreme-fable): fk profile use crunch | show | cost | ask MODEL --why W | check | ceiling DOLLARS"}
+  extreme-fable: {run: "models profile use extreme-fable", does: "the top model as the brain, never swapped out (Opus executes, Haiku helps). It can drain your bank account: you type the most it may spend first. At a terminal"}
   vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
   deadend:      {run: "deadend", does: "walk the first-run screens; fails when one ends with no key or command to go on"}

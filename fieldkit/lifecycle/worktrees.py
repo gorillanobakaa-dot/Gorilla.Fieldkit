@@ -16,6 +16,7 @@ only when desk/saferemove.py approves (`git worktree remove`, no --force: a tree
 import json
 import re
 import subprocess
+import time
 from fieldkit import proc as fkproc
 from pathlib import Path
 
@@ -48,6 +49,19 @@ def top(repo, run=fkproc.run):
     return Path(out).parent if rc == 0 and out else None
 
 
+FETCH_FRESH_S = 60       # a second job started within this time shares the first one's fetch
+
+
+def _fetched_lately(main, run=fkproc.run, now=None):
+    """True when origin was fetched less than FETCH_FRESH_S ago (git's own FETCH_HEAD says when); any doubt = fetch."""
+    try:
+        rc, out = _git(main, "rev-parse", "--git-common-dir", run=run)
+        f = (Path(main) / out / "FETCH_HEAD") if rc == 0 and out else None
+        return bool(f and f.is_file() and 0 <= (now or time.time()) - f.stat().st_mtime < FETCH_FRESH_S)
+    except (OSError, ValueError, TypeError):
+        return False
+
+
 def make(repo, name, run=fkproc.run, root=None, fetch=True):
     """-> (path or None, why). None: `repo` is not in git, the job runs there and why says so. Raises Refused."""
     main = top(repo, run=run)
@@ -57,7 +71,7 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
     path = root / (PREFIX + SAFE.sub("-", name)[:60])
     if path.exists():
         raise Refused(f"{path} already exists: a second job never shares a tree")
-    if fetch:
+    if fetch and not _fetched_lately(main, run):
         _git(main, "fetch", "--quiet", "origin", run=run, timeout=120)
     base = "origin/main" if _git(main, "rev-parse", "--verify", "-q", "origin/main", run=run)[0] == 0 else "HEAD"
     root.mkdir(parents=True, exist_ok=True)

@@ -207,7 +207,7 @@ def _run_apply(a, run=fkproc.run):
     if script is not None and not script.is_file():
         return False, f"{script} is not on this machine"
     r = run(argv, capture_output=True, text=True, timeout=900, cwd=str(settings.ROOT))
-    return r.returncode == 0, f"exit {r.returncode}: " + ((r.stdout or r.stderr or "").strip().splitlines() or [""])[-1][:160]
+    return r.returncode == 0, f"exit {r.returncode}: " + " / ".join(((r.stdout or r.stderr or "").strip().splitlines() or [""])[-5:])[-800:]
 
 
 def start_check(kind, job="", force_ask=False, ask_present=None, prove=None, say=print, checks=None, data=None,

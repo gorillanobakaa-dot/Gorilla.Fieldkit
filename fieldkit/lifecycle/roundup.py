@@ -43,6 +43,7 @@ import re
 import sys
 import time
 from pathlib import Path
+from .roles import kept
 
 REPORT_CHARS = 1800
 FANOUT_MAX = 5          # owner 2026-12-13: at most 5 open sessions, so Zero must reach all 5 (was 2: blocked relays)
@@ -235,7 +236,8 @@ def brief(r):
         f"# Brief: {r['title']}", "",
         f"Session {r['id']} on {r.get('provider', 'claude-code')} (stays asleep, never message it). Folder {r['cwd']}. Last activity {_when(r['last'])}.",
         "", "## What it was last asked", "", _clip(r["last_user"], 1200) or "-", "",
-        "## Its last report, verbatim", "", _clip(r["last_report"], 4000) or "(none)", "",
+        "## Its last report, in full", "", kept(r["last_report"]) or "(none)", "",
+        f"(the whole transcript, if a word was left out: {r.get('transcript') or 'none on disk'})", "",
         "## Rules for the finisher", "",
         "- Do only the LEFT items of the report above; skip anything the report says is done.",
         "- Owner-only decisions: `fieldkit inbox add TITLE WHY`, then continue.",

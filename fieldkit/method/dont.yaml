@@ -1,0 +1,283 @@
+# DON'T / DO: what slowed the harness down, what works instead (owner 2026-12-22).
+# Read this before you build or change a hook, loop, guard, check, CI step, rules file, message or a port:
+#   fk dont            every rule, one line each          fk dont guard     the rules of one area
+#   fk dont WORDS      the rules that hold every word     fieldkit lessons check   the check (CI runs it)
+# Every project's record (projects/*/project.yaml, cookbook:) links this file; the check fails when one does not.
+#
+# Where a rule comes from: the audit of 2026-12 (409,000 lines read, 57 live roadblocks measured) and the refusal
+# ledger (state/refusals.jsonl). `cost` is what was measured, with its date. A rule is not advice: `proof` names the
+# test or gate that fails when someone does it again, or says "open: WHAT IS MISSING" (then the rule is a plan row).
+#
+# Add a rule the day a roadblock is understood: fk dont-add is not needed, this file is the door (one row, by PR).
+#   id     area.short-name (areas: guard hook loop ci gate data message rules tool port session owner)
+#   dont   the thing not to build, in plain words
+#   cost   what it cost when someone built it (number, unit, date)
+#   do     what works instead, proven here
+#   proof  a file that exists (test, gate table, e2e) or "open: ..."
+#
+# HOW A MODEL SEES THIS WITHOUT ASKING (owner 2026-12-22: "it is the don't-do-it-again list, made for the models"):
+#   1. at the edit: a model that opens a file under one of the paths below for writing gets the rules of that area
+#      in its context BEFORE the edit lands, once per session and area (again after 6 hours: a compacted session
+#      forgot). The tool-call hook does it (toolrouter.hook -> mistakes.dont_hint); no command, no reading on trust.
+#   2. at session start: the project's load brief lists this file (fieldkit cookbook load, from project.yaml).
+#   3. in the brief and at the review: mistakes.dont_brief(TEXT) gives the rules a job's words call for.
+# Keep this block FIRST and small: the hook reads only it (about 1 ms) until a rule has to be shown.
+when_editing:
+  guard:   ["fieldkit/autopilot/", "fieldkit/mandate/", "hooks/pre-"]
+  hook:    ["fieldkit/autopilot/", "fieldkit/hookd/", "fieldkit/antigravity/hooks", "hooks/", "rust/gorilla-hook/"]
+  loop:    ["fieldkit/lifecycle/", "fieldkit/method/train", "fieldkit/method/batch", "fieldkit/hog/"]
+  ci:      [".github/", "fieldkit/method/ci", "fieldkit/testcost"]
+  gate:    ["fieldkit/method/preflight"]
+  data:    ["fieldkit/desk/", "fieldkit/core/platform_gate", ".gitattributes"]
+  message: ["fieldkit/pager.py", "fieldkit/autopilot/say.py", "fieldkit/sitrep/"]
+  rules:   ["rules/", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "docs/AGENTS-REFERENCE.md"]
+  tool:    ["fieldkit/desk/tools.yaml", "fieldkit/desk/aliases.yaml"]
+  port:    ["rust/", "Cargo.toml"]
+  session: ["fieldkit/tokens/", "fieldkit/lifecycle/sessionmode", "fieldkit/lifecycle/tasks"]
+  owner:   ["fieldkit/autopilot/inbox"]
+# the words of a job's brief that call for an area (dont_brief)
+when_words:
+  guard:   [guard, refus, "hard line"]
+  hook:    [hook]
+  loop:    [loop, keeper, watcher, timer, daemon, poll]
+  ci:      ["ci ", workflow, "test run", e2e, runner]
+  gate:    [preflight, gate]
+  data:    [registry, generated, "byte copy", table]
+  message: [message, wording, "next line", refusal text]
+  rules:   ["rules file", "agents.md", "core.md"]
+  tool:    ["new tool", "new command", "new verb"]
+  port:    [rust, "port "]
+  session: [rotate, "hand-over", handover, compact]
+  owner:   [inbox, "owner item", approve]
+rules:
+  # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
+  - id: guard.judge-the-action
+    dont: "Refuse a command for a WORD it holds: in a quoted note, a file body it writes, a search pattern, a folder or branch name, or a file it only names."
+    cost: "1,186 of 1,897 refusals in 7 days (2026-12-22) were an allowed push refused for the shape of its line; each one costs a model turn and teaches rewording."
+    do: "Cut the text that cannot run (quoted notes, bodies written to a file, patterns), then ask the same question about the statement that runs. When the shell could read the quotes another way, keep the door shut."
+    proof: tests/test_autopilot_hardlines.py
+  - id: guard.natural-forms
+    dont: "Accept ONE spelling of an allowed action (`cd DIR && push` yes, `cd DIR ; push` no; `push` yes, `git add && git commit && push` no)."
+    cost: "498 refusals a week were stage, commit, then the allowed push (2026-12-22)."
+    do: "Read the refusal ledger every week (fieldkit refusals --json list). A form refused 20 times a week is a defect of the guard: make it pass through the same question, or say in the refusal the exact line to type."
+    proof: tests/test_autopilot_hardlines.py
+  - id: guard.name-is-not-secret
+    dont: "Call a file a secret because of a word in its path (token, secret, profiles, config, settings)."
+    cost: "62 program files and 24 tracked tables were unreadable for every model; sessions stopped or went around the guard (2026-12-21, 2026-12-22)."
+    do: "A short fixed list of real account files is closed hard. A path that only LOOKS like one opens when git tracks it as code or data."
+    proof: tests/test_autopilot_toolrouter.py
+  - id: guard.refusal-is-a-signpost
+    dont: "Refuse without the next command; offer an override the same lock refuses; put the instruction at the end of 60,000 characters."
+    cost: "A lock offered an override it refused itself: a dead end only the owner's hand opened. A recycle refusal hid its one flag behind 6,000 file names (2026-12-22)."
+    do: "Line 1 what was refused and why, line 2 the exact command to copy. Lists come after, capped. Every override a message offers is run by a test."
+    proof: tests/test_guard_texts.py
+  - id: guard.no-stale-no
+    dont: "Repeat a refusal from memory after its reason is gone, or keep a place reserved after another gate refused the same call."
+    cost: "6 starts refused with the OLD reason; a helper place held 120 s by a call that never ran: 9 refused starts, 3 of 4 places empty (2026-12-21)."
+    do: "Work out the reason again on every call. Whatever a call reserved is released the moment any gate refuses it."
+    proof: "open: repeatrefused and subslots still cache; plan rows of the streamline audit"
+  - id: guard.money-in-dollars
+    dont: "Cap by COUNT what is a money question (three helpers, then an override for each further one)."
+    cost: "150 reading batches would have needed 150 overrides (2026-12-21)."
+    do: "Cap by measured dollars per session and per day. The fixed money line and the lock after it stay: they are the brake for a model gone wrong (owner 2026-12-22)."
+    proof: tests/test_rotate.py
+  # ---- hooks and loops ------------------------------------------------------------------------------------------
+  - id: loop.looking-is-not-acting
+    dont: "Let a status, list or --help command start work, spend money or write a tracked file."
+    cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
+    do: "Reading commands only read. Work starts in ONE loop that owns it, once per job, and writes down that it did."
+    proof: tests/test_subcommand_help.py
+  - id: loop.never-wait-on-one
+    dont: "Make a round of a loop wait for one job, one reviewer or one answer."
+    cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
+    do: "A round handles what is ready and moves on. A time limit lets only the WAITER give up; it never kills the job (rules/CORE.md LONG HORIZON)."
+    proof: tests/test_long_horizon.py
+  - id: hook.pay-per-command
+    dont: "Add a hook that starts a fresh interpreter after every command, or three at every turn end, without measuring it on the slow machine."
+    cost: "Each one is 100-300 ms and 30-50 MB on a 2-core laptop, on every command of every session; the hook server was measured at 161 MB against a 50 MB budget (2026-12-19)."
+    do: "Measure milliseconds and megabytes on a 2-core, 4 GB machine first. One compiled program or one long-lived helper answers every hook; its budget is a row in hog/budget.yaml."
+    proof: "open: per-command hooks not yet measured on a 2-core GitHub machine"
+  - id: hook.no-question-in-a-loop
+    dont: "Ask a person from inside a hook, loop or recorder (a prompt at every window end)."
+    cost: "An unattended run stops at the first prompt and waits for hours."
+    do: "Take the choice that can be undone, write ONE inbox item, carry on."
+    proof: tests/test_goal_noinbox.py
+  - id: hook.one-more-layer
+    dont: "Add a guard, hook or loop to repair what another guard, hook or loop does wrong."
+    cost: "The harness became a second operating system on top of the first: 2 minutes of gates per push, a hook per command, refusals stacked on refusals (audit 2026-12)."
+    do: "Fix or remove the piece that is wrong. A new always-on piece names what it REPLACES and its measured cost; if it replaces nothing, it does not go in."
+    proof: "open: no check counts always-on pieces yet"
+  # ---- CI -------------------------------------------------------------------------------------------------------
+  - id: ci.test-what-changed
+    dont: "Run the whole test suite again after every merge, or run tests whose code did not change."
+    cost: "About 426 machine-minutes per merge; with 40 machines that alone caps the day far under 1,000 merges (2026-12-21)."
+    do: "Tests are chosen by the code they cover (fieldkit testcost); a pass recorded for the same content is reused."
+    proof: tests/test_testcost.py
+  - id: ci.proof-follows-the-code
+    dont: "Start an end-to-end proof only when the proof's own file changes."
+    cost: "39 of 50 merged changes ran no proof at all; main then stayed red for hours and every change on top of it was red too (2026-12-22)."
+    do: "A proof starts when the code it proves changes: the registry row of the tool names its proof."
+    proof: "open: selection by registry row measured (294 proofs on 50 changes), not built"
+  - id: ci.red-has-a-name
+    dont: "Batch the same members again after a red with no named culprit; count a red with no failing test as someone's fault."
+    cost: "Four red batches in a row: 3.5 hours with no merge, 7 green changes waited up to 80 minutes (2026-12-21)."
+    do: "Read the failing test names job by job (a 318-job log cannot be fetched whole). Drop the change the names point at; no name: split the batch in halves. No name is 'unproven', never a strike."
+    proof: tests/test_train_queue.py
+  - id: ci.main-red-is-not-yours
+    dont: "Start a model, a repair job or an alarm for a change whose failing tests are the ones failing on main."
+    cost: "Every red on main turned every open change red and started paid repair jobs for a fault that was not theirs."
+    do: "Failing set inside main's failing set: hold, no model. Main green again: update the branch ONCE. Red after that is its own."
+    proof: "open: tests/test_red_only_by_main.py arrives with its repair"
+  - id: ci.no-clock-in-tests
+    dont: "Write a test that waits by the wall clock, or a cache keyed on file size and time."
+    cost: "A 20 s wait went red on a busy Windows machine; two writes inside one clock tick made a cache serve the old value: one whole CI run per red, nobody's fault."
+    do: "The clock is an argument the test passes in. A cache is keyed on a hash of the content."
+    proof: tests/test_keeper_round_cost.py
+  - id: ci.unknown-key-is-not-fatal
+    dont: "Let one unknown key in a data file stop the planner that reads it."
+    cost: "One new key in the CI table: both required checks red in 5 seconds, a 40-minute proof run lost (2026-12-21)."
+    do: "Known keys keep working, the unknown one is reported once. The table has a schema check that runs before the push."
+    proof: tests/test_ciplan.py
+  - id: ci.one-system-is-one-proof
+    dont: "Call a hand check on one system the proof for the others (paths, quoting, line ends, file times differ)."
+    cost: "Two red CI runs in one day from the same session: a Windows drive path read on Linux, and a table copied on one side only (2026-12-22)."
+    do: "Path and shell logic gets one test case per system's shape (C:/x, /c/x, /x, a relative folder), written before the push; the hand check runs the logic with the other system's path rules too."
+    proof: tests/test_autopilot_hardlines.py
+  # ---- the gates before a push ------------------------------------------------------------------------------------
+  - id: gate.seconds-not-minutes
+    dont: "Put a check that takes minutes on the path of every push."
+    cost: "2 minutes per push: 33 core-hours a day at 1,000 pushes, on the same 2 cores that do the work (2026-12-22)."
+    do: "A push gate runs only for the files that changed and answers in seconds. Slower proof belongs to CI."
+    proof: "open: registry, command-tree and console gates still take about 2 minutes together"
+  - id: gate.judge-the-commit
+    dont: "Let a push gate judge the state of this computer (old compiled files, an unrelated folder) and not the commit."
+    cost: "A correct push refused, then a second 2-minute gate run (2026-12-22)."
+    do: "A push gate reads only what git would publish."
+    proof: tests/test_preflight_audit.py
+  # ---- data --------------------------------------------------------------------------------------------------------
+  - id: data.one-table-no-copies
+    dont: "Keep a second copy of a table or a built program in the repository that only CI compares with its source (a byte copy for the Rust program, a ready binary older than its source, hand-kept lists of commands)."
+    cost: "A new command missing from one of its lists: 64 red runs on 43 changes in three days (2026-12-10). A ready program older than its source: main red for hours (2026-12-22)."
+    do: "One source. The copy is made by the build, or by ONE 'source to product' gate that runs in seconds before the push and prints the command that regenerates it."
+    proof: "open: one gate from one table (ready programs, embedded tables, generated lists) not built"
+  - id: data.rows-that-merge
+    dont: "Keep a shared list where two changes that each add a row collide."
+    cost: "152 commits in 7 days; 27 of 109 files touched by two or more changes, one test list 10 times; each collision stops a change until a session merges by hand (2026-12-21)."
+    do: "One row per file in a folder, or a merge driver that unions rows (fieldkit merge-driver). Never resolve such a file by hand."
+    proof: tests/test_mergedriver.py
+  - id: data.names-in-one-table
+    dont: "Write a model name, a price or a limit into code and texts in many places."
+    cost: "After the move to a new model, 20 places still named the old one: no row and no price for the model in use (2026-12-22)."
+    do: "One table. The old name stays as an alias. A price comes from the vendor's own page, with the date."
+    proof: tests/test_modelpolicy.py
+  # ---- messages and output ----------------------------------------------------------------------------------------
+  - id: message.never-hide-fail
+    dont: "Trim, page or cut the lines that say FAIL, FIX or NEXT, or a job's own state."
+    cost: "3 extra commands per refused push to find the one line that mattered; a job note cut at 300 characters lost its done-rows line and finished rows were started again (2026-12-21, 2026-12-22)."
+    do: "The output trimmer always keeps FAIL, FIX, NEXT, error and refusal lines. State goes in a state file with fields, never in the tail of a note."
+    proof: tests/test_output_budget.py
+  - id: message.next-command-runs
+    dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
+    cost: "One wasted call per red change, on every red change (2026-12-22)."
+    do: "A printed command carries every argument it needs and is looked up in the live command tree (fieldkit cmd check)."
+    proof: tests/test_next_lines.py
+  - id: message.help-is-help
+    dont: "Answer --help with an error, or do work on --help."
+    cost: "A model cannot learn the command and guesses."
+    do: "--help prints help, writes nothing, exits 0, for every verb."
+    proof: tests/test_subcommand_help.py
+  # ---- rules files -------------------------------------------------------------------------------------------------
+  - id: rules.one-source
+    dont: "Write the same rule a second time in another file, in other words."
+    cost: "10 pairs of opposite orders across the agent files; a model that follows text exactly stalls or asks (2026-12-22)."
+    do: "One source (rules/rules.yaml builds rules/CORE.md). Every other file links. An owner sentence is quoted word for word, with its date."
+    proof: tests/test_rules.py
+  - id: rules.text-is-not-a-fix
+    dont: "Close a mistake with a sentence in a rules file, a memory note or a lesson."
+    cost: "One night of Firefox work wrote 109 lessons and 0 checks; the same failures came back."
+    do: "Every repeated mistake goes through the template (fk mistake ID): a check in the command, a refusal before it runs, a test, a mutation row, a signature."
+    proof: tests/test_mistakes.py
+  # ---- tools ---------------------------------------------------------------------------------------------------------
+  - id: tool.find-before-build
+    dont: "Write a tool, script or brief before searching the ones that exist; keep two tools that do nearly the same."
+    cost: "About 1,700 tools, many in near-copies; the audit lists 976 rows to merge and 41 files plus 161 parts to delete."
+    do: "fieldkit tools find WORDS first. A family becomes ONE tool; the old names stay as aliases."
+    proof: tests/test_tools_find.py
+  - id: tool.script-becomes-a-verb
+    dont: "Leave the script that solved a class of problem in a scratch folder."
+    cost: "The next session writes it again, and pays for it again."
+    do: "The same day it becomes a verb of an existing tool, with a test, or a row here that says why not."
+    proof: "open: nothing checks scratch folders for kept scripts"
+  # ---- porting Python to Rust -------------------------------------------------------------------------------------
+  - id: port.measure-first
+    dont: "Port by taste, or port everything."
+    cost: "More than 24 hours went into porting about 10 tools at once, most of it waiting on red runs."
+    do: "Port what runs on every command or in a hot loop (hooks, guards, search, readers of large logs), after measuring milliseconds and megabytes on 2 cores. A verb a person runs once a day stays in Python."
+    proof: "open: the per-command measurement is not recorded in one table"
+  - id: port.one-tool-one-change
+    dont: "Port several tools in one job or one pull request."
+    cost: "One red anywhere holds all ten; every re-run pays for all ten."
+    do: "One tool per change. First freeze its contract with a test (arguments, --json, exit codes 0 1 2 3, the NEXT line), then port, then delete."
+    proof: tests/test_command_strings.py
+  - id: port.same-table
+    dont: "Give the Rust program its own copy of a table the Python reads."
+    cost: "A row added on one side only: a whole red CI run before anyone saw it (2026-12-22)."
+    do: "Both read the one file; the build embeds it. See data.one-table-no-copies."
+    proof: tests/test_session_parity_w4.py
+  - id: port.parity-then-delete
+    dont: "Ship the port without running old and new on the same inputs; keep both readers afterwards."
+    cost: "Two readers that drift are two answers to one question."
+    do: "Old and new run on the same fixtures on Windows, Linux and macOS; any difference fails CI. When parity holds, the Python reader is deleted in the same release."
+    proof: .github/e2e/gorilla_audit.py
+  - id: port.old-processors
+    dont: "Build for the processor of the build machine, compile at run time, or need a toolchain on the user's computer."
+    cost: "A 2010-2012 laptop has no AVX2: the program dies at start with an illegal instruction."
+    do: "Built once through fieldkit emerge for a plain x86-64 target, shipped ready; proven on a limited GitHub machine."
+    proof: tests/test_emerge.py
+  # ---- sessions and the owner -------------------------------------------------------------------------------------
+  - id: session.one-writer-per-folder
+    dont: "Start several writing sessions in one work folder."
+    cost: "Four repair sessions in one job folder asked each other who writes (2026-12-22)."
+    do: "One worktree per writer; who holds what is written in state/coordination/WHO-HAS-WHAT.md."
+    proof: "open: task start does not refuse a second writer in a job folder"
+  - id: session.never-change-the-brain
+    dont: "Rotate, replace or downgrade the command post in the middle of the work, or hand over with no state."
+    cost: "A successor on a smaller model started the job over (2026-12-22)."
+    do: "The command post only compacts, and writes the important parts down first (fieldkit zero anchor). A hand-over note carries state, not a greeting."
+    proof: tests/test_rotate.py
+  - id: owner.ask-once
+    dont: "Ask the owner a question that was answered, or let one key press approve a publication together with 13 other items."
+    cost: "7 exact repeats and 23 look-alikes among 267 owner items, one question asked 6 times; a publication nearly went out on a bulk pass (2026-12-22)."
+    do: "An answer is remembered by its question. A publication, a payment or a deletion needs its own yes, never a bulk one."
+    proof: "open: answered-stays-answered is in CI; a bulk pass still approves publications"
+  # ---- added 2026-12-22 evening: what the repairs of this list themselves ran into ---------------------------------
+  - id: tool.one-running-copy
+    dont: "Start a wait, a timer or a watcher from a work folder, from the working folder while it is behind, or with `python -P`: `python -m fieldkit` runs the code of the folder it stands in."
+    cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
+    do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
+    proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: tool.fallback-is-not-the-old-default
+    dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
+    cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
+    do: "When nothing matches exactly, take the nearest candidate by a measured distance (commits behind), and say which one was taken."
+    proof: tests/test_editable.py
+  - id: gate.check-the-pushed-folder
+    dont: "Guard a limit with one test in CI, or with a lint that reads the installed files instead of the folder being pushed."
+    cost: "AGENTS.md went over its token budget three times in 2026-12; the last time (15 tokens, 2026-12-22) made main red and four changes waited about an hour."
+    do: "A limit on a tracked file is counted by a push gate on the pushed folder, in under a second, with the number to cut in the message."
+    proof: tests/test_rules_song.py
+  - id: gate.one-value-one-meaning
+    dont: "Let one return value (None, an empty list, 0) stand for two different answers of a check."
+    cost: "The merge proof used None for 'the file is gone' and for 'both sides changed it': one file deleted on main made `ship update` refuse every open branch, three were merged by hand, and the audit had 41 deletions coming (2026-12-22)."
+    do: "A marker of its own for 'conflict' or 'cannot say'; one test for each meaning, and a mutation row that swaps them."
+    proof: tests/test_train.py
+  - id: ci.a-document-is-read-by-tests
+    dont: "Decide by its kind that a file is read by no test (documentation, a picture, a data file) and select nothing for it."
+    cost: "Documentation selected no test before any map row was read; 233 of 939 documents are named by a test, and AGENTS.md reached main over its budget three times in 2026-12."
+    do: "Ask the tests: the ones that have the file's name run, plus the tests of a map row. 'Run nothing' is true only when nothing was selected."
+    proof: tests/test_testcost.py
+  - id: ci.reproduce-before-naming-the-cause
+    dont: "Write the cause of a red run or a refusal down from what it looks like."
+    cost: "A refused merge was recorded as 'the files equal main's'; true, and not the cause. Running the proof on the real commit showed files deleted on main in two minutes (2026-12-22)."
+    do: "Run the failing check on the real commit or the real log first; write the cause only after the run shows it, and quote the line."
+    proof: "open: no check can see it; fieldkit/build/signatures asks for the run in `source`, nothing asks for the reproduction"

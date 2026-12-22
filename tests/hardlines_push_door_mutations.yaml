@@ -1,0 +1,42 @@
+# The push door reads the forms models write (2026-12-22): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/hardlines_push_door_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_autopilot_hardlines.py
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "            if led and (led[1] != \";\" or os.path.isdir(folder)):"
+  - "            if led:"
+  why: "a `cd DIR ;` whose folder is not there would push from somewhere else"
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "    if not all(LOCAL_STEP.match(_inert_quotes_out(x) or \"\\n\") for x in steps):"
+  - "    if False:"
+  why: "only stage, commit and status may stand before the push"
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "                    if first[0] == \"deny\":"
+  - "                    if False:"
+  why: "the steps before the push are judged by every hard line"
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "    if re.search(r\"\\\\[\\\"']\", cmd):"
+  - "    if False:"
+  why: "a backslash before a quote lets the shell pair quotes another way"
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "            keep = \"\\n\" in body or (c == '\"' and re.search(r\"[$`\\\\]\", body))"
+  - "            keep = False"
+  why: "text in double quotes with $ or a backtick runs"
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "                lambda m: m.group(1) + ('\"\"' if (m.group(4) and m.group(3)) or not re.search(r\"[$`]\", m.group(2))"
+  - "                lambda m: m.group(1) + ('\"\"' if True"
+  why: "a commit note that could run something keeps the door shut"
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "        if INBOX_NOTE.match(cmd) and not _one_statement(cmd) and _one_statement(_inert_quotes_out(cmd) or \";\"):"
+  - "        if INBOX_NOTE.match(cmd):"
+  why: "a ; outside the quotes of a note is still a second command"
+- file: fieldkit/autopilot/hardlines.py
+  swap:
+  - "    if len(parts) < 2 or not all(parts) or not CD_PUSH.match(parts[-1]) or not _one_statement(parts[-1]):"
+  - "    if len(parts) < 2 or not all(parts):"
+  why: "the last statement must be the one plain branch push"

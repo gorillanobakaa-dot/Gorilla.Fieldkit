@@ -1,5 +1,8 @@
 # Antigravity bridge
 
+> Before you build or change a hook, loop, guard, check, CI step or a port here: `fk dont` (what NOT to build and
+> what works instead, measured; `fieldkit/method/dont.yaml`). A roadblock you find becomes a row there the same day.
+
 ## In plain words
 Fieldkit can now list, message and follow Antigravity coding sessions on this computer, and an Antigravity session can
 join Zero's net as a station, like a Claude session. Whatever an Antigravity session says comes back wrapped as

@@ -24,7 +24,7 @@ OUTCOME = ("done", "partly", "blocked")
 
 def ids(brief):
     """-> the row ids of a batch brief (`# Rows A, B of the master plan`), in order; [] for any other brief."""
-    m = HEAD.search((brief or "")[:4000])
+    m = HEAD.search(brief or "")
     return list(dict.fromkeys(ID.findall(m.group(1)))) if m else []
 
 

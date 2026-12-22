@@ -53,16 +53,19 @@ def _kill(nodeid, idle):
 
 
 class Watchdog:
-    """Testable core: `tick()` is one sample. `clock`, `cpu` and `kill` are injected by the tests."""
+    """Testable core: `tick()` is one sample. `clock`, `cpu`, `kill` and `own` are injected by the tests.
+    `own` is the CPU of the thread that ticks: reading the process tree costs CPU itself, and on Windows a dozen reads
+    passed CPU_EPSILON, so a sleeping test counted as working (2026-12-22: a shard slept for an hour)."""
 
-    def __init__(self, idle, clock=time.monotonic, cpu=cpu_seconds, kill=_kill):
-        self.idle, self.clock, self.cpu, self.kill = float(idle), clock, cpu, kill
+    def __init__(self, idle, clock=time.monotonic, cpu=cpu_seconds, kill=_kill, own=time.thread_time):
+        self.idle, self.clock, self.cpu, self.kill, self.own = float(idle), clock, cpu, kill, own
+        self._mine = 0.0
         self.node = None
         self._cpu = None
         self._since = None
 
     def start_test(self, node):
-        self.node, self._cpu, self._since = node, self.cpu(), self.clock()
+        self.node, self._cpu, self._since = node, self.cpu() - self._mine, self.clock()
 
     def end_test(self):
         self.node = None
@@ -70,7 +73,9 @@ class Watchdog:
     def tick(self):
         if self.node is None:
             return False
-        now, used = self.clock(), self.cpu()
+        began = self.own()
+        now, used = self.clock(), self.cpu() - self._mine
+        self._mine += self.own() - began             # our own reading is never the test's progress
         # abs: the total covers living children only, so it falls when one ends. A test that runs many short programs
         # never passed its first peak again and was killed while working (PR 2259: every fk name run in turn).
         if abs(used - self._cpu) > CPU_EPSILON:

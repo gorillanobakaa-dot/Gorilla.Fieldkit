@@ -2,7 +2,12 @@
 
     fk profile                  every mode and task profile with its price and tier, for Claude, Antigravity and Codex
     fk profile show             the active mode and what each role runs on now
-    fk profile use NAME         economy (default) | crunch | budget; at a terminal; the pick is the approval
+    fk profile use NAME         economy (default) | crunch | budget | extreme-fable; at a terminal; the pick is the approval
+    fk profile use extreme-fable [--ceiling DOLLARS | --hours N] [--session ID]
+                                the top model is the brain and is never swapped out; it can drain your bank account,
+                                so you type the most it may spend, then the mode's name. At that ceiling it pauses
+                                and you are asked. --session names the brain; else the first live session on the top model
+    fk profile ceiling DOLLARS  raise (or lower) that ceiling; the owner, at a terminal
     fk profile cost [TASK]      the price of a job before it starts (profile, pair, tier)
     fk profile ask MODEL --why  a model above Opus 5.5: ONE command for the owner, inbox hardline, work degrades
     fk profile check            stale or missing prices, read-only helper agents used for long work (exit 3 = findings)
@@ -185,7 +190,105 @@ def show(data=None):
         r = roles_of(ag, d)
         out.append(f"  {ag:<11} orchestrator {r['orchestrator']}, executor {r['executor']}, helper {r['helper']}")
     out.append(f"  one job on Claude: {_pair_line([roles_of('claude', d)['orchestrator'], roles_of('claude', d)['executor']], d)}")
+    if a and a.get("ceiling_usd"):
+        out.append(f"  spending ceiling of the brain: ${_fmt(a['ceiling_usd'])} (fk profile ceiling DOLLARS changes it)")
+        out.append("  " + (_w("brain_named", session=a["brain"]) if a.get("brain")
+                           else _w("brain_first", models=", ".join(a.get("brain_models") or []))))
     return "\n".join(out)
+
+
+# ---- the mode with a spending ceiling (extreme-fable, owner 2026-12-22) ------------------------------------------
+WORDS = Path(__file__).with_name("profiles_words.yaml")
+
+
+def _w(key, **blanks):
+    """One line of the ceiling screens in the person's language (profiles_words.yaml); English where one is missing."""
+    try:
+        from fieldkit.core import uilang
+        d = _yaml(WORDS) or {}
+        lang = uilang.pick()
+    except Exception:  # noqa: BLE001 - no words file, no language: the key itself is shown
+        d, lang = {}, "en"
+    return (d.get(lang, {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)
+
+
+def burn_rate(mode, data=None):
+    """-> dollars per hour one brain session burns: the measured figure of the mode, scaled by today's input price of
+    its Claude orchestrator against the price on the day it was measured (prices.json stays the one price table)."""
+    d = data or load()
+    m = d["modes"][mode]
+    got = m.get("measured") or {}
+    price = model_price(m["claude"]["orchestrator"], d)
+    if not got.get("usd_per_hour") or not price or not got.get("input_price"):
+        return None
+    return float(got["usd_per_hour"]) * price["in"] / float(got["input_price"])
+
+
+def parse_ceiling(typed, rate):
+    """'300', '$300', '300.50' -> dollars; '6h', '6 h', '6 hours' -> hours at `rate` dollars an hour. -> float or None."""
+    t = str(typed or "").strip().lower().replace("$", "").replace(",", "")
+    hours = False
+    for tail in ("hours", "hour", "h"):
+        if t.endswith(tail):
+            t, hours = t[: -len(tail)].strip(), True
+            break
+    try:
+        n = float(t)
+    except ValueError:
+        return None
+    if hours:
+        n = n * rate if rate else 0.0
+    return n if n > 0 and n != float("inf") else None
+
+
+def brain_models(mode, data=None):
+    d = data or load()
+    return sorted({d["modes"][mode][ag]["orchestrator"] for ag in d["agents"]})
+
+
+def _worker_line():
+    try:
+        from ..tokens import rotate
+        return rotate.DEFAULTS["usd_rotate"]
+    except Exception:  # noqa: BLE001
+        return 75.0
+
+
+def _ask_ceiling(name, d, say, ask, ceiling, hours):
+    """The warning, the ceiling and the typed name. -> dollars, or None when the owner did not start it."""
+    rate = burn_rate(name, d)
+    top = d["modes"][name]["claude"]["orchestrator"]
+    say(_w("drain"))
+    say(_w("rate", model=d["models"].get(top, {}).get("name", top), rate=_fmt(round(rate or 0, 2)), worker=_fmt(_worker_line())))
+    say(_w("worth"))
+    typed = f"{hours}h" if hours is not None else ceiling if ceiling is not None else ask(_w("ask_ceiling"))
+    line = parse_ceiling(typed, rate)
+    if line is None:
+        say(_w("bad_ceiling", typed=str(typed)))
+        return None
+    say(_w("ceiling", line=_fmt(round(line, 2)), hours=_fmt(round(line / rate, 1)) if rate else "?"))
+    if str(ask(_w("ask_name", name=name)) or "").strip() != name:
+        say(_w("not_started"))
+        return None
+    return round(line, 2)
+
+
+def set_ceiling(amount, say=print, isatty=None):
+    """`fk profile ceiling DOLLARS`: the owner changes the brain's ceiling, at a terminal. -> exit code."""
+    a = read_active()
+    if not a or not a.get("ceiling_usd"):
+        say(_w("no_ceiling_mode"))
+        return 2
+    if not (isatty if isatty is not None else _stdin_is_terminal()):
+        say(_w("terminal"))
+        return 3
+    line = parse_ceiling(amount, burn_rate(a["mode"]) if a["mode"] in load()["modes"] else None)
+    if line is None:
+        say(_w("bad_ceiling", typed=str(amount)))
+        return 2
+    _write_active({**a, "ceiling_usd": round(line, 2)})
+    say(_w("ceiling_set", old=_fmt(a["ceiling_usd"]), line=_fmt(round(line, 2))))
+    return 0
 
 
 # ---- use -------------------------------------------------------------------------------------------------------
@@ -203,9 +306,11 @@ def _stdin_is_terminal():
     return bool(k.GetConsoleMode(k.GetStdHandle(-10), ctypes.byref(wintypes.DWORD())))
 
 
-def use(name, say=print, isatty=None, confirm=None, now=None):
+def use(name, say=print, isatty=None, confirm=None, now=None, ceiling=None, hours=None, session=None, ask=None):
     """Make a mode the active one. A mode that opens models (crunch) needs the owner at a terminal: that pick is the
-    approval, recorded through `models allow` (until revoked); asked nothing more. Leaving it revokes what it opened."""
+    approval, recorded through `models allow` (until revoked); asked nothing more. Leaving it revokes what it opened.
+    A mode with `ceiling: required` (extreme-fable) first warns in plain words, takes the most the brain may spend
+    (`ceiling` dollars, `hours`, or typed at `ask`) and the mode's name typed back; anything else changes nothing."""
     from . import modelexception
     d = load()
     if name not in d["modes"]:
@@ -220,6 +325,11 @@ def use(name, say=print, isatty=None, confirm=None, now=None):
                 "(a model never grants itself a model)")
             say(f"NEXT: fk profile use {name}   (owner, at a terminal)")
             return 3
+    line = None
+    if m.get("ceiling") == "required":
+        line = _ask_ceiling(name, d, say, ask or input, ceiling, hours)
+        if line is None:
+            return 2
     granted = []
     for model in m.get("approves", []):
         rc = modelexception.allow(model, f"profile {name} chosen by the owner at a terminal", confirm=True, isatty=True,
@@ -232,10 +342,16 @@ def use(name, say=print, isatty=None, confirm=None, now=None):
             modelexception.revoke(model, say=say)
     rec = {"mode": name, "roles": {ag: m[ag] for ag in d["agents"]}, "granted": granted,
            "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "agent_keys": {ag: d["agents"][ag].get("keys", {}) for ag in d["agents"]}}
+    if line is not None:                               # read on every tool call by fieldkit/tokens/brain.py (JSON only)
+        rec.update(ceiling_usd=line, brain=str(session or ""), brain_models=brain_models(name, d))
     _write_active(rec)
     say(f"ACTIVE MODE: {name}: {m['about']}")
     for ag in d["agents"]:
         say(f"  {ag:<11} {_pair_line([m[ag]['orchestrator'], m[ag]['executor']], d)}")
+    if line is not None:
+        say(_w("brain_named", session=session) if session else _w("brain_first", models=", ".join(rec["brain_models"])))
+    elif prev.get("ceiling_usd"):
+        say(_w("left"))
     say("The next jobs start on the executor above. Nothing more is asked while it is active.")
     return 0
 
@@ -375,16 +491,24 @@ def main(argv=None):
             print(json.dumps(load(), indent=1, default=str))
         else:
             print(menu())
-            print("NEXT: fk profile use economy|crunch|budget")
+            print("NEXT: fk profile use economy|crunch|budget|extreme-fable")
         return 0
     if verb == "show":
         print(json.dumps(read_active() or {"mode": default_mode()}, indent=1) if js else show())
         return 0
     if verb == "use":
         if not rest:
-            print("fk profile use economy|crunch|budget")
+            print("fk profile use economy|crunch|budget|extreme-fable")
             return 2
-        return use(rest[0])
+
+        def opt(flag):
+            return rest[rest.index(flag) + 1] if flag in rest and rest.index(flag) + 1 < len(rest) else None
+        return use(rest[0], ceiling=opt("--ceiling"), hours=opt("--hours"), session=opt("--session"))
+    if verb == "ceiling":
+        if not rest:
+            print("fk profile ceiling DOLLARS")
+            return 2
+        return set_ceiling(rest[0])
     if verb == "cost":
         ag = rest[rest.index("--agent") + 1] if "--agent" in rest else "claude"
         task = next((a for a in rest if not a.startswith("-") and a != ag), None)

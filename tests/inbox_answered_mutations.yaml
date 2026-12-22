@@ -1,0 +1,31 @@
+# fieldkit mutate --plan tests/inbox_answered_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_review.py tests/test_inbox_explain.py
+- file: fieldkit/review.py
+  swap:
+  - '        if with_agents(it):                           # the owner already said yes: an agent''s job, never asked twice'
+  - '        if False:'
+  why: an item the owner approved, with nothing left for the owner's hand, is not shown to the owner again
+- file: fieldkit/review.py
+  swap:
+  - '    return bool(it.get("approved")) and it.get("state", "open") == "open" and not owner_hand(it)'
+  - '    return bool(it.get("approved")) and it.get("state", "open") == "open"'
+  why: an approved item that needs the owner's own hand stays on the owner's list
+- file: fieldkit/review.py
+  swap:
+  - '    if it.get("needs_terminal"):'
+  - '    if False:'
+  why: a command that asked for a terminal stays the owner's
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if how == "same" and not changed:       # an answered question is not asked twice: the asker gets the answer'
+  - '    if False:'
+  why: a question the owner closed is not filed again under the same title
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '            if it.get("state") == "done" and it.get("kind") in OWNER_KINDS and 0 <= t - when <= ANSWERED_DAYS * 86400:'
+  - '            if it.get("state") == "done" and it.get("kind") in OWNER_KINDS:'
+  why: an answer older than the window no longer blocks the question
+- file: fieldkit/cli.py
+  swap:
+  - '        if how == "similar":                              # the same question in other words (six times, 2026-12)'
+  - '        if False:'
+  why: the same question in other words is stopped with the earlier answer

@@ -56,7 +56,7 @@ def test_add_with_fields_stored_and_shown_first():
 
 
 def test_old_item_not_explained_asks_zero_once():
-    it = inbox.add("Old question", "why", kind="hardline")
+    it = inbox._add("Old question", "why", kind="hardline")   # a legacy item, filed before add() required labels
     assert "Not explained yet" in "\n".join(inbox.detail(it))
     inbox.detail(inbox.items()[0])
     rows = [json.loads(l) for l in inbox.ledger_file().read_text(encoding="utf-8").splitlines()]
@@ -64,7 +64,7 @@ def test_old_item_not_explained_asks_zero_once():
 
 
 def test_explain_fills_open_item_and_refuses_partial():
-    it = inbox.add("Old question", "why", kind="hardline")
+    it = inbox._add("Old question", "why", kind="hardline")   # a legacy item, filed before add() required labels
     assert cli.cmd_inbox(_args(action="explain", rest=[str(it["n"])], fields=dict(project="Fieldkit"))) == 2
     assert cli.cmd_inbox(_args(action="explain", rest=[str(it["n"])], fields=FIELDS)) == 0
     assert inbox.explained(inbox.items()[0])
@@ -123,3 +123,14 @@ def test_the_real_inbox_refuses_a_test_or_a_fixture_text(monkeypatch):
     monkeypatch.delenv("PYTEST_CURRENT_TEST")
     with pytest.raises(ValueError, match="fixture"):
         inbox.add("Reboot the laptop", "it is stuck", "fieldkit sync", kind="hardline", explain=FIELDS)
+
+
+def test_the_same_question_in_other_words_is_stopped_with_the_answer(capsys):
+    # 2026-12-22: the Google account for Antigravity was asked six times in other words, answered each time
+    n = inbox.add("Verify your free cloud account for the builder", "why", kind="hardline", explain=FIELDS)["n"]
+    inbox.done(n, "the account exists")
+    ask = dict(rest=["Confirm your cloud account for the builder program", "Why"], fields=FIELDS)
+    assert cli.cmd_inbox(_args(**ask)) == 3
+    out = capsys.readouterr().out
+    assert "ASKED BEFORE, IN OTHER WORDS" in out and "the account exists" in out and "--changed" in out
+    assert inbox.items("open") == []

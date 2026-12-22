@@ -5,6 +5,8 @@ import time
 
 import pytest
 
+from inbox_labels import LABELS  # noqa: E402
+
 from fieldkit import ideas, inbox_index, review
 from fieldkit.autopilot import inbox
 
@@ -17,9 +19,9 @@ CMD = "fieldkit ship gh-release v1"
 
 @pytest.fixture
 def box(env):  # noqa: F811
-    inbox.add("Oldest thing", "first", CMD, kind="hardline")
-    inbox.add("Reboot the laptop", "it is stuck", "fieldkit sync", kind="hardline")
-    inbox.add("Newest\x1b[2J thing", "third", kind="hardline")
+    inbox.add("Oldest thing", "first", CMD, kind="hardline", explain=LABELS)
+    inbox.add("Reboot the laptop", "it is stuck", "fieldkit sync", kind="hardline", explain=LABELS)
+    inbox.add("Newest\x1b[2J thing", "third", kind="hardline", explain=LABELS)
     return env
 
 
@@ -56,7 +58,7 @@ def test_enter_reads_one_item_and_q_returns_to_the_same_place(box):
 
 def test_a_long_list_scrolls_and_pages(env):  # noqa: F811
     for i in range(40):
-        inbox.add(f"item number {i}", f"why {i}", kind="hardline")
+        inbox.add(f"item number {i}", f"why {i}", kind="hardline", explain=LABELS)
     ix, out = _index(env, ["pgdn", "pgdn", "pgdn", "q"], size=(60, 12))
     ix.loop()
     assert ix.sel > 15 and ix.top > 0 and f"item number {39 - ix.sel}" in _frame(out)
@@ -145,7 +147,7 @@ def test_the_index_replaces_the_prompt_only_when_the_terminal_can_draw(box, monk
 @pytest.fixture
 def both(env):  # noqa: F811
     for title, command in (("Old release", CMD), ("New reboot", "fieldkit sync")):
-        inbox.add(title, "why", command, kind="hardline")
+        inbox.add(title, "why", command, kind="hardline", explain=LABELS)
     for path, added in zip(sorted(inbox.INBOX.glob("*.json")), ("2026-01-01 10:00:00", "2026-01-03 10:00:00")):
         it = json.loads(path.read_text(encoding="utf-8"))
         path.write_text(json.dumps(dict(it, added=added)), encoding="utf-8")
@@ -244,7 +246,7 @@ def test_a_resized_window_is_redrawn_without_a_key_press(env):  # noqa: F811
             size[0] = (120, 30)
         return k
     size[0] = (40, 24)
-    inbox.add("A title far too long for a window of forty columns, end", "w", kind="hardline")
+    inbox.add("A title far too long for a window of forty columns, end", "w", kind="hardline", explain=LABELS)
     ix = inbox_index.Index(key, out, root=env, size=lambda: size[0])
     ix.loop()
     assert "forty columns, end" in _frame(out) and "forty columns, end" not in out.getvalue().split("\x1b[H")[1]

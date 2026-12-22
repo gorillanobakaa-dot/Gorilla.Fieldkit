@@ -15,3 +15,18 @@
   - 'if editable.install_mode()[0] == "wheel":'
   - 'if False:'
   why: an update must keep a wheel a wheel
+- file: fieldkit/core/editable.py
+  swap:
+  - '        if n is not None and (least is None or n < least):'
+  - '        if False:'
+  why: no tree level with main - the wheel comes from the tree fewest commits behind, not the old working folder
+- file: fieldkit/core/editable.py
+  swap:
+  - '    return lacks if own == 0 else None'
+  - '    return lacks'
+  why: a tree carrying work main has not (a job's branch) is never the source of the copy fk runs
+- file: fieldkit/core/editable.py
+  swap:
+  - '        if n is not None and (least is None or n < least):'
+  - '        if n is not None and (least is None or n <= least):'
+  why: a tie stays with the working folder

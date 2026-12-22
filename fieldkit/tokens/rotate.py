@@ -77,6 +77,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import brain
 from . import session_cost as sc
 from ..core.settings import state_root as _state_root
 
@@ -123,6 +124,7 @@ SOURCE_DEFAULTS = _SourceDefaults()
 NO_COMPACT_ENV = ("DISABLE_AUTO_COMPACT", "DISABLE_COMPACT")
 ONE_M = "[1m]"
 LEVELS = ("OK", "WARN", "ROTATE")
+BRAIN_WARN = 0.8            # the brain of extreme-fable is warned at this share of the owner's ceiling
 EXIT = {"OK": 0, "WARN": 1, "COMPACT": 1, "ROTATE": 2}      # COMPACT: the Zero seat's only verdict over a line
 PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 #: what the ship push command prints: "pushed SHA (...) to origin/BRANCH (N commit(s)); PR_URL ..." (the line is JSON text)
@@ -455,6 +457,9 @@ def judged(facts, cfg=None, compact=None):
     compact = can_compact(facts) if compact is None else bool(compact)
     win = window_of(facts.get("model"), cfg)
     hard = int(agent_rule(facts.get("source"), "rotate_at") or 0)
+    line = brain.ceiling(str(facts.get("session") or ""))    # extreme-fable: the owner's ceiling is the brain's money line
+    if line is not None:
+        cfg = {**cfg, "usd_rotate": line, "usd_warn": line * BRAIN_WARN}
     level, why = verdict(facts["context_last"], facts["usd"], cfg, window=win, compact=compact,
                          compactions=facts.get("compactions") or 0, hard=hard)
     over_hard = bool(hard) and facts["context_last"] >= hard
@@ -466,7 +471,16 @@ def judged(facts, cfg=None, compact=None):
         why = [w.replace(">= ROTATE", "over the line").replace(">= WARN", "over the line")
                .replace(": WARN, not a rotation", "") for w in why]
         why.append("this session holds the Zero seat: compact, never rotate")
-    facts = {**facts, "window": win, "compactable": compact}
+    if line is not None and facts["usd"] >= line:
+        level = "ROTATE"                              # the money guard holds for the brain too; it pauses, it is not replaced
+        why = [f"session dollars ${facts['usd']:.2f} >= the owner's ceiling ${line:g} (extreme fable): the brain pauses "
+               "and the owner is asked; no hand-over, no other model"]
+    elif line is not None and level != "OK":
+        level = "COMPACT"                             # below the ceiling the brain only compacts, like the Zero seat
+        why = [w.replace(">= ROTATE", "over the line").replace(">= WARN", "over the line")
+               .replace(": WARN, not a rotation", "") for w in why]
+        why.append(f"this session is the brain of extreme fable (ceiling ${line:g}): compact, never rotate")
+    facts = {**facts, "window": win, "compactable": compact, "ceiling": line}
     if facts.get("unpriced_calls"):
         why.append(f"{facts['unpriced_calls']} call(s) on models with no published price add no dollars")
     return {**facts, "level": level, "why": why}
@@ -788,7 +802,8 @@ def _hook_line_core(call, event, now=None):
         now = now or time.time()
         cfg = config()
         sid = Path(tp).stem
-        if rotate_stop.permanent_zero(sid):              # owner 2026-11-09: Session 0 never rotates (no ROTATE/BUDGET)
+        seat = rotate_stop.permanent_zero(sid)
+        if seat and brain.ceiling(sid) is None:          # owner 2026-11-09: Session 0 never rotates (no ROTATE/BUDGET)
             return "\n".join(x for x in (_zero_lines(Path(tp), call, event, now, cfg), *_wakes(sid)) if x)
         wakes = _wakes(sid)                               # a ci-wait that ended wakes its session (method/ci_wake.py)
         mark = state_dir() / "said" / (sid + ".json")
@@ -801,18 +816,33 @@ def _hook_line_core(call, event, now=None):
         owner = owner_turn(call) if event == "UserPromptSubmit" else bool(said.get("owner"))
         if not prompt and now - said.get("t", 0) < cfg["hook_every_s"]:
             return "\n".join(wakes)
-        row = judged(measure(sc.ClaudeCode(), Path(tp)), cfg)
+        facts = measure(sc.ClaudeCode(), Path(tp))
+        brain.claim(sid, facts.get("model"))              # extreme-fable: the first live session on the top model is the brain
+        row = judged(facts, cfg)
         changed = row["level"] != said.get("level")
         if changed:
             log(row, "hook")
-        rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": owner, "how": surface(row)["how"]})
+        paused = row.get("ceiling") is not None and row["level"] == "ROTATE"
+        rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": owner, "how": surface(row)["how"],
+                                      **({"ceiling": row["ceiling"], "usd": round(row["usd"], 2)} if paused else {})})
         from . import budget                              # the half-budget and 90% lines (once each per session)
         bud = budget.lines(row, tp, cfg, now, owner)
         text = ""
-        if row["level"] == "ROTATE" and (prompt or changed):
+        if paused:                                        # the brain at the owner's ceiling: it waits, the owner is asked once
+            if prompt or changed:
+                text = brain.paused_text(row["usd"], row["ceiling"]) + ". " + ask_ceiling(row)
+        elif row["level"] == "ROTATE" and (prompt or changed):
             text = rotation_done_line(row, owner) if budget.handed_over(sid) else next_step(row, tp, owner)
         elif row["level"] == "WARN" and changed:
             text = warn_line(row)
+        elif row["level"] == "COMPACT" and changed:
+            text = compact_line(row)
+        if seat:                                          # the brain holds the Zero seat: its anchor still comes back
+            try:
+                from ..zero import anchor
+                text = "\n".join(x for x in (anchor.on_zero_event(sid, call, event, now=now), text) if x)
+            except Exception:  # noqa: BLE001 - the anchor must never break the session's hook
+                pass
         hid = ""
         if prompt:
             from ..lifecycle import hidden                # a hidden live desktop session, named once a day
@@ -820,6 +850,24 @@ def _hook_line_core(call, event, now=None):
         return "\n".join(x for x in (text, bud, *wakes, hid) if x)      # the verdict first: the hook's contract
     except Exception:  # noqa: BLE001 - a courtesy line must never break the session's hook
         return ""
+
+
+def ask_ceiling(row, add=None):
+    """The brain reached the owner's ceiling: ONE owner item per ceiling (the title carries the amount, so the same
+    question is not filed twice and a raised ceiling asks anew). -> the sentence the brain reads. Never raises."""
+    line = row["ceiling"]
+    title = f"Extreme fable reached its ceiling of ${line:g}: raise it?"
+    why = (f"The brain session ({row.get('title') or row.get('session')}) spent ${row['usd']:.2f}. It is paused and "
+           "waits: nothing is handed over and no other model takes its place. Raising the ceiling lets it go on; "
+           "leaving it stops the spending here. To end the mode instead: fk profile use economy.")
+    try:
+        if add is None:
+            from ..autopilot import inbox
+            add = inbox.add
+        add(title, why, f"fk profile ceiling {line * 2:g}", kind="hardline")
+        return "The owner was asked (fieldkit inbox list)."
+    except Exception as e:  # noqa: BLE001 - the pause holds whether or not the question could be filed
+        return f"The question to the owner could not be filed ({str(e)[:120]}): run `fieldkit inbox add` yourself."
 
 
 def _zero_lines(tp, call, event, now, cfg):

@@ -23,10 +23,14 @@ import fieldkit.lifecycle.profiles as p
 assert p.DATA.is_file(), "profiles.yaml did not ship"
 rc, out = fk()
 assert rc == 0, out
-for word in ("claude", "antigravity", "codex", "crunch", "economy", "budget", "[cheap]", "[ruin]"):
+for word in ("claude", "antigravity", "codex", "crunch", "economy", "budget", "extreme-fable", "[cheap]", "[ruin]"):
     assert word in out, word
 rc, out = fk("use", "crunch")
 assert rc == 3 and "terminal" in out, out                      # a model without a terminal cannot pick it
+rc, out = fk("use", "extreme-fable", "--ceiling", "300")
+assert rc == 3 and "terminal" in out, out                      # the mode that can drain an account: the owner only
+rc, out = fk("ceiling", "600")
+assert rc == 2 and "extreme-fable" in out, out                 # no mode with a ceiling is active: nothing to raise
 rc, out = fk("use", "budget")
 assert rc == 0, out
 rc, out = fk("show", "--json")

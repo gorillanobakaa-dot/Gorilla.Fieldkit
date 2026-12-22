@@ -9,6 +9,7 @@ GitHub unreachable -> refused, and says NOT verified (fail closed); the next com
 needed for question 1.
 """
 import json
+from .roles import ends as _ends
 
 from fieldkit import proc as fkproc
 
@@ -68,7 +69,7 @@ def refusal(branch, pr="", cwd=None, run=_run):
     if rc != 0:
         if "no pull requests found" in err or "Could not resolve" in err:
             return f"branch {branch} has no pull request. Next: {PUSH}. {NO_CODE}"
-        return (f"NOT verified: GitHub could not be read ({err.strip()[-120:] or 'no answer'}). "
+        return (f"NOT verified: GitHub could not be read ({_ends(err) or 'no answer'}). "
                 "Next: run the same report again when `gh auth status` is fine")
     try:
         d = json.loads(out)

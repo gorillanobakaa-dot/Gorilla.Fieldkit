@@ -782,7 +782,8 @@ def route(command, cwd="", shell=""):
             return {"route": name, "use": use, "example": example}
     from . import loops
     from ..method import releasedoor
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd, cwd)
+    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)
+            or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or releasedoor.refusal_for_command(cmd, cwd)
             or loops.refusal(cmd))
 
@@ -897,13 +898,91 @@ def heredoc_rewrite(command):
     return out if changed and not OVERRIDE.search(out) else None
 
 
+# -- 2026-12-22: `python -m fieldkit` runs the code of the folder it stands in. Waits typed in a work folder, or in
+#    the working folder while it was behind, ran code from 15:03 all day: a repair merged at 17:10 (one check per job)
+#    was not in it, and those waits started duplicate reviewer and repair sessions on the costly model. A wait runs in
+#    the tree that follows every merge. `python -P` is no answer: it takes the copy in site-packages.
+WAIT = re.compile(_AT + _PY + r"fieldkit\s+(?:ship\s+ci-wait|task\s+watch)\b", re.I | re.M)
+OLD_FOLDER_WAIT = {"route": "wait-in-an-older-folder",
+                   "use": "run the wait in the Fieldkit tree that follows every merge: `python -m fieldkit` takes the "
+                          "code of the folder it stands in, and an older folder lacks merged repairs",
+                   "example": '(cd "FIELDKIT-INSTALLED" && python -m fieldkit ship ci-wait PR --merge)'}
+
+
+def updated_tree(environ=None):
+    """-> the Fieldkit tree that follows every merge (FIELDKIT_INSTALLED_DIR, else the Fieldkit-installed tree), with
+    forward slashes; None when there is none (one plain copy: nothing to say)."""
+    env = os.environ if environ is None else environ
+    try:
+        from ..core import installed
+        named = env.get("FIELDKIT_INSTALLED_DIR")
+        tree = named if named and os.path.isdir(named) else installed._sibling_installed(env)
+    except Exception:  # noqa: BLE001 - no tree to name: nothing to say
+        return None
+    return str(tree).replace("\\", "/") if tree else None
+
+
+def _older_folder(where, tree):
+    """True when `python -m fieldkit` typed in `where` runs a copy of the code that is not `tree`."""
+    try:
+        return (bool(tree) and os.path.isfile(os.path.join(where, "fieldkit", "__main__.py"))
+                and not os.path.samefile(where, tree))
+    except OSError:
+        return False
+
+
+def _sent_there(before, tree):
+    """True when the text before a wait ends in `(cd TREE &&`: the corrected form, already in the updated tree."""
+    return bool(re.search(r"\(\s*cd\s+[\"']?" + re.escape(tree) + r"[\"']?\s*&{0,2}\s*$", before))
+
+
+def wait_refusal(command, cwd="", tree=None):
+    """-> OLD_FOLDER_WAIT (with the line to copy) when a wait is typed where older code would run it; else None."""
+    if not WAIT.search(command or ""):                # every other call: one regex, no import, no file read
+        return None
+    tree = updated_tree() if tree is None else tree
+    if not tree:
+        return None
+    for m in WAIT.finditer(command):
+        if _older_folder(_folder(command, m.start(), cwd), tree) and not _sent_there(command[:m.start()], tree):
+            return dict(OLD_FOLDER_WAIT, example=OLD_FOLDER_WAIT["example"].replace("FIELDKIT-INSTALLED", tree))
+    return None
+
+
+def wait_rewrite(command, cwd="", tree=None):
+    """-> `command` with each wait typed in an older folder run inside `(cd TREE && ...)`, so the rest of the line keeps
+    its folder; None when it cannot be done safely (the same plain-statement rules as guard_rewrite)."""
+    tree = updated_tree() if tree is None else tree
+    if not command or not tree or '"' in tree or OVERRIDE.search(command) or "<<" in command:
+        return None
+    parts = _split_top(command)
+    if parts is None:
+        return None
+    out, where, changed, prev, last = [], cwd or os.getcwd(), False, "", ""
+    for text, sep in parts:
+        body = text.strip()
+        cd = re.fullmatch(r"(?:cd|pushd)\s+(\"[^\"\n]*\"|'[^'\n]*'|\S+)", body)
+        if cd:
+            where = os.path.join(where, os.path.expanduser(_unquote(cd.group(1))))
+        elif body and WAIT.match(body) and _older_folder(where, tree) and not (prev == "&&" and _sent_there(last, tree)):
+            if prev == "|" or sep == "&" or _COMPOUND.match(body) or re.match(r"\S*=", body.split(None, 1)[0]):
+                return None
+            lead, tail = text[:len(text) - len(text.lstrip())], text[len(text.rstrip()):]
+            text = f'{lead}(cd "{tree}" && {body}){tail}'
+            changed = True
+        out.append(text + sep)
+        prev, last = sep, body
+    return "".join(out) if changed else None
+
+
 def rewrite(command, cwd=""):
     """-> (new command, the rule it corrected) or None."""
     r = route(command, cwd)
     if not r:
         return None
     new = (heredoc_rewrite(command) if r["route"] == "code-with-backslashes-in-a-heredoc"
-           else guard_rewrite(command, cwd) if r["route"] == HEAVY_GUARD["route"] else None)
+           else guard_rewrite(command, cwd) if r["route"] == HEAVY_GUARD["route"]
+           else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"] else None)
     if not new or new == command or route(new, cwd):
         return None                                   # the fix must leave nothing else refused
     return new, r["route"]
@@ -1610,6 +1689,20 @@ def keyboard_hint(call):
             "Or run it in a hidden session (`fieldkit guard --`).")
 
 
+def dont_hint(call):
+    """-> the DON'T / DO rules of the area a model is about to change (a hook, loop, guard, CI step, rules file, port):
+    put in its context before the edit, once per session and area (owner 2026-12-22; fieldkit/method/dont.yaml)."""
+    if (call.get("tool_name") or "").lower() not in ("edit", "write", "multiedit", "notebookedit"):
+        return ""
+    ti = call.get("tool_input") or {}
+    try:
+        from ..method import mistakes
+        return mistakes.dont_hint(ti.get("file_path") or ti.get("path") or ti.get("notebook_path"),
+                                  call.get("session_id") or "")
+    except Exception:  # noqa: BLE001 - a hint never stops an edit
+        return ""
+
+
 def _room(call):
     """The shared room, the hog's registry, the net lease and the rotation line, for an allowed call, in this process
     (C6, 2026-10-28: they were a second Python start per tool call, PostToolUse). Fails open."""
@@ -1647,7 +1740,7 @@ def hook(stdin=None):
         print(json.dumps(deny))
         return 0
     ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), eol_hint(call), keyboard_hint(call),
-                          _room(call)) if x)
+                          dont_hint(call), _room(call)) if x)
     if ctx:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}}))
     return 0

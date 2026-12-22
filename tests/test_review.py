@@ -1,6 +1,8 @@
 """fieldkit review (owner 2026-10-31): parked ideas and inbox items in one list, one answer. Fixture stores only."""
 import pytest
 
+from inbox_labels import LABELS  # noqa: E402
+
 from fieldkit import ideas, review
 from fieldkit.autopilot import inbox
 
@@ -34,8 +36,8 @@ def env(tmp_path, monkeypatch):
 
 def _seed(root):
     ideas.add("Idea one", "does one", root=root, now=NOW)
-    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline")
-    inbox.add("Which pack?", "pick one", kind="hardline")
+    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline", explain=LABELS)
+    inbox.add("Which pack?", "pick one", kind="hardline", explain=LABELS)
 
 
 def _ask(*a):
@@ -61,8 +63,8 @@ def test_page_in_three_groups_in_plain_words(env):
     (env / "docs" / "HARNESS-PLAN.md").write_text(PLAN, encoding="utf-8")
     _seed(env)
     inbox.add("Toolbox size?", "why", plan="P5", what="Which tools ship inside the program.",
-              if_approve="Zero builds the core pack.", if_leave="The build waits.", kind="hardline")
-    inbox.add("Fan tray gone", "text mentions P9 only", what="w", if_approve="a", if_leave="l", kind="hardline")
+              if_approve="Zero builds the core pack.", if_leave="The build waits.", kind="hardline", explain=LABELS)
+    inbox.add("Fan tray gone", "text mentions P9 only", what="w", if_approve="a", if_leave="l", kind="hardline", explain=LABELS)
     es = review.entries(env)
     assert [e["ref"] for e in es] == ["#3", "#1", "#2", "#4", "I-01"]       # main goal, everyday, ideas
     text = "\n".join(review.render(es, env))
@@ -81,7 +83,7 @@ def test_page_in_three_groups_in_plain_words(env):
 def test_plan_is_inferred_from_text_when_no_field(env):
     (env / "docs").mkdir()
     (env / "docs" / "HARNESS-PLAN.md").write_text(PLAN, encoding="utf-8")
-    inbox.add("P5b toolbox", "grows it", kind="hardline")
+    inbox.add("P5b toolbox", "grows it", kind="hardline", explain=LABELS)
     assert review.entries(env)[0]["plan"] == "P5"
 
 
@@ -133,7 +135,7 @@ def test_refused_when_not_an_owner_terminal(env, monkeypatch):
 
 
 def test_the_page_is_rewritten_after_inbox_add_and_done(env):
-    inbox.add("Need a yes", "because", "do it", kind="hardline")
+    inbox.add("Need a yes", "because", "do it", kind="hardline", explain=LABELS)
     page = review.page_path(env)
     assert "Need a yes" in page.read_text(encoding="utf-8")
     inbox.done(1, "ok")
@@ -148,7 +150,7 @@ def test_open_writes_the_page_and_hands_it_to_the_viewer(env):
 
 
 def test_inbox_page_shows_owner_items_and_the_agent_ledger(env):
-    inbox.add("Owner must sign", "hard line", "do-it --now", kind="hardline")
+    inbox.add("Owner must sign", "hard line", "do-it --now", kind="hardline", explain=LABELS)
     inbox.add("Worker note", "agents handle it", "fieldkit doctor", kind="approval")
     text = review.inbox_page_path(env).read_text(encoding="utf-8")
     owner, _, agents = text.partition("## Handled by the agents")
@@ -180,7 +182,7 @@ def test_items_of_a_kind_that_no_longer_reaches_the_owner_move_to_the_ledger(env
     for n, kind in ((1, "build"), (2, "paused"), (3, "approval")):
         (inbox.INBOX / f"{n:04d}-{kind}.json").write_text(_json.dumps(
             {"n": n, "kind": kind, "title": f"old {kind}", "why": "w", "state": "open"}), encoding="utf-8")
-    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline")
+    inbox.add("Publish v1", "release is green", "fieldkit ship gh-release v1", kind="hardline", explain=LABELS)
     es = review.entries(env)
     assert [e["title"] for e in es if e["type"] == "inbox"] == ["Publish v1"]
     assert {r["title"] for r in map(_json.loads, inbox.ledger_file().read_text().splitlines())} >= {"old build", "old paused", "old approval"}
@@ -240,7 +242,7 @@ def test_a_defect_never_reaches_the_review(env):
     assert [e["id"] for e in ideas.defects(env)] == ["I-01", "I-02"]
 def test_an_approval_at_the_owners_terminal_runs_its_command_right_there(env):
     """Owner 2026-11-12: the review recorded 'a' and ran nothing; the owner then had to run the script by hand."""
-    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline")
+    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline", explain=LABELS)
     out = []
     res = review.review(env, ask=_ask("a"), say=out.append, now=NOW)
     assert RAN.calls == ["bash state/owner/x.sh"]
@@ -251,15 +253,15 @@ def test_an_approval_at_the_owners_terminal_runs_its_command_right_there(env):
 
 
 def test_a_dismissal_and_a_kept_item_run_nothing(env):
-    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline")
+    inbox.add("Allow local CI", "ruleset", "bash state/owner/x.sh", kind="hardline", explain=LABELS)
     review.review(env, ask=_ask("f"), say=lambda _x: None, now=NOW)
-    inbox.add("Another", "ruleset", "bash state/owner/y.sh", kind="hardline")
+    inbox.add("Another", "ruleset", "bash state/owner/y.sh", kind="hardline", explain=LABELS)
     review.review(env, ask=_ask("p"), say=lambda _x: None, now=NOW)
     assert RAN.calls == []
 
 
 def test_prose_in_the_command_field_is_not_run(env):
-    inbox.add("Think", "why", "the owner decides which pack", kind="hardline")
+    inbox.add("Think", "why", "the owner decides which pack", kind="hardline", explain=LABELS)
     out = []
     review.review(env, ask=_ask("a"), say=out.append, now=NOW)
     assert RAN.calls == [] and any("not run" in x for x in out)
@@ -282,3 +284,61 @@ def test_a_refusal_is_broken_between_words_in_a_person_s_window_and_one_line_in_
     review.say_error(text, pipe)
     assert len(window.getvalue().splitlines()) > 1 and all(len(l) <= 79 for l in window.getvalue().splitlines())
     assert pipe.getvalue() == text + "\n"
+
+
+def test_an_approved_item_with_no_command_leaves_the_owners_list(env):
+    # 2026-12-22: 14 of 14 open items were approved and were shown to the owner again at every review
+    inbox.add("Let a job mend the guard", "a job may not edit it", kind="hardline")
+    e = next(x for x in review.entries(env) if x["type"] == "inbox")
+    said = []
+    res = review.apply([e], "a", "", env, say=said.append)
+    it = inbox.items("open")[0]
+    assert res[0]["status"] == "approved-open" and it["approved"] is True and review.with_agents(it)
+    assert any("Nothing more for you" in s for s in said)
+    assert [x for x in review.entries(env) if x["type"] == "inbox"] == []          # never asked twice
+    assert "You said yes to 1 more" in "\n".join(review.render_inbox(env))
+
+
+def test_an_approved_item_for_the_owners_own_hand_stays_on_the_list(env):
+    inbox.add("Plug the charger in", "the battery is at 3 percent", kind="hardline")
+    e = next(x for x in review.entries(env) if x["type"] == "inbox")
+    review.apply([e], "a", "", env, say=lambda *_: None)
+    it = inbox.items("open")[0]
+    assert it["approved"] is True and review.owner_hand(it) and not review.with_agents(it)
+    assert len([x for x in review.entries(env) if x["type"] == "inbox"]) == 1
+
+
+def test_a_command_that_asked_for_a_terminal_stays_the_owners(env):
+    n = inbox.add("Sync it", "why", "fieldkit sync", kind="hardline")["n"]
+    inbox.keep_approved(n, needs_terminal=True)
+    assert review.owner_hand(inbox.items("open")[0]) and not review.with_agents(inbox.items("open")[0])
+    inbox.keep_approved(inbox.add("Sync the other", "why", "fieldkit sync", kind="hardline")["n"])
+    assert review.with_agents(inbox.items("open")[1])          # its command failed here: an agent repairs it
+
+
+def test_a_closed_question_is_not_asked_twice(env):
+    # 2026-12-22: "Sign in a Google account that Antigravity accepts" was answered as item 590 and came back as 623
+    n = inbox.add("Sign in the cloud account", "the agent cannot", kind="hardline")["n"]
+    inbox.done(n, "owner: the account exists")
+    again = inbox.add("Sign in the  CLOUD account", "the agent cannot", kind="hardline")
+    assert again["routed"] == "answered" and "the account exists" in again["asked_before"] and not inbox.items("open")
+    new = inbox.add("Sign in the cloud account", "the agent cannot", kind="hardline", changed="the provider closed it")
+    assert new["n"] == n + 1 and "What changed since: the provider closed it" in inbox.items("open")[0]["why"]
+
+
+def test_an_answer_older_than_the_window_does_not_block_the_question(env):
+    import time
+    n = inbox.add("Sign in the cloud account", "w", kind="hardline")["n"]
+    inbox.done(n, "ok")
+    assert inbox.asked_before("Sign in the cloud account")[0] == "same"
+    later = time.time() + (inbox.ANSWERED_DAYS + 1) * 86400
+    assert inbox.asked_before("Sign in the cloud account", now=later) == ("", None)
+
+
+def test_the_same_question_in_other_words_is_found_but_never_stops_a_program(env):
+    n = inbox.add("Verify your free cloud account for the builder", "w", kind="hardline")["n"]
+    inbox.done(n, "done")
+    how, old = inbox.asked_before("Confirm your cloud account for the builder program")
+    assert how == "similar" and old["n"] == n
+    assert inbox.asked_before("Turn on the public pages")[0] == ""
+    assert inbox.add("Confirm your cloud account for the builder program", "w", kind="hardline")["n"] == n + 1
