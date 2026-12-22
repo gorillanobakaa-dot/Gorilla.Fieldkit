@@ -310,7 +310,8 @@ def full_brief(text, tid, on=None, title=""):
             if on else "")
     from ..method import mistakes
     known = mistakes.dont_brief(text)                  # the known roadblocks of the areas this brief names, never the whole list
-    return text.rstrip() + "\n" + head + (f"\n{known.strip()}\n" if known else "") + protocol.brief_tail(None if on else tid, headless=True) + back
+    head += f"\n{known.strip()}\n" if known else ""
+    return text.rstrip() + "\n" + head + protocol.brief_tail(None if on else tid, headless=True) + back
 
 
 def runbook_text(tid, brief, cwd, wall, model=None, agent=None, thinking=None, title=""):
