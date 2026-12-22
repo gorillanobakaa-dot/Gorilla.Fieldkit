@@ -258,7 +258,7 @@ def _term_key():
         ch = msvcrt.getwch()
         if ch in ("\x00", "\xe0"):
             return {"H": "up", "P": "down"}.get(msvcrt.getwch())
-        return {"\r": "enter", "\x1b": "esc", "q": "q"}.get(ch, "")
+        return {"\r": "enter", "\x1b": "esc", "q": "q", " ": "space"}.get(ch, "")
     import termios
     import tty
     fd = sys.stdin.fileno()
@@ -271,7 +271,7 @@ def _term_key():
             if select.select([sys.stdin], [], [], 0.05)[0]:
                 return {"A": "up", "B": "down"}.get((sys.stdin.read(2) or "  ")[1], "")
             return "esc"
-        return {"\r": "enter", "\n": "enter", "q": "q", "k": "up", "j": "down"}.get(ch, "")
+        return {"\r": "enter", "\n": "enter", "q": "q", " ": "space", "k": "up", "j": "down"}.get(ch, "")
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 

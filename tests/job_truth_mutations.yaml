@@ -18,3 +18,8 @@
   - '            st["done"][key] = ctx["stamp"]
             green ='
   why: the same PR head would be put through ci-wait again at every tick
+- file: fieldkit/lifecycle/jobtruth.py
+  swap:
+  - '    n = repaired(t)'
+  - '    n = None'
+  why: a repair job whose pull request is merged is started again

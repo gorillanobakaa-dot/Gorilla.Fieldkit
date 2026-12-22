@@ -1426,6 +1426,11 @@ commands:
     - skills/fieldkit-net/SKILL.md
     - skills/fieldkit-token-audit/SKILL.md
     entries:
+    - id: rotate:opt:--accept
+      kind: option
+      what: --accept
+      status: gap
+      wave: 4
     - id: rotate:opt:--as-session
       kind: option
       what: --as-session
@@ -1544,6 +1549,11 @@ commands:
       wave: 4
       why: 'it is an option of `rotate successor`, which STARTS something: it opens a named terminal window or asks Zero for a visible session
         and locks the old session'
+    - id: rotate:opt:--plan
+      kind: option
+      what: --plan
+      status: gap
+      wave: 4
     - id: rotate:opt:--plan-file
       kind: option
       what: --plan-file
@@ -2181,6 +2191,11 @@ commands:
     - id: rotate:fn:rotate.sessions
       kind: routine
       what: fieldkit/tokens/rotate.py::sessions
+      status: gap
+      wave: 4
+    - id: rotate:fn:rotate.start_missing
+      kind: routine
+      what: fieldkit/tokens/rotate.py::start_missing
       status: gap
       wave: 4
     - id: rotate:fn:rotate.start_text
@@ -6263,6 +6278,11 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._epoch_t
+      kind: routine
+      what: fieldkit/refusals.py::_epoch_t
+      status: gap
+      wave: 2
     - id: refusals:fn:refusals._evaluate
       kind: routine
       what: fieldkit/refusals.py::_evaluate
@@ -6270,6 +6290,11 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._fixture_res
+      kind: routine
+      what: fieldkit/refusals.py::_fixture_res
+      status: gap
+      wave: 2
     - id: refusals:fn:refusals._hook_rust
       kind: routine
       what: fieldkit/refusals.py::_hook_rust

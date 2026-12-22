@@ -247,3 +247,11 @@ def test_a_start_while_another_holds_the_lock_is_queued_not_a_crash(tmp_path, mo
     with pytest.raises(routing.ModeRefused) as e:
         tasks.start(brief)
     assert "stays queued" in str(e.value)
+
+
+def test_a_peer_job_past_its_limit_keeps_its_record_but_not_this_computers_place():
+    from fieldkit.lifecycle import tasks
+    now = time.time()
+    old = job(1, on="peer", at="2026-01-01 00:00:00")
+    assert tasks.is_live(old, now, None) and routing.running({"T1": old}, now) == []       # no second copy, no held place
+    assert len(routing.running({"T1": job(1, on="peer")}, now)) == 1

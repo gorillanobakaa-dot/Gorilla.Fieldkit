@@ -34,3 +34,9 @@ allow:
   "fieldkit.desk.rust_w2c:ask:subprocess.run": >-
     One start of the built gorilla-audit to read the refusals ledger, only when the ledger, defects, problems table or
     policy changed since the last answer (refusals._hook_rust); a person's fk refusals / fk kpi is one start per command.
+  "fieldkit.tokens.budget:state_facts:subprocess.run": >-
+    Two git reads (the commits, the files not committed) for the automatic hand-over note, once in the life of a session:
+    at its budget STOP, which budget._mark then remembers; never per tool call.
+  "fieldkit.lifecycle.brieflint:upstream_rows:subprocess.run": >-
+    One git ls-tree of the plan rows, to name the plan item in a hand-over brief: reached from the hook only by the
+    automatic hand-over at a session's budget STOP, once in its life; every other caller is a command a person or job ran.
