@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows runners print cp1252: a test's own text stopped the job
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from fieldkit.desk import audit  # noqa: E402
