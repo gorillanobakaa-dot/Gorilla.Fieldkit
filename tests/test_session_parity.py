@@ -155,3 +155,10 @@ def test_a_skipped_or_failed_proof_is_no_proof():
     assert "nothing was compared" in chk.proof_problem(0, skip, ["tests/test_x.py"])
     assert chk.proof_problem(1, "1 failed", ["tests/test_x.py"]) and chk.proof_problem(0, "", [])
     assert chk.proof_problem(0, "5 passed", ["tests/test_x.py"]) == ""
+
+
+def test_it_fails_on_any_command_row_that_is_still_a_gap():
+    d = copy.deepcopy(DATA)
+    e = d["commands"]["cost"]["entries"][0]
+    e.update(status="gap", wave=next(iter(d.get("waves") or {1: 1})))   # a gap with a listed wave must still fail
+    assert any(e["id"] in p and "still a gap" in p for p in chk.problems(d))
