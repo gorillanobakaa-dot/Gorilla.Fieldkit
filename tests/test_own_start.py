@@ -75,3 +75,21 @@ def test_one_plain_copy_keeps_its_own_folder(monkeypatch, tmp_path):
     monkeypatch.setattr(installed, "_sibling_installed", lambda env: None)
     monkeypatch.delenv("FIELDKIT_INSTALLED_DIR", raising=False)
     assert installed.updated_folder(tmp_path) == tmp_path
+
+
+def test_a_named_folder_that_is_gone_is_not_used(tree, tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_INSTALLED_DIR", str(tmp_path / "gone"))
+    assert installed.updated_folder(tmp_path) == tree
+
+
+@pytest.mark.parametrize("on, written", [(True, ["Fieldkit net comms check", "Fieldkit hog watch"]), (False, [])])
+def test_the_other_timers_follow_an_update_only_when_they_are_on(tree, tmp_path, monkeypatch, on, written):
+    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda: tmp_path)
+    monkeypatch.setattr(hog_install, "plan", lambda **kw: [("write", tmp_path / "hog.txt", str(kw["root"]))])
+    monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / "net.txt", str(kw["root"]))])
+    monkeypatch.setattr(schedule, "scheduled", lambda: (on, ""))
+    monkeypatch.setattr(hog_install, "scheduled", lambda: (on, ""))
+    for f in ("hog.txt", "net.txt"):
+        (tmp_path / f).write_text("the older folder", encoding="utf-8")
+    assert schedule.follow_update() == written
+    assert schedule.follow_update() == [], "written once, then level" if on else "never switched on"
