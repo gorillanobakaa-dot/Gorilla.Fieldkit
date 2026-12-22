@@ -580,7 +580,7 @@ def dispatch_task(
     cwd: str | None = None,
     title: str | None = None,
     plan: str | None = None,
-    wall: int = 120,
+    wall: int = 0,
     accept: str | None = None,
     pin: bool = False,
     allow_expensive: bool = False,
@@ -1191,7 +1191,7 @@ def main(cmd: str, rest: list[str]) -> int:
         ap.add_argument("--cwd", help="Working directory for the dispatched job")
         ap.add_argument("--title", help="Job title")
         ap.add_argument("--plan", help="Plan item ID (e.g. I50)")
-        ap.add_argument("--wall", type=int, default=120, help="Wall budget in minutes")
+        ap.add_argument("--wall", type=int, default=0, help="Minutes after which the job is stopped; 0 = never while it works")
         ap.add_argument("--accept", help="Acceptance command for reviewer gate")
         ap.add_argument("--pin", action="store_true")
         ap.add_argument("--allow-expensive", action="store_true")
