@@ -19,6 +19,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use crate::json::{self, Json};
 
 type Res = Result<u8, (u8, String)>;
+
+pub mod daily;
 const BANDS: [i64; 5] = [100_000, 200_000, 300_000, 400_000, 500_000];
 const SOURCES_NOT_YET: &[&str] = &["antigravity", "codex", "gorilla-opencode", "generic", "ibm-bob"];
 

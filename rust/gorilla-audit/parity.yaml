@@ -464,11 +464,12 @@ commands:
     - id: cost:opt:--date
       kind: option
       what: --date
-      status: rust
       wave: 1
-      rust: relapse
+      status: rust
+      rust: cost-daily
       flag: --date
-      proof: '2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452'
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:opt:--json
       kind: option
       what: --json
@@ -517,83 +518,123 @@ commands:
     - id: cost:fn:cost_daily._cut
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_cut
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily._machine
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_machine
-      status: gap
       wave: 1
+      status: keep-python
+      why: it asks the peers machine registry (a separate tool) for this machine's tag; Rust is given the tag with --machine, as cost-report already is
     - id: cost:fn:cost_daily._plan
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_plan
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      flag: --plan
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily._title
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_title
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.answer
       kind: routine
       what: fieldkit/tokens/cost_daily.py::answer
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the link listener's reply to the other machine's cost question, part of the Python link server; it goes when the link goes
     - id: cost:fn:cost_daily.board_row
       kind: routine
       what: fieldkit/tokens/cost_daily.py::board_row
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.first_prompt
       kind: routine
       what: fieldkit/tokens/cost_daily.py::first_prompt
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.from_cable
       kind: routine
       what: fieldkit/tokens/cost_daily.py::from_cable
-      status: gap
       wave: 1
+      status: keep-python
+      why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/) and never opens a connection
     - id: cost:fn:cost_daily.line
       kind: routine
       what: fieldkit/tokens/cost_daily.py::line
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.main
       kind: routine
       what: fieldkit/tokens/cost_daily.py::main
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.measure_day
       kind: routine
       what: fieldkit/tokens/cost_daily.py::measure_day
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_candidates
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.peer_name
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_name
-      status: gap
       wave: 1
+      status: keep-python
+      why: it asks the household link registry (a separate Python tool) for the other machine's name; Rust is given it with --peer-name
     - id: cost:fn:cost_daily.peer_numbers
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_numbers
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      flag: --peer
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.when_text
       kind: routine
       what: fieldkit/tokens/cost_daily.py::when_text
-      status: gap
       wave: 1
+      status: keep-python
+      why: it only writes the time of a cable answer into the line, and Rust does not make cable calls (from_cable stays Python)
     - id: cost:fn:cost_daily.window
       kind: routine
       what: fieldkit/tokens/cost_daily.py::window
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_report.combine
       kind: routine
       what: fieldkit/tokens/cost_report.py::combine
@@ -613,8 +654,9 @@ commands:
     - id: cost:fn:cost_report.local_day
       kind: routine
       what: fieldkit/tokens/cost_report.py::local_day
-      status: gap
       wave: 1
+      status: keep-python
+      why: a one-line date helper inside the old report; Rust computes its local days itself (days_in) and the report rows are proven equal
     - id: cost:fn:cost_report.main
       kind: routine
       what: fieldkit/tokens/cost_report.py::main
@@ -634,8 +676,8 @@ commands:
     - id: cost:fn:cost_report.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_candidates
-      status: gap
       wave: 1
+      status: gap
     - id: cost:fn:cost_report.peer_days
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_days
@@ -655,16 +697,17 @@ commands:
     - id: cost:fn:cost_report.text
       kind: routine
       what: fieldkit/tokens/cost_report.py::text
-      status: gap
       wave: 1
+      status: gap
     - id: cost:verb:daily
       kind: verb
       what: daily
-      status: rust
       wave: 1
-      rust: relapse
+      status: rust
+      rust: cost-daily
       flag: --date
-      proof: window and dollars only; the Board line, peer file and keep-warm line are still Python (gap)
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:verb:report
       kind: verb
       what: report
@@ -711,8 +754,11 @@ commands:
     - id: cost:output:one line for the owner (text)
       kind: output
       what: one line for the owner (text)
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
     - id: cost:output:--json one object
       kind: output
       what: --json one object
@@ -809,8 +855,12 @@ commands:
     - id: session-cost:opt:--interval
       kind: option
       what: --interval
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --interval
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--json
       kind: option
       what: --json
@@ -832,13 +882,21 @@ commands:
     - id: session-cost:opt:--live
       kind: option
       what: --live
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--polls
       kind: option
       what: --polls
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --polls
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--since
       kind: option
       what: --since
@@ -851,8 +909,12 @@ commands:
     - id: session-cost:opt:--source
       kind: option
       what: --source
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --source
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--until
       kind: option
       what: --until
@@ -1001,8 +1063,12 @@ commands:
     - id: session-cost:fn:session_cost.live
       kind: routine
       what: fieldkit/tokens/session_cost.py::live
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:fn:session_cost.load_prices
       kind: routine
       what: fieldkit/tokens/session_cost.py::load_prices
@@ -1119,8 +1185,12 @@ commands:
     - id: session-cost:fn:session_cost.touched_since
       kind: routine
       what: fieldkit/tokens/session_cost.py::touched_since
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --since
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.warning
       kind: routine
       what: fieldkit/tokens/session_cost.py::warning

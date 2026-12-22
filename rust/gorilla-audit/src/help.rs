@@ -149,6 +149,22 @@ EXAMPLES
   JSON:     ga session-cost 1a2b3c --calls --json
 NEXT: ga session-cost --live --warn-usd 5
 ",
+        "cost-daily" => "ga cost-daily [--date DAY] [--peer FILE ...] [--json] [--machine TAG] [--plan FILE] [--peer-name NAME] [--prices FILE]
+  aliases: cost-daily      privilege: none      network: none
+  One line for the owner: a day's AI dollars on this machine, the most expensive session and what it did (its Board row,
+  else its first prompt), and both machines' total when the other machine's file is here: `fk cost daily`, same keys and text.
+    --date DAY     the day, YYYY-MM-DD (default yesterday, local)
+    --peer FILE    the other machine's `cost daily --json` (repeat it; else the link's received/ folder is read)
+    --plan FILE    the Board file (PLAN.md; else FIELDKIT_COORDINATION_DIR)
+    --json         one JSON object, nothing else on stdout
+    --machine TAG  this machine's tag (the caller passes `fieldkit machine`'s)
+  exit: 0 fine | 1 error | 2 bad usage or a --peer file not found
+EXAMPLES
+  Windows:  ga cost-daily --date 2026-12-20 --machine L15
+  POSIX:    ga cost-daily --date 2026-12-20 --peer ~/cost-daily-vaio-2026-12-20.json
+  JSON:     ga cost-daily --json
+NEXT: ga cost-report --since DAY
+",
         "cost-report" => "ga cost-report --since T [--until T] [--peer FILE ...] [--bill USD] [--mine] [--json] [--machine TAG] [--peer-name NAME] [--prices FILE]
   aliases: cost-report      privilege: none      network: none
   Both machines' AI dollars over a window, one row per local day: the same numbers and keys as `fk cost report`.
