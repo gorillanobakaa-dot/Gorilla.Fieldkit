@@ -218,10 +218,19 @@ def progress(pid) -> float:
     return total
 
 
-def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, **kw):
+STAYS_OPEN = None     # the return code of a program that showed its screen and did not end: a server, a watch, a menu
+SCREEN_BYTES = 65536  # more text than a person reads: a program that prints on and on has shown what it has
+
+
+def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, screen=False, quiet=None, **kw):
     """Run a child until it ends; stop it ONLY after `idle` seconds with no progress at all (owner 2026-12-21: a 2010
     laptop with 4 GB and a slow network is slow, not dead). -> CompletedProcess with text output.
-    Raises subprocess.TimeoutExpired(output="no progress") when it stopped moving."""
+    Raises subprocess.TimeoutExpired(output="no progress") when it stopped moving.
+
+    screen=True is for a reader of what a program SHOWS: a live program (a server, a watch) uses some CPU for ever, so it
+    never counts as stuck and held a CI shard for 88 minutes (2026-12-22). Once it has shown text and nothing new came for
+    `idle` seconds, or it has shown SCREEN_BYTES, it is closed and comes back with returncode STAYS_OPEN. One that works
+    and has shown nothing is left alone; quiet(args) is called once per idle window so a log can name it."""
     import tempfile
     idle = IDLE_WINDOW if idle is None else idle
     for k in ("stdout", "stderr", "capture_output", "text", "timeout"):
@@ -230,11 +239,23 @@ def run_idle(args, idle=None, clock=time.monotonic, sample=progress, tick=1.0, *
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         proc = Popen(args, stdout=out, stderr=err, **kw)
         seen, since = sample(proc.pid), clock()
+        shown, shown_at, said_at = 0, since, since
         while proc.poll() is None:
             try:
                 proc.wait(timeout=tick)          # waiter: one poll tick; progress decides
             except subprocess.TimeoutExpired:
                 now, used = clock(), sample(proc.pid)
+                size = os.fstat(out.fileno()).st_size + os.fstat(err.fileno()).st_size if screen else 0
+                if size != shown:
+                    shown, shown_at = size, now
+                if shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):
+                    kill_tree(proc.pid)
+                    proc.wait()
+                    proc.returncode = STAYS_OPEN
+                    break
+                if quiet and not shown and now - said_at >= idle:
+                    said_at = now
+                    quiet(args)
                 if used != seen:
                     seen, since = used, now
                 elif now - since >= idle:

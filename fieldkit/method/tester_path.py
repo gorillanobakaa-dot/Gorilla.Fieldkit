@@ -52,10 +52,12 @@ def run_fresh(command, idle=None):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
         env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1")
         try:
-            r = fkproc.run_idle(argv_for(command), idle=idle, cwd=home, env=env, stdin=subprocess.DEVNULL)
+            r = fkproc.run_idle(argv_for(command), idle=idle, cwd=home, env=env, stdin=subprocess.DEVNULL, screen=True,
+                                quiet=lambda _: print(f"tester-path: {command} still works and has shown nothing yet",
+                                                      file=sys.__stderr__, flush=True))
         except subprocess.TimeoutExpired as e:
             return 124, "stopped: no progress for %d s (no CPU, no disk) and no output a reader can use" % e.timeout
-        return r.returncode, (r.stdout + r.stderr).strip()
+        return 0 if r.returncode is fkproc.STAYS_OPEN else r.returncode, (r.stdout + r.stderr).strip()
 
 
 def judge(command, idle=None):

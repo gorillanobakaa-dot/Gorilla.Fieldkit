@@ -33,3 +33,26 @@ def test_a_child_with_no_progress_is_stopped_after_the_idle_window():
 def test_output_and_exit_code_come_back_as_text():
     r = proc.run_idle([sys.executable, "-c", "import sys; print('out'); print('err', file=sys.stderr); sys.exit(4)"])
     assert (r.returncode, r.stdout.strip(), r.stderr.strip()) == (4, "out", "err")
+
+
+LIVE = [sys.executable, "-c", "import time\nprint('ready on port 1', flush=True)\nfor _ in range(300): time.sleep(0.05)"]
+
+
+def test_a_program_that_stays_open_is_read_and_closed():
+    moving = iter(range(10 ** 6))                         # it uses CPU for ever: never "no progress"
+    r = proc.run_idle(LIVE, idle=300, clock=Clock(100), sample=lambda pid: next(moving), tick=0.5, screen=True)
+    assert r.returncode is proc.STAYS_OPEN and r.stdout.strip() == "ready on port 1"
+
+
+def test_a_program_that_prints_on_and_on_is_closed_too():
+    moving = iter(range(10 ** 6))
+    r = proc.run_idle([sys.executable, "-c", "for _ in range(300000): print('x' * 1000, flush=True)"], idle=10 ** 9,
+                      sample=lambda pid: next(moving), tick=0.2, screen=True)
+    assert r.returncode is proc.STAYS_OPEN and len(r.stdout) >= proc.SCREEN_BYTES
+
+
+def test_a_silent_worker_is_left_alone_and_named():
+    moving, named = iter(range(10 ** 6)), []
+    r = proc.run_idle(SLOW, idle=300, clock=Clock(100), sample=lambda pid: next(moving), tick=0.2, screen=True,
+                      quiet=named.append)
+    assert r.returncode == 0 and r.stdout.strip() == "done" and named and named[0] == SLOW

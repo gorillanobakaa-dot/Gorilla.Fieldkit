@@ -15,3 +15,12 @@
   - err.read().decode(enc or "utf-8", errs))
   - out.read().decode(enc or "utf-8", errs))
   why: the error output is lost
+- file: fieldkit/proc.py
+  swap: ['if shown and (now - shown_at >= idle or shown >= SCREEN_BYTES):', 'if shown and shown >= SCREEN_BYTES:']
+  why: a server or a watch holds a CI shard until its last minute
+- file: fieldkit/proc.py
+  swap: ['if shown and (now - shown_at >= idle or', 'if (now - shown_at >= idle or']
+  why: a slow program that has shown nothing yet is closed
+- file: fieldkit/proc.py
+  swap: ['if quiet and not shown and', 'if False and']
+  why: nobody can say which command holds the sweep
