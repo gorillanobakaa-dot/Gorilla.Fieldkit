@@ -15,6 +15,12 @@ sys.path.insert(0, str(ROOT))
 from fieldkit.desk import audit  # noqa: E402
 subprocess.run(["cargo", "test", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 subprocess.run(["cargo", "build", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
+# G17.29 wave 1: old and new cost readers side by side. Only this job has the built program; elsewhere these tests skip,
+# so a skip here is a failure (it would mean nothing was compared).
+w1 = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", "tests/test_session_parity_w1.py"],
+                    cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+print(w1.stdout + w1.stderr)
+assert w1.returncode == 0 and "SKIPPED" not in w1.stdout, "wave 1: the old and the new cost readers differ, or were not compared"
 
 
 def fk(*args):

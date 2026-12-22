@@ -318,3 +318,27 @@ def test_seat_list_is_read_from_the_checkout_when_installed(tmp_path, monkeypatc
     from fieldkit.core import rulesroot
     monkeypatch.setattr(rulesroot, "rules_root", lambda *a, **k: tmp_path / "chk")
     assert cg.is_seat("claude:12345678-aaaa@H") is True
+
+
+def test_one_listing_finds_what_the_search_per_session_found(tmp_path, monkeypatch):
+    """2026-12-22: a keeper pass walked every project folder again for each of 2500 sessions (141 s)."""
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
+    monkeypatch.setattr(cg.Path, "home", lambda: tmp_path / "home")
+    sids = [session(tmp_path, s) for s in ("aaaaaaaa-1", "bbbbbbbb-1")]
+    newer = tmp_path / "claude" / "projects" / "other" / "aaaaaaaa-2.jsonl"
+    newer.parent.mkdir(parents=True)
+    newer.write_text("{}\n", encoding="utf-8")
+    os.utime(newer, (NOW, NOW))
+    roll = tmp_path / "codex" / "sessions" / "2026" / "12" / "rollout-2026-12-22-cccccccc-9.jsonl"
+    roll.parent.mkdir(parents=True)
+    roll.write_text("{}\n", encoding="utf-8")
+    ask = [f"claude:{s[:8]}@H" for s in sids] + ["codex:cccccccc@H", "claude:dddddddd@H", "x"]
+    got = cg.transcripts(ask)
+    assert got == {s: cg.transcript(s) for s in ask if cg.transcript(s)} and len(got) == 3
+    assert got["claude:aaaaaaaa@H"] == newer                             # the newest of two
+
+
+def test_a_sweep_searches_the_folders_once(tmp_path, monkeypatch):
+    stations = {f"claude:{session(tmp_path, s, idle=60)[:8]}@H": {} for s in ("aaaaaaaa-1", "bbbbbbbb-1")}
+    monkeypatch.setattr(cg, "transcript", lambda *a, **k: pytest.fail("searched for one session"))
+    assert cg.sweep(NOW, stations) == []

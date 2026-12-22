@@ -81,3 +81,5 @@ def test_rule_waits_for_the_hour_and_skips_merged():
     c["now"] = at("2026-12-20 05:00:00")
     p.truth_lookup = lambda t: [PR("MERGED", 7)]
     assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == [] and p.merged == []
+    p.truth_lookup = lambda t: 1 / 0                         # merged stays merged: GitHub is not asked again
+    assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == []

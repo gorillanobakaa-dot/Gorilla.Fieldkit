@@ -41,6 +41,7 @@ def test_all_18_commands_and_the_cost_options_are_listed():
 def test_it_fails_when_an_old_reader_is_deleted_with_a_gap():
     d = copy.deepcopy(DATA)
     d["commands"]["metrics"]["modules"] = ["fieldkit/no_such_reader.py"]
+    d["commands"]["metrics"]["entries"][0] = dict(d["commands"]["metrics"]["entries"][0], status="gap", wave=1)   # the gap is made here: no real row is one
     assert any("metrics: old reader" in p for p in chk.problems(d))
 
 
@@ -57,6 +58,34 @@ def test_it_fails_when_a_rust_verb_is_not_in_the_help():
     assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
     e["flag"], e["rust"] = "", "nosuchverb"
     assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
+
+
+def test_it_fails_when_proven_by_names_a_test_that_does_not_exist():
+    """2026-12-22: 38 wave 1 rows named tests/test_session_parity_w1.py, a file that was never committed."""
+    d = copy.deepcopy(DATA)
+    e = next(x for x in d["commands"]["cost"]["entries"] if x.get("proven_by"))
+    for ref in ("tests/test_no_such_file.py::test_x", "tests/test_session_parity.py::test_no_such_test", "tests/test_session_parity.py"):
+        e["proven_by"] = ref
+        assert any(e["id"] in p and "does not exist" in p for p in chk.problems(d)), ref
+
+
+def test_with_no_built_program_only_help_text_is_read(monkeypatch, tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "help.rs").write_text("ga realverb", encoding="utf-8")
+    (tmp_path / "src" / "own.rs").write_text('pub const HELP: &str = "ga ownverb --documented";\n"--parsed-but-undocumented"',
+                                             encoding="utf-8")
+    monkeypatch.setattr(chk, "CRATE", tmp_path)
+    text = chk.rust_help("realverb", None)
+    assert "realverb" in text and "ownverb --documented" in text and "--parsed-but-undocumented" not in text
+
+
+def test_a_wave_is_open_while_a_row_is_a_gap_or_unproven():
+    row = {"id": "r", "wave": 1, "status": "rust", "proven_by": "t"}
+    data = lambda **kw: {"commands": {"c": {"entries": [{**row, **kw}]}}}   # noqa: E731
+    assert chk.wave_open(data(), "1") == []
+    assert "gap" in chk.wave_open(data(status="gap"), "1")[0]
+    assert "proven_by" in chk.wave_open(data(proven_by=None), "1")[0]
+    assert chk.wave_open(data(), "9")
 
 
 def test_agent_sessions_has_no_gap_left_and_every_row_names_its_test():

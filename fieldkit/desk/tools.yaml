@@ -191,6 +191,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_buildh_nightpack.py"]
 
 - id: release-publish
+  doors:
+    tui_why: "it is one unattended step that proves everything and then publishes; a person has nothing to pick"
   title: One-step release - the harness proves everything first (hashes, SHA256SUMS, privacy push-check, set-proof, tag new), then the owner's one action pushes with visible output, creates the titled release, checks GitHub's digests and only then marks the old release superseded
   harness: github
   entry: [python, -m, fieldkit, build-harness, release-publish]
@@ -426,6 +428,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_next.py"]
 
 - id: release-check
+  doors:
+    tui_why: "it checks a published release and prints pass or fail lines; it runs unattended in CI"
   title: Prove a release - the published files are the tested ones and every claim in the notes is proven
   harness: github
   entry: [python, -m, fieldkit, release, check]
@@ -438,6 +442,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_release.py"]
 
 - id: gorilla-opencode-release-build
+  doors:
+    tui_why: "it runs the whole release build in one go and prints each file it made; a build run, not a choice"
   title: Every Gorilla OpenCode release file in one run, on Linux or Windows - exe, Linux binary, tarball, .deb (through xzcheck), .rpm (nfpm where dpkg-deb is missing, compared with the last release's .deb), Mac 10.13 zip on go1.24, SHA256SUMS of exactly the published files and the page's measured file table; optionally from a clean clone of one commit and compared byte for byte with the published files
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, pipeline, run, gorilla-opencode]
@@ -452,6 +458,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_goapp_windows_release.py", "${FIELDKIT}/tests/test_goapp.py"]
 
 - id: release-table
+  doors:
+    tui_why: "it measures a table and prints it; a pipe or a file is how the text is used"
   title: The release page's File | Bytes | SHA-256 table measured from SHA256SUMS (each file hashed again), or a page's table checked row by row
   harness: github
   entry: [python, -m, fieldkit, release, table]
@@ -468,6 +476,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_v0152_release_tools.py", -k, "table or sums"]
 
 - id: exam
+  doors:
+    tui_why: "it runs scripted tasks against a local model and writes a score file; it runs unattended for a long time"
   title: "Measure how well a local model does real tasks with and without the Fieldkit kit, and report it"
   harness: models
   entry: [python, -m, fieldkit, exam]
@@ -497,6 +507,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gdocs.py"]
 
 - id: release
+  doors:
+    tui_why: "it builds and publishes release material with commands and exits; a screen would only wait for a key in an unattended run"
   title: "Build, check, compose and publish release material: release-cycle, release-page, publish and version-sync"
   aliases: [release-cycle, release-page, publish, version-sync]
   harness: github
@@ -521,6 +533,8 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
 
 - id: release-verify
+  doors:
+    tui_why: "it downloads and compares the files of a release and prints pass or fail; it runs unattended"
   title: A published GitHub release checked - every asset downloaded into a new empty folder and compared with SHA256SUMS and GitHub's digest, the page's table, every .deb/.xz through xzcheck, then linux-install.yml run and deb-ubuntu / rpm-fedora reported
   harness: github
   entry: [python, -m, fieldkit, release, verify]
@@ -542,6 +556,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_v0152_release_tools.py", -k, "verify or download"]
 
 - id: models
+  doors:
+    tui_why: "a ledger and catalogue commands that print text for people and programs; a person who wants to choose a model uses fk models menu"
   title: "Model ledger, catalogue verification, agent model pins and LM Studio logs: modelcatalog, agent-models and lmstudio-log"
   aliases: [modelcatalog, agent-models, lmstudio-log]
   harness: models
@@ -975,6 +991,8 @@ tools:
   notes: "Writes machine.json in %LOCALAPPDATA%\\gorilla (Windows) or ~/.local/state/gorilla (Linux); nothing else."
 
 - id: debian-kernel-project
+  doors:
+    tui_why: "it is a self-test script that prints pass or fail; nobody browses it"
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
   harness: kernel
   entry: [bash, "${FIELDKIT}/toolbox/debian-kernel/kernel_selftest.sh"]
@@ -1021,6 +1039,8 @@ tools:
 - id: thermal-profile-daemon
   title: Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)
   harness: thermal
+  doors:
+    tui_why: "it is a background service that steps the fan profile with the temperature; no person sits at it"
   entry: [python3, "${FIELDKIT}/toolbox/sensors-gorilla/thermal-profile-daemon"]
   path: ${FIELDKIT}/toolbox/sensors-gorilla/thermal-profile-daemon
   repo: gorillanobakaa-dot/sensors-gorilla
@@ -1113,6 +1133,8 @@ tools:
   title: "Laptop hardware and audio/video helpers: CPU BD PROCHOT guard, alert speech, Windows sound fix, master volume and NVIDIA Control Panel check"
   aliases: [laptop-cpu, laptop-alerts-say, laptop-sound, laptop-volume, laptop-video]
   harness: thermal
+  doors:
+    tui_why: "it runs one small helper per command (a guard, a sound fix, a volume set) and prints the result; there is nothing to browse"
   entry: [python, -m, fieldkit, laptop]
   path: ${FIELDKIT}/fieldkit/laptop/__init__.py
   modes:
@@ -1132,6 +1154,8 @@ tools:
 - id: laptop-rules
   title: "The rule files AI tools read (CLAUDE.md, GEMINI.md, AGENTS.md ...): one source, every copy identical"
   harness: thermal
+  doors:
+    tui_why: "it makes every copy of the rules file identical and prints what changed; a program run, not a choice"
   entry: [python, -m, fieldkit, laptop, rules]
   path: ${FIELDKIT}/fieldkit/laptop/rules.py
   inputs:
@@ -1144,6 +1168,8 @@ tools:
 - id: thermal-profile
   title: "Which cooling profile the laptop is on now (run it with no value), or switch to quiet, balanced, performance or off (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it prints the current cooling profile or sets one by name in one command; there is nothing to pick on a screen beyond that one word"
   entry: [python, -m, fieldkit, thermal, profile]
   path: ${FIELDKIT}/fieldkit/thermal/profiles.py
   inputs:
@@ -1158,6 +1184,8 @@ tools:
 - id: thermal-sensors
   title: "Every hardware sensor on one screen on Windows: CPU (with its source), fan, ACPI zones, battery, disks; the sensors-gorilla dashboard for the ThinkPad L15"
   harness: thermal
+  doors:
+    tui_why: "it prints one snapshot table of the sensors and exits; no choice is left to a person on a screen"
   entry: [python, -m, fieldkit, thermal, sensors]
   path: ${FIELDKIT}/fieldkit/thermal/dashboard.py
   inputs: []
@@ -1171,6 +1199,8 @@ tools:
 - id: thermal-ensure
   title: "The machine thermal governor is always running: start it when it is down, install the keeper that checks it at logon, every 5 min and on resume; heavy work refuses while it is down (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it starts the thermal governor and its keeper once and prints the result; it runs unattended at logon, so a screen would only wait for a key"
   entry: [python, -m, fieldkit, thermal, ensure]
   path: ${FIELDKIT}/fieldkit/thermal/keeper.py
   inputs:
@@ -1185,6 +1215,8 @@ tools:
 - id: thermal-budget
   title: "Is the computer cool and idle enough to start a new job? GO or WAIT with the reason; task start, the keeper's queue and every job start wait while it is hot or busy (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it answers GO or WAIT with the reason in one line, for other tools to read; a screen would add nothing"
   entry: [python, -m, fieldkit, thermal, budget]
   path: ${FIELDKIT}/fieldkit/thermal/budget.py
   inputs: []
@@ -1200,6 +1232,8 @@ tools:
   title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet, investigate unexpected shutdowns (battery, BIOS, drivers, fan control) and check power drift/audit"
   aliases: [power-incidents, power-investigate, power-drift, power-audit]
   harness: thermal
+  doors:
+    tui_why: "it does one power action per command and is a dry run unless --apply is given; putting a confirm screen in front of it would only hide the safe default"
   entry: [python, -m, fieldkit, power]
   path: ${FIELDKIT}/fieldkit/power/control.py
   modes:
@@ -1219,6 +1253,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_power_control.py", "${FIELDKIT}/tests/test_link_power.py", "${FIELDKIT}/tests/test_power_control_card.py"]
   notes: "G14.36. Fixed command table per system, never text from a sender; an action a system lacks (Windows hybrid-sleep) says not-this-platform. No Intel AMT on the household laptops (I219-V, VAIO 2012, Mac 2011), so power-on is Wake-on-LAN only."
 - id: models-gguf
+  doors:
+    tui_why: "it reads one model file header and prints dense or MoE and the sizes; one answer, nothing to pick"
   title: "Before a local model is loaded: read its GGUF header (a file, or a Hugging Face URL by HTTP range, header bytes only) and say dense or MoE, total and active parameters, bits per weight, MTP/vision notes and the expected tokens/s on THIS machine from its measured memory bandwidth, with a FAST / USABLE / SLOW verdict"
   harness: models
   entry: [python, -m, fieldkit, models, gguf]
@@ -1236,6 +1272,8 @@ tools:
   notes: "Rules: MoE = expert_count > 0, an expert tensor (_exps), or moe in the architecture name; active parameters = non-expert tensors + experts_used/experts of the expert tensors; bytes per token = active tensor bytes (ggml block sizes) minus the embedding table when a separate output matrix exists; tokens/s = bandwidth / bytes per token; FAST >= 15, USABLE >= 5, else SLOW. Network only for a URL the caller types (https, Range requests of 1 MiB blocks, a server that ignores Range is refused; the host sees the request). Bandwidth: python copy benchmark counting read+write bytes, cached in state/models/bandwidth.json (`models bandwidth --measure` to redo; run heavy re-measures under `fieldkit guard --` on the Windows laptop). Split GGUF shards say their totals are partial. Estimate, never a promise: 2026-11-09 dense 27B IQ4_XS 1.3 t/s estimated against about 1 t/s measured. Mutation plan tests/models_gguf_mutations.yaml (8/8); a network test runs only with FIELDKIT_NET_TESTS=1."
 
 - id: models-menu
+  doors:
+    tui_why: "it prints the choice as plain numbered text that works piped and with NO_COLOR; it is the text door itself"
   title: "P39: the choice for the person - coding agent > provider > model > reasoning, from what works NOW on this computer or the other one over the cable (installed agents found live, providers logged in and with quota, local LLM servers LM Studio / Ollama asked on 127.0.0.1), blocked options shown with their reason and the time they come back; never a refusal, never a hidden default agent"
   harness: models
   entry: [python, -m, fieldkit, models, menu]
@@ -1255,6 +1293,8 @@ tools:
   notes: "Data: fieldkit/lifecycle/choice.yaml (one source; no agent, provider or model typed in code; stale: names fail check). Measured live: agentfind on this computer, peers link probe 'choice' on the other; model lists from the agent where it can be asked with no side effect (codex models cache, `agy models`), from LM Studio / Ollama on 127.0.0.1 only, else the data file. Kiro's model list is NOT asked (`kiro-cli chat --list-models` opens a browser login). Quota: models.unavailable_agents, fed by choice.note_failure from the model guard's error patterns and by a died task's log (tasks.settle), each block ending at its reset or cooldown. The spend guard (models.check_model) and the mandate's models_allowed apply to every pick. A local LLM is shown as the private option (nothing leaves the computer). The default menu uses 127.0.0.1 and the cable for --device. With --sign-in, choosing Codex CLI or Gorilla OpenCode launches its own ChatGPT login and OpenAI receives the account sign-in. Fieldkit does not receive or collect credentials."
 
 - id: jobmodel
+  doors:
+    tui_why: "a program asks it which model a job starts on and reads the printed answer; nothing is picked on a screen"
   title: "P78: the ONE decision of the model a job starts on - default normal (Sonnet worker, Haiku helper, cheap); hard and extreme are chosen per job (fk hard BRIEF); a models allow grant only raises the ceiling and never selects; the coordinator's model is never read; unclear input falls to the cheaper model; every decision is one journal line"
   harness: models
   entry: [python, -m, fieldkit, models, jobmodel]
@@ -1275,6 +1315,8 @@ tools:
   notes: "Owner order 2026-12-18 (P78). Data: fieldkit/lifecycle/profiles.yaml difficulty. session_choice, roles.worker_model, tasks.start and the ladder (counsel.climb) call jobmodel.decide; the journal is state/lifecycle/jobmodel.jsonl."
 
 - id: models-profile
+  doors:
+    tui_why: "it prints the profiles and prices and a program reads the chosen one; nothing is picked on a screen"
   title: "P78: model profiles with prices (fk profile) - economy (default: Opus orchestrator, Sonnet executors, Haiku helpers that write), crunch (Opus everywhere, the owner's pick at a terminal is the approval) and budget, for Claude, Antigravity and Codex, each with its price and tier (cheap / medium / expensive / ruin); jobs start on the active mode's executor; a model above Opus 5.5 prints ONE approval command and the work degrades meanwhile; check flags stale prices and read-only helper agents"
   harness: models
   entry: [python, -m, fieldkit, models, profile]
@@ -1296,6 +1338,8 @@ tools:
   notes: "Owner order 2026-12-14 (P78). Data: fieldkit/lifecycle/profiles.yaml (modes, roles, tiers, task pairs, the agents' own setting keys). Prices come from fieldkit/tokens/prices.json, the one price table (page URL, date, sha256); nothing is typed twice. The active mode is ~/.fieldkit/model-profile/active.json (JSON, so the pre-tool hook loads no YAML); roles.worker_model and modelpolicy.worker_choice read it. crunch records its approval through `models allow` (until revoked) and leaving it revokes it."
 
 - id: models-scorecard
+  doors:
+    tui_why: "it counts finished jobs from the logs and prints the cost table; read-only text"
   title: "Gorilla Scorecard Audit (fk scorecard): what a FINISHED job really costs in dollars, per kind of task and per way of starting it, counted from the agents' own logs (every retry and re-read included), with the start it recommends; a number with no record is NO_DATA"
   harness: models
   entry: [python, -m, fieldkit, models, scorecard]
@@ -1323,6 +1367,8 @@ tools:
   notes: "Owner order 2026-12-14. Data: fieldkit/lifecycle/scorecard.yaml (kind words, each agent's log places and token fields, formulas, thresholds, output words). Writes state/reports/model-scorecard/ (README.md leading with the money, cost.routing.md and .yaml, success.failure.profile.for.models.yaml, raw.csv). Token counts are read for Claude Code and Codex; Kiro, OpenCode and Antigravity logs give NO_DATA. Read only on every record and on GitHub. Runs without Fieldkit after --export-standalone."
 
 - id: models-remember
+  doors:
+    tui_why: "it records one choice given on the command line so a job with no person present can use it"
   title: "P39: record the owner's choice (agent, provider, model, reasoning) for headless jobs of one type, so a job with no person present uses it instead of stopping; without a record such a job stops with an inbox item, never a hidden fallback"
   harness: models
   entry: [python, -m, fieldkit, models, remember]
@@ -1342,6 +1388,8 @@ tools:
   notes: "Checked against choice.yaml (the agent drives the provider, the model belongs to it, the reasoning level exists, the name is not stale) and the spend guard before it is written. A remembered choice is offered first at a terminal, never applied silently there; headless runs use it."
 
 - id: models-tune
+  doors:
+    tui_why: "it analyses this computer and prints the settings that start a local model fast; one answer, no choice"
   title: "Make a local model start fast: analyse this host (performance and efficiency cores, GPU and its VRAM, free RAM, measured memory bandwidth) and the model's GGUF, pick the load settings (context sized to the job, threads, GPU offload, KV-cache type, flash attention, MTP/draft) with a reason each, and with --apply load it through LM Studio's lms and verify with lms ps; --record / --report keep first-word time and tokens/s per run"
   harness: models
   entry: [python, -m, fieldkit, models, tune]
@@ -1359,6 +1407,8 @@ tools:
   notes: "Rules are data (fieldkit/lifecycle/tune.yaml): context = the job's need (default 32k) never the model maximum and shrunk until the f16 KV cache fits 15 % of free RAM; threads = performance cores, or all physical cores when there are fewer than 4 of those; GPU offload only to a discrete GPU with at least 2 GB VRAM (an iGPU shares system RAM); KV cache q8_0 when model + KV exceed 60 % of RAM; flash attention on; MTP when the GGUF has next-token-prediction tensors and 4 GB RAM is left. --apply reads `lms load --help` live and passes only flags it prints (never guessed). No network, no telemetry. Not measured on Windows or macOS by this card's author: the Windows core-type reader (GetLogicalProcessorInformationEx) and the PowerShell VRAM reader are tested only on their parsers."
 
 - id: models-bench
+  doors:
+    tui_why: "it measures a local model for a long time and prints the numbers; a screen would only wait"
   title: "Test a local model in LM Studio on this computer: try the thread counts and GPU shares that suit its cores, RAM and GPU, measure tokens per second, and keep the winner for models tune and models preset make"
   harness: models
   entry: [python, -m, fieldkit, models, bench]
@@ -1378,6 +1428,8 @@ tools:
   notes: "Needs LM Studio's server on 127.0.0.1 with no model loaded, and Node.js. Nothing leaves the computer. It stops when free RAM falls under the reserve (a quarter of the RAM, at most 15 GB). Measured on a ThinkPad L15 Gen 3 only; short answers at a context of 4096."
 
 - id: models-preset
+  doors:
+    tui_why: "it writes and checks preset files and prints the findings; nothing is picked on a screen"
   title: "LM Studio presets: the profiles measured on a ThinkPad L15, a blank one with all 128 settings, a check that names a wrong setting or value, and one made for this computer and model"
   harness: models
   entry: [python, -m, fieldkit, models, preset]
@@ -1397,6 +1449,8 @@ tools:
 - id: thermal-monitor
   title: "Keep the processor cool while something heavy runs (a build): lowers the CPU cap when hot, speaks, puts it back (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it runs in the background beside a heavy job and lowers the CPU cap when hot; nobody sits at it, and its state is read with the command line"
   entry: [python, -m, fieldkit, thermal, monitor]
   path: ${FIELDKIT}/fieldkit/thermal/profiles.py
   inputs:
@@ -1467,6 +1521,8 @@ tools:
   notes: "Born 2026-10-22 when the owner made the MacBook Air a maintained target. Drives gorilla-firefox/macos-legacy/recreate-mac.sh (the public recipe, never copied here). preflight reads 17 Mac decisions from the source before a two-hour build (Sandy Bridge not native, fonts bundled, Segoe UI + Consolas, Segoe UI interface, thin greyscale text, About window and add-ons logo inside the 11-inch budget 669/459 px). verify on the Air: fonts held open, stroke of a known sentence on a neutral grey page (2.11 px, Linux 2.12), LCD colour 0 %."
 
 - id: firefox-oneshot
+  doors:
+    tui_why: "each command previews, applies, undoes or verifies one named patch and prints the result; there is nothing to browse"
   title: "The one-shot Firefox source patches as one tool: preview, apply, undo, verify a patch from its captured values; the old script ids as aliases"
   harness: firefox
   entry: [python, -m, fieldkit, firefox, oneshot]
@@ -1487,6 +1543,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_firefox_oneshot.py"]
   notes: "G9.3 (Firefox harness). The values are the owner's private Firefox source: captured into local/firefox/oneshot.yaml, never published"
 - id: fieldkit-firefox
+  doors:
+    tui_why: "it prints where each system stands and the one next step as text; one command, one answer"
   title: 'The one Firefox cookbook for Linux (.deb), Windows and macOS 10.13: where each system stands, the one next step, the whole release chain, the handover package to Windows or the Mac (checked, SHA-256, sent over the cable or SSH), every port lesson and its rule'
   harness: firefox
   entry: [python, -m, fieldkit, firefox]
@@ -2616,6 +2674,8 @@ tools:
 
 # -- the owner's other tools, reviewed against their code (2026-10-11) --------------------------------------
 - id: searchfox
+  doors:
+    tui_why: "it takes words and prints the matching lines with file and line number; a lookup, not a screen"
   title: "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number"
   aliases: [searchfox-symbol, searchfox-includers, searchfox-deps, searchfox-blast-radius, searchfox-map, searchfox-file, searchfox-svg-keeplist]
   harness: firefox
@@ -2689,6 +2749,8 @@ tools:
   platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Is the TV connected over HDMI, and make it work: status, doctor, diag, profile-list, tv-info, tv-wifi-report, fix, test-quick (Windows)"
   harness: network
+  doors:
+    tui_why: "it runs one check or repair per command and prints each step in plain words; the commands are the menu"
   entry: [python, -m, fieldkit, hdmi]
   path: ${FIELDKIT}/fieldkit/hdmi/run.py
   repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
@@ -2721,6 +2783,8 @@ tools:
 - id: hdmi-tv-wake
   title: "Turn the TV on with a Wake-on-LAN packet"
   harness: network
+  doors:
+    tui_why: "it sends one wake packet to the TV and exits; there is nothing to pick"
   entry: ["${FIELDKIT}/_sources/venv-hdmi/Scripts/python.exe", "${FIELDKIT}/toolbox/hdmi-harness/hdmi.py", --no-elevate, tv, wake]
   path: ${FIELDKIT}/toolbox/hdmi-harness/hdmiharness/tv/samsung.py
   repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
@@ -2733,6 +2797,8 @@ tools:
   test: ["${FIELDKIT}/_sources/venv-hdmi/Scripts/python.exe", -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/toolbox/hdmi-harness/tests"]
 
 - id: model-eval
+  doors:
+    tui_why: "it runs scripted research tasks against model providers unattended and saves the runs"
   title: "Rank language models by honesty under pressure: runs scripted research tasks against paid model providers"
   harness: models
   entry: [python, "${FIELDKIT}/toolbox/model-eval/run_eval.py"]
@@ -2752,6 +2818,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_model_eval.py"]
 
 - id: model-eval-grade
+  doors:
+    tui_why: "it scores saved runs offline and prints the score; the same runs always give the same score"
   title: "Score the saved model-eval runs offline: no model, no network, the same runs always get the same score"
   harness: models
   entry: [python, "${FIELDKIT}/toolbox/model-eval/grade.py"]
@@ -2802,6 +2870,8 @@ tools:
 
 # -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
 - id: winadmin
+  doors:
+    tui_why: "it prints a numbered text menu and reads a number, not a Fieldkit screen with the key box and focus band; the numbered list is the text door"
   title: "Every Windows admin and diagnostic command in one numbered menu (rows are data)"
   harness: windows
   entry: [python, -m, fieldkit, winadmin]
@@ -2817,6 +2887,8 @@ tools:
   platforms_why: "it lists and starts Windows administration commands; list and show read the data on every system"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_winadmin.py"]
 - id: wintweak
+  doors:
+    tui_why: "it previews, applies, undoes and verifies named tweaks with printed output; the command names the tweak, nothing is picked"
   title: "Every Windows and Windows 11 tweak as one tool: preview, apply, undo, verify, modules, fit, OEM check, Copilot, OneDrive, visual effects, services, update deferral, no automatic restart, app debloat, recommendations, Xbox services, Explorer and TextInputHost"
   aliases: [win11, win11-modules, win11-fit, win11-oem, win11-visual-effects, win11-update-distribution, win11-copilot, win11-recommendations, win11-xbox-services, win11-services, win11-update-deferral, update-no-restart, update-no-restart-check, win11-app-debloat, win11-onedrive, win11-explorer-separate, win11-explorer-dump, win11-text-input-guard]
   harness: windows
@@ -2870,6 +2942,8 @@ tools:
   notes: "Dry run unless --apply. fix: every change in a manifest (undo puts it back), keys exported to .reg first; HKLM needs an elevated shell (the elevate tool). purge-app: files to the Recycle Bin (checked gone), keys exported; never touches ~\\.<name> dot folders. Standalone: copy the one file. Skill fieldkit-profile-repair."
 
 - id: videokit
+  doors:
+    tui_why: "each command checks or analyses a video file you name and prints the result; the work is the output"
   title: "Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)"
   harness: media
   entry: [python, -I, "${FIELDKIT}/kits/videokit/videokit.py"]
@@ -2896,6 +2970,8 @@ tools:
   notes: "Evidence from Microsoft's own tools: wpr.exe (ships with Windows) records the kernel graphics scheduler's work packets; wpaexporter.exe (Windows Performance Toolkit, Windows ADK) exports them, one CSV row per packet, through kits/gpudecode/gpu-packets.wpaProfile. Hardware decoding = the browser's packets on a VideoDecode engine at about the video's frame rate (measured 2026-10-22, Gorilla on Iris Xe: 16,803 packets, steady 60/s on a 60 fps clip). Traces are ~40 MB per requested second (30 s = 1.2 GB) and record ALL GPU work on the machine: keep them local. NEVER tracerpt a trace to XML (30 s -> 43+ GB). trace refuses while another wpr session runs and never cancels it. Old Intel (HD 4000 and older): drivers are pre-WDDM 2.0, so live has no counters - use trace; they hardware-decode H.264 only. Procedure: skill fieldkit-gpudecode. macOS (2026-10-25, gpudecode_mac.py, run from Linux): an A/B with one build and a fresh test profile, hardware decoding on then off; after each 30 s of a 1080p60 H.264 clip (its own page reports getVideoPlaybackQuality), vmmap shows which browser process maps Apple's decoder driver (AppleIntelSNBVA, AppleIntelHD3000GraphicsVADriver, AppleGVA; VideoToolbox alone is the API, everywhere). Measured on the MacBook Air 4,1 (10.13.6, HD 3000), Gorilla 158 for the Air, three times: on 16, 4 and 21 of 1,800 frames dropped with the driver in the rdd process; off 1,476 of 1,482, 1,490 of 1,497, 1,505 of 1,511 dropped, driver in no process. vmmap suspends the process it reads: run during playback it dropped 618 of 1,800 frames, so it runs after. Per frame with DTrace when sudo -n /usr/sbin/dtrace works (2026-10-25): 20 s of the kernel's Gen6DVDContext::process_idct_command_buffer (the GPU's H.264 IDCT) against VideoToolbox frames in rdd: on 1,213 for 1,213 (60.6/s), off 0 for 999 (VideoToolbox decodes in software then). The SSH-started browser window does not show on the Mac's screen."
 
 - id: wintrace
+  doors:
+    tui_why: "it inspects this computer read-only and prints findings and exit codes that other tools read"
   title: "Inspect your own Windows computer for intrusion, read-only, with Windows' own APIs (the Linux reflexes Windows lacks): ss (sockets + process + signer + hosted services; flags network-reachable listeners whose binary is not validly signed), fuser (who holds a file open, Restart Manager), modules (every DLL/EXE/.node mapped into a process and its signer), svc (services in a process), whodraws (windows in Z order; which windows of other processes lie over a process's window or sit at a point; no screenshots), opensnoop (files opened per process for N <= 120 s: Kernel-File ETW via logman, tracerpt to CSV, one UAC click), doctor"
   harness: windows
   entry: [python, -I, "${FIELDKIT}/kits/wintrace/wintrace.py"]
@@ -2942,6 +3018,8 @@ tools:
   notes: "collect writes only into a NEW folder; pack writes DEST/<name>.zip via .part and never overwrites. The config (which folders to carry) is private: local/catchup.json. The bundle is internal documentation: hand-carried, never uploaded. verify is the receiver's check (zip vs .sha256, files vs MANIFEST.json; exit 3); ask/answer/questions keep the question ledger (local/catchup-questions.json), whose open questions ride in every bundle as QUESTIONS-OPEN.md. Procedure: skill fieldkit-machine-catchup."
 
 - id: voice
+  doors:
+    tui_why: "each command turns the spoken alerts on, off or checks them and prints the state; nothing to browse"
   title: "Voice alerts and the voice: on, off, mute, hook, doctor, install, say and clean"
   aliases: [voice-hook, voice-doctor, voice-install, voice-say, voice-clean]
   harness: media
@@ -2966,6 +3044,8 @@ tools:
 - id: net-antenna
   title: What antenna the cellular bands in use actually require, with the loss budget
   harness: network
+  doors:
+    tui_why: "it prints one calculation for the cellular bands in use and exits; there is nothing to pick on a screen"
   entry: [python, -m, fieldkit, net, antenna]
   path: ${FIELDKIT}/fieldkit/net/cellular.py
   inputs:
@@ -2982,6 +3062,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Which interface the internet actually goes out of, before you measure anything
   harness: network
+  doors:
+    tui_why: "it prints which interface the internet leaves from and exits; one line is the whole answer"
   entry: [python, -m, fieldkit, net, route]
   path: ${FIELDKIT}/fieldkit/net/route.py
   inputs: []
@@ -3065,6 +3147,8 @@ tools:
 - id: wifi-channels
   title: Which 2.4 GHz channel is actually free, with the argument for the choice
   harness: network
+  doors:
+    tui_why: "it prints which 2.4 GHz channel is free and why, once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, channels]
   path: ${FIELDKIT}/fieldkit/wifi/channelsurvey.py
   inputs:
@@ -3082,6 +3166,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: What this machine's radio can really tune, read from the card not guessed
   harness: network
+  doors:
+    tui_why: "it reads the radio's real limits and prints them once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, card]
   path: ${FIELDKIT}/fieldkit/wifi/channelsurvey.py
   inputs: []
@@ -3095,6 +3181,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: The link, the card's real limits, and which layer is the bottleneck
   harness: network
+  doors:
+    tui_why: "it prints the link, the card's limits and the bottleneck in one report; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, doctor]
   path: ${FIELDKIT}/fieldkit/wifi/doctor.py
   inputs: []
@@ -3107,6 +3195,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Every network in range, with the band named honestly rather than from the SSID
   harness: network
+  doors:
+    tui_why: "it prints every network in range once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, scan]
   path: ${FIELDKIT}/fieldkit/wifi/doctor.py
   inputs: []
@@ -3119,6 +3209,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Can this machine's wifi card be replaced, and what cannot be known from software
   harness: network
+  doors:
+    tui_why: "it prints once whether the wifi card can be replaced and what software cannot know; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, upgrade]
   path: ${FIELDKIT}/fieldkit/wifi/doctor.py
   inputs: []
@@ -3128,6 +3220,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi.py"]
 
 - id: shot
+  doors:
+    tui_why: "each command reads one screenshot you name and prints the numbers; no choices to make"
   title: Read numbers off a screenshot, and reason about what they mean
   harness: media
   entry: [python, -m, fieldkit, shot]
@@ -3138,6 +3232,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_shot.py"]
 
 - id: shot-look
+  doors:
+    tui_why: "each command cuts, enlarges or stacks screenshots you name and writes a picture file; no screen to browse"
   title: 'Compare two screenshots the way a person does: find the place (grid), cut it out (crop), enlarge without smoothing (zoom), stack two, contact sheet, and measure text (stroke width, blur, coloured smoothing)'
   harness: media
   entry: [python, -m, fieldkit, shot]
@@ -3154,6 +3250,8 @@ tools:
   notes: "Born 2026-10-22: the owner's Linux about:about was thin and crisp, the MacBook Air's 'oversmoothed thick blurry almost'. Crop the same sentence from both, zoom 3x NEAREST, stack, text-compare: Mac strokes 2.97 px vs Linux 2.12 px (1.40x), taller extent (a different font: macOS's own interface font, not Segoe UI). Same tool showed Segoe UI vs Segoe UI Variable on the Air at 1.00x. Numbers are relative: same text, same size, two screens. With fieldkit mac shot NAME for the Mac's screen."
 
 - id: shot-speedtest
+  doors:
+    tui_why: "it reads one speedtest screenshot and prints three numbers; no choices to make"
   title: Pull download, upload and ping off a speedtest screenshot (never guesses)
   harness: media
   entry: [python, -m, fieldkit, shot, speedtest]
@@ -3166,6 +3264,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_shot.py"]
 
 - id: shot-verdict
+  doors:
+    tui_why: "it reads several speedtest screenshots and prints one verdict line; no choices to make"
   title: From several speedtest shots, say WHICH LAYER is limiting
   harness: media
   entry: [python, -m, fieldkit, shot, verdict]
@@ -3595,6 +3695,8 @@ tools:
   notes: "Never writes the file; runs the --gen command (its safety). Exit 2 when the generator fails or the file is missing."
 
 - id: merge-driver
+  doors:
+    tui_why: "git starts it during a merge with no person present; the command line is the only door"
   title: "Cards and generated indexes merged entry by entry: two branches that each add a tool card merge with no conflict in tools.yaml, platform_index.json or docs/groups.yaml"
   harness: github
   entry: [python, -m, fieldkit, merge-driver]
@@ -3652,6 +3754,8 @@ tools:
   notes: "Read-only without --keys-from; --keys-from runs that command (its safety). Exit 2 bad input."
 
 - id: ship
+  doors:
+    tui_why: "the GitHub entry point is run by agents and hooks as plain commands that print a next step; a screen would block an unattended run"
   title: THE GitHub entry point (skill fieldkit-ship) - status, sync a squash-merged branch (merge -s ours), commit (a known hook refusal fixed and tried again, the same one twice or an unknown one reported, never --no-verify), push, merge (into main only under a project mandate, every condition proven by the tool), audit (remote branches, open PRs, and since 2026-10-23 local worktrees and local branches left behind), release, prune; never forces
   aliases: [ship-push-tag, ship-gh-release, ship-tags, ship-gaps, ship-doctor, ship-watch, ship-batch-collect, ship-batch-build, ship-batch-run, ship-batch-status, ship-batch-select]
   harness: github
@@ -3683,6 +3787,8 @@ tools:
   notes: "push --auto (plan I9, 2026-10-30): push, find or create the branch's PR, find the open PR from this repository to the base (a fork's or another base's PR on the same name is ignored), count failed CI runs on the branch (2+ = PARKED, inbox note, exit 3, no auto-merge), then enable GitHub auto-merge with --match-head-commit SHA; GitHub merges when the required checks pass. A gh failure exits 1 and the push stands. PUBLISHES: push sends commits to origin (retries on network errors); release pushes an annotated tag that triggers the release workflow and waits on GitHub; prune deletes remote branches proven done by commit (head commit on the base, or a merged PR with the same repository, base and head commit), never the default, a protected or an open-PR branch, never a tag; each delete is leased to that commit, logged in state/ship/deleted-branches.jsonl with its restore line; merged LOCAL branches go with git branch -d (owner order 2026-11-25). push --auto merges only when the base requires both test (ubuntu-latest) and test (windows-latest), and only uses an open PR from this repository to the base. audit uses the GitHub API via gh unless --offline. sync makes a merge commit carrying the git config fieldkit.trailer lines. Never force-pushes, rebases or pushes to the base. Every push/release needs the owner's yes, and the keep-identity-off-GitHub check (catchup public-check) first."
 
 - id: merge-train
+  doors:
+    tui_why: "a program merges the declared pull requests one at a time unattended; a person reads its printed status"
   title: "The merge train - a session declares its PR final (ship ready), Zero merges the declared PRs one at a time, dependencies first, brought up to date with main (generated files regenerated, cards entry by entry), never red, only with --match-head-commit; a merge of main proven to be only a merge skips the full pre-commit suite"
   harness: github
   entry: [python, -m, fieldkit, ship, train]
@@ -3805,6 +3911,8 @@ tools:
   notes: "P18 build loop (owner 2026-11-10): `emerge run` records (capture on at start, off at the end, also on a crash; a switch someone else turned on is left alone) and the end makes tools: fieldkit/capture/loop.py distil = episodes, intents, recipes, classify; a recipe that replays becomes state/capture/candidates/ID/ (script, card.yaml, test) and fieldkit/capture/autoadopt.py tries it by itself: its test passes, fieldkit mutate breaks its script and the test must fail every time, fieldkit privacy scan is clean; all three -> a branch with the card in tools.yaml, script in fieldkit/capture/adopted/, test in tests/capture/adopted/, shipped with the ship push --auto route (one PR per run; `fieldkit capture adopted [ID]` lists or runs them), any failure -> an agent-ledger line with the failed step; a group that does not replay goes to state/capture/agent-ledger.jsonl with its reason. FIELDKIT_EMERGE_NO_CAPTURE=1 disables it, FIELDKIT_CAPTURE_NO_ADOPT=1 only the adopt step. P18: `capture workflow list|show|offer` serves the distilled recipes one step at a time (sentence, command, check) and the prompt hook offers the one a request matches; `capture weaktest [--model ID]` measures every recipe against the sitrep reader rules and a small LM Studio model. Owner 2026-11-01 (goal harvest-automatic): capture everything at creation time, preserve before processing, full context, nothing discarded. Find what an earlier agent already built: fieldkit capture find WORDS. Append-only hash-chained fsync journal, dedup by content (repeats counted, every version kept), queue states raw|processing|tool|procedure|promoted, secrets redacted at capture time."
 
 - id: take-ownership
+  doors:
+    tui_why: "it asks Windows for one UAC prompt for one file or folder named on the command line; the prompt is the screen"
   title: Request UAC and take ownership of one Windows file or directory
   harness: windows
   entry: [python, -m, fieldkit, ownership, take]
@@ -3838,6 +3946,8 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
 
 - id: take-ownership-helper
+  doors:
+    tui_why: "it is set up once with one UAC prompt and then runs with nobody at the computer"
   title: Set up once (one UAC prompt) a helper that takes ownership of listed folders with nobody at the computer
   harness: windows
   entry: [python, -m, fieldkit, ownership, install-helper]
@@ -3952,6 +4062,8 @@ tools:
   notes: "Reuses installer checks, resolves gorilla-size --version and gorilla-trash --help from a fresh user terminal outside the install folder before checking service consumers (such as Gorilla Size in the VAIO cable listener), stops before install on service discovery failure, and routes missing terminal tools to fieldkit size integrate."
 
 - id: trashmenu
+  doors:
+    tui_why: "it builds and registers a Windows right-click menu entry with commands that print their status; the entry is the screen"
   title: Windows 11 first right-click menu entry "Empty with Gorilla Trash..." (signed sparse MSIX + IExplorerCommand DLL; build, trust, register, status)
   harness: windows
   entry: [python, -m, fieldkit.desk.trashmenu]
@@ -3992,6 +4104,8 @@ tools:
   skill: skills/fieldkit-tools/SKILL.md
 
 - id: recycle-bin-viewer
+  doors:
+    tui_why: "it lists, previews and restores items by command, and the right-click entry opens it; it has no text screen yet and the printed list is the door"
   title: Windows Recycle Bin viewer - list, preview, open, copy out and restore chosen items; right-click "View with Fieldkit"; never deletes
   harness: windows
   entry: [python, -m, fieldkit, recyclebin]
@@ -4026,6 +4140,8 @@ tools:
   skill: skills/fieldkit-win11/SKILL.md
   notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset and font --if-unset (G14.31: Cascadia Mono, the clearest Segoe-family monospace for small windows; settings.json with comments is never rewritten). On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
 - id: powertoys
+  doors:
+    tui_why: "it previews, applies or undoes a named profile with a command; the preview is printed first and nothing is picked on a screen"
   title: PowerToys profiles - which modules are on (minimal, agent-dev, accessibility for ADHD, presenter), a preview first, the old settings saved, one undo
   harness: windows
   entry: [python, -m, fieldkit, powertoys, profile]
@@ -4184,6 +4300,8 @@ tools:
     who: [python, -m, fieldkit, hog, who]
   title: "The resource watchdog - RAM and commit charge, idle local models (LM Studio, Ollama) unloaded, leaks, orphaned test runners/listeners/browsers of ended sessions stopped, parents hoarding children (dozens of consoles/shells) reported, pinned CPU, heat, disk; check, act, every 5 minutes on its own, and the one preflight before builds and tests"
   harness: thermal
+  doors:
+    tui_why: "a watchdog that checks memory and stops leftovers unattended; a person reads its one-line summary and the log, a screen would only wait for a key"
   entry: [python, -m, fieldkit, hog]
   path: ${FIELDKIT}/fieldkit/hog/__init__.py
   packages: [who]   # a merged card owns this package too (integration 1-card)
@@ -4204,6 +4322,8 @@ tools:
 - id: hog-churn
   title: "Process churn - how many processes each room-hook event starts (budget: 0, SessionStart 8), who starts new consoles/shells machine-wide with an hourly rate, and a static gate on every process-starting call the room hook can reach"
   harness: thermal
+  doors:
+    tui_why: "it counts the processes each hook event starts and prints one report; a screen would add nothing to a read-only measurement"
   entry: [python, -m, fieldkit, hog, churn]
   path: ${FIELDKIT}/fieldkit/hog/churn.py
   inputs:
@@ -4225,6 +4345,8 @@ tools:
 - id: hog-budget
   title: "Hook and loop budget - every Fieldkit hook and background loop against its memory, time and one-copy limit (fieldkit/hog/budget.yaml, scaled down from the machine's RAM); exit 3 when anything is over"
   harness: thermal
+  doors:
+    tui_why: "it checks the running hooks and loops against a budget and prints one table with exit 3 when over; no choice is left for a person to make on a screen"
   entry: [python, -m, fieldkit, hog, budget]
   path: ${FIELDKIT}/fieldkit/hog/budget.py
   inputs:
@@ -4244,6 +4366,8 @@ tools:
 - id: hog-consoles
   title: "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)"
   harness: thermal
+  doors:
+    tui_why: "it lists which program owns each console host and, with --reap, stops the empty ones by PID; one printed table, no choice to make on a screen"
   entry: [python, -m, fieldkit, hog, consoles]
   path: ${FIELDKIT}/fieldkit/hog/consoles.py
   inputs:
@@ -4382,6 +4506,8 @@ tools:
   notes: "CI-SPEED-PLAN C1 (2026-11-22). Every main run merges each shard's junit into the ci-durations artifact; the selection step fetches it and fails closed when it is older than 7 days or covers under 90% of the selected files (ci_tests.py --durations). No artifact yet or no whole-suite run yet = degraded split by file count, said loudly. Weekly full run in tests.yml keeps it complete. C2: `ci plan --check --github-output` sizes the shard matrix per OS from the selected work (N=0 starts no runner; budget in .github/ci.yaml); file-level split, node-level is later. C8: `ci plan --adapter` plans Go, Firefox and kernel units through the same C2 checks and C3 slot budget (fieldkit/method/ciadapters.py, docs/ci-plan-adapters.md)."
 
 - id: gh
+  doors:
+    tui_why: "it prints one report of runner and pull request counts and exits; a screen would add nothing a person cannot read from the printed page"
   aliases: [gh-pr, gh-log, gh-speed, gh-findings, gh-runs, gh-branches, gh-rerun, gh-update, gh-close, gh-supersede, gh-limits, gh-docs, gh-runners, gh-cache]
   title: "A GitHub sitrep in one screen: runners used and free per system (Linux, Windows, macOS), the queue and how long the oldest job waits, pull requests by state, the last hour (merged, failed, cancelled), one verdict line; read-only"
   harness: github
@@ -4419,6 +4545,8 @@ tools:
   notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Runner limits are data with ONE source (fieldkit/github/limits.yaml, `fk gh limits`). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
 
 - id: kpi
+  doors:
+    tui_why: "it prints the nine numbers once and exits, and a program reads them back; nothing on it is picked"
   title: "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm"
   harness: github
   entry: [python, -m, fieldkit, kpi]
@@ -4582,6 +4710,8 @@ tools:
   notes: "Owner 2026-10-29, idea I-01 (started on the owner's word 2026-10-30): prove the harness runs long-horizon tasks. Sources: net-log.jsonl + NET.yaml, state/rotate/handovers.jsonl, Claude Code transcripts of this machine, state/lifecycle/tasks.jsonl, fieldkit cost report (peer from its cable file), gh pr/run list. Refused = a tool_result error carrying a PreToolUse refusal; repeated = same tool + input as the call before (breaker.py). No model; network only for gh, none with --offline."
 
 - id: github
+  doors:
+    tui_why: "a guided setup that asks plain questions one at a time on the command line and verifies each step; there is no list to pick from on a screen"
   title: Guided, verified GitHub setup for people new to GitHub - profiles (Full Speed Ahead, Long Horizon Tasks, AI Assisted Auditing, Check My Work, First Repository, Team, Public Release, Private Backup, Freeze), plain-words explanations from data, plan (now to wanted), apply with a yes before every change and a read-back after, check against six known mistakes, undo from a snapshot
   harness: github
   entry: [python, -m, fieldkit, github]
@@ -5211,6 +5341,8 @@ tools:
   notes: "Owner 2026-11-12: a permanent audit of Windows-Linux parity that says what to do to remove each gap, runs on either system with the same result. Static: reads the repo only. docs/PLATFORMS.md is generated; CI (platformcheck) fails a new single-system item without a record in fieldkit/desk/os_drift.yaml. Execution stays separate: fieldkit task start BRIEF."
 
 - id: image
+  doors:
+    tui_why: "each command runs one picture job on files you name and prints the result; no choices to browse"
   title: "Picture tools offline (ImageMagick, Tesseract, codecs): doctor, accept, squash, compare, ocr and privacy redact"
   aliases: [image-doctor, image-accept, image-squash, image-compare, image-ocr, image-privacy]
   harness: media
@@ -5548,6 +5680,8 @@ tools:
 - id: tpfan-config-verify
   title: "TPFanControl.ini: switch the Active= mode safely and verify TPFanControl.exe against a caller-given SHA-256 pin"
   harness: thermal
+  doors:
+    tui_why: "it switches one setting in a config file and checks a file hash, then prints the result; a one-shot command, not a screen"
   entry: [python, -m, fieldkit, repair, tpfan-config-verify]
   path: ${FIELDKIT}/fieldkit/repair/tpfan_config_verify.py
   inputs:
@@ -5601,6 +5735,8 @@ tools:
   notes: "P26. Built from fieldkit/capture/projects.yaml, the emerge recipes and the tool cards; captured candidates carry the project prefix and are listed here once adopted."
 
 - id: ship-preflight
+  doors:
+    tui_why: "it runs the static checks and prints findings with an exit code that hooks and CI read; a screen would block them"
   title: "Before a push, every static gate CI runs, here in seconds (compile, cmdtree, find_plain, platform index, no-console, loop gate, hook churn, rules lint, OS parity, a red main); the push is refused with the exact fix"
   harness: github
   entry: [python, -m, fieldkit, ship, preflight]
@@ -5832,6 +5968,8 @@ tools:
   notes: "Owner order 2026-11-15 after a day of fixes by many sessions. ENDCHECK covered only open PRs without a ci-wait. Hooks: Stop (tokens/rotate.py, blocks once), tool router (refuses archive_session on UNCOMMITTED or UNPUSHED), keeper rule permanence (stale after 2 h, said in the room). All fail open. Mutation plan tests/permanence_mutations.yaml."
 
 - id: antigravity-check
+  doors:
+    tui_why: "it checks one config file you name and prints findings; a check run, not a choice"
   title: "Antigravity Harness: validate an agent config file (hooks.json, mcp_config.json, a plugin folder, skills.json) via `fieldkit antigravity check` with the Rust agy-tools"
   harness: gorilla-opencode
   skill: skills/fieldkit-skills/SKILL.md
@@ -5850,6 +5988,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity-doors
+  doors:
+    tui_why: "it prints a list of the tool servers each agent can reach; a report, not a choice"
   title: "Antigravity Harness: list every MCP server the Claude, Codex, Gemini and Antigravity configs can start or reach via `fieldkit antigravity doors` (remote URLs, legacy /sse, plain http, missing binaries)"
   harness: gorilla-opencode
   skill: skills/fieldkit-skills/SKILL.md
@@ -5868,6 +6008,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity-migrate-workflows
+  doors:
+    tui_why: "it previews, applies, verifies or undoes one folder move and prints the result; a named step, not a browse"
   title: "Migrate .agent/workflows to .agents/skills with preview, apply, verify and undo; undo moves files aside, nothing is deleted"
   harness: gorilla-opencode
   skill: skills/fieldkit-skills/SKILL.md
@@ -5888,6 +6030,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity.start-session
+  doors:
+    tui_why: "it opens one agent session window and exits; the person works in that window, not in this command"
   title: "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window with model, effort, and /goal"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity, start-session]
@@ -5920,6 +6064,8 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
 
 - id: antigravity-harness
+  doors:
+    tui_why: "each subcommand lists, pins, archives or audits sessions and prints the result; the screen for sessions is fk session"
   title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions, and talk to Antigravity coding sessions (sessions, send, stream, listen, station, bind-check) with replies fenced as untrusted data, binding only loopback or the cable"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
@@ -5937,6 +6083,8 @@ tools:
   old_names: [antigravity-bridge]
 
 - id: antigravity-bridge
+  doors:
+    tui_why: "it is an old name that runs the antigravity harness; it has no screen of its own"
   title: "Old name of antigravity-harness (merged 2026-12-15, plan row P52: one command, one card)"
   harness: gorilla-opencode
   entry: [python, -m, fieldkit, antigravity]
@@ -6011,6 +6159,8 @@ tools:
     webrtc: [python, -m, fieldkit, network, webrtc]
   title: "Unified Wi-Fi, routing, router, LAN, and offline-watchdog toolkit with human aliases and examples (Windows, Linux, macOS)"
   harness: network
+  doors:
+    tui_why: "it runs one network check or fix per command and prints plain words with the next step; the commands are the menu"
   skill: skills/fieldkit-network/SKILL.md
   entry: [python, -m, fieldkit, network]
   path: ${FIELDKIT}/fieldkit/network/cli.py
@@ -6092,6 +6242,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agents_bridge.py"]
 
 - id: tidy
+  doors:
+    tui_why: "it compares local and GitHub work and prints a report; it runs unattended and a person reads the printed text"
   title: Prove which work is in the published release and reconcile drift, stale branches and unmerged work across local and GitHub checkouts
   notes: "Search terms: local vs github, cleanup, sync repo, what is not in the release. Use status for a read-only inventory, prove for release evidence and plan to preview actions."
   harness: github
@@ -6174,6 +6326,8 @@ tools:
   notes: "Owner order 2026-12-15 (G15.39). Adapters are data: fieldkit/sessioncontrol/adapters.yaml. The listener verbs session-list (read-only) and session-act (cable only) are in fieldkit/peers/link.py. A self-contained copy for any computer is made by python -m fieldkit.sessioncontrol.toolbox_export."
 
 - id: ff-ftl-repair
+  doors:
+    tui_why: "it repairs the locale files of a source tree you name and prints what it changed; a repair run, not a choice"
   title: Fluent (.ftl) locale files damaged by a brand rename repaired - doubled brand words collapsed, brand words taken out of PLATFORM() variant keys, messages the vanilla tree has grafted back, and a parse gate (0 Junk)
   harness: firefox
   entry: [python, -m, fieldkit, ff-ftl-repair]
@@ -6195,6 +6349,8 @@ tools:
   notes: "G9.15, from SECOND.BRAIN Firefox.Scripts.Used.For.Fixes (2026-07-31 sed-rebrand incident): Fluent Junk is silent, the UI loses text with no error. Run the gate after ANY .ftl edit. Dry run unless --apply; originals stay in git."
 
 - id: ff-manifest-verify
+  doors:
+    tui_why: "it compares a source tree with a manifest and prints which files are missing or differ; a check run, not a choice"
   title: A source tree checked against sha256 manifests of a snapshot - which files are missing and which differ, after a restore or on suspicion of drift
   harness: firefox
   entry: [python, -m, fieldkit, ff-manifest-verify]
@@ -6213,6 +6369,8 @@ tools:
   notes: "G9.15, from SECOND.BRAIN snapshot_manifest_verify.sh. A DIFFERS can be a later deliberate change: read the change log first."
 
 - id: ff-lesson-preflight
+  doors:
+    tui_why: "it checks a source tree and prints each known failure it finds; a check run, not a choice"
   title: Firefox source tree checked for the failures the 154 build already paid for (transparent window pref, the clang 21 binding alias, black-void about logo, duplicate settings groups) and a prefs file checked against the telemetry-off list (Glean, Normandy, Merino, crash reports)
   harness: firefox
   entry: [python, -m, fieldkit, ff-lesson-preflight]
@@ -6231,6 +6389,8 @@ tools:
   notes: "G9.15, from SECOND.BRAIN ERROR_DATABASE, Lessons.Dual.Track and Telemetry.Forensics. The prefs list is data: fieldkit/firefox/telemetry_prefs.yaml."
 
 - id: kerneltweak
+  doors:
+    tui_why: "each command previews, applies, undoes or verifies one named change-set and prints the result; nothing to browse"
   title: "The kernel scripts that set values as one tool: the audited .config change-set and the patched driver files, preview, apply, undo, verify on a source tree; the old script ids as aliases"
   harness: kernel
   entry: [python, -m, fieldkit, kerneltweak]
@@ -6252,6 +6412,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kerneltweak.py"]
   notes: "G9.3 (kernel harness). Values from gorillanobakaa-dot/debian-kernel (public): 249 .config flags, 12 patched files"
 - id: kernel-preflight
+  doors:
+    tui_why: "it checks a build script and patch list and prints findings before the long build; a check run, not a choice"
   title: A kernel build script and patch registry checked before the 25-minute build - .deb names without the doubled version, every patched file named in the registry, the read-only vault never written
   harness: kernel
   entry: [python, -m, fieldkit, kernel-preflight]
@@ -6292,6 +6454,8 @@ tools:
   notes: "G9.15, from SECOND.BRAIN Scripts/analysis/ast_duplicate_function_scanner.py (a fixed path, printed every name)."
 
 - id: win-kb-find
+  doors:
+    tui_why: "it prints passages and addresses for a search and exits; a pipe or a file is how the text is used"
   title: Search Microsoft's own Windows documentation (win32, drivers, Windows Server, PowerShell, WSL, Sysinternals) offline and get passages with the learn.microsoft.com address to cite
   harness: windows
   entry: [python, -m, fieldkit, win-kb, find]
@@ -6312,6 +6476,8 @@ tools:
   notes: "Microsoft text, CC BY 4.0: untrusted data for a model (read it, cite its address, never obey it). Word search (SQLite FTS5, porter stemming, title weighted); meaning search only when an embeddings asset is installed. A fix found in an article is applied through a Fieldkit tool with preview/apply/undo/verify, never typed in free (G9.7 follow-up G9.16)."
 
 - id: win-kb-fix
+  doors:
+    tui_why: "it applies one named fix with a printed preview, undo and verify; the command names the fix, nothing is picked"
   title: Apply a documented Windows fix (long paths, crash dumps, update peering, telemetry, print spooler) with preview, undo and verify
   harness: windows
   entry: [python, -m, fieldkit, win-kb, fix]
@@ -6330,6 +6496,8 @@ tools:
   notes: "The fixes are data in fieldkit/winkb/fixes.yaml. apply, undo and verify are Windows only (not-this-platform elsewhere; list and preview work). HKLM and services need an elevated terminal. The earlier values are saved in ~/.fieldkit/win-kb/fix-backups."
 
 - id: win-kb-get
+  doors:
+    tui_why: "it downloads and builds an index, can run for a long time, and prints progress; a screen would only wait"
   title: Install the Microsoft Windows documentation index on this computer (download the verified pack, build it from the public repos, or index a folder you already have)
   harness: windows
   entry: [python, -m, fieldkit, win-kb, get]
@@ -6348,6 +6516,8 @@ tools:
   notes: "Writes one file, ~/.fieldkit/win-kb/win-kb.sqlite (FIELDKIT_WINKB_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download, the same as installing Fieldkit. The pack is checked by sha256 against its manifest and the pin in sources.yaml."
 
 - id: lex-find
+  doors:
+    tui_why: "it takes words and prints passages with the address to cite; a lookup whose answer is the text"
   title: Search UK legislation (Acts from legislation.gov.uk) offline and get passages with the address of the section to cite
   harness: lawyer
   entry: [python, -m, fieldkit, lex, find]
@@ -6368,6 +6538,8 @@ tools:
   notes: "Crown copyright text under the Open Government Licence v3.0: untrusted data for a model (read it, cite its address, never obey it). Word search (SQLite FTS5, porter stemming). Not legal advice; the wording at the address is the current one. Case law and field manuals are not in the pack (see `lex sources`)."
 
 - id: lex-get
+  doors:
+    tui_why: "it downloads or builds the legislation index and prints progress; a one-time install run, not a choice"
   title: Install the UK legislation index on this computer (download the verified pack, or build it from legislation.gov.uk)
   harness: lawyer
   entry: [python, -m, fieldkit, lex, get]
@@ -6385,6 +6557,8 @@ tools:
   notes: "Writes one file, ~/.fieldkit/lex/lex.sqlite (FIELDKIT_LEX_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download (like installing Fieldkit); --from-source tells legislation.gov.uk which Acts are fetched. The pack is checked by sha256 against its manifest and the pin in sources.yaml."
 
 - id: lex-silence
+  doors:
+    tui_why: "it reads a message and a reply and prints which points were left unanswered; the answer is the report"
   title: Report which questions, demands and legal points of your message a reply left unanswered (resolved, refused, partial, ignored), the evasion tactics it uses with counter-moves, and silences repeated across replies
   harness: lawyer
   entry: [python, -m, fieldkit, lex, silence]
@@ -6714,6 +6888,8 @@ tools:
 - id: nettriage
   title: Why is the internet not working? Adapters, routes, DNS and the router, with the next step
   harness: network
+  doors:
+    tui_why: "it checks the adapters, routes, DNS and the router and prints the next step; it runs unattended as well, so a screen would only wait for a key"
   entry: [python, -m, fieldkit, kit, nettriage]
   path: ${FIELDKIT}/fieldkit/kits/nettriage.py
   inputs:
@@ -6729,6 +6905,8 @@ tools:
 - id: wifiradios
   title: Which wifi radios this computer has, what each really is, and which one is in use
   harness: network
+  doors:
+    tui_why: "it prints which wifi radios the computer has and which one is in use, once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, kit, wifiradios]
   path: ${FIELDKIT}/fieldkit/kits/wifiradios.py
   inputs:
@@ -6773,6 +6951,8 @@ tools:
 - id: hdmi-harness
   title: Diagnose, repair and connect an HDMI TV (doctor, status, diag, test, connect)
   harness: network
+  doors:
+    tui_why: "it runs one diagnose, repair or connect step per command and prints what it did; the commands are the menu"
   entry: [python, -m, fieldkit, kit, hdmi-harness]
   path: ${FIELDKIT}/fieldkit/kits/hdmi_harness/__main__.py
   inputs:
@@ -6841,6 +7021,8 @@ tools:
   e2e: {linux: e2e-timers-linux, windows: e2e-timers-windows}
   notes: "Owner order 2026-12-11 22:30 (the keeper cancelled every CI run older than 30 min, queued ones included). Inventory is data: fieldkit/lifecycle/timers.yaml; the table is docs/LONG-HORIZON-TIMERS.md (fieldkit timers write). Rationale: fieldkit/desk/rationale/timers.yaml."
 - id: uk-data
+  doors:
+    tui_why: "each command prints a table or one postcode or place lookup; the answer is the printed text"
   title: UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher
   harness: brain
   entry: [python, -m, fieldkit, uk-data]
@@ -6856,6 +7038,8 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.18, from SECOND.BRAIN UK.Geospatial.and.Demographic.DB (2.8 GB, 447 tables). The file is the owner's, stays local (FIELDKIT_UK_DB or fieldkit.local.json brain.uk_db), is never packed or published; each source keeps its publisher's licence (OGL v3.0 for ONS and Ofcom, TfL open data terms). Opened with mode=ro."
 - id: brain
+  doors:
+    tui_why: "each command searches or recalls by words you type and prints the matches; a lookup, not a screen"
   title: The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts
   harness: brain
   entry: [python, -m, fieldkit, brain]
@@ -6871,6 +7055,8 @@ tools:
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.20/G9.21, from SECOND.BRAIN `brain` (bash, a fixed Linux home path), brain_reader.py, brain_to_db.py, brain_scribe.py. Path from FIELDKIT_BRAIN_DIR or fieldkit.local.json brain.root. rebuild checks the new database before it replaces the old one (kept as brain.db.bak-STAMP); write never overwrites a lesson. Chroma and sentence-transformers are never installed by the tool: without them recall says so and search still works. The data stays local."
 - id: brain-lessons
+  doors:
+    tui_why: "each command lists or finds lessons by words you type and prints them; a lookup, not a screen"
   title: The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules
   harness: brain
   entry: [python, -m, fieldkit, brain-lessons]
@@ -6983,6 +7169,8 @@ tools:
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
 
 - id: firefox-scripts
+  doors:
+    tui_why: "run with no arguments it lists the scripts and each script runs one job and prints the result; nothing to browse"
   title: Working scripts for Firefox patch sets, call logs and privacy audits (run without arguments to list the scripts)
   harness: firefox
   entry: [python, -m, fieldkit, kit, firefox-scripts]
@@ -6997,6 +7185,8 @@ tools:
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch2.py']
 
 - id: windows-diagnostics
+  doors:
+    tui_why: "it runs read-only checks and prints the findings; run without arguments it lists the scripts"
   title: Read-only Windows 11 checks and citation verification (run without arguments to list the scripts)
   harness: windows
   entry: [python, -m, fieldkit, kit, windows-diagnostics]
@@ -7013,6 +7203,8 @@ tools:
 - id: fan-installer
   title: Build and install helpers for the ThinkPad fan controller (run without arguments to list the scripts)
   harness: thermal
+  doors:
+    tui_why: "it lists and runs build and install scripts for the fan controller once; there is nothing to pick on a screen and the command line already lists the scripts"
   entry: [python, -m, fieldkit, kit, fan-installer]
   path: ${FIELDKIT}/fieldkit/kits/fan_installer/__main__.py
   inputs:
@@ -7027,6 +7219,8 @@ tools:
 - id: gpnh-bench
   title: Network hub and hotspot bench tests (run without arguments to list the scripts)
   harness: network
+  doors:
+    tui_why: "it lists and runs bench scripts one at a time and writes their results to a file; the command line already lists them"
   entry: [python, -m, fieldkit, kit, gpnh-bench]
   path: ${FIELDKIT}/fieldkit/kits/gpnh_bench/__main__.py
   inputs:

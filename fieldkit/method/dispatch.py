@@ -401,18 +401,13 @@ class Held(Exception):
 def _born(pid):
     """-> the start time of a live process, or None when there is none."""
     import psutil
+    from fieldkit.core.proc import exited
     try:
         p = psutil.Process(int(pid))
         if p.status() == psutil.STATUS_ZOMBIE:
             return None
         born = p.create_time()
-        if sys.platform == "win32":             # an exited process stays visible while anyone holds a handle to it
-            try:
-                p.wait(timeout=0)
-                return None
-            except psutil.TimeoutExpired:
-                pass
-        return born
+        return None if exited(pid) else born    # an exited process stays visible while anyone holds a handle to it
     except (psutil.Error, ValueError, OverflowError):
         return None
 
