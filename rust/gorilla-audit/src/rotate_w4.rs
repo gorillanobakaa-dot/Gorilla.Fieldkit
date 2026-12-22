@@ -74,12 +74,12 @@ pub(crate) fn parse_table(text: &str) -> Table {
 }
 
 /// Python's round(): half to even.
-fn round_even(x: f64) -> i64 {
+pub(crate) fn round_even(x: f64) -> i64 {
     let r = x.round();
     if (x - x.trunc()).abs() == 0.5 && (r as i64) % 2 != 0 { (r - x.signum()) as i64 } else { r as i64 }
 }
 
-fn fmt(v: f64, dollars: bool) -> String {
+pub(crate) fn fmt(v: f64, dollars: bool) -> String {
     if dollars { format!("${:.2}", v) } else { format!("{}k", round_even(v / 1000.0)) }
 }
 
@@ -227,6 +227,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
     if let Some(r) = crate::rotate_w4g::run(verb, &args[1..]) { return r; }
     if let Some(r) = crate::rotate_w4h::run(verb, &args[1..]) { return r; }
     if let Some(r) = crate::rotate_w4i::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4j::run(verb, &args[1..]) { return r; }
     let mut kv: HashMap<&str, String> = HashMap::new();
     let (mut zero, mut no_compact, mut json, mut pos) = (false, false, false, Vec::new());
     let mut i = 1;
