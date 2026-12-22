@@ -1409,6 +1409,7 @@ commands:
     - fieldkit/autopilot/toolrouter.py
     - fieldkit/cli.py
     - fieldkit/core/preflight.py
+    - fieldkit/desk/rationale/models-profile.yaml
     - fieldkit/desk/tools.yaml
     - fieldkit/gaps/__init__.py
     - fieldkit/hog/budget.yaml
@@ -1419,6 +1420,7 @@ commands:
     - fieldkit/lifecycle/board.py
     - fieldkit/lifecycle/keeper.py
     - fieldkit/lifecycle/nextorder.py
+    - fieldkit/lifecycle/profiles.py
     - fieldkit/lifecycle/protocol.py
     - fieldkit/lifecycle/prwake.py
     - fieldkit/lifecycle/roundup.py
@@ -1432,6 +1434,7 @@ commands:
     - fieldkit/pycache/hotpath.yaml
     - fieldkit/rules.py
     - fieldkit/session/core.py
+    - fieldkit/tokens/brain.py
     - fieldkit/tokens/budget.py
     - fieldkit/zero/anchor.py
     - fieldkit/zero/autoreport.py
@@ -1969,6 +1972,11 @@ commands:
       flag: archived-ids
       proof: tests/test_session_parity_w4g.py::test_archived_ids_are_the_same
       proven_by: tests/test_session_parity_w4g.py::test_archived_ids_are_the_same
+    - id: rotate:fn:rotate.ask_ceiling
+      kind: routine
+      what: fieldkit/tokens/rotate.py::ask_ceiling
+      status: gap
+      wave: 4
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
@@ -2302,6 +2310,11 @@ commands:
       flag: --model
       proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
       proven_by: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
+    - id: rotate:fn:rotate_stop._ceiling_call
+      kind: routine
+      what: fieldkit/tokens/rotate_stop.py::_ceiling_call
+      status: gap
+      wave: 4
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call

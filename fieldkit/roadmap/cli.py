@@ -7,12 +7,14 @@
     fieldkit roadmap write --job NAME [--out FILE]  one job of state/roadmaps.yaml (the keeper refreshes each every 15 min)
     fieldkit roadmap tick [--force]               refresh every job that is due (what the keeper runs)
     fieldkit roadmap language [CODE]              choose the language again: en, es, it, pt or ro
-    fieldkit roadmap list                         the jobs and their pages
+    fieldkit roadmap list                         the jobs and their pages, how old each is, and hand-typed states the plan contradicts
+    fieldkit roadmap rows [--write]               plan rows that call a pull request or job unfinished when it is over (never edits a row)
 Every command takes --json. No model, no network except `gh` when the file asks for GitHub.
 """
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 from . import core
@@ -105,7 +107,7 @@ def tick(force=False, now=None, jobs=None):
         out = job_out(name, job)
         if force or core.due(out, now, int(job.get("every_min") or core.EVERY_MIN)):
             try:
-                text = core.write(job, job_repo(job), out, now)
+                text = core.write(job, job_repo(job), out, now, leave=jobs is None)
             except OSError as e:                      # one page that cannot be written never stops the other pages
                 res.append({"job": name, "out": str(out), "refreshed": True, "stale": True, "error": str(e)})
                 continue
@@ -113,6 +115,22 @@ def tick(force=False, now=None, jobs=None):
         else:
             res.append({"job": name, "out": str(out), "refreshed": False, "stale": False})
     return res
+
+
+def false_rows_file():
+    return core.false_rows_file()
+
+
+def rows_check(repo=".", write=False):
+    """-> {ok, rows: [{id, state, true}]}: the false rows of origin/main. With write, also the file the keeper's verify jobs read."""
+    repo = Path(repo).resolve()
+    rows, where = core.rows_at(repo)
+    got = core.false_rows(rows, repo)
+    if write:
+        f = false_rows_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"at": time.time(), "from": where, "rows": got}, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"ok": True, "from": where, "rows": got}
 
 
 def first_time(cfg, as_json=False):
@@ -162,7 +180,7 @@ def main(args):
     if args[:1] in (["-h"], ["--help"], ["help"]):
         print(__doc__.strip())
         return 0
-    verb = args[0] if args and args[0] in ("init", "write", "tick", "list", "language") else None
+    verb = args[0] if args and args[0] in ("init", "write", "tick", "list", "language", "rows") else None
     rest = args[1:] if verb else args
     force = "--force" in rest
     rest = [a for a in rest if a != "--force"]
@@ -189,10 +207,26 @@ def main(args):
         return emit({"ok": True, "jobs": r}, "\n".join(f"{x['job']}: {'refreshed' if x['refreshed'] else 'fresh'}"
                                                          f"{' (NOT REFRESHED line on top)' if x['stale'] else ''}" for x in r)
                     or f"no jobs in {state_file()}")
+    if verb == "rows":
+        r = rows_check(rest[0] if rest and not rest[0].startswith("-") else ".", "--write" in rest)
+        lines = [f"{x['id']}: {x['state'][:70]}  ->  {x['true']}" for x in r["rows"]]
+        return emit(r, "\n".join(lines + [f"{len(lines)} row(s) out of date (read at {r['from']}); none edited"]) +
+                    "\nNEXT: bring each row up to date with its proof; DONE only when the whole row is proven")
     if verb == "list":
-        jobs = load_jobs()
-        return emit({"ok": True, "jobs": {k: str(job_out(k, v)) for k, v in jobs.items()}},
-                    "\n".join(f"{k}  {job_out(k, v)}" for k, v in jobs.items()) or f"no jobs in {state_file()}")
+        jobs, res = load_jobs(), {}
+        for k, v in jobs.items():
+            line = core.age_line(job_out(k, v), None, int(v.get("every_min") or core.EVERY_MIN), core.language(v))
+            clash = []
+            try:
+                clash = core.model(v, job_repo(v)).get("clash") or []
+            except Exception:
+                pass
+            res[k] = {"out": str(job_out(k, v)), "old": line, "clash": clash}
+        text = []
+        for k, d in res.items():
+            text += [f"{k}  {d['out']}"] + ([f"  {d['old']}"] if d["old"] else [])
+            text += [f"  WARNING: stage {c['stage']} typed {c['typed']}, the plan or GitHub says {c['true']}" for c in d["clash"]]
+        return emit({"ok": True, "jobs": res}, "\n".join(text) or f"no jobs in {state_file()}")
     if verb == "write":
         name, out, cfgfile = opt("--job"), opt("--out"), opt("--config")
         if cfgfile:
@@ -206,7 +240,7 @@ def main(args):
                             f"no job {name!r} in {state_file()}; known: {', '.join(jobs) or 'none'}")
             job, repo = jobs[name], job_repo(jobs[name])
         target = Path(out) if out else job_out(name, job)
-        text = core.write(job, repo, target)
+        text = core.write(job, repo, target, leave=not cfgfile)
         return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")
     folder = next((a for a in rest if not a.startswith("-")), ".")
     if "--write" in rest:

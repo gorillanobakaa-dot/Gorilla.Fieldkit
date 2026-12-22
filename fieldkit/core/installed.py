@@ -44,8 +44,14 @@ ROOT = Path(__file__).resolve().parents[2]
 BRANCH = "main"
 
 
-def _git(repo, *a, timeout=60):
-    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=timeout)
+# a fetch ends itself when nothing at all arrives for two minutes; a slow line that still moves is never cut off
+FETCH = ("-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=120", "fetch", "--quiet", "origin", BRANCH)
+
+
+def _git(repo, *a):
+    """No time limit: at a fixed 60 seconds the update was killed in the middle of a checkout on a busy disk
+    (2026-12-22 19:00), and an old hard disk needs longer than that every time. Git on local files always ends."""
+    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
 
@@ -248,7 +254,7 @@ def inspect(tree, fetch=False):
         row["why"] = "no separate installed Fieldkit tree (the command runs from a checkout, or FIELDKIT_INSTALLED_DIR is wrong)"
         return row
     if fetch:
-        code, _, err = _git(tree, "fetch", "--quiet", "origin", BRANCH, timeout=120)
+        code, _, err = _git(tree, *FETCH)
         row["fetched"] = code == 0
         if code:
             row["fetch_error"] = err[:160]
@@ -382,10 +388,10 @@ def runtime_repair(tree, run=fkproc.run):
     out = []
     with lg.repair_lock():
         for c in _site_copies():
-            r = run([sys.executable, "-m", "fieldkit", "size", "recycle", str(c)], capture_output=True, text=True, timeout=120)
+            r = run([sys.executable, "-m", "fieldkit", "size", "recycle", str(c)], capture_output=True, text=True)
             out.append(f"recycled {c.name}" if r.returncode == 0 else f"could not recycle {c}")
         with (lg.keep_launchers() if run is fkproc.run else contextlib.nullcontext()):
-            r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True, text=True, timeout=600)
+            r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True, text=True)
     out.append("editable install ok" if r.returncode == 0 else f"editable install FAILED: {(r.stderr or '').strip()[-100:]}")
     return "; ".join(out)
 
@@ -524,7 +530,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
             pip = "; wheel rebuilt (pyproject changed)" + (" FAILED" if failed else "")
         else:
             r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True,
-                    text=True, timeout=600)
+                    text=True)
             failed = r.returncode
             pip = "; pip install -e re-run (pyproject changed)" + (
                 f" FAILED: {(r.stderr or '').strip()[-120:]}" if failed else "")

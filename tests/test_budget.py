@@ -147,6 +147,7 @@ def test_headless_start_pins_sonnet(monkeypatch):
         returncode, stdout, stderr = 0, "started T-1", ""
 
     monkeypatch.setattr("subprocess.run", lambda argv, **k: seen.setdefault("argv", argv) and R())
+    monkeypatch.setattr(budget, "_caller_model", lambda: None)      # the session's model is unknown: Sonnet
     budget._headless_sonnet("B.md")
     assert seen["argv"][-3:] == ["--model", "sonnet", "--pin"]
 

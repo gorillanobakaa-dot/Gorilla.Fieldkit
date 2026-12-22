@@ -148,14 +148,62 @@ fn key(r: &Json) -> String {
     tail.chars().filter(|c| c.is_alphanumeric() || *c == '_').take(8).collect()
 }
 
+/// The one number for how long a kept report may be: the Python verb reads the same file.
+const ROLES: &str = include_str!("../../../fieldkit/lifecycle/roles.yaml");
+
+fn report_words() -> usize {
+    ROLES.lines().skip_while(|l| l.trim_end() != "report:").skip(1).take_while(|l| l.starts_with(' '))
+        .find_map(|l| l.trim().strip_prefix("max_words:")?.split('#').next()?.trim().parse().ok()).unwrap_or(2000)
+}
+
+fn pyspace(c: char) -> bool { c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c) }
+
+/// roles.middle_out: the start and the end (or `end`) of `text`, and in between how much was left out.
+fn middle_out(text: &str, words: usize, end: Option<String>) -> String {
+    let mut at: Vec<(usize, usize)> = Vec::new();
+    let mut from = None;
+    for (i, c) in text.char_indices() {
+        match (pyspace(c), from) {
+            (false, None) => from = Some(i),
+            (true, Some(a)) => { at.push((a, i)); from = None; }
+            _ => {}
+        }
+    }
+    if let Some(a) = from { at.push((a, text.len())); }
+    let mut out = text.to_string();
+    if at.len() > words {
+        let last = end.unwrap_or_else(|| text[at[at.len() - words / 2].0..].to_string());
+        let n = last.split(pyspace).filter(|w| !w.is_empty()).count();
+        let first = words.saturating_sub(n + 8).max(1);
+        out = format!("{}\n[... {} words left out here ...]\n{last}", &text[..at[first - 1].1], at.len() as i64 - first as i64 - n as i64);
+    }
+    let (size, long) = (words * 40, plen(&out));
+    if long > size {
+        let tail: String = out.chars().skip(long - size / 2).collect();
+        out = format!("{}\n[... {} characters left out here ...]\n{tail}", take(&out, size / 2), long - size);
+    }
+    out
+}
+
+/// roles.kept: a report whole up to the limit; a longer one loses its middle and says so, never its last `ROWS:` line.
+fn kept(text: &str, words: usize) -> String {
+    let count = text.split(pyspace).filter(|w| !w.is_empty()).count();
+    if count <= words && plen(text) <= words * 40 { return text.to_string(); }
+    let rows = text.split('\n').rev().find_map(|l| l.find("ROWS:").map(|i| &l[i..]));
+    let end = rows.map(|r| r.split(pyspace).filter(|w| !w.is_empty()).take(words / 2).collect::<Vec<_>>().join(" "));
+    middle_out(text, words, end)
+}
+
 fn brief(r: &Json) -> String {
     let ask = clip(&pystr_or(r.get("last_user")), 1200);
-    let rep = clip(&pystr_or(r.get("last_report")), 4000);
+    let rep = kept(&pystr_or(r.get("last_report")), report_words());
+    let whole = Some(pystr_or(r.get("transcript"))).filter(|t| !t.is_empty()).unwrap_or_else(|| "none on disk".into());
     [
         format!("# Brief: {}", pystr(r.get("title"))), String::new(),
         format!("Session {} on {} (stays asleep, never message it). Folder {}. Last activity {}.", pystr(r.get("id")), provider(r), pystr(r.get("cwd")), when(r.get("last"))),
         String::new(), "## What it was last asked".into(), String::new(), if ask.is_empty() { "-".into() } else { ask }, String::new(),
-        "## Its last report, verbatim".into(), String::new(), if rep.is_empty() { "(none)".into() } else { rep }, String::new(),
+        "## Its last report, in full".into(), String::new(), if rep.is_empty() { "(none)".into() } else { rep }, String::new(),
+        format!("(the whole transcript, if a word was left out: {whole})"), String::new(),
         "## Rules for the finisher".into(), String::new(),
         "- Do only the LEFT items of the report above; skip anything the report says is done.".into(),
         "- Owner-only decisions: `fieldkit inbox add TITLE WHY`, then continue.".into(),

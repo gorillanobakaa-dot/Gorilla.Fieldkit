@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 from .. import proc
+from ..core import filecache
 from . import jobcard, protocol
 from .roles import kept
 
@@ -783,6 +784,20 @@ def collect_jobs(tasks, result_of=None, check=None):
     return out
 
 
+def check_folder(task):
+    """The folder a job's acceptance command and its reviewer run in: the job's own work folder while it exists. That folder
+    is removed once the job's change is merged; the command then could not start, and on 2026-12-22 a merged job was sent
+    back as failed for it. Then the check runs on the merged code: the tree that follows every merge when the job was
+    started from a Fieldkit folder, else the folder it was started from."""
+    work, start = task.get("worktree"), task.get("accept_cwd")
+    if work and Path(work).is_dir():
+        return work
+    if start and (Path(start) / "fieldkit" / "lifecycle").is_dir():
+        from ..core import installed
+        return str(installed.updated_folder(start))
+    return start or work
+
+
 def gate(tid, task, result, reviewer=None, fixer=None):
     """C3b: an AI task that has an acceptance command is done only on a passing verdict (roles.py). -> the verdict
     {kind, why}; a task without one is not gated (None). The worker's own report of done is only the claim; the
@@ -790,13 +805,15 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     if not task.get("accept"):
         return None
     from . import roles
-    cwd = task.get("worktree") or task.get("accept_cwd")
+    cwd = check_folder(task)
     failures = int(task.get("failures") or 0)
     brief = Path(task["brief"]).read_text(encoding="utf-8") if task.get("brief") and Path(task["brief"]).is_file() \
         else task.get("title", "")
     if task.get("brief"):
         brief = f"TASK FILE: {task['brief']}\n\n{brief}"
     v = (reviewer or roles.review)(brief, result, task["accept"], failures, cwd=cwd)
+    if v["kind"] == "fix_itself" and task.get("worktree") and cwd != task["worktree"]:
+        v = dict(v, kind="send_back")                 # its work folder is gone: a repair never writes in the shared tree
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
         v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "")
@@ -932,7 +949,7 @@ def _report(tid, status, branch, pr, note, source, reviewer, fixer):
         from . import roles                           # a first failure is a plain send_back, no model; from the second the
         need = int(roles.load()["verdict"]["worker_failures_before_fix"])      # gate below lets reviewer and fixer act
         early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
-        ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
+        ok, text = acceptline.run(task["accept"], check_folder(task)) if early else (True, "")
         if ok == roles.UNFINISHED:                    # G14.47: the wait ran out, the command did not fail: not sent back
             return not_finished(tid, task, branch, pr, source, f"{text[-1500:]} | worker said: {note}")
         if not ok:
@@ -968,6 +985,27 @@ def _report(tid, status, branch, pr, note, source, reviewer, fixer):
     return rec
 
 
+def _quoted_evidence(note, log, honesty):
+    """The part of a job log the honesty check uses: only the quotes of `note` that the log holds word for word (the check
+    asks `quote in evidence` and nothing else). The log is read one line at a time with a window as long as the longest
+    quote, never whole."""
+    norm = honesty._norm
+    want = {norm(q) for ln in note.splitlines() for m in honesty.QUOTE.finditer(ln) if (q := norm(m.group(1) or m.group(2)))}
+    found, room = [], max(map(len, want), default=0)
+    buf = ""
+    if want:
+        with open(log, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                buf = (buf + " " + norm(line))[-(room + len(line) + 2):]
+                for q in [q for q in want if q in buf]:
+                    want.discard(q)
+                    found.append(q)
+                if not want:
+                    break
+                buf = buf[-room:]
+    return "\n".join(found)
+
+
 def honesty_of(task, note):
     """-> [detail] of fieldkit honesty findings of a done note against the task's job log (empty: backed, or no log
     to judge from). Recorded on the report and the Board, never blocking: the acceptance gate decides done."""
@@ -976,8 +1014,7 @@ def honesty_of(task, note):
         return []
     try:
         from ..method import honesty
-        with open(log, encoding="utf-8", errors="replace") as fh:
-            found = honesty.check(note, fh.read(), offline=True, require_nv=False)
+        found = honesty.check(note, _quoted_evidence(note, log, honesty), offline=True, require_nv=False)
     except Exception:  # noqa: BLE001 - a checker crash never loses the report
         return []
     return [f"{x['kind']}: {x['detail']}"[:200] for x in found]
@@ -1222,7 +1259,7 @@ def _agent_quota(t, read=None):
     if not t.get("log"):
         return None
     try:
-        tail = (read or (lambda p: Path(p).read_text(encoding="utf-8", errors="replace")))(t["log"])[-4000:]
+        tail = read(t["log"])[-4000:] if read else filecache.tail_text(t["log"], 16000)[-4000:]   # 4000 characters: the last bytes only
     except OSError:
         return None
     last = [ln.strip() for ln in tail.splitlines() if ln.strip()][-1:]

@@ -127,9 +127,55 @@ def _paced(a) -> None:
         pass
 
 
+GIT_WAITER = 30.0     # under this many seconds the caller only waits for an answer (a hook, a screen) and may give up
+
+
+def _slow_git(a, kw) -> bool:
+    """A git command whose limit must not cut off work that still moves. A deadline of the whole program stays a wall."""
+    argv = a[0] if len(a) == 1 else None
+    if _deadline is not None or not isinstance(argv, (list, tuple)) or not argv or (kw.get("timeout") or 0) < GIT_WAITER:
+        return False
+    return os.path.basename(str(argv[0])).lower() in ("git", "git.exe")
+
+
+def _run_while_moving(args, sample=None, look=30.0, **kw):
+    """subprocess.run for one git command: its `timeout` is how long it may make NO progress, not how long it may take.
+    2026-12-22: `git checkout` of the update was killed after 60 seconds on a busy disk, again at every round; an old
+    laptop's disk needs longer than that every time, and 132 places gave git such a limit. Nothing is measured before
+    the first limit has passed, so a quick command costs nothing more."""
+    sample = sample or progress
+    limit, said, check = kw.pop("timeout"), kw.pop("input", None), kw.pop("check", False)
+    if kw.pop("capture_output", False):
+        kw["stdout"] = kw["stderr"] = subprocess.PIPE
+    if said is not None:
+        kw["stdin"] = subprocess.PIPE
+    with subprocess.Popen(args, **kw) as proc:
+        wait, seen = limit, None
+        while True:
+            try:
+                out, err = proc.communicate(said, timeout=wait)      # waiter: progress decides below
+                break
+            except subprocess.TimeoutExpired as e:
+                now = sample(proc.pid)
+                if seen is not None and now == seen:
+                    kill_tree(proc.pid)
+                    proc.kill()
+                    proc.wait()
+                    raise subprocess.TimeoutExpired(args, limit, output=e.output, stderr=e.stderr) from None
+                # the first look has nothing to compare with: look again soon, then once per limit
+                wait, seen, said = (min(look, limit) if seen is None else limit), now, None
+            except BaseException:
+                proc.kill()
+                raise
+    if check and proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, args, output=out, stderr=err)
+    return subprocess.CompletedProcess(args, proc.returncode, out, err)
+
+
 def run(*a, **kw):
     _paced(a)
-    return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
+    kw = _bounded(_prepare(_text(kw), a))
+    return _run_while_moving(a[0], **kw) if _slow_git(a, kw) else subprocess.run(*a, **kw)
 
 
 def _screenless(kw: dict) -> dict:
