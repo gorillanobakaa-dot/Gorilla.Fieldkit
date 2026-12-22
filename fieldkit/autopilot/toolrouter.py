@@ -1289,11 +1289,27 @@ def verdict(call, spawn_rewrite=True):
     spawn_rewrite=False for an agent that cannot take new input for a spawn: it gets the refusal instead."""
     fixed = explore_on_haiku(call) if spawn_rewrite else None
     if not fixed:
-        return _judge(call) or _chain(call)
+        return _judge(call) or _order_warn(call) or _chain(call)
     return _judge(fixed) or {"hookSpecificOutput": {
         "hookEventName": "PreToolUse", "permissionDecision": "allow",
         "permissionDecisionReason": "TOOL ROUTER put this Explore search on Haiku, low effort (rules: SUB-AGENTS)",
         "updatedInput": fixed["tool_input"]}}
+
+
+def _order_warn(call):
+    """G17.31: a Write or Edit that leaves an owner order with no plan row id in state/briefs/ is allowed with a warning."""
+    ti = call.get("tool_input") or {}
+    path = str(ti.get("file_path") or "").replace("\\", "/")
+    if "state/briefs/" not in path or not str(call.get("tool_name") or "").endswith(("Write", "Edit")):
+        return None
+    try:
+        from ..method import orderrows
+        heads = orderrows.unrowed(ti.get("content") or ti.get("new_string") or "")
+    except Exception:  # noqa: BLE001
+        return None
+    return heads and {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "allow",
+        "permissionDecisionReason": "TOOL ROUTER WARNING (G17.31): " + orderrows.refusal(heads)}}
 
 
 def _chain(call):

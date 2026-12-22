@@ -189,7 +189,7 @@ fn home_dir() -> String {
 /// `teach propose LOG --out DIR [--name N] [--home H]`
 pub fn teach(rest: &[String], out: Option<PathBuf>, home: Option<PathBuf>, json: bool) -> Result<u8, (u8, String)> {
     let usage = "teach propose LOG.md --out DIR [--name N] [--home H]";
-    if rest.first().map(String::as_str) != Some("propose") { return Err((2, usage.into())); }
+    if rest.first().map(String::as_str) != Some("propose") { return teach_log(rest, out, home, json); }
     let mut log = None;
     let mut name = None;
     let mut i = 1;
@@ -260,4 +260,167 @@ pub fn teach(rest: &[String], out: Option<PathBuf>, home: Option<PathBuf>, json:
     }
     println!("NEXT: edit the drafts in {}, then fieldkit pipeline plan {}", out.display(), name);
     Ok(0)
+}
+
+// ---- teach log: fieldkit/teach/__init__.py (calls, render, write) ----
+
+struct Call { time: String, tool: String, command: String, description: String, result: String, error: bool }
+
+fn block_text(b: &Json) -> String {
+    match b.get("content") {
+        Json::Str(x) => x.clone(),
+        Json::Arr(a) => a.iter().filter(|x| matches!(x, Json::Obj(_)) && x.get("type").s() == "text").map(|x| x.get("text").s().to_string()).collect::<Vec<_>>().join("\n"),
+        _ => String::new(),
+    }
+}
+
+fn calls(text: &str, tools: &[String], since: &str) -> Vec<Call> {
+    let mut out: Vec<Call> = Vec::new();
+    let mut pending: Vec<(String, usize)> = Vec::new();
+    for line in text.lines() {
+        let Ok(d) = crate::json::parse(line) else { continue };
+        let t = d.get("timestamp").s().to_string();
+        let Json::Arr(content) = d.at("message.content") else { continue };
+        for b in content {
+            let k = b.get("type").s();
+            if k == "tool_use" && tools.iter().any(|x| x == b.get("name").s()) {
+                if !since.is_empty() && !t.is_empty() && t.as_str() < since { continue; }
+                let inp = b.get("input");
+                out.push(Call { time: t.clone(), tool: b.get("name").s().to_string(), command: inp.get("command").text(), description: inp.get("description").text(), result: String::new(), error: false });
+                pending.push((b.get("id").s().to_string(), out.len() - 1));
+            } else if k == "tool_result" {
+                let id = b.get("tool_use_id").s();
+                if let Some(pos) = pending.iter().position(|(i, _)| i == id) {
+                    let (_, ix) = pending.remove(pos);
+                    out[ix].result = block_text(b);
+                    out[ix].error = matches!(b.get("is_error"), Json::Bool(true));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn now_local_text() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{:04}-{:02}-{:02} {:02}:{:02}", y, m, d, rem / 3600, (rem % 3600) / 60)
+}
+
+fn render(recs: &[Call], title: &str, source: &str, max_chars: usize) -> String {
+    let base = source.rsplit(|c| c == '/' || c == '\\').next().unwrap_or(source);
+    let failed = recs.iter().filter(|r| r.error).count();
+    let mut o: Vec<String> = vec![format!("# {}", title), String::new(),
+        format!("Every shell command of session `{}`, in order, with what came back.", base),
+        format!("Written by `fieldkit teach` on {}. {} command(s), {} failed.", now_local_text(), recs.len(), failed),
+        "The session's own words are left out on purpose: this is what was RUN, not what was said.".to_string(), String::new()];
+    for (i, r) in recs.iter().enumerate() {
+        let when: String = if r.time.is_empty() { String::new() } else { take(&r.time.replace('T', " "), 19) };
+        o.push(format!("### {}. {}  {}", i + 1, when, r.tool) + &if r.description.is_empty() { String::new() } else { format!(": {}", r.description) });
+        o.push(if r.tool == "Bash" { "```bash" } else { "```powershell" }.to_string());
+        o.push(r.command.trim_end().to_string());
+        o.push("```".to_string());
+        let res = r.result.trim_end();
+        let total = r.result.chars().count();
+        let shown = if res.chars().count() > max_chars { format!("{}\n... ({} more characters not shown)", take(res, max_chars), total - max_chars) } else { res.to_string() };
+        o.push("```text".to_string());
+        o.push(if shown.is_empty() { "(no output)".to_string() } else { shown });
+        o.push("```".to_string());
+        o.push(if r.error { "FAILED" } else { "ok" }.to_string());
+        o.push(String::new());
+    }
+    let tools: BTreeSet<&str> = recs.iter().map(|r| r.tool.as_str()).collect();
+    let mut firsts: Vec<String> = Vec::new();
+    for r in recs {
+        let squeezed = r.command.trim().split_whitespace().collect::<Vec<_>>().join(" ");
+        let w = take(&squeezed, 60);
+        let head = w.split(' ').next().unwrap_or("").to_string();
+        if !head.is_empty() && !firsts.contains(&head) { firsts.push(head); }
+    }
+    let tl = if tools.is_empty() { "none".to_string() } else { tools.into_iter().collect::<Vec<_>>().join(", ") };
+    o.push("## Summary".to_string());
+    o.push(String::new());
+    o.push(format!("- tools: {}", tl));
+    o.push(format!("- distinct first words: {} ({})", firsts.len(), firsts.iter().take(40).cloned().collect::<Vec<_>>().join(", ")));
+    o.push(format!("- failed: {} of {}", failed, recs.len()));
+    o.push(String::new());
+    o.join("\n")
+}
+
+fn newest_transcript(home: &str, id: &str) -> Option<PathBuf> {
+    let proj = Path::new(home).join(".claude").join("projects");
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    for d in fs::read_dir(&proj).ok()?.flatten() {
+        let Ok(rd) = fs::read_dir(d.path()) else { continue };
+        for f in rd.flatten() {
+            let name = f.file_name().to_string_lossy().into_owned();
+            if !name.ends_with(".jsonl") || !name.starts_with(id) { continue; }
+            let m = f.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH);
+            if id.is_empty() { if best.as_ref().map_or(true, |(t, _)| m > *t) { best = Some((m, f.path())); } }
+            else { return Some(f.path()); }
+        }
+    }
+    best.map(|(_, p)| p)
+}
+
+/// `teach [SESSION|newest|FILE] --out LOG.md [--since T] [--tools A,B] [--max-chars N] [--title T] [--home H]`
+pub fn teach_log(rest: &[String], out: Option<PathBuf>, home: Option<PathBuf>, json: bool) -> Result<u8, (u8, String)> {
+    let usage = "teach [SESSION|newest|FILE] --out LOG.md [--since T] [--tools Bash,PowerShell] [--max-chars N] [--title T]";
+    let (mut sess, mut since, mut tools, mut max, mut title) = (String::new(), String::new(), vec!["Bash".to_string(), "PowerShell".to_string()], 4000usize, "Teaching log".to_string());
+    let mut i = 0;
+    while i < rest.len() {
+        let mut val = |i: &mut usize| -> Result<String, (u8, String)> { *i += 1; rest.get(*i).cloned().ok_or((2, format!("{} needs a value", rest[*i - 1]))) };
+        match rest[i].as_str() {
+            "--since" => since = val(&mut i)?,
+            "--tools" => tools = val(&mut i)?.split(',').map(|x| x.to_string()).collect(),
+            "--max-chars" => max = val(&mut i)?.parse().map_err(|_| (2, "--max-chars needs a number".to_string()))?,
+            "--title" => title = val(&mut i)?,
+            x => sess = x.to_string(),
+        }
+        i += 1;
+    }
+    let Some(out) = out else { return Err((2, usage.into())) };
+    let hd = home.map(|h| h.to_string_lossy().into_owned()).unwrap_or_else(home_dir);
+    let path = if Path::new(&sess).is_file() { Some(PathBuf::from(&sess)) } else { newest_transcript(&hd, if sess == "newest" { "" } else { &sess }) };
+    let Some(path) = path.filter(|p| p.is_file()) else {
+        println!("no transcript found for '{}' under ~/.claude/projects", sess);
+        return Ok(1);
+    };
+    let text = String::from_utf8_lossy(&fs::read(&path).map_err(|e| (1, e.to_string()))?).into_owned();
+    let recs = calls(&text, &tools, &since);
+    let body = render(&recs, &title, &path.to_string_lossy(), max);
+    fs::write(&out, body).map_err(|e| (1, e.to_string()))?;
+    let failed = recs.iter().filter(|r| r.error).count();
+    if json {
+        println!("{}", obj(vec![("ok", Json::Bool(true)), ("source", s(&path.to_string_lossy())), ("out", s(&out.to_string_lossy())), ("commands", n(recs.len())), ("failed", n(failed))]).dump());
+    } else {
+        println!("{}: {} commands, {} failed", out.display(), recs.len(), failed);
+    }
+    Ok(0)
+}
+
+/// Entry from main.rs: own option parsing, so --since, --tools, --max-chars and --name are this module's.
+pub fn run(args: &[String]) -> Result<u8, (u8, String)> {
+    let (mut out, mut home, mut json) = (None, None, false);
+    let mut rest: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        if a == "--out" || a == "--home" || a == "--format" {
+            i += 1;
+            let v = args.get(i).ok_or((2, format!("{} needs a value", a)))?;
+            match a { "--out" => out = Some(PathBuf::from(v)), "--home" => home = Some(PathBuf::from(v)), _ => json = v == "json" }
+        } else { rest.push(args[i].clone()); }
+        i += 1;
+    }
+    teach(&rest, out, home, json)
 }
