@@ -3028,7 +3028,10 @@ def build_parser():
 
     tp = sub.add_parser("tester-path", parents=[common], help="check the commands a tester will be given: each is run from an empty "
                         "home folder and must read clearly (no path-only errors, tracebacks, cut words, ? counts)")
-    tp.add_argument("commands", nargs="+", help="the fk commands, each in quotes, e.g. 'next' 'sitrep'")
+    tp.add_argument("commands", nargs="*", help="the fk commands, each in quotes, e.g. 'fk next' 'fk sitrep'")
+    tp.add_argument("--file", help="a file with one command per line")
+    tp.add_argument("--sweep", action="store_true", help="every short name of fk, with no arguments")
+    tp.add_argument("--shard", help="I/N: run every Nth short name, starting at I")
     tp.set_defaults(fn=cmd_tester_path)
 
     vp = sub.add_parser("voice", parents=[common], help="voice alerts that speak only when there is something new for "
@@ -3917,8 +3920,13 @@ def cmd_watchdog(a):
 
 
 def cmd_tester_path(a):
-    from .ui import sweep
-    return sweep.main(["commands", *a.commands])
+    from .method import tester_path
+    argv = list(a.commands)
+    if a.file: argv += ["--file", a.file]
+    if a.sweep: argv.append("--sweep")
+    if a.shard: argv += ["--shard", a.shard]
+    if getattr(a, "json", False): argv.append("--json")
+    return tester_path.main(argv)
 
 
 def cmd_voice(a):

@@ -1,0 +1,21 @@
+# One rule for every message a person sees (owner 2026-12-19, plan item E10).
+# Every error, refusal or "nothing here" message has these 4 parts, in this order, in plain words.
+# Messages are built by fieldkit/ui/message.py: say(). The sweep (fieldkit tester-path) checks the output.
+parts:
+  - {key: happened, plain: "What happened, in the reader's world. Never a path or file name as the whole explanation."}
+  - {key: why,      plain: "Why, in one plain sentence. No internal codes (G15.5, P53, R9, HARNESS-PLAN)."}
+  - {key: safe,     plain: "Is anything wrong or lost? Say 'nothing is lost', or say what is."}
+  - {key: next,     plain: "The one thing to type or do next. If there is nothing to do, say 'nothing to do'."}
+# What the sweep refuses in the output of any short name run with no arguments from an empty home folder.
+banned:
+  - {name: traceback,        re: 'Traceback \(most recent call last\)'}
+  - {name: bare-path-missing, re: '(?im)^\s*[\w./\\:~-]+[/\\][\w./\\-]+\s+(is missing|missing|not found|does not exist)'}
+  - {name: missing-here,     re: '(?i)\b(is missing|not found|not a git repository)\b(?!.*\b(nothing is lost|nothing to do|type|run|try)\b)'}
+  - {name: cut-word,         re: '\w\.\.\.\w'}
+  - {name: unknown-count,    re: '(?i)(\b\d*\?\s+(files|items|rows|tools|commands|jobs)\b|:\s*\?\s*$|=\s*\?\s*$)'}
+  - {name: more-to-come,     re: '(?i)more to come'}
+  - {name: internal-code,    re: '\b(G15\.\d+|P53|HARNESS-PLAN)\b'}
+# A short line that is not a failure needs no 4 parts (a menu, a list). A failure is judged by its first words.
+failure_words: '(?i)\b(missing|not found|no such|cannot|can''t|could not|refused|error|failed|not a git repository|nothing here)\b'
+next_words: '(?i)\b(type|run|try|nothing to do|fk |fieldkit |press)\b'
+safe_words: '(?i)\b(nothing is lost|nothing was changed|nothing changed|no harm|safe|nothing to do|lost)\b'

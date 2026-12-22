@@ -1,0 +1,121 @@
+# Version: 1.0.0 · updated 26-12-19-23-00
+"""Run what a tester is given, as a fresh install would, and refuse to hand it over until nothing leaves a question.
+
+    fieldkit tester-path "fk next" "fieldkit size find" ...   run each command from an empty home folder
+    fieldkit tester-path --file COMMANDS.txt                  one command per line
+    fieldkit tester-path --sweep [--shard I/N]                every short name of `fk`, with no arguments
+
+Each command runs with HOME and the working folder set to a new empty folder outside any repository. Its output is
+judged by fieldkit/ui/message.py problems(): a traceback, a bare path with "missing", a cut word, a count shown as
+"?", "more to come", an internal code, or a failure with no word on what is lost and no next step.
+Exit 0: all pass, and the commands are printed as "HAND OVER". Exit 3: offenders listed with their exact output
+(Zero sends nothing to the owner to test until this passes). Commands in fieldkit/desk/tester_skip.yaml act on
+real state even with no arguments and are named there with the reason; the sweep says how many it skipped.
+Rules are data: fieldkit/ui/message_rules.yaml (owner 2026-12-19, plan item E10).
+"""
+import argparse
+import json
+import os
+import subprocess
+from fieldkit import proc as fkproc
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import yaml
+
+from . import split_command
+
+ROOT = Path(__file__).resolve().parents[2]
+SKIP = ROOT / "fieldkit" / "desk" / "tester_skip.yaml"
+LAUNCH = "import sys;from fieldkit import aliases;sys.exit(aliases.main(sys.argv[1:]))"
+
+
+def skipped():
+    return (yaml.safe_load(SKIP.read_text(encoding="utf-8")) or {}).get("verbs", {})
+
+
+def argv_for(command):
+    """'fk NAME ...' or 'fieldkit VERB ...' -> the argv that runs it with this Python."""
+    words = split_command(command)
+    if words and words[0] == "fk":
+        return [sys.executable, "-c", LAUNCH, *words[1:]]
+    if words and words[0] == "fieldkit":
+        words = words[1:]
+    return [sys.executable, "-m", "fieldkit", *words]
+
+
+def run_fresh(command, timeout=60):
+    """-> (exit code, output) of one command from an empty home folder, as a fresh install would."""
+    with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
+        env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1")
+        try:
+            r = fkproc.run(argv_for(command), cwd=home, env=env, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=timeout, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            return 124, "timed out after %d s with no output a reader can use" % timeout
+        return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def judge(command, timeout=60):
+    from fieldkit.ui import message
+    code, out = run_fresh(command, timeout)
+    return {"command": command, "exit": code, "problems": message.problems(out), "output": out[:600]}
+
+
+def names(shard=None):
+    from fieldkit import aliases
+    all_names = sorted(aliases.load_all(local="/nonexistent")[0])
+    skip = skipped()
+    kept = [n for n in all_names if n not in skip]
+    if shard:
+        i, n = shard
+        kept = kept[i::n]
+    return kept, len(all_names) - len([n for n in all_names if n not in skip])
+
+
+def sweep(shard=None, workers=3, timeout=60):
+    kept, skipped_n = names(shard)
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        results = list(ex.map(lambda n: judge("fk " + n, timeout), kept))
+    return {"ran": len(results), "skipped": skipped_n, "offenders": [r for r in results if r["problems"]]}
+
+
+def main(argv=None, prog="fieldkit tester-path"):
+    ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("commands", nargs="*", help="commands a tester is given, each as one string")
+    ap.add_argument("--file", help="a file with one command per line")
+    ap.add_argument("--sweep", action="store_true", help="every short name of fk, with no arguments")
+    ap.add_argument("--shard", help="I/N: run every Nth short name, starting at I")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    cmds = list(a.commands)
+    if a.file:
+        cmds += [l.strip() for l in Path(a.file).read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
+    if a.sweep:
+        shard = tuple(int(x) for x in a.shard.split("/")) if a.shard else None
+        res = sweep(shard)
+    elif cmds:
+        bad = [r for r in map(judge, cmds) if r["problems"]]
+        res = {"ran": len(cmds), "skipped": 0, "offenders": bad}
+    else:
+        ap.print_usage()
+        print("Nothing was run. Nothing is lost. Type: fieldkit tester-path \"fk next\"  (or --sweep for every short name).")
+        return 2
+    if a.json:
+        print(json.dumps(res, indent=1, ensure_ascii=False))
+    else:
+        for o in res["offenders"]:
+            print(f"OFFENDER {o['command']} (exit {o['exit']}): " + "; ".join(o["problems"]))
+            print("   output: " + o["output"].replace("\n", "\n           "))
+        print(f"{res['ran']} run, {res['skipped']} skipped (named in fieldkit/desk/tester_skip.yaml), "
+              f"{len(res['offenders'])} leave a question.")
+        if cmds and not res["offenders"] and not a.sweep:
+            print("HAND OVER: " + " | ".join(cmds))
+    return 3 if res["offenders"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -238,6 +238,7 @@ e2e_smoke:
 - explain rationale-check
 - peers list --json
 - power sleep --json
+- tester-path "fk version"
 ci_steps:
 - {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
@@ -266,6 +267,7 @@ ci_steps:
 - {run: "fieldkit cards rationale", gate: e2e-cli-smoke}
 - {run: "fieldkit compileonce check", gate: e2e-cli-smoke}
 - {run: "fieldkit exam report", gate: e2e-cli-smoke}
+- {run: "fieldkit tester-path \"fk version\"", gate: e2e-cli-smoke}
 - {run: "fieldkit explain peers-shot", gate: e2e-cli-smoke}
 - {run: "fieldkit explain power-control", gate: e2e-cli-smoke}
 - {run: "fieldkit explain rationale-check", gate: e2e-cli-smoke}
