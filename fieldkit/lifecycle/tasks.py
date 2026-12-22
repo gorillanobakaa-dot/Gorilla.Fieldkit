@@ -193,14 +193,18 @@ def past_wall(t, minutes):
     return bool(wall) and minutes > wall + SLACK_MINUTES
 
 
-def running_twin(h, title, now=None, tasks=None):
+def running_twin(h, title, now=None, tasks=None, brief=None):
     """-> the started task with this brief hash or title that may still run, or None. A task whose process is gone
     (settle) or whose wall budget plus SLACK_MINUTES has passed does not count."""
     tasks = ledger() if tasks is None else tasks
     settle(tasks)
     now = time.time() if now is None else now
+    want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
     for t in tasks.values():
-        if t.get("status") != "started" or not (t.get("hash") == h or t.get("title") == title):
+        # a title is a short plain name: another brief FILE with the same title is another job, not this one
+        other_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) != want
+        same_title = bool(title) and t.get("title") == title and not other_file
+        if t.get("status") != "started" or not (t.get("hash") == h or same_title):
             continue
         try:
             age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
@@ -237,6 +241,15 @@ def row_still_open(plan, root=None):
     return False
 
 
+def _edited_since(brief, t):
+    """True when the brief file was changed after the finished job `t` started: new words are new work, not a repeat."""
+    try:
+        began = time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))
+        return Path(brief).stat().st_mtime > began + 2
+    except (KeyError, ValueError, TypeError, OSError):
+        return False
+
+
 def finished_twin(h, brief, plan="", tasks=None, root=None):
     """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
 
@@ -247,7 +260,8 @@ def finished_twin(h, brief, plan="", tasks=None, root=None):
     for t in tasks.values():
         if t.get("status") != "done":
             continue
-        same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want
+        same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want \
+            and not _edited_since(brief, t)
         same_row = row_counts and t.get("plan") == plan
         if t.get("hash") == h or same_file or same_row:
             return t
@@ -346,7 +360,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if dfx:
         raise DefectOpen(f"an earlier run of this brief was refused a read-only command ({dfx['key']}): a defect, not an "
                          "owner question. Not re-run until the cause is known: fieldkit refusals close KEY --test FILE::TEST")
-    twin = None if again else running_twin(h, title, now)
+    twin = None if again else running_twin(h, title, now, brief=p)
     if twin:
         raise AlreadyStarted(f"already started: {twin['id']} on {twin.get('on')} at {twin.get('at')} "
                              f"({twin.get('title', '')[:60]}); `fieldkit task status` says how it stands; "

@@ -60,7 +60,13 @@ def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S
     if sys.platform == "win32":
         if pid:
             run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True, timeout=60)
-        return {"signalled": [int(pid)] if pid else [], "killed": [], "left": []}
+        left = [int(pid)] if pid else []
+        for _ in range(4):                             # proof, not hope: the PID is asked after taskkill, and said if it stays
+            left = [p for p in left if alive(p)]
+            if not left:
+                break
+            sleep(0.25)
+        return {"signalled": [int(pid)] if pid else [], "killed": [], "left": left}
     found = targets(pid, wt, rows)
     for p in found:
         try:

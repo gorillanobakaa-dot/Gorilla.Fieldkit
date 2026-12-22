@@ -22,6 +22,7 @@ SPAN = re.compile(r"`([^`\n]+)`")
 PR_NAMED = re.compile(r"\bPR\s*#?\d+|\bpull request\b|(?<![\w/])#\d{2,}", re.I)
 PUSH_WORD = re.compile(r"\bpush(?:es|ed|ing)?\b", re.I)
 NEGATED = re.compile(r"\b(never|do not|don't|not)\b", re.I)
+NO_PUSH = re.compile(r"\b(never|do not|don't|must not|not)\b[^.\n]*\bpush", re.I)       # "never push to main" forbids; it is no step
 
 
 @lru_cache(maxsize=1)
@@ -67,7 +68,7 @@ def check(text):
             if len(cmds) > 1 or joined:
                 out.append(("refuse", f"line {i}: a step holds two commands; one command per step, each on its own "
                                       f"line (never joined with && ; |): {line.strip()[:90]}"))
-        if PUSH_WORD.search(line) and not any(c in low for c in exact):
+        if PUSH_WORD.search(line) and not NO_PUSH.search(line) and not any(c in low for c in exact):
             out.append(("refuse", f"line {i}: says push without the exact command; write: {exact[0]}"))
         if PR_NAMED.search(line):
             near = " ".join(lines[i - 1:i + 2]).lower()

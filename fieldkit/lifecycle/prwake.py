@@ -152,6 +152,24 @@ class Ports:
             pass
         return (best[1], best[2]) if best else (None, None)
 
+    def owner_gone(self, station, sid, now=None):
+        """True on PROOF that nobody will read the PR's order: no owner known, its session archived, or its job not
+        live. A session that is only quiet (not warm) is NOT gone: it reads the order at its next stop."""
+        if not station:
+            return True
+        now = time.time() if now is None else now
+        try:
+            if str(station).startswith("task:"):
+                from . import tasks
+                t = tasks.ledger().get(str(station)[5:])
+                return not t or not tasks.is_live(t, now, None)
+            if not sid:
+                return True
+            from ..tokens import rotate
+            return any(g and (g == sid or sid.startswith(g)) for g in rotate.archived_ids())
+        except Exception:  # noqa: BLE001 - unknown is not gone: never a second worker on a guess
+            return False
+
     def warm(self, session_id, warm_s, now):
         """True when the session's transcript was written within warm_s (its prompt cache is still warm)."""
         if not session_id:
@@ -277,7 +295,11 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
                 except Exception as e:  # noqa: BLE001
                     out.append(keeper._act("pr_events", ev["key"], f"PR #{ev['pr']}: note NOT sent ({e})"[:200], False))
             continue
-        if ev["kind"] in set(pol.get("fix_job_kinds") or []):
+        gone = getattr(ports, "owner_gone", None)
+        if station and gone is not None and not gone(station, sid):     # a quiet owner reads its order: one worker, not two
+            out.append(keeper._act("pr_events", ev["key"], f"PR #{ev['pr']} {ev['kind']}: on disk for {station}, no fix job "
+                                   "(its owner is not gone)"))
+        elif ev["kind"] in set(pol.get("fix_job_kinds") or []):
             bp = keeper._brief_dir() / f"prwake-{no._safe(ev['key'])}.md"
             if ev["kind"] == "conflict":
                 ev = dict(ev, why=text_of(ev))

@@ -1,15 +1,12 @@
-"""Per-session multi-agent launch choice (owner order 2026-11-25, P39 hook enforcement).
+"""Per-session multi-agent launch choice (owner order 2026-11-25, P39; changed by owner order 2026-12-18, P78).
 
-Whenever an interactive AI session wants to start another coding session (`fieldkit peers link ask` over the cable or
-`fieldkit task start` locally/remotely), it MUST NOT default to Claude or guess an agent on its own:
-1. The PreToolUse hook blocks the launch until the owner has been asked (AskUserQuestion / ask_question) to pick from
-   the available agents (Claude, Antigravity IDE, agy, Gemini CLI, OpenAI Codex, Gorilla OpenCode), provider, model,
-   and reasoning level (`fieldkit models menu` / `fieldkit models menu --device peer`).
-2. The owner's answer is recorded for this session via:
-   `python -m fieldkit route choose --session-agent AGENT [--session-provider PROV] --session-model MODEL --session-thinking LEVEL [--session SID]`
-3. Subsequent `peers link ask` / `task start` commands in this session are allowed only when their `--agent`, `--model`,
-   and `--thinking` match what the owner chose. Headless autopilot runs (`FIELDKIT_AUTOPILOT=1` / `FIELDKIT_JOB_DIR`)
-   continue to use `choices.json` (`fieldkit models remember`) without blocking.
+An interactive AI session that starts another coding session (`fieldkit peers link ask` over the cable or
+`fieldkit task start` locally/remotely) asks NOBODY: the PreToolUse hook checks the flags it gave, no question.
+1. No `--agent/--model/--thinking/--difficulty`: the launch passes; `jobmodel.decide` gives the cheap normal row.
+2. With flags: `jobmodel.decide` checks them against the job's level and the live ceiling (a `models allow` grant only
+   raises the ceiling). Above it the launch is refused with a plain `MODEL REFUSED: ...` and the cheaper model to use.
+3. The session's own recorded choice (`fieldkit route choose --session-agent ...`) is no input. Headless autopilot runs
+   (`FIELDKIT_AUTOPILOT=1` / `FIELDKIT_JOB_DIR`) use `choices.json` (`fieldkit models remember`).
 """
 import json
 import os

@@ -81,7 +81,7 @@ def ensure(folder=None, start=None, sleep=time.sleep, now=time.time, alive=None,
     pid = start()
     end = now() + wait_s
     while now() < end:
-        sleep(1)
+        sleep(0.25)                                    # a quarter second: the guard returns as soon as the lease is fresh
         st = state(folder, now(), alive)
         if st["up"]:
             say(f"thermal ensure: the governor was down; started (pid {st['pid']})")
