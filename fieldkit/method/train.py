@@ -209,6 +209,14 @@ class GH:
         rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, "--add-label" if add else "--remove-label", LABEL)
         return rc == 0, err.strip()[-200:]
 
+    def leave(self, n):
+        """Not final any more: neither the train's batch nor GitHub's own auto-merge may take it. Only the fieldkit-ready
+        label went before, and the next batch merged the PR all the same (2026-12-22: 2474 and 2479, both withdrawn)."""
+        from . import batch
+        for label in (LABEL, batch.train_label()):
+            self._gh("pr", "edit", str(n), "-R", self.slug, "--remove-label", label)
+        self._gh("pr", "merge", str(n), "-R", self.slug, "--disable-auto")
+
     def undraft(self, n):
         """A PR declared final is no draft: GitHub refuses to merge one. Nothing changes when it is none."""
         rc, _, err = self._gh("pr", "ready", str(n), "-R", self.slug)
@@ -494,7 +502,7 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     if pending is not None or withdraw:
         why = pending or "withdrawn"
         gh.comment(n, marker("not-ready", sha=pr["headRefOid"], why=why, by=_who()))
-        gh.label(n, add=False)
+        gh.leave(n)
         return dict(rep, ok=True, state="not-final", why=why, next="declare it again when it is final: "
                                                                     f"fieldkit ship ready {n}")
     if remote:                    # G15.46 item 6: the keeper declares a PR whose job ended done, from any checkout

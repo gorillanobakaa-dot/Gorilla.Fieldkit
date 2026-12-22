@@ -670,3 +670,37 @@ def printed_findings(root, t=None):
                 if prob:
                     found.append(f"{p}:{line}: {prob}")
     return found
+
+
+# -- the commands a lesson line tells a reader to run (G11.45; a push gate since 2026-12-22) ---------------------------
+
+_SIG_CMD = re.compile(r"`?\b(?:fieldkit|fk) ([a-z][a-z0-9-]*)")
+#: front-door names (`fk NAME`) and prose after the word, not top-level verbs
+SIG_NAMES = {"ci-board", "keep", "step"}
+
+
+def signature_findings(root=None, t=None):
+    """-> [(file name, signature id, word)]: every `fieldkit WORD` or `fk WORD` in a signature's fix line whose WORD
+    is no command. A fix line that names a command that does not exist sends a reader into a dead end at the moment
+    they are already stuck. One reader for the test in CI and for the push gate."""
+    import yaml
+    root = Path(root) if root else Path(__file__).resolve().parents[2]
+    verbs = (t or tree())["v"]
+    bad = []
+    for f in sorted((root / "fieldkit" / "build" / "signatures").glob("*.yaml")):
+        for s in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("signatures", []):
+            bad += [(f.name, s["id"], m.group(1)) for m in _SIG_CMD.finditer(s.get("fix", ""))
+                    if m.group(1) not in verbs and m.group(1) not in SIG_NAMES]
+    return bad
+
+
+def signature_gate(root):
+    """Preflight gate (2026-12-22: the words "a fieldkit module" in a fix line cost one red run in CI; the check
+    reads two files and takes under a second). -> None (pass) or the finding."""
+    bad = signature_findings(root)
+    if not bad:
+        return None
+    f, sid, word = bad[0]
+    more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
+    return (f"{f}, signature {sid}: the fix line has the word `{word}` right after `fieldkit`, and `{word}` is no "
+            f"command; a reader would type it{more}. Reword the line so a real command follows, or other words do")

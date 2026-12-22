@@ -202,9 +202,24 @@ class Ports(HookPorts):
         self._gh = None
 
     # tasks
+    def _inbox_sig(self):
+        """Name, size and time of each cable note and of the ledger file: the source of ingest(). Reads no note."""
+        from ..peers import link
+        d, out = link.home() / "inbox", []
+        if d.is_dir():
+            with os.scandir(d) as it:
+                out = sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in it)
+        with contextlib.suppress(OSError):
+            st = tasks.ledger_path().stat()
+            out.append(("ledger", st.st_size, st.st_mtime_ns))
+        return repr(out)
+
     def ledger(self):
         with contextlib.suppress(Exception):
-            tasks.ingest()
+            sig = self._inbox_sig()
+            if sig != getattr(self, "_ingested", None):      # no new cable note and no new ledger line: nothing to take in
+                tasks.ingest()
+                self._ingested = self._inbox_sig()
             tasks.collect_jobs(tasks.ledger())
         led = tasks.ledger()
         tasks.settle(led)
@@ -356,14 +371,31 @@ class Ports(HookPorts):
         return mainred.read(self.gh())
 
     # the batch (rule batch_join)
-    def stuck_runs(self, pr, after_min=None):
-        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml)."""
+    def stuck_runs(self, pr, after_min=None, now=None):
+        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml).
+        Also sets self.stuck_recheck[(number, head)] = the epoch before which asking again cannot find a stuck run
+        (an in-progress run turns stuck only at its start + after_min), or None once every run of the head has ended."""
         from ..method import batchwatch
         g = self.gh()
+        now = time.time() if now is None else now
+        after = batchwatch.STUCK_AFTER_MIN if after_min is None else after_min
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
                        "databaseId,status,createdAt,headSha") or []
-        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
-                                after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
+        mine = [r for r in runs if r.get("headSha") == pr["headRefOid"]]
+        ids = batchwatch.stuck(mine, now=now, after_min=after)
+        wait, open_runs = None, [r for r in mine if r.get("status") != "completed"]
+        for r in open_runs:
+            if r.get("status") == "in_progress" and (r["databaseId"] not in ids):
+                with contextlib.suppress(ValueError):
+                    t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+                    wait = min(wait, t + after * 60) if wait is not None else t + after * 60
+            elif r.get("status") != "in_progress":
+                wait = now                                    # queued: it may start before the next tick: ask again then
+        if not mine:
+            wait = now                                        # no run yet for this head
+        self.stuck_recheck = getattr(self, "stuck_recheck", {})
+        self.stuck_recheck[(pr["number"], pr["headRefOid"])] = wait
+        return ids
 
     def ghost_jobs(self, run_id, limit_min=360):
         """-> [(job name, minutes)] of jobs GitHub still lists as in_progress past its own per-job limit (360 min).
@@ -816,6 +848,24 @@ def _act(rule, key, what, ok=True):
     return {"rule": rule, "key": key, "what": what, "ok": ok}
 
 
+def _stuck_look(p, cfg, st, ctx, pr):
+    """-> ids of this head's stuck runs. GitHub is asked only when the answer can have changed: an in-progress run turns
+    stuck at its start + the limit, never earlier; a head whose runs all ended has none; a queued run may start any time.
+    The wait is kept in st['stuck_look'] per head, so a new commit is a new look (B021-06)."""
+    key = f"stuck:{pr['number']}:{pr['headRefOid']}"
+    look = st.setdefault("stuck_look", {})
+    seen = look.get(key)
+    if isinstance(seen, dict) and (seen.get("settled") or ctx["now"] < float(seen.get("recheck") or 0)):
+        return []
+    from ..method import batchwatch
+    ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
+    rc = getattr(p, "stuck_recheck", {})
+    if (pr["number"], pr["headRefOid"]) in rc:
+        wait = rc[(pr["number"], pr["headRefOid"])]
+        look[key] = {"settled": True} if wait is None else {"recheck": wait}
+    return ids
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -879,11 +929,13 @@ def rule_batch_join(p, cfg, st, ctx):
                                 "line": f"PR {g['pr']}: run {rid} job {g.get('job')} listed as running {g.get('min')} min, past "
                                         f"GitHub's 360 min limit; re-run refused ({err[:80]})",
                                 "next": f"fk gh pr {g['pr']}"})
+    live = {f"stuck:{x['number']}:{x['headRefOid']}" for x in waiting}
+    st["stuck_look"] = {k: v for k, v in (st.get("stuck_look") or {}).items() if k in live}   # a head that is gone is forgotten
     for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
             continue
-        ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
+        ids = _stuck_look(p, cfg, st, ctx, pr)
         if ids:
             st["done"][key] = ctx["stamp"]
             out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} in progress over "

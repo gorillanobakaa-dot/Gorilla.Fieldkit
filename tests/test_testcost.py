@@ -370,10 +370,31 @@ def _package_scans(folder):
     """The test files that read every module of the package."""
     import re
     scan = re.compile(r"""rglob\(["']\*\.py["']\)|["']ls-files["'][^\n]*["']\*\.py["']|def test_the_real_tree_passes\(\)"""
-                      r"|def test_repo_has_no_\w+\(\)")
+                      r"""|def test_repo_has_no_\w+\(\)|glob\(["']fieldkit/\*\*/\*\.py["']\)""")
     only_text = {"test_loop_gate.py", "test_testcost.py"}      # the words stand in their sample code, they read no tree
     return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
             if p.name not in only_text and scan.search(p.read_text(encoding="utf-8", errors="replace"))]
+
+
+def _folder_scans(folder):
+    """The test files that read every Python file of one folder (`.glob("*.py")`)."""
+    import re
+    scan = re.compile(r"""\.glob\(["']\*\.py["']\)""")
+    return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
+            if p.name != "test_testcost.py" and scan.search(p.read_text(encoding="utf-8", errors="replace"))]
+
+
+def test_a_test_that_reads_a_whole_folder_runs_for_a_change_in_that_folder():
+    """main red 2026-12-22 (PR 2457, lifecycle/tune.py): tests/test_procs.py reads five folders for a background start with
+    no record; the pull request changed one of them and ran other tests only. A test that imports one file of a folder is
+    not selected for its neighbours, so each such test needs a row naming the folders it reads."""
+    root = Path(__file__).resolve().parents[1]
+    named = {t for g, ts in [*testcost.testmap(root), *testcost.testmap_also(root)] for t in ts}
+    left_out = [n for n in _folder_scans(root / "tests") if n not in named]
+    assert left_out == [], ("these read every file of a folder: give each a row in tests/testmap.yaml for that folder "
+                            f"(`also: true`), or a change next door reaches main unchecked: {left_out}")
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/lifecycle/brand_new.py", g) for t in ts}
+    assert {"tests/test_procs.py", "tests/test_jobmodel.py"} <= picked
 
 
 def test_a_code_change_runs_the_printed_command_check():
@@ -406,7 +427,10 @@ def test_a_new_package_wide_check_is_noticed(tmp_path):
     (tmp_path / "test_git.py").write_text('run(["git", "ls-files", "-z", "*.py"])\n', encoding="utf-8")
     (tmp_path / "test_other.py").write_text('for f in ROOT.glob("*.yaml"):\n    pass\n', encoding="utf-8")
     (tmp_path / "test_tree.py").write_text('def test_the_real_tree_passes():\n    assert gate.check() == []\n', encoding="utf-8")
-    assert _package_scans(tmp_path) == ["tests/test_git.py", "tests/test_new.py", "tests/test_tree.py"]
+    (tmp_path / "test_deep.py").write_text('files = [*ROOT.glob("fieldkit/**/*.py")]\n', encoding="utf-8")
+    (tmp_path / "test_one_folder.py").write_text('for f in (ROOT / "fieldkit" / "zero").glob("*.py"):\n    pass\n', encoding="utf-8")
+    assert _package_scans(tmp_path) == ["tests/test_deep.py", "tests/test_git.py", "tests/test_new.py", "tests/test_tree.py"]
+    assert _folder_scans(tmp_path) == ["tests/test_one_folder.py"]
 
 
 def test_a_data_file_in_a_package_selects_the_package_tests_not_the_whole_suite(tmp_path):
