@@ -389,11 +389,11 @@ def line(r, command=""):
     (capture/distill.py reads the first line). r["command"]: already built from a tool's own inputs."""
     what = WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip()
     exact = r.get("command") or exact_command(r["route"], command, r["example"])
+    then = f"\n{r['then']}" if r.get("then") else ""
     if exact:
-        then = f"\n{r['then']}" if r.get("then") else ""
         return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact}{then}"
     todo = " ".join(DO.get(r["route"], r["use"]).split())
-    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}"
+    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}{then}"
 
 
 _ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\.gnupg/|\.aws/|\.config/(gh|gcloud)/)"
