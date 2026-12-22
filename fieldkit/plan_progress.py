@@ -25,6 +25,7 @@ from pathlib import Path
 
 from fieldkit import planrows
 from fieldkit import proc as fkproc
+from .core import heldfile
 
 from .core.settings import state_root
 
@@ -316,7 +317,7 @@ def write(r, root=None):
     for p in targets:
         try:
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(text, encoding="utf-8")
+            heldfile.write_text(p, text)
             done.append(str(p))
         except OSError as e:
             print(f"not written: {p} ({e.strerror})", file=sys.stderr)

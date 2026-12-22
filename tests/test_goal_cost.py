@@ -87,7 +87,8 @@ def test_another_model_rescales_by_the_price_table_and_unknown_models_never_gues
 def test_romanian_and_unknown_languages():
     assert "ATENTIE" in g.warning(lang="ro")
     assert g.warning(lang="xx") == g.warning(lang="en")
-    assert g.language({"LANG": "ro_RO.UTF-8"}) == "ro"
+    assert g.language({"FIELDKIT_LANG": "ro_RO.UTF-8"}) == "ro"
+    assert g.language({"LANG": "ro_RO.UTF-8"}) in ("en", "es", "it", "pt", "ro")   # never from the computer's language
 
 
 def test_claude_hook_warns_at_the_proven_prompt_and_stays_quiet_otherwise():

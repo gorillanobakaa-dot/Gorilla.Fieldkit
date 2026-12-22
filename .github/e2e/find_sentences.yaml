@@ -1,4 +1,5 @@
-# What people say, in ten languages, and what must come first. `.github/e2e/fieldkit_find.py` counts them.
+# What people say and what must come first. `.github/e2e/fieldkit_find.py` counts them, in the languages Fieldkit
+# offers (fieldkit/core/uilang.py LANGUAGES); the sentences in the other languages stay here and are not asked.
 # No phrase or synonym was added because of the set "unseen": when it gets worse, the search got worse at sentences
 # it does not know. Write a new set before adding words for this one.
 first:

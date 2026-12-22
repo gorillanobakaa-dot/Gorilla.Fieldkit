@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/one_job_per_branch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_job_per_pr.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['_branch_in(t["worktree"]) == branch', 'False']
+  why: the job that made the PR is not seen and a second one starts on it
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['_branch_in(t["worktree"]) == branch', 'True']
+  why: any live job would hold back every repair

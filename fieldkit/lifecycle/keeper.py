@@ -1244,6 +1244,8 @@ def rule_red_fix(p, cfg, st, ctx):
                                             f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
                                     "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
                 continue
+        if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+            continue                                     # its own job is at work and sees the red; looked at again next pass
         plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
@@ -1272,12 +1274,26 @@ def conflict_brief(pr, plan):
             f"PLAN ITEM: {plan}\n")
 
 
-def _job_on_pr(led, n, now, alive=None):
-    """-> the live job that already works on PR `n` (its title or brief names it), or ''. 2026-12-22: PR 2290 got a
-    second repair job while its first one was still at work. Not marked done: a dead job's PR is repaired next pass."""
+def _branch_in(worktree):
+    """-> the branch a worktree stands on, read from its files (no program is started), or ''."""
+    try:
+        git = Path(worktree) / ".git"
+        if git.is_file():
+            git = Path(worktree, git.read_text(encoding="utf-8").split("gitdir:", 1)[1].strip())
+        head = (git / "HEAD").read_text(encoding="utf-8").strip()
+    except (OSError, IndexError, UnicodeDecodeError):
+        return ""
+    return head.removeprefix("ref: refs/heads/") if head.startswith("ref: ") else ""
+
+
+def _job_on_pr(led, n, now, alive=None, branch=""):
+    """-> the live job that already works on PR `n`: its title or brief names it, or its worktree stands on the PR's
+    branch; else ''. 2026-12-22: PR 2290 got a second repair job while its first one was still at work, and PR 2347 while
+    the job that made it was merging main into it. Not marked done: a dead job's PR is repaired next pass."""
     rx = re.compile(rf"\bpr[ #-]*{n}\b", re.I)
     return next((t["id"] for t in (led or {}).values() if t.get("status") == "started" and tasks.is_live(t, now, alive)
-                 and rx.search(f"{t.get('title') or ''} {Path(str(t.get('brief') or '')).stem}")), "")
+                 and (rx.search(f"{t.get('title') or ''} {Path(str(t.get('brief') or '')).stem}")
+                      or (branch and t.get("worktree") and _branch_in(t["worktree"]) == branch))), "")
 
 
 def _conflict_repairs(p, cfg, st, ctx):
@@ -1291,7 +1307,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"]):
+        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
@@ -1442,7 +1458,7 @@ def rule_died_restart(p, cfg, st, ctx):
                 f"still holds its work ({why}). Read " + (f"{h}" if h else "its git log and status") +
                 " first, carry on from there in that worktree, do not start over, commit what passes.")
         if t.get("accept_failed"):                       # G15.4: said done, its acceptance command failed: once more, with the output
-            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{(t.get('note') or '')[:600]}"
+            note += f"\nYour last report of done FAILED its acceptance command. Fix this, then report done again:\n{t.get('note') or ''}"
         plan = t.get("plan") or ""
         if plan and "PLAN ITEM" not in text:
             note += f"\nPLAN ITEM: {plan}"

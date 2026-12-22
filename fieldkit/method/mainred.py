@@ -129,7 +129,16 @@ def read(gh):
     return out
 
 
-def _bisect_line(b):
+def later_red(r):
+    """Pure: did a newer commit fail too? Then the first red may be repaired already and the newest may have another
+    cause (2026-12-22: #2339 broke main at 10:05 and was repaired by #2366; the red of 11:51 came from #2343, while this
+    tool still named #2339 as the one to take back)."""
+    return bool(r.get("newest_red")) and r["newest_red"] != r.get("first_red")
+
+
+def _bisect_line(b, later=False):
+    if b.get("culprit") and later:
+        return [f"culprit of the FIRST red: #{b['culprit']} ({b['sha'][:8]}); newer code failed too, so nothing goes back by itself"]
     if b.get("culprit"):
         return [f"culprit: #{b['culprit']} ({b['sha'][:8]}): only this one goes back"]
     if b.get("test"):
@@ -144,7 +153,9 @@ def describe(r):
                     for m in rank(r.get("merges") or [])) or "no pull request merge in the range"
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
-            f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}), r["url"]]
+            f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}, later_red(r)), r["url"],
+            *([f"read this one FIRST, the newest red ({r['newest_red'][:8]}); the first red may be repaired already and a "
+               f"later merge may be the cause: {r.get('newest_url', '')}"] if later_red(r) else [])]
 
 
 def brief(r, plan):
@@ -256,8 +267,9 @@ def revert_target(r):
     return code[0] if len(code) == 1 else None
 
 def rule_main_revert(p, r, ctx, seen):
-    """One revert PR per red streak when the red range names one merge. [] when none or already done."""
-    t = revert_target(r)
+    """One revert PR per red streak when the red range names one merge. [] when none or already done, and never once
+    newer code is red too: the fix job reads the newest red first."""
+    t = None if later_red(r) else revert_target(r)
     key = f"revert:{r['first_red']}"
     if not t or key in seen or not hasattr(p, "open_revert"):
         return []

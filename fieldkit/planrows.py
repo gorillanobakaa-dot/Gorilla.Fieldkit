@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from .core import heldfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = "docs/plan/rows"
@@ -156,7 +157,7 @@ def put(ident, state=None, text=None, plan=None, root=None):
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
            "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(render(row), encoding="utf-8", newline="\n")
+    heldfile.write_text(p, render(row), newline="\n")
     return p, row
 
 
@@ -231,7 +232,7 @@ def move(base, root=None, run=fkproc.run):
         for ident, line in mine.items():
             cells = _cells(line)
             put(ident, state=cells[-1], text=None if ident in before else " | ".join(cells[1:-1]), plan=rel, root=root)
-        (root / rel).write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
+        heldfile.write_text((root / rel), "\n".join(out) + "\n", newline="\n")
     return [f"{FOLDER}/{i}.md" for _, i, _ in found]
 
 

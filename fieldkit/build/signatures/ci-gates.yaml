@@ -936,3 +936,10 @@ signatures:
   source: "run 51051233796, 2026-12-22 (318 jobs): `gh run view --log-failed` ended with a stream error twice; ci-wait printed (log unreadable) and the red was unproven"
   cause: "The log of a whole large run does not download in one piece; the log of one failed job does (gh api --allow-escape-sequences repos/O/N/actions/jobs/ID/logs)."
   fix: "read the failed jobs one at a time (fieldkit/method/train.py failed_job_logs); never judge a red from an empty log"
+- id: ci-release-create-outside-the-door
+  pattern: "publishes a release without the one-release-per-batch gate"
+  whole_log: true
+  gate: tests/test_releasegate.py
+  source: "batch PR 2350, run 51033788022, 2026-12-22 (PR 2332 brought `gh release create` into emerge/stages.py; its own narrow test selection did not run the gate's test)"
+  cause: "A module makes a GitHub release with its own `gh release create` line, so it can pass by the gate that allows one release per batch."
+  fix: "call releasecandidate.create_draft for a draft and promote_draft to publish; never write a second `release create` line"

@@ -89,11 +89,14 @@ def _lock(path):
     end = time.time() + LOCK_WAIT_S
     while True:
         try:
-            os.close(os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
             break
         except OSError:
             with contextlib.suppress(OSError):
-                if time.time() - path.stat().st_mtime > LOCK_STALE_S:
+                from .jobpid import lock_left                  # only a second caller at the same moment comes here
+                if lock_left(path, LOCK_STALE_S):              # its process is gone; a slow one keeps its lock
                     path.unlink()
                     continue
             if time.time() > end:
