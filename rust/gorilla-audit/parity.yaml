@@ -2089,6 +2089,7 @@ commands:
     - docs/plan/rows/G15.39.md
     - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/current.yaml
+    - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/cli.py
     - fieldkit/core/cmdtree.json
     - fieldkit/desk/aliases.yaml
@@ -2940,25 +2941,29 @@ commands:
       what: --accept
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--act
       kind: option
       what: --act
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--again
       kind: option
       what: --again
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--agent
       kind: option
       what: --agent
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--all
       kind: option
       what: --all
@@ -2969,55 +2974,64 @@ commands:
       what: --allow-expensive
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--apply
       kind: option
       what: --apply
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--artefact
       kind: option
       what: --artefact
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--branch
       kind: option
       what: --branch
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--cwd
       kind: option
       what: --cwd
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--difficulty
       kind: option
       what: --difficulty
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--every
       kind: option
       what: --every
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--for
       kind: option
       what: --for
       status: keep-python
       wave: 2
-      why: 'it belongs to `fk task lint --for small`, which checks a brief file for a small model: it reads a brief, not a session, and prints advice from the lint rules'
+      why: 'it belongs to `fk task lint --for small`, which checks a brief file for a small model: it reads a brief, not a session, and prints
+        advice from the lint rules'
     - id: sessions:opt:--headless
       kind: option
       what: --headless
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--here
       kind: option
       what: --here
@@ -3038,7 +3052,7 @@ commands:
       what: --install
       status: keep-python
       wave: 2
-      why: "it writes the standing rule block into the agents' instruction files: a writer, not a reader"
+      why: 'it writes the standing rule block into the agents'' instruction files: a writer, not a reader'
     - id: sessions:opt:--interval
       kind: option
       what: --interval
@@ -3059,85 +3073,98 @@ commands:
       what: --model
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--no-code
       kind: option
       what: --no-code
       status: keep-python
       wave: 2
-      why: 'it only switches a sentence of the done-protocol text that `sessions protocol` prints into a brief; no session is read'
+      why: it only switches a sentence of the done-protocol text that `sessions protocol` prints into a brief; no session is read
     - id: sessions:opt:--note
       kind: option
       what: --note
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--on
       kind: option
       what: --on
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--once
       kind: option
       what: --once
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--owner-order
       kind: option
       what: --owner-order
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pin
       kind: option
       what: --pin
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--plan
       kind: option
       what: --plan
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pr
       kind: option
       what: --pr
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--project
       kind: option
       what: --project
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--remove
       kind: option
       what: --remove
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--run
       kind: option
       what: --run
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--schedule
       kind: option
       what: --schedule
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--scheduled
       kind: option
       what: --scheduled
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--since
       kind: option
       what: --since
@@ -3148,49 +3175,57 @@ commands:
       what: --stalled
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--status
       kind: option
       what: --status
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--task
       kind: option
       what: --task
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--thinking
       kind: option
       what: --thinking
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--title
       kind: option
       what: --title
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--tree
       kind: option
       what: --tree
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--unpark
       kind: option
       what: --unpark
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--wall
       kind: option
       what: --wall
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__._gb
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_gb
@@ -3201,13 +3236,15 @@ commands:
       what: fieldkit/lifecycle/__init__.py::_reap_now
       status: keep-python
       wave: 2
-      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never a reader'
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never
+        a reader'
     - id: sessions:fn:__init__._wait
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_wait
       status: keep-python
       wave: 2
-      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never a reader'
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never
+        a reader'
     - id: sessions:fn:__init__.cmd_friction
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_friction
@@ -3218,7 +3255,8 @@ commands:
       what: fieldkit/lifecycle/__init__.py::cmd_task
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__.doctor
       kind: routine
       what: fieldkit/lifecycle/__init__.py::doctor
@@ -3229,7 +3267,7 @@ commands:
       what: fieldkit/lifecycle/__init__.py::main
       status: keep-python
       wave: 2
-      why: 'it is the dispatcher of verbs, most of which start, stop or tag jobs or call the desktop app; each reading verb has its own row'
+      why: it is the dispatcher of verbs, most of which start, stop or tag jobs or call the desktop app; each reading verb has its own row
     - id: sessions:verb:friction
       kind: verb
       what: friction
@@ -3240,7 +3278,8 @@ commands:
       what: task
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:verb:roundup
       kind: verb
       what: roundup
@@ -3266,7 +3305,8 @@ commands:
       what: tag
       status: keep-python
       wave: 2
-      why: 'it asks the desktop app and every peer over the cable to rename a session (tag --check lists, tag renames): the app and the link, not a disk read'
+      why: 'it asks the desktop app and every peer over the cable to rename a session (tag --check lists, tag renames): the app and the link,
+        not a disk read'
     - id: sessions:verb:agent-sessions
       kind: verb
       what: agent-sessions
@@ -3296,128 +3336,226 @@ commands:
     - id: handoff:opt:--approve
       kind: option
       what: --approve
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--day
       kind: option
       what: --day
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --day
+      proof: tests/test_session_parity_w5b.py::test_list_day_filter_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_day_filter_same
     - id: handoff:opt:--dry-run
       kind: option
       what: --dry-run
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:opt:--economy
       kind: option
       what: --economy
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--file
       kind: option
       what: --file
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --file
+      proof: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
     - id: handoff:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:opt:--light-model
       kind: option
       what: --light-model
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--limit
       kind: option
       what: --limit
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --limit
+      proof: tests/test_session_parity_w5b.py::test_list_filters_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_filters_same
     - id: handoff:opt:--list
       kind: option
       what: --list
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:opt:--model
       kind: option
       what: --model
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--no-economy
       kind: option
       what: --no-economy
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--offset
       kind: option
       what: --offset
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --limit
+      proof: tests/test_session_parity_w5b.py::test_list_filters_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_filters_same
     - id: handoff:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --limit
+      proof: tests/test_session_parity_w5b.py::test_list_filters_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_filters_same
     - id: handoff:opt:--prompt
       kind: option
       what: --prompt
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--provider
       kind: option
       what: --provider
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--thinking
       kind: option
       what: --thinking
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--use-card
       kind: option
       what: --use-card
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --file
+      proof: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
     - id: handoff:fn:handoff._base_result
       kind: routine
       what: fieldkit/handoff.py::_base_result
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff._claude_id
       kind: routine
       what: fieldkit/handoff.py::_claude_id
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff._content_text
       kind: routine
       what: fieldkit/handoff.py::_content_text
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff._find_msg_list
       kind: routine
       what: fieldkit/handoff.py::_find_msg_list
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff._home_variants
       kind: routine
       what: fieldkit/handoff.py::_home_variants
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff._iter_opencode_sessions
       kind: routine
       what: fieldkit/handoff.py::_iter_opencode_sessions
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_opencode_rows_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_opencode_rows_same
     - id: handoff:fn:handoff._launch
       kind: routine
       what: fieldkit/handoff.py::_launch
-      status: gap
+      status: keep-python
       wave: 5
+      why: starts the other agent (or POSTs the card to LM Studio) and writes the kept card; the preview of what it would start is `handoff --dry-run`
+        in Rust
     - id: handoff:fn:handoff._new_card_id
       kind: routine
       what: fieldkit/handoff.py::_new_card_id
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_card_id_has_the_python_shape
+      proven_by: tests/test_session_parity_w5b.py::test_card_id_has_the_python_shape
     - id: handoff:fn:handoff._now
       kind: routine
       what: fieldkit/handoff.py::_now
@@ -3426,8 +3564,12 @@ commands:
     - id: handoff:fn:handoff._parse_sqlite
       kind: routine
       what: fieldkit/handoff.py::_parse_sqlite
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff._private_terms_re
       kind: routine
       what: fieldkit/handoff.py::_private_terms_re
@@ -3436,73 +3578,127 @@ commands:
     - id: handoff:fn:handoff._run
       kind: routine
       what: fieldkit/handoff.py::_run
-      status: gap
+      status: keep-python
       wave: 5
+      why: its last step starts the other agent through _launch; --list and --dry-run run from the Rust verb, which `handoff` hands over to only
+        for those
     - id: handoff:fn:handoff._say_policy
       kind: routine
       what: fieldkit/handoff.py::_say_policy
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff._short
       kind: routine
       what: fieldkit/handoff.py::_short
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff._slug
       kind: routine
       what: fieldkit/handoff.py::_slug
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.add
       kind: routine
       what: fieldkit/handoff.py::add
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.agent_transcript
       kind: routine
       what: fieldkit/handoff.py::agent_transcript
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.approval_hook
       kind: routine
       what: fieldkit/handoff.py::approval_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.build_card_from_brain_only
       kind: routine
       what: fieldkit/handoff.py::build_card_from_brain_only
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.build_card_from_file
       kind: routine
       what: fieldkit/handoff.py::build_card_from_file
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.build_card_from_text
       kind: routine
       what: fieldkit/handoff.py::build_card_from_text
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --file
+      proof: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
     - id: handoff:fn:handoff.build_command
       kind: routine
       what: fieldkit/handoff.py::build_command
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.build_parser
       kind: routine
       what: fieldkit/handoff.py::build_parser
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_bad_usage_and_launch_stay_in_python
+      proven_by: tests/test_session_parity_w5b.py::test_bad_usage_and_launch_stay_in_python
     - id: handoff:fn:handoff.build_registry
       kind: routine
       what: fieldkit/handoff.py::build_registry
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_config_overrides_same
+      proven_by: tests/test_session_parity_w5b.py::test_config_overrides_same
     - id: handoff:fn:handoff.codex_titles
       kind: routine
       what: fieldkit/handoff.py::codex_titles
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.configured_private_terms
       kind: routine
       what: fieldkit/handoff.py::configured_private_terms
@@ -3511,33 +3707,50 @@ commands:
     - id: handoff:fn:handoff.dispatch
       kind: routine
       what: fieldkit/handoff.py::dispatch
-      status: gap
+      status: keep-python
       wave: 5
+      why: starts the other agent (or POSTs the card to LM Studio) and writes the kept card; the preview of what it would start is `handoff --dry-run`
+        in Rust
     - id: handoff:fn:handoff.dispatch_lmstudio
       kind: routine
       what: fieldkit/handoff.py::dispatch_lmstudio
-      status: gap
+      status: keep-python
       wave: 5
+      why: starts the other agent (or POSTs the card to LM Studio) and writes the kept card; the preview of what it would start is `handoff --dry-run`
+        in Rust
     - id: handoff:fn:handoff.economy_rules
       kind: routine
       what: fieldkit/handoff.py::economy_rules
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.enforcement
       kind: routine
       what: fieldkit/handoff.py::enforcement
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.extract_record
       kind: routine
       what: fieldkit/handoff.py::extract_record
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.fetch_share_link
       kind: routine
       what: fieldkit/handoff.py::fetch_share_link
-      status: gap
+      status: keep-python
       wave: 5
+      why: makes a network request to chatgpt.com; the Rust verb opens no connection
     - id: handoff:fn:handoff.fieldkit_scan
       kind: routine
       what: fieldkit/handoff.py::fieldkit_scan
@@ -3546,8 +3759,12 @@ commands:
     - id: handoff:fn:handoff.find_brain_dir
       kind: routine
       what: fieldkit/handoff.py::find_brain_dir
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.find_local_json
       kind: routine
       what: fieldkit/handoff.py::find_local_json
@@ -3556,23 +3773,39 @@ commands:
     - id: handoff:fn:handoff.find_sessions
       kind: routine
       what: fieldkit/handoff.py::find_sessions
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.finish
       kind: routine
       what: fieldkit/handoff.py::finish
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --json
+      proof: tests/test_session_parity_w5b.py::test_dry_run_refusals_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_refusals_same
     - id: handoff:fn:handoff.hook
       kind: routine
       what: fieldkit/handoff.py::hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.iter_session_files
       kind: routine
       what: fieldkit/handoff.py::iter_session_files
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.lmstudio_models
       kind: routine
       what: fieldkit/handoff.py::lmstudio_models
@@ -3581,33 +3814,55 @@ commands:
     - id: handoff:fn:handoff.load_config
       kind: routine
       what: fieldkit/handoff.py::load_config
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_config_overrides_same
+      proven_by: tests/test_session_parity_w5b.py::test_config_overrides_same
     - id: handoff:fn:handoff.main
       kind: routine
       what: fieldkit/handoff.py::main
-      status: gap
+      status: keep-python
       wave: 5
+      why: its last step starts the other agent through _launch; --list and --dry-run run from the Rust verb, which `handoff` hands over to only
+        for those
     - id: handoff:fn:handoff.make_policy_hook
       kind: routine
       what: fieldkit/handoff.py::make_policy_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.make_validate_hook
       kind: routine
       what: fieldkit/handoff.py::make_validate_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
+      proven_by: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
     - id: handoff:fn:handoff.parse_file
       kind: routine
       what: fieldkit/handoff.py::parse_file
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.pick_session
       kind: routine
       what: fieldkit/handoff.py::pick_session
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
+      proven_by: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
     - id: handoff:fn:handoff.privacy_gate_hook
       kind: routine
       what: fieldkit/handoff.py::privacy_gate_hook
@@ -3616,13 +3871,19 @@ commands:
     - id: handoff:fn:handoff.prompt_choice
       kind: routine
       what: fieldkit/handoff.py::prompt_choice
-      status: gap
+      status: keep-python
       wave: 5
+      why: asks a person at a terminal to pick from a menu; the Rust verb never asks and errors where this asks, as the Python verb does when
+        stdin is not a terminal
     - id: handoff:fn:handoff.read_haystack
       kind: routine
       what: fieldkit/handoff.py::read_haystack
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.redact
       kind: routine
       what: fieldkit/handoff.py::redact
@@ -3636,63 +3897,102 @@ commands:
     - id: handoff:fn:handoff.register
       kind: routine
       what: fieldkit/handoff.py::register
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.result
       kind: routine
       what: fieldkit/handoff.py::result
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.run
       kind: routine
       what: fieldkit/handoff.py::run
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.say
       kind: routine
       what: fieldkit/handoff.py::say
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.score_title
       kind: routine
       what: fieldkit/handoff.py::score_title
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.session_id
       kind: routine
       what: fieldkit/handoff.py::session_id
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.storage_roots
       kind: routine
       what: fieldkit/handoff.py::storage_roots
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.tilde
       kind: routine
       what: fieldkit/handoff.py::tilde
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.to_markdown
       kind: routine
       what: fieldkit/handoff.py::to_markdown
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.write_card_hook
       kind: routine
       what: fieldkit/handoff.py::write_card_hook
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes the handoff card files (.json and .md) into ~/.agent-handoff/cards
     - id: handoff:output:handoff card .md
       kind: output
       what: handoff card .md
-      status: gap
+      status: keep-python
       wave: 5
+      why: the kept card is a file written into ~/.agent-handoff/cards; its text is built by the Rust preview
     - id: handoff:verb:launch into another agent
       kind: verb
       what: launch into another agent
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'starts another agent: `fieldkit handoff` (Python) stays the one that launches'
   harvest:
     modules:
     - fieldkit/harvest/cli.py
@@ -3721,8 +4021,12 @@ commands:
     - id: harvest:opt:--format
       kind: option
       what: --format
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: --format
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:opt:--json
       kind: option
       what: --json
@@ -3741,8 +4045,12 @@ commands:
     - id: harvest:fn:cli.cmd_read
       kind: routine
       what: fieldkit/harvest/cli.py::cmd_read
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:cli.main
       kind: routine
       what: fieldkit/harvest/cli.py::main
@@ -3881,8 +4189,12 @@ commands:
     - id: harvest:fn:index._tokens
       kind: routine
       what: fieldkit/harvest/index.py::_tokens
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: find
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
     - id: harvest:fn:index.build
       kind: routine
       what: fieldkit/harvest/index.py::build
@@ -3891,8 +4203,12 @@ commands:
     - id: harvest:fn:index.find
       kind: routine
       what: fieldkit/harvest/index.py::find
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: find
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
     - id: harvest:fn:index.index_file
       kind: routine
       what: fieldkit/harvest/index.py::index_file
@@ -3901,18 +4217,30 @@ commands:
     - id: harvest:fn:index.to_markdown
       kind: routine
       what: fieldkit/harvest/index.py::to_markdown
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: markdown
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
     - id: harvest:fn:read._json
       kind: routine
       what: fieldkit/harvest/read.py::_json
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read._kind
       kind: routine
       what: fieldkit/harvest/read.py::_kind
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read._lines
       kind: routine
       what: fieldkit/harvest/read.py::_lines
@@ -3921,33 +4249,57 @@ commands:
     - id: harvest:fn:read._text
       kind: routine
       what: fieldkit/harvest/read.py::_text
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read.read
       kind: routine
       what: fieldkit/harvest/read.py::read
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read.read_claude
       kind: routine
       what: fieldkit/harvest/read.py::read_claude
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read.read_codex
       kind: routine
       what: fieldkit/harvest/read.py::read_codex
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_codex_same_events
+      proven_by: tests/test_session_parity_w5c.py::test_read_codex_same_events
     - id: harvest:fn:read.read_copilot
       kind: routine
       what: fieldkit/harvest/read.py::read_copilot
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_copilot_same_events
+      proven_by: tests/test_session_parity_w5c.py::test_read_copilot_same_events
     - id: harvest:fn:read.read_gemini
       kind: routine
       what: fieldkit/harvest/read.py::read_gemini
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_gemini_same_events
+      proven_by: tests/test_session_parity_w5c.py::test_read_gemini_same_events
     - id: harvest:output:harvest.json + HARVEST.md
       kind: output
       what: harvest.json + HARVEST.md
@@ -3961,8 +4313,12 @@ commands:
     - id: harvest:verb:--find
       kind: verb
       what: --find
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: find
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
   capture:
     modules:
     - fieldkit/capture/cli.py
@@ -4415,13 +4771,18 @@ commands:
     - id: roundup:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: --json
+      proof: tests/test_session_parity_w5c.py::test_sitreps_json_is_the_same_rows
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_json_is_the_same_rows
     - id: roundup:opt:--off
       kind: option
       what: --off
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:opt:--out
       kind: option
       what: --out
@@ -4430,8 +4791,9 @@ commands:
     - id: roundup:opt:--session
       kind: option
       what: --session
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:opt:--source
       kind: option
       what: --source
@@ -4440,28 +4802,39 @@ commands:
     - id: roundup:opt:--until
       kind: option
       what: --until
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:opt:--up-chain
       kind: option
       what: --up-chain
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:fn:roundup._allow_file
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_allow_file
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: allow
+      proof: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
     - id: roundup:fn:roundup._allow_log
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_allow_log
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup._clip
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_clip
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup._epoch
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_epoch
@@ -4475,28 +4848,42 @@ commands:
     - id: roundup:fn:roundup._fallback_line
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_fallback_line
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: station
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup._fanout_file
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_fanout_file
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'records every message a session sends in fanout.json and refuses the sixth: it writes on each call'
     - id: roundup:fn:roundup._is_up
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_is_up
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: station
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup._key
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_key
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: briefs
+      proof: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
     - id: roundup:fn:roundup._log
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_log
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup._midnight
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_midnight
@@ -4505,8 +4892,12 @@ commands:
     - id: roundup:fn:roundup._msg_text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_msg_text
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: last-report
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup._out_dir
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_out_dir
@@ -4515,43 +4906,66 @@ commands:
     - id: roundup:fn:roundup._text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_text
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: transcript
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup._when
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_when
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup.allow
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup.allow_line
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow_line
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: allow
+      proof: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
     - id: roundup:fn:roundup.allow_off
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow_off
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup.allow_state
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow_state
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: allow
+      proof: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
     - id: roundup:fn:roundup.brief
       kind: routine
       what: fieldkit/lifecycle/roundup.py::brief
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: briefs
+      proof: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
     - id: roundup:fn:roundup.fanout_refusal
       kind: routine
       what: fieldkit/lifecycle/roundup.py::fanout_refusal
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'records every message a session sends in fanout.json and refuses the sixth: it writes on each call'
     - id: roundup:fn:roundup.gather
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather
@@ -4570,8 +4984,9 @@ commands:
     - id: roundup:fn:roundup.handover
       kind: routine
       what: fieldkit/lifecycle/roundup.py::handover
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes one brief file per open session and FINISHER.md; the text of each is built by `roundup briefs` in Rust
     - id: roundup:fn:roundup.hidden_rows
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_rows
@@ -4580,43 +4995,72 @@ commands:
     - id: roundup:fn:roundup.hidden_section
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_section
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup.last_report_any
       kind: routine
       what: fieldkit/lifecycle/roundup.py::last_report_any
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: last-report
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup.main
       kind: routine
       what: fieldkit/lifecycle/roundup.py::main
-      status: gap
+      status: keep-python
       wave: 5
+      why: dispatches handover and allow --up-chain/--off, which write; sitreps, retire and allow (read) run from the Rust verb
     - id: roundup:fn:roundup.read_transcript
       kind: routine
       what: fieldkit/lifecycle/roundup.py::read_transcript
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: transcript
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup.render
       kind: routine
       what: fieldkit/lifecycle/roundup.py::render
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup.retire
       kind: routine
       what: fieldkit/lifecycle/roundup.py::retire
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: retire
+      proof: tests/test_session_parity_w5c.py::test_retire_lists_the_idle_briefed_sessions
+      proven_by: tests/test_session_parity_w5c.py::test_retire_lists_the_idle_briefed_sessions
     - id: roundup:fn:roundup.send_target
       kind: routine
       what: fieldkit/lifecycle/roundup.py::send_target
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: send-target
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup.station_of
       kind: routine
       what: fieldkit/lifecycle/roundup.py::station_of
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: station
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup.up_chain_targets
       kind: routine
       what: fieldkit/lifecycle/roundup.py::up_chain_targets
@@ -4625,8 +5069,9 @@ commands:
     - id: roundup:output:one brief per open session + summary
       kind: output
       what: one brief per open session + summary
-      status: gap
+      status: keep-python
       wave: 5
+      why: the brief files are written to disk by handover; their text is `roundup briefs` in Rust
   teach:
     modules:
     - fieldkit/teach/__init__.py
@@ -4863,7 +5308,8 @@ commands:
       what: fieldkit/metrics.py::collect
       status: keep-python
       wave: 2
-      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
+      why: it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the
+        offline half (transcripts, rotations, report lines) already answers from `ga metrics`
     - id: metrics:fn:metrics.github
       kind: routine
       what: fieldkit/metrics.py::github
@@ -4876,19 +5322,22 @@ commands:
       what: fieldkit/metrics.py::lines
       status: keep-python
       wave: 2
-      why: 'it prints the report whose money and GitHub lines come from the gh call and the price table (network by design); the lines of the offline parts are the Rust `metrics report`'
+      why: it prints the report whose money and GitHub lines come from the gh call and the price table (network by design); the lines of the offline
+        parts are the Rust `metrics report`
     - id: metrics:fn:metrics.main
       kind: routine
       what: fieldkit/metrics.py::main
       status: keep-python
       wave: 2
-      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
+      why: it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the
+        offline half (transcripts, rotations, report lines) already answers from `ga metrics`
     - id: metrics:fn:metrics.money
       kind: routine
       what: fieldkit/metrics.py::money
       status: keep-python
       wave: 2
-      why: "it prices the calls with the price table and the other computer's report over the cable; money is not a count of local files, and a wrong price is worse than none"
+      why: it prices the calls with the price table and the other computer's report over the cable; money is not a count of local files, and a
+        wrong price is worse than none
     - id: metrics:fn:metrics.net_part
       kind: routine
       what: fieldkit/metrics.py::net_part
@@ -4940,7 +5389,8 @@ commands:
       what: long-horizon text report
       status: keep-python
       wave: 2
-      why: 'the full report carries the money and GitHub lines (gh, prices: network by design); its offline lines are proven equal in `ga metrics report`'
+      why: 'the full report carries the money and GitHub lines (gh, prices: network by design); its offline lines are proven equal in `ga metrics
+        report`'
     - id: metrics:state:state/rotate/handovers.jsonl
       kind: state
       what: state/rotate/handovers.jsonl
@@ -5252,7 +5702,8 @@ commands:
       what: fieldkit/refusals.py::main
       status: keep-python
       wave: 2
-      why: 'its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already answer from Rust'
+      why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
+        answer from Rust
     - id: refusals:fn:refusals.open_count
       kind: routine
       what: fieldkit/refusals.py::open_count
@@ -5573,7 +6024,8 @@ commands:
       what: fieldkit/github/kpi.py::main
       status: keep-python
       wave: 2
-      why: '--compute reads GitHub and sends alarms to Zero, --traffic reads GitHub traffic: network by design; the reading path of main already calls the Rust verb'
+      why: '--compute reads GitHub and sends alarms to Zero, --traffic reads GitHub traffic: network by design; the reading path of main already
+        calls the Rust verb'
     - id: kpi:fn:kpi.main_red
       kind: routine
       what: fieldkit/github/kpi.py::main_red
