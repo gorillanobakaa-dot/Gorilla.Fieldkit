@@ -344,6 +344,12 @@ def check_rule(repo, cfg, rule, name, card=None):
         return only_one_gap(repo, card, what)
     if t == "card_undo":
         return undo_gap(repo, card, what)
+    if t == "card_cli":
+        return cli_gap(repo, card, what)
+    if t == "card_tui":
+        return tui_gap(repo, card, what)
+    if t == "card_agents":
+        return agents_gap(repo, card, what)
     if t == "card_platforms":
         pl = {str(x).lower() for x in (card.get("platforms") or [])}
         need = set(cfg.get("required_systems", []))
@@ -359,6 +365,45 @@ def _backlog_ids(repo, rel):
     """The first word of every non-comment line of a ratchet/backlog file: the old cards the rule does not hold yet."""
     return {ln.split("#")[0].split()[0] for ln in (repo.text(rel) or "").splitlines() if ln.split("#")[0].split()}
 
+
+# G17.33 two doors, every agent: the entry a card names must not be one vendor's own hook, settings file or tool name.
+VENDOR_ONLY = re.compile(r"\.claude[/\\]|CLAUDE_CODE_|\bmcp__|\bclaude\s+mcp\b|\.codex[/\\]|\.gemini[/\\]|\.kiro[/\\]", re.I)
+
+def _words(x):
+    if isinstance(x, (list, tuple)):
+        return " ".join(str(i) for i in x)
+    return str(x or "")
+
+def _doors(card):
+    d = card.get("doors")
+    return d if isinstance(d, dict) else {}
+
+def cli_gap(repo, card, what):
+    """Door 1: a plain command exists (doors.cli, else the card's entry) and is not one vendor's own entry point."""
+    cmd = _words(_doors(card).get("cli")).strip() or _words(card.get("entry")).strip()
+    if not cmd:
+        return what
+    if VENDOR_ONLY.search(cmd):
+        return "the only way in is one vendor's hook, settings file or tool name (a plain command is needed): " + cmd[:80]
+    return None
+
+def tui_gap(repo, card, what):
+    """Door 2: a text screen (doors.tui) or the plain reason there is none (doors.tui_why); old cards sit in the backlog."""
+    d = _doors(card)
+    if _words(d.get("tui")).strip() and _words(d.get("tui")).strip().lower() != "null":
+        return None
+    if _words(d.get("tui_why")).strip():
+        return None
+    return None if str(card.get("id")) in _backlog_ids(repo, "fieldkit/desk/doors_baseline.txt") else what
+
+def agents_gap(repo, card, what):
+    """Every agent: `agents` is absent or `all`; a list needs `agents_why`."""
+    a = card.get("agents")
+    if a is None or (isinstance(a, str) and a.strip().lower() == "all"):
+        return None
+    if _words(card.get("agents_why")).strip():
+        return None
+    return what
 
 def rationale_gap(repo, card, what):
     """A card has a complete rationale (inline or fieldkit/desk/rationale/<id>.yaml) or sits in the old backlog."""
