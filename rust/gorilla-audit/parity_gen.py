@@ -1,6 +1,7 @@
 """Regenerate rust/gorilla-audit/parity.yaml from the code (G17.29, stage D0).
 
     python rust/gorilla-audit/parity_gen.py          # rewrite parity.yaml, keeping every hand-set field
+    python rust/gorilla-audit/parity_gen.py --add    # only put in the rows the code has and the map lacks (a small diff)
     python rust/gorilla-audit/parity_gen.py --check  # exit 1 when parity.yaml is out of date with the code
 
 What is read from the code, never typed: every option ("--word" literal) of each old reader's modules, every function
@@ -403,6 +404,38 @@ def differences(a, b):
     return out
 
 
+def add_missing(text, new):
+    """-> (the map's text with each row the code has and the map lacks, the ids put in). Every other line stays as it is,
+    so two branches that each add an option do not rewrite the same file (2026-12-22: a whole rewrite moved 420 lines
+    for one new function)."""
+    lines, added = text.splitlines(keepends=True), []
+    start = re.compile(r"^(\s*)- id: (.+?)\s*$")
+
+    def where():
+        return {m.group(2).strip("'\""): (i, m.group(1)) for i, line in enumerate(lines) if (m := start.match(line))}
+
+    for c in new["commands"].values():
+        prev = None
+        for e in c["entries"]:
+            at = where()
+            if e["id"] in at:
+                prev = e["id"]
+                continue
+            known = [x["id"] for x in c["entries"] if x["id"] in at]
+            if not known:
+                continue                                   # a command with no row yet: the full rewrite writes it
+            i, pad = at[prev or known[0]]
+            if prev:                                       # after the row before it: skip that row's own lines
+                i += 1
+                while i < len(lines) and lines[i].startswith(pad + "  "):
+                    i += 1
+            block = yaml.safe_dump([e], sort_keys=False, allow_unicode=True, width=140)
+            lines[i:i] = [pad + x for x in block.splitlines(keepends=True)]
+            added.append(e["id"])
+            prev = e["id"]
+    return "".join(lines), added
+
+
 def main(argv):
     old = yaml.safe_load(OUT.read_text(encoding="utf-8")) if OUT.is_file() else {}
     old = old or {}
@@ -427,7 +460,14 @@ def main(argv):
         msgs = differences(core(yaml.safe_load(OUT.read_text(encoding="utf-8"))), core(new))
         for m in msgs:
             print("parity: " + m, file=sys.stderr)
+        if msgs:
+            print("parity: NEXT: python rust/gorilla-audit/parity_gen.py --add   (puts in only the missing rows)", file=sys.stderr)
         return 1 if msgs else 0
+    if "--add" in argv:
+        text, added = add_missing(OUT.read_text(encoding="utf-8"), new)
+        OUT.write_text(text, encoding="utf-8", newline="\n")
+        print(f"parity.yaml: {len(added)} row(s) put in" + "".join(f"\n  {a}" for a in added))
+        return 0
     OUT.write_text(text, encoding="utf-8", newline="\n")
     n = sum(len(c["entries"]) for c in new["commands"].values())
     print(f"parity.yaml: {len(new['commands'])} commands, {n} entries")

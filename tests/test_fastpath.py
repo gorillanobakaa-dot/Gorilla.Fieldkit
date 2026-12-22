@@ -35,7 +35,13 @@ def test_main_runs_everything(monkeypatch, tmp_path):
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     e2e.main("full")
-    assert out.read_text(encoding="utf-8").split() == ['e2e=["*"]', 'e2e_l15=["*"]']
+    import json
+    got = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines())
+    alone = {wf: set(json.loads(got[wf])) for wf in e2e.WORKFLOWS}
+    packed = {wf: {j.split("/", 1)[1] for row in json.loads(got["e2e_pack"]) for j in row["jobs"].split(",")
+                   if j.startswith(wf + "/")} for wf in e2e.WORKFLOWS}
+    for wf in e2e.WORKFLOWS:                               # everything = every job of the file, alone or in a pack, once
+        assert alone[wf] | packed[wf] == set(e2e.workflow_jobs(wf)) and not alone[wf] & packed[wf]
     text = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
     assert "merge-proof" not in text                       # a pull request's partial run is no proof for main
     assert "*) base=full ;;" in text and '"17 3 * * *"' in text
