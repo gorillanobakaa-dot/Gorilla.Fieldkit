@@ -1,7 +1,7 @@
 # Cards with no text-screen door and no doors.tui_why (G17.33, condition 7). This list only shrinks:
 # give the card `doors: {tui: COMMAND}` (a real screen) or `doors: {tui_why: PLAIN REASON}`, then delete its line.
 # Grouped by harness; one plan row per group (docs/plan/rows/G17.35..). Session tools first (G17.29 TUI wave).
-# --- fieldkit (208)
+# --- fieldkit (190)
 accept
 admit
 agent-sandbox
@@ -16,8 +16,6 @@ bh-capture
 bh-clip-check
 bh-decode-test
 bh-leakgate
-bh-leakgate-ci
-bh-leakgate-selftest
 bh-pref-bisect
 bh-profile-check
 bh-release-roundtrip
@@ -25,7 +23,6 @@ bh-release-shots
 bh-request
 black-gorilla-theme
 blast-radius
-brace-parity-check
 brevity
 bugreport
 build-harness
@@ -87,9 +84,7 @@ harness-opencode
 harvest-discover
 harvest-find
 heal-round
-hookd
 hub
-i18n
 ideas
 idle-report
 inbox
@@ -110,7 +105,6 @@ lessons-collect
 lifecycle
 longpath
 mandate
-mandate-gate
 mandate-inbox
 mandate-install-hooks
 many
@@ -131,15 +125,12 @@ pages
 parity
 parity-os
 permanence-check
-pid-guarded-stop
 pins
 pipeline
 plan
 plan-row-insert
-platform-check
 pool-plan
 portable
-pref-conflicts
 prefix-diff
 preflight
 preflight-backup
@@ -149,16 +140,11 @@ profilefix
 project
 prompt-audit
 prompt-tokens
-ps-compat-check
 pwsh-parent-chains
-pwsh-syntax-check
 pycache-audit
-pycache-compare
 pycache-profile
 pycache-warm
 pyliterals
-rationale-check
-refcheck
 refusals
 regress
 rental-inventory-photos
@@ -180,7 +166,6 @@ sessions-control
 sessions-hidden
 signin
 sitrep
-skill-frontmatter-check
 skill-package
 skill-sets
 skills
@@ -202,13 +187,10 @@ tools-external
 trim
 undo
 update-check
-validate-json
-validate-pwsh
 vision-check
 wait
 webtest
 worktree-classify-recycle
-xzcheck
 zero
 # --- devices (38)
 catchup
