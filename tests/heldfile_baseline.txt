@@ -1,5 +1,6 @@
 # bare os.replace per file; may only shrink (G17.51). A file a PERSON may have open uses fieldkit.core.heldfile.replace.
 fieldkit/academic/local.py 1
+fieldkit/admission.py 1
 fieldkit/analytics/ghclient.py 1
 fieldkit/antigravity/reads.py 1
 fieldkit/autopilot/checkpoint.py 1

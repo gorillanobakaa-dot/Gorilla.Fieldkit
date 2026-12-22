@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from fieldkit.core import uilang
 from fieldkit.desk import finder, findlist
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,10 +86,13 @@ assert "Type 1 for: Find what I can do" in seen and "Type 1 for: My computer is 
 import yaml  # noqa: E402
 os.environ["FIELDKIT_LANG"] = "en"
 for name, tools in yaml.safe_load(ROOT.joinpath(".github/e2e/find_sentences.yaml").read_text(encoding="utf-8")).items():
-    said = [(tool, words) for tool, langs in tools.items() for words in langs.values()]
+    # G17.50: only the languages Fieldkit offers are asked; the sentences in the others stay in the file, unused.
+    said = [(tool, words) for tool, langs in tools.items() for code, words in langs.items() if code in uilang.LANGUAGES]
+    spoken = {code for langs in tools.values() for code in langs}
+    assert name == "unseen_other" or spoken >= set(uilang.LANGUAGES), (name, "an offered language has no sentence")
     missed = [(words, tool) for tool, words in said if (finder.search(words.split()) or [])[:1] != ["tool:" + tool]]
     print(f"sentences, {name}: {len(said) - len(missed)} of {len(said)}")
-    assert len(missed) <= ({"unseen": 15, "unseen_other": 14}.get(name, 3)), (name, missed)
+    assert len(missed) <= ({"unseen": 10, "unseen_other": 14}.get(name, 1)), (name, missed)
 # Dyslexic typing in Romanian, and a request about something else stays without an answer (tester, 2026-12-07).
 os.environ["FIELDKIT_LANG"] = "ro"
 assert ids("calculatoru", "e", "pre", "cladd")[:1] == ["tool:thermal-monitor"], ids("calculatoru", "e", "pre", "cladd")
@@ -104,12 +108,7 @@ for code, words, want in (
         ("ro", "laptopul e fierbinte", "tool:thermal-monitor"), ("ro", "curat discul", "tool:gorilla-size"),
         ("es", "mi computadora esta lenta", "tool:hog"), ("es", "borrar un archivo", "tool:gorilla-size-recycle"),
         ("pt", "o meu computador esta lento", "tool:hog"), ("pt", "arquivos duplicados", "tool:gorilla-size-dupes"),
-        ("fr", "mon ordinateur rame", "tool:hog"), ("fr", "je veux suprimer un fichier", "tool:gorilla-size-recycle"),
-        ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office"),
-        ("ca", "el meu ordinador va lent", "tool:hog"), ("gl", "facer unha copia de seguridade", "tool:fieldkit-backup"),
-        ("de", "mein rechner ist langsam", "tool:hog"), ("de", "doppelte dateien", "tool:gorilla-size-dupes"),
-        ("ru", "компьютер тормозит", "tool:hog"), ("ru", "удалить файлы", "tool:gorilla-size-recycle"),
-        ("ru", "rjvgm.nth njhvjpbn", "tool:hog")):
+        ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office")):
     for screens in ("en", code):
         os.environ["FIELDKIT_LANG"] = screens
         assert want in ids(*words.split())[:1], (screens, words, want, ids(*words.split()))
@@ -131,8 +130,8 @@ with tempfile.TemporaryDirectory(prefix="căutare ") as folder:
     shutil.copy2(ROOT / "rust" / "fieldkit-find" / "target" / "release" / finder.EXE, alone)
     findlist.fresh(alone.with_name("fieldkit-find.tsv"))
     bare = {k: v for k, v in os.environ.items() if k.upper() == "SYSTEMROOT"}
-    r = subprocess.run([alone], input="ordinateur lent\n1\n1\n0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
-                       env={**bare, "LANG": "fr_FR.UTF-8"}, timeout=60)
+    r = subprocess.run([alone], input="ordenador lento\n1\n1\n0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
+                       env={**bare, "FIELDKIT_LANG": "es"}, timeout=60)
     assert r.returncode == 0 and "fieldkit cards show hog" in r.stdout and "What do you want" not in r.stdout, (r.stdout, r.stderr)
 if os.environ.get("CI"):                                # never on somebody's own desktop
     made = find("--shortcut")

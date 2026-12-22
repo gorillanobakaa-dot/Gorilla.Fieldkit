@@ -1,7 +1,7 @@
 # A file somebody left open (G17.51): each swap must make a test in tests/test_heldfile.py fail.
 #   python -m fieldkit mutate --plan tests/heldfile_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_heldfile.py
 - file: fieldkit/core/heldfile.py
-  swap: ["    if _try_replace(tmp, target):\n        Path(str(target) + \".new\").unlink(missing_ok=True)   # fresh text supersedes a parked one\n        return \"replaced\"", "    if False:\n        return \"replaced\""]
+  swap: ["    if _try_replace(tmp, target, tries=5):\n        Path(str(target) + \".new\").unlink(missing_ok=True)   # fresh text supersedes a parked one\n        return \"replaced\"", "    if False:\n        return \"replaced\""]
   why: "a free file is replaced the plain way"
 - file: fieldkit/core/heldfile.py
   swap: ["        Path(str(target) + \".new\").unlink(missing_ok=True)   # fresh text supersedes a parked one", "        pass"]
@@ -18,3 +18,9 @@
 - file: fieldkit/core/heldfile.py
   swap: ["and Path(exe).stem.lower() not in allow:", "and False:"]
   why: "a program on the never-close list is never a candidate"
+- file: fieldkit/core/heldfile.py
+  swap: ["target, tries=5)", "target, tries=1)"]
+  why: "a reader that is gone in a moment is waited for"
+- file: fieldkit/core/heldfile.py
+  swap: ["return isinstance(e, PermissionError) or ", "return "]
+  why: "a refusal without a Windows number is a held file too"

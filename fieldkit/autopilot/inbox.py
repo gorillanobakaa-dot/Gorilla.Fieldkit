@@ -648,27 +648,38 @@ def at_laptop(it):
     return bool(re.search(AT_LAPTOP, " ".join(str(it.get(k) or "") for k in ("title", "why", "what", "command"))))
 
 
+def _w(key, **blanks):
+    """One word of the inbox screens in the person's language (inbox_words.yaml, G17.50); English where one is missing."""
+    import yaml
+    from fieldkit.core import uilang
+    try:
+        d = yaml.safe_load(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        d = {}
+    return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)
+
+
 def steps(it, here=False):
     """-> the plain steps for one item, from what the item has. `here`: read inside the index, where keys act."""
-    out = ["Go to the laptop: this cannot be done from elsewhere."] if at_laptop(it) else []
-    out.append("Read why it needs you (above).")
+    out = [_w("go_laptop")] if at_laptop(it) else []
+    out.append(_w("read_why"))
     from .. import review
     if here:
         if review.left_to_owner(it):
-            out.append("Do it yourself (copy the command below if there is one), then press d.")
+            out.append(_w("here_own"))
         elif it.get("command"):
-            out.append("To do it: press a. The command below then runs.")
+            out.append(_w("here_cmd"))
         else:
-            out.append("To answer: press a, then type your words if it asks.")
-        return out + ["To leave it: press q. To drop it for good: press f."]
+            out.append(_w("here_answer"))
+        return out + [_w("here_leave")]
     if review.left_to_owner(it):
-        out.append("Do it yourself (copy the command below if there is one).")
-        out.append(f"When it is done, run `fk inbox done {it['n']}`. Typing a only marks it APPROVED; it stays open.")
+        out.append(_w("own"))
+        out.append(_w("own_done", n=it["n"]))
     elif it.get("command"):
-        out.append(f"To do it: in a terminal run `fk inbox show {it['n']}` and type a. The command below then runs.")
+        out.append(_w("cmd", n=it["n"]))
     else:
-        out.append(f"To answer: run `fk inbox show {it['n']}` in a terminal and type a: your words.")
-    out.append("To skip it: press Enter. To drop it for good: type f.")
+        out.append(_w("answer", n=it["n"]))
+    out.append(_w("skip"))
     return out
 
 
@@ -678,19 +689,19 @@ def lines(its):
     Owner, 2026-12-01: the old output was "just a wall of text"; one line each was too little. A person and a small
     model read paragraphs of up to about 60 words."""
     if not its:
-        return ["INBOX: empty - nothing waits for the owner"]
-    out = [f"INBOX: {len(its)} item(s) wait for you"]
+        return [_w("empty")]
+    out = [_w("count", n=len(its))]
     for it in its:
         again = f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""
-        mark = "[at the laptop] " if at_laptop(it) else ""
+        mark = _w("laptop_tag") if at_laptop(it) else ""
         if it.get("approved") and it.get("state") == "open":
-            mark = "[APPROVED, not done] " + mark
+            mark = _w("approved_tag") + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
         out += _wrap(_summary(it["why"]), "      ") + [""]
-    out += [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
+    out += [_w("read_one"), f"  fk inbox show {its[0]['n']}"]
     done = done_for_you()
     if done:
-        out += ["", f"DONE FOR YOU: {len(done)} item(s) went to Zero, not to you"]
+        out += ["", _w("done_for_you", n=len(done))]
         for r in done[-5:]:
             out += _wrap(r["title"], "  - ", "    ")
     return out
@@ -733,10 +744,10 @@ def how_to_run(it, here, by_owner):
     paste it?"). A command the review runs says so and asks for no copy; one the owner runs gets every click."""
     cmd = it.get("command")
     if not cmd:
-        return ["NOTHING TO COPY", "  Do what is described above by hand."]
+        return [_w("nothing_copy"), _w("by_hand")]
     if not by_owner:
         key = "Press a now" if here else f"Run fk inbox show {it['n']}, then type a"
-        return ["NOTHING TO COPY", *_wrap(f"{key}: Fieldkit runs this line for you.", "  ", "  "), "", cmd]
+        return [_w("nothing_copy"), *_wrap(f"{key}: Fieldkit runs this line for you.", "  ", "  "), "", cmd]
     if sys.platform == "win32":
         admin = bool(ADMIN.search(f"{it.get('title')} {it.get('why')} {cmd}"))
         open_it = ("Open PowerShell as Administrator: press the Windows key, type PowerShell, right-click it, "
@@ -748,7 +759,7 @@ def how_to_run(it, here, by_owner):
         paste = "Click inside the terminal, press Ctrl+Shift+V (that pastes it), then press Enter."
     steps = [open_it, "Select the line below with the mouse and press Ctrl+C (that copies it).", paste,
              "Come back here and press d." if here else f"Then run fk inbox done {it['n']}."]
-    rows = ["COPY THIS AND RUN IT YOURSELF"]
+    rows = [_w("copy_run")]
     for k, step in enumerate(steps, 1):
         rows += _wrap(step, f"  {k}. ", "     ")
     return rows + ["", cmd]
@@ -759,11 +770,11 @@ def detail(it, here=False):
     if it.get("options"):
         return decision(it, here)
     ask_explain(it)
-    out = [*explain_block(it), f"ITEM {it['n']}" + ("  [at the laptop]" if at_laptop(it) else ""), *_wrap(it["title"]), "",
-           f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
+    out = [*explain_block(it), _w("item", n=it["n"]) + (_w("at_laptop") if at_laptop(it) else ""), *_wrap(it["title"]), "",
+           _w("why_needs", kind=KINDS.get(it["kind"], it["kind"]))]
     for paragraph in _paragraphs(it["why"], 60):
         out += _wrap(paragraph) + [""]
-    out += ["WHAT TO DO"]
+    out += [_w("what_to_do")]
     for k, step in enumerate(steps(it, here), 1):
         out += _wrap(step, f"  {k}. ", "     ")
     from .. import review
@@ -773,16 +784,16 @@ def detail(it, here=False):
         done_it = own_done.replace(" N`", f" {it['n']}`")
     own = str(it.get("if_approve") or "")
     own = "" if "The review runs nothing" in own or review.left_to_owner(it) else own   # the stored default: a typed `a` does run the command
-    out += ["", "IF YOU DO IT", *_wrap(own or done_it),
-            "", "IF YOU SKIP IT", *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
+    out += ["", _w("if_do"), *_wrap(own or done_it),
+            "", _w("if_skip"), *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
     if here:
-        out += ["IF YOU FORGET IT (f)", *_wrap("It is closed as dismissed. Nothing is run."), ""]
+        out += [_w("if_forget"), *_wrap(_w("forget_text")), ""]
     out += how_to_run(it, here, review.left_to_owner(it))
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
     words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
     if words:
         out += ["", "WORDS"] + [row for meaning in words for row in _wrap(meaning)]
-    return out + ["", "WHEN IT IS DONE", "  press d" if here else f"  fk inbox done {it['n']}"]
+    return out + ["", _w("when_done"), _w("press_d") if here else f"  fk inbox done {it['n']}"]
 
 
 def _git(repo, *a):

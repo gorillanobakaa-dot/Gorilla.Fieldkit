@@ -47,7 +47,7 @@ def test_busy_counts_running_and_queued_per_system(fake):
     assert 33 <= w["oldest_wait_min"] <= 35
     assert w["eta_min"] and w["eta_min"] > 0                              # estimate from the finished 600 s job
     assert r["verdict"].startswith("FULL: the account's 40 GitHub computers are in use")
-    assert r["verdict"].endswith("30 jobs wait their turn; nothing is broken")
+    assert "30 jobs wait their turn; nothing is broken, but merges are slow until this queue is empty" in r["verdict"]
 
 
 def test_pull_requests_are_sorted_into_states(fake):
@@ -74,6 +74,10 @@ def test_idle_and_red_main_verdicts(fake):
     assert snap()["verdict"].startswith("IDLE")
     sc = fake_gh.busy_scenario(time.time())
     sc["runs"]["acme/Alpha"]["recent"][2]["conclusion"] = "failure"
+    fake(sc)
+    assert snap()["verdict"].startswith("RED: main of Alpha")
+    newer = dict(sc["runs"]["acme/Alpha"]["recent"][2], id=13, conclusion="cancelled", created_at=fake_gh.t(time.time() - 60))
+    sc["runs"]["acme/Alpha"]["recent"].append(newer)      # a newer push replaced its run: main is still red (2026-12-22)
     fake(sc)
     assert snap()["verdict"].startswith("RED: main of Alpha")
 

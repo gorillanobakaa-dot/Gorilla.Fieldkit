@@ -79,8 +79,6 @@ def reviewer_model(data=None):
 
 def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
     """-> (ok, text): the job's acceptance command; the exit code decides, its tail is the evidence."""
-    from .acceptline import plain
-    cmd = plain(cmd)                                   # jobs already in the ledger carry the brief's backticks
     if not cmd:
         return None, "no acceptance command"
     import shutil
@@ -99,16 +97,53 @@ def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
     finally:
         shutil.rmtree(base, ignore_errors=True)
     out = ((r.stdout or "") + (r.stderr or "")).strip()
-    return r.returncode == 0, f"exit {r.returncode}\n{out[-1500:]}"
+    return r.returncode == 0, f"exit {r.returncode}\n{out[-6000:]}"
+
+
+def kept(text, words=None):
+    """A job's report, or its reviewer's answer, as it is stored: whole up to report.max_words. A longer one loses its
+    middle and says so, never its last `ROWS: X=done` line, which the slot filler needs (cut at 300 characters until
+    2026-12-22: the verdicts of four jobs in one night were lost and their finished rows started again)."""
+    text = str(text or "")
+    words = int(words or load()["report"]["max_words"])
+    if len(text.split()) <= words and len(text) <= words * 40:         # one endless word is no report
+        return text
+    rows = re.findall(r"ROWS:[^\n]*", text)[-1:]
+    return middle_out(text, words, " ".join(rows[0].split()[:words // 2]) if rows else "")
+
+
+def middle_out(text, words, end=None):
+    """`text` in at most `words` words: its start and its end (or `end`), and in between how much was left out."""
+    text = str(text or "")
+    at = [m.span() for m in re.finditer(r"\S+", text)]
+    if len(at) > words:
+        last = text[at[len(at) - words // 2][0]:] if end is None else end
+        first = max(1, words - len(last.split()) - 8)
+        text = f"{text[:at[first - 1][1]]}\n[... {len(at) - first - len(last.split())} words left out here ...]\n{last}"
+    size = words * 40
+    if len(text) > size:
+        text = f"{text[:size // 2]}\n[... {len(text) - size} characters left out here ...]\n{text[-(size // 2):]}"
+    return text
+
+
+def whole(task, result, data=None):
+    """-> the task and the report as the reviewer gets them: inside its prompt, whole."""
+    d = data or load()
+    return middle_out(task, int(d["reviewer"]["max_task_words"])), kept(result, d["report"]["max_words"])
 
 
 def reviewer_prompt(task, result, accept_text, data=None):
-    """The whole context the reviewer gets: the task and the result, cut to the sizes in roles.yaml."""
-    r = (data or load())["reviewer"]
+    """The whole context the reviewer gets: the whole task, the whole report, what the acceptance command said."""
+    task, result = whole(task, result, data)
     return ("You are the REVIEWER, in a fresh small context. You did not do this work. Judge the result against the "
-            "task and the acceptance output. Do not redo the work; read files only if you must.\n\n"
-            f"TASK:\n{str(task)[:int(r['max_task_chars'])]}\n\nRESULT:\n{str(result)[-int(r['max_result_chars']):]}\n\n"
+            "task and the acceptance output. Do not redo the work; read files only if you must.\n"
+            "The task and the report below are complete. Read both from the first word to the last before you judge. "
+            "Where a line says that words were left out, open the file named under TASK FILE and read it whole, never "
+            "only its first or last lines.\n\n"
+            f"TASK:\n{task}\n\nRESULT:\n{result}\n\n"
             f"ACCEPTANCE COMMAND OUTPUT:\n{accept_text}\n\n"
+            "Answer with one line for each thing the task asks for: done, not done, or not shown, and where you see it. "
+            f"Explain each mistake as fully as the worker needs to repair it (up to {(data or load())['report']['max_words']} words in all).\n"
             "End with exactly one line: `VERDICT: PASS <why>`, or `VERDICT: SEND_BACK <the mistake, so the worker "
             "can fix it>`.")
 
@@ -135,7 +170,7 @@ def decide(accept_ok, review_kind, review_why, failures, data=None):
     else:
         why = review_why or "sent back"
     kind = "fix_itself" if int(failures) + 1 >= need else "send_back"
-    return {"kind": kind, "why": why[:600]}
+    return {"kind": kind, "why": kept(why)}
 
 
 def review(task, result, accept=None, failures=0, claude=None, cwd=None, run=fkproc.run, data=None):
@@ -148,7 +183,11 @@ def review(task, result, accept=None, failures=0, claude=None, cwd=None, run=fkp
     out = claude(reviewer_prompt(task, result, text, d), cwd=cwd, max_turns=int(r["turns"]),
                  timeout=float(r["wall_minutes"]) * 60, model=r["model"], role="reviewer")
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
-    kind, why = parse(str(res.get("result", "") or out.get("stdout", "")))
+    said = str(res.get("result", "") or out.get("stdout", ""))
+    kind, why = parse(said)
+    body = LINE.sub("", said).strip()
+    if kind == "send_back" and body:                   # the worker gets the whole review, not only its last line
+        why = f"{why}\n\nTHE WHOLE REVIEW:\n{body}"
     v = decide(ok, kind, why, failures, d)
     v.update(accept_ok=ok, usd=res.get("total_cost_usd"), reviewer=r["model"])
     return v
@@ -170,8 +209,9 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=fkproc
     if claude is None:
         from ..autopilot.run import claude
     r = d["reviewer"]
+    task, result = whole(task, result, d)
     out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n\nTASK:\n"
-                 f"{str(task)[:int(r['max_task_chars'])]}\n\nLAST RESULT:\n{str(result)[-int(r['max_result_chars']):]}\n\n"
+                 f"{task}\n\nLAST RESULT:\n{result}\n\n"
                  f"WHAT IS WRONG:\n{why}\n", cwd=cwd, max_turns=int(r["turns"]) * 4,
                  timeout=float(r["wall_minutes"]) * 60 * 2, model=r["model"], role="reviewer")
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
@@ -179,7 +219,7 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=fkproc
     kind = "pass" if ok else "fix_itself"
     return {"kind": kind, "usd": res.get("total_cost_usd"), "accept_ok": ok,
             "why": "the reviewer fixed it and the acceptance command passed" if ok else
-                   f"the reviewer's fix did not pass acceptance: {text[:300]}"}
+                   f"the reviewer's fix did not pass acceptance: {text}"}
 
 
 def stamp():

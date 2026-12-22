@@ -182,14 +182,14 @@ def test_every_language_says_everything_and_names_only_what_exists(monkeypatch):
         findlist.speak(findlist.export(), {"xx": {"name": "X", "say": {}, "goals": {"no-such-tool": ["x"]}}})
 
 
-def test_the_language_is_asked_for_then_chosen_then_the_system_s(monkeypatch, tmp_path):
+def test_the_language_is_chosen_else_english_never_the_systems(monkeypatch, tmp_path):
     monkeypatch.setattr(finder, "home", lambda: tmp_path)
     monkeypatch.setattr(finder.sys, "platform", "linux")
     monkeypatch.delenv("FIELDKIT_LANG", raising=False)
     monkeypatch.delenv("LC_ALL", raising=False)
     monkeypatch.delenv("LC_MESSAGES", raising=False)
     monkeypatch.setenv("LANG", "fr_FR.UTF-8")
-    assert finder.language() == "fr_FR.UTF-8"
+    assert finder.language() == "en"                          # the computer says French: English still (G17.50)
     (tmp_path / "find-language").write_text("de", encoding="utf-8")
     assert finder.language() == "de"
     monkeypatch.setenv("FIELDKIT_LANG", "ro")

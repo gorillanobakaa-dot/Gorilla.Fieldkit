@@ -274,3 +274,13 @@ def test_resting_never_hangs_on_a_holder_that_does_not_answer(tmp_path, monkeypa
     monkeypatch.delenv(A.NESTED)
     with A.resting("CI", tmp_path) as rests:
         assert rests is False                                              # no slot: nothing to give back
+
+
+def test_a_slot_asked_back_while_it_is_held_is_answered(tmp_path, monkeypatch):
+    """2026-12-22: the proof of this gate hung for 25 minutes: the waiter asked, the holder had never let go."""
+    monkeypatch.setattr(A, "POLL_S", 0.02)
+    with A.admitted("build", "job", root=tmp_path, local=ONE, temp_fn=lambda: None, say=lambda s: None):
+        back = tmp_path / f"rest-{os.getpid()}.back"
+        back.write_text("x", encoding="utf-8")
+        _until(lambda: not back.exists(), "the waiter would wait for ever")
+        assert [h["label"] for h in A.holders(tmp_path)] == ["job"]
