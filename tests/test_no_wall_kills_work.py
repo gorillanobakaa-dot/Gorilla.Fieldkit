@@ -57,6 +57,14 @@ def test_a_job_that_runs_for_a_month_is_still_a_job():
     assert tasks.elapsed_cell({"at": at, "wall": 0}, time.time()) == "  ran 12 min"
 
 
+def test_a_job_on_another_computer_stays_live_past_its_limit_until_it_reports():
+    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 10 * 60 * 60))
+    far = {"id": "T-far", "status": "started", "on": "VAIO", "wall": 120, "at": at}
+    assert tasks.is_live(far, time.time(), None)                       # 10 h old, limit 2 h: no clock ends it
+    assert not tasks.is_live(dict(far, status="done"), time.time(), None)
+    assert not tasks.is_live(dict(far, on=None), time.time(), None)    # no computer named: the old reading by age
+
+
 def test_a_lease_without_a_limit_ends_with_its_process_not_with_the_clock():
     import socket
     now = time.time()

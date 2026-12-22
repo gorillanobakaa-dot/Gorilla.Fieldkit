@@ -122,6 +122,16 @@ def test_the_round_decides_the_same_with_and_without_the_cache(life, tmp_path, m
     assert decide(True) == decide(False)
 
 
+def test_a_rewrite_with_the_same_size_and_the_same_file_time_is_seen(life):
+    """Windows keeps one file time for about 16 ms: a second write inside it looked unchanged and old news was served."""
+    _write(life, 26)
+    stamp = life.stat().st_mtime_ns
+    tasks.ledger()
+    life.write_bytes(life.read_bytes().replace(b"done", b"dead"))
+    os.utime(life, ns=(stamp, stamp))
+    assert tasks.ledger() == _reference(life)
+
+
 def test_git_is_asked_each_question_once_per_round(monkeypatch):
     from fieldkit.lifecycle import slotfill
     calls = []
