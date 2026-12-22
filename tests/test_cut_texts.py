@@ -104,11 +104,13 @@ def test_a_login_that_failed_is_not_asked_again_at_once(tmp_path, monkeypatch):
     (tmp_path / "auth.json").write_text(json.dumps({"ok": False, "at": 1000.0, "why": "not logged in"}), encoding="utf-8")
     calls = []
 
-    def run(*a, **k):
+    def status(run=None):
         calls.append(1)
-        raise OSError("no claude here")
-    assert modelauth.check(now=1010.0, run=run)["ok"] is False and not calls
-    modelauth.check(now=1000.0 + modelauth.NOT_OK_TTL + 1, run=run)
+        return {"error": "no claude here"}
+    monkeypatch.setattr(modelauth, "status", status)
+    monkeypatch.setattr(modelauth, "_write", lambda d: None)
+    assert modelauth.check(now=1010.0)["ok"] is False and not calls
+    modelauth.check(now=1000.0 + modelauth.NOT_OK_TTL + 1)
     assert calls                                              # after the minute it asks again
 
 
