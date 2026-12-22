@@ -102,3 +102,36 @@ def test_a_product_whose_children_cannot_be_read_keeps_the_old_count(ses):
     call = {"session_id": "other", "tool_name": "Agent", "tool_input": {"subagent_type": "Explore", "model": "haiku"}}
     assert [sm.spawn_refusal(call) for _ in range(sm.ECONOMY_SEARCHES)] == [None] * sm.ECONOMY_SEARCHES
     assert "are used" in sm.spawn_refusal(call)
+
+
+def test_a_place_released_after_a_later_gate_refused_the_call_is_free_at_once(ses):
+    """L02 / G18.30: a call another gate refused must not keep its reserved place for 120 s."""
+    assert start(ses, "u1") is None
+    held = sm._path("s1", ".running.json")
+    assert "u1" in json.loads(held.read_text(encoding="utf-8"))
+    sm.release({"session_id": "s1", "transcript_path": str(ses), "tool_use_id": "u1"})
+    assert json.loads(held.read_text(encoding="utf-8")) == {}
+    assert start(ses, "u2") is None
+
+
+def test_a_refusal_from_the_session_mode_is_stale_once_the_mode_is_set(ses, tmp_path, monkeypatch):
+    """L03 / G18.30: the repeat guard asks again when the mode file changed since the first refusal."""
+    from fieldkit.autopilot import repeatrefused as rr
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    call = {"session_id": "s1", "transcript_path": str(ses), "tool_name": "Agent", "cwd": str(tmp_path),
+            "tool_input": {"prompt": "x"}}
+    rr.remember(call, "SESSION MODE 1 ...")
+    assert rr.repeat_reason(call)
+    sm._path("s1").parent.mkdir(parents=True, exist_ok=True)
+    sm._path("s1").write_text(json.dumps(sm.record("3")), encoding="utf-8")
+    assert rr.repeat_reason(call) is None
+
+
+def test_route_choose_help_prints_help_and_an_unknown_session_is_refused(capsys, monkeypatch):
+    """L05 and L01 / G18.30."""
+    from fieldkit.lifecycle import routing
+    assert routing.main(["choose", "--help"]) == 0
+    assert "--session-mode" in capsys.readouterr().out
+    monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+    assert routing.main(["choose", "--session-mode", "3"]) == 2
+    assert "SESSION_ID" in capsys.readouterr().out
