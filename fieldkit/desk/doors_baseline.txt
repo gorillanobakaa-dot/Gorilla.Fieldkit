@@ -249,34 +249,22 @@ sessions-tag
 sync
 task
 task-adapters
-# --- files (27)
+# --- files (15)
 gorilla-size
 gorilla-size-age
-gorilla-size-apply
-gorilla-size-bench
 gorilla-size-compare
 gorilla-size-copy
 gorilla-size-dupes
 gorilla-size-empty
 gorilla-size-find
-gorilla-size-free
-gorilla-size-hash
 gorilla-size-move
-gorilla-size-profile
 gorilla-size-recycle
 gorilla-size-reparse
 gorilla-size-trash
 gorilla-size-types
 gorilla-size-undo
-gorilla-size-watch
 office
-pdf-bbox-check
-pdf-fillable-check
 pfind
-pptx-chart-check
-pptx-master-check
-pptx-schema-verdict
-size-dupfuncs
 # --- academic (19)
 academic
 docs
