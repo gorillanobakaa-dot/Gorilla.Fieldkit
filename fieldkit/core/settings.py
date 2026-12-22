@@ -10,6 +10,7 @@ ${LOCAL:key=default} gives the value used when the machine sets no key.
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]          # the Fieldkit folder
@@ -42,11 +43,46 @@ def installed_home():
     return None
 
 
+class OutsideTestRunner(RuntimeError):
+    pass
+
+
+RUNNER_MARK = "FIELDKIT_TEST_ISOLATED"            # tests/conftest.py sets it before any test file is imported
+_loaded = [0, False]                               # modules counted, answer: looked at again only after an import
+
+
+def _a_test_file_is_loaded(modules=None, tests=None):
+    tests = os.path.normcase(os.path.abspath(str(tests or ROOT / "tests"))) + os.sep
+    for m in list((sys.modules if modules is None else modules).values()):
+        f = getattr(m, "__file__", None)
+        if f and os.path.basename(f).startswith("test_") and os.path.normcase(os.path.abspath(f)).startswith(tests):
+            return True
+    return False
+
+
+def ran_outside_runner(env=None):
+    """True when a test file of this checkout is loaded in this process and the runner's isolation is not.
+    A test file keeps the real state safe only through tests/conftest.py and its always-on fixtures. 2026-12-22: two
+    sessions ran test files with a small runner of their own; the tests wrote 254 rows into the real job ledger, a
+    lease and the process list, and the keeper woke on a job that never existed. A check before a push runs the tests
+    with pytest, never by importing the file."""
+    if (os.environ if env is None else env).get(RUNNER_MARK):
+        return False
+    n = len(sys.modules)
+    if n != _loaded[0]:
+        _loaded[0], _loaded[1] = n, _a_test_file_is_loaded()
+    return _loaded[1]
+
+
+
 def state_root(root=None):
     """The folder whose state/ every checkout shares: the main checkout when `root` (default ROOT) is a linked git
     worktree, else `root` itself. 2026-10-28: each worktree wrote its own state/, so a task ledger, a hold, a turbo
     marker or a ROOM line written from a worktree never reached the command post (turbo stayed off with its original
     value recorded only in a worktree). Pure file reads, no git call."""
+    if ran_outside_runner():
+        raise OutsideTestRunner("a test file is loaded outside the test runner, so nothing keeps the real state folder "
+                                "safe: run it with `python -m pytest FILE` (its isolation lives in tests/conftest.py)")
     if (root is None or Path(root) == ROOT) and not (ROOT / ".git").exists():
         home = installed_home()                       # G15.22 installed layout (site-packages): the live state folder
         if home is not None:

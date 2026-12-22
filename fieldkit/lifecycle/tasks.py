@@ -680,6 +680,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
                 rec.update(how="autopilot runbook", runbook=str(rb), status=modelauth.WAITING,
                            answer=kept(modelauth.wait_line(auth), 300))
                 modelauth.file_inbox(auth["why"])
+                worktrees.own(wt, -1, tid)       # no process yet; the ledger says it waits, so its folder stays
                 _append(rec)
                 _room(f"task:{tid}", f"task {rec['status']} {rec['on']}: {rec['title']} ({rec['answer']})")
                 return rec
@@ -1302,6 +1303,9 @@ def resume_waiting(tasks, check=None, launch=None):
         return []
     from . import jobpid
     t.update(status="started", pid=r.get("pid"), log=r.get("log"), resumed="auth", born=jobpid.birth(r.get("pid")))
+    if r.get("pid") and t.get("worktree") and Path(t["worktree"]).is_dir():
+        from . import worktrees
+        worktrees.own(t["worktree"], r["pid"], t["id"])      # 38 of 91 kept folders had no such record (2026-12-22)
     if r.get("pid"):
         try:
             joblease.take(t["id"], r.get("pid"), t.get("worktree") or "", t.get("hash") or "", r.get("log") or "",
