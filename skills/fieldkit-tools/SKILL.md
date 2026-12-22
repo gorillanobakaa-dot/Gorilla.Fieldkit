@@ -246,3 +246,5 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit roadmap [init|write|tick|list]`: one page on where a project stands, from git, PRs, plan rows and jobs; `--write` saves ROADMAP.md.
 
 `fieldkit flow run NAME`: a YAML workflow with checkpoints, resume, triage and one scripted retry; also list, plan, bench, report.
+
+`fieldkit tester-path "fk next"`: runs commands from an empty home; HAND OVER only when no message leaves an open question.

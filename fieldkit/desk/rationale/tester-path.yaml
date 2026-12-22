@@ -1,0 +1,7 @@
+problem: A message that only says "file missing" makes a reader ask who deleted it, and what it was for.
+without_it: The owner finds the open-question messages one at a time, by hand, and each one costs a bad hour.
+analogy: A proofreader who reads every sign in a new building as a first-time visitor before the doors open.
+it_term: fresh-install output sweep
+protects_against: Errors, refusals and "nothing here" lines with no why, no word on loss and no next step.
+how_it_works: It runs each command from an empty home folder and checks the output against the 4-part rule in fieldkit/ui/message_rules.yaml.
+limits: A check can only tell by words; names that act on real state are skipped and listed in fieldkit/desk/tester_skip.yaml.
