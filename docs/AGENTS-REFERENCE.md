@@ -1,9 +1,10 @@
 # Fieldkit - instructions for coding agents
 
-TESTS: ONLY WHAT YOU TOUCHED (owner, 2026-10-27, permanent). Locally run only the tests that cover the changed files
-(`fieldkit testcost staged`; the pre-commit hook does exactly this); the full suite runs only in CI and a PR merges only
-on green CI. Never a full suite locally "to be sure". On Windows every heavy command runs under `fieldkit guard --`
-(the tool router refuses it otherwise). Do the job, not new tooling.
+TESTS RUN ON GITHUB, NOT HERE (owner, 2026-11-15: "All the tests for all the projects run on GitHub's computers, so we
+do not overload our computers"; it replaces "only what you touched" of 2026-10-27). The pre-commit hook runs no test: it
+runs the cheap gates and prints the test files CI will run (`fieldkit testcost staged`). A PR merges only on green CI.
+The one local run is a debugging session the owner asked for (`FIELDKIT_LOCAL_TESTS=1`). On Windows every heavy
+command runs under `fieldkit guard --` (the tool router refuses it otherwise). Do the job, not new tooling.
 
 BUILDS GO THROUGH `fieldkit emerge`, LIKE PORTAGE (owner, 2026-10-26 and 2026-10-27, permanent). Compiling, building
 and packaging any product of ours (Gorilla Firefox, the kernel, Gorilla OpenCode, gorilla-size) runs as
@@ -14,11 +15,11 @@ next run needs no model. The bar is the owner's pre-AI build script: a Firefox c
 unattended, zero AI tokens when nothing fails. A product with no recipe gets a recipe, not a hand-run. Skill:
 fieldkit-emerge.
 
-ASK THE OWNER: "ADD IT TO GIT?" (owner, 2026-10-27, permanent). `state/` is git-ignored and this repository is
-PUBLIC. Before a job ends, every document you wrote under `state/` (`state/proposed/`, `state/coordination/`) or
-`local/` that a later session or the owner needs (a design, a plan, a decision, a cost report) is named to the owner
-with one question: add it to git? Say that the repository is public and that `fieldkit privacy scan` runs before any
-add. Never add it silently, never leave it behind silently. Scratch, logs and test output need no question.
+`state/` STAYS UNTRACKED, NO QUESTION AT JOB END (owner, 2026-10-31: a fixed rule instead of the question "add it to
+git?" of 2026-10-27). `state/` is git-ignored and this repository is PUBLIC. A document you wrote under `state/` or
+`local/` (a brief, a report, an audit, a hand-over) stays there and is not shared until the owner says "add it to
+git". The one exception is a document a plan row names (rules/CORE.md DONE): it is added after `fieldkit privacy
+scan`. Never add anything else silently.
 
 Fieldkit is a set of deterministic tools. The model decides what to do; Fieldkit does
 it the same way every time and reports the result in JSON. Prefer a Fieldkit command
@@ -226,7 +227,8 @@ The owner speaks radio procedure. Zero = the net control station (the coordinati
 3. **Do not probe a script that runs on load.** Check `fieldkit tools check` first.
 4. **Nothing personal is published.** Run `fieldkit privacy scan REPO --git` before
    any commit, push or release. Nothing is pushed without the owner's yes: the signed owner-wide mandate is that
-   yes for `fieldkit ship push` / `push --tag` / `ship gh-release`; anything else waits for the owner.
+   yes for `fieldkit ship push` / `push --tag` / `ship gh-release`; anything else is ONE inbox item
+   (`fieldkit inbox add ... --kind hardline`) and the job carries on with what does not depend on it.
 5. **The same failure is never diagnosed twice.** When `triage` says unrecognised,
    add the signature once the real cause is known.
 6. **Report the platform honestly.** A Debian-only stage on Windows reports
