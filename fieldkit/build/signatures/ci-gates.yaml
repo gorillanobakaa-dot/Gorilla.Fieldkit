@@ -984,6 +984,14 @@ signatures:
   cause: A Python reader and its twin in rust/gorilla-audit give different text or numbers.
   fix: "change both in one commit; the named test shows the difference. ci_e2e.py now runs the comparison for every reader the parity tests name"
 
+- id: ci-background-start-with-no-record
+  pattern: "a Fieldkit supervisor starts a process outside the container and does not record it"
+  whole_log: true
+  gate: tests/test_procs.py
+  source: "PR 2472, job 158014512297, 2026-12-22: PR 2457 added a detached llama-server start to lifecycle/tune.py with no record; it merged green because its pull request did not run tests/test_procs.py, which reads the whole folder"
+  cause: A file in a supervisor folder (autopilot, emerge, lifecycle, thermal, peers) starts a process with Popen and never records it.
+  fix: "record the started process with procs.record(pid, CLASS, WHY) in the same file, or start it through the container. tests/testmap.yaml now runs tests/test_procs.py for every change in those folders"
+
 - id: ci-owner-item-without-labels-refused-unseen
   pattern: "E2E MANDATE INBOX OK|test_an_approved_item_with_no_command_leaves_the_owners_list"
   whole_log: true
