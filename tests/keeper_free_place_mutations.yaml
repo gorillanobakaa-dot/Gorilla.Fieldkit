@@ -1,0 +1,31 @@
+# proof for tests/test_keeper_starts_first.py, test_roadmap.py, test_ghnow.py: each line removed on purpose must be caught
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if not alarmed and name not in STARTS_FIRST:'
+  - 'if not alarmed:'
+  why: the CI of every PR is read before the ordered jobs start
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'max_workers=min(4, os.cpu_count() or 1, len(want))'
+  - 'max_workers=1'
+  why: 37 reads one after another again
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'time.monotonic() - looked >= REFILL_EVERY_S:'
+  - 'False:'
+  why: a free place stays empty until the next pass
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        if p.free_slots(ctx["led"]) > 0:'
+  - '        if True:'
+  why: a full computer is asked for a start at every look
+- file: fieldkit/roadmap/core.py
+  swap:
+  - 'if kept and e.get("status") == kept:'
+  - 'if False:'
+  why: pieces kept by decision count as work left
+- file: fieldkit/github/ghnow.py
+  swap:
+  - ' and x["conclusion"] in FINISHED:'
+  - ':'
+  why: a replaced run hides a red main

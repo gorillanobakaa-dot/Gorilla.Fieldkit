@@ -38,3 +38,88 @@ def test_a_rule_that_waits_is_named_with_its_seconds(tmp_path, monkeypatch):
     clock["step"] = 1
     keeper.tick(Ports(), cfg)
     assert keeper.load_state()["slow_walls"] == {}                     # fast again: the note goes
+
+
+class _Ports:
+    """A keeper with nothing to do but what one test gives it."""
+
+    def __init__(self, repo, prs=(), free=0):
+        self.repo, self._prs, self.free, self.asked = str(repo), list(prs), free, []
+
+    def __getattr__(self, name):
+        return lambda *a, **k: []
+
+    def ledger(self):
+        return {}
+
+    def prs(self):
+        return self._prs
+
+    def free_slots(self, led):
+        return self.free
+
+
+def _setup(tmp_path, monkeypatch, rules):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "is_open", lambda *a: False)
+    monkeypatch.setattr(keeper, "RULES", rules)
+    return {"every_min": 5, "hours": 24, "rules": {n: {"enabled": True} for n in rules}}
+
+
+def test_ordered_jobs_start_before_the_ci_of_every_pr_is_read(tmp_path, monkeypatch):
+    order = []
+    rules = {n: (lambda *a, _n=n: order.append(_n) or []) for n in ("main_red", "waiting_start", "later")}
+    cfg = _setup(tmp_path, monkeypatch, rules)
+    p = _Ports(tmp_path, [{"headRefOid": f"s{i}", "headRefName": "fix/x", "number": i} for i in range(3)])
+    p.ci_state = lambda sha: order.append("ci") or ("green", "")
+    monkeypatch.setattr(keeper, "slots_alarm", lambda *a: order.append("alarm"))
+    keeper.tick(p, cfg)
+    assert order == ["main_red", "waiting_start", "ci", "ci", "ci", "alarm", "later"]
+
+
+def test_the_ci_of_the_prs_is_read_a_few_at_a_time_and_one_bad_read_hides_nothing():
+    import threading
+    both = threading.Barrier(2, timeout=20)
+    prs = [{"headRefOid": s, "headRefName": "fix/x"} for s in ("a", "b", "a")]
+    prs += [{"headRefOid": "draft", "headRefName": "fix/x", "isDraft": True}, {"headRefOid": "other", "headRefName": "someone/x"}]
+
+    def ask(sha):
+        both.wait()                                                    # passes only when two reads run at once
+        if sha == "b":
+            raise RuntimeError("gh is away")
+        return "green", ""
+    cache = {}
+    old, keeper.os.cpu_count = keeper.os.cpu_count, lambda: 2
+    try:
+        keeper.read_ci(cache, prs, ask)
+    finally:
+        keeper.os.cpu_count = old
+    assert cache == {"a": ("green", ""), "b": ("none", "gh is away")}
+
+
+def test_a_place_that_comes_free_in_a_long_pass_is_taken_in_that_pass(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import waiting
+    clock, starts = {"t": 0.0}, []
+
+    def slow(p, rc, st, ctx):
+        clock["t"] += 61
+        return []
+
+    def quick(p, rc, st, ctx):
+        clock["t"] += 1
+        return []
+    rules = {"waiting_start": lambda *a: [], "slow": slow, "quick": quick, "quick2": quick}
+    cfg = _setup(tmp_path, monkeypatch, rules)
+    monkeypatch.setattr(keeper, "slots_alarm", lambda *a: None)
+    monkeypatch.setattr(time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(waiting, "items", lambda: [{"key": "k"}])
+    monkeypatch.setattr(keeper, "rule_waiting_start", lambda *a: starts.append(clock["t"]) or [])
+    keeper.tick(_Ports(tmp_path, free=1), cfg)
+    assert starts == [61.0]                                            # once after the slow rule, not after each quick one
+    starts.clear()
+    keeper.tick(_Ports(tmp_path, free=0), cfg)
+    assert starts == []                                                # no free place: nothing is tried
+    monkeypatch.setattr(waiting, "items", lambda: [])
+    keeper.tick(_Ports(tmp_path, free=1), cfg)
+    assert starts == []
