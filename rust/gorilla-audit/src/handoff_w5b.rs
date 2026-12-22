@@ -782,7 +782,7 @@ fn list(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
             v.push(("path", s(&r.path))); v.push(("last_activity", s(&r.last)));
             obj(v)
         }).collect();
-        return finish(ctx, obj(vec![("sessions", Json::Arr(items)), ("total", Json::Num(total as f64)), ("offset", Json::Num(from as f64)), ("limit", Json::Num(if o.limit > 0 { o.limit } else { total } as f64))]), 0);
+        return finish(ctx, obj(vec![("sessions", Json::Arr(items)), ("total", Json::Num(total as f64)), ("offset", Json::Num(o.offset as f64)), ("limit", Json::Num(if o.limit > 0 { o.limit } else { total } as f64))]), 0);
     }
     for r in sliced {
         let extra = if r.title.as_deref().map_or(false, |t| !t.is_empty()) || r.project.as_deref().map_or(false, |p| !p.is_empty()) { format!("  [{}] {}", r.project.clone().unwrap_or_default(), r.title.clone().unwrap_or_default()) } else { String::new() };
