@@ -1,0 +1,7 @@
+# fieldkit timers check: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/timers_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_timers.py
+- file: fieldkit/lifecycle/timers.py
+  swap:
+  - '        f = check() + stale_doc()'
+  - '        f = check()'
+  why: a stale page passes the check here and turns CI red one full run later
