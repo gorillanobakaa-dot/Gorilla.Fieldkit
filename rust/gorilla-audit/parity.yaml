@@ -99,6 +99,7 @@ commands:
       rust: relapse
       flag: --baseline
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--dest
       kind: option
       what: --dest
@@ -107,6 +108,7 @@ commands:
       rust: relapse
       flag: --dest
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:opt:--format
       kind: option
       what: --format
@@ -115,6 +117,7 @@ commands:
       rust: relapse
       flag: --format
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--from
       kind: option
       what: --from
@@ -123,6 +126,7 @@ commands:
       rust: relapse
       flag: --from
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--help
       kind: option
       what: --help
@@ -131,6 +135,7 @@ commands:
       rust: relapse
       flag: ''
       proof: tests/test_session_parity_w3.py::test_every_word_table_of_the_python_readers_is_in_the_rust_file
+      proven_by: tests/test_session_parity_w3.py::test_every_word_table_of_the_python_readers_is_in_the_rust_file
     - id: relapse:opt:--json
       kind: option
       what: --json
@@ -139,6 +144,7 @@ commands:
       rust: relapse
       flag: --format
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:opt:--ledger
       kind: option
       what: --ledger
@@ -147,6 +153,7 @@ commands:
       rust: relapse
       flag: --ledger
       proof: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
+      proven_by: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
     - id: relapse:opt:--mistakes
       kind: option
       what: --mistakes
@@ -155,6 +162,7 @@ commands:
       rust: relapse
       flag: --mistakes
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--out
       kind: option
       what: --out
@@ -163,6 +171,7 @@ commands:
       rust: relapse
       flag: --out
       proof: tests/test_session_parity_w3.py::test_the_scan_of_the_fixture_has_work_to_compare
+      proven_by: tests/test_session_parity_w3.py::test_the_scan_of_the_fixture_has_work_to_compare
     - id: relapse:opt:--prices
       kind: option
       what: --prices
@@ -171,6 +180,7 @@ commands:
       rust: relapse
       flag: --prices
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse:opt:--to
       kind: option
       what: --to
@@ -179,6 +189,7 @@ commands:
       rust: relapse
       flag: --to
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--week
       kind: option
       what: --week
@@ -187,6 +198,7 @@ commands:
       rust: relapse
       flag: --week
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse._clip
       kind: routine
       what: fieldkit/desk/relapse.py::_clip
@@ -195,6 +207,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._day
       kind: routine
       what: fieldkit/desk/relapse.py::_day
@@ -203,6 +216,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._rest
       kind: routine
       what: fieldkit/desk/relapse.py::_rest
@@ -211,6 +225,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._rust_args
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_args
@@ -240,6 +255,7 @@ commands:
       rust: relapse
       flag: cost
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.export
       kind: routine
       what: fieldkit/desk/relapse.py::export
@@ -248,6 +264,7 @@ commands:
       rust: relapse
       flag: export
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:fn:relapse.folder
       kind: routine
       what: fieldkit/desk/relapse.py::folder
@@ -256,6 +273,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.lines
       kind: routine
       what: fieldkit/desk/relapse.py::lines
@@ -264,6 +282,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.main
       kind: routine
       what: fieldkit/desk/relapse.py::main
@@ -272,6 +291,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.result
       kind: routine
       what: fieldkit/desk/relapse.py::result
@@ -280,6 +300,7 @@ commands:
       rust: relapse
       flag: json
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:fn:relapse.screen
       kind: routine
       what: fieldkit/desk/relapse.py::screen
@@ -288,6 +309,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse.todo
       kind: routine
       what: fieldkit/desk/relapse.py::todo
@@ -296,6 +318,7 @@ commands:
       rust: relapse
       flag: todo
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
     - id: relapse:fn:relapse.week
       kind: routine
       what: fieldkit/desk/relapse.py::week
@@ -304,6 +327,7 @@ commands:
       rust: relapse
       flag: week
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse.week_table
       kind: routine
       what: fieldkit/desk/relapse.py::week_table
@@ -312,6 +336,7 @@ commands:
       rust: relapse
       flag: week
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:fn:relapse.work_lines
       kind: routine
       what: fieldkit/desk/relapse.py::work_lines
@@ -320,6 +345,7 @@ commands:
       rust: relapse
       flag: show
       proof: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
+      proven_by: tests/test_session_parity_w3.py::test_every_branch_of_the_work_list_and_the_tables_is_the_same_on_a_hand_made_result
     - id: relapse:verb:todo
       kind: verb
       what: todo
@@ -328,6 +354,7 @@ commands:
       rust: relapse
       flag: todo
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_person_is_the_same
     - id: relapse:verb:export
       kind: verb
       what: export
@@ -336,6 +363,7 @@ commands:
       rust: relapse
       flag: export
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
     - id: relapse:verb:verify
       kind: verb
       what: verify
@@ -344,6 +372,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse:verb:open
       kind: verb
       what: open
@@ -352,6 +381,7 @@ commands:
       rust: relapse
       flag: open
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:verb:debts
       kind: verb
       what: debts
@@ -360,6 +390,7 @@ commands:
       rust: relapse
       flag: debts
       proof: relapse debts DIR --ledger FILE
+      proven_by: tests/test_session_parity_w3.py::test_the_debts_are_the_failures_seen_twice
     - id: relapse:verb:PATH (scan a log)
       kind: verb
       what: PATH (scan a log)
@@ -368,6 +399,7 @@ commands:
       rust: relapse
       flag: scan
       proof: relapse scan PATH --out DIR
+      proven_by: tests/test_session_parity_w3.py::test_the_scan_of_a_log_counts_what_the_old_reader_counts
     - id: relapse:output:--json (last result as data)
       kind: output
       what: --json (last result as data)
@@ -376,6 +408,7 @@ commands:
       rust: relapse
       flag: json
       proof: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
+      proven_by: tests/test_session_parity_w3.py::test_json_and_open_are_the_same
     - id: relapse:output:WORKLIST.md / worklist.json
       kind: output
       what: WORKLIST.md / worklist.json
@@ -384,6 +417,7 @@ commands:
       rust: relapse
       flag: todo
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
+      proven_by: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:output:export/*.csv + README.md
       kind: output
       what: export/*.csv + README.md
@@ -392,6 +426,7 @@ commands:
       rust: relapse
       flag: export
       proof: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
+      proven_by: tests/test_session_parity_w3.py::test_the_tables_are_the_same_byte_for_byte
   relapse-verify:
     modules: []
     modules_present: []
@@ -412,6 +447,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_a_ledger_that_does_not_match_the_log_is_caught_by_both
+      proven_by: tests/test_session_parity_w3.py::test_a_ledger_that_does_not_match_the_log_is_caught_by_both
     - id: relapse-verify:output:VERIFY.md
       kind: output
       what: VERIFY.md
@@ -420,6 +456,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
     - id: relapse-verify:output:MANIFEST.json (SHA-256 of every file read and written)
       kind: output
       what: MANIFEST.json (SHA-256 of every file read and written)
@@ -428,6 +465,7 @@ commands:
       rust: relapse
       flag: verify
       proof: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
+      proven_by: tests/test_session_parity_w3.py::test_counting_again_gives_the_same_numbers_and_the_same_hashes
   cost:
     modules:
     - fieldkit/tokens/cost_daily.py
@@ -1542,8 +1580,9 @@ commands:
     - id: rotate:fn:rotate._begin_takeover_write
       kind: routine
       what: fieldkit/tokens/rotate.py::_begin_takeover_write
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it creates the takeover and launch tables in state/rotate/takeovers.sqlite3 and opens a BEGIN IMMEDIATE write transaction"
     - id: rotate:fn:rotate._cell
       kind: routine
       what: fieldkit/tokens/rotate.py::_cell
@@ -1557,18 +1596,30 @@ commands:
     - id: rotate:fn:rotate._cumulative_done
       kind: routine
       what: fieldkit/tokens/rotate.py::_cumulative_done
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate cumulative-done
+      flag: cumulative-done
+      proof: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
     - id: rotate:fn:rotate._earlier_learned
       kind: routine
       what: fieldkit/tokens/rotate.py::_earlier_learned
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate earlier-learned
+      flag: earlier-learned
+      proof: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
     - id: rotate:fn:rotate._facts
       kind: routine
       what: fieldkit/tokens/rotate.py::_facts
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate facts
+      flag: facts
+      proof: tests/test_session_parity_w4i.py::test_facts_are_the_same
+      proven_by: tests/test_session_parity_w4i.py::test_facts_are_the_same
     - id: rotate:fn:rotate._fmt
       kind: routine
       what: fieldkit/tokens/rotate.py::_fmt
@@ -1609,8 +1660,9 @@ commands:
     - id: rotate:fn:rotate._in_background
       kind: routine
       what: fieldkit/tokens/rotate.py::_in_background
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS something: it runs a function on a background thread so the hook returns at once"
     - id: rotate:fn:rotate._inherit_work_for_session
       kind: routine
       what: fieldkit/tokens/rotate.py::_inherit_work_for_session
@@ -1629,18 +1681,27 @@ commands:
     - id: rotate:fn:rotate._journal_handoff
       kind: routine
       what: fieldkit/tokens/rotate.py::_journal_handoff
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it appends one handover record to state/rotate/handovers.jsonl"
     - id: rotate:fn:rotate._latest_work
       kind: routine
       what: fieldkit/tokens/rotate.py::_latest_work
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate latest-work
+      flag: latest-work
+      proof: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
     - id: rotate:fn:rotate._load
       kind: routine
       what: fieldkit/tokens/rotate.py::_load
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate agent-rule
+      flag: agent-rule
+      proof: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
     - id: rotate:fn:rotate._load_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_load_meter
@@ -1662,23 +1723,33 @@ commands:
     - id: rotate:fn:rotate._next_order
       kind: routine
       what: fieldkit/tokens/rotate.py::_next_order
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES something: the stop hook may hand the worker its next plan row (fieldkit/lifecycle/nextorder.py claims it), and it prints the order"
     - id: rotate:fn:rotate._note_drop
       kind: routine
       what: fieldkit/tokens/rotate.py::_note_drop
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate note-drop
+      flag: note-drop
+      proof: tests/test_session_parity_w4e.py::test_note_drop_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_note_drop_is_the_same
     - id: rotate:fn:rotate._pr_cache_file
       kind: routine
       what: fieldkit/tokens/rotate.py::_pr_cache_file
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate pr-cache-file
+      flag: pr-cache-file
+      proof: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
     - id: rotate:fn:rotate._register_work
       kind: routine
       what: fieldkit/tokens/rotate.py::_register_work
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: inside one write transaction on state/rotate/takeovers.sqlite3 it refuses a handoff of work another session holds, else appends the record to handovers.jsonl"
     - id: rotate:fn:rotate._root
       kind: routine
       what: fieldkit/tokens/rotate.py::_root
@@ -1687,8 +1758,9 @@ commands:
     - id: rotate:fn:rotate._save_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_save_meter
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it saves the session's meter to state/rotate/meters/ID.json (the cache measure() re-reads only new lines from); the Rust readers read a meter, never write one"
     - id: rotate:fn:rotate._stem
       kind: routine
       what: fieldkit/tokens/rotate.py::_stem
@@ -1702,8 +1774,12 @@ commands:
     - id: rotate:fn:rotate._surface_data
       kind: routine
       what: fieldkit/tokens/rotate.py::_surface_data
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate agent-rule
+      flag: agent-rule
+      proof: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
     - id: rotate:fn:rotate._table
       kind: routine
       what: fieldkit/tokens/rotate.py::_table
@@ -1712,8 +1788,12 @@ commands:
     - id: rotate:fn:rotate._taken_over_ids
       kind: routine
       what: fieldkit/tokens/rotate.py::_taken_over_ids
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate taken-over-ids
+      flag: taken-over-ids
+      proof: tests/test_session_parity_w4g.py::test_taken_over_ids_are_the_same
+      proven_by: tests/test_session_parity_w4g.py::test_taken_over_ids_are_the_same
     - id: rotate:fn:rotate._title_from_transcript
       kind: routine
       what: fieldkit/tokens/rotate.py::_title_from_transcript
@@ -1788,13 +1868,21 @@ commands:
     - id: rotate:fn:rotate.archived_ids
       kind: routine
       what: fieldkit/tokens/rotate.py::archived_ids
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate archived-ids
+      flag: archived-ids
+      proof: tests/test_session_parity_w4g.py::test_archived_ids_are_the_same
+      proven_by: tests/test_session_parity_w4g.py::test_archived_ids_are_the_same
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate caller
+      flag: caller
+      proof: tests/test_session_parity_w4e.py::test_caller_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_caller_is_the_same
     - id: rotate:fn:rotate.can_compact
       kind: routine
       what: fieldkit/tokens/rotate.py::can_compact
@@ -1807,13 +1895,18 @@ commands:
     - id: rotate:fn:rotate.cfg_for_source
       kind: routine
       what: fieldkit/tokens/rotate.py::cfg_for_source
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate cfg-for-source
+      flag: cfg-for-source
+      proof: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
+      proven_by: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
     - id: rotate:fn:rotate.check
       kind: routine
       what: fieldkit/tokens/rotate.py::check
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES while it reads: every judged session appends a row to verdicts.jsonl (log) and a session asked for by name gets a missing or damaged mark written again (repair_mark); the judging itself (judged, facts, config) is in Rust, the other agents' transcripts are not yet"
     - id: rotate:fn:rotate.compact_act
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_act
@@ -1835,13 +1928,21 @@ commands:
     - id: rotate:fn:rotate.config
       kind: routine
       what: fieldkit/tokens/rotate.py::config
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate config
+      flag: config
+      proof: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
+      proven_by: tests/test_session_parity_w4h.py::test_config_and_cfg_for_source_are_the_same
     - id: rotate:fn:rotate.coordination_dir
       kind: routine
       what: fieldkit/tokens/rotate.py::coordination_dir
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate coordination-dir
+      flag: coordination-dir
+      proof: tests/test_session_parity_w4e.py::test_coordination_dir_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_coordination_dir_is_the_same
     - id: rotate:fn:rotate.ctx_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::ctx_lines
@@ -1869,13 +1970,18 @@ commands:
     - id: rotate:fn:rotate.get
       kind: routine
       what: fieldkit/tokens/rotate.py::get
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate agent-rule
+      flag: agent-rule
+      proof: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_agent_rule_is_the_same
     - id: rotate:fn:rotate.handover
       kind: routine
       what: fieldkit/tokens/rotate.py::handover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it writes the dated PLAN.md section, the hand-over note, the brief file and a line in handovers.jsonl, and registers the work in the takeover store"
     - id: rotate:fn:rotate.hook
       kind: routine
       what: fieldkit/tokens/rotate.py::hook
@@ -1889,8 +1995,9 @@ commands:
     - id: rotate:fn:rotate.install_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::install_rule
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it puts the ROTATE rule block into an agent's own instruction file (GEMINI.md, AGENTS.md)"
     - id: rotate:fn:rotate.judged
       kind: routine
       what: fieldkit/tokens/rotate.py::judged
@@ -1908,8 +2015,9 @@ commands:
     - id: rotate:fn:rotate.log
       kind: routine
       what: fieldkit/tokens/rotate.py::log
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it appends one verdict row to state/rotate/verdicts.jsonl for every session judged"
     - id: rotate:fn:rotate.main
       kind: routine
       what: fieldkit/tokens/rotate.py::main
@@ -1918,13 +2026,18 @@ commands:
     - id: rotate:fn:rotate.measure
       kind: routine
       what: fieldkit/tokens/rotate.py::measure
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: unless told not to it saves the meter cache state/rotate/meters/ID.json each call; the Claude Code reading (facts, price) is in Rust, the other agents' adapters are not yet"
     - id: rotate:fn:rotate.next_step
       kind: routine
       what: fieldkit/tokens/rotate.py::next_step
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate next-step
+      flag: next-step
+      proof: tests/test_session_parity_w4e.py::test_texts_are_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_texts_are_the_same
     - id: rotate:fn:rotate.owner_turn
       kind: routine
       what: fieldkit/tokens/rotate.py::owner_turn
@@ -1942,8 +2055,9 @@ commands:
     - id: rotate:fn:rotate.pr_state
       kind: routine
       what: fieldkit/tokens/rotate.py::pr_state
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS gh (network) and WRITES state/rotate/prstate.json, the cache of each pull request's state"
     - id: rotate:fn:rotate.preflight_check
       kind: routine
       what: fieldkit/tokens/rotate.py::preflight_check
@@ -1952,18 +2066,24 @@ commands:
     - id: rotate:fn:rotate.release_launch
       kind: routine
       what: fieldkit/tokens/rotate.py::release_launch
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it gives back a reserved launch in state/rotate/takeovers.sqlite3"
     - id: rotate:fn:rotate.reserve_launch
       kind: routine
       what: fieldkit/tokens/rotate.py::reserve_launch
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it reserves the one launch of a scoped handoff in state/rotate/takeovers.sqlite3"
     - id: rotate:fn:rotate.rotation_done_line
       kind: routine
       what: fieldkit/tokens/rotate.py::rotation_done_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate done-line
+      flag: done-line
+      proof: tests/test_session_parity_w4e.py::test_texts_are_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_texts_are_the_same
     - id: rotate:fn:rotate.rule_present
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_present
@@ -1986,13 +2106,18 @@ commands:
     - id: rotate:fn:rotate.start_text
       kind: routine
       what: fieldkit/tokens/rotate.py::start_text
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate start-text
+      flag: start-text
+      proof: tests/test_session_parity_w4e.py::test_texts_are_the_same
+      proven_by: tests/test_session_parity_w4e.py::test_texts_are_the_same
     - id: rotate:fn:rotate.state_dir
       kind: routine
       what: fieldkit/tokens/rotate.py::state_dir
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the disk: besides naming state/rotate it makes the folder (mkdir parents), which the Rust verbs never do; the name alone is answered by rotate said-dir and meter-file"
     - id: rotate:fn:rotate.stop_hook
       kind: routine
       what: fieldkit/tokens/rotate.py::stop_hook
@@ -2010,8 +2135,9 @@ commands:
     - id: rotate:fn:rotate.takeover
       kind: routine
       what: fieldkit/tokens/rotate.py::takeover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it records which successor session acknowledged a scoped handoff, once, in state/rotate/takeovers.sqlite3"
     - id: rotate:fn:rotate.tidy_status_note
       kind: routine
       what: fieldkit/tokens/rotate.py::tidy_status_note
@@ -2047,8 +2173,12 @@ commands:
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate handover-call
+      flag: handover-call
+      proof: tests/test_session_parity_w4f.py::test_handover_call_is_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_handover_call_is_the_same
     - id: rotate:fn:rotate_stop._measure_new
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_measure_new
@@ -2057,33 +2187,51 @@ commands:
     - id: rotate:fn:rotate_stop._optout_log
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_optout_log
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it appends one line to state/rotate/optout.log for every use of FIELDKIT_ROTATE=off and creates the folder"
     - id: rotate:fn:rotate_stop._said_dir
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_said_dir
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate said-dir
+      flag: said-dir
+      proof: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
     - id: rotate:fn:rotate_stop._successor
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_successor
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate successor
+      flag: successor
+      proof: tests/test_session_parity_w4f.py::test_successor_is_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_successor_is_the_same
     - id: rotate:fn:rotate_stop.permanent_zero
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::permanent_zero
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate permanent-zero
+      flag: permanent-zero
+      proof: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
     - id: rotate:fn:rotate_stop.read_mark
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::read_mark
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate read-mark
+      flag: read-mark
+      proof: tests/test_session_parity_w4f.py::test_read_mark_is_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_read_mark_is_the_same
     - id: rotate:fn:rotate_stop.repair_mark
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::repair_mark
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it replaces a missing or damaged mark in state/rotate/said with a new one (through write_mark); a good mark is left alone"
     - id: rotate:fn:rotate_stop.stop_refusal
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::stop_refusal
@@ -2092,13 +2240,18 @@ commands:
     - id: rotate:fn:rotate_stop.write_mark
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::write_mark
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it writes the session's rotate mark (state/rotate/said/STEM.json) through a temporary file and a rename, so no reader sees half a mark; the Rust readers only read it"
     - id: rotate:fn:rotate_stop.zero_session
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::zero_session
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate zero-session
+      flag: zero-session
+      proof: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
     - id: rotate:fn:rotate_window.agy_session
       kind: routine
       what: fieldkit/tokens/rotate_window.py::agy_session
@@ -2112,8 +2265,9 @@ commands:
     - id: rotate:fn:rotate_window.start_claude
       kind: routine
       what: fieldkit/tokens/rotate_window.py::start_claude
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS a process: it opens a named terminal window with a fresh claude that reads the brief, then locks the old session"
     - id: rotate:fn:rotate_window.wait_for
       kind: routine
       what: fieldkit/tokens/rotate_window.py::wait_for
@@ -2122,23 +2276,27 @@ commands:
     - id: rotate:verb:check
       kind: verb
       what: check
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES while it reads: rotate check appends to verdicts.jsonl and rewrites a missing mark of a session asked for by name (see rotate.check)"
     - id: rotate:verb:handover
       kind: verb
       what: handover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: rotate handover writes the PLAN.md section, the note, the brief and the journal line (see rotate.handover)"
     - id: rotate:verb:takeover
       kind: verb
       what: takeover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: rotate takeover --note --as-session records the acknowledgement once (see rotate.takeover)"
     - id: rotate:verb:successor
       kind: verb
       what: successor
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS something: rotate successor opens a named terminal window (or asks Zero to start a visible session) and locks the old session once the new one has its first record"
     - id: rotate:verb:stop-hook
       kind: verb
       what: stop-hook
@@ -2147,18 +2305,24 @@ commands:
     - id: rotate:verb:surface
       kind: verb
       what: surface
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:verb:measure
       kind: verb
       what: measure
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: rotate measure keeps the meter cache state/rotate/meters/ID.json (see rotate.measure)"
     - id: rotate:output:state/rotate/meters, verdicts.jsonl, handovers.jsonl
       kind: output
       what: state/rotate/meters, verdicts.jsonl, handovers.jsonl
-      status: gap
+      status: keep-python
       wave: 4
+      why: "these are the files the writers above write (meters, verdicts, handover journal); the Rust readers read them (load-meter, cumulative-done, latest-work), nothing in Rust writes them"
   agent-sessions:
     modules:
     - fieldkit/agentsessions/cli.py
@@ -3056,8 +3220,9 @@ commands:
     - id: sessions:opt:--all
       kind: option
       what: --all
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task` (status --all, watch --hours, truth --since, friction jobs --since), which reads the job ledger and asks GitHub, or to `sessions rule --all`, which writes the standing rule block into every agent''s global file'
     - id: sessions:opt:--allow-expensive
       kind: option
       what: --allow-expensive
@@ -3124,18 +3289,21 @@ commands:
     - id: sessions:opt:--here
       kind: option
       what: --here
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk friction ack KEY` saves the acknowledgement file (state/friction-ack.json), and `friction check` asks every peer over the cable (a link request, not a disk read)'
     - id: sessions:opt:--hours
       kind: option
       what: --hours
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task` (status --all, watch --hours, truth --since, friction jobs --since), which reads the job ledger and asks GitHub, or to `sessions rule --all`, which writes the standing rule block into every agent''s global file'
     - id: sessions:opt:--idle-minutes
       kind: option
       what: --idle-minutes
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:opt:--install
       kind: option
       what: --install
@@ -3145,18 +3313,21 @@ commands:
     - id: sessions:opt:--interval
       kind: option
       what: --interval
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the data switch of verbs that stay Python: `sweep` (live process table, see --interval), `friction check` (asks peers over the cable and `ack` writes) and `task` (job ledger and GitHub); the verbs that are Rust (agent-sessions, roundup sitreps) have their own --json, proven in their rows'
     - id: sessions:opt:--keep
       kind: option
       what: --keep
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:opt:--model
       kind: option
       what: --model
@@ -3257,8 +3428,9 @@ commands:
     - id: sessions:opt:--since
       kind: option
       what: --since
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task` (status --all, watch --hours, truth --since, friction jobs --since), which reads the job ledger and asks GitHub, or to `sessions rule --all`, which writes the standing rule block into every agent''s global file'
     - id: sessions:opt:--stalled
       kind: option
       what: --stalled
@@ -3318,8 +3490,9 @@ commands:
     - id: sessions:fn:__init__._gb
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_gb
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it only formats the sweep line, whose numbers come from the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:fn:__init__._reap_now
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_reap_now
@@ -3337,8 +3510,9 @@ commands:
     - id: sessions:fn:__init__.cmd_friction
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_friction
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk friction ack KEY` saves the acknowledgement file (state/friction-ack.json), and `friction check` asks every peer over the cable (a link request, not a disk read)'
     - id: sessions:fn:__init__.cmd_task
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_task
@@ -3349,8 +3523,9 @@ commands:
     - id: sessions:fn:__init__.doctor
       kind: routine
       what: fieldkit/lifecycle/__init__.py::doctor
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it checks this machine''s rule files, desktop session store, household link and ledger (paths and the link registry only this computer knows); it changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:fn:__init__.main
       kind: routine
       what: fieldkit/lifecycle/__init__.py::main
@@ -3360,8 +3535,9 @@ commands:
     - id: sessions:verb:friction
       kind: verb
       what: friction
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk friction ack KEY` saves the acknowledgement file (state/friction-ack.json), and `friction check` asks every peer over the cable (a link request, not a disk read)'
     - id: sessions:verb:task
       kind: verb
       what: task
@@ -3372,23 +3548,30 @@ commands:
     - id: sessions:verb:roundup
       kind: verb
       what: roundup
-      status: gap
+      status: rust
       wave: 2
+      rust: 'roundup'
+      flag: 'sitreps'
+      proof: 'roundup sitreps: the read side of the roundup verb is Rust (wave 5); handover and allow --up-chain/--off stay Python (writers, see the roundup rows)'
+      proven_by: 'tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same'
     - id: sessions:verb:hidden
       kind: verb
       what: hidden
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `hidden --sitrep` writes and records a checked report file for each hidden session, and the scan keeps its throttle state in a file; the live scan also needs the process table (see sweep)'
     - id: sessions:verb:procs
       kind: verb
       what: procs
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:verb:board
       kind: verb
       what: board
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk board add` appends a Board row to state/coordination/PLAN.md and `board cost` writes the cost rows there; the Rust program never edits the plan'
     - id: sessions:verb:tag
       kind: verb
       what: tag
@@ -5460,8 +5643,12 @@ commands:
     - id: metrics:fn:metrics.net_part
       kind: routine
       what: fieldkit/metrics.py::net_part
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics net-part
+      flag: net-part
+      proof: 'test_the_net_part_is_the_same_field_by_field: old metrics.net_part and Rust compared field by field on a synthetic net log, 4 net states [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_net_part_is_the_same_field_by_field
     - id: metrics:fn:metrics.read_transcript
       kind: routine
       what: fieldkit/metrics.py::read_transcript
@@ -5483,8 +5670,12 @@ commands:
     - id: metrics:fn:metrics.tasks_part
       kind: routine
       what: fieldkit/metrics.py::tasks_part
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics tasks-part
+      flag: tasks-part
+      proof: 'test_the_tasks_part_is_the_same_field_by_field: old metrics.tasks_part and Rust compared field by field on a synthetic ledger, 3 windows [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_tasks_part_is_the_same_field_by_field
     - id: metrics:fn:metrics.transcript_files
       kind: routine
       what: fieldkit/metrics.py::transcript_files
@@ -5729,8 +5920,12 @@ commands:
     - id: refusals:fn:refusals.blocking_defect
       kind: routine
       what: fieldkit/refusals.py::blocking_defect
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals blocking
+      flag: blocking
+      proof: 'test_the_blocking_defect_is_the_same_for_every_branch: old refusals.blocking_defect and Rust compared on 8 briefs, every branch [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_blocking_defect_is_the_same_for_every_branch
     - id: refusals:fn:refusals.chunks
       kind: routine
       what: fieldkit/refusals.py::chunks
@@ -6264,8 +6459,12 @@ commands:
     - id: kpi:fn:kpi.saved_line
       kind: routine
       what: fieldkit/github/kpi.py::saved_line
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi sitrep
+      flag: sitrep
+      proof: 'test_the_sitrep_line_is_the_same: old kpi.saved_line and Rust compared as text on 9 saved passes (age, long blocker, traffic) [tests/test_session_parity_w2d.py]'
+      proven_by: tests/test_session_parity_w2d.py::test_the_sitrep_line_is_the_same
     - id: kpi:fn:kpi.send_zero
       kind: routine
       what: fieldkit/github/kpi.py::send_zero
