@@ -253,6 +253,31 @@ def read_only_spans(command):
     return spans
 
 
+_RUNNERS = {"run", "call", "check_call", "check_output", "popen", "system", "startfile", "spawn", "execv", "execvp"}
+
+
+def py_runs_push(text):
+    """G18.14/L59: True when Python source RUNS a push: a call to a program runner (subprocess.run, os.system, proc.run
+    ...) whose arguments hold it. A string that only sits in the file (a test case, a table, a docstring) runs
+    nothing. Source that does not parse falls back to the whole-text reading."""
+    import ast
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, MemoryError, RecursionError):
+        return bool(GIT_PUSH.search(text) or PY_PUSH.search(text))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        fn = node.func
+        name = (fn.attr if isinstance(fn, ast.Attribute) else fn.id if isinstance(fn, ast.Name) else "").lower()
+        if name not in _RUNNERS:
+            continue
+        parts = [n.value for a in node.args for n in ast.walk(a) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+        if GIT_PUSH.search(" ".join(parts)) or any(parts[i:i + 2] == ["git", "push"] for i in range(len(parts))):
+            return True
+    return False
+
+
 def script_push_folder(command, cwd=""):
     """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
     in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes.
@@ -271,7 +296,10 @@ def script_push_folder(command, cwd=""):
                 text = fh.read(SCRIPT_MAX)
         except OSError:
             continue
-        if GIT_PUSH.search(text) or PY_PUSH.search(text):
+        if f.lower().endswith(".py"):
+            if py_runs_push(text):
+                return _folder(command, ref.start(), where)
+        elif GIT_PUSH.search(text) or PY_PUSH.search(text):
             return _folder(command, ref.start(), where)
     return None
 
