@@ -141,7 +141,7 @@ def cmd_task(argv):
     ap.add_argument("--since", help="truth: only jobs ended on or after this date (YYYY-MM-DD)")
     ap.add_argument("--for", dest="for_", choices=["small"], help="lint: also check the brief for a small model "
                     "(one command per step, exact push command, PR branch said, an IF REFUSED line)")
-    ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/plan/rows; `fieldkit master` lists them) the brief serves")
+    ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/plan/rows; `fk master` lists them) the brief serves")
     ap.add_argument("--agent", help="start: the coding agent to run (antigravity, agy, gemini, codex, gorilla-opencode, claude)")
     ap.add_argument("--model", help="start: the worker's specific model (e.g. hydrogen, argon, carbon, o4-mini, sonnet)")
     ap.add_argument("--thinking", help="start: the reasoning/thinking level (lowest, low, medium, high, max)")
@@ -291,6 +291,9 @@ def cmd_task(argv):
             from .. import refusals
             refusals.record("task", f"not reported done: {e}")
             return 3
+        except tasks.BeingJudged as e:
+            print(f"NOT RECORDED YET  {e}")
+            return 0
         print(f"TASK {rec['id']}  {rec['status']}" + (f"  verdict {rec['verdict']}: {rec['verdict_why']}"
                                                        if rec.get("verdict") else ""))
         if a.status == "done" and rec["status"] == "done":    # G15.4: old open plan rows this change touched, said once

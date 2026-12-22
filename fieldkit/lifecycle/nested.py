@@ -166,14 +166,20 @@ def _text(c):
     return ""
 
 
+def _stream(fh):
+    """The lines of an open transcript one at a time, then close it: a transcript of many MB is never held whole."""
+    with fh:
+        yield from fh
+
+
 def children(transcript):
     """-> (started, detached): session ids this session started, and the ones it detached, from its transcript."""
     uses, started, detached = {}, [], set()
     try:
-        lines = Path(transcript).read_text(encoding="utf-8", errors="replace").splitlines()
+        fh = open(transcript, encoding="utf-8", errors="replace")
     except OSError:
         return [], set()
-    for line in lines:
+    for line in _stream(fh):
         try:
             e = json.loads(line)
         except ValueError:

@@ -67,18 +67,20 @@ def judge(pr, main_roll, now, c=None):
     queued = [x for x in checks if x["state"] == "queued"]
     idle_days = int((now - pr["updated"]) // 86400) if pr.get("updated") else 0
     n = pr["number"]
+    # `fk gh log N` alone answers "Name the repo" (2026-12-22): the printed command must run as it is
+    log = f"fk gh log {n}" + (f" --repo {pr['repo']}" if pr.get("repo") else "")
     if pr["mergeable"] == "CONFLICTING":
         return "CONFLICTING", "it no longer merges cleanly with main", f"fk gh update {n}"
     stuck = [x for x in running if x["age_s"] and x["age_s"] > c.get("job_limit_min", 360) * 60]
     if stuck:
         x = stuck[0]
         return ("STUCK WITH PROOF", f"{x['name']} is still listed as running after {int(x['age_s'] // 60)} min, "
-                f"past GitHub's {c.get('job_limit_min', 360)} min job limit", f"fk gh log {n}")
+                f"past GitHub's {c.get('job_limit_min', 360)} min job limit", log)
     if red:
         names = ", ".join(x["name"] for x in red[:3])
         if main_roll == "SUCCESS":
-            return "RED: own fault", f"{names} fails here and main is green", f"fk gh log {n}"
-        return "RED: not proven", f"{names} fails; main is not green, so the cause is not proven yet", f"fk gh log {n}"
+            return "RED: own fault", f"{names} fails here and main is green", log
+        return "RED: not proven", f"{names} fails; main is not green, so the cause is not proven yet", log
     if running:
         old = max(x["age_s"] or 0 for x in running)
         return "MOVING", f"{len(running)} running, the longest {int(old // 60)} min", "wait: fieldkit ship ci-wait " + str(n)

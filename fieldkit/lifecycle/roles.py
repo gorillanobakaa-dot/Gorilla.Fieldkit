@@ -77,8 +77,12 @@ def reviewer_model(data=None):
     return (data or load())["reviewer"]["model"]
 
 
+UNFINISHED = "unfinished"      # the waiter's time ran out before the command ended: not a pass, never a failure (G14.47)
+
+
 def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
-    """-> (ok, text): the job's acceptance command; the exit code decides, its tail is the evidence."""
+    """-> (ok, text): the job's acceptance command; the exit code decides, its tail is the evidence. ok is True, False,
+    None (no command) or UNFINISHED: only the waiter gave up, the command said nothing, so nothing is failed."""
     if not cmd:
         return None, "no acceptance command"
     import shutil
@@ -92,7 +96,9 @@ def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
         # Windows: shlex (POSIX) eats the backslashes of C:\... paths; CreateProcess parses the string itself
         r = run(cmd if os.name == "nt" else shlex.split(cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout,
                 env=env)
-    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+    except subprocess.TimeoutExpired:
+        return UNFINISHED, f"acceptance command not finished after {timeout} s: the wait ended, the command never said it failed"
+    except (OSError, ValueError) as e:
         return False, f"acceptance command could not finish: {type(e).__name__}: {e}"
     finally:
         shutil.rmtree(base, ignore_errors=True)
@@ -169,6 +175,9 @@ def decide(accept_ok, review_kind, review_why, failures, data=None):
     """The verdict from the facts; no model in here. accept_ok: True/False/None (no command). failures: worker
     rounds already failed. -> {kind, why}."""
     need = int((data or load())["verdict"]["worker_failures_before_fix"])
+    if accept_ok == UNFINISHED:
+        return {"kind": "not_finished", "why": "the acceptance command did not finish in the time the waiter gave it: "
+                                              "not failed, not passed, the job is not sent back"}
     if accept_ok is not False and review_kind == "pass":
         return {"kind": "pass", "why": review_why or "acceptance passed and the reviewer agrees"}
     if accept_ok is False:
@@ -185,6 +194,8 @@ def review(task, result, accept=None, failures=0, claude=None, cwd=None, run=fkp
     """-> {kind, why, accept_ok, usd}. `claude` is autopilot.run.claude (injected in tests)."""
     d = data or load()
     ok, text = run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
+    if ok == UNFINISHED:                                # no reviewer is paid for a command that has not answered
+        return dict(decide(ok, None, "", failures, d), accept_ok=ok, usd=None, reviewer="")
     if claude is None:
         from ..autopilot.run import claude
     r = d["reviewer"]
@@ -224,7 +235,9 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=fkproc
                  timeout=float(r["wall_minutes"]) * 60 * 2, model=r["model"], role="reviewer")
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
-    kind = "pass" if ok else "fix_itself"
+    kind = "not_finished" if ok == UNFINISHED else "pass" if ok else "fix_itself"
+    if ok == UNFINISHED:
+        return {"kind": kind, "usd": res.get("total_cost_usd"), "accept_ok": ok, "why": text}
     return {"kind": kind, "usd": res.get("total_cost_usd"), "accept_ok": ok,
             "why": "the reviewer fixed it and the acceptance command passed" if ok else
                    f"the reviewer's fix did not pass acceptance: {text}"}

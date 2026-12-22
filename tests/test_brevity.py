@@ -119,8 +119,17 @@ def test_a_clean_running_headless_job_is_stopped_by_its_record(tmp_path):
     stopped = []
     job = {"id": "T-1", "provider": "headless", "title": "job", "cwd": str(worktree(tmp_path)), "last": T0,
            "prs": [], "task": {"status": "started", "pid": 4242}}
-    r = brevity.endex("all", rows=[], jobs=[job], board={}, stopper=stopped.append, parked=lambda b: False)[0]
+    r = brevity.endex("T-1", rows=[], jobs=[job], board={}, stopper=stopped.append, parked=lambda b: False)[0]
     assert r["decision"] == "STOPPED" and stopped == [job["task"]]
+
+
+def test_endex_all_never_stops_a_running_job_that_is_not_named(tmp_path):
+    """G14.47: `fk endex all` used to stop every running headless job with a clean worktree."""
+    stopped = []
+    job = {"id": "T-1", "provider": "headless", "title": "job", "cwd": str(worktree(tmp_path)), "last": T0,
+           "prs": [], "task": {"status": "started", "pid": 4242}}
+    r = brevity.endex("all", rows=[], jobs=[job], board={}, stopper=stopped.append, parked=lambda b: False)[0]
+    assert r["decision"] == "KEEP" and stopped == [] and "fk endex T-1" in r["do"]
 
 
 # ------------------------------------------------------------------ the archive gate
@@ -219,7 +228,7 @@ def test_gather_reports_merged_prs_and_visible_sessions():
 # ------------------------------------------------------------------ ENDEX archive workflow (owner order 2026-12-11)
 
 def plan(tmp_path, unread=None, now=T0 + 3600, wt=None, **kw):
-    return brevity.endex("all", rows=[row(tmp_path, wt or worktree(tmp_path), **kw)], jobs=[], now=now, recs={}, board={},
+    return brevity.endex(kw.pop("target", "bbbbbbbb"), rows=[row(tmp_path, wt or worktree(tmp_path), **kw)], jobs=[], now=now, recs={}, board={},
                          parked=lambda b: False, unread=unread or (lambda r: ("claude:bbbbbbbb@H", [], [])))[0]
 
 
@@ -227,6 +236,11 @@ def test_archive_line_unpins_then_archives(tmp_path):
     r = plan(tmp_path)
     assert r["do"] == ('set_pinned session_id="local_bbbbbbbb-2222" pinned=false -> '
                        'archive_session session_id="local_bbbbbbbb-2222"')
+
+
+def test_endex_all_leaves_a_pin_alone_only_a_named_session_is_unpinned(tmp_path):
+    r = plan(tmp_path, target="all")
+    assert r["do"] == 'archive_session session_id="local_bbbbbbbb-2222"' and "set_pinned" not in r["do"]
 
 
 def test_stale_notes_are_acked_between_unpin_and_archive(tmp_path):

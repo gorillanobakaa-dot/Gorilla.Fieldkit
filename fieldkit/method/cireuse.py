@@ -18,6 +18,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from ..core import filecache
+
 NORMAL = "sources changed"          # the one reason for reuse 0 that is not a fault
 STREAK = 3                          # runs in a row
 WINDOW = 10                         # newest runs read
@@ -129,15 +131,13 @@ def record_saved(run_id, saved_s, now=None, home=None):
     folder = Path(home or os.environ.get("FIELDKIT_KPI_DIR") or _kpi_home())
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "reuse-saved.jsonl"
-    seen = set()
     if path.is_file():
-        for text in path.read_text(encoding="utf-8").splitlines():
+        for text in filecache.iter_lines(path):            # one line at a time: the file is never held whole
             try:
-                seen.add(json.loads(text)["run"])
+                if json.loads(text)["run"] == str(run_id):
+                    return False
             except (ValueError, KeyError):
                 pass
-    if str(run_id) in seen:
-        return False
     with open(path, "a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps({"run": str(run_id), "at": time.time() if now is None else now, "saved_s": int(saved_s)}) + "\n")
     return True
@@ -154,7 +154,7 @@ def saved_minutes(day=None, home=None, now=None):
     day = day or time.strftime("%Y-%m-%d", time.gmtime(time.time() if now is None else now))
     total = 0
     try:
-        for text in path.read_text(encoding="utf-8").splitlines():
+        for text in filecache.iter_lines(path):
             try:
                 row = json.loads(text)
             except ValueError:

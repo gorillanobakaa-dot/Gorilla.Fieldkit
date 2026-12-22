@@ -162,3 +162,19 @@ def test_the_live_copy_is_refused_to_everyone_zero_included(world, sid, cmd):
 def test_the_guard_and_the_hook_switch_name_the_same_live_copy():
     from fieldkit.hookd import switch
     assert cg.INSTALLED == switch.INSTALLED.lower()
+
+
+def test_a_worktree_named_by_a_plain_word_is_free_and_every_unclear_word_stays_refused(world):
+    """2026-12-22: `W=<worktree>; cd $W && git switch -c x` was refused as the main checkout."""
+    main, wt, logged = world
+    for cmd in (f"W={wt.as_posix()}; cd $W && git switch -c x", f'M={main.as_posix()}; W="{wt.as_posix()}"\ncd "$W" && git commit -m x',
+                f"W={wt.as_posix()} && git -C ${{W}} commit -m x", f"P={wt.parent.as_posix()}; cd $P/wt && git switch x"):
+        assert cg.pretool(call(cmd, main)) is None, cmd
+    for cmd in (f"M={main.as_posix()}; cd $M && git switch x", "cd $W && git switch x", f"W={wt.as_posix()}; cd '$W'; git switch x",
+                f"W={wt.as_posix()}; W={main.as_posix()}; cd $W && git switch x", f"false && W={wt.as_posix()}; cd $W; git switch x",
+                f"W={wt.as_posix()}; true && W={main.as_posix()}; cd $W; git switch x",
+                f"W={wt.as_posix()}; read W; cd $W; git switch x", f"W=$(cat f); cd $W; git switch x",
+                f"W={wt.as_posix()}; unset W; cd $W; git switch x", f"W={wt.as_posix()} true; cd $W; git switch x",
+                f"W={wt.as_posix()} | cat; cd $W; git switch x"):
+        assert cg.pretool(call(cmd, main)) is not None, cmd
+    assert cg.pretool(call(f"M={main.as_posix()}; cd $M && git switch x", wt)) is not None      # found from a worktree too

@@ -1,0 +1,18 @@
+- file: fieldkit/method/mainred.py
+  swap: ['        if main == "red":', '        if False:']
+  why: a pull request is updated to a main that is still red
+- file: fieldkit/method/mainred.py
+  swap: ['return bool(tests) and set(tests) <= theirs', 'return bool(tests) and bool(set(tests) & theirs)']
+  why: a failure of its own is hidden behind the red main
+- file: fieldkit/method/mainred.py
+  swap: ['or book.get(str(n), {}).get("sent")', '']
+  why: a pull request that is red on the green main is updated for ever
+- file: fieldkit/method/mainred.py
+  swap: ['    empty = [k for k in book if not book[k]]', '    empty = []']
+  why: an empty answer of a run still going is remembered for good
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if ctx["ci"](head)[0] != "red" or n in held:', 'if ctx["ci"](head)[0] != "red":']
+  why: the red-fix rule wakes a model for a red of main
+- file: fieldkit/mandate/mandate.py
+  swap: ['if "fix/*" in (cfg.get("push") or []):', 'if False:']
+  why: the refusal does not say how to go on

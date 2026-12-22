@@ -122,14 +122,18 @@ def _lease_file(key):
     return home() / "leases" / (_safe(key) + ".json")
 
 
-def lease_live(rec, now, pol, gone=frozenset()):
-    """A lease holds while its holder stopped (or took it) within lease_min and its session is not archived."""
+def lease_live(rec, now, pol, gone=frozenset(), live=frozenset()):
+    """A lease holds while its holder stopped (or took it) within lease_min and its session is not archived.
+    Past lease_min it still holds while the holder's session is alive (`live`: the names in the peers register,
+    peers.sessions): a clock alone never frees a row whose holder works (G14.47)."""
     if not rec:
         return False
     sid = str(rec.get("session") or "")
     if any(g and (g == sid or g.startswith(sid[:8])) for g in gone):
         return False
-    return now - float(rec.get("beat") or 0) < float(pol.get("lease_min", 180)) * 60
+    if now - float(rec.get("beat") or 0) < float(pol.get("lease_min", 180)) * 60:
+        return True
+    return any(x and str(x).lower() in live for x in (rec.get("station"), sid))
 
 
 def leases():
@@ -151,18 +155,18 @@ def _override(why, session):
         return False
 
 
-def take(key, session, now, pol, what="", gone=frozenset()):
+def take(key, session, now, pol, what="", gone=frozenset(), live=frozenset(), station=""):
     """-> (ok, why). The same holder renews; another live holder refuses; a stale lease is taken over (logged)."""
     with _locked():
         f = _lease_file(key)
         cur = _read(f, None)
-        if cur and cur.get("session") != session and lease_live(cur, now, pol, gone):
+        if cur and cur.get("session") != session and lease_live(cur, now, pol, gone, live):
             why = f"{key} is held by {str(cur.get('session'))[:8]} since {cur.get('since_h', '?')}"
             if not _override(why, session):
                 return False, why
         if cur and cur.get("session") != session:
             log("takeover", key=key, session=session, from_session=cur.get("session"), beat=cur.get("beat"))
-        rec = {"key": key, "session": session, "what": what[:300], "host": socket.gethostname(),
+        rec = {"key": key, "session": session, "what": what[:300], "host": socket.gethostname(), "station": station or "",
                "since": (cur or {}).get("since", now) if (cur or {}).get("session") == session else now, "beat": now}
         rec["since_h"] = time.strftime("%Y-%m-%d %H:%M", time.localtime(rec["since"]))
         _write(f, rec)
@@ -208,8 +212,8 @@ def in_pool(session, facts, pol, env=None):
     return any(re.search(p, first, re.I | re.M) for p in pool.get("first_message") or [])
 
 
-def held_by(session, now, pol, gone=frozenset()):
-    return [r for r in leases() if r.get("session") == session and lease_live(r, now, pol, gone)]
+def held_by(session, now, pol, gone=frozenset(), live=frozenset()):
+    return [r for r in leases() if r.get("session") == session and lease_live(r, now, pol, gone, live)]
 
 
 def renew(session, now):
@@ -311,6 +315,11 @@ class Ports:
         acked = {e.get("ref") for _, e in net.entries(start) if e.get("kind") == "ack" and e.get("from") == me}
         return [e for e in items if e.get("id") not in acked]
 
+    def live(self):
+        """-> lowercase names of the sessions alive on this computer (the peers register)."""
+        from ..peers import peers
+        return {e["name"].lower() for e in peers.sessions()}
+
     def gone(self):
         from ..tokens import rotate
         return rotate.archived_ids()
@@ -399,7 +408,7 @@ def src_orphan_order(ctx):
         if not any(g.startswith(sid8) for g in gone if g):
             continue                                       # its session lives: the order is still its own
         key = f"order:{o.get('id')}"
-        ok, _ = take(key, ctx["session"], ctx["now"], ctx["pol"], what=str(o.get("objective", "")), gone=gone)
+        ok, _ = take(key, ctx["session"], ctx["now"], ctx["pol"], what=str(o.get("objective", "")), gone=gone, live=ctx["live"], station=ctx["station"] or "")
         if ok:
             return {"kind": "orphan_order", "key": key,
                     "text": (f"order {o.get('id')} of archived station {station} was never finished; you hold it now: "
@@ -468,10 +477,10 @@ def free_row(rows, held, in_flight, skip):
 
 def src_plan_row(ctx):
     pol, ports, now = ctx["pol"], ctx["ports"], ctx["now"]
-    mine = [r for r in held_by(ctx["session"], now, pol, ctx["gone"]) if str(r["key"]).startswith("row:")]
+    mine = [r for r in held_by(ctx["session"], now, pol, ctx["gone"], ctx["live"]) if str(r["key"]).startswith("row:")]
     if len(mine) >= int(pol.get("rows_in_hand", 2)):
         return None
-    held = {str(r["key"])[4:] for r in leases() if str(r["key"]).startswith("row:") and lease_live(r, now, pol, ctx["gone"])}
+    held = {str(r["key"])[4:] for r in leases() if str(r["key"]).startswith("row:") and lease_live(r, now, pol, ctx["gone"], ctx["live"])}
     in_flight = ports.open_pr_text()
     skip = [s.upper() for s in pol.get("skip_status") or []]
     for rel in pol.get("plans") or []:
@@ -482,7 +491,7 @@ def src_plan_row(ctx):
             if not hit:
                 break
             ident, text, status = hit
-            ok, _ = take(f"row:{ident}", ctx["session"], now, pol, what=f"{rel}: {text}", gone=ctx["gone"])
+            ok, _ = take(f"row:{ident}", ctx["session"], now, pol, what=f"{rel}: {text}", gone=ctx["gone"], live=ctx["live"], station=ctx["station"] or "")
             if ok:
                 return {"kind": "plan_row", "key": f"row:{ident}",
                         "text": (f"the oldest free plan row is {ident} ({rel}, status {status[:60]}): {text[:900]}. "
@@ -544,8 +553,12 @@ def decide(session_id, transcript="", cwd=None, now=None, ports=None, pol=None, 
         gone = ports.gone()
     except Exception:  # noqa: BLE001
         gone = set()
+    try:
+        live = frozenset(ports.live())
+    except Exception:  # noqa: BLE001
+        live = frozenset()
     ctx = {"session": session_id, "station": station, "zero": "", "facts": facts, "ports": ports, "pol": pol,
-           "now": now, "sess": sess, "gone": gone}
+           "now": now, "sess": sess, "gone": gone, "live": live}
     with contextlib.suppress(Exception):
         ctx["zero"] = ports.zero()
     for name in pol.get("sources") or list(SOURCES):

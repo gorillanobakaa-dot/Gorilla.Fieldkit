@@ -20,6 +20,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..core import filecache
+
 HERE = Path(__file__).resolve().parent
 USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cached_tokens")
 
@@ -64,16 +66,16 @@ def log(kind, now=None, **kw):
 
 def ledger():
     try:
-        lines = (home() / "ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        lines = filecache.iter_lines(home() / "ledger.jsonl")
+        out = []
+        for x in lines:
+            try:
+                out.append(json.loads(x))
+            except ValueError:
+                continue
+        return out
     except OSError:
         return []
-    out = []
-    for x in lines:
-        try:
-            out.append(json.loads(x))
-        except ValueError:
-            continue
-    return out
 
 
 # -- 1. what a wake costs ----------------------------------------------------------------------------------------------
@@ -313,7 +315,33 @@ def is_seat(session):
         return False
 
 
-def sweep(now=None, stations=None, pol=None):
+def start_pending(now=None, pol=None, start=None):
+    """G14.47: a note whose fresh job could not start (daily limit, refused start) is never lost: the brief with the
+    handover waits, and each sweep starts it when a place is free. -> the hashes started."""
+    pol = pol or policy()
+    now = time.time() if now is None else now
+    led = ledger()
+    done = {r.get("hash") for r in led if r["kind"] == "fresh"}
+    today = sum(1 for r in led if r["kind"] == "fresh" and now - r["ts"] < 86400 and r.get("started"))
+    out = []
+    for r in led:
+        h = r.get("hash")
+        if r["kind"] != "pending" or h in done or not Path(r.get("brief") or "").is_file():
+            continue
+        if today >= int(pol["fresh"]["max_per_day"]):
+            break
+        try:
+            (start or _start_job)(Path(r["brief"]), pol, r.get("cwd") or "")
+        except Exception:  # noqa: BLE001 - it stays pending for the next sweep
+            continue
+        log("fresh", now, session=r.get("session", ""), hash=h, started=True)
+        done.add(h)
+        today += 1
+        out.append(h)
+    return out
+
+
+def sweep(now=None, stations=None, pol=None, start=None):
     """Retire every station of this computer idle longer than the cache lives. Zero compacts, it is never retired."""
     pol = pol or policy()
     if stations is None:
@@ -332,6 +360,7 @@ def sweep(now=None, stations=None, pol=None):
             retire(sid, branch=git_facts(cwd) if cwd else "", cwd=cwd, now=now,
                    why=f"idle {int(m['idle_s'] // 60)} min, longer than the cache lives", left=rec.get("sitrep") or "")
             out.append(sid)
+    start_pending(now, pol, start)
     return out
 
 
@@ -363,10 +392,12 @@ def fresh_job(session, task, why, now=None, pol=None, start=None):
                      f"{note or 'No handover on disk; start from the task and the repository.'}\n"
                      f"PLAN ITEM: {pol['fresh']['plan']}\n", encoding="utf-8")
     if sum(1 for r in seen if now - r["ts"] < 86400 and r.get("started")) >= int(pol["fresh"]["max_per_day"]):
+        log("pending", now, session=str(session), hash=h, brief=str(brief), cwd=(rec or {}).get("cwd") or "")
         return {"started": False, "brief": str(brief), "detail": "daily limit of fresh jobs reached: the brief waits"}
     try:
         job = (start or _start_job)(brief, pol, (rec or {}).get("cwd") or "")
     except Exception as e:  # noqa: BLE001 - a refused start is named, the brief stays on disk
+        log("pending", now, session=str(session), hash=h, brief=str(brief), cwd=(rec or {}).get("cwd") or "")
         return {"started": False, "brief": str(brief), "detail": str(e)[:200]}
     log("fresh", now, session=str(session), hash=h, started=True)
     return {"started": True, "brief": str(brief), "job": (job or {}).get("id", "")}

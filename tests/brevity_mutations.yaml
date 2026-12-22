@@ -31,3 +31,7 @@
   swap: ["            elif block:", "            elif False:"]
 - file: fieldkit/lifecycle/brevity.py
   swap: ["    bare = t.removeprefix(\"local_\")", "    bare = t"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["        if task and what == \"ARCHIVE\" and task.get(\"status\") == \"started\" and not named:", "        if False:"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["named and r.get(\"provider\") == \"claude-code\"", "r.get(\"provider\") == \"claude-code\""]
