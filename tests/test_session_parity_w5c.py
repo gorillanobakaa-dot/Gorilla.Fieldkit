@@ -196,7 +196,7 @@ def test_read_claude_same_events_and_redaction(tmp_path):
     p = tmp_path / "abc.jsonl"
     p.write_text("\n".join(json.dumps(x) for x in L) + "\nbroken\n", encoding="utf-8")
     want, got = _events(p, "claude-jsonl"), _rust_events(p, "claude-jsonl")
-    assert got == want and len(want) == 7
+    assert got == want and len(want) == 6     # text, three tools, the result; the junk part is skipped
     assert "hunter2" not in json.dumps(got) and "[REDACTED]" in got[0]["text"]
 
 
@@ -226,7 +226,7 @@ def test_read_copilot_same_events(tmp_path):
     p = d / "events.jsonl"
     p.write_text("\n".join(json.dumps(x) for x in L) + "\n", encoding="utf-8")
     assert _rust_events(p, "copilot-events") == _events(p, "copilot-events")
-    assert len(_events(p, "copilot-events")) == 7
+    assert len(_events(p, "copilot-events")) == 6     # the empty assistant message is skipped
 
 
 def test_read_gemini_same_events(tmp_path):
