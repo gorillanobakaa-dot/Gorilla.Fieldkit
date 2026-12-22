@@ -342,3 +342,12 @@ def test_the_same_question_in_other_words_is_found_but_never_stops_a_program(env
     assert how == "similar" and old["n"] == n
     assert inbox.asked_before("Turn on the public pages")[0] == ""
     assert inbox.add("Confirm your cloud account for the builder program", "w", kind="hardline", explain=LABELS)["n"] == n + 1
+
+
+def test_g18_24_d_on_agent_work_keeps_it_open_like_a(env):
+    """L36: `d` closed an item with no command and no owner step, so nobody did the work."""
+    inbox.add("Let a job mend the guard", "a job may not edit it", kind="hardline", explain=LABELS)
+    e = next(x for x in review.entries(env) if x["type"] == "inbox")
+    res = review.apply([e], "d", "", env, say=lambda *_: None)
+    it = inbox.items("open")[0]
+    assert res[0]["status"] == "approved-open" and it["approved"] is True and review.with_agents(it)
