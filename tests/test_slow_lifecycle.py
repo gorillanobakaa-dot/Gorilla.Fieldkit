@@ -321,7 +321,8 @@ def test_b021_06_a_head_whose_runs_all_ended_is_never_asked_again_and_a_new_head
     assert p._gh.calls == 2
 
 
-def test_b021_06_a_queued_run_is_asked_every_tick_and_a_stuck_run_is_still_said():
+def test_b021_06_a_queued_run_is_asked_every_tick_and_a_stuck_run_is_still_said(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)      # the clock is the test's own
     p = _ports([{"databaseId": 1, "status": "queued", "createdAt": _iso(_T0 - 9000), "headSha": "h1"}])
     st = {"done": {}}
     for k in range(3):
