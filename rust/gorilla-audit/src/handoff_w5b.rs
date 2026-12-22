@@ -918,8 +918,11 @@ fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
         let found = which(&cmd[0]).is_some();
         let shown = cmd.iter().map(|c| if c.contains(' ') { format!("\"{c}\"") } else { c.clone() }).collect::<Vec<_>>().join(" ");
         ctx.say(&format!("\n[PREVIEW - nothing launched] {shown}"));
+        // the old reader's line: the two variables a launch would set (claude also sets the thinking budget)
+        ctx.say(&format!("env: AGENT_THINKING_EFFORT={} AGENT_ECONOMY_MODE={}{}", card.thinking_effort, if card.economy_mode { "1" } else { "0" },
+            if prov == "claude" { format!(" MAX_THINKING_TOKENS={}", think_tokens(&card.thinking_effort)) } else { String::new() }));
         if !found { ctx.say(&format!("[warn] '{}' is not on PATH.", cmd[0])); }
-        if !card.approved { ctx.say("Add --approve (typed by you) to launch."); }
+        if !card.approved && !o.dry { ctx.say("Add --approve (typed by you) to launch."); }
         res.push(("command", strs(&cmd)));
         res.push(("binary_found", Json::Bool(found)));
     }
