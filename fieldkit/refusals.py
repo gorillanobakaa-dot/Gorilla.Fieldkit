@@ -138,7 +138,18 @@ def is_stop(text):
 def is_fixture(text):
     """A test fixture's refusal (refusals_policy.yaml fixtures): never a real problem, never shown (unhobbling item 5)."""
     t = " ".join((text or "").split())
-    return bool(t) and any(re.search(p, t, re.I) for p in policy().get("fixtures", []))
+    return bool(t) and any(re.search(p, t) for p in _fixture_res())
+
+
+_fixture_cache = [None, ()]
+
+
+def _fixture_res():
+    """The fixture patterns compiled once per policy (the policy object changes only when the file does)."""
+    pats = policy().get("fixtures", [])
+    if _fixture_cache[0] is not pats:
+        _fixture_cache[:] = [pats, tuple(re.compile(p, re.I) for p in pats)]
+    return _fixture_cache[1]
 
 
 BURST_S = 600                                            # repeats of one key closer than this are one occurrence
