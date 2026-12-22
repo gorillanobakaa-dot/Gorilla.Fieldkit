@@ -5643,13 +5643,18 @@ commands:
     - id: roundup:fn:roundup._fold_line
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_fold_line
-      status: gap
+      status: keep-python
       wave: 5
+      why: it only READS (one transcript line into the facts, in memory), but its only callers are roundup.read_transcript (inside the loop that
+        reads a transcript from the saved offset, and which WRITES the per-transcript cache transcript-facts.json); the Rust sitreps verb does
+        not call it, and no test compares it with a Rust twin, so no equivalence is claimed
     - id: roundup:fn:roundup._head
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_head
-      status: gap
+      status: keep-python
       wave: 5
+      why: it only READS (a hash of the first 512 bytes), but its only caller is roundup.read_transcript, which uses it to decide whether the
+        saved offset in transcript-facts.json still holds; that cache is written by Python only, so the check stays beside it
     - id: roundup:fn:roundup._is_up
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_is_up
@@ -5704,8 +5709,10 @@ commands:
     - id: roundup:fn:roundup._read_json
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_read_json
-      status: gap
+      status: keep-python
       wave: 5
+      why: it only READS (a JSON file into a dict, {} when missing or bad), but its only caller is roundup.read_transcript, which loads its own
+        cache transcript-facts.json and writes it back in the same call; the cache stays in Python, so this reader stays with it
     - id: roundup:fn:roundup._text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_text
