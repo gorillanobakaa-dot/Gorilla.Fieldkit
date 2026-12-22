@@ -18,6 +18,15 @@
 - file: fieldkit/autopilot/say.py
   swap: ["    return not (plain and _tracked(path))", "    return not plain"]
   why: "a private file git does not know (get_token.py, tokens/notes.yaml) is opened by the Read tool"
+- file: fieldkit/autopilot/say.py
+  swap: ["    if _ACCOUNT_SHAPE.search(norm) and not ((_CODE.search(norm) or _DATA.search(name)) and _tracked(path)):", "    if False:"]
+  why: "a browser's own files (User Data/Default/Preferences, Profiles/x/key4.db) are opened by the Read tool"
+- file: fieldkit/autopilot/say.py
+  swap: ["    if _ACCOUNT_SHAPE.search(norm) and not ((_CODE.search(norm) or _DATA.search(name)) and _tracked(path)):", "    if _ACCOUNT_SHAPE.search(norm):"]
+  why: "a tracked table under a folder called profiles, and a tracked STATE.json, are refused as a credential file again"
+- file: fieldkit/autopilot/say.py
+  swap: ["    if _ACCOUNT_SHAPE.search(norm) and not ((_CODE.search(norm) or _DATA.search(name)) and _tracked(path)):", "    if _ACCOUNT_SHAPE.search(norm) and not (_CODE.search(norm) or _DATA.search(name)):"]
+  why: "a private config.json or profiles table that is not in the repository is opened by the Read tool"
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["        if any(a <= ref.start(1) < b for a, b in reads):", "        if False:"]
   why: "a plain read (cat, sed -n, git add) of a file whose text holds a push is refused as a hand-typed push again"
