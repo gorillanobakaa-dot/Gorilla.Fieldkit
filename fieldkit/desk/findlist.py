@@ -117,7 +117,10 @@ def speak(records, spoken):
             if len(records[record]) == 6:
                 records[record].append({})
             records[record][6][code] = [clean(p) for p in phrases]
+    from fieldkit.core import uilang
     for code, doc in spoken.items():
+        if code not in uilang.LANGUAGES:      # G17.50: the menu offers the five; the other tables stay, out of the choice
+            continue
         add(records, "lang", code, shown_name(doc), doc.get("little"))
         records[f"lang:{code}"][4] = {f"{k}={v}" for k, v in doc["say"].items()}
 

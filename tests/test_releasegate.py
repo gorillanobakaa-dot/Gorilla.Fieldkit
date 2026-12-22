@@ -183,6 +183,36 @@ def test_every_place_that_publishes_a_release_goes_through_the_gate():
     assert not missing, f"publishes a release without the one-release-per-batch gate: {missing}"
 
 
+def test_a_recipe_makes_its_draft_through_the_release_door(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from fieldkit.emerge import stages
+    from fieldkit.method import releasecandidate as rc
+    calls, made = [], []
+
+    class GitHub:
+        def __init__(self, slug):
+            self.slug = slug
+
+        def release(self, tag):
+            return {"id": 7, "draft": True} if made else None
+
+        def api(self, path, *a):
+            return {"assets": [{"name": "old.zip"}]}
+
+        def gh(self, *a):
+            calls.append(a)
+    monkeypatch.setattr(rc, "GitHub", GitHub)
+    monkeypatch.setattr(rc, "create_draft", lambda gh, tag, title, notes: made.append((gh.slug, tag, title, notes)))
+    for n in ("old.zip", "new.zip"):
+        (tmp_path / n).write_bytes(b"x")
+    (tmp_path / "page.md").write_bytes(b"Hello\r\nthere\r\n")
+    monkeypatch.setattr(stages, "files_of", lambda files: [(tmp_path, tmp_path / n) for n in files])
+    out = stages.draft_release(SimpleNamespace(dry_run=False), "o/r", "v1", "One", tmp_path / "page.md", ["old.zip", "new.zip"])
+    assert out["ok"], out
+    assert made == [("o/r", "v1", "One", "Hello\nthere")]
+    assert [a[:3] for a in calls] == [("release", "upload", "v1")] and calls[0][3].endswith("new.zip")
+
+
 def test_gh_recent_skips_draft_and_zero_timestamps_and_uses_utc(monkeypatch):
     """Windows mktime overflows on gh's 0001-01-01T00:00:00Z draft timestamp (2026-11-18)."""
     import calendar

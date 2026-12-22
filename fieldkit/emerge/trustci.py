@@ -3,7 +3,8 @@ already ran the same commit. The answer is one of:
 
     green    every check run of the commit passed        -> the stage is skipped: TRUSTED-CI <url>
     red      a check run failed                          -> the stage fails with the run link
-    waiting  no check run yet, or some still running     -> emerge waits (bounded); it never runs the suite here
+    waiting  no check run yet, or some still running     -> emerge waits (bounded); it never runs the suite here,
+                                                            and its heavy-work slot goes to the next job meanwhile
     nocheck  CI cannot be read at all (no gh, no net)    -> treated as waiting, then fails closed
 
 `tests: local` (with `tests_why`) marks a stage whose repository has no CI. `--local-tests` runs a `ci` stage here
@@ -12,7 +13,9 @@ anyway (owner order). A dirty tree has no CI result: the stage is skipped and th
 import json
 import os
 import time
+from contextlib import ExitStack
 
+from .. import admission
 from .. import proc as fkproc
 from ..core import sync
 
@@ -83,14 +86,18 @@ def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state
         slug = ""
     if not slug or "/" not in slug:
         return "run-local", "no GitHub remote: no CI for this repository, the stage runs here"
-    t0 = clock()
-    while True:
-        kw = {k: tuple(v) for k, v in (("ignore", ignore), ("only", only)) if v}
-        st, text, url = state(slug, sha, **kw)
-        if st == "green":
-            return "skip", f"TRUSTED-CI {url} ({text})"
-        if st == "red":
-            return "fail", f"{text}: {url} (fix and push; do not repeat the suite here)"
-        if clock() - t0 >= wait_s:
-            return "fail", f"{text}; waited {int((clock() - t0) // 60)} min and it is not run here: build again when CI ends (or --local-tests)"
-        sleep(every_s)
+    t0, resting = clock(), False
+    with ExitStack() as wait:
+        while True:
+            kw = {k: tuple(v) for k, v in (("ignore", ignore), ("only", only)) if v}
+            st, text, url = state(slug, sha, **kw)
+            if st == "green":
+                return "skip", f"TRUSTED-CI {url} ({text})"
+            if st == "red":
+                return "fail", f"{text}: {url} (fix and push; do not repeat the suite here)"
+            if clock() - t0 >= wait_s:
+                return "fail", f"{text}; waited {int((clock() - t0) // 60)} min and it is not run here: build again when CI ends (or --local-tests)"
+            if not resting:                   # this job does no work now: the next heavy job may run
+                resting = True
+                wait.enter_context(admission.resting(f"GitHub CI on {sha[:10]}"))
+            sleep(every_s)

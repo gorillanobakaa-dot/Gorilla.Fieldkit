@@ -451,16 +451,22 @@ def promote(gh, tag, candidate, directory, assets, authorize, *, hotfix="", gate
         return _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, notes, hotfix, gate, platforms)
 
 
+def create_draft(gh, tag, title, notes):
+    """The one place that makes a draft release. A draft is not public: only promote_draft below, behind the
+    one-release-per-batch gate, publishes it."""
+    with tempfile.TemporaryDirectory(prefix="fieldkit-release-page-") as folder:       # LF only, equal to the page
+        lf_page = Path(folder) / "page.md"
+        lf_page.write_bytes(notes.encode("utf-8"))
+        gh.gh("release", "create", tag, "-R", gh.slug, "--draft", "--verify-tag", "--latest=false",
+              "--title", title, "--notes-file", str(lf_page))
+
+
 def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, notes, hotfix, gate, platforms):
     from . import releasegate
 
     row = gh.release(tag)
     if row is None:
-        with tempfile.TemporaryDirectory(prefix="fieldkit-release-page-") as folder:   # LF only, equal to the page
-            lf_page = Path(folder) / "page.md"
-            lf_page.write_bytes(notes.encode("utf-8"))
-            gh.gh("release", "create", tag, "-R", gh.slug, "--draft", "--verify-tag", "--latest=false",
-                  "--title", title, "--notes-file", str(lf_page))
+        create_draft(gh, tag, title, notes)
         pause = getattr(gh, "pause", time.sleep)
         for attempt in range(4):
             row = gh.release(tag)
