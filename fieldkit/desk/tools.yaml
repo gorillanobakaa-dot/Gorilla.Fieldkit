@@ -7343,6 +7343,8 @@ tools:
     tui_why: it runs a workflow's steps unattended and writes a log; the command line is the door, a screen would only wait for a key
 
 - id: roadmap
+  doors:
+    tui_why: "it writes one plain page (ROADMAP.md) from the project files and prints it; there is nothing to pick on a screen"
   title: 'Where a job or project stands on one page, written by a program: fk roadmap, init, write, tick; plain words, any project, ro/en, no model'
   harness: fieldkit
   entry:
