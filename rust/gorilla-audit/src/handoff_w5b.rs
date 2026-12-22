@@ -31,13 +31,13 @@ fn tail(x: &str, k: usize) -> String { let n = x.chars().count(); x.chars().skip
 
 // ---------- Python-shaped text ----------
 
-fn truthy(j: &Json) -> bool {
+pub(crate) fn truthy(j: &Json) -> bool {
     match j { Json::Null => false, Json::Bool(b) => *b, Json::Num(n) => *n != 0.0, Json::Str(x) => !x.is_empty(), Json::Arr(a) => !a.is_empty(), Json::Obj(o) => !o.is_empty() }
 }
-fn has(o: &Json, k: &str) -> bool { o.keys().contains(&k) }
+pub(crate) fn has(o: &Json, k: &str) -> bool { o.keys().contains(&k) }
 fn num_text(n: f64) -> String { if n.fract() == 0.0 && n.abs() < 1e15 { format!("{}", n as i64) } else { format!("{n}") } }
 /// str(x) of a JSON value as Python prints it in an f-string.
-fn pystr(j: &Json) -> String {
+pub(crate) fn pystr(j: &Json) -> String {
     match j { Json::Null => "None".into(), Json::Bool(b) => if *b { "True".into() } else { "False".into() }, Json::Num(n) => num_text(*n), Json::Str(x) => x.clone(), other => pydump(other) }
 }
 fn quote(o: &mut String, x: &str) {
@@ -53,7 +53,7 @@ fn quote(o: &mut String, x: &str) {
     o.push('"');
 }
 /// json.dumps(x, ensure_ascii=False): separators ", " and ": ".
-fn pydump(j: &Json) -> String {
+pub(crate) fn pydump(j: &Json) -> String {
     let mut o = String::new();
     fn w(j: &Json, o: &mut String) {
         match j {
@@ -104,7 +104,7 @@ struct TmU { sec: i32, min: i32, hour: i32, mday: i32, mon: i32, year: i32, wday
 extern "C" { fn localtime_r(t: *const i64, tm: *mut TmU) -> *mut TmU; }
 
 /// The local calendar fields (year, month, day, hour, minute, second) of an epoch second; UTC when the system gives none.
-fn local_parts(secs: i64) -> (i64, u32, u32, u32, u32, u32) {
+pub(crate) fn local_parts(secs: i64) -> (i64, u32, u32, u32, u32, u32) {
     #[cfg(windows)]
     unsafe {
         let mut tm = Tm::default();
@@ -181,7 +181,7 @@ fn agent_transcript(brain: &Path) -> Option<PathBuf> {
     [brain.join(".system_generated").join("logs").join("transcript.jsonl"), brain.join("transcript.jsonl")].into_iter().find(|p| p.is_file())
 }
 
-fn decode_ignore(b: &[u8]) -> String {
+pub(crate) fn decode_ignore(b: &[u8]) -> String {
     let mut o = String::new();
     let mut rest = b;
     loop {
@@ -376,7 +376,7 @@ fn content_text(content: &Json, tools: &mut Vec<String>) -> String {
     parts.join("\n")
 }
 
-fn pytrim(x: &str) -> &str { x.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)) }
+pub(crate) fn pytrim(x: &str) -> &str { x.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)) }
 
 struct Rec { role: String, text: String, tools: Vec<String>, cwd: String }
 
