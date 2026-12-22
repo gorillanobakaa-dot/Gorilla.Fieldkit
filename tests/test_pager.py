@@ -68,3 +68,20 @@ def test_a_waiting_person_or_dead_process_is_never_stopped(tmp_path, monkeypatch
     assert hung.scan(is_alive=lambda r: True) == []          # a console: a person can press a key
     hung.mark(False)
     assert hung.scan(is_alive=lambda r: False) == []         # gone: only the marker is removed
+
+
+def test_g18_18_only_the_harness_capture_file_is_trimmed(tmp_path, monkeypatch):
+    """L44: `fieldkit ship preflight > FILE` keeps every line; only a temp `*.output` file of an agent is trimmed."""
+    from fieldkit import pager
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "agent_shell", lambda *a, **k: "agent environment (test)")
+    mine = tmp_path / "preflight.txt"
+    cap = tmp_path / "abc.output"
+    for f in (mine, cap):
+        f.write_text("x", encoding="utf-8")
+    with open(mine) as m, open(cap) as c:
+        assert pager.agent_capture_file(m, tmp=str(tmp_path)) is False
+        assert pager.agent_capture_file(c, tmp=str(tmp_path)) is True
+    monkeypatch.setattr(task, "agent_shell", lambda *a, **k: "")
+    with open(cap) as c:
+        assert pager.agent_capture_file(c, tmp=str(tmp_path)) is False        # a person's terminal: whole
