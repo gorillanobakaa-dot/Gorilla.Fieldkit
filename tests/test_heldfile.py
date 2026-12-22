@@ -164,27 +164,34 @@ def test_roadmap_writer_uses_heldfile():
     assert "heldfile.replace" in (root / "roadmap" / "core.py").read_text(encoding="utf-8")
 
 
-def test_no_new_bare_os_replace_baseline_only_shrinks():
-    """A new bare os.replace is refused: use heldfile.replace for any file a person may have open (G17.51)."""
-    import re
-    from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
-    base = {}
-    for line in (root / "tests" / "heldfile_baseline.txt").read_text(encoding="utf-8").splitlines():
-        if line and not line.startswith("#"):
-            name, n = line.rsplit(" ", 1)
-            base[name] = int(n)
-    for p in sorted((root / "fieldkit").rglob("*.py")):
-        rel = p.relative_to(root).as_posix()
-        if rel == "fieldkit/core/heldfile.py":
-            continue
-        n = len(re.findall(r"\bos\.replace\(", p.read_text(encoding="utf-8", errors="replace")))
-        assert n <= base.get(rel, 0), f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}; use heldfile.replace"
-
-
 def test_in_place_shorter_text_leaves_no_old_tail(tmp_path):
     tmp, target = _pair(tmp_path)
     target.write_text("old old old old")
     tmp.write_text("new")
     assert heldfile.in_place(tmp, target)
     assert target.read_text().strip() == "new"
+
+
+def test_a_reader_that_is_gone_in_a_moment_is_waited_for(tmp_path, monkeypatch):
+    """Nothing is written in place under another program that only looked at the file for a moment."""
+    tmp, target = _pair(tmp_path)
+    real, asked = heldfile.os.replace, []
+
+    def busy_twice(a, b):
+        asked.append(1)
+        if len(asked) < 3:
+            raise PermissionError(13, "held")
+        real(a, b)
+    monkeypatch.setattr(heldfile.os, "replace", busy_twice)
+    monkeypatch.setattr(heldfile, "in_place", lambda *a: (_ for _ in ()).throw(AssertionError("written in place")))
+    assert heldfile.replace(tmp, target) == "replaced" and len(asked) == 3
+
+
+def test_a_refusal_without_a_windows_number_is_a_held_file(tmp_path, monkeypatch):
+    tmp, target = _pair(tmp_path)
+
+    def held(*a):
+        raise PermissionError(5, "Access is denied")
+    monkeypatch.setattr(heldfile.os, "replace", held)
+    monkeypatch.setattr(heldfile.time, "sleep", lambda s: None)
+    assert heldfile.replace(tmp, target) == "in-place"

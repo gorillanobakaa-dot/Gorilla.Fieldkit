@@ -9,7 +9,8 @@
     fieldkit free PATH --force             a person at a terminal only: kill the holder after it says what may be lost
 
 The ladder, stop at the first step that works:
- 1. os.replace (Linux and macOS allow it while a program has the file open; nothing is closed there).
+ 1. os.replace, five times in half a second (Linux and macOS allow it while a program has the file open; nothing is
+    closed there).
  2. write over the file in place (the reader stays open).
  3. close ONLY the window that shows this file (title holds the file name), politely: Windows WM_CLOSE, macOS osascript
     `close` of the document, Linux wmctrl -c. The program asks about unsaved text itself.
@@ -58,17 +59,23 @@ def _note(event, path, **kw):
 
 
 def _is_busy(e):
-    return isinstance(e, OSError) and (getattr(e, "winerror", None) in (5, 32, 33) or e.errno in BUSY)
+    return isinstance(e, PermissionError) or isinstance(e, OSError) and (
+        getattr(e, "winerror", None) in (5, 32, 33) or e.errno in BUSY)
 
 
-def _try_replace(tmp, target):
-    try:
-        os.replace(tmp, target)
-        return True
-    except OSError as e:
-        if _is_busy(e):
-            return False
-        raise
+def _try_replace(tmp, target, tries=1):
+    """os.replace, False when somebody holds the file. `tries`: a program that only reads it for a moment (another
+    Fieldkit command, a virus scanner) is gone after a few tenths of a second; then nothing is written in place."""
+    for left in range(tries - 1, -1, -1):
+        try:
+            os.replace(tmp, target)
+            return True
+        except OSError as e:
+            if not _is_busy(e):
+                raise
+        if left:
+            time.sleep(0.1)
+    return False
 
 
 def in_place(tmp, target):
@@ -209,7 +216,7 @@ def replace(tmp, target, reopen=True, wait_s=WAIT_S):
     'closed' (a window was closed, the file replaced and, with reopen, opened again) or 'parked' (unsaved work in the
     reader: backup + TARGET.new, tried again at the next call). Never raises for a held file."""
     tmp, target = Path(tmp), Path(target)
-    if _try_replace(tmp, target):
+    if _try_replace(tmp, target, tries=5):
         Path(str(target) + ".new").unlink(missing_ok=True)   # fresh text supersedes a parked one
         return "replaced"
     if in_place(tmp, target):
