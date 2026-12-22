@@ -178,3 +178,28 @@ def test_a_near_name_never_pulls_in_claude_account_data(tmp_path):
     (tmp_path / "notes.json").write_text("{}", encoding="utf-8")
     why = say.missing(str(tmp_path / "claude.json"), str(tmp_path))
     assert "does not exist" in why and ".claude.json" not in why
+
+
+def test_the_close_paths_do_not_depend_on_the_disk_order_or_on_caches(tmp_path, monkeypatch):
+    """2026-12-22: main went red because two calls listed the same folder in another order and the budget cut it elsewhere."""
+    (tmp_path / "__pycache__").mkdir()
+    (tmp_path / "__pycache__" / "plan.md").write_text("x", encoding="utf-8")
+    for i in range(8):
+        (tmp_path / f"plan{i}.md").write_text("x", encoding="utf-8")
+    real, got = say.os.scandir, []
+
+    class Listing(list):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    for backwards in (False, True):
+        def scandir(folder, backwards=backwards):
+            with real(folder) as it:
+                return Listing(sorted(it, key=lambda e: e.name, reverse=backwards))
+        monkeypatch.setattr(say.os, "scandir", scandir)
+        got.append(say.close_paths(str(tmp_path / "plan.md"), budget=4))
+        assert not any("__pycache__" in p for p in say.close_paths(str(tmp_path / "plan.md")))
+    assert got[0] == got[1] and got[0]

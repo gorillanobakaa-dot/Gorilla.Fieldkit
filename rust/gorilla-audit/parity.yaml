@@ -3506,6 +3506,11 @@ commands:
       what: fieldkit/capture/cli.py::_not_built
       status: gap
       wave: 5
+    - id: capture:fn:cli._sz
+      kind: routine
+      what: fieldkit/capture/cli.py::_sz
+      status: gap
+      wave: 5
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
@@ -3599,6 +3604,11 @@ commands:
     - id: capture:fn:cli.main
       kind: routine
       what: fieldkit/capture/cli.py::main
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.store_size
+      kind: routine
+      what: fieldkit/capture/cli.py::store_size
       status: gap
       wave: 5
     - id: capture:fn:cli.work
@@ -4293,8 +4303,8 @@ commands:
       what: fieldkit/refusals.py::_hook_rust
       status: keep-python
       wave: 2
-      why: it is the bridge itself, the Python side that sends the room hook to the Rust verb (refusals hook), keeps the last answer until
-        the ledger changes and falls back to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends the room hook to the Rust verb (refusals hook), keeps the last answer until the
+        ledger changes and falls back to the old reader; it goes when the old reader goes
     - id: refusals:fn:refusals._load
       kind: routine
       what: fieldkit/refusals.py::_load
