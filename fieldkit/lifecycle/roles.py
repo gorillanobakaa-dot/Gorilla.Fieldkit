@@ -80,7 +80,13 @@ def reviewer_model(data=None):
 UNFINISHED = "unfinished"      # the waiter's time ran out before the command ended: not a pass, never a failure (G14.47)
 
 
-def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
+def _while_it_moves(cmd, timeout=None, **kw):
+    """Run it to its end. `timeout` counts only seconds with no progress at all: tests that take an hour on an old laptop
+    are slow, not stuck."""
+    return fkproc.run_idle(cmd, idle=timeout, **kw) if timeout else fkproc.run(cmd, **kw)
+
+
+def run_acceptance(cmd, cwd=None, run=_while_it_moves, timeout=None):
     """-> (ok, text): the job's acceptance command; the exit code decides, its tail is the evidence. ok is True, False,
     None (no command) or UNFINISHED: only the waiter gave up, the command said nothing, so nothing is failed."""
     if not cmd:
@@ -97,7 +103,7 @@ def run_acceptance(cmd, cwd=None, run=fkproc.run, timeout=None):
         r = run(cmd if os.name == "nt" else shlex.split(cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout,
                 env=env)
     except subprocess.TimeoutExpired:
-        return UNFINISHED, f"acceptance command not finished after {timeout} s: the wait ended, the command never said it failed"
+        return UNFINISHED, f"acceptance command not finished: nothing moved for {timeout} s, and it never said it failed"
     except (OSError, ValueError) as e:
         return False, f"acceptance command could not finish: {type(e).__name__}: {e}"
     finally:
@@ -193,7 +199,16 @@ def decide(accept_ok, review_kind, review_why, failures, data=None):
     return {"kind": kind, "why": kept(why)}
 
 
-def review(task, result, accept=None, failures=0, claude=None, cwd=None, run=fkproc.run, data=None):
+ASK_AGAIN = ("Your reading is over: start no other command. From what you have read, write the review the task asked you for "
+             "and end with exactly one line: `VERDICT: PASS <why>` or `VERDICT: SEND_BACK <the mistake>`.")
+
+
+def _wall(minutes):
+    """The clock of a reviewer in seconds; 0 = none: the run is stopped only when it gives no sign of life."""
+    return float(minutes) * 60 or None
+
+
+def review(task, result, accept=None, failures=0, claude=None, cwd=None, run=_while_it_moves, data=None):
     """-> {kind, why, accept_ok, usd}. `claude` is autopilot.run.claude (injected in tests)."""
     d = data or load()
     ok, text = run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
@@ -203,10 +218,17 @@ def review(task, result, accept=None, failures=0, claude=None, cwd=None, run=fkp
         from ..autopilot.run import claude
     r = d["reviewer"]
     out = claude(reviewer_prompt(task, result, text, d), cwd=cwd, max_turns=int(r["turns"]),
-                 timeout=float(r["wall_minutes"]) * 60, model=r["model"], role="reviewer")
+                 timeout=_wall(r["wall_minutes"]), model=r["model"], role="reviewer")
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
     said = str(res.get("result", "") or out.get("stdout", ""))
     kind, why = parse(said)
+    if kind is None and res.get("session_id"):         # its turns ran out while it read: it answers from what it has read,
+        out = claude(ASK_AGAIN, cwd=cwd, max_turns=2, timeout=_wall(r["wall_minutes"]), model=r["model"],
+                     role="reviewer", resume=res["session_id"])          # or a finished job is done again for nothing
+        more = out.get("result") if isinstance(out.get("result"), dict) else {}
+        said = str(more.get("result", "") or out.get("stdout", ""))
+        kind, why = parse(said)
+        res = dict(more, total_cost_usd=(res.get("total_cost_usd") or 0) + (more.get("total_cost_usd") or 0))
     body = LINE.sub("", said).strip()
     if kind == "send_back" and body:                   # the worker gets the whole review, not only its last line
         why = f"{why}\n\nTHE WHOLE REVIEW:\n{body}"
@@ -223,7 +245,7 @@ def verdict_from_checks(checks, failures, data=None):
     return decide(False, None, "; ".join(bad), failures, data)
 
 
-def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=fkproc.run, data=None, check=None):
+def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None):
     """The worker failed twice: the reviewer model repairs the work itself, then the acceptance command decides.
     `check` (a callable -> (ok, text)) replaces the acceptance command (the goal path re-runs the job's own checks).
     -> {kind: pass | fix_itself, why, usd}. Never passes on its own word."""
@@ -235,7 +257,7 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=fkproc
     out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n\nTASK:\n"
                  f"{task}\n\nLAST RESULT:\n{result}\n\n"
                  f"WHAT IS WRONG:\n{why}\n", cwd=cwd, max_turns=int(r["turns"]) * 4,
-                 timeout=float(r["wall_minutes"]) * 60 * 2, model=r["model"], role="reviewer")
+                 timeout=_wall(r["wall_minutes"]), model=r["model"], role="reviewer")
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
     kind = "not_finished" if ok == UNFINISHED else "pass" if ok else "fix_itself"
