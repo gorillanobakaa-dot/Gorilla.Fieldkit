@@ -86,12 +86,37 @@ def std_handles(streams=None, platform=None):
 
 
 # -- process identity: PID + creation time ---------------------------------------
+def exited(pid):
+    """True only on PROOF that a Windows process has ended although its PID is still listed: Windows keeps an ended
+    process visible while any program holds a handle to it. The exit code is read directly: psutil's wait(0) says
+    "still running" while the PID is listed, so a dead lock holder looked alive (red CI 2026-12-22,
+    test_a_dead_holder_is_taken_over_at_once). A process that may not be opened gives False: no proof."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.OpenProcess.restype = wintypes.HANDLE
+    k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    k32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    h = k32.OpenProcess(0x1000, False, int(pid))          # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return False
+    try:
+        code = wintypes.DWORD()
+        return bool(k32.GetExitCodeProcess(h, ctypes.byref(code))) and code.value != 259   # STILL_ACTIVE
+    finally:
+        k32.CloseHandle(h)
+
+
 def _ct_psutil(pid):
     try:
         p = psutil.Process(int(pid))
         if p.status() == psutil.STATUS_ZOMBIE:
             return None
-        return float(p.create_time())
+        born = float(p.create_time())
+        return None if exited(pid) else born
     except (psutil.Error, ValueError, OSError):
         return None
 
