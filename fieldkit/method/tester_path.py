@@ -46,7 +46,7 @@ def argv_for(command):
     return [sys.executable, "-m", "fieldkit", *words]
 
 
-def run_fresh(command, timeout=60):
+def run_fresh(command, timeout=60):  # waiter: the sweep is the only waiter; a command that prints nothing in time is reported, not killed work
     """-> (exit code, output) of one command from an empty home folder, as a fresh install would."""
     with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
@@ -59,7 +59,7 @@ def run_fresh(command, timeout=60):
         return r.returncode, (r.stdout + r.stderr).strip()
 
 
-def judge(command, timeout=60):
+def judge(command, timeout=60):  # waiter: same
     from fieldkit.ui import message
     code, out = run_fresh(command, timeout)
     return {"command": command, "exit": code, "problems": message.problems(out), "output": out[:600]}
@@ -76,7 +76,7 @@ def names(shard=None):
     return kept, len(all_names) - len([n for n in all_names if n not in skip])
 
 
-def sweep(shard=None, workers=3, timeout=60):
+def sweep(shard=None, workers=3, timeout=60):  # waiter: same
     kept, skipped_n = names(shard)
     with ThreadPoolExecutor(max_workers=workers) as ex:
         results = list(ex.map(lambda n: judge("fk " + n, timeout), kept))
