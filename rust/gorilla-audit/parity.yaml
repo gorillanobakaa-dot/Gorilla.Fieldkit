@@ -1447,6 +1447,7 @@ commands:
       wave: 4
       rust: rotate ago-h
       flag: ago-h
+      proof: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
     - id: rotate:fn:rotate._begin_takeover_write
@@ -1461,6 +1462,7 @@ commands:
       wave: 4
       rust: rotate cell
       flag: cell
+      proof: tests/test_session_parity_w4b.py::test_cell_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_cell_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_cell_is_the_same
     - id: rotate:fn:rotate._cumulative_done
@@ -1485,6 +1487,7 @@ commands:
       wave: 4
       rust: rotate verdict
       flag: --usd
+      proof: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
       proven_by: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
     - id: rotate:fn:rotate._fresh_meter
       kind: routine
@@ -1523,6 +1526,7 @@ commands:
       wave: 4
       rust: rotate is-archived
       flag: is-archived
+      proof: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
     - id: rotate:fn:rotate._journal_handoff
@@ -1587,6 +1591,7 @@ commands:
       wave: 4
       rust: rotate stem
       flag: stem
+      proof: tests/test_session_parity_w4b.py::test_stem_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_stem_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_stem_is_the_same
     - id: rotate:fn:rotate._surface_data
@@ -1616,6 +1621,7 @@ commands:
       wave: 4
       rust: rotate under
       flag: under
+      proof: tests/test_session_parity_w4b.py::test_under_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_under_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_under_is_the_same
     - id: rotate:fn:rotate._user_text
@@ -1625,6 +1631,7 @@ commands:
       wave: 4
       rust: rotate user-text
       flag: user-text
+      proof: tests/test_session_parity_w4b.py::test_user_text_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_user_text_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_user_text_is_the_same
     - id: rotate:fn:rotate._wakes
@@ -1654,6 +1661,7 @@ commands:
       wave: 4
       rust: rotate surface
       flag: --source
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
       proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.agents_status
       kind: routine
@@ -1677,6 +1685,7 @@ commands:
       wave: 4
       rust: rotate verdict
       flag: --no-compact
+      proof: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
       proven_by: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
     - id: rotate:fn:rotate.cfg_for_source
       kind: routine
@@ -1715,6 +1724,7 @@ commands:
       wave: 4
       rust: rotate lines
       flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
       proven_by: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate.doctor
       kind: routine
@@ -1763,6 +1773,7 @@ commands:
       wave: 4
       rust: rotate verdict
       flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
       proven_by: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.known
       kind: routine
@@ -1861,6 +1872,7 @@ commands:
       wave: 4
       rust: rotate surface
       flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
       proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.takeover
       kind: routine
@@ -1879,6 +1891,7 @@ commands:
       wave: 4
       rust: rotate verdict
       flag: --context
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
       proven_by: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.warn_line
       kind: routine
@@ -1892,6 +1905,7 @@ commands:
       wave: 4
       rust: rotate window
       flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
       proven_by: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
