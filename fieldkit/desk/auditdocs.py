@@ -72,8 +72,9 @@ def main(argv: list[str], exe: Path) -> int:
     run, out = Path(argv[0]), Path(argv[2])
     tool = generator()
     if not tool.is_file():
-        print("The documentation generator is not gathered here. The run's own reports stay as they are.\n"
-              "NEXT: fieldkit gather --only dual-track-doc-generator", file=sys.stderr)
+        from fieldkit.readable import err as _err
+        _err("The documentation generator is not gathered here. The run's own reports stay as they are.\n"
+              "NEXT: fieldkit gather --only dual-track-doc-generator")
         return 3
     # The program refuses a run that somebody changed, and prints where the run is.
     checked = fkproc.run([str(exe), "report", str(run)], capture_output=True, text=True, encoding="utf-8")

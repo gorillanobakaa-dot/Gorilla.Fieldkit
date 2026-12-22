@@ -636,7 +636,8 @@ def main(argv=None, prog="fieldkit next-order"):
                   f"{str(r.get('what'))[:90]}")
         if not rows and not a.json:
             print("no leases")
-        print("NEXT: python -m fieldkit.lifecycle.nextorder release KEY --why WHY gives one back", file=sys.stderr)
+        from fieldkit.readable import err as _err
+        _err("NEXT: python -m fieldkit.lifecycle.nextorder release KEY --why WHY gives one back")
         return 0
     if a.action == "release":
         if not a.arg:
