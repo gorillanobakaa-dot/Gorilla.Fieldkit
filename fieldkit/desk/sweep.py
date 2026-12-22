@@ -189,8 +189,9 @@ def status_of(item, tools, results):
     return ("adopt" if worst == "ok" else worst), ids
 
 
-def scan(roots_=None, tools=None, results=None, ignore=None, now=None):
-    """Pure: given roots, the registry and the recorded test results, the rows."""
+def scan(roots_=None, tools=None, results=None, ignore=None, now=None, ages=True):
+    """Pure: given roots, the registry and the recorded test results, the rows. ages=False leaves age_days None and walks
+    no file inside an item (a caller that wants only the status)."""
     roots_ = roots() if roots_ is None else roots_
     tools = registry.load(strict=False) if tools is None else tools
     results = cardmod.test_results() if results is None else results
@@ -202,7 +203,7 @@ def scan(roots_=None, tools=None, results=None, ignore=None, now=None):
             if it["kind"] == "leftover" and _default_root(root) is not None:
                 continue               # local/ holds config data (yaml, json) beside its scripts: not a leftover
             st, ids = status_of(it, tools, results)
-            age = int((now - _newest_mtime(Path(it["path"]))) // 86400) if Path(it["path"]).exists() else None
+            age = int((now - _newest_mtime(Path(it["path"]))) // 86400) if ages and Path(it["path"]).exists() else None
             rows.append({"root": str(root), "name": it["name"], "kind": it["kind"], "status": st,
                          "cards": ids, "age_days": age, "path": it["path"]})
     order = {"untracked": 0, "no-test": 1, "stale": 2, "untested": 3, "leftover": 4, "ok": 5}

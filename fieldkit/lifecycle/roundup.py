@@ -37,6 +37,8 @@ No permanent exemption and no hidden override (the former FIELDKIT_FANOUT_OK=1 w
 sessions talking freely across devices can run a user's API bill up fast, so only the owner opens the door, for a day.
 """
 import argparse
+import contextlib
+from ..core import heldfile
 import json
 import os
 import re
@@ -66,31 +68,89 @@ def _text(msg):
     return "\n".join(out)
 
 
-def read_transcript(path):
+def _fold_line(facts, raw):
+    """One transcript line into the facts (in place)."""
+    facts["lines"] += 1
+    try:
+        d = json.loads(raw.decode("utf-8", "replace"))
+    except ValueError:
+        return
+    if not isinstance(d, dict) or d.get("isSidechain"):
+        return
+    kind = d.get("type")
+    if kind == "assistant":
+        msg = d.get("message") or {}
+        for b in msg.get("content") or []:
+            if isinstance(b, dict) and b.get("type") == "tool_use":
+                facts["calls"] += 1
+        t = _text(msg).strip()
+        if len(t) >= 40:
+            facts["last_report"] = t
+    elif kind == "user" and not d.get("isMeta"):
+        t = _text(d.get("message")).strip()
+        if t and not t.startswith("<") and "cross-session-message" not in t[:200]:
+            facts["last_user"] = t
+
+
+def _head(fh, n=512):
+    """A hash of the first n bytes: a transcript only grows, so its start stays the same."""
+    import hashlib
+    fh.seek(0)
+    return hashlib.sha1(fh.read(n)).hexdigest()
+
+
+def read_transcript(path, cache=None):
     """-> {last_report, last_user, calls, lines}: the last assistant text of 40+ characters, the last real user
-    message, and how many tool calls it made. A missing file gives empty facts."""
+    message, and how many tool calls it made. A missing file gives empty facts.
+    With `cache` (a file): what was read is kept per transcript (how far, and the facts up to there); the next call reads
+    only the lines added since. A transcript that is shorter, or whose first 512 bytes changed, is read whole again.
+    Read line by line, never whole into memory."""
     facts = {"last_report": "", "last_user": "", "calls": 0, "lines": 0}
     if not path:
         return facts
-    from .transcriptlines import lines
-    for n, d in lines(path):
-        facts["lines"] = n
-        if d is None or d.get("isSidechain"):
-            continue
-        kind = d.get("type")
-        if kind == "assistant":
-            msg = d.get("message") or {}
-            for b in msg.get("content") or []:
-                if isinstance(b, dict) and b.get("type") == "tool_use":
-                    facts["calls"] += 1
-            t = _text(msg).strip()
-            if len(t) >= 40:
-                facts["last_report"] = t
-        elif kind == "user" and not d.get("isMeta"):
-            t = _text(d.get("message")).strip()
-            if t and not t.startswith("<") and "cross-session-message" not in t[:200]:
-                facts["last_user"] = t
+    try:
+        fh = open(path, "rb")
+    except OSError:
+        return facts
+    kept_all = _read_json(cache) if cache else {}
+    key, off = str(path), 0
+    with fh:
+        size = os.fstat(fh.fileno()).st_size
+        if cache:
+            old = kept_all.get(key) or {}
+            hlen = int(old.get("hlen") or 0)
+            if 0 < int(old.get("off") or 0) <= size and hlen and old.get("head") == _head(fh, hlen) \
+                    and isinstance(old.get("facts"), dict):
+                facts.update(old["facts"])
+                off = int(old["off"])
+        fh.seek(off)
+        saved = dict(facts)
+        for raw in fh:
+            if raw.endswith(b"\n"):
+                _fold_line(facts, raw)
+                off += len(raw)
+                saved = dict(facts)
+            else:                                              # a line the writer has not finished: shown now, kept only once whole
+                _fold_line(facts, raw)
+        hlen = min(512, off)
+        newhead = _head(fh, hlen) if cache and off else ""
+    if cache:
+        kept_all = {k: v for k, v in kept_all.items() if os.path.exists(k)}
+        kept_all[key] = {"head": newhead, "hlen": hlen, "off": off, "facts": saved}
+        with contextlib.suppress(OSError):
+            Path(cache).parent.mkdir(parents=True, exist_ok=True)
+            tmp = Path(str(cache) + f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(kept_all), encoding="utf-8")
+            heldfile.replace(tmp, cache, reopen=False)
     return facts
+
+
+def _read_json(p):
+    try:
+        d = json.loads(Path(p).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def _msg_text(d):
@@ -187,7 +247,7 @@ def gather_desktop(include_archived=False, dirs=None, env=None):
         if (s["archived"] and not include_archived) or (me and s["id"] == me):
             continue
         path = desktop.transcript(s["cli"], env)
-        f = read_transcript(path)
+        f = read_transcript(path, cache=_out_dir() / "transcript-facts.json")
         rows.append({
             "id": s["id"], "provider": "claude-code", "title": s["title"] or "(untitled)", "archived": s["archived"], "cwd": s["cwd"],
             "last": s["last"], "parent": s["parent"], "prs": s["prs"], "calls": f["calls"],

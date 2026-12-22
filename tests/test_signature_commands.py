@@ -9,6 +9,8 @@ from pathlib import Path
 
 import yaml
 
+from fieldkit.core import cmdtree
+
 ROOT = Path(__file__).resolve().parent.parent
 TREE = json.loads((ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))["v"]
 # names that are front-door aliases (`fk NAME`) or prose after the word "fieldkit", not top-level verbs
@@ -23,9 +25,22 @@ def _signatures():
 
 
 def test_every_command_named_in_a_signature_fix_exists():
-    bad = [(f, s["id"], m.group(1)) for f, s in _signatures() for m in CMD.finditer(s.get("fix", ""))
-           if m.group(1) not in TREE and m.group(1) not in ALIASES]
+    bad = cmdtree.signature_findings(ROOT, {"v": TREE})          # the same reader the push gate uses
     assert not bad, f"signature fixes name commands that do not exist: {bad}"
+    assert cmdtree.SIG_NAMES == ALIASES and cmdtree._SIG_CMD.pattern == CMD.pattern
+
+
+def test_the_push_gate_names_the_line_before_ci_does(tmp_path):
+    # 2026-12-22: "a fieldkit module" in a fix line was found by CI, one red run; the gate finds it in a second
+    folder = tmp_path / "fieldkit" / "build" / "signatures"
+    folder.mkdir(parents=True)
+    (folder / "x.yaml").write_text(yaml.safe_dump({"signatures": [
+        {"id": "s1", "fix": "a pull request that changes a fieldkit module also runs the scripts"},
+        {"id": "s2", "fix": "run `fieldkit doctor`, then fk keep"}]}), encoding="utf-8")
+    assert cmdtree.signature_findings(tmp_path, {"v": {"doctor": {}}}) == [("x.yaml", "s1", "module")]
+    said = cmdtree.signature_gate(tmp_path)
+    assert "signature s1" in said and "`module`" in said
+    assert cmdtree.signature_gate(ROOT) is None
 
 
 def test_the_check_can_fail():
