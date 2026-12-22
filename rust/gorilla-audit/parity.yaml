@@ -4305,63 +4305,111 @@ commands:
     - id: teach:fn:__init__._text
       kind: routine
       what: fieldkit/teach/__init__.py::_text
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.calls
       kind: routine
       what: fieldkit/teach/__init__.py::calls
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --since
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.render
       kind: routine
       what: fieldkit/teach/__init__.py::render
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --title
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.write
       kind: routine
       what: fieldkit/teach/__init__.py::write
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals
     - id: teach:fn:propose._portable
       kind: routine
       what: fieldkit/teach/propose.py::_portable
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --home
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose._verify_line
       kind: routine
       what: fieldkit/teach/propose.py::_verify_line
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.parse
       kind: routine
       what: fieldkit/teach/propose.py::parse
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.program
       kind: routine
       what: fieldkit/teach/propose.py::program
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_program_word_is_the_same
+      proven_by: tests/test_session_parity_w5.py::test_program_word_is_the_same
     - id: teach:fn:propose.propose
       kind: routine
       what: fieldkit/teach/propose.py::propose
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.write
       kind: routine
       what: fieldkit/teach/propose.py::write
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --name
+      proof: tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals
     - id: teach:verb:propose
       kind: verb
       what: propose
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:output:teaching log .md
       kind: output
       what: teaching log .md
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
   metrics:
     modules:
     - fieldkit/metrics.py
