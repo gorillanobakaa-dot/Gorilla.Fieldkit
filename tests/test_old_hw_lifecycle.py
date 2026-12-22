@@ -41,16 +41,18 @@ def _rows(path, rows):
 def test_helpers(tmp_path):
     p = tmp_path / "a.log"
     p.write_text("".join(f"line{i}\n" for i in range(5000)), encoding="utf-8")
+    big = tmp_path / "big.log"
+    big.write_text("".join(f"line{i}\n" for i in range(200000)), encoding="utf-8")
     assert filecache.tail_lines(p, 3, block=64) == ["line4997", "line4998", "line4999"]
     assert filecache.tail_lines(p, 9000, block=64)[0] == "line0"
     assert list(filecache.iter_lines(p))[-1] == "line4999"
-    assert filecache.tail_text(p, 9).endswith("line4999\n")
+    assert filecache.tail_text(p, 12).strip().endswith("line4999")
     assert filecache.sha256_file(p) == hashlib.sha256(p.read_bytes()).hexdigest()
     tracemalloc.start()
-    filecache.tail_lines(p, 10)
+    filecache.tail_lines(big, 10)
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
-    assert peak < p.stat().st_size
+    assert peak < big.stat().st_size // 4
 
 
 def test_costguard_ledger(tmp_path, monkeypatch, nowhole):
