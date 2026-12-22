@@ -41,6 +41,7 @@ def test_all_18_commands_and_the_cost_options_are_listed():
 def test_it_fails_when_an_old_reader_is_deleted_with_a_gap():
     d = copy.deepcopy(DATA)
     d["commands"]["metrics"]["modules"] = ["fieldkit/no_such_reader.py"]
+    d["commands"]["metrics"]["entries"][0] = dict(d["commands"]["metrics"]["entries"][0], status="gap", wave=1)   # the gap is made here: no real row is one
     assert any("metrics: old reader" in p for p in chk.problems(d))
 
 

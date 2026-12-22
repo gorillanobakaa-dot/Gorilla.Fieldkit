@@ -287,7 +287,7 @@ fn columns(sql: &str) -> Vec<String> {
     }).map(|d| first_word(d)).collect()
 }
 
-fn ipk_col(sql: &str) -> Option<String> {
+pub fn ipk_col(sql: &str) -> Option<String> {
     defs(sql).iter().find(|d| {
         let u = d.to_uppercase();
         u.contains("INTEGER") && u.contains("PRIMARY KEY")

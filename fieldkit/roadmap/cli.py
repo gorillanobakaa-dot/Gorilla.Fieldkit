@@ -6,6 +6,7 @@
     fieldkit roadmap init [FOLDER] [--force]      make roadmap.yaml from what exists: plan rows, a README checklist, or 3 empty stages
     fieldkit roadmap write --job NAME [--out FILE]  one job of state/roadmaps.yaml (the keeper refreshes each every 15 min)
     fieldkit roadmap tick [--force]               refresh every job that is due (what the keeper runs)
+    fieldkit roadmap language [CODE]              choose the language again: en, es, it, pt or ro
     fieldkit roadmap list                         the jobs and their pages
 Every command takes --json. No model, no network except `gh` when the file asks for GitHub.
 """
@@ -110,8 +111,32 @@ def tick(force=False, now=None, jobs=None):
     return res
 
 
+def first_time(cfg, as_json=False):
+    """Ask a person for the language, once. A pipe, a job or a model is never asked: it gets English."""
+    from fieldkit import review
+    from fieldkit.core import uilang
+    if not as_json and not uilang.chosen(cfg.get("language")) and review.can_ask():
+        uilang.ask()
+
+
+def language(code, emit):
+    from fieldkit import review
+    from fieldkit.core import uilang
+    if code and not uilang.short(code):
+        return emit({"ok": False, "error": f"no language {code}"},
+                    f"Nothing was changed. {code} is not one of: {', '.join(uilang.LANGUAGES)}.\nNEXT: fk roadmap language en")
+    if code:
+        uilang.save(code)
+    elif review.can_ask():
+        uilang.ask()
+    now = uilang.pick()
+    return emit({"ok": True, "language": now, "languages": list(uilang.LANGUAGES)},
+                f"Language: {uilang.NAMES[now]}. To change it: fk roadmap language CODE ({', '.join(uilang.LANGUAGES)})")
+
+
 def view(folder, as_json=False):
     cfg = project_cfg(folder)
+    first_time(cfg, as_json)
     m = core.model(cfg, Path(folder).resolve())
     lines = core.render(m, core.language(cfg), text=True)
     if as_json:
@@ -133,7 +158,7 @@ def main(args):
     if args[:1] in (["-h"], ["--help"], ["help"]):
         print(__doc__.strip())
         return 0
-    verb = args[0] if args and args[0] in ("init", "write", "tick", "list") else None
+    verb = args[0] if args and args[0] in ("init", "write", "tick", "list", "language") else None
     rest = args[1:] if verb else args
     force = "--force" in rest
     rest = [a for a in rest if a != "--force"]
@@ -150,6 +175,8 @@ def main(args):
         print(json.dumps(d, ensure_ascii=False) if js else line)
         return 0 if d.get("ok", True) else 1
 
+    if verb == "language":
+        return language(rest[0] if rest else "", emit)
     if verb == "init":
         r = init(rest[0] if rest else ".", force)
         return emit(r, r["line"] + "\nNEXT: fk roadmap")
@@ -180,6 +207,7 @@ def main(args):
     folder = next((a for a in rest if not a.startswith("-")), ".")
     if "--write" in rest:
         cfg = project_cfg(folder)
+        first_time(cfg, js)
         target = Path(folder).resolve() / (cfg.get("out") or "ROADMAP.md")
         text = core.write(cfg, Path(folder).resolve(), target)
         return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")

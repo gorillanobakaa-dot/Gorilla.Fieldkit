@@ -16,6 +16,9 @@ pub const HELP: &str = "gorilla-audit handoff: the read side of `fieldkit handof
   handoff QUERY|--file F|--use-card CARD.md --dry-run --provider P [--model M] [--light-model M] [--thinking low|medium|high]\n\
           [--economy|--no-economy] [-p PROJECT] [--approve] [--json]\n\
   QUERY is a session id, a name part, or title words. --home DIR reads another home folder.\n\
+  handoff now | now-of SECS [MICROS] | local-json [--cwd D] [--also D] | terms [re|configured] [--local FILE]   the clock, the local settings file, the private words\n\
+  handoff redact [FILE|-] [--home D] [--local FILE] | redact-card [FILE|-]   the text or the card with secrets, paths and private words replaced\n\
+  handoff lmstudio-models [--url URL]   the model ids the local server offers\n\
   A real launch (no --dry-run) stays in `fieldkit handoff`: it writes the card and starts the other agent.\n";
 
 const LEVELS: [&str; 3] = ["low", "medium", "high"];
@@ -31,13 +34,13 @@ fn tail(x: &str, k: usize) -> String { let n = x.chars().count(); x.chars().skip
 
 // ---------- Python-shaped text ----------
 
-fn truthy(j: &Json) -> bool {
+pub(crate) fn truthy(j: &Json) -> bool {
     match j { Json::Null => false, Json::Bool(b) => *b, Json::Num(n) => *n != 0.0, Json::Str(x) => !x.is_empty(), Json::Arr(a) => !a.is_empty(), Json::Obj(o) => !o.is_empty() }
 }
-fn has(o: &Json, k: &str) -> bool { o.keys().contains(&k) }
+pub(crate) fn has(o: &Json, k: &str) -> bool { o.keys().contains(&k) }
 fn num_text(n: f64) -> String { if n.fract() == 0.0 && n.abs() < 1e15 { format!("{}", n as i64) } else { format!("{n}") } }
 /// str(x) of a JSON value as Python prints it in an f-string.
-fn pystr(j: &Json) -> String {
+pub(crate) fn pystr(j: &Json) -> String {
     match j { Json::Null => "None".into(), Json::Bool(b) => if *b { "True".into() } else { "False".into() }, Json::Num(n) => num_text(*n), Json::Str(x) => x.clone(), other => pydump(other) }
 }
 fn quote(o: &mut String, x: &str) {
@@ -53,7 +56,7 @@ fn quote(o: &mut String, x: &str) {
     o.push('"');
 }
 /// json.dumps(x, ensure_ascii=False): separators ", " and ": ".
-fn pydump(j: &Json) -> String {
+pub(crate) fn pydump(j: &Json) -> String {
     let mut o = String::new();
     fn w(j: &Json, o: &mut String) {
         match j {
@@ -104,7 +107,7 @@ struct TmU { sec: i32, min: i32, hour: i32, mday: i32, mon: i32, year: i32, wday
 extern "C" { fn localtime_r(t: *const i64, tm: *mut TmU) -> *mut TmU; }
 
 /// The local calendar fields (year, month, day, hour, minute, second) of an epoch second; UTC when the system gives none.
-fn local_parts(secs: i64) -> (i64, u32, u32, u32, u32, u32) {
+pub(crate) fn local_parts(secs: i64) -> (i64, u32, u32, u32, u32, u32) {
     #[cfg(windows)]
     unsafe {
         let mut tm = Tm::default();
@@ -181,7 +184,7 @@ fn agent_transcript(brain: &Path) -> Option<PathBuf> {
     [brain.join(".system_generated").join("logs").join("transcript.jsonl"), brain.join("transcript.jsonl")].into_iter().find(|p| p.is_file())
 }
 
-fn decode_ignore(b: &[u8]) -> String {
+pub(crate) fn decode_ignore(b: &[u8]) -> String {
     let mut o = String::new();
     let mut rest = b;
     loop {
@@ -376,7 +379,7 @@ fn content_text(content: &Json, tools: &mut Vec<String>) -> String {
     parts.join("\n")
 }
 
-fn pytrim(x: &str) -> &str { x.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)) }
+pub(crate) fn pytrim(x: &str) -> &str { x.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)) }
 
 struct Rec { role: String, text: String, tools: Vec<String>, cwd: String }
 
