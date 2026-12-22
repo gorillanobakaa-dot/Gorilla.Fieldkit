@@ -73,6 +73,12 @@ if ! "$PY" -m fieldkit.method.identity config >"$OUT" 2>&1; then
   echo "pre-commit: this commit would carry a stranger's email - commit refused (one setting: git config user.email)"
   exit 2
 fi
+# 2026-12-22: a commit made while `fieldkit mutate` was testing took the deliberately broken line with it, and it was pushed.
+if ! "$PY" -m fieldkit mutate --staged >"$OUT" 2>&1; then
+  cat "$OUT"
+  echo "pre-commit: a deliberately broken test line would be committed - commit refused"
+  exit 1
+fi
 # 2026-12-14 (P77, owner: "only one list ... only one master plan"): a second plan, to-do or status list is refused here,
 # with the one command that merges it. Cheap (one `git ls-files`), the same check CI and the keeper run.
 if ! "$PY" -m fieldkit plan master check >"$OUT" 2>&1; then
