@@ -1,6 +1,7 @@
 """G17.53: a keeper round stays cheap. The task ledger (thousands of lines, only ever appended to) is parsed once per
 round, only its new tail is read again, and the cache never changes what a rule decides."""
 import json
+import os
 import time
 
 import pytest
@@ -117,3 +118,57 @@ def test_the_round_decides_the_same_with_and_without_the_cache(life, tmp_path, m
         return out
 
     assert decide(True) == decide(False)
+
+
+def test_a_rewrite_with_the_same_size_and_the_same_file_time_is_seen(life):
+    """Windows keeps one file time for about 16 ms: a second write inside it looked unchanged and old news was served."""
+    _write(life, 26)
+    stamp = life.stat().st_mtime_ns
+    tasks.ledger()
+    life.write_bytes(life.read_bytes().replace(b"done", b"dead"))
+    os.utime(life, ns=(stamp, stamp))
+    assert tasks.ledger() == _reference(life)
+
+
+def test_git_is_asked_each_question_once_per_round(monkeypatch):
+    from fieldkit.lifecycle import slotfill
+    calls = []
+    monkeypatch.setattr(slotfill, "_git_row_hits", lambda repo, row, limit=5: calls.append(row) or ["abc"])
+    slotfill.round_begin()
+    try:
+        assert slotfill.git_row_hits(".", "G1.1") == slotfill.git_row_hits(".", "G1.1") == ["abc"]
+        slotfill.git_row_hits(".", "G1.2")
+    finally:
+        slotfill.round_end()
+    assert calls == ["G1.1", "G1.2"]
+    slotfill.git_row_hits(".", "G1.1")                       # outside a round nothing is remembered
+    slotfill.git_row_hits(".", "G1.1")
+    assert calls.count("G1.1") == 3
+
+
+def test_git_text_tolerates_a_stand_in_that_returns_text(monkeypatch, tmp_path):
+    """The 'str has no attribute decode' of plan_flip came from a profile stand-in for git that returned text."""
+    import types
+    from fieldkit.lifecycle import slotfill
+    f = tmp_path / "a.txt"
+    f.write_text("x", encoding="utf-8")
+    def fake(argv, **kw):
+        return types.SimpleNamespace(returncode=0, stdout=str(tmp_path) if "rev-parse" in argv else "hello")
+    monkeypatch.setattr("fieldkit.proc.run", fake)
+    assert slotfill.git_main_text(tmp_path, f) == "hello"
+
+
+def test_last_merge_rereads_the_journal_only_when_it_changed(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import prwake
+    monkeypatch.setattr(prwake, "_ledger_dir", lambda: tmp_path)
+    (tmp_path / "r").mkdir()
+    j = tmp_path / "r" / "journal.jsonl"
+    j.write_text(json.dumps({"kind": "merged", "at": "2026-12-22T10:00:00Z"}) + "\n", encoding="utf-8")
+    ports, reads = prwake.Ports(), []
+    orig = prwake.Ports._last_merge
+    monkeypatch.setattr(prwake.Ports, "_last_merge", lambda self, slug: reads.append(slug) or orig(self, slug))
+    a = ports.last_merge("r")
+    assert a > 0 and ports.last_merge("r") == a and len(reads) == 1
+    with open(j, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"kind": "merged", "at": "2026-12-22T11:00:00Z"}) + "\n")
+    assert ports.last_merge("r") > a and len(reads) == 2

@@ -178,6 +178,13 @@ def job_ended(rec, led):
     return t.get("status") in ENDED or (t.get("status") == "done" and not t.get("pr"))
 
 
+def job_running(rec, led):
+    """Pure: does the ledger show the fix job of `rec` still running (started, or waiting for sign-in)? Proof, not a clock."""
+    if not isinstance(rec, dict) or not rec.get("job") or led is None:
+        return False
+    return (led.get(rec["job"]) or {}).get("status") in ("started", "waiting-auth")
+
+
 def due(r, seen, now, again_h, led=None, max_jobs=3):
     """Pure: is a (new) fix job due for this red? `seen`: {key: when started, or {at, job, n}}; `led`: the task ledger.
     -> the key, or ''. Due: a new streak; the streak's job ended (proof) and fewer than max_jobs ran; again_h passed.
@@ -193,6 +200,8 @@ def due(r, seen, now, again_h, led=None, max_jobs=3):
     n = rec.get("n", 1) if isinstance(rec, dict) else 1
     if job_ended(rec, led) and n < max_jobs:
         return key
+    if job_running(rec, led):                       # G14.47: 24 h never replaces a fix job that still runs
+        return ""
     return key if now - at >= again_h * 3600 else ""
 
 

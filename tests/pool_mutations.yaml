@@ -13,3 +13,5 @@
   swap: ["        elif s.get(\"prState\") in rules.get(\"open_pr_states\", []):", "        elif False:"]
 - file: fieldkit/lifecycle/pool.py
   swap: ["    total = len(reserves) + len(recycle)", "    total = len(reserves)"]
+- file: fieldkit/lifecycle/pool.py
+  swap: ["        elif s.get(\"done\") is not True and s.get(\"prState\") not in (\"MERGED\", \"CLOSED\"):", "        elif False:"]

@@ -83,15 +83,17 @@ def classify(sessions, procs, now=None, cfg=None, me=None, keep=(), zero=None):
             state, why = "active", f"active {idle if idle is not None else '?'} min ago"
         elif open_:
             state, why = "idle", f"idle {idle} min, open PR {', '.join(open_)}"
+        elif not any(x["state"] in ("MERGED", "CLOSED") for x in s["prs"]):
+            state, why = "idle", f"idle {idle} min, no merged or closed PR: quiet time is not proof it is finished"
         else:
             closed = [f"{x['state'].lower()} {x['url']}" for x in s["prs"] if x["state"]]
-            state, why = "finished", f"idle {idle} min, " + (", ".join(closed) if closed else "no PR")
+            state, why = "finished", f"idle {idle} min, " + ", ".join(closed)
         fix = ""
         if state == "finished":
             fix = (f"set_remote_control off, then archive_session {s['id']}" if s["remote"]
                    else f"archive_session {s['id']}")
         elif state == "idle":
-            fix = "keep until its PR merges (auto-archive on PR close), or ask it why it is idle"
+            fix = "keep until its PR merges (auto-archive on PR close), or it says it is done"
         rows.append({"id": s["id"], "cli": s.get("cli") or "", "title": s["title"], "model": s.get("model") or "", "state": state, "why": why, "idle_min": idle,
                      "rss": p.get("rss", 0), "cpu_pct": p.get("cpu_pct"), "pids": p.get("pids", []),
                      "prs": s["prs"], "remote": s["remote"], "fix": fix})
@@ -135,7 +137,7 @@ def summary(rows):
     if not (t["finished"] or t["idle"]):
         return f"lifecycle: no finished or idle agent sessions ({len(rows)} live)"
     return (f"lifecycle: idle agent sessions holding {t['rss'] / 2**30:.1f} GB "
-            f"({t['finished']} finished: archive; {t['idle']} idle with an open PR)")
+            f"({t['finished']} finished: archive; {t['idle']} idle: kept)")
 
 
 def opus_idle(rows):
