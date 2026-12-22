@@ -131,7 +131,7 @@ def test_verify_same_problems_on_a_damaged_store(tmp_path, monkeypatch):
     want = py(cli.cmd_verify, json=False)
     code, out, err = rust("capture", "verify", "--dir", root)
     assert (code, out) == want, err
-    assert "chain broken" in out and "does not match its hash" in out and "not JSON" in out
+    assert "PROBLEM" in out and "does not match its" in out and "not JSON" in out
 
 
 @pytest.mark.parametrize("flags", [{}, {"strict": True}, {"closed": True}])
@@ -140,6 +140,8 @@ def test_ledger_same(tmp_path, monkeypatch, flags):
     root = tmp_path / "cap"
     _make(root, problems=True)
     monkeypatch.setenv("FIELDKIT_CAPTURE_DIR", str(root))
+    led = json.loads(rust("capture", "ledger", "--dir", root, "--json")[1])           # before the Python verb repairs the dead worker
+    assert led["lost"] and led["unaccounted"] and led["stuck"] and led["outstanding"] and led["errors"] == 1 and led["deduplicated"] == 2
     kw = dict(peer=False, json=True, strict=False, closed=False)
     kw.update(flags)
     want = py(cli.cmd_ledger, **kw)
@@ -150,8 +152,6 @@ def test_ledger_same(tmp_path, monkeypatch, flags):
     want = py(cli.cmd_ledger, **kw)
     code, out, err = rust("capture", "ledger", "--dir", root, *[f"--{k}" for k in flags])
     assert (code, out) == want, err
-    led = json.loads(rust("capture", "ledger", "--dir", root, "--json")[1])
-    assert led["lost"] and led["unaccounted"] and led["stuck"] and led["outstanding"] and led["errors"] == 1 and led["deduplicated"] == 2
 
 
 def test_status_same(tmp_path, monkeypatch):

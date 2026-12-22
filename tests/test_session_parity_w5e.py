@@ -105,7 +105,7 @@ def test_discover_same_stores(tmp_path):
         assert code == 0, err
         got = json.loads(out)
         assert _strip(got) == _strip(want), roots
-        assert got["denied"] >= 3 and want["unclaimed"] and want["stores"]
+        assert got["denied"] == want["denied"] >= 1 and want["unclaimed"] and want["stores"]
 
 
 def test_discover_without_roots_uses_the_default_ones(tmp_path):

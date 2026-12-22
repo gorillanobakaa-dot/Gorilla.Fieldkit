@@ -39,8 +39,7 @@ def telemetry_scan(ctx, path):
 def draft_release(ctx, slug, tag, title, notes, files):
     """The DRAFT release of `tag` with its title, page and the files the globs match. It is never published here:
     only the release door publishes. An existing draft is kept; files already in it are not uploaded again."""
-    import tempfile
-    from ..method.releasecandidate import GitHub, Refused
+    from ..method.releasecandidate import GitHub, Refused, create_draft
     found = [f for _b, f in files_of(files)]
     if not found:
         return {"ok": False, "detail": f"no file matches {files}"}
@@ -51,10 +50,7 @@ def draft_release(ctx, slug, tag, title, notes, files):
         row = gh.release(tag)
         if row is None:
             page = Path(notes).read_bytes().decode("utf-8").replace("\r\n", "\n").strip()
-            with tempfile.TemporaryDirectory(prefix="fieldkit-draft-") as d:
-                (Path(d) / "page.md").write_bytes(page.encode("utf-8"))
-                gh.gh("release", "create", tag, "-R", slug, "--draft", "--verify-tag", "--latest=false",
-                      "--title", title, "--notes-file", str(Path(d) / "page.md"))
+            create_draft(gh, tag, title, page)
             row = gh.release(tag)
         if row is None or not row["draft"]:
             return {"ok": False, "detail": f"{tag} is not a draft: nothing was uploaded"}
