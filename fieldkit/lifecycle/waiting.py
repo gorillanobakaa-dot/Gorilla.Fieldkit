@@ -51,9 +51,25 @@ def said(key, why):
     _write(f, rec)
 
 def remove(key):
-    """The job runs now: its saved copy has done its work."""
-    for name in (f"{key}.json", f"{key}.md"):
-        (folder() / name).unlink(missing_ok=True)
+    """The job runs now: it leaves the line, but its brief is KEPT in waiting/started/ because the ledger names it:
+    a job that fails must be startable again (2026-12-21: six failed queued jobs could never restart, their brief was
+    deleted at start)."""
+    (folder() / f"{key}.json").unlink(missing_ok=True)
+    md = folder() / f"{key}.md"
+    if md.is_file():
+        kept = folder() / "started"
+        kept.mkdir(exist_ok=True)
+        os.replace(md, kept / md.name)
+
+
+def find(brief_path):
+    """-> the brief to read: the path itself, or the kept copy of a waiting brief that already started."""
+    p = Path(brief_path)
+    if not p.is_file() and p.parent.resolve() == folder().resolve():
+        kept = folder() / "started" / p.name
+        if kept.is_file():
+            return kept
+    return p
 
 def lines():
     """G15.46 item 9: each waiting start with its place in line (oldest first = next to start) and how long it has waited."""

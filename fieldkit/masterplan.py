@@ -468,12 +468,18 @@ def check(root=None, files=None):
     """-> (exit code, lines). 3 when a second list exists; each line names the one command that merges it."""
     found = second_lists(root, files)
     clash = id_clashes(root) if files is None else {}
-    if not found and not clash:
+    orders = []
+    if files is None:                              # G17.31: owner orders in state/briefs that no row names
+        from .method import orderrows
+        orders = orderrows.in_briefs(Path(root or ROOT))
+    if not found and not clash and not orders:
         return 0, ["master plan: one list only (no second plan, to-do or status list found); no id means two rows"]
     lines = [f"master plan: id {i} means {len(r)} different rows ({'; '.join(f'{w}: {_flat(t)[:50]}' for w, t, _, _ in r)})"
              for i, r in clash.items()]
     if clash:
         lines.append("NEXT: fk master resolve (each hidden row gets a free id, its old one kept as `was:`; nothing is dropped)")
+    lines += [f"master plan: {rel} has an owner order that names no plan row ({'; '.join(h)}): add the row, write its id there"
+              for rel, h in orders]
     if not found:
         return 3, lines
     lines += [f"master plan: {rel} is a second list ({why}); one command merges it: fk master merge {rel}"

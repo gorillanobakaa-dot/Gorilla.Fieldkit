@@ -38,6 +38,8 @@ def cmd_check(a):
     if r.get("error"):
         print(f"REFUSED: {r['error']}: {a.repo}", file=sys.stderr)
         return 2
+    if getattr(a, "doors", False):               # fk doors: only condition 7 (two doors, every agent)
+        r["gaps"] = [g for g in r["gaps"] if str(g["surface"]).startswith("7-")]
     gaps = r["gaps"]
     lines = [f"GAP {g['kind']}:{g['capability']} [{g['surface']}] {g['what']} -> fix {g['fix']}" for g in gaps]
     scope = f"changed since {a.changed}" if a.changed else "all"
@@ -103,6 +105,7 @@ def main(argv=None):
     c.add_argument("--repo", required=True, help="the Gorilla.Opencode or Fieldkit checkout")
     c.add_argument("--changed", metavar="BASE", help="only capabilities `git diff BASE` adds or changes")
     c.add_argument("--kind", choices=["opencode", "fieldkit"], help="default: found from the repository")
+    c.add_argument("--doors", action="store_true", help="only condition 7: a command line door, a text-screen door, every agent (fk doors)")
     c.add_argument("--json", action="store_true")
     f = sub.add_parser("fix", help="write the missing skill line, help entry, platforms reason and alias")
     f.add_argument("--repo", default=".")

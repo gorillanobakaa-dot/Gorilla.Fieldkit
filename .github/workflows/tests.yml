@@ -154,7 +154,7 @@ jobs:
     # `fieldkit ci plan`, at most the budget in .github/ci.yaml = batch.shards.default in fieldkit/method/batch.yaml). The aggregator `test` below keeps the required status names.
     name: shard (windows-latest, ${{ matrix.shard }})
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
-    timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 25 || 120 }}
+    timeout-minutes: 120
     strategy:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
@@ -211,21 +211,27 @@ jobs:
         run: python -m fieldkit cards smoke --scope public
       - name: the tests covering the change
         shell: bash
-        timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 10 || 90 }}
+        timeout-minutes: 90     # a waiter's bound, the same for every event: a stuck test is ended by the no-progress watch
         env:
           # the same budget in seconds: ci_tests.py stops its own process tree 60 s before GitHub's step timeout, whose
           # kill could not end a Windows tree (shards hung 36-53 min, 2026-12-09)
-          FIELDKIT_STEP_BUDGET_S: ${{ contains('pull_request merge_group', github.event_name) && 600 || 5400 }}
+          FIELDKIT_STEP_BUDGET_S: "5400"
           FIELDKIT_RESOURCE_TRACE: "1"     # G10.4 d: handles and desktop objects per test, tests/conftest.py, fieldkit/method/restrace.py
           FIELDKIT_TEST_EVIDENCE: .ci-proof/proof.json
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
         run: python .github/ci_tests.py --read-selection "$RUNNER_TEMP/fieldkit-selection.json" --shard "${{ matrix.shard }}/${{ needs.selection.outputs.n_windows }}"
+      - name: keep what passed even when a newer push cancels this run (G12.4 - the next push reuses it)
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
+        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           name: test-pass-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
-          path: .ci-proof/proof.json
+          path: |
+            .ci-proof/proof.json
+            .ci-proof/reuse.json
           include-hidden-files: true
           if-no-files-found: ignore
       - name: keep the shard log (G10.4 d - a cancelled or frozen job keeps no run log, the file ci_tests.py writes as it runs does)
@@ -253,7 +259,7 @@ jobs:
     # `fieldkit ci plan`, at most the budget in .github/ci.yaml = batch.shards.default in fieldkit/method/batch.yaml). The aggregator `test` below keeps the required status names.
     name: shard (ubuntu-latest, ${{ matrix.shard }})
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
-    timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 25 || 120 }}
+    timeout-minutes: 120
     strategy:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
@@ -307,20 +313,26 @@ jobs:
         run: python -m fieldkit cards smoke --scope public
       - name: the tests covering the change
         shell: bash
-        timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 10 || 90 }}
+        timeout-minutes: 90     # a waiter's bound, the same for every event: a stuck test is ended by the no-progress watch
         env:
           # the same budget in seconds: ci_tests.py stops its own process tree 60 s before GitHub's step timeout, whose
           # kill could not end a Windows tree (shards hung 36-53 min, 2026-12-09)
-          FIELDKIT_STEP_BUDGET_S: ${{ contains('pull_request merge_group', github.event_name) && 600 || 5400 }}
+          FIELDKIT_STEP_BUDGET_S: "5400"
           FIELDKIT_TEST_EVIDENCE: .ci-proof/proof.json
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
         run: python .github/ci_tests.py --read-selection "$RUNNER_TEMP/fieldkit-selection.json" --shard "${{ matrix.shard }}/${{ needs.selection.outputs.n_ubuntu }}"
+      - name: keep what passed even when a newer push cancels this run (G12.4 - the next push reuses it)
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
+        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           name: test-pass-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
-          path: .ci-proof/proof.json
+          path: |
+            .ci-proof/proof.json
+            .ci-proof/reuse.json
           include-hidden-files: true
           if-no-files-found: ignore
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

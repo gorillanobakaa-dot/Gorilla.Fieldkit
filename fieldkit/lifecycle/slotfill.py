@@ -207,14 +207,15 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
 
 PLAN ITEM: {row}
-ACCEPT: git status --short
 """
 
 
 def mend_brief(text, row_id, short=""):
-    """G12.3: a brief the NEWER lint refuses (no THE REAL QUESTION near the top, no ACCEPT command, no plan item) gets
-    the missing lines, so an old or hand-edited brief is regenerated for the same rows, never left UNHANDLED."""
-    from . import acceptline, brieflint
+    """G12.3: a brief the NEWER lint refuses (no THE REAL QUESTION near the top, no plan item) gets
+    the missing lines, so an old or hand-edited brief is regenerated for the same rows, never left UNHANDLED.
+    It never invents an ACCEPT command: one that always passes (`git status --short`) would call any job done. A row job
+    with no ACCEPT line is judged by job_truth: its pull request."""
+    from . import brieflint
     if not brieflint.has_real_question(text):
         lines = text.splitlines()
         at = 1 if lines and lines[0].startswith("#") else 0
@@ -222,8 +223,6 @@ def mend_brief(text, row_id, short=""):
         text = "\n".join(lines)
     if "PLAN ITEM:" not in text:
         text += f"\n\nPLAN ITEM: {row_id}\n"
-    if not acceptline.find(text):
-        text += "\nACCEPT: git status --short\n"
     return text
 
 
@@ -1174,11 +1173,12 @@ def slots_line(p=None, led=None, st=None, now=None, waiting=None, unhandled=None
     cap = int(m.group(2)) if m else None
     if cap is None:
         m = _ADMIT_FULL.search(why or "")
-        cap = int(m.group(1)) if m else len(live) + (1 if ok else 0)
+        d = routing.load()
+        cap = int(m.group(1)) if m else int(d["parallel"][routing.choice(d)["mode"]])
     if waiting is None:
         try:
-            from .. import admission
-            waiting = len(admission.waiting())
+            from . import waiting as queue            # the briefs that wait for a job slot (not heavy commands)
+            waiting = len(queue.items())
         except Exception:  # noqa: BLE001 - no queue folder: nothing waits
             waiting = 0
     if unhandled is None:
@@ -1188,7 +1188,8 @@ def slots_line(p=None, led=None, st=None, now=None, waiting=None, unhandled=None
             unhandled = 0
     ids = ", ".join(i[-6:] for i in live[:6])
     line = f"SLOTS {len(live)} of {cap} busy ({ids or '-'}); {waiting} waiting; {unhandled} ended unhandled"
-    if len(live) < cap and not waiting:
+    if len(live) < cap and (ok or not _ADMIT_FULL.search(why or "")):     # `task start` says full: no slot is idle
         line += " - IDLE SLOT: " + (next_words(ok, why, [], 0) if not ok else
+                                    "the keeper starts a waiting job on its next pass" if waiting else
                                     st.get("slots_next") or "the keeper has not looked yet: its next pass fills it")
     return line

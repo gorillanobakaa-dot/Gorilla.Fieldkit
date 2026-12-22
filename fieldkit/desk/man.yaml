@@ -3174,6 +3174,19 @@ pages:
     see:
     - fk law
     - fk law-sources
+  doors:
+    examples:
+    - args:
+      - doors
+      - --show
+      out: 'doors = which tools lack a command door, a text-screen door, or work for one agent only (full command:
+        fieldkit integration check --repo . --doors)'
+    errors:
+    - when: it lists tools with no text screen
+      next: give the card doors.tui or a true doors.tui_why in fieldkit/desk/tools.yaml, then delete its line in
+        fieldkit/desk/doors_baseline.txt
+    see:
+    - fk integrate
   integrate:
     examples:
     - args:

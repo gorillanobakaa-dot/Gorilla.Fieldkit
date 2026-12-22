@@ -1020,12 +1020,19 @@ def _line(env, **kw):
 
 def test_g12_3_an_idle_slot_is_shown_with_what_starts_next(env):
     env.admit = lambda led, on=None: (True, "multi mode, 1 of 4 running")
-    env.admit = lambda led, on=None: (False, "x")
     keeper.tick(env, CFG, NOW)                       # the pass writes what it would do; the hook only reads it
     env.admit = lambda led, on=None: (True, "multi mode, 1 of 4 running")
     st = keeper.load_state()
     line = _line(env, st=st)
     assert line.startswith("SLOTS 0 of 4 busy") and "IDLE SLOT" in line and "slot_fill starts row F4 next" in line
+    line = slotfill.slots_line(env, led=env.led, st=st, now=NOW, waiting=2, unhandled=0)
+    assert "IDLE SLOT: the keeper starts a waiting job" in line            # a queue never hides a free slot
+
+
+def test_g12_3_the_line_counts_the_briefs_that_wait_for_a_slot(env, monkeypatch):
+    from fieldkit.lifecycle import waiting
+    monkeypatch.setattr(waiting, "items", lambda: [{"key": "a"}, {"key": "b"}])
+    assert "; 2 waiting; " in slotfill.slots_line(env, led=env.led, st={}, now=NOW, unhandled=0)
 
 
 def test_g12_3_a_full_pool_shows_no_idle_note(env):
@@ -1052,11 +1059,11 @@ def test_g12_3_an_old_brief_refused_by_the_newer_lint_is_regenerated(env):
 
     env.start = lint
     keeper.tick(env, CFG, NOW)
-    assert len(calls) == 2 and "ACCEPT:" in calls[-1] and "THE REAL QUESTION:" in calls[-1]
+    assert len(calls) == 2 and "ACCEPT:" not in calls[-1] and "THE REAL QUESTION:" in calls[-1]
     assert [b.name for b, _ in env.started] == ["row-F4.md"]
 
 
 def test_g12_3_mend_brief_adds_every_missing_line():
     out = slotfill.mend_brief("# F4\n\nDo the thing.\n", "F4", "one home")
-    assert "THE REAL QUESTION:" in out and "PLAN ITEM: F4" in out and "ACCEPT:" in out
+    assert "THE REAL QUESTION:" in out and "PLAN ITEM: F4" in out and "ACCEPT:" not in out
     assert slotfill.mend_brief(out, "F4") == out
