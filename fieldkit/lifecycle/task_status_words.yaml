@@ -2,6 +2,7 @@
 en:
   no_title: (no title)
   no_report: no report
+  awaits_check: being checked
   ran_of: '  ran {age} of {wall} min'
   ran: '  ran {age} min'
   branch: '  branch {name}'
@@ -11,6 +12,7 @@ en:
 es:
   no_title: (sin título)
   no_report: sin informe
+  awaits_check: en revisión
   ran_of: '  lleva {age} de {wall} min'
   ran: '  lleva {age} min'
   branch: '  rama {name}'
@@ -20,6 +22,7 @@ es:
 it:
   no_title: (senza titolo)
   no_report: nessun rapporto
+  awaits_check: in verifica
   ran_of: '  in corso da {age} di {wall} min'
   ran: '  in corso da {age} min'
   branch: '  ramo {name}'
@@ -29,6 +32,7 @@ it:
 pt:
   no_title: (sem título)
   no_report: sem relatório
+  awaits_check: em revisão
   ran_of: '  a correr há {age} de {wall} min'
   ran: '  a correr há {age} min'
   branch: '  ramo {name}'
@@ -38,6 +42,7 @@ pt:
 ro:
   no_title: (fără titlu)
   no_report: fără raport
+  awaits_check: în verificare
   ran_of: '  rulează de {age} din {wall} min'
   ran: '  rulează de {age} min'
   branch: '  ramura {name}'
