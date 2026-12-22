@@ -430,7 +430,8 @@ def test_c5_the_delta_is_planned_once_per_head_not_once_per_receipt(monkeypatch)
 def test_c5_summary_quotes_reused_and_ran(tmp_path, capsys):
     ci.summary(40, 3, 2, str(tmp_path / "proof.json"))
     assert "ci-tests: reused 40 / ran 3 tests" in capsys.readouterr().out
-    assert json.loads((tmp_path / "reuse.json").read_text()) == {"reused": 40, "ran": 3}
+    data = json.loads((tmp_path / "reuse.json").read_text())
+    assert data["reused"] == 40 and data["ran"] == 3
 
 def test_release_reuses_a_green_main_run_and_has_no_probe_job():
     text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
@@ -543,11 +544,11 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
     import subprocess
     conf = (Path(__file__).resolve().parent / "conftest.py").read_text(encoding="utf-8")
     a, b = conf.index("_NODES = {"), conf.index("# ====", conf.index("def pytest_sessionfinish"))
-    (tmp_path / "conftest.py").write_text("import json, os, pytest\n" + conf[a:b], encoding="utf-8")
+    (tmp_path / "conftest.py").write_text("import json, os, time, pytest\n" + conf[a:b], encoding="utf-8")
     (tmp_path / "test_x.py").write_text("def test_1():\n    assert 0\ndef test_2():\n    pass\n", encoding="utf-8")
     out = tmp_path / "nodes.json"
     subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "test_x.py"], cwd=tmp_path,
-                   env={**os.environ, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
+                   env={**{k: v for k, v in os.environ.items() if k != "PYTEST_XDIST_WORKER"}, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
     rec = json.loads(out.read_text(encoding="utf-8"))
     assert rec["planned"] == 2 and rec["not_run"] == ["test_x.py::test_2"]
 

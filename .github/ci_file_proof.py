@@ -129,7 +129,7 @@ def passed_files(report):
     return passing - incomplete
 
 
-def write_receipt(output, report, selected, identity, inputs=None, nodes=None):
+def write_receipt(output, report, selected, identity, inputs=None, nodes=None, reused=None):
     """`nodes` (C5): node ids that passed, from the pytest hook; recorded even when the run was red."""
     junit = xml.parse(report)
     matched = sorted(set(selected) & passed_files(junit))
@@ -147,19 +147,61 @@ def write_receipt(output, report, selected, identity, inputs=None, nodes=None):
                                  if item.get("name", "").startswith("fieldkit_fixture_")
                                  and item.get("value", "").isdigit()}
     nodes = sorted(n for n in (nodes or []) if isinstance(n, str) and n.split("::", 1)[0] in selected)
-    if matched or timings or nodes:
+    reused = clean_reused(reused)
+    if matched or timings or nodes or reused:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps({"schema": 3 if nodes else 2, "context": identity, "passed": matched,
                                      "inputs": scoped_inputs(matched) if inputs is None else inputs,
-                                     "nodes": nodes,
+                                     "nodes": nodes, "reused": reused,
                                      "fixture_seconds": timings, "fixture_counts": counts}), encoding="utf-8")
     print(f"ci-tests: recorded passes for {len(matched)} of {len(selected)} test files, {len(nodes)} tests", flush=True)
+
+
+def clean_reused(reused):
+    """{file: run id it was first proven in}: the files this run did not run because an earlier run had them green."""
+    return {k: str(v) for k, v in sorted((reused or {}).items()) if isinstance(k, str) and k.endswith(".py")}
+
+
+def write_carry(output, identity, reused, nodes=None):
+    """G12.4: a receipt with no junit report. Used when every selected file was reused (nothing ran) and when a run was
+    cancelled (`salvage`): what was reused or passed so far is handed on, so a chain of pushes never loses it."""
+    reused, nodes = clean_reused(reused), sorted(n for n in (nodes or []) if isinstance(n, str))
+    if not (reused or nodes):
+        return False
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps({"schema": 3, "context": identity, "passed": [], "inputs": {}, "nodes": nodes,
+                                  "reused": reused, "fixture_seconds": {}, "fixture_counts": {}}), encoding="utf-8")
+    return True
+
+
+def salvage(output, nodes_file, carried_file):
+    """G12.4 item 1: a run a newer push cancels never reaches write_receipt. The workflow runs this in an `always()` step:
+    when no receipt exists it is built from the node record pytest keeps on disk every 15 s and from the files reused.
+    Returns what it wrote ('' if a receipt already existed or there was nothing to keep)."""
+    if Path(output).is_file():
+        return ""
+    identity = context()
+    if not identity:
+        return ""
+    try:
+        record = json.loads(Path(nodes_file).read_text(encoding="utf-8"))
+        nodes = [n for n in record.get("passed", []) if isinstance(n, str)]
+    except (OSError, ValueError, AttributeError):
+        nodes = []
+    try:
+        carried = json.loads(Path(carried_file).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        carried = {}
+    if not isinstance(carried, dict):
+        carried = {}
+    done = write_carry(Path(output), identity, carried, nodes)
+    return f"{len(clean_reused(carried))} reused files, {len(nodes)} passed tests" if done else ""
 
 
 def trusted_run(run, repo, head, red_ok=False):
     return (run.get("head_sha") == head and (run.get("head_repository") or {}).get("full_name") == repo
             and run.get("status") == "completed"
-            and (run.get("conclusion") == "success" or (red_ok and run.get("conclusion") == "failure"))
+            and (run.get("conclusion") == "success" or (red_ok and run.get("conclusion") in ("failure", "cancelled")))   # G12.4: a run a newer push cancelled kept its passes
             and run.get("event") in ("pull_request", "push", "workflow_dispatch")
             and run.get("path", "").split("@", 1)[0] == ".github/workflows/tests.yml")
 
@@ -206,6 +248,7 @@ def receipts(repo, heads, system, token="", red_ok=False):
                     proof = json.loads(path.read_text(encoding="utf-8"))
                     if isinstance(proof, dict):
                         proof["_head"] = head
+                        proof["_run"] = run_id
                     yield proof
 
 
@@ -230,7 +273,7 @@ def skippable_nodes(files, identity, receipts, deltas):
     return skip
 
 
-def reusable_files(files, identity, receipts, deltas, why=None):
+def reusable_files(files, identity, receipts, deltas, why=None, sources=None):
     """Owner rule (2026-12-21): a test file that passed at an earlier head of this pull request is not run again when
     nothing it covers changed since that head (it is not in that head's delta). A failed file is never in `passed`, so
     it always runs. Same environment (image, python, git, packages) required; an unknown delta reuses nothing.
@@ -252,7 +295,8 @@ def reusable_files(files, identity, receipts, deltas, why=None):
         if delta is None:
             why["change since that run could not be mapped"] = why.get("change since that run could not be mapped", 0) + 1
             continue
-        passed = {n for n in proof["passed"] if isinstance(n, str)}
+        carried = proof.get("reused") if isinstance(proof.get("reused"), dict) else {}   # G12.4: handed on by that run
+        passed = {n for n in [*proof["passed"], *carried] if isinstance(n, str)}
         got = {n for n in passed if n in wanted and n not in delta}
         if not got:                                   # say exactly why this receipt gave nothing (owner 2026-12-21)
             if not passed & wanted:
@@ -262,7 +306,10 @@ def reusable_files(files, identity, receipts, deltas, why=None):
                 key = "every passed file changed since that head (%d of %d covered by the change map)" % (
                     len(passed & wanted & delta), len(passed & wanted))
             why[key] = why.get(key, 0) + 1
-        reuse.update(got)
+        for n in got:
+            reuse.add(n)
+            if sources is not None:
+                sources.setdefault(n, str(carried.get(n) or proof.get("_run") or ""))
     return reuse
 
 
@@ -284,6 +331,14 @@ def deltas_of(evidence):
     return {head: delta_files(head) for head in heads}
 
 
+def reasons_of(why, evidence):
+    return "; ".join(f"{k}: {v}" for k, v in sorted(why.items())) or (
+        "sources changed" if evidence else "no earlier run of this pull request left results")
+
+
+LAST = {}      # G12.4 item 5: what the last reuse_plan did (heads read, files reused with their run, files run, reason)
+
+
 def reuse_plan(files, token="", repair=False):
     """(pending files, node ids to skip, count of reused test files). On a pull request `repair` also reads red runs."""
     started = time.monotonic()
@@ -299,10 +354,10 @@ def reuse_plan(files, token="", repair=False):
             return files, set(), 0
         evidence = list(receipts(repo, heads, identity["image"]["RUNNER_OS"], token=token, red_ok=repair))
         pending = missing_files(files, identity, evidence, scoped_inputs(files))
-        skip, why = set(), {}
+        skip, why, sources = set(), {}, {}
         if repair:
             deltas = deltas_of(evidence)
-            same = reusable_files(pending, identity, evidence, deltas, why)
+            same = reusable_files(pending, identity, evidence, deltas, why, sources)
             pending = [name for name in pending if name not in same]
             skip = skippable_nodes(pending, identity, evidence, deltas)
         if repair:
@@ -311,9 +366,13 @@ def reuse_plan(files, token="", repair=False):
         print(f"ci-tests: reused recorded passes for {len(files) - len(pending)} of {len(files)} test files, "
               f"{len(skip)} single tests, in {time.monotonic() - started:.2f} s", flush=True)
         if repair and len(pending) == len(files):
-            reasons = "; ".join(f"{k}: {v}" for k, v in sorted(why.items())) or "no earlier run of this pull request left results"
+            reasons = reasons_of(why, evidence)
             print(f"ci-tests: nothing reused from {len(evidence)} earlier result file(s) of heads {', '.join(h[:9] for h in heads)}"
                   f" - {reasons}", flush=True)
+        LAST.clear()
+        LAST.update({"heads": [h[:9] for h in heads], "receipts": len(evidence), "selected": len(files),
+                     "files_reused": {n: sources.get(n, "") for n in files if n not in pending},
+                     "files_run": len(pending), "reason": "" if len(pending) < len(files) else reasons_of(why, evidence)})
         return pending, skip, len(files) - len(pending)
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
         print("ci-tests: previous file evidence unavailable; running all selected checks", flush=True)
@@ -322,3 +381,7 @@ def reuse_plan(files, token="", repair=False):
 
 def reuse(files, token=""):
     return reuse_plan(files, token)[0]
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "salvage":
+    print("ci-tests: salvage -", salvage(*sys.argv[2:5]) or "nothing to keep (a receipt exists or nothing passed)")
