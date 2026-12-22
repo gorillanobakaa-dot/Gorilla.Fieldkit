@@ -468,8 +468,8 @@ commands:
     - id: cost:opt:--date
       kind: option
       what: --date
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       flag: --date
       proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
@@ -522,22 +522,23 @@ commands:
     - id: cost:fn:cost_daily._cut
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_cut
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily._machine
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_machine
-      wave: 1
       status: keep-python
-      why: it asks the peers machine registry (a separate tool) for this machine's tag; Rust is given the tag with --machine, as cost-report already is
+      wave: 1
+      why: it asks the peers machine registry (a separate tool) for this machine's tag; Rust is given the tag with --machine, as cost-report already
+        is
     - id: cost:fn:cost_daily._plan
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_plan
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       flag: --plan
       proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
@@ -545,82 +546,83 @@ commands:
     - id: cost:fn:cost_daily._title
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_title
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.answer
       kind: routine
       what: fieldkit/tokens/cost_daily.py::answer
-      wave: 1
       status: keep-python
+      wave: 1
       why: it is the link listener's reply to the other machine's cost question, part of the Python link server; it goes when the link goes
     - id: cost:fn:cost_daily.board_row
       kind: routine
       what: fieldkit/tokens/cost_daily.py::board_row
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.first_prompt
       kind: routine
       what: fieldkit/tokens/cost_daily.py::first_prompt
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.from_cable
       kind: routine
       what: fieldkit/tokens/cost_daily.py::from_cable
-      wave: 1
       status: keep-python
-      why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/) and never opens a connection
+      wave: 1
+      why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/)
+        and never opens a connection
     - id: cost:fn:cost_daily.line
       kind: routine
       what: fieldkit/tokens/cost_daily.py::line
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.main
       kind: routine
       what: fieldkit/tokens/cost_daily.py::main
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.measure_day
       kind: routine
       what: fieldkit/tokens/cost_daily.py::measure_day
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_candidates
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.peer_name
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_name
-      wave: 1
       status: keep-python
+      wave: 1
       why: it asks the household link registry (a separate Python tool) for the other machine's name; Rust is given it with --peer-name
     - id: cost:fn:cost_daily.peer_numbers
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_numbers
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       flag: --peer
       proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
@@ -628,14 +630,14 @@ commands:
     - id: cost:fn:cost_daily.when_text
       kind: routine
       what: fieldkit/tokens/cost_daily.py::when_text
-      wave: 1
       status: keep-python
+      wave: 1
       why: it only writes the time of a cable answer into the line, and Rust does not make cable calls (from_cable stays Python)
     - id: cost:fn:cost_daily.window
       kind: routine
       what: fieldkit/tokens/cost_daily.py::window
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
@@ -658,8 +660,8 @@ commands:
     - id: cost:fn:cost_report.local_day
       kind: routine
       what: fieldkit/tokens/cost_report.py::local_day
-      wave: 1
       status: keep-python
+      wave: 1
       why: a one-line date helper inside the old report; Rust computes its local days itself (days_in) and the report rows are proven equal
     - id: cost:fn:cost_report.main
       kind: routine
@@ -680,8 +682,8 @@ commands:
     - id: cost:fn:cost_report.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_candidates
-      wave: 1
       status: gap
+      wave: 1
     - id: cost:fn:cost_report.peer_days
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_days
@@ -701,13 +703,13 @@ commands:
     - id: cost:fn:cost_report.text
       kind: routine
       what: fieldkit/tokens/cost_report.py::text
-      wave: 1
       status: gap
+      wave: 1
     - id: cost:verb:daily
       kind: verb
       what: daily
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       flag: --date
       proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
@@ -723,20 +725,21 @@ commands:
     - id: cost:verb:firstcall
       kind: verb
       what: firstcall
-      wave: 1
       status: keep-python
-      why: it starts a real headless Claude call in a folder and counts the tokens of that call; that needs the claude program and a model, so it is not a reader; it stays the launcher it is
+      wave: 1
+      why: it starts a real headless Claude call in a folder and counts the tokens of that call; that needs the claude program and a model, so
+        it is not a reader; it stays the launcher it is
     - id: cost:verb:reads
       kind: verb
       what: reads
-      wave: 1
       status: keep-python
+      wave: 1
       why: it is the re-read guard, a separate tool (read_guard) with its own card; `fk cost reads` only hands over to it
     - id: cost:verb:session
       kind: verb
       what: session
-      wave: 1
       status: rust
+      wave: 1
       rust: session-cost
       flag: --list
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
@@ -744,32 +747,33 @@ commands:
     - id: cost:verb:goal
       kind: verb
       what: goal
-      wave: 1
       status: keep-python
+      wave: 1
       why: it is the /goal cost warning, a separate tool (goal_cost) with its own card; `fk cost goal` only hands over to it
     - id: cost:verb:guard
       kind: verb
       what: guard
-      wave: 1
       status: keep-python
-      why: it is the cost brake that can retire an idle session, a separate tool (costguard) that acts on sessions; it is not a reader and stays one program until its own row
+      wave: 1
+      why: it is the cost brake that can retire an idle session, a separate tool (costguard) that acts on sessions; it is not a reader and stays
+        one program until its own row
     - id: cost:verb:audit
       kind: verb
       what: audit
-      wave: 1
       status: keep-python
+      wave: 1
       why: it is the token audit, a separate tool (token_audit) with its own card; `fk cost audit` only hands over to it
     - id: cost:verb:economy
       kind: verb
       what: economy
-      wave: 1
       status: keep-python
+      wave: 1
       why: it writes the agent economy settings, a separate tool (economy cli); `fk cost economy` only hands over to it
     - id: cost:output:one line for the owner (text)
       kind: output
       what: one line for the owner (text)
-      wave: 1
       status: rust
+      wave: 1
       rust: cost-daily
       proof: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
       proven_by: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
@@ -869,8 +873,8 @@ commands:
     - id: session-cost:opt:--interval
       kind: option
       what: --interval
-      wave: 1
       status: rust
+      wave: 1
       rust: session-cost
       flag: --interval
       proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
@@ -896,8 +900,8 @@ commands:
     - id: session-cost:opt:--live
       kind: option
       what: --live
-      wave: 1
       status: rust
+      wave: 1
       rust: session-cost
       flag: --live
       proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
@@ -905,8 +909,8 @@ commands:
     - id: session-cost:opt:--polls
       kind: option
       what: --polls
-      wave: 1
       status: rust
+      wave: 1
       rust: session-cost
       flag: --polls
       proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
@@ -916,15 +920,15 @@ commands:
       what: --since
       status: rust
       wave: 1
-      rust: session-cost
+      rust: relapse
       flag: --since
-      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proof: 'same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452'
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--source
       kind: option
       what: --source
-      wave: 1
       status: rust
+      wave: 1
       rust: session-cost
       flag: --source
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
@@ -934,9 +938,9 @@ commands:
       what: --until
       status: rust
       wave: 1
-      rust: session-cost
+      rust: relapse
       flag: --until
-      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proof: --until is exclusive, as in the old reader
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--warn-usd
       kind: option
@@ -1077,8 +1081,8 @@ commands:
     - id: session-cost:fn:session_cost.live
       kind: routine
       what: fieldkit/tokens/session_cost.py::live
-      wave: 1
       status: rust
+      wave: 1
       rust: session-cost
       flag: --live
       proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
@@ -1199,8 +1203,8 @@ commands:
     - id: session-cost:fn:session_cost.touched_since
       kind: routine
       what: fieldkit/tokens/session_cost.py::touched_since
-      wave: 1
       status: rust
+      wave: 1
       rust: session-cost
       flag: --since
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
@@ -2003,6 +2007,7 @@ commands:
     - docs/plan/rows/G15.39.md
     - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/current.yaml
+    - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/cli.py
     - fieldkit/core/cmdtree.json
     - fieldkit/desk/aliases.yaml
@@ -2854,25 +2859,29 @@ commands:
       what: --accept
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--act
       kind: option
       what: --act
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--again
       kind: option
       what: --again
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--agent
       kind: option
       what: --agent
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--all
       kind: option
       what: --all
@@ -2883,55 +2892,64 @@ commands:
       what: --allow-expensive
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--apply
       kind: option
       what: --apply
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--artefact
       kind: option
       what: --artefact
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--branch
       kind: option
       what: --branch
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--cwd
       kind: option
       what: --cwd
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--difficulty
       kind: option
       what: --difficulty
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--every
       kind: option
       what: --every
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--for
       kind: option
       what: --for
       status: keep-python
       wave: 2
-      why: 'it belongs to `fk task lint --for small`, which checks a brief file for a small model: it reads a brief, not a session, and prints advice from the lint rules'
+      why: 'it belongs to `fk task lint --for small`, which checks a brief file for a small model: it reads a brief, not a session, and prints
+        advice from the lint rules'
     - id: sessions:opt:--headless
       kind: option
       what: --headless
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--here
       kind: option
       what: --here
@@ -2952,7 +2970,7 @@ commands:
       what: --install
       status: keep-python
       wave: 2
-      why: "it writes the standing rule block into the agents' instruction files: a writer, not a reader"
+      why: 'it writes the standing rule block into the agents'' instruction files: a writer, not a reader'
     - id: sessions:opt:--interval
       kind: option
       what: --interval
@@ -2973,85 +2991,98 @@ commands:
       what: --model
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--no-code
       kind: option
       what: --no-code
       status: keep-python
       wave: 2
-      why: 'it only switches a sentence of the done-protocol text that `sessions protocol` prints into a brief; no session is read'
+      why: it only switches a sentence of the done-protocol text that `sessions protocol` prints into a brief; no session is read
     - id: sessions:opt:--note
       kind: option
       what: --note
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--on
       kind: option
       what: --on
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--once
       kind: option
       what: --once
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--owner-order
       kind: option
       what: --owner-order
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pin
       kind: option
       what: --pin
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--plan
       kind: option
       what: --plan
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pr
       kind: option
       what: --pr
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--project
       kind: option
       what: --project
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--remove
       kind: option
       what: --remove
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--run
       kind: option
       what: --run
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--schedule
       kind: option
       what: --schedule
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--scheduled
       kind: option
       what: --scheduled
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--since
       kind: option
       what: --since
@@ -3062,49 +3093,57 @@ commands:
       what: --stalled
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--status
       kind: option
       what: --status
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--task
       kind: option
       what: --task
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--thinking
       kind: option
       what: --thinking
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--title
       kind: option
       what: --title
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--tree
       kind: option
       what: --tree
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--unpark
       kind: option
       what: --unpark
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--wall
       kind: option
       what: --wall
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__._gb
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_gb
@@ -3115,13 +3154,15 @@ commands:
       what: fieldkit/lifecycle/__init__.py::_reap_now
       status: keep-python
       wave: 2
-      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never a reader'
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never
+        a reader'
     - id: sessions:fn:__init__._wait
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_wait
       status: keep-python
       wave: 2
-      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never a reader'
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never
+        a reader'
     - id: sessions:fn:__init__.cmd_friction
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_friction
@@ -3132,7 +3173,8 @@ commands:
       what: fieldkit/lifecycle/__init__.py::cmd_task
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__.doctor
       kind: routine
       what: fieldkit/lifecycle/__init__.py::doctor
@@ -3143,7 +3185,7 @@ commands:
       what: fieldkit/lifecycle/__init__.py::main
       status: keep-python
       wave: 2
-      why: 'it is the dispatcher of verbs, most of which start, stop or tag jobs or call the desktop app; each reading verb has its own row'
+      why: it is the dispatcher of verbs, most of which start, stop or tag jobs or call the desktop app; each reading verb has its own row
     - id: sessions:verb:friction
       kind: verb
       what: friction
@@ -3154,7 +3196,8 @@ commands:
       what: task
       status: keep-python
       wave: 2
-      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger, a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:verb:roundup
       kind: verb
       what: roundup
@@ -3180,7 +3223,8 @@ commands:
       what: tag
       status: keep-python
       wave: 2
-      why: 'it asks the desktop app and every peer over the cable to rename a session (tag --check lists, tag renames): the app and the link, not a disk read'
+      why: 'it asks the desktop app and every peer over the cable to rename a session (tag --check lists, tag renames): the app and the link,
+        not a disk read'
     - id: sessions:verb:agent-sessions
       kind: verb
       what: agent-sessions
@@ -4777,7 +4821,8 @@ commands:
       what: fieldkit/metrics.py::collect
       status: keep-python
       wave: 2
-      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
+      why: it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the
+        offline half (transcripts, rotations, report lines) already answers from `ga metrics`
     - id: metrics:fn:metrics.github
       kind: routine
       what: fieldkit/metrics.py::github
@@ -4790,19 +4835,22 @@ commands:
       what: fieldkit/metrics.py::lines
       status: keep-python
       wave: 2
-      why: 'it prints the report whose money and GitHub lines come from the gh call and the price table (network by design); the lines of the offline parts are the Rust `metrics report`'
+      why: it prints the report whose money and GitHub lines come from the gh call and the price table (network by design); the lines of the offline
+        parts are the Rust `metrics report`
     - id: metrics:fn:metrics.main
       kind: routine
       what: fieldkit/metrics.py::main
       status: keep-python
       wave: 2
-      why: 'it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the offline half (transcripts, rotations, report lines) already answers from `ga metrics`'
+      why: it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the
+        offline half (transcripts, rotations, report lines) already answers from `ga metrics`
     - id: metrics:fn:metrics.money
       kind: routine
       what: fieldkit/metrics.py::money
       status: keep-python
       wave: 2
-      why: "it prices the calls with the price table and the other computer's report over the cable; money is not a count of local files, and a wrong price is worse than none"
+      why: it prices the calls with the price table and the other computer's report over the cable; money is not a count of local files, and a
+        wrong price is worse than none
     - id: metrics:fn:metrics.net_part
       kind: routine
       what: fieldkit/metrics.py::net_part
@@ -4854,7 +4902,8 @@ commands:
       what: long-horizon text report
       status: keep-python
       wave: 2
-      why: 'the full report carries the money and GitHub lines (gh, prices: network by design); its offline lines are proven equal in `ga metrics report`'
+      why: 'the full report carries the money and GitHub lines (gh, prices: network by design); its offline lines are proven equal in `ga metrics
+        report`'
     - id: metrics:state:state/rotate/handovers.jsonl
       kind: state
       what: state/rotate/handovers.jsonl
@@ -5166,7 +5215,8 @@ commands:
       what: fieldkit/refusals.py::main
       status: keep-python
       wave: 2
-      why: 'its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already answer from Rust'
+      why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
+        answer from Rust
     - id: refusals:fn:refusals.open_count
       kind: routine
       what: fieldkit/refusals.py::open_count
@@ -5487,7 +5537,8 @@ commands:
       what: fieldkit/github/kpi.py::main
       status: keep-python
       wave: 2
-      why: '--compute reads GitHub and sends alarms to Zero, --traffic reads GitHub traffic: network by design; the reading path of main already calls the Rust verb'
+      why: '--compute reads GitHub and sends alarms to Zero, --traffic reads GitHub traffic: network by design; the reading path of main already
+        calls the Rust verb'
     - id: kpi:fn:kpi.main_red
       kind: routine
       what: fieldkit/github/kpi.py::main_red
@@ -5675,8 +5726,8 @@ commands:
       wave: 2
       rust: session-read
       flag: --depth
-      proof: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
-      proven_by: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
+      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
   sessions-where:
     modules: []
     modules_present: []
@@ -5696,8 +5747,8 @@ commands:
       wave: 2
       rust: session-where
       flag: --home
-      proof: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
-      proven_by: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
+      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
   id:
     modules: []
     modules_present: []
@@ -5717,5 +5768,5 @@ commands:
       wave: 2
       rust: session-id
       flag: --cwd
-      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches
-      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
