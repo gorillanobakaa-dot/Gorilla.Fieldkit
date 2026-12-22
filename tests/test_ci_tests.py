@@ -544,7 +544,7 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
     import subprocess
     conf = (Path(__file__).resolve().parent / "conftest.py").read_text(encoding="utf-8")
     a, b = conf.index("_NODES = {"), conf.index("# ====", conf.index("def pytest_sessionfinish"))
-    (tmp_path / "conftest.py").write_text("import json, os, pytest\n" + conf[a:b], encoding="utf-8")
+    (tmp_path / "conftest.py").write_text("import json, os, time, pytest\n" + conf[a:b], encoding="utf-8")
     (tmp_path / "test_x.py").write_text("def test_1():\n    assert 0\ndef test_2():\n    pass\n", encoding="utf-8")
     out = tmp_path / "nodes.json"
     subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "test_x.py"], cwd=tmp_path,
