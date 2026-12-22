@@ -1,0 +1,75 @@
+"""Checks that read every module of the package, taken out of slow test files so that every code change can run them
+(tests/testmap.yaml, `fieldkit/*.py`). 2026-12-22: a stage that made its own release reached main because the check that
+reads every module was not chosen for that pull request; main was red and nobody saw it for an hour."""
+from pathlib import Path
+
+import pytest
+
+from fieldkit import portable
+from fieldkit.core import sync
+
+ROOT = Path(portable.__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def home(tmp_path):
+    h = tmp_path / "home"
+    for d in (".claude", ".gemini", ".codex"):                 # the agents "installed" on the stranger's computer
+        (h / d).mkdir(parents=True)
+    return h
+
+
+def test_every_hook_command_in_the_source_reaches_the_portable_list(home):
+    """A new `"{py}" -m fieldkit.X --hook` line anywhere in the code must come out of a fresh apply; else it was left out."""
+    import re
+    found = set()
+    for f in (ROOT / "fieldkit").rglob("*.py"):
+        if "test" in f.name:
+            continue
+        for m in re.finditer(r"""["']\{py\}["']?\s+-m\s+(fieldkit[\w.]+)\s+(--(?:stop-)?hook)""", f.read_text(encoding="utf-8", errors="replace")):
+            found.add((m.group(1), m.group(2)))
+    assert found, "the scan found no hook command at all: the pattern is stale"
+    portable.apply(home, "public")
+    cmds = " ".join(c for _ev, _m, c in portable._hook_commands(home))
+    left_out = sorted(f"{mod} {flag}" for mod, flag in found if f"{mod} {flag}" not in cmds)
+    assert not left_out, f"hook command(s) in the source that a fresh install does not write: {left_out}"
+
+
+def test_no_module_defines_the_same_function_twice():
+    """A second def of the same name wins silently and the first becomes a decoy.
+
+    Found 2026-10-13 in release.py: a bad paste left two check()s. The second
+    ran; the first was half of check() and half of prove(), and would have
+    raised NameError had it ever been called. A maintainer editing the one a
+    reader finds first would have changed nothing. Four helpers beside it were
+    byte-identical second copies. Nothing failed, which is why a test has to
+    look instead of a person.
+    """
+    import ast
+    from collections import Counter
+    from fieldkit.core import settings
+
+    bad = {}
+    for f in sorted((settings.ROOT / "fieldkit").rglob("*.py")):
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        names = [n.name for n in tree.body
+                 if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+        again = [n for n, c in Counter(names).items() if c > 1]
+        if again:
+            bad[f.relative_to(settings.ROOT).as_posix()] = again
+    assert not bad, f"top-level names defined more than once: {bad}"
+
+
+def test_no_reader_takes_the_first_page_of_check_runs_for_all():
+    """The same mistake was mended in the dispatcher and in the merge train before, one place at a time."""
+    root = Path(sync.__file__).resolve().parents[1]
+    bad = []
+    for p in root.rglob("*.py"):
+        lines = p.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if "/check-runs" not in line or "/annotations" in line or line.lstrip().startswith(("#", '"""')):
+                continue
+            near = "\n".join(lines[max(0, i - 2):i + 3])
+            if not any(w in near for w in ("--paginate", "page={page}", '"page": page', "check_name=", "_ci_pages(")):
+                bad.append(f"{p.relative_to(root)}:{i + 1}")
+    assert not bad, f"reads one page of check runs: {bad}; use sync.check_runs_cmd or engine.check_runs"

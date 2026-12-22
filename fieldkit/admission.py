@@ -215,8 +215,10 @@ class _Keeper(threading.Thread):
     def _look(self):
         if self.slot:
             if self.ask.exists() and _step(self.ask, self.free):
-                self.slot.release()
-                self.slot = None
+                slot, self.slot = self.slot, None
+                slot.release()
+            elif self.back.exists():          # asked back while it is held: say so, the waiter never waits for nothing
+                self.back.unlink(missing_ok=True)
             return
         if self.free.exists():
             try:

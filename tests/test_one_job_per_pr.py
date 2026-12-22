@@ -40,3 +40,43 @@ def test_a_pr_with_a_live_job_gets_no_second_one_and_is_looked_at_again(started,
 def test_a_dead_job_or_another_pr_does_not_block_the_repair(started, monkeypatch, job, live):
     _pass(job, live, monkeypatch)
     assert len(started) == 1
+
+
+def _worktree(tmp_path, head):
+    """A linked worktree as git writes it: `.git` is a file that names the folder where HEAD is."""
+    git, wt = tmp_path / "main" / ".git" / "worktrees" / "w", tmp_path / "w"
+    git.mkdir(parents=True)
+    wt.mkdir()
+    (git / "HEAD").write_text(head + "\n", encoding="utf-8")
+    (wt / ".git").write_text(f"gitdir: {git.as_posix()}\n", encoding="utf-8")
+    return str(wt)
+
+
+@pytest.mark.parametrize("head,jobs", [("ref: refs/heads/feat/x", 0), ("ref: refs/heads/feat/x-2", 1), ("d" * 40, 1)])
+def test_the_job_whose_worktree_stands_on_the_branch_owns_the_pr(started, monkeypatch, tmp_path, head, jobs):
+    """2026-12-22: PR 2347 got a second job while the one that made it was merging main; no title named the number."""
+    _pass({"title": "Rust wave 5, round 4", "worktree": _worktree(tmp_path, head)}, True, monkeypatch)
+    assert len(started) == jobs
+
+
+def test_a_worktree_that_is_gone_owns_nothing(started, monkeypatch, tmp_path):
+    _pass({"title": "Rust wave 5", "worktree": str(tmp_path / "gone")}, True, monkeypatch)
+    assert len(started) == 1
+
+
+@pytest.mark.parametrize("live,jobs", [(True, 0), (False, 1)])
+def test_a_red_pr_with_its_own_live_job_gets_no_fix_job(started, monkeypatch, tmp_path, live, jobs):
+    monkeypatch.setattr(tasks, "is_live", lambda t, now, alive: live)
+
+    class Red(Port):
+        def own_red_heads(self, branch):
+            return ["d" * 40]
+
+        def failed_log(self, head):
+            return []
+    st = {"done": {}}
+    keeper.rule_red_fix(Red(), {}, st, {"led": {"T-1": {"id": "T-1", "status": "started", "title": "Rust wave 5",
+                                                       "worktree": _worktree(tmp_path, "ref: refs/heads/feat/x")}},
+                                        "prs": [dict(PR, mergeable="MERGEABLE")], "now": 0.0, "stamp": "now", "wake": [],
+                                        "ci": lambda sha: ("red", "")})
+    assert len(started) == jobs and bool(st["done"]) == bool(jobs)
