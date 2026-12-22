@@ -1010,3 +1010,60 @@ def test_g15_2_a_batch_the_lint_refuses_for_a_missing_e2e_line_is_split():
     rows[0]["what"] += "\nE2E: e2e-x"
     keep, skipped = slotfill.e2e_split([rows], lambda r: r["what"])
     assert skipped == [] and keep == [rows]
+
+
+# --- G12.3: the SLOTS line and the regenerated brief ---------------------------------------------------------------
+
+def _line(env, **kw):
+    return slotfill.slots_line(env, led=env.led, st=kw.pop("st", {}), now=NOW, waiting=0, unhandled=0, **kw)
+
+
+def test_g12_3_an_idle_slot_is_shown_with_what_starts_next(env):
+    env.admit = lambda led, on=None: (True, "multi mode, 1 of 4 running")
+    keeper.tick(env, CFG, NOW)                       # the pass writes what it would do; the hook only reads it
+    env.admit = lambda led, on=None: (True, "multi mode, 1 of 4 running")
+    st = keeper.load_state()
+    line = _line(env, st=st)
+    assert line.startswith("SLOTS 0 of 4 busy") and "IDLE SLOT" in line and "slot_fill starts row F4 next" in line
+    line = slotfill.slots_line(env, led=env.led, st=st, now=NOW, waiting=2, unhandled=0)
+    assert "IDLE SLOT: the keeper starts a waiting job" in line            # a queue never hides a free slot
+
+
+def test_g12_3_the_line_counts_the_briefs_that_wait_for_a_slot(env, monkeypatch):
+    from fieldkit.lifecycle import waiting
+    monkeypatch.setattr(waiting, "items", lambda: [{"key": "a"}, {"key": "b"}])
+    assert "; 2 waiting; " in slotfill.slots_line(env, led=env.led, st={}, now=NOW, unhandled=0)
+
+
+def test_g12_3_a_full_pool_shows_no_idle_note(env):
+    env.admit = lambda led, on=None: (False, "multi mode runs 4 job(s) at once and 4 still run (a, b, c, d)")
+    line = slotfill.slots_line(env, led=env.led, st={}, now=NOW, waiting=2, unhandled=1)
+    assert "of 4 busy" in line and "2 waiting; 1 ended unhandled" in line and "IDLE" not in line
+
+
+def test_g12_3_a_hot_machine_says_why_it_cannot_start(env):
+    env.admit = lambda led, on=None: (False, "no new job: starts when it cools")
+    keeper.tick(env, CFG, NOW)
+    assert "IDLE SLOT: cannot start now: no new job: starts when it cools" in _line(env, st=keeper.load_state())
+
+
+def test_g12_3_an_old_brief_refused_by_the_newer_lint_is_regenerated(env):
+    from fieldkit.lifecycle import tasks
+    start, calls = env.start, []
+
+    def lint(brief, **kw):
+        calls.append(Path(brief).read_text(encoding="utf-8"))
+        if len(calls) == 1:
+            raise tasks.BriefRefused("the brief has no acceptance command")
+        return start(brief, **kw)
+
+    env.start = lint
+    keeper.tick(env, CFG, NOW)
+    assert len(calls) == 2 and "ACCEPT:" not in calls[-1] and "THE REAL QUESTION:" in calls[-1]
+    assert [b.name for b, _ in env.started] == ["row-F4.md"]
+
+
+def test_g12_3_mend_brief_adds_every_missing_line():
+    out = slotfill.mend_brief("# F4\n\nDo the thing.\n", "F4", "one home")
+    assert "THE REAL QUESTION:" in out and "PLAN ITEM: F4" in out and "ACCEPT:" not in out
+    assert slotfill.mend_brief(out, "F4") == out

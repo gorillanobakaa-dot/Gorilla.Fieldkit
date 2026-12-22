@@ -1,0 +1,8 @@
+# A stranger-shaped toy project: build, fail, signature fix, retry. Used by the CI proof; never names our products.
+name: toy-chain
+title: compile, fail, scripted fix, retry, then a dry-run release
+fixes:
+  - {id: toy-missing-generated, pattern: "missing generated file", run: "python make_generated.py", cause: "the generated file was not made yet"}
+steps:
+  - {id: compile, run: "python build.py"}
+  - {id: release-dry-run, run: "fieldkit ship push --help"}

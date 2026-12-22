@@ -177,3 +177,19 @@ def test_cli_json_and_unknown_job(capsys, toy):
     assert cli.main(["--json", str(toy)]) == 0
     assert json.loads(capsys.readouterr().out)["stages"]
     assert cli.main(["write", "--job", "no-such-job-xyz"]) == 1
+
+
+def test_the_page_names_the_jobs_that_run_now_and_the_ones_that_wait(toy, monkeypatch):
+    """2026-12-22 (owner): the job being worked on was not on the page. A job counts by its process, not by its word."""
+    from fieldkit.lifecycle import tasks, waiting
+    book = {"T-1": {"id": "T-1", "title": "[L15-WIN] Rust wave 2", "at": "2026-12-22 01:05:28", "status": "started"},
+            "T-2": {"id": "T-2", "title": "dead one", "at": "2026-12-01 01:00:00", "status": "started"},
+            "T-3": {"id": "T-3", "title": "finished one", "at": "2026-12-22 01:00:00", "status": "done"}}
+    monkeypatch.setattr(tasks, "ledger", lambda: book)
+    monkeypatch.setattr(tasks, "is_live", lambda t, now, alive: t["id"] != "T-2")
+    monkeypatch.setattr(waiting, "items", lambda: [{"title": "Rust wave 4"}])
+    page = core.write(dict(CFG, sources={"git": True, "running": True}), toy, toy / "R.md")
+    assert "Working right now: 1" in page and "- Rust wave 2 (since 2026-12-22 01:05)" in page
+    assert "waiting for a place: Rust wave 4" in page
+    assert "dead one" not in page and "finished one" not in page and "L15" not in page
+    assert "Working right now" not in core.write(CFG, toy, toy / "R.md")      # only when the file asks for it

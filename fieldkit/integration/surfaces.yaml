@@ -89,6 +89,12 @@ fieldkit:
         - {id: 5-e2e, type: card_e2e, when: platforms_changed, create: fieldkit/desk/tools.yaml,
            what: "ran end to end on each OS it claims: the card needs `e2e: {OS: CI-JOB}` per platform (a job in .github/workflows that runs the real entry point there), or platforms_why (docs/METHODS.md: done means it ran there)"}
         - {id: 6-test, type: card_test, what: "card has no test, or the test file does not exist"}
+        - {id: 7-cli, type: card_cli,
+           what: "no command line door: the card has no entry or doors.cli, or the only way in is one vendor's hook, API, settings file or tool name"}
+        - {id: 7-tui, type: card_tui, create: fieldkit/desk/tools.yaml,
+           what: "no text-screen door: the card needs `doors: {tui: COMMAND}` or `doors: {tui_why: PLAIN REASON}` (docs/INTEGRATION.md condition 7)"}
+        - {id: 7-agents, type: card_agents, create: fieldkit/desk/tools.yaml,
+           what: "tied to some agents only: `agents: all` (or no agents field), or `agents_why` saying why a list is true"}
         - {id: 6-only, type: card_only, create: fieldkit/desk/only_one_baseline.txt,
            what: "not the ONLY one: another card has the same entry command (two tools for one job: merge them, keep the old name as an alias; USE THE HARNESS)"}
     package:

@@ -221,11 +221,17 @@ jobs:
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
         run: python .github/ci_tests.py --read-selection "$RUNNER_TEMP/fieldkit-selection.json" --shard "${{ matrix.shard }}/${{ needs.selection.outputs.n_windows }}"
+      - name: keep what passed even when a newer push cancels this run (G12.4 - the next push reuses it)
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
+        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           name: test-pass-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
-          path: .ci-proof/proof.json
+          path: |
+            .ci-proof/proof.json
+            .ci-proof/reuse.json
           include-hidden-files: true
           if-no-files-found: ignore
       - name: keep the shard log (G10.4 d - a cancelled or frozen job keeps no run log, the file ci_tests.py writes as it runs does)
@@ -316,11 +322,17 @@ jobs:
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
         run: python .github/ci_tests.py --read-selection "$RUNNER_TEMP/fieldkit-selection.json" --shard "${{ matrix.shard }}/${{ needs.selection.outputs.n_ubuntu }}"
+      - name: keep what passed even when a newer push cancels this run (G12.4 - the next push reuses it)
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
+        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           name: test-pass-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
-          path: .ci-proof/proof.json
+          path: |
+            .ci-proof/proof.json
+            .ci-proof/reuse.json
           include-hidden-files: true
           if-no-files-found: ignore
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

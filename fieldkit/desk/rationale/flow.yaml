@@ -1,0 +1,7 @@
+problem: Session, GitHub and build work each had their own loop; a stopped run could not resume and a model had to babysit every step.
+without_it: One long job dies half way, nothing says where, and a model runs one command and stops.
+analogy: 'A recipe card with a tick box on every line: if the power goes out you start again at the first unticked line, not at the top.'
+it_term: a declarative workflow runner with checkpoints, an event log and signature-based triage
+protects_against: a stopped run that restarts from zero, a failure that is diagnosed twice, a model asked for something a script can fix
+how_it_works: A workflow is a YAML list of steps; each step runs any verb or program, writes a log, and ticks a checkpoint. A failed step is read by triage first - a known signature with a scripted fix runs it and retries once - and only an unknown failure says a model is needed. progress.json is rewritten at most once a second.
+limits: Stage C ships the runner, the machine plan, incremental reading and the speed curve; the ship and emerge loops are not moved onto it yet, and the work-list step is a later row.

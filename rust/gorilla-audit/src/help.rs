@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 pub fn for_cmd(cmd: &str) -> Option<&'static str> {
     Some(match cmd {
+        "agent-sessions" | "as" | "sessions-w2" => crate::sessions_w2::HELP,
         "audit" => "ga a PATH [--repo R ...] [--repos-under D] [--since 7d|DATE] [--offline] [--out DIR] [--fresh] [--dry-run]
   aliases: audit, a, audit-folder, audit-project     privilege: none   network: GitHub, read only (--offline: none)
   The whole audit in 14 stages, with no AI model. It reads the folder, every repository in it or named in its
@@ -125,6 +126,13 @@ EXAMPLES
   POSIX:    ga prs --repo ~/src/app
   JSON:     ga prs --repo . --format json
 NEXT: merge or push what is LOCAL-AHEAD
+",
+        "teach" => "ga teach propose LOG.md --out DIR [--name N] [--home H]
+  privilege: none      network: none      exit: 0 | 1 | 2
+  a pipeline draft, signature stubs and card candidates from a teaching log (old: fieldkit teach propose)
+EXAMPLES
+  ga teach propose teaching.md --out drafts
+NEXT: edit the drafts, then fieldkit pipeline plan NAME
 ",
         "relapse" => "ga relapse scan PATH ... --out DIR [--parts N] [--prices FILE] [--rules FILE]
   aliases: relapse, again      privilege: none      network: none
