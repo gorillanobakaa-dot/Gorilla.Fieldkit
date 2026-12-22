@@ -215,6 +215,20 @@ def test_echo_and_throughput(server):
         assert t["bytes"] > 0 and t["mbit_s"] > 0 and t["op"] == op
 
 
+def test_port_0_survives_a_reserved_tcp_range_over_the_udp_ports(monkeypatch):
+    class Reserved(socket.socket):
+        def bind(self, address):
+            if self.type == socket.SOCK_STREAM and address[1]:   # every port UDP picked is excluded for TCP
+                raise PermissionError(10013, "forbidden by its access permissions")
+            super().bind(address)
+
+    monkeypatch.setattr(L.socket, "socket", Reserved)
+    s = L.Server("127.0.0.1", 0, say=lambda *a: None)
+    assert s.tcp.getsockname()[1] == s.udp.getsockname()[1] == s.port
+    s.tcp.close()
+    s.udp.close()
+
+
 def test_echo_same_size_only(server):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.settimeout(0.5)

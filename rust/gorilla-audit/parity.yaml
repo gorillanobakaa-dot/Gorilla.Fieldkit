@@ -93,7 +93,7 @@ commands:
       status: rust
       wave: 3
       rust: relapse
-      flag: '--baseline'
+      flag: --baseline
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--dest
       kind: option
@@ -149,7 +149,7 @@ commands:
       status: rust
       wave: 3
       rust: relapse
-      flag: '--mistakes'
+      flag: --mistakes
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--out
       kind: option
@@ -212,19 +212,22 @@ commands:
       what: fieldkit/desk/relapse.py::_rust_args
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse._rust_first
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_first
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse._rust_program
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_program
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse.cost
       kind: routine
       what: fieldkit/desk/relapse.py::cost
@@ -3503,6 +3506,11 @@ commands:
       what: fieldkit/capture/cli.py::_not_built
       status: gap
       wave: 5
+    - id: capture:fn:cli._sz
+      kind: routine
+      what: fieldkit/capture/cli.py::_sz
+      status: gap
+      wave: 5
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
@@ -3596,6 +3604,11 @@ commands:
     - id: capture:fn:cli.main
       kind: routine
       what: fieldkit/capture/cli.py::main
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.store_size
+      kind: routine
+      what: fieldkit/capture/cli.py::store_size
       status: gap
       wave: 5
     - id: capture:fn:cli.work
@@ -3958,64 +3971,103 @@ commands:
     - docs/HARNESS-PLAN.md
     - docs/plan/rows/G14.1.md
     - fieldkit/cli.py
+    - fieldkit/desk/rust_w2c.py
     - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
     entries:
     - id: metrics:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:opt:--limit
       kind: option
       what: --limit
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
     - id: metrics:opt:--offline
       kind: option
       what: --offline
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --offline
+      proof: tests/test_session_parity_w2c.py::test_a_bad_window_is_refused_the_same_way
+      proven_by: tests/test_session_parity_w2c.py::test_a_bad_window_is_refused_the_same_way
     - id: metrics:opt:--since
       kind: option
       what: --since
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --since
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:opt:--state
       kind: option
       what: --state
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
     - id: metrics:opt:--until
       kind: option
       what: --until
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --until
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:fn:metrics._dt
       kind: routine
       what: fieldkit/metrics.py::_dt
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --since
+      proof: tests/test_session_parity_w2c.py::test_every_date_shape_python_reads_is_read_alike
+      proven_by: tests/test_session_parity_w2c.py::test_every_date_shape_python_reads_is_read_alike
     - id: metrics:fn:metrics._gh
       kind: routine
       what: fieldkit/metrics.py::_gh
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
     - id: metrics:fn:metrics._inside
       kind: routine
       what: fieldkit/metrics.py::_inside
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --until
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:fn:metrics._n
       kind: routine
       what: fieldkit/metrics.py::_n
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics report
+      flag: --transcripts
+      proof: tests/test_session_parity_w2c.py::test_the_report_lines_are_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_report_lines_are_the_same_text
     - id: metrics:fn:metrics._text
       kind: routine
       what: fieldkit/metrics.py::_text
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:fn:metrics.collect
       kind: routine
       what: fieldkit/metrics.py::collect
@@ -4024,8 +4076,10 @@ commands:
     - id: metrics:fn:metrics.github
       kind: routine
       what: fieldkit/metrics.py::github
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
     - id: metrics:fn:metrics.lines
       kind: routine
       what: fieldkit/metrics.py::lines
@@ -4049,13 +4103,21 @@ commands:
     - id: metrics:fn:metrics.read_transcript
       kind: routine
       what: fieldkit/metrics.py::read_transcript
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:fn:metrics.rotations
       kind: routine
       what: fieldkit/metrics.py::rotations
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics rotations
+      flag: --handovers
+      proof: tests/test_session_parity_w2c.py::test_rotations_count_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_rotations_count_the_same
     - id: metrics:fn:metrics.tasks_part
       kind: routine
       what: fieldkit/metrics.py::tasks_part
@@ -4064,13 +4126,21 @@ commands:
     - id: metrics:fn:metrics.transcript_files
       kind: routine
       what: fieldkit/metrics.py::transcript_files
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:fn:metrics.transcripts
       kind: routine
       what: fieldkit/metrics.py::transcripts
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics transcripts
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+      proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
     - id: metrics:output:long-horizon text report
       kind: output
       what: long-horizon text report
@@ -4079,8 +4149,12 @@ commands:
     - id: metrics:state:state/rotate/handovers.jsonl
       kind: state
       what: state/rotate/handovers.jsonl
-      status: gap
+      status: rust
       wave: 2
+      rust: metrics rotations
+      flag: --handovers
+      proof: tests/test_session_parity_w2c.py::test_rotations_count_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_rotations_count_the_same
   refusals:
     modules:
     - fieldkit/refusals.py
@@ -4131,10 +4205,12 @@ commands:
     - fieldkit/desk/rationale/brevity.yaml
     - fieldkit/desk/rationale/refusals.yaml
     - fieldkit/desk/rationale/session.yaml
+    - fieldkit/desk/rust_w2c.py
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/economy/core.py
     - fieldkit/github/findings.yaml
+    - fieldkit/hog/churn_allow.yaml
     - fieldkit/integration/mutations.yaml
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/antigravity_harness.py
@@ -4176,38 +4252,75 @@ commands:
     - id: refusals:opt:--command
       kind: option
       what: --command
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte
+    - id: refusals:opt:--policy
+      kind: option
+      what: --policy
+      status: keep-python
+      wave: 2
+      why: 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes'
+    - id: refusals:opt:--state
+      kind: option
+      what: --state
+      status: keep-python
+      wave: 2
+      why: 'it is only the bridge: fieldkit/refusals.py passes this flag to the Rust verb; it goes when the old reader goes'
     - id: refusals:opt:--test
       kind: option
       what: --test
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals._counted
       kind: routine
       what: fieldkit/refusals.py::_counted
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals._evaluate
       kind: routine
       what: fieldkit/refusals.py::_evaluate
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
+    - id: refusals:fn:refusals._hook_rust
+      kind: routine
+      what: fieldkit/refusals.py::_hook_rust
+      status: keep-python
+      wave: 2
+      why: it is the bridge itself, the Python side that sends the room hook to the Rust verb (refusals hook), keeps the last answer until the
+        ledger changes and falls back to the old reader; it goes when the old reader goes
     - id: refusals:fn:refusals._load
       kind: routine
       what: fieldkit/refusals.py::_load
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
     - id: refusals:fn:refusals._open_row
       kind: routine
       what: fieldkit/refusals.py::_open_row
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals._open_rows
       kind: routine
       what: fieldkit/refusals.py::_open_rows
@@ -4216,23 +4329,35 @@ commands:
     - id: refusals:fn:refusals._pytest
       kind: routine
       what: fieldkit/refusals.py::_pytest
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals._rows
       kind: routine
       what: fieldkit/refusals.py::_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
     - id: refusals:fn:refusals._save
       kind: routine
       what: fieldkit/refusals.py::_save
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals._shown
       kind: routine
       what: fieldkit/refusals.py::_shown
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --policy
+      proof: tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_fixture_rows_and_bursts_are_dropped_the_same
     - id: refusals:fn:refusals.blocking_defect
       kind: routine
       what: fieldkit/refusals.py::blocking_defect
@@ -4241,48 +4366,72 @@ commands:
     - id: refusals:fn:refusals.chunks
       kind: routine
       what: fieldkit/refusals.py::chunks
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.close
       kind: routine
       what: fieldkit/refusals.py::close
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.defects
       kind: routine
       what: fieldkit/refusals.py::defects
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
     - id: refusals:fn:refusals.hook_text
       kind: routine
       what: fieldkit/refusals.py::hook_text
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals hook
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_room_hook_line_is_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_room_hook_line_is_the_same
     - id: refusals:fn:refusals.ingest
       kind: routine
       what: fieldkit/refusals.py::ingest
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.is_fixture
       kind: routine
       what: fieldkit/refusals.py::is_fixture
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --policy
+      proof: tests/test_session_parity_w2c.py::test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher
+      proven_by: tests/test_session_parity_w2c.py::test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher
     - id: refusals:fn:refusals.is_readonly
       kind: routine
       what: fieldkit/refusals.py::is_readonly
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.is_stop
       kind: routine
       what: fieldkit/refusals.py::is_stop
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.key_of
       kind: routine
       what: fieldkit/refusals.py::key_of
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.lost
       kind: routine
       what: fieldkit/refusals.py::lost
@@ -4291,8 +4440,10 @@ commands:
     - id: refusals:fn:refusals.machine
       kind: routine
       what: fieldkit/refusals.py::machine
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.main
       kind: routine
       what: fieldkit/refusals.py::main
@@ -4301,13 +4452,19 @@ commands:
     - id: refusals:fn:refusals.open_count
       kind: routine
       what: fieldkit/refusals.py::open_count
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals hook
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_room_hook_line_is_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_room_hook_line_is_the_same
     - id: refusals:fn:refusals.parse_note
       kind: routine
       what: fieldkit/refusals.py::parse_note
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.policy
       kind: routine
       what: fieldkit/refusals.py::policy
@@ -4316,53 +4473,77 @@ commands:
     - id: refusals:fn:refusals.push
       kind: routine
       what: fieldkit/refusals.py::push
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.record
       kind: routine
       what: fieldkit/refusals.py::record
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.row_id
       kind: routine
       what: fieldkit/refusals.py::row_id
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.state
       kind: routine
       what: fieldkit/refusals.py::state
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
     - id: refusals:fn:refusals.summary
       kind: routine
       what: fieldkit/refusals.py::summary
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_json_byte_for_byte
     - id: refusals:fn:refusals.sync
       kind: routine
       what: fieldkit/refusals.py::sync
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.sync_quiet
       kind: routine
       what: fieldkit/refusals.py::sync_quiet
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.test_exists
       kind: routine
       what: fieldkit/refusals.py::test_exists
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:fn:refusals.unsent
       kind: routine
       what: fieldkit/refusals.py::unsent
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:output:state/refusals.jsonl + defect rows
       kind: output
       what: state/refusals.jsonl + defect rows
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
   kpi:
     modules:
     - fieldkit/github/kpi.py
@@ -4375,9 +4556,11 @@ commands:
     - fieldkit/cli.py
     - fieldkit/desk/man.yaml
     - fieldkit/desk/rationale/kpi.yaml
+    - fieldkit/desk/rust_w2c.py
     - fieldkit/github/ghnow.py
     - fieldkit/github/kpi.yaml
     - fieldkit/github/traffic.py
+    - fieldkit/hog/churn_allow.yaml
     - fieldkit/lifecycle/keeper.py
     - fieldkit/reports/jobstate.py
     - fieldkit/session/core.py
@@ -4387,118 +4570,191 @@ commands:
     - id: kpi:opt:--compute
       kind: option
       what: --compute
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given (--traffic also reads GitHub)
     - id: kpi:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi
+      flag: --json
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
     - id: kpi:opt:--line
       kind: option
       what: --line
+      status: rust
+      wave: 2
+      rust: kpi
+      flag: --line
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+    - id: kpi:opt:--state
+      kind: option
+      what: --state
       status: gap
       wave: 2
     - id: kpi:opt:--traffic
       kind: option
       what: --traffic
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given (--traffic also reads GitHub)
+    - id: kpi:opt:--tz-minutes
+      kind: option
+      what: --tz-minutes
+      status: keep-python
+      wave: 2
+      why: 'it is only the bridge: fieldkit/github/kpi.py passes this flag to the Rust verb; it goes when the old reader goes'
     - id: kpi:fn:kpi._err
       kind: routine
       what: fieldkit/github/kpi.py::_err
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi judge
+      flag: --facts
+      proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
     - id: kpi:fn:kpi.alarm_text
       kind: routine
       what: fieldkit/github/kpi.py::alarm_text
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.batches
       kind: routine
       what: fieldkit/github/kpi.py::batches
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.blocked
       kind: routine
       what: fieldkit/github/kpi.py::blocked
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.collect
       kind: routine
       what: fieldkit/github/kpi.py::collect
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.config
       kind: routine
       what: fieldkit/github/kpi.py::config
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi judge
+      flag: --config
+      proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
     - id: kpi:fn:kpi.findings
       kind: routine
       what: fieldkit/github/kpi.py::findings
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.free_slots
       kind: routine
       what: fieldkit/github/kpi.py::free_slots
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.gh
       kind: routine
       what: fieldkit/github/kpi.py::gh
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.held_by_cap
       kind: routine
       what: fieldkit/github/kpi.py::held_by_cap
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.home
       kind: routine
       what: fieldkit/github/kpi.py::home
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
     - id: kpi:fn:kpi.idle
       kind: routine
       what: fieldkit/github/kpi.py::idle
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.idle_cause
       kind: routine
       what: fieldkit/github/kpi.py::idle_cause
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi judge
+      flag: --facts
+      proof: tests/test_session_parity_w2c.py::test_the_judging_reaches_every_status_and_every_cause
+      proven_by: tests/test_session_parity_w2c.py::test_the_judging_reaches_every_status_and_every_cause
     - id: kpi:fn:kpi.judge
       kind: routine
       what: fieldkit/github/kpi.py::judge
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi judge
+      flag: --now
+      proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
     - id: kpi:fn:kpi.keeper_due
       kind: routine
       what: fieldkit/github/kpi.py::keeper_due
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.ledger
       kind: routine
       what: fieldkit/github/kpi.py::ledger
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.limit
       kind: routine
       what: fieldkit/github/kpi.py::limit
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.line
       kind: routine
       what: fieldkit/github/kpi.py::line
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi
+      flag: --line
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
     - id: kpi:fn:kpi.live
       kind: routine
       what: fieldkit/github/kpi.py::live
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.main
       kind: routine
       what: fieldkit/github/kpi.py::main
@@ -4507,83 +4763,119 @@ commands:
     - id: kpi:fn:kpi.main_red
       kind: routine
       what: fieldkit/github/kpi.py::main_red
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.model_budget
       kind: routine
       what: fieldkit/github/kpi.py::model_budget
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_batches
       kind: routine
       what: fieldkit/github/kpi.py::read_batches
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_blocked
       kind: routine
       what: fieldkit/github/kpi.py::read_blocked
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_budget
       kind: routine
       what: fieldkit/github/kpi.py::read_budget
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_findings
       kind: routine
       what: fieldkit/github/kpi.py::read_findings
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_free_slots
       kind: routine
       what: fieldkit/github/kpi.py::read_free_slots
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_idle
       kind: routine
       what: fieldkit/github/kpi.py::read_idle
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_live
       kind: routine
       what: fieldkit/github/kpi.py::read_live
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_main_red
       kind: routine
       what: fieldkit/github/kpi.py::read_main_red
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_pending
       kind: routine
       what: fieldkit/github/kpi.py::read_pending
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_speed
       kind: routine
       what: fieldkit/github/kpi.py::read_speed
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.render
       kind: routine
       what: fieldkit/github/kpi.py::render
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi
+      flag: --tz-minutes
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
     - id: kpi:fn:kpi.rule_kpi
       kind: routine
       what: fieldkit/github/kpi.py::rule_kpi
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.run
       kind: routine
       what: fieldkit/github/kpi.py::run
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.saved
       kind: routine
       what: fieldkit/github/kpi.py::saved
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
     - id: kpi:fn:kpi.saved_line
       kind: routine
       what: fieldkit/github/kpi.py::saved_line
@@ -4592,33 +4884,49 @@ commands:
     - id: kpi:fn:kpi.send_zero
       kind: routine
       what: fieldkit/github/kpi.py::send_zero
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.spawn
       kind: routine
       what: fieldkit/github/kpi.py::spawn
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.speed
       kind: routine
       what: fieldkit/github/kpi.py::speed
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.unknown
       kind: routine
       what: fieldkit/github/kpi.py::unknown
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi judge
+      flag: --facts
+      proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
     - id: kpi:fn:kpi.values
       kind: routine
       what: fieldkit/github/kpi.py::values
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi judge
+      flag: --working
+      proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
     - id: kpi:output:state.json + kpi.json
       kind: output
       what: state.json + kpi.json
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
   sessions-read:
     modules: []
     modules_present: []
@@ -4635,8 +4943,12 @@ commands:
     - id: 'sessions-read:alias:agent-sessions read ID: one session as readable text'
       kind: alias
       what: 'agent-sessions read ID: one session as readable text'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-read
+      flag: --depth
+      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
   sessions-where:
     modules: []
     modules_present: []
@@ -4652,8 +4964,12 @@ commands:
     - id: 'sessions-where:alias:agent-sessions agents: where each agent keeps sessions'
       kind: alias
       what: 'agent-sessions agents: where each agent keeps sessions'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-where
+      flag: --home
+      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
   id:
     modules: []
     modules_present: []
@@ -4669,5 +4985,9 @@ commands:
     - id: 'id:alias:agent-sessions current: the id of this session'
       kind: alias
       what: 'agent-sessions current: the id of this session'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-id
+      flag: --cwd
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)

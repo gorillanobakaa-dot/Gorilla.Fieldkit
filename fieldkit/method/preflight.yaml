@@ -109,6 +109,14 @@ gates:
   fix: "batch the items into one call (fieldkit many), or add a reasoned entry to fieldkit/loop_allow.yaml"
   source: "tests.yml coverage job 'No new loop starts a program per item' (4 red runs, 2026-12-07..10)"
 
+- id: limit-gate
+  what: no new fixed time limit gives up on working code (old laptops, 4 GB, slow networks)
+  cmd: [python, -m, fieldkit.limit_gate, --base, origin/main]
+  when: ["*.py", "**/*.py"]
+  reads: ["*.py", "**/*.py"]
+  fix: "stop on no progress (CPU or bytes moved) as .github/ci_file_proof.py command() does, or mark a waiter-only line `# waiter: REASON`"
+  source: "owner 2026-12-21: a 30 s then 180 s limit silently turned CI test reuse off"
+
 - id: churn
   what: the session hook starts no new program
   cmd: [python, -m, fieldkit, hog, churn, scan]
@@ -231,6 +239,7 @@ e2e_smoke:
 - peers list --json
 - power sleep --json
 ci_steps:
+- {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}
@@ -238,6 +247,7 @@ ci_steps:
 - {run: fieldkit plan master check, gate: plan-master}
 - {run: fieldkit testcost unmapped, gate: unmapped}
 - {run: fieldkit.loop_gate, gate: loop-gate}
+- {run: fieldkit.limit_gate, gate: limit-gate}
 - {run: fieldkit hog consoles, gate: no-console}
 - {run: fieldkit hog churn, gate: churn}
 - {run: fieldkit pages check, gate: pages-check}
