@@ -24,3 +24,12 @@ def test_a_row_only_on_origin_main_is_known(tmp_path):
 
 def test_no_git_means_no_upstream_rows(tmp_path):
     assert brieflint.upstream_rows(tmp_path / "nowhere") == set()
+
+
+def test_g18_26_a_retired_plan_id_does_not_pass(tmp_path):
+    """G18.26: with rows present, an id found only in the retired HARNESS-PLAN.md is not a plan id."""
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    (tmp_path / "docs" / "plan" / "rows" / "G1.1.md").write_text("row\n", encoding="utf-8")
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text("| Q77 | old |\n", encoding="utf-8")
+    ids = brieflint.plan_ids(tmp_path)[0]
+    assert "G1.1" in ids and "Q77" not in ids

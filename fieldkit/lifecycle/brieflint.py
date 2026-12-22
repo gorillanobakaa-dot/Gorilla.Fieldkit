@@ -64,10 +64,15 @@ def plan_ids(root):
     # G4: a row is one file docs/plan/rows/<ID>.md, and a file wins over the table; its id is a row too
     rows = {f.stem for f in (Path(root) / "docs" / "plan" / "rows").glob("*.md") if f.stem != "README"}
     rows |= upstream_rows(root)
+    # G18.26: the retired HARNESS-PLAN.md is history; the rows and the master plans are the plan. It is read only
+    # when neither names a row (a checkout with no docs/plan/rows), so a retired id never passes a brief.
+    live = rows | master_ids(root)
+    if live:
+        return live, str(Path(root) / "docs" / "plan" / "rows")
     try:
-        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root) | rows, str(p)
+        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))), str(p)
     except OSError:
-        return rows, str(p) if rows else ""
+        return set(), ""
 
 
 def plan_id_of(text, root="."):
