@@ -75,6 +75,7 @@ def test_a_row_that_is_only_compared_with_main_needs_no_request():
     brief = "# Rows G1.1, P41 of the master plan" + slotfill.VERIFY_HITS_TEXT.format(rows="G1.1", hits="G1.1: abc")
     assert batchrows.check_only(brief) == {"G1.1"}
     assert batchrows.left(["G1.1", "P41"], "ROWS: G1.1=partly P41=partly", brief) == ["P41"]
+    assert batchrows.left(["G1.1"], "ROWS: G1.1=open", brief) == ["G1.1"]
 
 
 def test_the_report_reads_the_brief_on_disk(tmp_path):
