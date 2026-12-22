@@ -2427,6 +2427,7 @@ tools:
 - id: evidence-fetch
   title: "Fetch pages as evidence: kept by hash with their words, robots.txt obeyed, private addresses refused"
   harness: academic
+  doors: {tui: null, tui_why: "it saves the given pages by hash; the person reads a result with fk evidence show"}
   entry: [python, -m, fieldkit, evidence, fetch]
   path: ${FIELDKIT}/fieldkit/evidence/cli.py
   inputs:
@@ -2445,6 +2446,7 @@ tools:
 - id: web-browsers
   title: "Every browser installed on this computer (registry, .desktop files, app bundles, the Gorilla Firefox tree): version, engine and the stdlib method that drives it"
   harness: academic
+  doors: {tui: null, tui_why: "it prints the list of browsers found on this computer; a read-only list with nothing to pick"}
   entry: [python, -m, fieldkit, web, browsers]
   path: ${FIELDKIT}/fieldkit/web/discover.py
   inputs: []
@@ -2480,6 +2482,7 @@ tools:
 - id: web-more
   title: "Next slice of a long web page or search saved by Gorilla.Web, using its cursor without re-downloading"
   harness: academic
+  doors: {tui: null, tui_why: "it prints the next slice of a saved page; it is the paging step itself"}
   entry: [python, -m, fieldkit, web, more]
   path: ${FIELDKIT}/fieldkit/web/gorilla.py
   inputs:
@@ -2497,6 +2500,7 @@ tools:
 - id: web-download
   title: "Download a URL to a new local file through Gorilla.Web (no decompression, never overwrites, prints bytes and SHA-256)"
   harness: academic
+  doors: {tui: null, tui_why: "it downloads one address to a new file and prints its size and hash; nothing to pick"}
   entry: [python, -m, fieldkit, web, download]
   path: ${FIELDKIT}/fieldkit/web/gorilla.py
   inputs:
@@ -2533,6 +2537,7 @@ tools:
 - id: web-doctor
   title: "Which installed browsers cannot be driven and the one step that would fix each (asks, never installs or changes anything)"
   harness: academic
+  doors: {tui: null, tui_why: "it lists each browser that cannot be driven and its one fix, and changes nothing; nothing to pick"}
   entry: [python, -m, fieldkit, web, doctor]
   path: ${FIELDKIT}/fieldkit/web/doctor.py
   inputs: []
@@ -2547,6 +2552,7 @@ tools:
 - id: evidence-import
   title: "A research run's findings file as records: one per lane, one per claim (tier or grade, URLs, quote)"
   harness: academic
+  doors: {tui: null, tui_why: "it turns one findings file into records; one input, nothing to pick"}
   entry: [python, -m, fieldkit, evidence, import]
   path: ${FIELDKIT}/fieldkit/evidence/cli.py
   inputs:
@@ -2562,6 +2568,7 @@ tools:
 - id: evidence-check
   title: "Check every claim of a research run: the output contract, cited-but-never-opened, snapshots, quotes"
   harness: academic
+  doors: {tui: null, tui_why: "it checks one research run and prints each claim that fails; the lines are the whole answer"}
   entry: [python, -m, fieldkit, evidence, check]
   path: ${FIELDKIT}/fieldkit/evidence/cli.py
   inputs:
@@ -2580,6 +2587,7 @@ tools:
 - id: evidence-show
   title: "The latest snapshot of a URL: when, status, hash, and where its bytes and words are"
   harness: academic
+  doors: {tui: null, tui_why: "it prints four facts about one address (when, status, hash, where); a screen would add nothing to pick"}
   entry: [python, -m, fieldkit, evidence, show]
   path: ${FIELDKIT}/fieldkit/evidence/cli.py
   inputs:
@@ -2612,6 +2620,7 @@ tools:
 - id: evidence-sources-check
   title: "Check the source registry as data: fields, access classes, grades, addresses"
   harness: academic
+  doors: {tui: null, tui_why: "it checks the source registry as data and prints pass or fail lines; it runs unattended in CI"}
   entry: [python, -m, fieldkit, evidence, sources, check]
   path: ${FIELDKIT}/fieldkit/evidence/cli.py
   inputs:
@@ -2626,6 +2635,7 @@ tools:
 - id: evidence-sources-probe
   title: "Is each registry source still at its address? Fetches each one (robots.txt obeyed, paced), lists the dead"
   harness: academic
+  doors: {tui: null, tui_why: "a paced batch that opens each registry address and lists the dead ones; there is nothing to pick while it runs"}
   entry: [python, -m, fieldkit, evidence, sources, probe]
   path: ${FIELDKIT}/fieldkit/evidence/cli.py
   inputs:
@@ -2659,6 +2669,7 @@ tools:
 - id: evidence-render
   title: "A checked research run as a report (.md, .docx, .pdf): unsupported claims first, every claim with its sources"
   harness: academic
+  doors: {tui: null, tui_why: "it writes a report file from a checked run; the person reads the written .md, .docx or .pdf"}
   entry: [python, -m, fieldkit, evidence, render]
   path: ${FIELDKIT}/fieldkit/evidence/cli.py
   inputs:
@@ -2839,6 +2850,7 @@ tools:
   title: "Prepare, render, check and clean up plain-language and developer documents (no model, no network)"
   aliases: [dual-track-generator, dual-track-code-render, dual-track-precheck, dual-track-session-prep, dual-track-session-render, dual-track-release-prep, dual-track-release-render, dual-track-cleanup]
   harness: academic
+  doors: {tui: null, tui_why: "each step (prepare, render, check, clean) takes one document folder and writes files; nothing to pick"}
   entry: [python, "${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py", code, prep]
   path: ${FIELDKIT}/toolbox/dual-track-doc-generator/dual_track.py
   repo: gorillanobakaa-dot/dual-track-doc-generator
@@ -3089,6 +3101,7 @@ tools:
 - id: teach
   title: "A teaching log from a session transcript: every command a session ran, in order, with what came back"
   harness: academic
+  doors: {tui: null, tui_why: "it writes a teaching log from one session transcript; the person reads the written file"}
   entry: [python, -m, fieldkit, teach]
   path: ${FIELDKIT}/fieldkit/teach/__init__.py
   inputs:
