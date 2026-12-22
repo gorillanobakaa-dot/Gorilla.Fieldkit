@@ -511,7 +511,7 @@ def read_spend(now=None, adapters=None):
         for p in a.sessions():
             try:
                 files = a.files(p) if hasattr(a, "files") else [p]
-                stamp = [[str(f), f.stat().st_size, int(f.stat().st_mtime)] for f in files]
+                stamp = [[str(f), f.stat().st_size, int(f.stat().st_mtime), f.stat().st_mtime_ns] for f in files]   # G18.27: whole seconds hid a rewrite
             except OSError:
                 continue
             if max(s[2] for s in stamp) < since:
