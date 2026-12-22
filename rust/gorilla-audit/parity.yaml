@@ -93,7 +93,7 @@ commands:
       status: rust
       wave: 3
       rust: relapse
-      flag: '--baseline'
+      flag: --baseline
       proof: tests/test_session_parity_w3.py::test_the_week_against_the_audited_week_is_the_same
     - id: relapse:opt:--dest
       kind: option
@@ -149,7 +149,7 @@ commands:
       status: rust
       wave: 3
       rust: relapse
-      flag: '--mistakes'
+      flag: --mistakes
       proof: tests/test_session_parity_w3.py::test_the_work_list_for_a_model_is_the_same_field_by_field
     - id: relapse:opt:--out
       kind: option
@@ -212,19 +212,22 @@ commands:
       what: fieldkit/desk/relapse.py::_rust_args
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse._rust_first
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_first
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse._rust_program
       kind: routine
       what: fieldkit/desk/relapse.py::_rust_program
       status: keep-python
       wave: 3
-      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when the old reader goes
+      why: it is the bridge itself, the Python side that sends fk relapse to the Rust verb and logs the fallback to the old reader; it goes when
+        the old reader goes
     - id: relapse:fn:relapse.cost
       kind: routine
       what: fieldkit/desk/relapse.py::cost
@@ -3503,6 +3506,11 @@ commands:
       what: fieldkit/capture/cli.py::_not_built
       status: gap
       wave: 5
+    - id: capture:fn:cli._sz
+      kind: routine
+      what: fieldkit/capture/cli.py::_sz
+      status: gap
+      wave: 5
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
@@ -3596,6 +3604,11 @@ commands:
     - id: capture:fn:cli.main
       kind: routine
       what: fieldkit/capture/cli.py::main
+      status: gap
+      wave: 5
+    - id: capture:fn:cli.store_size
+      kind: routine
+      what: fieldkit/capture/cli.py::store_size
       status: gap
       wave: 5
     - id: capture:fn:cli.work
@@ -4197,6 +4210,7 @@ commands:
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/economy/core.py
     - fieldkit/github/findings.yaml
+    - fieldkit/hog/churn_allow.yaml
     - fieldkit/integration/mutations.yaml
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/antigravity_harness.py
@@ -4284,6 +4298,13 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._hook_rust
+      kind: routine
+      what: fieldkit/refusals.py::_hook_rust
+      status: keep-python
+      wave: 2
+      why: it is the bridge itself, the Python side that sends the room hook to the Rust verb (refusals hook), keeps the last answer until the
+        ledger changes and falls back to the old reader; it goes when the old reader goes
     - id: refusals:fn:refusals._load
       kind: routine
       what: fieldkit/refusals.py::_load
@@ -4539,6 +4560,7 @@ commands:
     - fieldkit/github/ghnow.py
     - fieldkit/github/kpi.yaml
     - fieldkit/github/traffic.py
+    - fieldkit/hog/churn_allow.yaml
     - fieldkit/lifecycle/keeper.py
     - fieldkit/reports/jobstate.py
     - fieldkit/session/core.py
@@ -4921,8 +4943,12 @@ commands:
     - id: 'sessions-read:alias:agent-sessions read ID: one session as readable text'
       kind: alias
       what: 'agent-sessions read ID: one session as readable text'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-read
+      flag: --depth
+      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
   sessions-where:
     modules: []
     modules_present: []
@@ -4938,8 +4964,12 @@ commands:
     - id: 'sessions-where:alias:agent-sessions agents: where each agent keeps sessions'
       kind: alias
       what: 'agent-sessions agents: where each agent keeps sessions'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-where
+      flag: --home
+      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
   id:
     modules: []
     modules_present: []
@@ -4955,5 +4985,9 @@ commands:
     - id: 'id:alias:agent-sessions current: the id of this session'
       kind: alias
       what: 'agent-sessions current: the id of this session'
-      status: gap
+      status: rust
       wave: 2
+      rust: session-id
+      flag: --cwd
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)

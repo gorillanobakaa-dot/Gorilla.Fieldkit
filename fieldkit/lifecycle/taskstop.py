@@ -53,7 +53,10 @@ def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S
     """Stop the task record `t`. -> {"signalled": [pids], "killed": [pids], "left": [pids]}."""
     if alive is None:
         from ..peers.peers import pid_alive as alive
+    from . import jobpid
     pid, wt = t.get("pid"), t.get("worktree")
+    if jobpid.reused(t):                               # the job ended long ago; this PID is another program now
+        pid = None
     if sys.platform == "win32":
         if pid:
             run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True, timeout=60)

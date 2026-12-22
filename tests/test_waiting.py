@@ -140,3 +140,14 @@ def test_a_waiting_start_shows_its_place_in_line(tmp_path):
     got = waiting.lines()
     assert [("place %d of 3" % n) in line for n, line in enumerate(got, 1)] == [True] * 3
     assert "one" in got[0] and "three" in got[2]
+
+
+def test_a_queued_job_that_started_and_failed_can_be_started_again_from_the_ledger_path(tmp_path):
+    # 2026-12-21: six failed queued jobs named waiting/KEY.md, deleted at start, so `--again` said "no brief"
+    brief = _brief(tmp_path)
+    key = waiting.add(brief, HOT, cwd=str(tmp_path))
+    ledger_path = waiting.folder() / f"{key}.md"
+    _tick(Port([{"id": "T1", "status": "started"}]))
+    assert waiting.items() == [] and not ledger_path.is_file()
+    assert waiting.find(ledger_path).read_text(encoding="utf-8") == brief.read_text(encoding="utf-8")
+    assert waiting.find(brief) == brief                     # any other path is itself

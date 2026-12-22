@@ -307,6 +307,12 @@ def github(now=None):
                          for x in p.get("items", [])]}
 
 
+def slots():
+    """G12.3: the one SLOTS line (lifecycle/slotfill.slots_line)."""
+    from ..lifecycle import watch
+    return watch.slots_line_safe() or None
+
+
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
     real = bool(kw.get("github"))              # only the real sitrep reads GitHub; injected facts never do
@@ -326,7 +332,8 @@ def collect(now=None, hours=24, **kw):
     out.update({"sessions": _try(sessions, now, hours, kw.get("session_rows")), "builds": _try(builds, kw.get("builds_root")),
                 "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
                 "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now),
-                "tidy": _try(tidy, kw.get("tidy_repo"))})
+                "tidy": _try(tidy, kw.get("tidy_repo")),
+                "slots": kw["slots"] if "slots" in kw else (_try(slots) if real else None)})
     step_done()
     return out
 
@@ -469,6 +476,8 @@ def build_text(f, lang="en", order="ask-first"):
     if isinstance(f["net"], dict) and "stations" in f["net"]:
         now_.append(s("net", counts=", ".join(f"{v} {k.lower()}" for k, v in sorted(f["net"]["stations"].items()))
                       or "0"))
+    if isinstance(f.get("slots"), str) and f["slots"]:
+        now_.append(f["slots"])
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
     if isinstance(f.get("github"), dict) and "verdict" in f["github"]:
