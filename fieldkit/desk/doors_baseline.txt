@@ -297,38 +297,9 @@ web-download
 web-fetch
 web-more
 web-search
-# --- thermal (16)
-fan-installer
-hog
-hog-budget
-hog-churn
-hog-consoles
-laptop
-laptop-rules
-power-control
+# --- thermal (1)
 sensors-gorilla
-thermal-budget
-thermal-ensure
-thermal-monitor
-thermal-profile
-thermal-profile-daemon
-thermal-sensors
-tpfan-config-verify
-# --- network (14)
-gpnh-bench
-hdmi
-hdmi-harness
-hdmi-tv-wake
-net-antenna
-net-route
-nettriage
-network
-wifi-card
-wifi-channels
-wifi-doctor
-wifi-scan
-wifi-upgrade
-wifiradios
+# --- network (0)
 # --- github (13)
 gh
 github

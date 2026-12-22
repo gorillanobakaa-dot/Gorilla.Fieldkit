@@ -14,8 +14,9 @@ lock with liveness, the same idea as the Zero net's station lease).
 
 Live means: the process is alive on this computer AND its heartbeat is fresh. The heartbeat is the newest of the
 lease's own beat, the job's log, the worker's own git and transcript files (watch.worker_activity) and its room lines.
-A process on this computer that is alive keeps its lease until its wall budget plus SLACK has passed (the budget stops
-it by then): a long command is not a death. A lease from another computer is live while its heartbeat is fresh.
+A process on this computer that is alive keeps its lease; one with a time limit until that limit plus SLACK has passed
+(the budget stops it by then), one without (wall 0) until its process ends or its PID belongs to another program
+(jobpid: the birth time): a long command is not a death. A lease from another computer is live while its heartbeat is fresh.
 
 Callers: `task start` and every resume (tasks.start), the keeper (through tasks.start), the login resume
 (tasks.resume_waiting), and the tool router's PreToolUse hook (pretool: a second session writing in a held worktree
@@ -105,6 +106,10 @@ def _alive_default(pid):
     return pid_alive(pid)
 
 
+def _born(pid):
+    from . import jobpid
+    return jobpid.birth(pid) if pid else None
+
 def heartbeat(rec):
     """-> the newest sign of life of the lease's runner (epoch s)."""
     seen = [float(rec.get("beat") or 0), float(rec.get("since") or 0), _mtime(rec.get("log"))]
@@ -132,8 +137,11 @@ def live(rec, now=None, alive=None, host=None):
             running = True                               # unknown is held: never a second runner on a guess
         if not running:
             return False, f"process {rec['pid']} is gone"
-        limit = (int(rec.get("wall") or 120) + SLACK_MIN) * 60
-        if now - float(rec.get("since") or now) > limit:
+        from . import jobpid
+        if rec.get("born") is not None and jobpid.reused({"pid": rec["pid"], "born": rec["born"]}):
+            return False, f"PID {rec['pid']} belongs to another program now: this job ended"
+        wall = 120 if rec.get("wall") is None else int(rec["wall"])      # waiter: an old record
+        if wall and now - float(rec.get("since") or now) > (wall + SLACK_MIN) * 60:
             return False, f"process {rec['pid']} runs past its wall budget plus {SLACK_MIN} min: not this job any more"
         return True, f"process {rec['pid']} runs"
     if now - beat > STALE_MIN * 60:
@@ -228,7 +236,7 @@ def check(job=None, worktree=None, brief_hash=None, now=None, alive=None, host=N
         or (brief_hash and r.get("hash") == brief_hash))]
 
 
-def take(job, pid, worktree="", brief_hash="", log_file="", session="", wall=120, now=None, alive=None, host=None,
+def take(job, pid, worktree="", brief_hash="", log_file="", session="", wall=0, now=None, alive=None, host=None,   # waiter: 0 = no limit
          hold_brief=False):
     """Hold the job and its worktree (and its brief when hold_brief: a start with --again WHY runs a second job of
     one brief on purpose, in its own worktree). Raises Held. -> the lease, with "took_over": [the stale leases it
@@ -242,7 +250,7 @@ def take(job, pid, worktree="", brief_hash="", log_file="", session="", wall=120
             release(old.get("job"), now=now, why=f"taken over by {job}", quiet=True)
     rec = {"job": job, "pid": pid, "host": host or socket.gethostname(), "session": session or "",
            "worktree": str(worktree or ""), "hash": brief_hash or "", "log": str(log_file or ""),
-           "wall": int(wall or 120), "since": now, "beat": now,
+           "wall": int(wall or 0), "born": _born(pid), "since": now, "beat": now,
            "took_over": [o.get("job") for o in stale if o.get("job") != job]}
     tmp = _path(job).with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")

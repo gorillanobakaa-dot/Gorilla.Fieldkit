@@ -1269,6 +1269,14 @@ def conflict_brief(pr, plan):
             f"PLAN ITEM: {plan}\n")
 
 
+def _job_on_pr(led, n, now, alive=None):
+    """-> the live job that already works on PR `n` (its title or brief names it), or ''. 2026-12-22: PR 2290 got a
+    second repair job while its first one was still at work. Not marked done: a dead job's PR is repaired next pass."""
+    rx = re.compile(rf"\bpr[ #-]*{n}\b", re.I)
+    return next((t["id"] for t in (led or {}).values() if t.get("status") == "started" and tasks.is_live(t, now, alive)
+                 and rx.search(f"{t.get('title') or ''} {Path(str(t.get('brief') or '')).stem}")), "")
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
@@ -1280,7 +1288,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"]:
+        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"]):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
@@ -1857,8 +1865,9 @@ def cfg_rules(cfg):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
-         "waiting_start": rule_waiting_start,
+# The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
+# for 18 minutes while the pass looked after everything else (2026-12-22).
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
@@ -1941,6 +1950,7 @@ def slots_alarm(p, cfg, st, ctx):
 
 
 SLOW_RULE_CPU_S = 1.0
+SLOW_RULE_WALL_S = 20         # a note in the state file, nothing is stopped
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
@@ -1995,7 +2005,7 @@ def tick(p=None, cfg=None, now=None, dry=False):
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
                 continue
-            cpu0 = time.process_time()
+            cpu0, wall0 = time.process_time(), time.monotonic()
             try:
                 ctx["actions"] += fn(p, rc, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
@@ -2005,6 +2015,11 @@ def tick(p=None, cfg=None, now=None, dry=False):
                 st.setdefault("slow_rules", {})[name] = round(used, 1)
             else:
                 st.get("slow_rules", {}).pop(name, None)
+            waited = time.monotonic() - wall0            # git and gh are child programs: their time is not in the CPU count
+            if waited >= SLOW_RULE_WALL_S:
+                st.setdefault("slow_walls", {})[name] = round(waited)
+            else:
+                st.get("slow_walls", {}).pop(name, None)
         for k in ctx["retry"]:
             st["done"].pop(k, None)
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])

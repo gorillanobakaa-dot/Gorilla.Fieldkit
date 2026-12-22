@@ -71,6 +71,16 @@ def test_router_turns_back_a_hand_typed_release(journal, monkeypatch):
     assert releasedoor.refusal_for_command("fieldkit ship status", ".") is None
 
 
+def test_a_refused_release_names_the_route_that_corrects_a_published_page(journal, monkeypatch):
+    """G17.20 (2026-12-20): the corrected Gorilla OpenCode v0.1.190 page could not go out: the refusal named no route."""
+    from fieldkit.autopilot import say
+    monkeypatch.setattr(releasedoor, "_slug", lambda repo: SLUG)
+    r = releasedoor.refusal_for_command("fieldkit ship gh-release v0.1.190 --hotfix fix the page", ".")
+    assert "gh-release v0.1.190 --page FILE --why" in r["then"]
+    assert "--page FILE --why" in say.line(r, "fieldkit ship gh-release v0.1.190 --hotfix fix the page")
+    assert releasedoor.refusal_for_command("fieldkit ship gh-release v0.1.190 --page p.md --why w", ".") is None
+
+
 def test_the_door_judges_the_folder_the_command_goes_to(monkeypatch):
     """OpenCode 0.1.189 (2026-12-21): a release typed after a cd to its project was judged in the session's folder."""
     seen = []
