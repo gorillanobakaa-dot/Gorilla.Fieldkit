@@ -356,6 +356,14 @@ def test_a_code_change_runs_the_printed_command_check():
     assert "tests/test_command_strings.py" in picked
 
 
+def test_a_search_source_change_checks_the_ready_programs():
+    """main red 2026-12-22 (run 51101815917): the Rust source changed, the shipped programs did not."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap(root) if testcost._glob_match("rust/fieldkit-find/src/main.rs", g)
+              for t in ts}
+    assert "tests/test_desk_findbin.py" in picked
+
+
 def test_a_new_package_wide_check_is_noticed(tmp_path):
     (tmp_path / "test_new.py").write_text('for f in ROOT.rglob("*.py"):\n    pass\n', encoding="utf-8")
     (tmp_path / "test_git.py").write_text('run(["git", "ls-files", "-z", "*.py"])\n', encoding="utf-8")
