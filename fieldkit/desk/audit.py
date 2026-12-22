@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fieldkit import proc as fkproc
+from fieldkit import proc as fkproc, readable
 
 EXE = "gorilla-audit.exe" if sys.platform == "win32" else "gorilla-audit"
 
@@ -101,7 +101,7 @@ def engine(argv: list[str]) -> int:
     if exe is None:
         why = packaged()[1]
         if "damaged" in why:                  # a program whose hash differs from the manifest is never run
-            print(f"The ready audit program is not run: {why}.\nNEXT: fk installed sync", file=sys.stderr)
+            readable.err(f"The ready audit program is not run: {why}.\nNEXT: fk installed sync")
             return 1
         if "no ready program is made" in why:
             print("No ready audit program is made for this kind of computer; the Python reader still answers "
