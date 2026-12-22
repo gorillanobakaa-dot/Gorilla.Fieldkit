@@ -130,7 +130,9 @@ def lease_live(rec, now, pol, gone=frozenset(), live=frozenset()):
     sid = str(rec.get("session") or "")
     if any(g and (g == sid or g.startswith(sid[:8])) for g in gone):
         return False
-    return now - float(rec.get("beat") or 0) < float(pol.get("lease_min", 180)) * 60
+    if now - float(rec.get("beat") or 0) < float(pol.get("lease_min", 180)) * 60:
+        return True
+    return any(x and str(x).lower() in live for x in (rec.get("station"), sid))
 
 
 def leases():
