@@ -128,6 +128,7 @@ EXAMPLES
 NEXT: merge or push what is LOCAL-AHEAD
 ",
         "rotate" => "ga rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
+  rotate stem PATH | ago-h TS NOW | under CWD FOLDER | cell TEXT | user-text (JSON on stdin) | is-archived ID GONE...
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
   privilege: none   network: none
   The rotate rule of fk rotate with no AI model: WARN at 60 %, ROTATE at 75 % of the model's real window; a compacting
