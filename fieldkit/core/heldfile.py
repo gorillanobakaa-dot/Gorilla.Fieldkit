@@ -1,0 +1,293 @@
+# Version: 1.0.0 · updated 26-12-22
+"""A file somebody left open never stops the work (plan row G17.51, eyes: G14.7 `fieldkit observe open-file`).
+
+    from fieldkit.core import heldfile
+    heldfile.replace(tmp, target)          # in place of os.replace(tmp, target) for any file a PERSON may have open
+
+    fieldkit free PATH [--reopen]          make PATH replaceable now (same ladder), leave the desk as it was with --reopen
+    fieldkit free list                     what was closed, reopened or parked
+    fieldkit free PATH --force             a person at a terminal only: kill the holder after it says what may be lost
+
+The ladder, stop at the first step that works:
+ 1. os.replace (Linux and macOS allow it while a program has the file open; nothing is closed there).
+ 2. write over the file in place (the reader stays open).
+ 3. close ONLY the window that shows this file (title holds the file name), politely: Windows WM_CLOSE, macOS osascript
+    `close` of the document, Linux wmctrl -c. The program asks about unsaved text itself.
+ 4. window still there = unsaved work, never forced: copy the file as it is to NAME.bak-STAMP, write the new text to
+    NAME.new, say ONE line, go on. The next replace() or `fieldkit free PATH` puts NAME.new in place when it is free.
+ 5. after a close, the same file is opened again in the same program (reopen) so the person finds the desk as left.
+Never closed: agents and their terminals, any terminal, browsers, IDEs, Explorer/Finder, system programs, another
+user's programs; only a window, never the process. Covered holders: readers/editors with a window, a program holding
+the file with no window (parked), a running exe on Linux (ETXTBSY, parked). NOT covered: an Office ~$ lock file is
+named but not closed, a folder that is some terminal's current folder, a removable drive that cannot be ejected.
+"""
+import errno
+import json
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+NEVER = {n.lower() for n in """
+claude codex gemini opencode kiro node python pythonw py cmd powershell pwsh bash sh zsh fish wt windowsterminal conhost
+openconsole terminal iterm2 alacritty kitty wezterm gnome-terminal-server konsole xterm tmux
+firefox chrome msedge brave opera safari vivaldi chromium code cursor devenv idea64 pycharm64 clion64 webstorm64
+studio64 sublime_text xcode explorer finder dock system svchost csrss winlogon services lsass dwm taskmgr
+systemd gnome-shell kwin_x11 plasmashell launchd loginwindow windowserver
+""".split()}
+BUSY = {errno.EACCES, errno.EPERM, errno.EBUSY, getattr(errno, "ETXTBSY", -1)}
+WAIT_S = 8.0
+
+
+def _log_path():
+    return Path(os.environ.get("FIELDKIT_HELD_LOG") or Path.home() / ".fieldkit" / "heldfile.jsonl")
+
+
+def _note(event, path, **kw):
+    try:
+        p = _log_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "event": event, "path": str(path), **kw},
+                               ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _is_busy(e):
+    return isinstance(e, OSError) and (getattr(e, "winerror", None) in (5, 32, 33) or e.errno in BUSY)
+
+
+def _try_replace(tmp, target):
+    try:
+        os.replace(tmp, target)
+        return True
+    except OSError as e:
+        if _is_busy(e):
+            return False
+        raise
+
+
+def in_place(tmp, target):
+    """Step 2: write TMP's bytes over TARGET and shorten it; the reader keeps its handle. False when refused."""
+    data = Path(tmp).read_bytes()
+    try:
+        with open(target, "r+b") as f:
+            f.write(data)
+            f.truncate()
+    except OSError as e:
+        if _is_busy(e):
+            return False
+        raise
+    Path(tmp).unlink(missing_ok=True)
+    return True
+
+
+# ---- windows of the holders ----------------------------------------------------------------------------------------
+def _holders(target):
+    """[(pid, name, exe)] of the other programs holding TARGET, from the one finder (fieldkit observe open-file)."""
+    from .. import observe
+    try:
+        rows = observe.ask("open-file", str(target)) or []
+    except Exception:
+        return []
+    if isinstance(rows, dict):
+        rows = rows.get("holders") or rows.get("rows") or []
+    out = []
+    for r in rows:
+        if not isinstance(r, dict) or not r.get("pid") or r["pid"] == os.getpid():
+            continue
+        exe = ""
+        try:
+            import psutil
+            p = psutil.Process(int(r["pid"]))
+            exe = p.exe()
+            if p.username() != psutil.Process().username():
+                continue                                  # another user's program
+        except Exception:
+            pass
+        name = (r.get("name") or Path(exe).name).lower()
+        allow = set(os.environ.get("FIELDKIT_HELD_ALLOW", "").lower().split(","))   # tests start their own python holder
+        if (name.rsplit(".", 1)[0] in NEVER or Path(exe).stem.lower() in NEVER) and Path(exe).stem.lower() not in allow:
+            continue
+        out.append((int(r["pid"]), name, exe))
+    return out
+
+
+def _win_windows(pids, needle):
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.WinDLL("user32", use_last_error=True)
+    found = []
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def cb(h, _):
+        if u.IsWindowVisible(h):
+            pid = wintypes.DWORD()
+            u.GetWindowThreadProcessId(h, ctypes.byref(pid))
+            if pid.value in pids:
+                buf = ctypes.create_unicode_buffer(512)
+                u.GetWindowTextW(h, buf, 512)
+                if needle in buf.value.lower():
+                    found.append(h)
+        return True
+    u.EnumWindows(proc(cb), 0)
+    return found
+
+
+def _close_windows(target, holders):
+    """Politely ask the windows that show TARGET to close. Returns a function: True while any is still open."""
+    needle = Path(target).name.lower()
+    pids = {h[0] for h in holders}
+    if sys.platform == "win32":
+        import ctypes
+        u = ctypes.WinDLL("user32")
+        wins = _win_windows(pids, needle)
+        for h in wins:
+            u.PostMessageW(h, 0x0010, 0, 0)               # WM_CLOSE
+        return lambda: any(u.IsWindow(h) for h in wins), bool(wins)
+    import subprocess
+    if sys.platform == "darwin":
+        apps = {Path(e).parent.parent.parent.stem for _, _, e in holders if ".app/" in e}
+        for app in apps:
+            script = (f'tell application "{app}" to close (every document whose path is "{Path(target).resolve()}")')
+            subprocess.run(["osascript", "-e", script], capture_output=True, timeout=20)
+        return lambda: bool(_holders(target)), bool(apps)
+    if shutil.which("wmctrl"):
+        r = subprocess.run(["wmctrl", "-c", Path(target).name], capture_output=True, timeout=20)
+        return lambda: bool(_holders(target)), r.returncode == 0
+    return (lambda: False), False
+
+
+def _reopen(exe, target):
+    import subprocess
+    try:
+        if sys.platform == "darwin" and ".app/" in exe:
+            subprocess.Popen(["open", "-a", exe.split(".app/")[0] + ".app", str(target)])
+        elif exe:
+            subprocess.Popen([exe, str(target)], close_fds=True)
+        else:
+            return False
+        return True
+    except OSError:
+        return False
+
+
+def _say(line):
+    print(line, file=sys.stderr, flush=True)
+
+
+def _office_lock(target):
+    t = Path(target)
+    return (t.parent / ("~$" + t.name)).exists() or (t.parent / ("~$" + t.name[2:])).exists()
+
+
+# ---- the ladder ----------------------------------------------------------------------------------------------------
+def settle(target):
+    """Put a waiting NAME.new in place when TARGET is free now. True when there was one and it went in."""
+    new = Path(str(target) + ".new")
+    if not new.exists():
+        return False
+    if _try_replace(new, target):
+        _note("settled", target)
+        return True
+    return False
+
+
+def replace(tmp, target, reopen=True, wait_s=WAIT_S):
+    """Like os.replace(tmp, target), but a file somebody has open never stops it. Returns 'replaced', 'in-place',
+    'closed' (a window was closed, the file replaced and, with reopen, opened again) or 'parked' (unsaved work in the
+    reader: backup + TARGET.new, tried again at the next call). Never raises for a held file."""
+    tmp, target = Path(tmp), Path(target)
+    if _try_replace(tmp, target):
+        Path(str(target) + ".new").unlink(missing_ok=True)   # fresh text supersedes a parked one
+        return "replaced"
+    if in_place(tmp, target):
+        Path(str(target) + ".new").unlink(missing_ok=True)
+        return "in-place"
+    holders = _holders(target)
+    still, closed = _close_windows(target, holders) if holders else ((lambda: False), False)
+    if closed:
+        end = time.time() + wait_s
+        while still() and time.time() < end:
+            time.sleep(0.25)
+        if not still():
+            time.sleep(0.2)
+            if _try_replace(tmp, target) or in_place(tmp, target):
+                Path(str(target) + ".new").unlink(missing_ok=True)
+                exe = next((h[2] for h in holders if h[2]), "")
+                _note("closed", target, program=[h[1] for h in holders])
+                if reopen and _reopen(exe, target):
+                    _note("reopened", target, program=Path(exe).name)
+                return "closed"
+    # step 4: unsaved work (or no window to ask): back up, write beside, go on
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    backup = target.with_name(f"{target.name}.bak-{stamp}")
+    try:
+        shutil.copy2(target, backup)
+    except OSError:
+        backup = None
+    os.replace(tmp, str(target) + ".new")
+    who = ", ".join(sorted({h[1] for h in holders})) or "a program"
+    extra = " (an Office lock file ~$ is beside it)" if _office_lock(target) else ""
+    _say(f"{target.name} is open in {who}{extra}: the new text waits in {target.name}.new; save and close it there, "
+         f"it is put in place by itself at the next run.")
+    _note("parked", target, program=who, backup=str(backup) if backup else "")
+    return "parked"
+
+
+def free(path, reopen=False, force=False):
+    """Make PATH replaceable now: the same ladder with PATH's own text. Returns the replace() verdict."""
+    path = Path(path)
+    if settle(path):
+        return "settled"
+    tmp = path.with_name(path.name + ".free-tmp")
+    shutil.copyfile(path, tmp)
+    out = replace(tmp, path, reopen=reopen)
+    if out == "parked":
+        Path(str(path) + ".new").unlink(missing_ok=True)       # nothing new to wait for: only the question was asked
+        if force:
+            import psutil
+            for pid, name, _ in _holders(path):
+                _say(f"killing {name} (pid {pid}): its unsaved text is lost")
+                psutil.Process(pid).kill()
+                _note("killed", path, pid=pid, program=name)
+            out = "killed"
+    return out
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(prog="fieldkit free", description=__doc__.split("\n\n")[0])
+    ap.add_argument("path", help="a file, or the word 'list'")
+    ap.add_argument("--reopen", action="store_true", help="open it again in the same program after a close")
+    ap.add_argument("--force", action="store_true", help="kill the holder (person at a terminal only)")
+    ns = ap.parse_args(argv)
+    if ns.path == "list":
+        p = _log_path()
+        for line in (p.read_text(encoding="utf-8").splitlines()[-50:] if p.exists() else []):
+            print(line)
+        print("VERDICT: list shown\nNEXT: none")
+        return 0
+    if not Path(ns.path).is_file():
+        print(f"ERROR: no such file {ns.path}\nNEXT: check the path")
+        return 1
+    if ns.force:
+        if not sys.stdin.isatty():
+            print("ERROR: --force needs a person at a terminal\nNEXT: run it by hand, or leave it parked")
+            return 2
+        if input("This closes the holder without saving; its unsaved text is lost. Type yes: ").strip() != "yes":
+            return 2
+    out = free(ns.path, ns.reopen, ns.force)
+    print(f"VERDICT: {out}\nNEXT: " + ("a copy is in NAME.new; save and close the other program" if out == "parked"
+                                       else "none"))
+    return 0 if out != "parked" else 3
+
+
+def write_text(path, text, newline=None):
+    """Write TEXT to PATH through replace(): a file a person has open never stops the writer."""
+    p = Path(path)
+    tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8", newline=newline)
+    return replace(tmp, p)

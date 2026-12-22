@@ -29,6 +29,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from ..core import heldfile
+
 WORDS = Path(__file__).with_name("words.yaml")
 STAMP = re.compile(r"<!-- fk-roadmap ok=(\S+) -->")
 STALE_MARK = "<!-- fk-roadmap stale -->"
@@ -335,7 +337,7 @@ def write(cfg, repo, out_path, now=None):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
-    os.replace(tmp, p)
+    heldfile.replace(tmp, p)
     return text
 
 
