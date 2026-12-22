@@ -247,7 +247,7 @@ def test_the_failed_log_keeps_a_red_packed_script_that_the_tail_cut_off():
 def test_a_run_whose_whole_log_cannot_be_fetched_is_read_one_failed_job_at_a_time():
     """Run 51051233796 (318 jobs): `gh run view --log-failed` ended with a stream error; ci-wait said "(log unreadable)"
     and the red was unproven, though each failed job's own log named the red script."""
-    from fieldkit.method import train
+    from fieldkit.method import strikes, train
 
     asked = []
 
