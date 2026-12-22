@@ -34,3 +34,18 @@
   - "n = sum(1 for r in roadmap.tick() if r[\"refreshed\"])"
   - "n = 0"
   why: "the page waits on the keeper's round again"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if not first or not UNFINISHED.fullmatch(first.group(0)):"
+  - "if not UNFINISHED.search(clause):"
+  why: "a row that already says closed or merged is called false (G16.5)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "ready.sort(key=lambda r: r[\"row\"] not in listed)"
+  - "pass"
+  why: "the keeper does not take the rows with out-of-date words first"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if \"plan_rows\" not in src and"
+  - "if False and"
+  why: "a repo with plan rows shows no whole-plan line unless the file names the source"

@@ -67,7 +67,7 @@ def test_idle_room(tmp_path, monkeypatch, nowhole):
     from fieldkit.lifecycle import idle
     monkeypatch.setattr(room, "ROOM_DIR", tmp_path)
     (tmp_path / "ROOM.log").write_text("a\tb\tc\td\n" * 10, encoding="utf-8")
-    assert len(idle._room_lines()) == 10
+    assert len(list(idle._room_lines())) == 10
 
 
 def test_modelpolicy_rows(tmp_path, nowhole):
@@ -183,3 +183,67 @@ def test_load_has_no_fixed_kill_limit(monkeypatch):
     tune.sdk_load("i", "m", [], host="ws://x")
     assert seen == [None]
     assert "timeout=1800" not in pathlib.Path(tune.__file__).read_text(encoding="utf-8")
+
+
+def _peak(fn):
+    tracemalloc.start()
+    fn()
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    return peak
+
+
+def test_tail_lines_block_boundary_cuts_a_line(tmp_path):
+    """Every block size: the tail equals the last n lines of the whole file, so a block that cuts a line never leaks it."""
+    p = tmp_path / "t.log"
+    full = [f"row-{i}-" + "z" * (i % 7) for i in range(60)]
+    p.write_bytes(("\n".join(full) + "\n").encode())
+    for block in range(1, 40):
+        for n in (1, 2, 5, 17, 59, 60, 80):
+            assert filecache.tail_lines(p, n, block=block) == full[-n:], (block, n)
+
+
+def test_costguard_rows_stream(tmp_path, monkeypatch):
+    """fresh_job, the status sum and start_pending keep a few rows, never the whole ledger (51560 KiB before, 9.5 MiB)."""
+    from fieldkit.lifecycle import costguard
+    monkeypatch.setenv("FIELDKIT_COSTGUARD_HOME", str(tmp_path))
+    rows = [{"ts": 1.0, "kind": "wake", "n": i, "pad": "x" * 40} for i in range(60000)]
+    rows += [{"ts": 1.0, "kind": "fresh", "hash": "h1", "started": True}, {"ts": 1.0, "kind": "refused", "saved_usd": 2}]
+    _rows(tmp_path / "ledger.jsonl", rows)
+    size = (tmp_path / "ledger.jsonl").stat().st_size
+    pol = {"fresh": {"max_per_day": 5}}
+    assert sum(r.get("saved_usd", 0) for r in costguard.rows("refused")) == 2
+    assert _peak(lambda: sum(1 for _ in costguard.rows("fresh"))) < size // 8
+    assert _peak(lambda: costguard.start_pending(now=2.0, pol=pol)) < size // 8
+    assert costguard.start_pending(now=2.0, pol=pol) == []
+
+
+def test_idle_streams_and_windows(tmp_path):
+    from fieldkit.lifecycle import idle
+    lines = [f"2026-12-01 10:{i % 60:02d}:00\tzero\tx\tnote\n" for i in range(60000)]
+    lines.append("2026-12-22 10:00:00\tzero\tx\tnote\n")
+    p = tmp_path / "r.log"
+    p.write_text("".join(lines), encoding="utf-8")
+    since = idle._t("2026-12-20 00:00:00")
+    got = []
+    peak = _peak(lambda: got.extend(idle.acting_times(filecache.iter_lines(p), since)))
+    assert got == [idle._t("2026-12-22 10:00:00")]
+    assert peak < p.stat().st_size // 8
+
+
+def test_task_log_read_only_what_is_used(tmp_path, nowhole):
+    """B024-17: honesty reads a job log line by line and keeps only the quotes; B024-16: the quota check reads the tail."""
+    from fieldkit.lifecycle import tasks
+    log = tmp_path / "t.jsonl"
+    filler = "".join(f"noise line {i} " + "y" * 60 + "\n" for i in range(60000))
+    log.write_text(filler + "tests ran\n17 passed in\n0.46s\nexit 0\n", encoding="utf-8")
+    size = log.stat().st_size
+    t = {"log": str(log)}
+    res = {}
+    peak = _peak(lambda: res.update(ok=tasks.honesty_of(t, "tests `17 passed in 0.46s`"),
+                                    bad=tasks.honesty_of(t, "all tests passed `no such line anywhere`")))
+    assert res["ok"] == [] and res["bad"][0].startswith("UNBACKED")   # a quote that spans lines still counts
+    assert peak < size // 8
+    got = {}
+    peak = _peak(lambda: got.update(q=tasks._agent_quota({"agent": "claude", "log": str(log)})))
+    assert peak < size // 8
