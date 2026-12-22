@@ -92,8 +92,9 @@ def _make(root, *, problems=False, healthy=False):
     if healthy:
         s.set_state(ids[4], "raw")
     if problems:
-        (Path(root) / "blobs" / big2).write_bytes(b"changed")                         # a blob that does not match its hash
-        (Path(root) / "blobs" / big).unlink()                                         # a lost blob
+        items = s.state()["items"]
+        (Path(root) / "blobs" / items[big2]["output"]["blob"]).write_bytes(b"changed")      # a blob that does not match its hash
+        (Path(root) / "blobs" / items[big]["output"]["blob"]).unlink()                      # a lost blob
         j = Path(root) / "journal.jsonl"
         j.write_bytes(j.read_bytes().replace(b"after the segment", b"after the segmenT", 1))   # an altered entry
         with open(j, "ab") as f:
@@ -209,3 +210,20 @@ def test_find_views_carry_the_clean_request(tmp_path):
     assert len(got) >= 10
     for iid, pair in got.items():
         assert pair == episodes.clean_request(state["items"][iid].get("problem")), iid
+
+
+def test_peer_is_not_built_yet_in_both(tmp_path, capsys, monkeypatch):
+    from fieldkit.capture import cli
+    root = tmp_path / "cap"
+    _make(root, healthy=True)
+    monkeypatch.setenv("FIELDKIT_CAPTURE_DIR", str(root))
+    assert cli.cmd_ledger(Namespace(peer=True, json=True, strict=False, closed=False)) == 2
+    assert "NOT BUILT YET: ledger --peer" in capsys.readouterr().err
+    for verb in ("ledger", "status"):
+        code, out, err = rust("capture", verb, "--peer", "--dir", root)
+        assert code == 2 and out == "" and f"NOT BUILT YET: {verb} --peer" in err
+
+
+def test_the_help_names_every_verb():
+    code, out, _ = rust("help", "capture")
+    assert code == 0 and all(f"capture {v}" in out for v in ("verify", "ledger", "status", "find"))

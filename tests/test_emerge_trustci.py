@@ -57,6 +57,20 @@ def test_dirty_tree_is_not_tested_and_says_so():
     assert v == "skip" and line.startswith("NOT tested: dirty tree")
 
 
+def test_a_commit_that_is_only_here_is_not_waited_for():
+    """2026-12-22: after the autopilot fixed a build error and committed, the stage waited 60 minutes for a CI run that
+    cannot exist for an unpushed commit. Now it says NOT tested at once and never asks CI."""
+    (v, line), sleeps = decide(lambda s, h: pytest.fail("CI must not be asked for an unpushed commit"), git=git_of(branch=""))
+    assert v == "skip" and line.startswith("NOT tested: " + "a" * 10 + " is not on any remote branch") and sleeps == []
+
+
+def test_a_pushed_commit_is_still_waited_for():
+    (v, line), sleeps = decide(lambda s, h: ("waiting", "no CI run yet", ""), git=git_of(branch="  origin/main"))
+    assert v == "fail" and sleeps == [30, 30, 30]
+    (v, line), _ = decide(lambda s, h: ("green", "ok", "https://x/run/9"), git=git_of(branch="  origin/feat/x"))
+    assert v == "skip" and line.startswith("TRUSTED-CI")
+
+
 def test_ci_state_reads_check_runs():
     r = lambda ok, st="completed": [{"name": "t", "status": st, "conclusion": ok, "url": "u"}]
     pub = lambda rows: (lambda s, h: rows)

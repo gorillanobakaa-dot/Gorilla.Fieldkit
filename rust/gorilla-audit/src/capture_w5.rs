@@ -12,6 +12,7 @@ pub const HELP: &str = "gorilla-audit capture: read the capture store, no model,
   capture verify [--dir D] [--json]               replay the journal and check its hash chain (exit 3 on a problem)\n\
   capture ledger [--dir D] [--json] [--strict|--closed]   every item with its state; what is lost, unaccounted, stuck, outstanding\n\
   capture status [--dir D] [--json]               the store, its last capture, the hooks installed, its size against the budget\n\
+  (ledger and status also take --peer: not built yet, exit 2)
   capture find WORDS... [--dir D] [--json]        the items whose text holds every word\n\
   The store is $FIELDKIT_CAPTURE_DIR or --dir D. A crash left behind (events with no item, a dead worker) is repaired by\n\
   `fieldkit capture status` (Python); these verbs report it and write nothing.\n";
@@ -405,10 +406,16 @@ fn num(v: &V, k: &str) -> i64 { v.get(k).and_then(|x| if let V::Num(n) = x { n.p
 fn list(v: &V, k: &str) -> Vec<String> { if let Some(V::Arr(a)) = v.get(k) { a.iter().map(|x| x.py()).collect() } else { vec![] } }
 
 pub fn try_run(args: &[String]) -> Option<Result<u8, (u8, String)>> {
+    if args.len() > 1 && args[0] == "help" && args[1] == "capture" { print!("{HELP}"); return Some(Ok(0)); }
     if args.first().map(String::as_str) != Some("capture") { return None; }
     let verb = args.get(1)?.as_str();
+    if matches!(verb, "-h" | "--help") { print!("{HELP}"); return Some(Ok(0)); }
     if !matches!(verb, "verify" | "ledger" | "status" | "find") { return None; }
     let a = &args[2..];
+    // cli._not_built(): the same words, exit 2 (the other computer's store is not read yet)
+    if matches!(verb, "ledger" | "status") && a.iter().any(|x| x == "--peer") {
+        return Some(Err((2, format!("NOT BUILT YET: {verb} --peer belongs to a later job of goal harvest-automatic"))));
+    }
     let root = root_of(a);
     let json = a.iter().any(|x| x == "--json");
     if verb != "find" || !a.is_empty() { if !root.is_dir() && verb != "find" { return Some(Err((1, format!("{}: no capture store here", root.display())))); } }

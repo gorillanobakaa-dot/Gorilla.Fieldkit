@@ -4371,7 +4371,7 @@ commands:
       status: rust
       wave: 5
       rust: harvest
-      flag: 'discover --home DIR'
+      flag: 'discover'
       proof: 'the first bytes of a file are read the same way: the SQLite and zstd headers decide the marker (pieces --marker)'
       proven_by: tests/test_session_parity_w5e.py::test_pieces_marker_secret_skip_outermost
     - id: harvest:fn:discover._is_link
@@ -4854,8 +4854,12 @@ commands:
     - id: capture:opt:--closed
       kind: option
       what: --closed
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: 'ledger --closed: open items count as bad; the same list and exit code (the test runs it)'
+      proven_by: tests/test_session_parity_w5f.py::test_ledger_same
     - id: capture:opt:--device
       kind: option
       what: --device
@@ -4899,8 +4903,12 @@ commands:
     - id: capture:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: '--json of verify, ledger, status and find: the same JSON, field by field'
+      proven_by: tests/test_session_parity_w5f.py::test_status_same
     - id: capture:opt:--keep-last
       kind: option
       what: --keep-last
@@ -4954,8 +4962,12 @@ commands:
     - id: capture:opt:--peer
       kind: option
       what: --peer
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: 'ledger --peer and status --peer: the same words, exit 2'
+      proven_by: tests/test_session_parity_w5f.py::test_peer_is_not_built_yet_in_both
     - id: capture:opt:--project
       kind: option
       what: --project
@@ -5004,38 +5016,54 @@ commands:
     - id: capture:fn:cli._absorb
       kind: routine
       what: fieldkit/capture/cli.py::_absorb
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it IMPORTS each stray store into the shared journal (Store.absorb appends entries and copies blobs), then verifies'
     - id: capture:fn:cli._emit
       kind: routine
       what: fieldkit/capture/cli.py::_emit
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'verify'
+      proof: 'the output shape of every capture verb: JSON with indent 1 or the lines and the NEXT line, byte for byte'
+      proven_by: tests/test_session_parity_w5f.py::test_verify_same_on_a_healthy_store
     - id: capture:fn:cli._not_built
       kind: routine
       what: fieldkit/capture/cli.py::_not_built
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: '--peer says NOT BUILT YET and exits 2 in both'
+      proven_by: tests/test_session_parity_w5f.py::test_peer_is_not_built_yet_in_both
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: 'a file''s size, 0 when it is missing: the sums of store_size are the same'
+      proven_by: tests/test_session_parity_w5f.py::test_store_size_same
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it IMPORTS another store into the shared journal (Store.absorb appends entries and copies blobs)'
     - id: capture:fn:cli.cmd_adopted
       kind: routine
       what: fieldkit/capture/cli.py::cmd_adopted
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'with an ID it RUNS the adopted tool (autoadopt.run), which can change files'
     - id: capture:fn:cli.cmd_classify
       kind: routine
       what: fieldkit/capture/cli.py::cmd_classify
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it runs Store.recover (writes) and with --apply WRITES a final state with evidence on every open item'
     - id: capture:fn:cli.cmd_corrections
       kind: routine
       what: fieldkit/capture/cli.py::cmd_corrections
@@ -5049,33 +5077,45 @@ commands:
     - id: capture:fn:cli.cmd_distill
       kind: routine
       what: fieldkit/capture/cli.py::cmd_distill
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it runs Store.recover (writes) and with --apply WRITES the signature and refusal tables, the workflow recipes and the states of the items; the recipes stage can call a model'
     - id: capture:fn:cli.cmd_drain
       kind: routine
       what: fieldkit/capture/cli.py::cmd_drain
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it FILES the events waiting in the spool into the journal (admit.run_drain), moving bad rows to spool.bad'
     - id: capture:fn:cli.cmd_episodes
       kind: routine
       what: fieldkit/capture/cli.py::cmd_episodes
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'without --dry-run it APPENDS episode entries to the journal (episodes.store_episodes) after Store.recover'
     - id: capture:fn:cli.cmd_find
       kind: routine
       what: fieldkit/capture/cli.py::cmd_find
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'find'
+      proof: 'capture find WORDS: the same views (clean request included), text and JSON, on 8 word lists'
+      proven_by: tests/test_session_parity_w5f.py::test_find_same
     - id: capture:fn:cli.cmd_hook
       kind: routine
       what: fieldkit/capture/cli.py::cmd_hook
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it RECORDS: reads the agent''s payload from stdin and appends an event and an item to the journal (hook.handle), drains the spool and re-arms the timer'
     - id: capture:fn:cli.cmd_ledger
       kind: routine
       what: fieldkit/capture/cli.py::cmd_ledger
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'ledger'
+      proof: 'capture ledger [--strict|--closed]: the same items, lost, unaccounted, stuck, outstanding, text and JSON, same exit code'
+      proven_by: tests/test_session_parity_w5f.py::test_ledger_same
     - id: capture:fn:cli.cmd_requests
       kind: routine
       what: fieldkit/capture/cli.py::cmd_requests
@@ -5084,28 +5124,39 @@ commands:
     - id: capture:fn:cli.cmd_scan
       kind: routine
       what: fieldkit/capture/cli.py::cmd_scan
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it WRITES: reads transcripts and appends items to the journal (scan.scan), under the lock'
     - id: capture:fn:cli.cmd_selftest
       kind: routine
       what: fieldkit/capture/cli.py::cmd_selftest
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it RUNS the self-tests, which write throwaway stores and hook files to prove the capture chain'
     - id: capture:fn:cli.cmd_status
       kind: routine
       what: fieldkit/capture/cli.py::cmd_status
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: 'capture status: the same store, last capture, hooks, size and next line; a crash left behind is reported (exit 3), repaired only by Python'
+      proven_by: tests/test_session_parity_w5f.py::test_status_same
     - id: capture:fn:cli.cmd_verify
       kind: routine
       what: fieldkit/capture/cli.py::cmd_verify
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'verify'
+      proof: 'capture verify: the same problems, text and JSON, exit 3, on a store with a broken chain, an altered entry, a bad blob and a non-JSON line (and the same ''chain intact'' on a healthy one)'
+      proven_by: tests/test_session_parity_w5f.py::test_verify_same_problems_on_a_damaged_store
     - id: capture:fn:cli.cmd_weaktest
       kind: routine
       what: fieldkit/capture/cli.py::cmd_weaktest
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'it loads a model in LM Studio, asks it and unloads it (heavy: runs under fieldkit guard)'
     - id: capture:fn:cli.cmd_workflow
       kind: routine
       what: fieldkit/capture/cli.py::cmd_workflow
@@ -5119,18 +5170,24 @@ commands:
     - id: capture:fn:cli.store_size
       kind: routine
       what: fieldkit/capture/cli.py::store_size
-      status: gap
+      status: rust
       wave: 5
+      rust: capture
+      flag: 'status'
+      proof: 'the live, sealed and torn sizes against budget.yaml hot_bytes: the same dictionary, with and without spool.bad.count'
+      proven_by: tests/test_session_parity_w5f.py::test_store_size_same
     - id: capture:fn:cli.work
       kind: routine
       what: fieldkit/capture/cli.py::work
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'the body run under the journal lock by `capture hook`: it appends the hook event to the journal and drains the waiting ones'
     - id: capture:output:append-only journal
       kind: output
       what: append-only journal
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'the journal is APPENDED to by the hook, scan, absorb, classify and distill (each entry fsync''d and hash-chained); only the replay of it is Rust'
   roundup:
     modules:
     - fieldkit/lifecycle/roundup.py

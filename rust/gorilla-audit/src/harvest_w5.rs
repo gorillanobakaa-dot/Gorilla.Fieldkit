@@ -16,6 +16,16 @@ pub const HELP: &str = "gorilla-audit harvest: read what coding agents did, no m
   harvest find INDEX.json WORDS... [--limit N]      the best-matching scripts of a harvest index, ranked (JSON)\n\
   harvest markdown INDEX.json                       the one-line-per-script text of a harvest index\n\
   harvest discover [--home DIR] [--root DIR]... [--agents DIR] [--previous FILE] [--local FILE]   every agent store on this computer (JSON); prints, writes nothing\n\
+  harvest discover --root DIR                       walk only this folder (repeat the option for more)\n\
+  harvest discover --previous FILE                  reuse the markers of a saved discovery.json and count what is new or changed\n\
+  harvest roots [--local FILE]                      the folders `discover` walks by default (home, temp, store bases, the local file's)\n\
+  harvest pieces --is-secret NAME...                the file names that look like credentials or keys (JSON list)\n\
+  harvest pieces --marker PATH...                   what kind of store each file is by its bytes (sqlite, jsonl, protobuf, none)\n\
+  harvest pieces --skip-dir NAME=PATH...            the folders the walk never enters\n\
+  harvest pieces --under-hint PATH...               paths under a hint folder (brain, scratch, sessions, ...)\n\
+  harvest pieces --outermost DIR...                 the roots left when one inside another is dropped\n\
+  harvest pieces --scan-dir DIR                     one folder: subfolders, files with size and time, LevelDB or not\n\
+  harvest pieces --glob PATTERN PATH...             which paths an agent file's glob claims\n\
   harvest summary DISCOVERY.json                    the count and bytes of every agent's stores, by format (JSON)\n\
   harvest index-doc LANG FILE|--text TEXT           the doc, functions and options of one script (powershell, rust, shell, batch, other)\n\
   harvest state-dir [--root DIR]                    the folder where `fieldkit harvest discover` keeps discovery.json\n\
