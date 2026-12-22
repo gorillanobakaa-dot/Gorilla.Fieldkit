@@ -1,0 +1,9 @@
+- file: fieldkit/core/uilang.py
+  swap: ['LANGUAGES = ("en", "es", "it", "pt", "ro")', 'LANGUAGES = ("en", "ro")']
+  why: a Spanish, Italian or Portuguese computer reads its own language
+- file: fieldkit/core/uilang.py
+  swap: ['.split(".")[0].split("_")[0]', '[:2]']
+  why: the code is read whole, so Romani (rom) is never taken for Romanian
+- file: fieldkit/core/uilang.py
+  swap: ['_setting(), _computer()):', '_setting()):']
+  why: the computer's own language counts when nobody chose one

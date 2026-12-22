@@ -2,12 +2,15 @@
 Mutation plan: tests/roadmap_mutations.yaml."""
 import json
 import os
+import re
 import subprocess
 import time
 
 import pytest
 import yaml
 
+from fieldkit.core import uilang
+from fieldkit.desk import finder
 from fieldkit.roadmap import cli, core
 
 CFG = {"name": "Toy", "language": "en", "sources": {"git": True}, "stages": [
@@ -78,6 +81,30 @@ def test_language_from_the_setting(toy):
     assert "Etape" in core.write(dict(CFG, language="ro"), toy, toy / "ro.md")
     assert core.language({}, env={"FK_LANG": "ro"}) == "ro"
     assert core.language({"language": "en"}, env={"FK_LANG": "ro"}) == "en"
+
+
+def test_every_language_says_every_word_with_the_same_blanks():
+    table = yaml.safe_load(core.WORDS.read_text(encoding="utf-8"))
+    assert set(table) == set(uilang.LANGUAGES) == {"en", "es", "it", "pt", "ro"}
+    for lang, said in table.items():
+        assert set(said) == set(table["en"]), lang
+        for key, text in said.items():
+            assert sorted(re.findall(r"{\w+}", text)) == sorted(re.findall(r"{\w+}", table["en"][key])), (lang, key)
+
+
+@pytest.mark.parametrize("computer,page", [
+    ("es_ES", "SIN EMPEZAR"), ("es_MX.UTF-8", "SIN EMPEZAR"), ("it_IT", "NON INIZIATO"), ("pt_BR", "POR COMEÇAR"),
+    ("ro_RO", "NEÎNCEPUT"), ("en_AU", "NOT STARTED"), ("de_DE", "NOT STARTED"), ("ast_ES", "NOT STARTED"),
+    ("rom_RO", "NOT STARTED")])
+def test_the_page_speaks_the_language_of_the_computer(toy, monkeypatch, computer, page):
+    from fieldkit.core import settings
+    for k in ("FIELDKIT_LANG", "FK_LANG", "FIELDKIT_LANG_DEFAULT"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(settings, "local_settings", lambda *a, **k: {})
+    monkeypatch.setattr(finder, "home", lambda: toy / "nobody")
+    monkeypatch.setattr(finder, "system_language", lambda: computer)
+    cfg = {k: v for k, v in CFG.items() if k != "language"}
+    assert page in core.write(cfg, toy, toy / "R.md")
 
 
 def test_stranger_project_no_fieldkit_no_github_no_network(tmp_path, monkeypatch):
