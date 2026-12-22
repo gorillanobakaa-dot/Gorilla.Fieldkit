@@ -31,6 +31,7 @@ import sys
 from fieldkit import proc as fkproc
 import time
 from pathlib import Path
+from .roles import kept
 
 OK_TTL = 300                 # a good answer is trusted for 5 minutes
 RETRY_AFTER = 1800           # after an auth failure with an unchanged login, a job is retried every 30 minutes
@@ -105,11 +106,16 @@ def status(run=fkproc.run):
             "authMethod": d.get("authMethod")}
 
 
+NOT_OK_TTL = 60      # a watch pass 5 s later asks nobody again: the answer 'not logged in' is kept for a minute
+
+
 def check(now=None, run=fkproc.run, fresh=False):
     now = time.time() if now is None else now
     st = _read()
     if not fresh and st.get("ok") and now - float(st.get("at") or 0) < OK_TTL:
         return {"ok": True, "why": st.get("why", "logged in"), "fix": "", "cached": True}
+    if not fresh and st.get("ok") is False and 0 <= now - float(st.get("at") or 0) < NOT_OK_TTL:
+        return {"ok": False, "why": st.get("why", "not logged in"), "fix": fix_command(), "cached": True}
     s = status(run)
     out = {k: st.get(k) for k in ("failed_at", "failed_login", "failed_text")}
     out["at"] = now
@@ -134,7 +140,7 @@ def mark_failed(text, now=None, run=fkproc.run, inbox_add=None):
     s = status(run)
     d = _read()
     d.update(ok=False, at=now, failed_at=now, failed_login=s.get("loginExpiresAt"),
-             failed_text=(text or "").strip()[:300], why="a model job failed authentication")
+             failed_text=kept((text or "").strip(), 300), why="a model job failed authentication")
     _write(d)
     file_inbox(text, inbox_add)
 
@@ -143,7 +149,7 @@ def file_inbox(text, inbox_add=None):
     if inbox_add is None:
         from ..autopilot.inbox import add as inbox_add
     try:
-        inbox_add(TITLE, f"A headless claude job could not authenticate: {(text or '').strip()[:200]}. Model-free "
+        inbox_add(TITLE, f"A headless claude job could not authenticate: {kept((text or '').strip(), 150)}. Model-free "
                   "stages keep running; jobs that need a model wait (status waiting-auth) and resume by themselves "
                   "once the CLI can log in again (checked by fieldkit task watch, no tokens). "
                   "Fix: log the CLI in again in a terminal.", command=fix_command(), kind="hardline",

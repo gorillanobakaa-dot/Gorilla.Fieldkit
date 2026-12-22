@@ -12,6 +12,7 @@ target + 3 on the proven sensor, and while a guarded job holds (brake.holds) the
 that sensor is only a surface reading. It never exits on its own: past the kill line it holds the floor and keeps
 watching. Events go to state/thermal/watch-YYYY-MM-DD.log (pythonw has no console).
 """
+import json
 import time
 
 from . import brake, governor as gv
@@ -31,6 +32,30 @@ def _logger(folder=None):
         except (OSError, ValueError, AttributeError):
             pass                                          # pythonw: no stdout
     return say
+
+
+NO_SENSOR_S = 6 * 3600              # a machine with no readable sensor is proven again after this long, not every 5 minutes
+
+
+def _no_sensor_file(folder=None):
+    return (brake._dir() if folder is None else folder) / "no-sensor.json"
+
+
+def no_sensor_recent(folder=None, now=None):
+    try:
+        at = float(json.loads(_no_sensor_file(folder).read_text(encoding="utf-8"))["t"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return 0 <= (now or time.time()) - at < NO_SENSOR_S
+
+
+def mark_no_sensor(folder=None, now=None):
+    try:
+        f = _no_sensor_file(folder)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"t": now or time.time()}), encoding="utf-8")
+    except OSError:
+        pass
 
 
 STATUS_EVERY = 10                   # ticks of 3 s: a status line with the temperature every 30 s
@@ -54,12 +79,17 @@ def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, fo
         brake.lease_write(folder)
         threading.Thread(target=_beat, daemon=True).start()
     if sensor is None:
+        if no_sensor_recent(folder):                      # the keeper starts this every 5 min: the proof runs once in 6 h
+            beat.set()
+            brake.lease_clear(folder)
+            return 3
         try:
             name, fn, surface = buildrun.thermal_sensor(say, plan_cap=False)
         finally:
             beat.set()
         if fn is None:
             say("thermal watch: no CPU temperature source responds to load; nothing to govern with")
+            mark_no_sensor(folder)
             brake.lease_clear(folder)
             return 3
     else:

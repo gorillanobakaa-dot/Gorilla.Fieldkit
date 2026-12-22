@@ -20,7 +20,6 @@ from fieldkit import proc as fkproc
 import time
 from pathlib import Path
 
-import yaml
 
 KINDS = ("pass", "send_back", "fix_itself")
 DATA = Path(__file__).with_name("roles.yaml")
@@ -29,6 +28,7 @@ LINE = re.compile(r"^\s*VERDICT:\s*(PASS|SEND_BACK|FIX_ITSELF)\b[ :-]*(.*)$", re
 
 def load(path=None):
     """-> the roles data. A missing or broken file is an error with the path, never defaults made up."""
+    import yaml                                       # lazy: the hooks import kept() and must load no YAML parser
     p = Path(path or DATA)
     try:
         d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
@@ -116,6 +116,14 @@ def kept(text, words=None):
         return text
     rows = re.findall(r"ROWS:[^\n]*", text)[-1:]
     return middle_out(text, words, " ".join(rows[0].split()[:words // 2]) if rows else "")
+
+
+def ends(text, head=120, tail=360):
+    """`text` in one line of its start and its end, with how much lies between (an error's start is often its cause)."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= head + tail:
+        return text
+    return f"{text[:head]} [... {len(text) - head - tail} characters left out ...] {text[-tail:]}"
 
 
 def middle_out(text, words, end=None):

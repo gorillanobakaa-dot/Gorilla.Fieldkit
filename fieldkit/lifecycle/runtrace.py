@@ -69,7 +69,7 @@ def summarize(text, max_think=2000):
         for k in ERR:
             v = o.get(k)
             if v:
-                out["errors"].append(str(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))[:300])
+                out["errors"].append(str(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))[:2000])
         for v in o.values():
             if isinstance(v, (dict, list)):
                 walk(v)
