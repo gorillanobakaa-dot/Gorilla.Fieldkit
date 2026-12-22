@@ -5628,6 +5628,16 @@ commands:
       status: keep-python
       wave: 5
       why: 'records every message a session sends in fanout.json and refuses the sixth: it writes on each call'
+    - id: roundup:fn:roundup._fold_line
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_fold_line
+      status: gap
+      wave: 5
+    - id: roundup:fn:roundup._head
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_head
+      status: gap
+      wave: 5
     - id: roundup:fn:roundup._is_up
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_is_up
@@ -5679,6 +5689,11 @@ commands:
       flag: out-dir
       proof: 'roundup out-dir: the same folder as _out_dir, a worktree followed to the main checkout'
       proven_by: tests/test_session_parity_w5d.py::test_out_dir_follows_a_worktree_to_the_main_checkout
+    - id: roundup:fn:roundup._read_json
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_read_json
+      status: gap
+      wave: 5
     - id: roundup:fn:roundup._text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_text
