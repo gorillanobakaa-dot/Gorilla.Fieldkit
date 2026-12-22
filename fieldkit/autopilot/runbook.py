@@ -123,7 +123,8 @@ def _run_step(step, log, say, run=fkproc.Popen, env=None):
     if timeout is None and is_agent(step):
         # an agent step's wall budget is enforced by the job itself; this is only the backstop
         from .budget import merge
-        timeout = merge(step.get("budget"))["wall_minutes"] * 60 * (1 + int(step.get("max_continuations", 3))) + 600
+        wall = merge(step.get("budget"))["wall_minutes"]
+        timeout = wall * 60 * (1 + int(step.get("max_continuations", 3))) + 600 if wall else 0     # 0: no time limit
     t0 = time.time()
     with open(log, "a", encoding="utf-8") as lf:
         lf.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} $ {cmd}\n")
@@ -137,7 +138,7 @@ def _run_step(step, log, say, run=fkproc.Popen, env=None):
             # in a container with a wall deadline (none given: STEP_CAP_S): the whole tree stops on expiry, and what
             # the step leaves running when it ends is stopped too (fieldkit/core/contain.py, FM-1/FM-2)
             from ..core import contain, liveness
-            deadline = liveness.deadline_for((), timeout, cap=max(STEP_CAP_S, timeout or 0))
+            deadline = None if timeout == 0 else liveness.deadline_for((), timeout, cap=max(STEP_CAP_S, timeout or 0))
             lf.close()
             o = contain.run(shell, label=f"runbook step {step.get('id')}", deadline_s=deadline, cwd=cwd, env=env,
                             stdout_path=log, merge=True)
@@ -149,7 +150,7 @@ def _run_step(step, log, say, run=fkproc.Popen, env=None):
             return o.rc, time.time() - t0
         p = run(shell, cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, env=env)
         try:
-            rc = p.wait(timeout=timeout)
+            rc = p.wait(timeout=timeout or None)
         except subprocess.TimeoutExpired:
             from .run import kill_tree
             killed = kill_tree(p.pid)            # the whole tree by PID: killing the shell alone left its child
@@ -296,7 +297,8 @@ def check(path):
     for s in data["steps"]:
         kind = "owner" if s.get("owner") else "agent" if is_agent(s) else "command"
         b = merge(s.get("budget")) if kind == "agent" else None
-        out.append(f"  {s['id']:<24} {kind:<7} " + (f"budget {b['turns']} turns, {int(b['wall_minutes'])} min"
+        out.append(f"  {s['id']:<24} {kind:<7} " + (f"budget {b['turns']} turns, "
+                                                    + (f"{int(b['wall_minutes'])} min" if b["wall_minutes"] else "no time limit")
                                                     + (f", ${b['cost_usd']}" if b.get("cost_usd") else "")
                                                     + f"; stop_on_fail {s.get('stop_on_fail', False)}" if b else ""))
     return out

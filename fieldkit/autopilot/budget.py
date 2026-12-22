@@ -7,6 +7,8 @@ a hidden 7200 s timeout sat behind it. Here:
 
   budget      {turns, wall_minutes, cost_usd} per attempt; defaults turns 10000, wall 12 h, $25 (I3 in
               docs/HARNESS-PLAN.md: no job runs uncapped; a session in the 10-23..27 audit averaged $13)
+              wall_minutes 0 = no time limit: a job that works is never stopped by a clock; only no output AND no
+              processor time for the idle limit stops it (run.py). `fieldkit task start` uses 0 (owner 2026-12-22)
   meter       the job's own counter, kept by the hook (claude_hook.py) in <job>/meter.json: tool calls (the turn
               proxy), wall time since the attempt started, dollars from the transcript (fieldkit/tokens/session_cost.py)
   thresholds  50 / 80 / 95 %: the job is told where it stands; at 80 % it must checkpoint (HANDOFF.md) before any
@@ -62,7 +64,8 @@ def shares(budget, meter, now=None):
     """-> {turns, wall, cost}: the used share (0..) of each budget; cost None when unknown or uncapped."""
     now = now or time.time()
     out = {"turns": meter.get("calls", 0) / max(1, budget["turns"]),
-           "wall": (now - budget.get("started", now)) / 60 / max(1e-9, budget["wall_minutes"]), "cost": None}
+           "wall": (now - budget.get("started", now)) / 60 / budget["wall_minutes"] if budget["wall_minutes"] else 0.0,
+           "cost": None}
     if budget.get("cost_usd") and meter.get("usd") is not None:
         out["cost"] = meter["usd"] / budget["cost_usd"]
     return out
@@ -80,8 +83,8 @@ def describe(budget, meter, now=None):
     mins = (now - budget.get("started", now)) / 60
     cost = f"${meter['usd']:.2f}" if meter.get("usd") is not None else "$ unknown"
     cap = f" of ${budget['cost_usd']:.2f}" if budget.get("cost_usd") else ""
-    return (f"turns {meter.get('calls', 0)} of {budget['turns']}, wall {int(mins)} of {int(budget['wall_minutes'])} "
-            f"min, cost {cost}{cap}")
+    wall = f"{int(mins)} of {int(budget['wall_minutes'])} min" if budget["wall_minutes"] else f"{int(mins)} min (no limit)"
+    return f"turns {meter.get('calls', 0)} of {budget['turns']}, wall {wall}, cost {cost}{cap}"
 
 
 def transcript_summary(transcript_path):

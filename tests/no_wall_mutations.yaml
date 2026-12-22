@@ -1,0 +1,23 @@
+# Each mutation must make tests/test_no_wall_kills_work.py fail
+#   fieldkit mutate --plan tests/no_wall_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_no_wall_kills_work.py
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['cwd=None, wall=0,', 'cwd=None, wall=120,']
+  why: every headless job is stopped after two hours, working or not
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['return bool(wall) and minutes', 'return minutes']
+  why: a job without a limit is called ended after half an hour and a second one starts beside it
+- file: fieldkit/autopilot/job.py
+  swap: ['timeout=b["wall_minutes"] * 60 or None,', 'timeout=b["wall_minutes"] * 60,']
+  why: no limit would mean an instant stop
+- file: fieldkit/autopilot/runbook.py
+  swap: ['deadline = None if timeout == 0 else ', 'deadline = ']
+  why: the hidden 12-hour cap stops a working step
+- file: fieldkit/lifecycle/joblease.py
+  swap: ['if wall and now - float', 'if now - float']
+  why: another session may write in the worktree of a job that still runs
+- file: fieldkit/lifecycle/joblease.py
+  swap: ['if rec.get("born") is not None and jobpid', 'if False and jobpid']
+  why: a reused PID holds a worktree forever
+- file: fieldkit/method/mainred.py
+  swap: ['if r["state"] != "red" or (r.get("pending") and r.get("fix_landed")):', 'if r["state"] != "red":']
+  why: a slot is spent on a red that is already fixed
