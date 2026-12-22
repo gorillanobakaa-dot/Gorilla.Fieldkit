@@ -67,6 +67,16 @@
   why: a hand edit in a merge is not only a merge
 - file: fieldkit/method/mergeproof.py
   swap:
+  - '        if want is not CONFLICT:'
+  - '        if want is not None:'
+  why: a file main deleted and the branch never touched is the merge's own answer, not a conflict
+- file: fieldkit/method/mergeproof.py
+  swap:
+  - '    return CONFLICT'
+  - '    return t'
+  why: main deleting what the branch changed is never taken unseen as main's side
+- file: fieldkit/method/mergeproof.py
+  swap:
   - '    if not t_theirs:'
   - '    if False:'
   why: main's commit must have passed CI before the suite is skipped
