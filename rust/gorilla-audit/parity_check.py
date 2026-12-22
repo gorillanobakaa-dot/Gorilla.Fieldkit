@@ -87,6 +87,13 @@ def problems(data, exe=None, root=ROOT):
         if c not in cmds:
             out.append(f"{c}: not in parity.yaml")
     waves = {str(w) for w in (data.get("waves") or {})}
+    for h in data.get("hooks") or []:
+        if h["status"] == "gap":
+            out.append(f"hook {h['name']}: still a gap")
+        elif h["status"] == "keep-python" and not h.get("why"):
+            out.append(f"hook {h['name']}: keep-python needs the reason the owner can judge")
+        elif h["status"] == "rust" and not (h.get("proof") and h.get("proven_by")):
+            out.append(f"hook {h['name']}: rust needs its proof and a test that runs it")
     for name, c in cmds.items():
         have = {e["what"] for e in c["entries"]}
         for o in MUST_HAVE.get(name, ()):

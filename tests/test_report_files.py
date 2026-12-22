@@ -73,3 +73,48 @@ def test_a_refused_done_keeps_the_workers_own_sentence_in_the_short_note(life):
     f = tasks.stored("T9", "NOT DONE: acceptance `x` failed: exit 1\nline two\nline three | worker said: all green\nmore")
     assert f["note"] == "NOT DONE: acceptance `x` failed: exit 1 | worker said: all green"
     assert "line two" in Path(f["note_file"]).read_text(encoding="utf-8")
+
+
+def _late(life, *recs):
+    with open(life / tasks.LEGACY, "a", encoding="utf-8", newline="\n") as f:
+        f.writelines(json.dumps(r) + "\n" for r in recs)
+
+
+def test_a_job_of_an_older_copy_that_reports_to_the_old_file_is_not_lost(life):
+    _late(life, {"id": "A", "status": "started", "title": "run"}, {"id": "OLD", "status": "done"})
+    assert set(tasks.ledger()) == {"A"}                                 # the update happened here, the job still runs
+    _late(life, {"id": "A", "status": "done", "note": "fin", "pr": "u/1"}, {"id": "N", "status": "started", "title": "new"})
+    cur = tasks.ledger()
+    assert cur["A"]["status"] == "done" and cur["A"]["pr"] == "u/1" and cur["A"]["title"] == "run"
+    assert cur["N"]["status"] == "started" and "OLD" not in cur
+    size = tasks.ledger_path().stat().st_size
+    tasks._CACHE.clear()
+    assert tasks.ledger() == cur and tasks.ledger_path().stat().st_size == size      # taken over once
+
+
+def test_a_late_line_never_reopens_a_job_that_ended_here(life):
+    _late(life, {"id": "A", "status": "started"})
+    tasks.ledger()
+    tasks._append({"id": "A", "status": "done", "note": "here"})
+    _late(life, {"id": "A", "status": "started", "pid": 5})
+    assert tasks.ledger()["A"]["status"] == "done"
+
+
+def test_an_install_that_split_before_this_repair_gets_its_late_reports_too(life):
+    _late(life, {"id": "OLD", "status": "done"}, {"id": "A", "status": "started"})
+    tasks.ledger()
+    (life / "tasks-legacy.seen").unlink()                               # split by the version that had no mark
+    _late(life, {"id": "A", "status": "failed", "note": "x"})
+    cur = tasks.ledger()
+    assert cur["A"]["status"] == "failed" and "OLD" not in cur
+
+
+def test_a_half_written_late_line_waits_for_its_end(life):
+    _late(life, {"id": "A", "status": "started"})
+    tasks.ledger()
+    with open(life / tasks.LEGACY, "a", encoding="utf-8", newline="\n") as f:
+        f.write('{"id": "A", "status": "do')
+    assert tasks.ledger()["A"]["status"] == "started"
+    with open(life / tasks.LEGACY, "a", encoding="utf-8", newline="\n") as f:
+        f.write('ne"}\n')
+    assert tasks.ledger()["A"]["status"] == "done"

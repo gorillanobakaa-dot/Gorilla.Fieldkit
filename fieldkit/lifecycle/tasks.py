@@ -99,6 +99,66 @@ def _carry_over(path):
         return
     lines = "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in out.values() if t.get("status") not in _ENDED)
     path.write_text(lines, encoding="utf-8", newline="\n")
+    _seen_legacy(_size(state_dir() / LEGACY))
+
+
+LATE_BYTES = 1 << 20    # with no mark yet, only this much of the end of the old file is read: a late line is always at its end
+
+
+def _size(f):
+    try:
+        return f.stat().st_size
+    except OSError:
+        return 0
+
+
+def _seen_legacy(size=None):
+    """The mark: how many bytes of the old ledger file are already taken over (read, or written when `size` is given)."""
+    f = state_dir() / "tasks-legacy.seen"
+    if size is None:
+        try:
+            return int(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    try:
+        f.write_text(str(size), encoding="utf-8", newline="\n")
+    except OSError:
+        pass                                                           # not marked: the same lines are looked at again, no harm
+    return size
+
+
+def _take_late_lines(path):
+    """An update can come while jobs run. A job started from an older copy still writes to the old file, and its "done"
+    was then read by nobody: the job looked dead and was started again, for money (2026-12-22, four jobs at once). Lines
+    added to the old file after the split are taken over here. A job that already ended in the current file is left
+    alone. The old file is never changed; nothing new in it costs one look at its size."""
+    old = state_dir() / LEGACY
+    size, seen = _size(old), _seen_legacy()
+    if not size or size == seen or not path.exists():
+        return
+    start = seen if seen is not None and seen < size else max(0, size - LATE_BYTES)
+    late, now = {}, {}
+    try:
+        with open(old, "rb") as fh:
+            fh.seek(start)
+            data = fh.read(size - start)
+        with open(path, "rb") as fh:
+            _fold(now, fh.read().decode("utf-8", "replace"))
+    except OSError:
+        return
+    end = data.rfind(b"\n") + 1                                       # a half-written last line waits for its end
+    _fold(late, data[:end].decode("utf-8", "replace"))
+    out = []
+    for tid, t in late.items():
+        cur, ended = now.get(tid), t.get("status") in _ENDED
+        if cur and cur.get("status") in _ENDED:
+            continue
+        if seen is not None or bool(cur) == ended:                     # no mark: only the end of a job still open here, or a new start
+            out.append(json.dumps(t, ensure_ascii=False) + "\n")
+    if out:
+        with open(path, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("".join(out))
+    _seen_legacy(start + end)
 
 
 def find(tid):
@@ -181,6 +241,7 @@ def ledger():
     path = ledger_path()
     try:
         _carry_over(path)                                              # a new month: the running jobs come along
+        _take_late_lines(path)                                         # and what an older copy still wrote to the old file
         read_ns = time.time_ns()
         st = path.stat()
         key = (str(path), st.st_size, st.st_mtime_ns)

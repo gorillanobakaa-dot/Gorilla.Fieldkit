@@ -1,0 +1,41 @@
+# fieldkit mutate --plan tests/own_start_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_own_start.py
+- file: fieldkit/core/installed.py
+  swap:
+  - 'return _sibling_installed(env) or default'
+  - 'return default'
+  why: every self-started program runs the older code of the working folder again
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'work = _updated(root)'
+  - 'work = root'
+  why: the keeper and net timers run the older code
+- file: fieldkit/lifecycle/watchguard.py
+  swap:
+  - '{"cwd": updated_folder(), "stdin"'
+  - '{"cwd": None, "stdin"'
+  why: a job watcher runs the older code
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '"stderr": out, "cwd": str(updated_folder(self.repo))'
+  - '"stderr": out, "cwd": str(self.repo)'
+  why: the check of an ended job runs the older code
+- file: fieldkit/hog/install.py
+  swap:
+  - 'root = updated_folder(root or ROOT)'
+  - 'root = root or ROOT'
+  why: the resource watch runs the older code
+- file: fieldkit/core/installed.py
+  swap:
+  - 'if named and (Path(named) / "fieldkit").is_dir():'
+  - 'if named:'
+  why: a folder that is gone stops the programs from starting
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'if differs(steps) and on():'
+  - 'if differs(steps):'
+  why: a timer the person removed comes back
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'if differs(steps) and on():'
+  - 'if False:'
+  why: the other timers stay in the older folder after an update
