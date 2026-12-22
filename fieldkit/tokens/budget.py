@@ -122,14 +122,56 @@ def archive_candidates(row_sid, now=None, cfg=None):
     return out[:ARCHIVE_MAX]
 
 
+REPLY_MAX = 1200          # characters of the last reply the automatic note quotes; the transcript holds the rest
+COMMITS_MAX = 12
+
+
+def state_facts(row, transcript):
+    """-> what the disk says about the work at a budget STOP: the last reply, the commits made since the session began,
+    the files not committed. The automatic note used to say only "the work up to the last reply" (2026-12-22): the
+    successor had to read the whole transcript again to learn where the work stood. Each fact that cannot be read is
+    said as not read."""
+    from .. import proc
+    from ..lifecycle import brevity
+    out = []
+    try:
+        reply = " ".join(brevity.last_report(transcript).split())
+    except (OSError, ValueError, TypeError):
+        reply = ""
+    out.append(f'last reply: "{reply[:REPLY_MAX]}{"..." if len(reply) > REPLY_MAX else ""}"' if reply
+               else "last reply: not read")
+    cwd = row.get("cwd")
+    if not cwd or not Path(cwd).is_dir():
+        return out + ["git: no working folder on record"]
+
+    def git(*args):
+        try:                                           # no clock of its own: the hook's deadline is proc.set_deadline
+            r = proc.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8",
+                         errors="replace")
+        except (OSError, ValueError, proc.subprocess.SubprocessError):
+            return None
+        return [x for x in r.stdout.splitlines() if x.strip()] if r.returncode == 0 else None
+
+    first = row.get("first")
+    since = [f"--since=@{int(first)}"] if isinstance(first, (int, float)) else []
+    log = git("log", "--no-merges", "--format=%h %s", f"-{COMMITS_MAX}", *since)
+    out.append("commits: not read" if log is None else
+               "commits since the session began: " + ("; ".join(x[:110] for x in log) or "none"))
+    dirty = git("status", "--porcelain", "--untracked-files=no")
+    out.append("files not committed: " + ("not read" if dirty is None else
+               ", ".join(x[3:] for x in dirty[:COMMITS_MAX]) + (f" and {len(dirty) - COMMITS_MAX} more"
+                                                               if len(dirty) > COMMITS_MAX else "") or "none"))
+    return out
+
+
 def prepare_successor(row, transcript, now=None, cfg=None):
     """STOP: write the handover (note, PLAN.md section, brief), write the successor's brief next to it, and list the
     archive candidates. Deterministic: the texts are fixed, the facts come from the transcript. -> the dict."""
     now = time.time() if now is None else now
     job = job_title(row)
     title = numbered_title(job, now)
-    done = (f"budget STOP at {round(fraction(row, cfg) * 100)}% (automatic): the work up to the last reply in the "
-            "transcript; nothing in the last turn was re-checked by the handover")
+    done = (f"budget STOP at {round(fraction(row, cfg) * 100)}% (automatic), nothing in the last turn was "
+            "re-checked by the handover. " + ". ".join(state_facts(row, transcript)))
     next_ = ("finish the original task in the brief below; before writing more, read the note's Done and Next lines "
              "and the PLAN.md section it wrote")
     r = rotate.handover(transcript, title, next_, done=done,

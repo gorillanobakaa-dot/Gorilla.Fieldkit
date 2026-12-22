@@ -143,6 +143,33 @@ def has_real_question(text):
             return True
     return False
 
+def start_refusals(text, root=".", plan=None, title=None, accept=None, need_question=False, need_accept=False,
+                   path="the brief"):
+    """-> every reason `task start` refuses this brief, all at once (2026-12-22: a hand-over met four refusals in a row,
+    each naming one missing line, so one start took five tries). [] when it can start."""
+    from . import acceptline, jobcard, tasks
+    out = [m for sev, m in lint(text, root, plan, need_question=need_question) if sev == "refuse"]
+    ops = tasks.accept_shell_ops(accept)
+    if ops:
+        out.append(f"--accept uses {' '.join(ops)}, but the reviewer runs it as ONE program with no shell "
+                   "(roles.run_acceptance), so it can never pass: give one command, for example "
+                   "gh pr view N --json state --jq 'if .state==\"MERGED\" then 1 else error(\"open\") end'")
+    plain, found = jobcard.plain_title(text, title)
+    if not plain:
+        out.append(jobcard.refusal(path, found))
+    if need_accept and not (accept or acceptline.find(text)):
+        out.append(acceptline.refusal())
+    return out
+
+
+def refusal_text(missing):
+    """-> one message for the whole list: the reason itself when there is one, else a numbered list."""
+    if len(missing) < 2:
+        return "".join(missing)
+    return (f"{len(missing)} things to repair, this is the whole list:\n"
+            + "\n".join(f"  {i}. {m}" for i, m in enumerate(missing, 1)))
+
+
 def lint(text, root=".", plan=None, need_question=False):
     """-> list of (severity, message); severity is 'refuse' or 'warn'. `plan` is an id given outside the text.
     `need_question`: the brief must open with THE REAL QUESTION (the `task start` / `task lint` commands ask for it;
@@ -158,10 +185,11 @@ def lint(text, root=".", plan=None, need_question=False):
     ids, src = plan_ids(root)
     if plan:
         if ids and plan not in ids:
-            out.append(("refuse", f"plan id {plan} is not a row of {src}"))
+            out.append(("refuse", f"plan id {plan} is not a row of the master plan (docs/plan/rows; "
+                                  f"`fieldkit master` lists them) nor of {src}"))
     elif not plan_id_of(text, root):
-        out.append(("refuse", "the brief names no plan id (a row of docs/HARNESS-PLAN.md, e.g. O3); name the item "
-                              "it serves, or pass --plan ID"))
+        out.append(("refuse", "the brief names no plan id (a row of the master plan, docs/plan/rows, e.g. G15.4; "
+                              "`fieldkit master` lists them); name the item it serves, or pass --plan ID"))
     if ports_to_os(text) and not e2e_named(text):
         out.append(("refuse", "the brief ports a feature to an OS but names no end-to-end CI job: add a line "
                               "`E2E: JOB` (a job of .github/workflows/e2e.yml that runs the real entry point on that "
