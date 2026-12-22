@@ -107,20 +107,18 @@ def tick(force=False, now=None, jobs=None):
         out = job_out(name, job)
         if force or core.due(out, now, int(job.get("every_min") or core.EVERY_MIN)):
             try:
-                text = core.write(job, job_repo(job), out, now)
+                text = core.write(job, job_repo(job), out, now, leave=jobs is None)
             except OSError as e:                      # one page that cannot be written never stops the other pages
                 res.append({"job": name, "out": str(out), "refreshed": True, "stale": True, "error": str(e)})
                 continue
             res.append({"job": name, "out": str(out), "refreshed": True, "stale": core.STALE_MARK in text})
-            _hand_off(job, job_repo(job))
         else:
             res.append({"job": name, "out": str(out), "refreshed": False, "stale": False})
     return res
 
 
 def false_rows_file():
-    from fieldkit.core import settings
-    return settings.state_root() / "state" / "roadmap" / "false_rows.json"
+    return core.false_rows_file()
 
 
 def rows_check(repo=".", write=False):
@@ -133,15 +131,6 @@ def rows_check(repo=".", write=False):
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps({"at": time.time(), "from": where, "rows": got}, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"ok": True, "from": where, "rows": got}
-
-
-def _hand_off(job, repo):
-    """Each real refresh of a page that reads plan rows also leaves the false-row list for the keeper's verify jobs."""
-    if (job.get("sources") or {}).get("plan_rows"):
-        try:
-            rows_check(repo, write=True)
-        except Exception:                       # the list is a help: its failure never stops a page
-            pass
 
 
 def first_time(cfg, as_json=False):
@@ -251,7 +240,7 @@ def main(args):
                             f"no job {name!r} in {state_file()}; known: {', '.join(jobs) or 'none'}")
             job, repo = jobs[name], job_repo(jobs[name])
         target = Path(out) if out else job_out(name, job)
-        text = core.write(job, repo, target)
+        text = core.write(job, repo, target, leave=not cfgfile)
         return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")
     folder = next((a for a in rest if not a.startswith("-")), ".")
     if "--write" in rest:
