@@ -39,3 +39,8 @@
   - 'if not (b.get("fine_when_closed") and closed)'
   - 'if not closed'
   why: a traceback must be caught even when help follows it
+- file: fieldkit/method/tester_path.py
+  swap:
+  - '    with own_copy() as root, ThreadPoolExecutor(max_workers=workers) as ex:'
+  - '    with contextlib.nullcontext(ROOT) as root, ThreadPoolExecutor(max_workers=workers) as ex:'
+  why: the sweep's commands must not write into the checkout the other tests run from

@@ -139,6 +139,25 @@ def test_the_sweep_never_runs_on_a_persons_computer(monkeypatch):
         tester_path.sweep()
 
 
+def test_a_command_of_the_sweep_changes_its_own_copy_never_this_checkout(monkeypatch):
+    """2026-12-22: `fk hold` of the sweep refused the pushes that tests/test_hook_rust_parity.py replayed beside it, and a
+    proof rewrote a file another test read. No command runs here: a wrong copy would hold the person's own pushes."""
+    from fieldkit.core import settings
+    monkeypatch.setenv("CI", "1")
+    monkeypatch.setattr(tester_path, "names", lambda shard: (["hold"], 0))
+    seen = []
+
+    def judge(command, idle=None, root=tester_path.ROOT):
+        seen.append((root, settings.state_root(root), (root / "fieldkit" / "method" / "weaken.py").is_file()))
+        return {"command": command, "exit": 0, "problems": [], "output": ""}
+
+    monkeypatch.setattr(tester_path, "judge", judge)
+    tester_path.sweep()
+    (root, state, code), = seen
+    assert root != tester_path.ROOT and state == root and code       # its files and its state/ are its own
+    assert not root.exists()                                         # and gone when the sweep ends
+
+
 @pytest.mark.parametrize("shard", range(SHARDS))
 def test_sweep_every_short_name_with_no_arguments(shard):
     res = tester_path.sweep((shard, SHARDS))

@@ -14,6 +14,7 @@ real state even with no arguments and are named there with the reason; the sweep
 Rules are data: fieldkit/ui/message_rules.yaml (owner 2026-12-19, plan item E10).
 """
 import argparse
+import contextlib
 import json
 import os
 import subprocess
@@ -56,11 +57,26 @@ def note(text):
             f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
 
 
-def run_fresh(command, idle=None):
-    """-> (exit code, output) of one command from an empty home folder, as a fresh install would."""
+@contextlib.contextmanager
+def own_copy(source=ROOT):
+    """A clone of this checkout for the sweep, gone when it ends. The commands keep their state and change their files
+    in the checkout they run from (2026-12-22: `fk hold` of the sweep held the pushes of the tests beside it, and a proof
+    rewrote fieldkit/method/weaken.py while another test read it)."""
+    with tempfile.TemporaryDirectory(prefix="fk-sweep-", ignore_cleanup_errors=True) as box:
+        to = Path(box) / "Fieldkit"
+        fkproc.run(["git", "clone", "--quiet", "--shared", str(source), str(to)], check=True, capture_output=True, text=True)
+        url = fkproc.run(["git", "remote", "get-url", "origin"], cwd=source, capture_output=True, text=True).stdout.strip()
+        if url:                                              # a command that reads the repository's name still finds it
+            fkproc.run(["git", "remote", "set-url", "origin", url], cwd=to, check=True, capture_output=True)
+        yield to
+
+
+def run_fresh(command, idle=None, root=ROOT):
+    """-> (exit code, output) of one command from an empty home folder, as a fresh install would. `root` is the checkout
+    it runs from: its state and its files are there."""
     with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
-        env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1",
+        env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(root), PYTHONIOENCODING="utf-8", NO_COLOR="1",
                    FIELDKIT_HUB_NOAUTO="1")               # a hook it runs must not leave the agents' room running
         note(f"start {command}")
         try:
@@ -73,9 +89,9 @@ def run_fresh(command, idle=None):
         return 0 if r.returncode is fkproc.STAYS_OPEN else r.returncode, (r.stdout + r.stderr).strip()
 
 
-def judge(command, idle=None):
+def judge(command, idle=None, root=ROOT):
     from fieldkit.ui import message
-    code, out = run_fresh(command, idle)
+    code, out = run_fresh(command, idle, root)
     shown = message.rules().get("content", {}).get(command.removeprefix("fk "), {})
     found = [p for p in message.problems(out, code=code) if p.split(":")[0] not in shown]
     return {"command": command, "exit": code, "problems": found,
@@ -98,8 +114,8 @@ def sweep(shard=None, workers=3, idle=None):
         raise SystemExit("Not started, and nothing was changed: this runs every fk command, also the ones that change the "
                          "computer, so it runs only on a throwaway test machine.\nNEXT: fk tester-path \"fk next\"")
     kept, skipped_n = names(shard)
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        results = list(ex.map(lambda n: judge("fk " + n, idle), kept))
+    with own_copy() as root, ThreadPoolExecutor(max_workers=workers) as ex:
+        results = list(ex.map(lambda n: judge("fk " + n, idle, root), kept))
     return {"ran": len(results), "skipped": skipped_n, "offenders": [r for r in results if r["problems"]]}
 
 
