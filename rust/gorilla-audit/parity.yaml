@@ -1975,8 +1975,10 @@ commands:
     - id: rotate:fn:rotate.ask_ceiling
       kind: routine
       what: fieldkit/tokens/rotate.py::ask_ceiling
-      status: gap
+      status: keep-python
       wave: 4
+      why: 'it WRITES: it files the owner question about a paused brain through inbox.add (fieldkit/tokens/rotate.py); its only caller is the
+        rotate check pass (rotate.py:833)'
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
@@ -2229,8 +2231,10 @@ commands:
       what: fieldkit/tokens/rotate.py::sessions
       status: keep-python
       wave: 4
-      why: its callers are rotate check (appends verdicts.jsonl) and the Stop hook pass over finished side sessions (retires them); the plain
-        listing of sessions is already Rust (agent-sessions list)
+      why: 'it only READS (lists the sessions whose activity falls in the last N hours), but it has three callers that need the Python list: rotate
+        check (appends verdicts.jsonl), the Stop hook pass over finished side sessions (retires them) and roundup.gather_others (fieldkit/lifecycle/roundup.py,
+        the roundup for Codex, Antigravity, OpenCode and other non-Claude agents); agent-sessions list has no hours filter and no test compares
+        the two, so no equivalence is claimed'
     - id: rotate:fn:rotate.start_missing
       kind: routine
       what: fieldkit/tokens/rotate.py::start_missing
@@ -2313,8 +2317,10 @@ commands:
     - id: rotate:fn:rotate_stop._ceiling_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_ceiling_call
-      status: gap
+      status: keep-python
       wave: 4
+      why: it only READS (a pattern match on the command text, writes nothing), but its only caller is the Python Stop gate (fieldkit/tokens/rotate_stop.py:213),
+        which stays in Python; no Rust caller needs it, so it is not ported (unlike _handover_call, whose Rust twin the Rust gate uses)
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
@@ -5477,6 +5483,7 @@ commands:
     - fieldkit/lifecycle/roundup.py
     wave: 5
     callers:
+    - .github/ci_e2e.py
     - .github/e2e/roundup.py
     - .github/workflows/e2e-l15.yml
     - docs/COMMS-AND-REPORTS.md
@@ -5491,6 +5498,7 @@ commands:
     - fieldkit/aliases.py
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
+    - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/capture/corrections.yaml
     - fieldkit/cli.py
     - fieldkit/core/cmdtree.json
@@ -5505,6 +5513,7 @@ commands:
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/brevity.py
     - fieldkit/lifecycle/hidden.py
+    - fieldkit/lifecycle/transcriptlines.py
     - fieldkit/session/cli.py
     - fieldkit/session/core.py
     - skills/fieldkit-lifecycle/SKILL.md
@@ -6234,6 +6243,7 @@ commands:
     - fieldkit/autopilot/hardlines.py
     - fieldkit/autopilot/inbox_selftest.py
     - fieldkit/autopilot/override.py
+    - fieldkit/autopilot/refusal_words.yaml
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
     - fieldkit/capture/cli.py
@@ -6271,6 +6281,7 @@ commands:
     - fieldkit/lifecycle/readrun.py
     - fieldkit/lifecycle/tasks.py
     - fieldkit/method/__init__.py
+    - fieldkit/method/dont.yaml
     - fieldkit/method/honesty.py
     - fieldkit/method/mistakes.yaml
     - fieldkit/method/releasegate.py
