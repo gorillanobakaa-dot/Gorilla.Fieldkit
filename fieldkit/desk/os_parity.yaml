@@ -142,9 +142,6 @@ rows:
     order: 6
     mechanism: Windows screen capture (PrintWindow) in place of gnome-screenshot
 items:
-  module:fieldkit/desk/ownership_helper.py:
-    reason: UAC and the Windows Task Scheduler exist only on Windows; the Linux follow-up is polkit or a sudoers rule set up once
-    status: NATIVE-ONLY
   module:fieldkit/method/restrace.py:
     reason: counts Windows desktop-heap objects (USER/GDI) and the system handle table, the suspected cause of the frozen Windows shards (0xC0000142); Linux has no
       desktop heap and its shards do not freeze
