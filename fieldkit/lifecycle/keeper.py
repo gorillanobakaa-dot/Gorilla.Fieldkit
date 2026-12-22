@@ -1515,6 +1515,16 @@ def rule_plan_flip(p, cfg, st, ctx):
     from . import slotfill
     return slotfill.rule_plan_flip(p, cfg, st, ctx)
 
+def _brief_rewritten(p, brief, stamp):
+    """Is the brief file newer than the stamp of its last start?"""
+    bp = Path(str(brief))
+    bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
+    try:
+        return bp.stat().st_mtime > time.mktime(time.strptime(str(stamp), "%Y-%m-%d %H:%M:%S"))
+    except (OSError, ValueError):
+        return False
+
+
 def rule_queue_start(p, cfg, st, ctx):
     from . import slotfill
     why = ctx.setdefault("why", [])
@@ -1526,7 +1536,10 @@ def rule_queue_start(p, cfg, st, ctx):
             why.append(f"queued {it['brief']}: skipped, already done")
             continue
         if key in st["queue"]:
-            if ran:                                       # a job of this brief is in the ledger: died_restart owns it
+            if ran and not any(t.get("status") in tasks.LIVE for t in ran) and _brief_rewritten(p, it["brief"], st["queue"][key]):
+                st["queue"].pop(key)                      # queued again with a new round written in it, and no job of it runs: start again
+                why.append(f"queued {it['brief']}: file is newer than its last start, started again")
+            elif ran:                                     # a job of this brief is in the ledger: died_restart owns it
                 why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
                 continue
             if str(st["queue"][key]).startswith("refused "):
@@ -2011,6 +2024,15 @@ def refill(p, cfg, st, ctx):
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
+    from . import slotfill as _sf0
+    _sf0.round_begin()
+    try:
+        return _tick(p, cfg, now, dry)
+    finally:
+        _sf0.round_end()
+
+
+def _tick(p=None, cfg=None, now=None, dry=False):
     """One pass. -> {"actions": [...], "open": bool, "timer": ..., "held": bool}. Never raises."""
     p = p or Ports()
     cfg = cfg or load()
