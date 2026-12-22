@@ -4,8 +4,11 @@
 # Data first: add a kind here, then the gate it names. Patterns are case-insensitive regular expressions.
 marker: '\b(don''t|do not|never|stop|again|i told you|i said|wrong|why did you|not what i|instead)\b'
 # Not owner corrections: a job title or step an agent wrote, a hook echo, a plain approval.
-ignore: '^\s*("|(stop hook feedback|your response above|check|read|inspect|find|ask|withdraw|start|build|use|apply|handle|test|fix the|give|commit|register|restart|brief:|p\d+:|g\d+[.\d]*)\b)|^\s*(yes|ok|okay|go ahead)\b|wrong button'
+ignore: '^\s*("|(stop hook feedback|your response above|check|read|inspect|find|ask|withdraw|start|build|use|apply|handle|test|fix the|give|commit|register|restart|brief:|p\d+:|g\d+[.\d]*)\b)|^\s*(yes|ok|okay|go ahead)\b|wrong button|^\s*(side job [a-z]:|a sitrep in one step|rule: a new install|the worker failed this task|stop counting installers|stop my own stuck)'
 kinds:
+  - name: thermal-first
+    pattern: '\b(noise|temperat|thermal)'
+    gate: fan failsafe to max (EC stall) and CPU thermal limits (pause only at 90 C)
   - name: ask-question
     pattern: '\b(ask(ing)? me|question|approv|permission|confirm)'
     gate: rules CORE.md WORK UNATTENDED (stop-on-question hook)
@@ -66,3 +69,18 @@ kinds:
   - name: hardware-setup
     pattern: '\b(hotspot|network hub|uac|wrong command|python --version|macbook|fan|dictation|nvidia|phone)'
     gate: device specs in local/devices/DEVICES.md and owner-step inbox (hardline) with a tested command
+  - name: repeat-mistake
+    pattern: '(never|not) (gonna |going to )?(make|happen|do)[a-z ]{0,20}again|prevent this|never happen again|you.re doing it again|all the mistakes'
+    gate: lessons become source fixes (fk gaps; rules CORE.md DONE and IMPROVE; failure signature plus a test)
+  - name: wait-slow-status
+    pattern: '\b(how long|take so long|what.s the status|why does it take|why did it take)'
+    gate: fk roundup sitreps reads disk (rules CORE.md ROUNDUP and sitrep state write)
+  - name: sync-sessions
+    pattern: '\b(orchestrator|step on each|syn ?c? ?eachother|take point)'
+    gate: rules CORE.md ASK FIRST and Zero commands (fieldkit zero, peers ear)
+  - name: reuse-tool
+    pattern: '\b(script like this|recreating tools|deterministic tool|become part of the harness|enforce this proper integration)'
+    gate: rules CORE.md USE THE HARNESS (fieldkit tools find) and integration check
+  - name: rules-visibility
+    pattern: '\b(how many rules|which one to shorten|rule files)'
+    gate: fieldkit rules show and rules build (one source, rules/rules.yaml)
