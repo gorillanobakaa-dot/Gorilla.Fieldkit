@@ -7114,6 +7114,37 @@ tools:
     linux: e2e-session-linux
     windows: e2e-session-windows
 
+- id: flow
+  title: 'The one runner: fk flow run NAME runs a YAML workflow with checkpoints, resume, an event log and triage-first failures; flow plan fits this machine; flow bench proves the speed'
+  harness: fieldkit
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - flow
+  path: ${FIELDKIT}/fieldkit/flow/cli.py
+  inputs: []
+  effects:
+  - reads-files
+  - writes-files
+  safety: reversible
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: quick
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_session_workflows.py
+  e2e:
+    linux: e2e-flow-linux
+    windows: e2e-flow-windows
+  doors:
+    tui_why: a runner that other tools start; its plan, event log and resume points are plain lines in any terminal
+
 - id: roadmap
   title: 'Where a job or project stands on one page, written by a program: fk roadmap, init, write, tick; plain words, any project, ro/en, no model'
   harness: fieldkit

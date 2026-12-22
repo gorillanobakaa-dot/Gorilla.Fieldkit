@@ -24,8 +24,60 @@ RELEASE_FIXTURES = {
 }
 
 
-def command(*args, env=None, timeout=30):
-    return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=timeout, env=env).strip()
+def idle_window():
+    """Seconds with NO progress before a helper is given up: `hang.idle` of .github/ci.yaml (the CI watchdog's own
+    window), never a fixed limit. A slow machine or a slow network that still makes progress is never stopped."""
+    try:
+        from fieldkit.method import ciplan
+        return float(ciplan.load_config()["hang"]["idle"])
+    except Exception:                                  # no config to read: the watchdog's documented least window
+        return 120.0
+
+
+def progress(proc):
+    """CPU seconds plus bytes read and written by the process tree: any change is progress (a 5400 rpm disk or a slow
+    download uses little CPU but moves bytes)."""
+    import psutil
+    total = 0.0
+    try:
+        root = psutil.Process(proc.pid)
+        for p in [root, *root.children(recursive=True)]:
+            try:
+                total += sum(p.cpu_times()[:2])
+                io = p.io_counters()
+                total += (getattr(io, "read_bytes", 0) + getattr(io, "write_bytes", 0)
+                          + getattr(io, "other_bytes", 0)) / 1e6
+            except (psutil.Error, AttributeError, NotImplementedError):
+                continue
+    except psutil.Error:
+        pass
+    return total
+
+
+def command(*args, env=None, idle=None, clock=time.monotonic, sample=progress, tick=1.0):
+    """Run a helper until it ends. It is stopped only after `idle` seconds with no progress at all (owner 2026-12-21:
+    old laptops, 4 GB, slow networks; a time limit is only the waiter's, never a reason to give up working code)."""
+    idle = idle_window() if idle is None else idle
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        proc = subprocess.Popen(args, stdout=out, stderr=err, env=env)
+        seen, since = sample(proc), clock()
+        while proc.poll() is None:
+            try:
+                proc.wait(timeout=tick)
+            except subprocess.TimeoutExpired:
+                now, used = clock(), sample(proc)
+                if used != seen:
+                    seen, since = used, now
+                elif now - since >= idle:
+                    proc.kill()
+                    proc.wait()
+                    raise subprocess.TimeoutExpired(args, idle, output=b"no progress")
+        out.seek(0)
+        err.seek(0)
+        text, problem = out.read().decode("utf-8", "replace"), err.read().decode("utf-8", "replace")
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, args, output=text, stderr=problem)
+    return text.strip()
 
 
 def context():
@@ -178,9 +230,6 @@ def skippable_nodes(files, identity, receipts, deltas):
     return skip
 
 
-DELTA_TIMEOUT = 180   # seconds; was the 30 s of every gh call, and a Windows testcost plan can take longer (no reuse, silently)
-
-
 def reusable_files(files, identity, receipts, deltas, why=None):
     """Owner rule (2026-12-21): a test file that passed at an earlier head of this pull request is not run again when
     nothing it covers changed since that head (it is not in that head's delta). A failed file is never in `passed`, so
@@ -195,22 +244,32 @@ def reusable_files(files, identity, receipts, deltas, why=None):
             why["old receipt"] = why.get("old receipt", 0) + 1
             continue
         prior = proof.get("context")
-        if not isinstance(prior, dict) or {k: v for k, v in prior.items() if k != "tree"} != environment:
+        same_environment = isinstance(prior, dict) and {k: v for k, v in prior.items() if k != "tree"} == environment
+        if not same_environment:
             why["other runner image or packages"] = why.get("other runner image or packages", 0) + 1
             continue
         delta = deltas.get(proof.get("_head"))
         if delta is None:
             why["change since that run could not be mapped"] = why.get("change since that run could not be mapped", 0) + 1
             continue
-        reuse.update(n for n in proof["passed"] if isinstance(n, str) and n in wanted and n not in delta)
+        passed = {n for n in proof["passed"] if isinstance(n, str)}
+        got = {n for n in passed if n in wanted and n not in delta}
+        if not got:                                   # say exactly why this receipt gave nothing (owner 2026-12-21)
+            if not passed & wanted:
+                key = "its passed files are not selected here (e.g. %s vs %s)" % (
+                    next(iter(sorted(passed)), "-"), next(iter(sorted(wanted)), "-"))
+            else:
+                key = "every passed file changed since that head (%d of %d covered by the change map)" % (
+                    len(passed & wanted & delta), len(passed & wanted))
+            why[key] = why.get(key, 0) + 1
+        reuse.update(got)
     return reuse
 
 
 def delta_files(head):
     """Test files covering the change since `head`, or None when it cannot be told."""
     try:
-        plan = json.loads(command(sys.executable, "-m", "fieldkit", "testcost", "plan", "--base", head, "--json",
-                                  timeout=DELTA_TIMEOUT))
+        plan = json.loads(command(sys.executable, "-m", "fieldkit", "testcost", "plan", "--base", head, "--json"))
     except (subprocess.SubprocessError, ValueError, OSError):
         return None
     if plan.get("unmapped") or not isinstance(plan.get("tests"), list):
@@ -246,6 +305,9 @@ def reuse_plan(files, token="", repair=False):
             same = reusable_files(pending, identity, evidence, deltas, why)
             pending = [name for name in pending if name not in same]
             skip = skippable_nodes(pending, identity, evidence, deltas)
+        if repair:
+            print("ci-tests: change map per earlier head: " + ", ".join(
+                f"{h[:9]}={'unknown' if d is None else len(d)}" for h, d in deltas.items()), flush=True)
         print(f"ci-tests: reused recorded passes for {len(files) - len(pending)} of {len(files)} test files, "
               f"{len(skip)} single tests, in {time.monotonic() - started:.2f} s", flush=True)
         if repair and len(pending) == len(files):

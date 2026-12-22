@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_ci_tests.py fail
+#   fieldkit mutate --plan tests/ci_reuse_why_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_tests.py
+- file: .github/ci_file_proof.py
+  swap: ["            why[key] = why.get(key, 0) + 1\n        reuse.update(got)", "        reuse.update(got)"]
+  why: a receipt that gives nothing is silent again (the 0 of 74 lie by omission)
+- file: .github/ci_file_proof.py
+  swap: ["            if not passed & wanted:", "            if False:"]
+  why: a format mismatch is reported as a change

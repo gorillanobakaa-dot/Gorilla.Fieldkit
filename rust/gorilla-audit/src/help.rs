@@ -163,6 +163,13 @@ EXAMPLES
   JSON:     ga cost-report --since 2026-12-20 --mine --json
 NEXT: ga cost-report --since DAY --bill USD
 ",
+        "teach" => "ga teach propose LOG.md --out DIR [--name N] [--home H]
+  privilege: none      network: none      exit: 0 | 1 | 2
+  a pipeline draft, signature stubs and card candidates from a teaching log (old: fieldkit teach propose)
+EXAMPLES
+  ga teach propose teaching.md --out drafts
+NEXT: edit the drafts, then fieldkit pipeline plan NAME
+",
         "relapse" => "ga relapse scan PATH ... --out DIR [--parts N] [--prices FILE] [--rules FILE]
   aliases: relapse, again      privilege: none      network: none
   Which failures came back after somebody promised to repair them. Reads session logs line by line, so a 1 GB file
