@@ -273,3 +273,17 @@ def test_a_defect_needs_an_agent_and_stays_out_of_every_owner_list(root):
     assert [e["id"] for e in ideas.defects(root)] == ["I-01"]
     ideas.mark_built("I-01", "http://pr/1", root=root)
     assert ideas.defects(root) == []                              # fixed: leaves the queue
+
+
+def test_p141_installed_ideas_read_the_checkout_docs_not_site_packages(tmp_path, monkeypatch):
+    """P141: from a wheel ROOT is site-packages (no docs/); plan ids and row naming come from the checkout."""
+    site = tmp_path / "site-packages"
+    site.mkdir()
+    checkout = tmp_path / "checkout"
+    (checkout / "docs").mkdir(parents=True)
+    (checkout / "docs" / "HARNESS-PLAN.md").write_text("| P140 | x | OPEN |\n", encoding="utf-8")
+    from fieldkit.core import rulesroot
+    monkeypatch.setattr(ideas, "ROOT", site)
+    monkeypatch.setattr(rulesroot, "rules_root", lambda code_root=None, **k: checkout)
+    assert ideas.docs_root() == checkout
+    assert ideas._next_plan_id({"ideas": []}, None) == "P141"

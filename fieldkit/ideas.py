@@ -34,6 +34,15 @@ from .core.settings import state_root
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = ("parked", "accepted", "forgotten")
 JSON_NAME = "ideas.json"
+
+
+def docs_root(root=None):
+    """P141: the folder whose docs/ (plan, rows) the ideas and the review read. An installed (site-packages) fieldkit has
+    no docs/, so it reads the checkout it came from (rules_root), never package data."""
+    if root:
+        return Path(root)
+    from .core.rulesroot import rules_root
+    return Path(rules_root(ROOT))
 MD_NAME = "TODO.Features.Plan.md"
 
 
@@ -208,10 +217,10 @@ def _owner_only():
 
 def _next_plan_id(data, root):
     used = [int(m.group(1)) for e in data["ideas"] if e.get("plan_id") and (m := re.fullmatch(r"P(\d+)", e["plan_id"]))]
-    p = Path(root or ROOT) / "docs" / "HARNESS-PLAN.md"
+    p = docs_root(root) / "docs" / "HARNESS-PLAN.md"
     if p.is_file():
         used += [int(x) for x in re.findall(r"^\|\s*P(\d+)\s*\|", p.read_text(encoding="utf-8"), re.M)]
-    rows = Path(root or ROOT) / "docs" / "plan" / "rows"       # P144: the master plan's row files count too
+    rows = docs_root(root) / "docs" / "plan" / "rows"       # P144: the master plan's row files count too
     used += [int(m.group(1)) for f in (rows.glob("P*.md") if rows.is_dir() else ())
              if (m := re.fullmatch(r"P(\d+)", f.stem))]
     return f"P{max(used or [0]) + 1}"
@@ -266,7 +275,7 @@ def _set_status(ids, status, root=None, now=None, note=""):
 
 def _row_naming(iid, root, day):
     """-> the id of the plan row that names this idea ("idea I-01") AND its date (ids were reused across months), or ""."""
-    p = Path(root or ROOT) / "docs" / "HARNESS-PLAN.md"
+    p = docs_root(root) / "docs" / "HARNESS-PLAN.md"
     if not p.is_file() or not day:
         return ""
     for m in re.finditer(rf"(?m)^\|\s*([A-Z]\d+)\s*\|[^\n]*\bidea {re.escape(iid)}\b[^\n]*", p.read_text(encoding="utf-8")):
