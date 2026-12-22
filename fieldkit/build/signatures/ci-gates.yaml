@@ -855,3 +855,11 @@ signatures:
   source: "G12.4, 2026-12-21: a one-line fix re-ran all 94 check runs of PR 2270; the keeper alarm names this id when reuse is 0 on 3 re-pushed runs in a row"
   cause: A re-pushed PR run reused no green test file, for a reason that is not 'sources changed' (receipts missing or cancelled-run results not kept, other runner image, change map failed).
   fix: "Read the reason on the shard line `ci-tests: nothing reused ...` and fix that cause (.github/ci_file_proof.py, fieldkit/method/cireuse.py); the keeper rule ci_reuse tells Zero once per reason."
+
+- id: ci-printed-command-unknown
+  pattern: "a command printed by the code does not run"
+  whole_log: true
+  gate: tests/test_command_strings.py
+  source: "main red 2026-12-21, run 50863002502 (PR 2253 printed `fk emerge run resvg`; fk has no emerge name)"
+  cause: "Code printed a NEXT or hint with a command that is not in the command tree (fk emerge instead of fieldkit emerge)."
+  fix: "print the real command (fieldkit emerge run resvg); the scan names the file and line"

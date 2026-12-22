@@ -480,6 +480,14 @@ def main(argv=None):
         from . import traffic
         return traffic.main(["--compute"])
     res = None if a.compute else saved()
+    if res is not None:                  # G17.29 wave 2c: the Rust reader, the Python one when it is not here
+        from fieldkit.desk import rust_w2c
+        from datetime import datetime
+        off = int(datetime.fromtimestamp(res.get("at") or 0).astimezone().utcoffset().total_seconds() // 60)
+        got = rust_w2c.ask("kpi", ["kpi", "--state", home(), "--tz-minutes", off] + (["--json"] if a.json else ["--line"] if a.line else []))
+        if got:
+            sys.stdout.write(got[1])
+            return got[0]
     if res is None:
         from fieldkit.core import lowprio
         lowprio.lower()

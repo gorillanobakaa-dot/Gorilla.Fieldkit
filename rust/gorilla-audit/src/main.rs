@@ -28,6 +28,8 @@ mod feed;
 mod cost;
 mod relapse;
 mod relapse_w3;
+mod handoff_w5;
+mod counters_w2c;
 mod yaml;
 mod debt;
 mod redact;
@@ -578,6 +580,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "convert" | "md" | "to-md" => "convert",
         "sessions" | "session" | "s" => "sessions",
         "relapse" | "again" => "relapse",
+        "teach" => "teach",
         "deps" | "d" | "dependencies" | "dep" => "deps",
         "install" | "install-self" => "install",
         "doctor" | "check-install" => "doctor",
@@ -597,6 +600,10 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 // ---------- main ----------
 
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
+    if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
+        return counters_w2c::run(&args);
+    }
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");
@@ -989,6 +996,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
             Ok(bad)
         }
         "relapse" => relapse_cmd(&o, &rest),
+        "teach" => handoff_w5::teach(&rest, o.out.clone(), o.home.clone(), o.format_json),
         "sessions" => {
             let verb = match rest.first().map(String::as_str).unwrap_or("") { "f" | "search" => "find", "e" | "x" | "md" => "export", v => v };
             let id = rest.get(1).ok_or((2, "sessions find|export|scan ID (ga s --help)".to_string()))?;

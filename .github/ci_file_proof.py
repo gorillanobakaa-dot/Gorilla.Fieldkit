@@ -296,11 +296,20 @@ def reusable_files(files, identity, receipts, deltas, why=None, sources=None):
             why["change since that run could not be mapped"] = why.get("change since that run could not be mapped", 0) + 1
             continue
         carried = proof.get("reused") if isinstance(proof.get("reused"), dict) else {}   # G12.4: handed on by that run
-        for n in [*proof["passed"], *carried]:
-            if isinstance(n, str) and n in wanted and n not in delta:
-                reuse.add(n)
-                if sources is not None:
-                    sources.setdefault(n, str(carried.get(n) or proof.get("_run") or ""))
+        passed = {n for n in [*proof["passed"], *carried] if isinstance(n, str)}
+        got = {n for n in passed if n in wanted and n not in delta}
+        if not got:                                   # say exactly why this receipt gave nothing (owner 2026-12-21)
+            if not passed & wanted:
+                key = "its passed files are not selected here (e.g. %s vs %s)" % (
+                    next(iter(sorted(passed)), "-"), next(iter(sorted(wanted)), "-"))
+            else:
+                key = "every passed file changed since that head (%d of %d covered by the change map)" % (
+                    len(passed & wanted & delta), len(passed & wanted))
+            why[key] = why.get(key, 0) + 1
+        for n in got:
+            reuse.add(n)
+            if sources is not None:
+                sources.setdefault(n, str(carried.get(n) or proof.get("_run") or ""))
     return reuse
 
 
@@ -351,6 +360,9 @@ def reuse_plan(files, token="", repair=False):
             same = reusable_files(pending, identity, evidence, deltas, why, sources)
             pending = [name for name in pending if name not in same]
             skip = skippable_nodes(pending, identity, evidence, deltas)
+        if repair:
+            print("ci-tests: change map per earlier head: " + ", ".join(
+                f"{h[:9]}={'unknown' if d is None else len(d)}" for h, d in deltas.items()), flush=True)
         print(f"ci-tests: reused recorded passes for {len(files) - len(pending)} of {len(files)} test files, "
               f"{len(skip)} single tests, in {time.monotonic() - started:.2f} s", flush=True)
         if repair and len(pending) == len(files):

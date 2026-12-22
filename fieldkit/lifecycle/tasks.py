@@ -268,7 +268,8 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
     (unless again). `worktree`: (repo, tid) -> (path or None, why); default
     worktrees.make. `model`: the worker's model (default: roles.yaml worker.default); `accept`: the acceptance
     command a reviewer verdict needs before the task counts as done (I5, I7, gate())."""
-    p = Path(brief_path)
+    from . import waiting
+    p = waiting.find(brief_path)                       # a queued brief that already started is kept in waiting/started/
     text = p.read_text(encoding="utf-8").strip() if p.is_file() else ""
     if not text:
         raise ValueError(f"no brief in {brief_path}")
