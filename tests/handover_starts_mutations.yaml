@@ -1,0 +1,14 @@
+# A hand-over brief starts the first time; a refusal names every missing line (tests/test_handover_starts_first_time.py).
+#   python -m fieldkit mutate --plan tests/handover_starts_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_handover_starts_first_time.py
+- file: fieldkit/lifecycle/brieflint.py
+  swap: ["    if need_accept and not (accept or acceptline.find(text)):", "    if False:"]
+  why: the missing acceptance line is part of the one list
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["        raise BriefRefused(brieflint.refusal_text(missing))", "        raise BriefRefused(missing[0])"]
+  why: the start says every reason, not the first one
+- file: fieldkit/tokens/rotate.py
+  swap: ['f"THE REAL QUESTION: {', 'f"ASKED: {']
+  why: the hand-over brief carries the question line the start asks for
+- file: fieldkit/tokens/budget.py
+  swap: ['    dirty = git("status", "--porcelain", "--untracked-files=no")', '    dirty = []']
+  why: the automatic note names the files that are not committed

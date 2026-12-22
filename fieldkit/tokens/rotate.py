@@ -910,7 +910,7 @@ def _worktree_head(folder):
 
 
 def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=None, *, job_id=None, plan_file=None,
-             ci_runs=(), cwd=None, learned=""):
+             ci_runs=(), cwd=None, learned="", plan=None, accept=None):
     """Write the note + the dated PLAN.md section. -> {note, plan, plan_written, brief, row, report}. P24: no rotation
     without a report: an empty Done or Next is refused (ValueError), and the four-part sitrep (started from, done so
     far, doing now, left to do) goes to Zero over the net before the successor starts ("report": what was sent)."""
@@ -990,7 +990,17 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         work = {"job_id": job_id, "scope_plan": str(snapshot), "plan_sha256": digest, "ci_runs": list(ci_runs),
                 "cwd": where, "branch": branch, "commit": head, "title": title,
                 "launch_brief": str(state_dir() / "briefs" / note.name)}
-    brief = (f"You are continuing \"{title}\" from session {sid}, rotated by fieldkit rotate ({row['level']}: "
+    # a hand-over brief starts as a job the first time: its own question, plan item and acceptance line come along
+    # (2026-12-22: `task start` refused the brief this wrote, one missing line per try)
+    from ..lifecycle import acceptline, brieflint, jobcard
+    task = str(row.get("task") or "")
+    asked = re.split(r"\n\s*\n|\n[A-Z][A-Z ]+:", brieflint.real_question(task))[0] or " ".join(task.split()) or " ".join(str(next_).split())
+    plan_id = plan or brieflint.plan_id_of(f"{task}\n{next_}", where if Path(str(where)).is_dir() else os.getcwd())
+    accept = accept or acceptline.find(task)
+    head_lines = (f"# {jobcard.plain_title('', title)[0] or 'Continue the work of a rotated session'}\n"
+                  f"THE REAL QUESTION: {' '.join(asked.split())[:240]}\n"
+                  + (f"PLAN ITEM: {plan_id}\n" if plan_id else "") + (f"ACCEPT: {accept}\n" if accept else ""))
+    brief = (f"{head_lines}You are continuing \"{title}\" from session {sid}, rotated by fieldkit rotate ({row['level']}: "
              f"{'; '.join(row['why']) or 'by hand'}). Do NOT start over. "
              f"Full handover metadata is archived at {note} (open only if you need the audit trail).\n"
              f"Working folder: {where} (branch {branch}, commit {head or 'unknown'}).\n"
@@ -1098,6 +1108,14 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     report = zero_net.report_rotation(row["session"], title, started, done, next_, not_verified, branch, now)
     return {"note": str(note), "plan": str(plan), "plan_written": written, "brief": brief, "row": row,
             "honesty": honest, "report": report, "session_mode": mode, "launch_brief": str(launch_brief), **work}
+
+
+def start_missing(r, root=None):
+    """-> what `task start` would still refuse in this hand-over's brief. Asked by the command, never by the hook: it
+    reads the whole command tree."""
+    from ..lifecycle import brieflint
+    return brieflint.start_refusals(r["brief"], root or os.getcwd(), need_question=True, need_accept=True,
+                                    path=r.get("launch_brief") or "the brief")
 
 
 def _inherit_work_for_session(session_id):
@@ -1679,6 +1697,8 @@ def main(argv=None):
     h.add_argument("--done", default="")
     h.add_argument("--not-verified", default="")
     h.add_argument("--learned", default="", help="what the files read taught: file, lines, finding")
+    h.add_argument("--plan", help="the plan row the work serves, for a successor started as a job")
+    h.add_argument("--accept", help="the command that proves the work is done, for a successor started as a job")
     h.add_argument("--job-id", help="stable work ID carried into the successor")
     h.add_argument("--plan-file", help="complete Markdown plan and current scope for that work ID")
     h.add_argument("--cwd", help="the folder the work is in, when the session's own record does not say")
@@ -1724,7 +1744,9 @@ def main(argv=None):
     if a.cmd == "handover":
         try:
             r = handover(a.transcript or a.session, a.title, a.next_, a.done, a.not_verified,
-                         job_id=a.job_id, plan_file=a.plan_file, ci_runs=a.ci_run, cwd=a.cwd, learned=a.learned)
+                         job_id=a.job_id, plan_file=a.plan_file, ci_runs=a.ci_run, cwd=a.cwd, learned=a.learned,
+                         plan=a.plan, accept=a.accept)
+            r["missing"] = start_missing(r)
         except FileNotFoundError as e:
             print(f"rotate: not found: {e}", file=sys.stderr)
             return 3
@@ -1749,6 +1771,10 @@ def main(argv=None):
                 print(f'Check fieldkit rotate takeover --job-id "{r["job_id"]}" for acknowledgement before archiving.\n')
             else:
                 print(f"NEXT: {start_text(r.get('row') or {})} (the brief is below).\n")
+            if r.get("missing"):
+                from ..lifecycle import brieflint      # said here, once, not by four refusals later
+                print("Before `fieldkit task start` takes this brief (a headless job): "
+                      + brieflint.refusal_text(r["missing"]) + "\n")
             print(r["brief"])
         return 0 if r["plan_written"] else 1
     if a.cmd == "takeover":
