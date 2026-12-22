@@ -48,7 +48,8 @@ def run(say=print) -> int:
                 problems.append(f"rollcall filed a {states.get(gem)} station as an owner item: {[i['title'] for i in owner()]}")
             else:
                 say(f"PASS rollcall: station went {states.get(gem)}, nothing filed for the owner")
-            inbox.add("selftest hardline", "a HARD LINE of rules/CORE.md", kind="hardline")
+            inbox.add("selftest hardline", "a HARD LINE of rules/CORE.md", kind="hardline", explain=dict(
+                project="Fieldkit", plain="A test of the list.", approve_effect="Nothing.", leave_effect="Nothing."))
             if len(owner()) != 1:
                 problems.append("a hardline item did not reach the owner inbox: the refusals above prove nothing")
             else:
