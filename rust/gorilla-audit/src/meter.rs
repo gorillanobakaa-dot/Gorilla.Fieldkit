@@ -630,7 +630,7 @@ fn out(text: &str) { let mut o = std::io::stdout().lock(); let _ = o.write_all(t
 
 pub fn session_cost(args: &[String]) -> Res {
     let a = parse(args, &["--source", "--interval", "--polls", "--warn-usd", "--assume", "--since", "--until", "--prices"],
-        &["--live", "--calls", "--json", "--doctor"], &["--list"])?;
+        &["--live", "--calls", "--json", "--doctor", "--facts"], &["--list"])?;
     let source = a.one("--source").unwrap_or("all");
     if source != "all" && !sources::NAMES.contains(&source) { return Err((2, format!("--source: {source} is not a known source"))); }
     let prices_path = find_prices(a.one("--prices").map(Path::new));
@@ -667,6 +667,15 @@ pub fn session_cost(args: &[String]) -> Res {
     } }
     if targets.is_empty() {
         targets.push(sources::newest(&ads).ok_or((2, "session_cost: no sessions found (run --doctor)".to_string()))?);
+    }
+    if a.has("--facts") {
+        // after a read, what the rotation and hand-over readers ask of the source: one JSON object per session
+        for (ix, path) in targets {
+            let mut st = ReadState::default();
+            let _ = ads[ix].read(&path, &mut st);
+            out(&format!("{}\n", ads[ix].facts(&path, &st).dump()));
+        }
+        return Ok(0);
     }
     let mut over = false;
     for (ix, path) in targets {

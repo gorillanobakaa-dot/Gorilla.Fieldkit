@@ -177,6 +177,44 @@ def _antigravity(home):
     ), encoding="utf-8")
 
 
+def _facts_fixture(home):
+    """Two Antigravity sessions whose transcripts hold a task, a folder, a repo, a plan file and pull requests."""
+    import sqlite3
+    conv = home / ".gemini" / "antigravity" / "conversations"
+    repo = home / "work" / "repo"
+    (repo / "src").mkdir(parents=True)
+    import subprocess
+    try:        # a real repository with one commit, so the branch is read by git itself
+        for cmd in (["init", "-q", "-b", "wave1"], ["-c", "user.name=t", "-c", "user.email=nobody", "commit", "-q",
+                                                  "--allow-empty", "-m", "x"]):
+            subprocess.run(["git", "-C", str(repo)] + cmd, check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError):
+        (repo / ".git").mkdir(exist_ok=True)
+    plan = home / "work" / "PLAN-x.md"
+    plan.write_text("# plan\n", encoding="utf-8")
+    for name, lines in (
+        ("ag-three-0003", [
+            {"type": "USER_INPUT", "text": "<USER_REQUEST>/goal Do the plan at %s, then stop.\nsecond line</USER_REQUEST>" % plan.as_posix()},
+            {"type": "PLANNER_RESPONSE", "model": "gemini-4-neon", "text": "pushed abc1234def to origin/feat-x https://github.com/me/repo/pull/12",
+             "tool_calls": [{"name": "write_file", "args": {"Path": (repo / "src" / "a.py").as_posix()}},
+                            {"name": "view_file", "args": {"Path": json.dumps("/elsewhere/b.py")}},
+                            {"name": "write_file", "args": {"Path": "/x/coordination/c.md"}}]},
+            {"type": "PLANNER_RESPONSE", "text": "see https://github.com/me/repo/pull/13 and https://github.com/o/x/pull/1 and https://github.com/me/repo/pull/13"},
+            {"type": "USER_INPUT", "text": "pushed abcdef0 to origin/old https://github.com/me/repo/pull/99"}]),
+        ("ag-four-0004", [
+            {"type": "USER", "text": "just a plain task\nCommand Working Directory:   `/ws/dir`  \nmore"},
+            {"type": "SYSTEM", "model": "m-1", "metadata": {"model": "inner"}, "text": "Active Workspaces:\n- /never/used"},
+            {"cwd": "/late", "metadata": {"model": " meta-model "}}])):
+        con = sqlite3.connect(str(conv / (name + ".db")))
+        con.execute("create table gen_metadata (idx integer primary key, data blob)")
+        con.execute("create table steps (idx integer primary key, metadata blob)")
+        con.commit()
+        con.close()
+        brain = home / ".gemini" / "antigravity" / "brain" / name / ".system_generated" / "logs"
+        brain.mkdir(parents=True)
+        (brain / "transcript.jsonl").write_text(_j(*lines), encoding="utf-8")
+
+
 @pytest.fixture
 def env(tmp_path):
     home = tmp_path / "home"
@@ -185,6 +223,7 @@ def env(tmp_path):
     _generic(home)
     _opencode(home)
     _antigravity(home)
+    _facts_fixture(home)
     return {k: v for k, v in dict(os.environ, HOME=str(home), USERPROFILE=str(home), CLAUDE_CONFIG_DIR=str(home / ".claude"),
                                   CODEX_HOME=str(home / ".codex"), FIELDKIT_USAGE_DIR=str(home / "usage"),
                                   LOCALAPPDATA=str(home / "AppData"), XDG_DATA_HOME=str(home / "xdg"),
@@ -287,7 +326,7 @@ def test_opencode_by_id_since_and_all_sources_are_the_same(env):
 @needs_exe
 def test_antigravity_database_and_transcript_are_the_same_as_the_old_reader(env):
     rows = check_json(env, ["--source", "antigravity", "--list", "5", "--calls", "--json"])
-    assert {r["session"] for r in rows} == {"ag-one-0001", "ag-two-0002"}
+    assert {"ag-one-0001", "ag-two-0002"} <= {r["session"] for r in rows}
     by = {r["session"]: r for r in rows}
     assert by["ag-one-0001"]["calls"] == 2 and by["ag-two-0002"]["title"] == "fix the thing"
     pc, po, ro = both(env, ["--source", "antigravity", "--list", "5", "--calls"])
@@ -304,3 +343,33 @@ def test_antigravity_by_id_and_in_the_cost_report_is_the_same(env):
     (pc, po, _), (rc, ro, _) = proof.run(py, env), proof.run(ga, env)
     assert pc == rc == 0 and proof.diff(proof.lines(po), proof.lines(ro)) == []
     assert "antigravity" in proof.lines(po)[0]["by_source"]
+
+
+FACTS_PY = """
+import json, sys
+from fieldkit.tokens import session_cost as sc
+for ad in sc.adapters_for(sys.argv[1]):
+    for s in ad.sessions()[:9]:
+        st = {}
+        ad.read(s, st)
+        print(json.dumps(ad.facts(s, st) if hasattr(ad, "facts") else {}))
+"""
+
+
+@needs_exe
+def test_facts_are_the_same_for_every_source(env):
+    for source in ("antigravity", "codex", "generic", "gorilla-opencode"):
+        py = proof.run([os.sys.executable, "-c", FACTS_PY, source], env)
+        ga = proof.run([str(EXE), "session-cost", "--source", source, "--list", "9", "--facts"], env)
+        assert py[0] == ga[0] == 0, (source, py[2][-300:], ga[2][-300:])
+        assert py[1].strip(), source
+        assert proof.lines(py[1]) == proof.lines(ga[1]), source
+    facts = proof.lines(proof.run([str(EXE), "session-cost", "--source", "antigravity", "--list", "9", "--facts"], env)[1])
+    three = next(f for f in facts if f.get("pushed_prs"))
+    assert three["pushed_prs"] == ["https://github.com/me/repo/pull/12"]
+    assert three["prs"] == ["https://github.com/me/repo/pull/12", "https://github.com/me/repo/pull/13"]
+    assert three["plan_candidate"].endswith("PLAN-x.md") and three["cwd"].endswith("repo")
+    assert any(f.get("cwd") == "/ws/dir" for f in facts)
+    import shutil
+    if shutil.which("git"):
+        assert three["branch"] == "wave1"

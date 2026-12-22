@@ -270,3 +270,264 @@ fn iso_f(v: f64) -> String {
     let _ = UNIX_EPOCH;
     format!("{y:04}-{m:02}-{dd:02}T{:02}:{:02}:{:02}Z", r / 3600, r % 3600 / 60, r % 60)
 }
+
+// ---------- the facts the rotation and hand-over readers want (the old Antigravity.facts) ----------
+
+fn is_word(c: char) -> bool { c.is_alphanumeric() || c == '_' }
+
+/// `Command Working Directory:\s*([^\r\n]+)` -> the group (the old pattern, with its backtracking).
+fn search_cwd(t: &[char]) -> Option<String> {
+    let label: Vec<char> = "Command Working Directory:".chars().collect();
+    let mut i = 0;
+    while i + label.len() <= t.len() {
+        if t[i..i + label.len()] == label[..] {
+            let s = i + label.len();
+            let mut ws = 0;
+            while s + ws < t.len() && t[s + ws].is_whitespace() { ws += 1; }
+            for k in (0..=ws).rev() {
+                let p = s + k;
+                if p < t.len() && t[p] != '\r' && t[p] != '\n' {
+                    let e = (p..t.len()).find(|j| t[*j] == '\r' || t[*j] == '\n').unwrap_or(t.len());
+                    return Some(t[p..e].iter().collect());
+                }
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// `Active Workspaces:\s*(?:\r?\n)-\s*([^\r\n]+)` -> the group.
+fn search_ws(t: &[char]) -> Option<String> {
+    let label: Vec<char> = "Active Workspaces:".chars().collect();
+    let mut i = 0;
+    while i + label.len() <= t.len() {
+        if t[i..i + label.len()] == label[..] {
+            let s = i + label.len();
+            let mut ws = 0;
+            while s + ws < t.len() && t[s + ws].is_whitespace() { ws += 1; }
+            for k in (0..=ws).rev() {
+                let mut p = s + k;
+                let mut starts = vec![];
+                if t.get(p) == Some(&'\r') && t.get(p + 1) == Some(&'\n') { starts.push(p + 2); }
+                if t.get(p) == Some(&'\n') { starts.push(p + 1); }
+                for q in starts {
+                    p = q;
+                    if t.get(p) != Some(&'-') { continue; }
+                    let g = p + 1;
+                    let mut w2 = 0;
+                    while g + w2 < t.len() && t[g + w2].is_whitespace() { w2 += 1; }
+                    for k2 in (0..=w2).rev() {
+                        let a = g + k2;
+                        if a < t.len() && t[a] != '\r' && t[a] != '\n' {
+                            let e = (a..t.len()).find(|j| t[*j] == '\r' || t[*j] == '\n').unwrap_or(t.len());
+                            return Some(t[a..e].iter().collect());
+                        }
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The end of a `https://github.com/OWNER/REPO/pull/N` that starts at `i`, if one does.
+fn url_at(t: &[char], i: usize) -> Option<usize> {
+    let head: Vec<char> = "https://github.com/".chars().collect();
+    let name = |c: char| is_word(c) || c == '.' || c == '-';
+    if t.len() < i + head.len() || t[i..i + head.len()] != head[..] { return None; }
+    let mut p = i + head.len();
+    let a = p; while p < t.len() && name(t[p]) { p += 1; }
+    if p == a || t.get(p) != Some(&'/') { return None; }
+    p += 1;
+    let b = p; while p < t.len() && name(t[p]) { p += 1; }
+    let tail: Vec<char> = "/pull/".chars().collect();
+    if p == b || t.len() < p + tail.len() || t[p..p + tail.len()] != tail[..] { return None; }
+    p += tail.len();
+    let d = p; while p < t.len() && t[p].is_ascii_digit() { p += 1; }
+    (p > d).then_some(p)
+}
+
+/// Every `https://github.com/OWNER/REPO/pull/N` in a text, as (start, end) in chars.
+fn pr_urls(t: &[char]) -> Vec<(usize, usize)> {
+    let (mut out, mut i) = (vec![], 0);
+    while i < t.len() {
+        match url_at(t, i) { Some(e) => { out.push((i, e)); i = e; } None => i += 1 }
+    }
+    out
+}
+
+/// `\bpushed [0-9a-f]{7,40}\b[^"\\]{0,200}?\bto origin/[^"\\]{0,300}?(URL)` findall -> the URLs.
+fn pushed_prs(t: &[char]) -> Vec<String> {
+    let hex = |c: char| c.is_ascii_digit() || ('a'..='f').contains(&c);
+    let plain = |c: char| c != '"' && c != '\\';
+    let key: Vec<char> = "pushed ".chars().collect();
+    let to: Vec<char> = "to origin/".chars().collect();
+    let (mut out, mut i) = (vec![], 0);
+    while i + key.len() <= t.len() {
+        if t[i..i + key.len()] == key[..] && (i == 0 || !is_word(t[i - 1])) {
+            let mut p = i + key.len();
+            let a = p; while p < t.len() && hex(t[p]) { p += 1; }
+            let l = p - a;
+            if (7..=40).contains(&l) && t.get(p).map_or(true, |c| !is_word(*c)) {
+                // gap 1: lazily 0..=200 plain characters, then \bto origin/ ; gap 2: lazily 0..=300 plain characters, then the URL
+                let mut found: Option<(usize, usize)> = None;
+                'g1: for g in 0..=200usize {
+                    let q = p + g;
+                    if g > 0 && !plain(t[q - 1]) { break; }
+                    if q + to.len() <= t.len() && t[q..q + to.len()] == to[..] && (q == 0 || !is_word(t[q - 1])) {
+                        let r0 = q + to.len();
+                        for h in 0..=300usize {
+                            let r = r0 + h;
+                            if h > 0 && !plain(t[r - 1]) { break; }
+                            if let Some(e) = url_at(t, r) { found = Some((r, e)); break 'g1; }
+                            if r >= t.len() { break; }
+                        }
+                    }
+                    if q >= t.len() { break; }
+                }
+                if let Some((r, e)) = found {
+                    out.push(t[r..e].iter().collect());
+                    i = e;
+                    continue;
+                }
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// `(?:[A-Za-z]:\\[^\s`"'<>|]+?\.md|/[^\s`"'<>|]+?\.md)` finditer -> the matches.
+fn md_paths(t: &[char]) -> Vec<String> {
+    let ok = |c: char| !c.is_whitespace() && !matches!(c, '`' | '"' | '\'' | '<' | '>' | '|');
+    let (mut out, mut i) = (vec![], 0);
+    while i < t.len() {
+        let start = if t[i].is_ascii_alphabetic() && t.get(i + 1) == Some(&':') && t.get(i + 2) == Some(&'\\') { Some(i + 3) } else { None };
+        let mut hit = None;
+        for body in start.into_iter().chain((t[i] == '/').then_some(i + 1)) {
+            // lazy: at least one class char, then the first ".md" reachable through class chars
+            let mut p = body;
+            if p >= t.len() || !ok(t[p]) { continue; }
+            p += 1;
+            loop {
+                if t.get(p) == Some(&'.') && t.get(p + 1) == Some(&'m') && t.get(p + 2) == Some(&'d') { hit = Some(p + 3); break; }
+                if p < t.len() && ok(t[p]) { p += 1; } else { break; }
+            }
+            if hit.is_some() { break; }
+        }
+        match hit { Some(e) => { out.push(t[i..e].iter().collect()); i = e; } None => i += 1 }
+    }
+    out
+}
+
+fn repo_root(p: &str) -> Option<String> {
+    let path = Path::new(p);
+    if !path.is_absolute() { return None; }
+    path.ancestors().skip(1).find(|d| d.join(".git").exists()).map(|d| { let t = d.display().to_string(); if cfg!(windows) { t.replace('/', "\\") } else { t } })
+}
+
+/// `git -C DIR rev-parse --abbrev-ref HEAD` -> the branch (None for a detached HEAD, a missing folder or a failure).
+pub fn git_branch(cwd: &str) -> Option<String> {
+    if cwd.is_empty() || !Path::new(cwd).is_dir() { return None; }
+    let mut c = std::process::Command::new("git");
+    c.args(["-C", cwd, "rev-parse", "--abbrev-ref", "HEAD"]).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+    let mut ch = c.spawn().ok()?;
+    let t0 = std::time::Instant::now();
+    loop {
+        match ch.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if t0.elapsed().as_secs() < 5 => std::thread::sleep(std::time::Duration::from_millis(10)),
+            _ => { let _ = ch.kill(); return None; }
+        }
+    }
+    let o = ch.wait_with_output().ok()?;
+    let b = String::from_utf8_lossy(&o.stdout).trim().to_string();
+    (o.status.success() && !b.is_empty() && b != "HEAD").then_some(b)
+}
+
+const EDITS: [&str; 6] = ["edit_file", "write_file", "write_to_file", "replace_file_content", "multi_replace_file_content", "create_file"];
+
+impl Antigravity {
+    /// cwd, branch, model, task, plan_candidate, prs, pushed_prs and entrypoint, from the transcript.
+    pub fn facts(&self, p: &Path) -> Json {
+        let mut acc: Vec<(String, Json)> = vec![];
+        let set = |acc: &mut Vec<(String, Json)>, k: &str, v: Json| { match acc.iter_mut().find(|x| x.0 == k) { Some(x) => x.1 = v, None => acc.push((k.to_string(), v)) } };
+        let entry = if p.to_string_lossy().to_lowercase().contains("antigravity-cli") { "antigravity-cli" } else { "antigravity-ide" };
+        set(&mut acc, "entrypoint", Json::Str(entry.into()));
+        let Some(tx) = self.transcript_for(p) else { return Json::Obj(acc) };
+        let Ok(bytes) = fs::read(&tx) else { return Json::Obj(acc) };
+        let end = bytes.iter().rposition(|c| *c == b'\n').map_or(0, |x| x + 1);
+        let (mut prs, mut pushed) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
+        let (mut edited, mut seen): (Option<String>, Option<String>) = (None, None);
+        let (mut cwd, mut task, mut model): (Option<String>, Option<String>, Option<String>) = (None, None, None);
+        for raw in bytes[..end].split(|c| *c == b'\n') {
+            let text = String::from_utf8_lossy(raw.strip_suffix(b"\r").unwrap_or(raw)).into_owned();
+            let Ok(d) = json::parse(&text) else { continue };
+            if !matches!(d, Json::Obj(_)) { continue; }
+            let kind = match d.get("type") { Json::Str(s) => s.to_uppercase(), Json::Null => String::new(), o => o.dump().to_uppercase() };
+            let chars: Vec<char> = text.chars().collect();
+            if kind != "USER_INPUT" && kind != "USER" { for u in pushed_prs(&chars) { pushed.insert(u); } }
+            if kind == "PLANNER_RESPONSE" {
+                for (s, e) in pr_urls(&chars) {
+                    let u: String = chars[s..e].iter().collect();
+                    let sample = u.contains("github.com/o/") || u.contains("github.com/example/");
+                    if !sample { prs.insert(u); }
+                }
+            }
+            if cwd.as_deref().map_or(true, str::is_empty) {
+                let truthy = |j: &Json| !matches!(j, Json::Null | Json::Bool(false)) && j.str() != Some("") && j.num() != Some(0.0);
+                let said: Vec<char> = match [d.get("text"), d.get("prompt"), d.get("content")].into_iter().find(|j| truthy(j)) { Some(Json::Str(s)) => s.chars().collect(), _ => vec![] };
+                if let Some(m) = search_cwd(&said).or_else(|| search_ws(&said)) {
+                    cwd = Some(m.trim().trim_matches(|c| c == '`' || c == '"' || c == '\'').to_string());
+                }
+            }
+            for call in d.get("tool_calls").arr() {
+                if !matches!(call, Json::Obj(_)) { continue; }
+                let args = call.get("args");
+                let mut target = if matches!(args, Json::Obj(_)) {
+                    [args.get("Path"), args.get("TargetFile")].into_iter().find(|j| j.str().is_some_and(|s| !s.is_empty())).cloned()
+                } else { None };
+                if let Some(Json::Str(t)) = &target { if t.starts_with('"') { target = json::parse(t).ok(); } }
+                if let Some(Json::Str(t)) = target {
+                    let parts_has = t.split(|c| c == '/' || (cfg!(windows) && c == '\\')).any(|x| x == "coordination");
+                    if !parts_has {
+                        if EDITS.contains(&call.get("name").s()) { edited = Some(t); } else { seen = Some(t); }
+                    }
+                }
+            }
+            if task.as_deref().map_or(true, str::is_empty) { if let Some(t) = task_of(&d) { task = Some(t); } }
+            if cwd.as_deref().map_or(true, str::is_empty) {
+                for k in ["cwd", "Cwd", "workingDirectory", "workspace"] {
+                    if let Some(v) = d.get(k).str().filter(|s| !s.trim().is_empty()) { cwd = Some(v.trim().to_string()); break; }
+                }
+            }
+            if kind == "PLANNER_RESPONSE" || !matches!(d.get("model"), Json::Null | Json::Bool(false)) && d.get("model").str() != Some("") {
+                let m = match d.get("model") { Json::Str(s) if !s.is_empty() => Some(s.as_str()), _ => d.get("metadata").get("model").str() };
+                if let Some(m) = m.filter(|s| !s.trim().is_empty()) { model = Some(m.trim().to_string()); }
+            }
+        }
+        let mut plan: Option<String> = None;
+        if let Some(t) = task.as_deref().filter(|t| !t.is_empty()) {
+            let tc: Vec<char> = t.chars().collect();
+            for m in md_paths(&tc) {
+                let cand = m.trim_end_matches(|c| matches!(c, '.' | ',' | ')' | ';' | ':' | '`' | '"' | '\'')).to_string();
+                if Path::new(&cand).is_file() { plan = Some(cand); break; }
+            }
+        }
+        let where_ = edited.as_deref().and_then(repo_root).or_else(|| cwd.clone().filter(|c| !c.is_empty())).or_else(|| seen.as_deref().and_then(repo_root));
+        let branch = where_.as_deref().and_then(git_branch);
+        if let Some(w) = &where_ { set(&mut acc, "cwd", Json::Str(w.clone())); }
+        if let Some(m) = model { set(&mut acc, "model", Json::Str(m)); }
+        if let Some(t) = task.filter(|t| !t.is_empty()) { set(&mut acc, "task", Json::Str(t)); }
+        if let Some(pl) = plan { set(&mut acc, "plan_candidate", Json::Str(pl)); }
+        if let Some(b) = branch { set(&mut acc, "branch", Json::Str(b)); }
+        let all: Vec<String> = prs.union(&pushed).cloned().collect();
+        if !all.is_empty() { set(&mut acc, "prs", Json::Arr(all.into_iter().map(Json::Str).collect())); }
+        if !pushed.is_empty() { set(&mut acc, "pushed_prs", Json::Arr(pushed.into_iter().map(Json::Str).collect())); }
+        Json::Obj(acc)
+    }
+}

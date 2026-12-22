@@ -128,6 +128,14 @@ impl Ad {
             Ad::Bob => false,
         }
     }
+    /// What the rotation and hand-over readers ask of a source after a read (the old `facts`); {} where it has none.
+    pub fn facts(&self, p: &Path, st: &ReadState) -> Json {
+        match self {
+            Ad::Antigravity(a) => a.facts(p),
+            Ad::Codex(_) | Ad::Generic(_) | Ad::OpenCode(_) => Json::Obj(vec![("cwd".to_string(), st.extra.get("cwd").map_or(Json::Null, |c| Json::Str(c.clone())))]),
+            _ => Json::Obj(vec![]),
+        }
+    }
     pub fn read(&self, p: &Path, st: &mut ReadState) -> Vec<Call> {
         match self {
             Ad::Claude(c) => c.read(p, st),
