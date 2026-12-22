@@ -9,15 +9,16 @@ use std::path::{Path, PathBuf};
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use super::antigravity::Antigravity;
 use super::{civil, mtime, stem, Call, Claude, ReadState};
 use crate::sqlite::{Db, Val};
 use crate::json::{self, Json};
 
 pub const NAMES: [&str; 6] = ["claude-code", "antigravity", "codex", "gorilla-opencode", "generic", "ibm-bob"];
 /// The sources this reader reads today (the rest are named in `--doctor` and refused by `--source`).
-pub const READ_HERE: [&str; 5] = ["claude-code", "codex", "gorilla-opencode", "generic", "ibm-bob"];
+pub const READ_HERE: [&str; 6] = NAMES;
 
-pub enum Ad { Claude(Claude), Codex(Codex), OpenCode(OpenCode), Generic(Generic), Bob }
+pub enum Ad { Claude(Claude), Antigravity(Antigravity), Codex(Codex), OpenCode(OpenCode), Generic(Generic), Bob }
 
 pub struct Codex { pub root: PathBuf }
 pub struct Generic { pub root: PathBuf }
@@ -38,6 +39,7 @@ pub fn adapters_for(source: &str) -> Vec<Ad> {
 impl Ad {
     pub fn named(s: &str) -> Ad {
         match s {
+            "antigravity" => Ad::Antigravity(Antigravity::here()),
             "codex" => Ad::Codex(Codex { root: env_dir("CODEX_HOME").unwrap_or_else(|| home().join(".codex")).join("sessions") }),
             "gorilla-opencode" => Ad::OpenCode(OpenCode { root: opencode_data() }),
             "generic" => Ad::Generic(Generic { root: env_dir("FIELDKIT_USAGE_DIR").unwrap_or_else(|| home().join(".fieldkit").join("usage")) }),
@@ -46,15 +48,16 @@ impl Ad {
         }
     }
     pub fn name(&self) -> &'static str {
-        match self { Ad::Claude(_) => "claude-code", Ad::Codex(_) => "codex", Ad::OpenCode(_) => "gorilla-opencode", Ad::Generic(_) => "generic", Ad::Bob => "ibm-bob" }
+        match self { Ad::Claude(_) => "claude-code", Ad::Antigravity(_) => "antigravity", Ad::Codex(_) => "codex", Ad::OpenCode(_) => "gorilla-opencode", Ad::Generic(_) => "generic", Ad::Bob => "ibm-bob" }
     }
     pub fn root(&self) -> PathBuf {
-        match self { Ad::Claude(c) => c.root.clone(), Ad::Codex(c) => c.root.clone(), Ad::OpenCode(o) => o.root.join("gorilla-opencode.db"), Ad::Generic(g) => g.root.clone(), Ad::Bob => home().join(".bob").join("db").join("bob.db") }
+        match self { Ad::Claude(c) => c.root.clone(), Ad::Antigravity(a) => a.root(), Ad::Codex(c) => c.root.clone(), Ad::OpenCode(o) => o.root.clone(), Ad::Generic(g) => g.root.clone(), Ad::Bob => home().join(".bob").join("db").join("bob.db") }
     }
     /// Sessions, newest first.
     pub fn sessions(&self) -> Vec<PathBuf> {
         match self {
             Ad::Claude(c) => c.sessions(),
+            Ad::Antigravity(a) => a.sessions(),
             Ad::Codex(c) => {
                 let mut v: Vec<_> = walk(&c.root).into_iter().filter(|p| rollout_id(p).is_some()).map(|p| (mtime(&p), p)).collect();
                 v.sort_by(|a, b| b.0.cmp(&a.0));
@@ -80,6 +83,7 @@ impl Ad {
     pub fn title(&self, p: &Path) -> String {
         match self {
             Ad::Claude(c) => c.title(p),
+            Ad::Antigravity(a) => a.title(p),
             Ad::Codex(c) => {
                 let sid = self.stem(p);
                 let mut name = String::new();
@@ -102,6 +106,7 @@ impl Ad {
     /// When a session last changed (a database row: its updated_at).
     pub fn mtime(&self, p: &Path) -> SystemTime {
         match self {
+            Ad::Antigravity(a) => a.activity_mtime(p),
             Ad::OpenCode(o) if row_split(p).is_some() => {
                 let id = self.stem(p);
                 let t = o.rows().into_iter().find(|r| r.id == id).map_or(0, |r| r.updated.max(0));
@@ -113,6 +118,7 @@ impl Ad {
     pub fn owns(&self, p: &Path) -> bool {
         match self {
             Ad::Claude(_) => p.extension().is_some_and(|x| x == "jsonl"),
+            Ad::Antigravity(a) => a.owns(p),
             Ad::Codex(_) => rollout_id(p).is_some(),
             Ad::Generic(g) => {
                 let (a, b) = (fs::canonicalize(p), fs::canonicalize(&g.root));
@@ -125,6 +131,7 @@ impl Ad {
     pub fn read(&self, p: &Path, st: &mut ReadState) -> Vec<Call> {
         match self {
             Ad::Claude(c) => c.read(p, st),
+            Ad::Antigravity(a) => a.read(p, st),
             Ad::Codex(_) => read_codex(p, st),
             Ad::Generic(_) => read_generic(p, st),
             Ad::OpenCode(o) => o.read(&self.stem(p), st),

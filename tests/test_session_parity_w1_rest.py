@@ -121,6 +121,62 @@ def _opencode(home):
     con.close()
 
 
+def _v(n):
+    out = b""
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out += bytes([b | (0x80 if n else 0)])
+        if not n:
+            return out
+
+
+def _f(field, val):
+    if isinstance(val, int):
+        return _v(field << 3) + _v(val)
+    return _v(field << 3 | 2) + _v(len(val)) + val
+
+
+def _antigravity(home):
+    import sqlite3
+    conv = home / ".gemini" / "antigravity" / "conversations"
+    cli = home / ".gemini" / "antigravity-cli" / "conversations"
+    conv.mkdir(parents=True)
+    cli.mkdir(parents=True)
+
+    def make(path, gens, steps):
+        con = sqlite3.connect(str(path))
+        con.execute("create table gen_metadata (idx integer primary key, data blob)")
+        con.execute("create table steps (idx integer primary key, metadata blob)")
+        for i, g in gens:
+            con.execute("insert into gen_metadata values (?,?)", (i, g))
+        for i, secs in steps:
+            con.execute("insert into steps values (?,?)", (i, _f(1, _f(1, secs) + _f(2, 500000000))))
+        con.commit()
+        con.close()
+
+    def gen(model, inp, out, write, read, prov, steps):
+        u = _f(2, inp) + _f(3, out) + _f(4, write) + _f(5, read) + (_f(6, prov) if prov else b"")
+        cm = _f(4, u) + (_f(19, model.encode()) if model else b"")
+        return _f(1, cm) + _f(2, b"".join(_v(x) for x in steps))
+
+    make(conv / "ag-one-0001.db",
+         [(1, gen("gemini-4-neon", 5000, 200, 0, 3000, 24, [7, 8])), (2, gen("claude-opus-4-6", 9000, 300, 1000, 2000, 26, [9])),
+          (3, gen("", 0, 0, 0, 0, 0, [])), (4, b"\x08")],
+         [(7, 1766224800), (8, 1766224700), (9, 1766225000)])
+    make(cli / "ag-two-0002.db", [], [])
+    brain = home / ".gemini" / "antigravity-cli" / "brain" / "ag-two-0002" / ".system_generated" / "logs"
+    brain.mkdir(parents=True)
+    (brain / "transcript.jsonl").write_text(_j(
+        {"type": "USER_INPUT", "text": "<USER_REQUEST>/goal fix the thing\nmore</USER_REQUEST>"},
+        {"type": "PLANNER_RESPONSE", "model": "gemini-4-neon", "input_tokens": 100, "cache_read_tokens": 40, "output_tokens": 7,
+         "timestamp": "2026-12-20T07:00:00Z"},
+        {"type": "PLANNER_RESPONSE", "model": "claude-opus-4-6", "input_tokens": 50, "cache_write_tokens": 10,
+         "output_tokens": 3, "ts": "2026-12-20T07:05:00Z"},
+        {"type": "PLANNER_RESPONSE", "model": "x"},
+    ), encoding="utf-8")
+
+
 @pytest.fixture
 def env(tmp_path):
     home = tmp_path / "home"
@@ -128,6 +184,7 @@ def env(tmp_path):
     _codex(home)
     _generic(home)
     _opencode(home)
+    _antigravity(home)
     return {k: v for k, v in dict(os.environ, HOME=str(home), USERPROFILE=str(home), CLAUDE_CONFIG_DIR=str(home / ".claude"),
                                   CODEX_HOME=str(home / ".codex"), FIELDKIT_USAGE_DIR=str(home / "usage"),
                                   LOCALAPPDATA=str(home / "AppData"), XDG_DATA_HOME=str(home / "xdg"),
@@ -225,3 +282,25 @@ def test_opencode_by_id_since_and_all_sources_are_the_same(env):
     ga = [str(EXE), "cost-report", "--prices", str(proof.PRICES)] + rep
     (pc, po, _), (rc, ro, _) = proof.run(py, env), proof.run(ga, env)
     assert pc == rc == 0 and proof.diff(proof.lines(po), proof.lines(ro)) == []
+
+
+@needs_exe
+def test_antigravity_database_and_transcript_are_the_same_as_the_old_reader(env):
+    rows = check_json(env, ["--source", "antigravity", "--list", "5", "--calls", "--json"])
+    assert {r["session"] for r in rows} == {"ag-one-0001", "ag-two-0002"}
+    by = {r["session"]: r for r in rows}
+    assert by["ag-one-0001"]["calls"] == 2 and by["ag-two-0002"]["title"] == "fix the thing"
+    pc, po, ro = both(env, ["--source", "antigravity", "--list", "5", "--calls"])
+    assert po == ro and "does not record cache writes" in po
+
+
+@needs_exe
+def test_antigravity_by_id_and_in_the_cost_report_is_the_same(env):
+    check_json(env, ["--source", "antigravity", "ag-one", "--json"])
+    check_json(env, ["--list", "9", "--json"])
+    rep = ["--since", "2025-12-19T00:00:00Z", "--until", "2026-12-22T00:00:00Z", "--mine", "--json"]
+    py = [os.sys.executable, "-m", "fieldkit.tokens.cost_report"] + rep
+    ga = [str(EXE), "cost-report", "--prices", str(proof.PRICES)] + rep
+    (pc, po, _), (rc, ro, _) = proof.run(py, env), proof.run(ga, env)
+    assert pc == rc == 0 and proof.diff(proof.lines(po), proof.lines(ro)) == []
+    assert "antigravity" in proof.lines(po)[0]["by_source"]

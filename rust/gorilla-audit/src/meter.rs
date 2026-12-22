@@ -22,9 +22,9 @@ type Res = Result<u8, (u8, String)>;
 
 pub mod daily;
 pub mod sources;
+pub mod antigravity;
 use sources::Ad;
 const BANDS: [i64; 5] = [100_000, 200_000, 300_000, 400_000, 500_000];
-const SOURCES_NOT_YET: &[&str] = &["antigravity"];
 
 // ---------- time (local zone without a crate) ----------
 
@@ -271,6 +271,7 @@ pub struct Call {
     pub started: Option<String>,
     pub models_used: Vec<String>,
     pub usd_last: f64,
+    pub no_sub: bool, // Antigravity's calls carry no `sub` key
 }
 
 const PROVIDER: &str = "anthropic";
@@ -324,10 +325,12 @@ fn call_json(c: &Call) -> Json {
             ("usd_last", Json::Num(c.usd_last)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
             ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))]);
     }
-    obj(vec![("source", st(src(c))), ("session", st(&c.session)), ("ts", opt(&c.ts)), ("model", st(&c.model)), ("provider", st(prov(c))),
+    let mut o = obj(vec![("source", st(src(c))), ("session", st(&c.session)), ("ts", opt(&c.ts)), ("model", st(&c.model)), ("provider", st(prov(c))),
         ("input", n(c.tok[0])), ("cache_write_5m", n(c.tok[1])), ("cache_write_1h", n(c.tok[2])), ("cache_read", n(c.tok[3])), ("output", n(c.tok[4])),
         ("geo", opt(&c.geo)), ("speed", opt(&c.speed)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
-        ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)), ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))])
+        ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)), ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))]);
+    if c.no_sub { if let Json::Obj(v) = &mut o { v.retain(|(k, _)| k != "sub"); } }
+    o
 }
 
 // ---------- Claude Code transcripts ----------
@@ -533,6 +536,9 @@ fn report(s: &Json, calls: &[Call], show_calls: bool, warn: Option<f64>, w: &mut
         }
         *w += &format!("  NOT PRICED: {} call(s) on {m} ({}); not in the total. Price it as a public model with --assume {m}=<public-name> if you know which one it is.\n", i(u, "calls"), u.get("reason").s());
     }
+    if s.get("source").s() == "antigravity" && matches!(s.get("models"), Json::Obj(m) if m.iter().any(|(k, _)| k.starts_with("claude"))) {
+        *w += "  note: Antigravity does not record cache writes; for Claude the total is a lower bound.\n";
+    }
     if let Json::Obj(ps) = s.get("prices") {
         for (p, v) in ps { *w += &format!("  prices: {p} as of {}, {}\n", v.get("fetched").text(), v.get("source").text()); }
     }
@@ -626,9 +632,6 @@ pub fn session_cost(args: &[String]) -> Res {
     let a = parse(args, &["--source", "--interval", "--polls", "--warn-usd", "--assume", "--since", "--until", "--prices"],
         &["--live", "--calls", "--json", "--doctor"], &["--list"])?;
     let source = a.one("--source").unwrap_or("all");
-    if SOURCES_NOT_YET.contains(&source) {
-        return Err((2, format!("--source {source}: not in the Rust reader yet (parity.yaml wave 1b); the old `fk session-cost --source {source}` still reads it")));
-    }
     if source != "all" && !sources::NAMES.contains(&source) { return Err((2, format!("--source: {source} is not a known source"))); }
     let prices_path = find_prices(a.one("--prices").map(Path::new));
     let ads = sources::adapters_for(source);
@@ -643,9 +646,6 @@ pub fn session_cost(args: &[String]) -> Res {
     let warn = a.num("--warn-usd")?;
     let pp = prices_path.ok_or((2, "no price table: pass --prices FILE (fieldkit/tokens/prices.json)".to_string()))?;
     let prices = load_prices(&pp).map_err(|e| (1, e))?;
-    if source == "all" && !a.has("--json") {
-        eprintln!("note: the Rust reader does not read {} yet; `fk session-cost` reads them (wave 1b)", SOURCES_NOT_YET.join(", "));
-    }
     if a.has("--live") {
         let pinned = match a.pos.first() {
             Some(x) => Some(sources::resolve(x, &ads).ok_or((2, format!("session_cost: not found: {x}")))?),
@@ -754,7 +754,6 @@ fn doctor(prices: Option<&Path>, ads: &[Ad]) -> u8 {
         let s = ad.sessions();
         w += &format!("  [{}] {:<12} {} session(s) under {}\n", if s.is_empty() { ".." } else { "ok" }, ad.name(), s.len(), ad.root().display());
     }
-    for x in SOURCES_NOT_YET { w += &format!("  [..] {x:<12} read by `fk session-cost` until wave 1b\n"); }
     w += "  standard library only; reads files; writes nothing; no network\n";
     out(&w);
     if ok { 0 } else { 1 }
