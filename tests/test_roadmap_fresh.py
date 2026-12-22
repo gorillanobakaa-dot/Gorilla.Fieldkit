@@ -65,7 +65,7 @@ def test_rows_are_read_at_origin_main_not_in_the_folder(toy):
 def test_the_page_says_the_whole_plan_in_one_line_with_no_row_code(toy):
     plan(toy, ROWS)
     text = core.write(dict(PLAN_CFG, stages=[{"id": "S1", "title": "One", "row": "G1.1"}]), toy, toy / "R.md")
-    assert "The whole plan: 1 of 4 done, 2 still open, 1 parked, 1 closed today" in text
+    assert "The whole plan: 1 of 4 done, 3 left (2 to do, 1 parked), 1 closed today" in text
     assert "G1.2" not in text and "G1.4" not in text
 
 

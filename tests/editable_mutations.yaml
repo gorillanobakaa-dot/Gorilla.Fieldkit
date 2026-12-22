@@ -30,3 +30,8 @@
   - '        if n is not None and (least is None or n < least):'
   - '        if n is not None and (least is None or n <= least):'
   why: a tie stays with the working folder
+- file: fieldkit/core/editable.py
+  swap:
+  - '        src = level_source(main, run=run) if main else None'
+  - '        src = main'
+  why: doctor --wheel builds from the main checkout although another tree is level with main

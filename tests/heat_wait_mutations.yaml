@@ -15,3 +15,8 @@
   - '    limit = keeper.HOT_PAUSE if proven else START_MAX_C'
   - '    limit = 999.0 if proven else START_MAX_C'
   why: a proven sensor at 91 C must wait
+- file: fieldkit/buildh/buildrun.py
+  swap:
+  - 'abs(a - b) <= 60)'
+  - 'abs(a - b) <= 0)'
+  why: a boot time a second or two off is the same boot, never a new proof

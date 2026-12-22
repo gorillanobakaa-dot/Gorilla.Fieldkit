@@ -307,3 +307,17 @@ def test_a_fake_pip_never_touches_the_real_launchers(tmp_path, monkeypatch):
     monkeypatch.setattr(editable, "_park_launchers", must_not_run)
     main = _repo(tmp_path / "main", "new")
     assert editable.wheel(main, run=_ran(0, out="abc123\n"), stamp=tmp_path / "s.json") == 0
+
+
+def test_a_wheel_built_with_no_folder_named_comes_from_the_level_tree_too(tmp_path, monkeypatch):
+    # 2026-12-22: `fieldkit doctor --wheel` and the speech hook's update built from the main checkout, 148 merges
+    # behind, over a newer running copy; only the repair asked which tree is level
+    main, inst = tmp_path / "main", tmp_path / "inst"
+    for d in (main, inst):
+        (d / ".git").mkdir(parents=True)
+    monkeypatch.setattr(editable, "main_checkout", lambda *a: main)
+    monkeypatch.setattr(editable, "level_source", lambda m, run=None, others=None: inst if m == main else None)
+    seen = []
+    assert editable.wheel(run=_ran(0, seen=seen), stamp=tmp_path / "s.json") == 0
+    pip = next(a for a in seen if "install" in a)
+    assert pip[-1] == str(inst)
