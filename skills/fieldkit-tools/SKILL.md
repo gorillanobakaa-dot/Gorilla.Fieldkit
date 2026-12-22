@@ -196,7 +196,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
 ## From the SECOND.BRAIN scripts and lessons (G9.15)
 
-`fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (one function name in two files); also `fieldkit uk-data`, `fieldkit brain`, `fieldkit brain-lessons` (references/second-brain.md).
+`fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE`, `fieldkit ff-lesson-preflight tree TREE | prefs FILE`, `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets`, `fieldkit size-dupfuncs FOLDER`; also `fieldkit uk-data`, `fieldkit brain`, `fieldkit brain-lessons` (references/second-brain.md). Each has a card: `fk man NAME`.
 
 ## Scripts that did the same job with other values, as one tool (G9.3)
 
