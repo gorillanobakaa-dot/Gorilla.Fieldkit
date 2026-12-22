@@ -719,38 +719,48 @@ commands:
     - id: cost:verb:firstcall
       kind: verb
       what: firstcall
-      status: gap
       wave: 1
+      status: keep-python
+      why: it starts a real headless Claude call in a folder and counts the tokens of that call; that needs the claude program and a model, so it is not a reader; it stays the launcher it is
     - id: cost:verb:reads
       kind: verb
       what: reads
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the re-read guard, a separate tool (read_guard) with its own card; `fk cost reads` only hands over to it
     - id: cost:verb:session
       kind: verb
       what: session
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --list
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: cost:verb:goal
       kind: verb
       what: goal
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the /goal cost warning, a separate tool (goal_cost) with its own card; `fk cost goal` only hands over to it
     - id: cost:verb:guard
       kind: verb
       what: guard
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the cost brake that can retire an idle session, a separate tool (costguard) that acts on sessions; it is not a reader and stays one program until its own row
     - id: cost:verb:audit
       kind: verb
       what: audit
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the token audit, a separate tool (token_audit) with its own card; `fk cost audit` only hands over to it
     - id: cost:verb:economy
       kind: verb
       what: economy
-      status: gap
       wave: 1
+      status: keep-python
+      why: it writes the agent economy settings, a separate tool (economy cli); `fk cost economy` only hands over to it
     - id: cost:output:one line for the owner (text)
       kind: output
       what: one line for the owner (text)
