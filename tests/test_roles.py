@@ -175,7 +175,7 @@ def test_fix_itself_passes_only_when_acceptance_passes_afterwards(tmp_path):
 # ---- C3b: a task is done on a passing verdict only ----------------------------------------------------------------
 
 def start_gated(tmp_path, accept):
-    return tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 7, "log": "L"}, now=NOW,
+    return tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 2 ** 22 + 1, "log": "L"}, now=NOW,   # no such process: 7 runs on Linux
                        accept=accept, worktree=lambda repo, tid: (None, "none"))
 
 

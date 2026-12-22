@@ -49,6 +49,16 @@ def test_without_proof_that_its_own_process_runs_it_is_failed(gone):
     assert tasks.ledger()["T1"]["status"] == "failed"
 
 
+@pytest.mark.parametrize("wall", [0, 120, None])
+def test_a_working_job_is_counted_however_long_it_runs(wall):
+    """A clock gave its place away after 2 h 15 min; only the end of its process does."""
+    month = {"T1": job(at="2026-11-22 10:00:00", wall=wall)}
+    assert [t["id"] for t in routing.running(month)] == ["T1"]
+    assert routing.running({"T1": job(at="2026-11-22 10:00:00", wall=wall, pid=2 ** 22 + 1)}) == []
+    assert routing.running({"T1": job(at="2026-11-22 10:00:00", wall=0, on="peer")}) and not routing.running(
+        {"T1": job(at="2026-11-22 10:00:00", wall=120, on="peer")})
+
+
 def test_its_end_is_judged_again():
     led = {"T1": job(sent_back="2026-12-22 10:20:00", log="")}
     tasks.settle(led, alive=lambda pid: False, merged=lambda *a: "", gate_fn=BAD)
