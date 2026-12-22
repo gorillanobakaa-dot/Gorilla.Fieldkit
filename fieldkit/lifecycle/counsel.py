@@ -28,7 +28,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import time
-from .roles import kept
+from .roles import ends, kept
 
 PATHS = ("advise", "review", "tiebreak", "climb")       # the order: cheapest (no restart) first
 VERDICT = re.compile(r"^\W*VERDICT\W*:?\s*(YES|NO)\b", re.I | re.M)
@@ -337,17 +337,17 @@ def ask(model, prompt, purpose="review", pol=None, run=fkproc.run):
     found = VERDICT.findall(out)
     if r.returncode != 0 or not found:
         gone = mark_if_gone(model, out, r, found)
-        res = {"yes": False, "answer": out[-2000:], "unavailable": bool(gone),
-               "why": f"no verdict from the reviewer (exit {r.returncode}): {(out or r.stderr or '')[-200:]}"
+        res = {"yes": False, "answer": kept(out), "unavailable": bool(gone),
+               "why": f"no verdict from the reviewer (exit {r.returncode}): {ends(out or r.stderr or '', 200, 600)}"
                       + (f"; {model} marked unavailable {gone}" if gone else "")}
         journal(purpose, model=model, outcome="unavailable" if gone else "no-verdict", why=kept(res["why"], 200),
                 seconds=secs)
         return res
     yes = found[-1].upper() == "YES"
-    reason = next((l.strip() for l in reversed(out.splitlines()) if l.strip() and not VERDICT.match(l)), "")
-    journal(purpose, model=model, outcome="yes" if yes else "no", why=kept(reason, 200), seconds=secs)
-    return {"yes": yes, "why": reason[:400] or ("the reviewer said yes" if yes else "the reviewer said no"),
-            "answer": out[-2000:]}
+    reason = "\n".join(l for l in out.splitlines() if l.strip() and not VERDICT.match(l)).strip()   # the whole reasoning
+    journal(purpose, model=model, outcome="yes" if yes else "no", why=reason, seconds=secs)
+    return {"yes": yes, "why": kept(reason) or ("the reviewer said yes" if yes else "the reviewer said no"),
+            "answer": kept(out)}
 
 
 # ---- 4. climb ----------------------------------------------------------------------------------------------------------

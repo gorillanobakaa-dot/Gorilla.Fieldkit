@@ -1,0 +1,56 @@
+# G17.57 round 2: every repair must be CAUGHT.
+#   fieldkit mutate --plan tests/cut_texts_round2_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cut_texts_round2.py
+- file: fieldkit/lifecycle/counsel.py
+  swap: ['    return {"yes": yes, "why": kept(reason) or', '    return {"yes": yes, "why": reason[:400] or']
+  why: the reviewer's whole reasoning reaches the ledger (B020-22)
+- file: fieldkit/lifecycle/counsel.py
+  swap: ['{ends(out or r.stderr or '''', 200, 600)}', '{(out or r.stderr or '''')[-200:]}']
+  why: a no-verdict answer keeps its start and end
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['                f.write_text("ok", encoding="utf-8")', '                pass']
+  why: only our own full fetch makes main fresh (B024-06)
+- file: fieldkit/lifecycle/runtrace.py
+  swap: ['ends(str(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)), 300, 1500)', 'str(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))[:300]']
+  why: a provider error keeps its end (B023-30)
+- file: fieldkit/lifecycle/onestart.py
+  swap: ['    if len(text) > 1000:', '    if False:']
+  why: a long failed apply names the file with the whole output (B022-24)
+- file: fieldkit/lifecycle/onestart.py
+  swap: ['        known = modelauth.cached()', '        known = None']
+  why: the cached login answer saves a program start (B022-09)
+- file: fieldkit/lifecycle/modelauth.py
+  swap: ['    if st.get("ok") is True and st.get("why") == "logged in" and', '    if st.get("ok") is True and']
+  why: an unknown status is never passed on as a login
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap: ['(rows if rows is not None and not side else sc.jsonl(f))', 'sc.jsonl(f)']
+  why: the scorecard reads a transcript once (B023-10)
+- file: fieldkit/lifecycle/roundup.py
+  swap: ['        facts["lines"] = n', '        facts["lines"] = 0']
+  why: roundup counts lines through the shared reader (B023-23)
+- file: fieldkit/lifecycle/transcriptlines.py
+  swap: ['            yield n, (d if isinstance(d, dict) else None)', '            yield n, d']
+  why: a line that is not an object is None for every caller
+- file: fieldkit/lifecycle/board.py
+  swap: ['cell = lambda t: " ".join(kept(t, 300).split())', 'cell = lambda t: " ".join(str(t).split())[:300]']
+  why: a Board note keeps a long reason (B020-24)
+- file: fieldkit/lifecycle/donegate.py
+  swap: ["_ends(err) or 'no answer'", "err.strip()[-120:] or 'no answer'"]
+  why: a GitHub error keeps its start (B020-28)
+- file: fieldkit/lifecycle/waiting.py
+  swap: ['"why": kept(why, 300)', '"why": why[:300]']
+  why: a waiting reason is kept whole (B024-29)
+- file: fieldkit/lifecycle/workers.py
+  swap: ['"what": kept(what, 300)', '"what": str(what)[:300]']
+  why: an interruption note is kept whole (B024-24)
+- file: fieldkit/lifecycle/tune.py
+  swap: ['                p = (start or _start_detached)([server, *argv])', '                raise OSError("not started")']
+  why: a headless run starts llama-server itself (B024-10)
+- file: fieldkit/lifecycle/__init__.py
+  swap: ['    ap.add_argument("--since", help="truth: only jobs ended on or after this date (YYYY-MM-DD)")', '    ap.add_argument("--sincex", help="truth")']
+  why: task truth takes --since (B020-13)
+- file: fieldkit/method/batchwatch.py
+  swap: ['"it merges by itself when green.", tests)', '"it joins the next batch.", tests)']
+  why: the auto note keeps its own ending (B013-20)
+- file: fieldkit/lifecycle/nested.py
+  swap: ['    return f"ZERO: {target} holds the Zero seat now', '    return f"ZERO!: {target} holds the Zero seat now']
+  why: one sentence for the Zero seat (B022-26)

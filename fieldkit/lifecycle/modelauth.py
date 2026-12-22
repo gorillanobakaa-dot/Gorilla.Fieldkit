@@ -109,6 +109,19 @@ def status(run=fkproc.run):
 NOT_OK_TTL = 60      # a watch pass 5 s later asks nobody again: the answer 'not logged in' is kept for a minute
 
 
+def cached(now=None):
+    """-> True or False when modelauth.check answered LOGGED IN / NOT LOGGED IN a moment ago (its own TTLs), else None:
+    an 'unknown' answer is never passed on as a login (a false green)."""
+    now = time.time() if now is None else now
+    st = _read()
+    age = now - float(st.get("at") or 0)
+    if st.get("ok") is True and st.get("why") == "logged in" and 0 <= age < OK_TTL:
+        return True
+    if st.get("ok") is False and str(st.get("why", "")).startswith("the claude CLI is not logged in") and 0 <= age < NOT_OK_TTL:
+        return False
+    return None
+
+
 def check(now=None, run=fkproc.run, fresh=False):
     now = time.time() if now is None else now
     st = _read()
