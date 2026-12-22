@@ -183,7 +183,7 @@ def cmd_task(argv):
         onestart.at_start("task", job=str(a.arg or ""))
     if a.action == "start" and a.run:
         try:
-            rec = tasks.start_run(line, a.on, a.tree, a.project, a.artefact, a.wall or 120, again=a.again)
+            rec = tasks.start_run(line, a.on, a.tree, a.project, a.artefact, a.wall or 1440, again=a.again)
         except (ValueError, tasks.AlreadyStarted) as e:
             print(f"NOT STARTED  {e}")
             return 3 if isinstance(e, tasks.AlreadyStarted) else 2

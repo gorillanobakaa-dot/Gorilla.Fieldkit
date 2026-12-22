@@ -29,6 +29,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from ..core import heldfile
+
 WORDS = Path(__file__).with_name("words.yaml")
 STAMP = re.compile(r"<!-- fk-roadmap ok=(\S+) -->")
 STALE_MARK = "<!-- fk-roadmap stale -->"
@@ -334,24 +336,13 @@ def build_page(cfg, repo, out_path, now=None):
         return line + " " + STALE_MARK + "\n\n" + "\n".join(keep) + "\n"
 
 
-def _in_place(p, data):
-    """Write over a page a reader holds open. Windows lets nobody make such a file shorter (measured 2026-12-22 with
-    BigText: replace and truncate are both refused), so a shorter page is filled up with empty lines."""
-    with open(p, "r+b") as f:
-        f.write(data.ljust(p.stat().st_size, b"\n"))
-
-
 def write(cfg, repo, out_path, now=None):
     text = build_page(cfg, repo, out_path, now)
     p = Path(out_path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
-    try:
-        os.replace(tmp, p)
-    except PermissionError:          # Windows: somebody has the page open in a reader
-        _in_place(p, text.encode("utf-8"))
-        tmp.unlink()
+    heldfile.replace(tmp, p)
     return text
 
 

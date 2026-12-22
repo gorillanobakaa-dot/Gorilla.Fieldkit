@@ -341,7 +341,7 @@ def test_the_real_map_runs_the_repository_wide_lints_for_any_new_module():
 def _package_scans(folder):
     """The test files that read every module of the package."""
     import re
-    scan = re.compile(r"""rglob\(["']\*\.py["']\)|["']ls-files["'][^\n]*["']\*\.py["']""")
+    scan = re.compile(r"""rglob\(["']\*\.py["']\)|["']ls-files["'][^\n]*["']\*\.py["']|def test_the_real_tree_passes\(\)""")
     only_text = {"test_loop_gate.py", "test_testcost.py"}      # the words stand in their sample code, they read no tree
     return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
             if p.name not in only_text and scan.search(p.read_text(encoding="utf-8", errors="replace"))]
@@ -351,7 +351,8 @@ def test_a_new_package_wide_check_is_noticed(tmp_path):
     (tmp_path / "test_new.py").write_text('for f in ROOT.rglob("*.py"):\n    pass\n', encoding="utf-8")
     (tmp_path / "test_git.py").write_text('run(["git", "ls-files", "-z", "*.py"])\n', encoding="utf-8")
     (tmp_path / "test_other.py").write_text('for f in ROOT.glob("*.yaml"):\n    pass\n', encoding="utf-8")
-    assert _package_scans(tmp_path) == ["tests/test_git.py", "tests/test_new.py"]
+    (tmp_path / "test_tree.py").write_text('def test_the_real_tree_passes():\n    assert gate.check() == []\n', encoding="utf-8")
+    assert _package_scans(tmp_path) == ["tests/test_git.py", "tests/test_new.py", "tests/test_tree.py"]
 
 
 def test_a_data_file_in_a_package_selects_the_package_tests_not_the_whole_suite(tmp_path):

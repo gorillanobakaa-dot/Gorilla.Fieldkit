@@ -73,3 +73,19 @@ def test_no_reader_takes_the_first_page_of_check_runs_for_all():
             if not any(w in near for w in ("--paginate", "page={page}", '"page": page', "check_name=", "_ci_pages(")):
                 bad.append(f"{p.relative_to(root)}:{i + 1}")
     assert not bad, f"reads one page of check runs: {bad}; use sync.check_runs_cmd or engine.check_runs"
+
+
+def test_no_new_bare_os_replace_baseline_only_shrinks():
+    """A new bare os.replace is refused: use heldfile.replace for any file a person may have open (G17.51)."""
+    import re
+    base = {}
+    for line in (ROOT / "tests" / "heldfile_baseline.txt").read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            name, n = line.rsplit(" ", 1)
+            base[name] = int(n)
+    for p in sorted((ROOT / "fieldkit").rglob("*.py")):
+        rel = p.relative_to(ROOT).as_posix()
+        if rel == "fieldkit/core/heldfile.py":
+            continue
+        n = len(re.findall(r"\bos\.replace\(", p.read_text(encoding="utf-8", errors="replace")))
+        assert n <= base.get(rel, 0), f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}; use heldfile.replace"
