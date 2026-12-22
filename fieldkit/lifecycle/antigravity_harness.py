@@ -888,7 +888,7 @@ def sweep_sessions(
             elif urls and not check_gh:
                 status = "idle"
             else:
-                status = "finished-idle"
+                status = "idle"          # G14.47: no PR to read and no proof of an end: quiet time alone archives nothing
         elif level == "WARN":
             status = "warn-idle"
         else:
@@ -897,7 +897,7 @@ def sweep_sessions(
         actionable = (
             (not is_caller)
             and (not c["archived"])
-            and status in ("superseded", "rotate-idle", "stale-idle", "finished-idle")
+            and status in ("superseded", "rotate-idle", "finished-idle")   # stale-idle is reported, never archived by the clock
         )
         row = {
             **c,

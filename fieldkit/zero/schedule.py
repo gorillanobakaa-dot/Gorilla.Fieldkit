@@ -21,11 +21,11 @@ LABEL = "com.fieldkit.net"
 ROOT = Path(__file__).resolve().parents[2]
 EVERY_MIN = 15
 ARGS = ["-m", "fieldkit", "net", "check", "--scheduled"]
-NET = {"task": TASK, "unit": UNIT, "label": LABEL, "args": ARGS, "every": EVERY_MIN,
+NET = {"task": TASK, "unit": UNIT, "label": LABEL, "args": ARGS, "every": EVERY_MIN, "limit": 0,   # never stopped on time (G14.47)
        "what": "fieldkit net check: the comms check of the agent net (leases, cable revive, unacked retries)"}
 # Z1: `fieldkit task watch --act --scheduled` every 5 minutes, the same three mechanisms under their own names
 WATCH = {"task": "Fieldkit task watch", "unit": "fieldkit-task-watch", "label": "com.fieldkit.task-watch",
-         "args": ["-m", "fieldkit", "task", "watch", "--act", "--scheduled"], "every": 5,
+         "args": ["-m", "fieldkit", "task", "watch", "--act", "--scheduled"], "every": 5, "limit": 0,
          "what": "fieldkit task watch: a started task that ended blocked, went silent or died is found and said"}
 
 

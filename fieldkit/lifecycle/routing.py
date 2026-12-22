@@ -213,19 +213,31 @@ def cascade(model, failures, ceiling, data=None):
 
 
 def running(tasks, now=None, alive=None):
-    """The started tasks that still run, by the one rule of tasks.is_live: here, its own live process says so and no
-    clock does; elsewhere, its time limit when it has one. (2026-12-22: a job without a limit was read as 120 minutes, so
+    """The started tasks that hold a place, by the one rule of tasks.is_live: here, its own live process says so and no
+    clock does; elsewhere, its time limit when it has one: past it the job is left alone and not started again, but a
+    computer that was switched off must not hold this one's only place for ever. (2026-12-22: a job without a limit was read as 120 minutes, so
     after 2 h 15 min a working job was not counted, its place was given away and one job too many ran.)"""
     from .tasks import is_live
     now = now or time.time()
     out = []
     for t in tasks.values():
         try:
-            if t.get("status") == "started" and is_live(t, now, alive):
-                out.append(t)
+            if t.get("status") != "started" or not is_live(t, now, alive):
+                continue
+            if t.get("on") not in (None, "", "here") and _past_limit(t, now):
+                continue
+            out.append(t)
         except (OSError, ValueError):
             continue
     return out
+
+
+def _past_limit(t, now):
+    from .tasks import past_wall
+    try:
+        return past_wall(t, (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60)
+    except (KeyError, ValueError):
+        return True                                    # no readable start: it cannot be counted
 
 
 def admit(tasks, on=None, now=None, data=None, ch=None, alive=None, window=None):

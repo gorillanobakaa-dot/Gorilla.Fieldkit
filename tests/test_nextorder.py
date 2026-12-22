@@ -449,3 +449,14 @@ def test_the_keeper_runs_both_rules_before_its_wake_rule():
     cfg = keeper.load()["rules"]
     assert cfg["pr_events"]["enabled"] and cfg["zero_heartbeat"]["enabled"] and "pr_events" in keeper.UNASKED
     assert time.time() > 0
+
+def test_a_lease_older_than_lease_min_holds_while_its_holder_session_is_alive():
+    pol = no.policy()
+    rec = {"key": "row:A4", "session": "worker-aaaa", "station": "Worker-A@pc", "beat": NOW}
+    late = NOW + pol["lease_min"] * 60 + 1
+    assert not no.lease_live(rec, late, pol)                                   # no proof: the clock frees it
+    assert no.lease_live(rec, late, pol, live=frozenset({"worker-a@pc"}))      # holder alive: no clock ends it
+    ok, _ = no.take("row:A4", "worker-bbbb", NOW, pol)
+    assert ok
+    ok, why = no.take("row:A4", "worker-cccc", late, pol, live=frozenset({"worker-bbbb"}))
+    assert not ok and "held by" in why
