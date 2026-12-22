@@ -548,7 +548,7 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
     (tmp_path / "test_x.py").write_text("def test_1():\n    assert 0\ndef test_2():\n    pass\n", encoding="utf-8")
     out = tmp_path / "nodes.json"
     subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "test_x.py"], cwd=tmp_path,
-                   env={**os.environ, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
+                   env={**{k: v for k, v in os.environ.items() if k != "PYTEST_XDIST_WORKER"}, "FIELDKIT_NODES_OUT": str(out)}, capture_output=True, timeout=120)
     rec = json.loads(out.read_text(encoding="utf-8"))
     assert rec["planned"] == 2 and rec["not_run"] == ["test_x.py::test_2"]
 
