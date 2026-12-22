@@ -5,7 +5,8 @@ Killing the runner's PID alone left the reparented `claude -p` worker running an
 runner is started in its own session, so its PID is also its process group: the stop signals that group, and every other
 process whose working folder is the task's worktree (a worker that left the group), then force-kills what is still alive
 after a short grace. Only processes of THIS task are touched: the group of its recorded PID and the processes working
-inside its own worktree; never by name. Linux/macOS read /proc or `ps`; on Windows `taskkill /T` takes the PID's tree.
+inside its own worktree; never by name. Linux/macOS read /proc or `ps`; on Windows `taskkill /T` takes the PID's tree, and a
+process that left the tree but still works in the worktree is named in `left` (never killed: it may be the caller's).
 """
 import os
 import signal
@@ -49,8 +50,26 @@ def targets(pid, worktree, rows=None, me=None):
     return sorted(out)
 
 
+def _win_left(worktree, rows=None):
+    """Windows: -> ([pid] of the processes still working in the worktree, note). The caller and its parents are not the
+    job's. note is "" when it was looked at, else the plain words that it was not."""
+    if not worktree:
+        return [], ""
+    from . import jobadapters
+    try:
+        rows = jobadapters.procs() if rows is None else rows
+    except Exception as e:  # noqa: BLE001 - no process list: said, never taken as "nothing left"
+        return [], f"not verified: the processes in {worktree} could not be listed ({type(e).__name__})"
+    parent, mine, p = {r["pid"]: r.get("ppid") for r in rows}, set(), os.getpid()
+    while p and p not in mine:
+        mine.add(p)
+        p = parent.get(p)
+    return sorted(r["pid"] for r in rows if r["pid"] not in mine and jobadapters._inside(r.get("cwd"), worktree)), ""
+
+
 def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S, run=fkproc.run):
-    """Stop the task record `t`. -> {"signalled": [pids], "killed": [pids], "left": [pids]}."""
+    """Stop the task record `t`. -> {"signalled": [pids], "killed": [pids], "left": [pids]}; on Windows also "note":
+    what could not be checked ("" when all was)."""
     if alive is None:
         from ..peers.peers import pid_alive as alive
     from . import jobpid
@@ -60,7 +79,15 @@ def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S
     if sys.platform == "win32":
         if pid:
             run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True, timeout=60)
-        return {"signalled": [int(pid)] if pid else [], "killed": [], "left": []}
+        left = [int(pid)] if pid else []
+        for _ in range(4):                             # proof, not hope: the PID is asked after taskkill, and said if it stays
+            left = [p for p in left if alive(p)]
+            if not left:
+                break
+            sleep(0.25)
+        outside, note = _win_left(wt, rows)            # a worker that left the tree is found by its working folder
+        return {"signalled": [int(pid)] if pid else [], "killed": [], "left": sorted(set(left) | set(outside)),
+                "note": note}
     found = targets(pid, wt, rows)
     for p in found:
         try:

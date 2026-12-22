@@ -364,6 +364,14 @@ def test_a_search_source_change_checks_the_ready_programs():
     assert "tests/test_desk_findbin.py" in picked
 
 
+def test_a_signature_change_checks_the_commands_it_names():
+    """main red 2026-12-22 (run 51113479403): a fix text named a command that does not exist, and the PR never ran the check."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root)
+              if testcost._glob_match("fieldkit/build/signatures/ci-gates.yaml", g) for t in ts}
+    assert "tests/test_signature_commands.py" in picked
+
+
 def test_a_new_package_wide_check_is_noticed(tmp_path):
     (tmp_path / "test_new.py").write_text('for f in ROOT.rglob("*.py"):\n    pass\n', encoding="utf-8")
     (tmp_path / "test_git.py").write_text('run(["git", "ls-files", "-z", "*.py"])\n', encoding="utf-8")

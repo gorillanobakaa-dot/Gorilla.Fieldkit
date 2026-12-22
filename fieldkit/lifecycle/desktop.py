@@ -129,10 +129,26 @@ def transcript(cli, env=None):
         p = _index(c).get(cli)
         if p is not None and p.exists():
             return p
+        sig = _folders_sig(c)
+        if _MISS.get((str(c), cli)) == sig:              # no project folder changed since this id was last looked for
+            continue
         for p in c.glob(f"projects/*/{cli}.jsonl"):     # a transcript born after the index was built
             _index(c)[cli] = p
             return p
+        _MISS[(str(c), cli)] = sig
     return None
+
+
+_MISS = {}                                               # (config dir, id) -> the folders' signature when it was not found
+
+
+def _folders_sig(c):
+    """-> (name, mtime) of every project folder: a new transcript changes its folder's mtime, so an id that was not
+    found stays not found until one does. One listing and one stat each, not a listing of every folder."""
+    try:
+        return tuple(sorted((d.name, d.stat().st_mtime_ns) for d in (c / "projects").iterdir() if d.is_dir()))
+    except OSError:
+        return ()                                        # no projects folder: nothing to find, until one appears
 
 
 def _ts(rec):

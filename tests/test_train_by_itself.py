@@ -109,10 +109,9 @@ def test_independent_when_main_changed_other_folders_only(tmp_path):
 
 def test_red_only_because_main_was_red():
     st = {"main_failed": {"sha1": ["t::a", "t::b"]}}
-    assert mainred.main_red_only(st, {"t::a"}, "green") is True
-    assert mainred.main_red_only(st, {"t::a"}, "red") is False, "main still red: wait"
-    assert mainred.main_red_only(st, {"t::a", "t::own"}, "green") is False, "its own failure counts"
-    assert mainred.main_red_only(st, set(), "green") is False
+    assert mainred.fails_like_main(st, {"t::a"}) is True
+    assert mainred.fails_like_main(st, {"t::a", "t::own"}) is False, "its own failure counts"
+    assert mainred.fails_like_main(st, set()) is False
 
 
 def test_main_red_said_once_after_fifteen_minutes():

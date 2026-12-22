@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -505,7 +506,8 @@ def live_run(rows=None, data=None, finder=None, run=fkproc.run, now=None, where=
         try:
             p = run(argv, capture_output=True, text=True, timeout=cap)
             text = ((getattr(p, "stdout", "") or "") + (getattr(p, "stderr", "") or "")).strip()
-            ok = getattr(p, "returncode", 1) == 0 and "OK" in (getattr(p, "stdout", "") or "").upper()
+            ok = getattr(p, "returncode", 1) == 0 and bool(
+                re.search(r"\bOK\b", (getattr(p, "stdout", "") or "").upper()))
         except Exception as e:  # a hung or missing agent is a FAIL with its reason, never a crash
             ok, text = False, f"{type(e).__name__}: {e}"
         out[name] = {"result": "PASS" if ok else "FAIL", "at": ts, "where": where,

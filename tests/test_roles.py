@@ -56,8 +56,15 @@ def test_worker_default_comes_from_the_data_and_override_wins(tmp_path):
     assert roles.worker_model(data=roles.load(custom)) == "haiku"
 
 
+def _no_owner_exception(monkeypatch):
+    """The owner's own `fieldkit models allow` on this computer must not decide a test of the default rule."""
+    from fieldkit.lifecycle import modelexception
+    monkeypatch.setattr(modelexception, "active", lambda *a, **k: None)
+
+
 @pytest.mark.parametrize("m", ["opus", "claude-opus-5-5", "fable", "claude-fable-5-1"])
-def test_a_worker_on_an_expensive_model_is_refused(m):
+def test_a_worker_on_an_expensive_model_is_refused(m, monkeypatch):
+    _no_owner_exception(monkeypatch)
     with pytest.raises(ValueError, match="reviewer model"):
         roles.worker_model(m)
     assert roles.worker_model(m, allow_expensive=True) == m
@@ -72,7 +79,8 @@ def test_missing_roles_data_is_an_error_not_defaults(tmp_path):
         roles.load(bad)
 
 
-def test_task_start_records_the_model_and_puts_it_in_the_runbook(tmp_path):
+def test_task_start_records_the_model_and_puts_it_in_the_runbook(tmp_path, monkeypatch):
+    _no_owner_exception(monkeypatch)
     r = tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 7, "log": "L"}, now=NOW, pin=True)
     assert r["model"] == "sonnet"
     from fieldkit.autopilot import runbook

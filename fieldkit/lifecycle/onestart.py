@@ -29,6 +29,8 @@ import sys
 import time
 from pathlib import Path
 
+from ..core import filecache
+
 import yaml
 
 REGISTRY = Path(__file__).with_name("onestart.yaml")
@@ -64,16 +66,14 @@ def _append(name, row):
 
 def _rows(name):
     p = _dir() / name
-    out = []
     try:
-        for line in p.read_text(encoding="utf-8").splitlines():
+        for line in filecache.iter_lines(p):
             try:
-                out.append(json.loads(line))
+                yield json.loads(line)
             except ValueError:
                 continue
     except OSError:
-        pass
-    return out
+        return
 
 
 # ---- the read-only pre-checks, by name -----------------------------------------------------------------------------
@@ -95,7 +95,12 @@ def claude_cli_login():
         return None
     try:
         r = fkproc.run([exe, "auth", "status"], capture_output=True, text=True, timeout=30)
-        return bool(json.loads(r.stdout).get("loggedIn")) if r.stdout.strip() else r.returncode == 0
+        if r.stdout.strip():
+            try:
+                return bool(json.loads(r.stdout).get("loggedIn"))
+            except (ValueError, AttributeError):
+                pass  # text output, not JSON: the exit code of `auth status` is the answer
+        return r.returncode == 0
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 
@@ -183,14 +188,14 @@ def screen(missing, kind, job=""):
 
 def _asked_recently(ids, ttl_h, now=None):
     now = now or time.time()
-    for r in reversed(_rows("onestart.jsonl")):
+    t = None
+    for r in _rows("onestart.jsonl"):                  # one pass, newest match wins; the journal is never held whole
         if r.get("event") == "asked" and set(r.get("ids") or []) == set(ids) and r.get("outcome") != "approved":
             try:
                 t = time.mktime(time.strptime(r["at"], "%Y-%m-%d %H:%M:%S"))
             except (KeyError, ValueError):
                 continue
-            return now - t < ttl_h * 3600
-    return False
+    return t is not None and now - t < ttl_h * 3600
 
 
 def _run_apply(a, run=fkproc.run):
