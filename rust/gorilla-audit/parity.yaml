@@ -3005,8 +3005,9 @@ commands:
     - id: sessions:opt:--all
       kind: option
       what: --all
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task` (status --all, watch --hours, truth --since, friction jobs --since), which reads the job ledger and asks GitHub, or to `sessions rule --all`, which writes the standing rule block into every agent''s global file'
     - id: sessions:opt:--allow-expensive
       kind: option
       what: --allow-expensive
@@ -3073,18 +3074,21 @@ commands:
     - id: sessions:opt:--here
       kind: option
       what: --here
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk friction ack KEY` saves the acknowledgement file (state/friction-ack.json), and `friction check` asks every peer over the cable (a link request, not a disk read)'
     - id: sessions:opt:--hours
       kind: option
       what: --hours
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task` (status --all, watch --hours, truth --since, friction jobs --since), which reads the job ledger and asks GitHub, or to `sessions rule --all`, which writes the standing rule block into every agent''s global file'
     - id: sessions:opt:--idle-minutes
       kind: option
       what: --idle-minutes
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:opt:--install
       kind: option
       what: --install
@@ -3094,18 +3098,21 @@ commands:
     - id: sessions:opt:--interval
       kind: option
       what: --interval
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is the data switch of verbs that stay Python: `sweep` (live process table, see --interval), `friction check` (asks peers over the cable and `ack` writes) and `task` (job ledger and GitHub); the verbs that are Rust (agent-sessions, roundup sitreps) have their own --json, proven in their rows'
     - id: sessions:opt:--keep
       kind: option
       what: --keep
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:opt:--model
       kind: option
       what: --model
@@ -3206,8 +3213,9 @@ commands:
     - id: sessions:opt:--since
       kind: option
       what: --since
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task` (status --all, watch --hours, truth --since, friction jobs --since), which reads the job ledger and asks GitHub, or to `sessions rule --all`, which writes the standing rule block into every agent''s global file'
     - id: sessions:opt:--stalled
       kind: option
       what: --stalled
@@ -3267,8 +3275,9 @@ commands:
     - id: sessions:fn:__init__._gb
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_gb
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it only formats the sweep line, whose numbers come from the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:fn:__init__._reap_now
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_reap_now
@@ -3286,8 +3295,9 @@ commands:
     - id: sessions:fn:__init__.cmd_friction
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_friction
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk friction ack KEY` saves the acknowledgement file (state/friction-ack.json), and `friction check` asks every peer over the cable (a link request, not a disk read)'
     - id: sessions:fn:__init__.cmd_task
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_task
@@ -3298,8 +3308,9 @@ commands:
     - id: sessions:fn:__init__.doctor
       kind: routine
       what: fieldkit/lifecycle/__init__.py::doctor
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it checks this machine''s rule files, desktop session store, household link and ledger (paths and the link registry only this computer knows); it changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:fn:__init__.main
       kind: routine
       what: fieldkit/lifecycle/__init__.py::main
@@ -3309,8 +3320,9 @@ commands:
     - id: sessions:verb:friction
       kind: verb
       what: friction
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk friction ack KEY` saves the acknowledgement file (state/friction-ack.json), and `friction check` asks every peer over the cable (a link request, not a disk read)'
     - id: sessions:verb:task
       kind: verb
       what: task
@@ -3321,23 +3333,30 @@ commands:
     - id: sessions:verb:roundup
       kind: verb
       what: roundup
-      status: gap
+      status: rust
       wave: 2
+      rust: 'roundup'
+      flag: 'sitreps'
+      proof: 'roundup sitreps: the read side of the roundup verb is Rust (wave 5); handover and allow --up-chain/--off stay Python (writers, see the roundup rows)'
+      proven_by: 'tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same'
     - id: sessions:verb:hidden
       kind: verb
       what: hidden
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `hidden --sitrep` writes and records a checked report file for each hidden session, and the scan keeps its throttle state in a file; the live scan also needs the process table (see sweep)'
     - id: sessions:verb:procs
       kind: verb
       what: procs
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it reads the live process table with psutil (every claude CLI''s memory, CPU over an interval and one environment variable of a process that is not ours); Rust std cannot read another process''s environment, and the unsafe OS calls would be a second copy of psutil. It changes nothing. NOT a writer: Zero must judge this reason'
     - id: sessions:verb:board
       kind: verb
       what: board
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes: `fk board add` appends a Board row to state/coordination/PLAN.md and `board cost` writes the cost rows there; the Rust program never edits the plan'
     - id: sessions:verb:tag
       kind: verb
       what: tag
