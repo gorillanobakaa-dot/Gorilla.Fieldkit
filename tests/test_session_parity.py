@@ -32,6 +32,36 @@ def test_parity_yaml_matches_the_code_so_no_capability_is_missing(capsys):
 
 
 
+def test_a_missing_row_is_put_in_and_no_other_line_moves():
+    text = (CRATE / "parity.yaml").read_text(encoding="utf-8")
+    for gone in ("capture:fn:cli._one_recipe", "cost:opt:--bill", DATA["commands"]["kpi"]["entries"][0]["id"]):
+        cut = _without(text, gone)
+        assert f"- id: {gone}\n" not in cut
+        back, added = gen.add_missing(cut, DATA)
+        assert added == [gone]
+        assert yaml.safe_load(back) == DATA
+        assert _without(back, gone) == cut                 # nothing but the row came in
+
+
+def _without(text, eid):
+    lines, out, skip = text.splitlines(keepends=True), [], False
+    for x in lines:
+        if x.lstrip().startswith("- id: "):
+            skip = x.strip() == f"- id: {eid}"
+        elif skip and not x.startswith("      "):
+            skip = False
+        if not skip:
+            out.append(x)
+    return "".join(out)
+
+
+def test_a_change_to_any_reader_the_map_lists_runs_this_file():
+    from fieldkit import testcost
+    for mods, _pat, _wave in gen.COMMANDS.values():
+        for m in mods:
+            assert Path(__file__).name in {Path(t).name for t in testcost.plan(CRATE.parents[1], paths=[m])["tests"]}, m
+
+
 def test_all_18_commands_and_the_cost_options_are_listed():
     assert set(chk.COMMANDS) <= set(DATA["commands"])
     for c, opts in chk.MUST_HAVE.items():
