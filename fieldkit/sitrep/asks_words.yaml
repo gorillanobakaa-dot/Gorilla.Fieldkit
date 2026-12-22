@@ -1,0 +1,31 @@
+# The words of the sitrep asks (fk sitrep: answer an ask with keys), per language (G17.50). Commands and keys stay English.
+en:
+  keys: "Keys for each ask: a = approve, n = no, s = later (the same as fk inbox). Enter = skip."
+  answer: "  Answer {n}: fk inbox show {n}"
+  no_keys: "  Ask {k}: no keys here; use fk inbox show {n}"
+  ask: "  Ask {k} of {total} (inbox {n}): a = approve, n = no, s = later, Enter = skip"
+  later: "  Later: nothing changes."
+es:
+  keys: "Teclas para cada petición: a = aprobar, n = no, s = luego (igual que fk inbox). Enter = saltar."
+  answer: "  Responder {n}: fk inbox show {n}"
+  no_keys: "  Petición {k}: aquí no hay teclas; usa fk inbox show {n}"
+  ask: "  Petición {k} de {total} (buzón {n}): a = aprobar, n = no, s = luego, Enter = saltar"
+  later: "  Luego: no cambia nada."
+it:
+  keys: "Tasti per ogni richiesta: a = approva, n = no, s = dopo (come fk inbox). Invio = salta."
+  answer: "  Rispondi {n}: fk inbox show {n}"
+  no_keys: "  Richiesta {k}: qui niente tasti; usa fk inbox show {n}"
+  ask: "  Richiesta {k} di {total} (posta {n}): a = approva, n = no, s = dopo, Invio = salta"
+  later: "  Dopo: non cambia nulla."
+pt:
+  keys: "Teclas para cada pedido: a = aprovar, n = não, s = depois (como fk inbox). Enter = saltar."
+  answer: "  Responder {n}: fk inbox show {n}"
+  no_keys: "  Pedido {k}: aqui não há teclas; usa fk inbox show {n}"
+  ask: "  Pedido {k} de {total} (caixa {n}): a = aprovar, n = não, s = depois, Enter = saltar"
+  later: "  Depois: nada muda."
+ro:
+  keys: "Taste pentru fiecare cerere: a = aprobă, n = nu, s = mai târziu (ca la fk inbox). Enter = sari."
+  answer: "  Răspunde {n}: fk inbox show {n}"
+  no_keys: "  Cererea {k}: aici nu sunt taste; folosește fk inbox show {n}"
+  ask: "  Cererea {k} din {total} (casetă {n}): a = aprobă, n = nu, s = mai târziu, Enter = sari"
+  later: "  Mai târziu: nu se schimbă nimic."

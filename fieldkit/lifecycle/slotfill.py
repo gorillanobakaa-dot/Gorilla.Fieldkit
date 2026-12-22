@@ -420,7 +420,11 @@ def owned_by_named_plan(led, row_text):
 
 def _row_ids_of_brief(brief):
     name = Path(str(brief or "")).name
-    return name[4:-3].split("-") if name.startswith("row-") and name.endswith(".md") else []
+    if not (name.startswith("row-") and name.endswith(".md")):
+        return []
+    # cut only where the next id begins: G11.45-skill-trash-9a96cb is ONE row. Cut at every "-" it was never found in the
+    # ledger, so its tries were never counted and the same finished row was started again and again (2026-12-22)
+    return re.split(r"-(?=[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?:-|$))", name[4:-3])
 
 
 def ledger_jobs(led, row):
