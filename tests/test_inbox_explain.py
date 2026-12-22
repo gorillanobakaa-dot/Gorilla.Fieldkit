@@ -123,3 +123,14 @@ def test_the_real_inbox_refuses_a_test_or_a_fixture_text(monkeypatch):
     monkeypatch.delenv("PYTEST_CURRENT_TEST")
     with pytest.raises(ValueError, match="fixture"):
         inbox.add("Reboot the laptop", "it is stuck", "fieldkit sync", kind="hardline", explain=FIELDS)
+
+
+def test_the_same_question_in_other_words_is_stopped_with_the_answer(capsys):
+    # 2026-12-22: the Google account for Antigravity was asked six times in other words, answered each time
+    n = inbox.add("Verify your free cloud account for the builder", "why", kind="hardline", explain=FIELDS)["n"]
+    inbox.done(n, "the account exists")
+    ask = dict(rest=["Confirm your cloud account for the builder program", "Why"], fields=FIELDS)
+    assert cli.cmd_inbox(_args(**ask)) == 3
+    out = capsys.readouterr().out
+    assert "ASKED BEFORE, IN OTHER WORDS" in out and "the account exists" in out and "--changed" in out
+    assert inbox.items("open") == []
