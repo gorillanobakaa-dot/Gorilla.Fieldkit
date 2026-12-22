@@ -39,10 +39,22 @@ KINDS = ("hook", "loop", "gate", "ci", "gap")      # gap:ROW = not enforced yet;
 PARAM = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
+_LOADED = {}          # path -> (size, mtime_ns, parsed): a cookbook is parsed once until it changes
+
+
 def load(path):
     """-> the cookbook dict, or {"_error": why} when the file is not YAML."""
+    import copy
     try:
-        d = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        p = Path(path)
+        st = p.stat()
+        key = (st.st_size, st.st_mtime_ns)
+        hit = _LOADED.get(str(p))
+        if hit and hit[0] == key:
+            d = copy.deepcopy(hit[1])
+        else:
+            d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            _LOADED[str(p)] = (key, copy.deepcopy(d))
     except (OSError, yaml.YAMLError) as e:
         return {"_error": f"not readable YAML: {e}"}
     return d if isinstance(d, dict) else {"_error": "the top level must be a mapping"}
