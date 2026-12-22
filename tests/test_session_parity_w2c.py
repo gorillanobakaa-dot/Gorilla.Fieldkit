@@ -302,7 +302,7 @@ def test_every_rust_row_of_these_three_commands_names_a_test_that_exists():
                 # a later wave (w2d) proves the rest of metrics: the row names the file that holds the proof
                 assert f in ("tests/test_session_parity_w2c.py", "tests/test_session_parity_w2d.py"), e["id"]
                 assert f"def {t}(" in (ROOT / f).read_text(encoding="utf-8"), e["id"]
-                assert e["proof"] == e["proven_by"]
+                assert e["proof"] == e["proven_by"] or (t in e["proof"] and f in e["proof"]), e["id"]   # w2d writes the proof as a sentence naming both
             if e["status"] == "keep-python":
                 assert len(e["why"]) > 20, e["id"]
     assert n >= 30
