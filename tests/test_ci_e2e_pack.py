@@ -211,3 +211,12 @@ def test_the_failed_log_keeps_a_red_packed_script_that_the_tail_cut_off():
             return (0, "[7]", "") if args[0] == "api" else (0, log, "")
 
     assert "FAILED-E2E [e2e / e2e-ci-linux]" in GH().failed_log("abc", lines=5)
+
+
+def test_the_runner_planner_reads_the_same_config_file_without_refusing_the_pack_key():
+    """Run 51046247066: `fieldkit ci plan` refused .github/ci.yaml ("unknown key 'e2e_pack'"), so nothing ran at all."""
+    from fieldkit.method import ciplan
+
+    config = ciplan.load_config(str(ROOT / ".github" / "ci.yaml"))
+    assert config["e2e_pack"]["per_pack"] == e2e.per_pack()
+
