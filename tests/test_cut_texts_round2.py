@@ -185,4 +185,4 @@ def test_the_zero_seat_refusal_is_one_sentence_in_both_places():                
     line = nested.zero_seat_line("S1", "Zero")
     assert line == "ZERO: S1 holds the Zero seat now (Zero); Zero leaves only through fieldkit zero retire"
     import inspect
-    assert inspect.getsource(nested).count("holds the Zero seat now") == 1
+    assert inspect.getsource(nested).count("zero_seat_line(") == 3

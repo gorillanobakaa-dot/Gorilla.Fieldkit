@@ -665,7 +665,7 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, ggu
                 time.sleep(3)
                 rc = p.poll()
             except OSError as e:
-                return False, [f"lms not found; llama-server is, but it did not start ({e}). Run this yourself:", command]
+                return False, [f"lms not found; llama-server is, but NOT STARTED ({e}). Run this yourself:", command]
             if rc is not None:
                 return False, [f"llama-server started and ended at once (exit {rc}). Run it in a terminal to see why:", command]
             return True, [f"lms not found; llama-server STARTED (pid {p.pid}) on port 8080 and is loading the model: "
