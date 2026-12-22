@@ -183,6 +183,10 @@ class HookPorts:
     def timer_on(self):
         return install()
 
+    def timers_follow(self):
+        from ..zero import schedule
+        return schedule.follow_update()
+
     def timer_stale(self):
         return timer_stale()
 
@@ -758,16 +762,8 @@ def timer_stale(plan_fn=None):
         steps = (plan_fn or _plan)()
     except Exception:  # noqa: BLE001
         return False
-    for s in steps or []:
-        if s[0] not in ("write", "write-utf16"):
-            continue
-        try:
-            have = Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8")
-        except (OSError, UnicodeError):
-            return True
-        if have != s[2]:
-            return True
-    return False
+    from ..zero import schedule
+    return schedule.differs(steps)
 
 
 def remove(apply_fn=None):
@@ -2162,6 +2158,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 elif getattr(p, "timer_stale", None) and p.timer_stale():
                     timer = p.timer_on()                 # an update changed the timer (2026-12-14: no 5-minute stop)
                     ctx["actions"].append(_act("timer", "refresh", f"the installed timer was an older version: {timer}"))
+                for name in p.timers_follow() if hasattr(p, "timers_follow") else ():
+                    ctx["actions"].append(_act("timer", "refresh", f"written again after an update: {name}"))
         save_state(st)
         journal(p, ctx["actions"], now)
         if gh_err:
