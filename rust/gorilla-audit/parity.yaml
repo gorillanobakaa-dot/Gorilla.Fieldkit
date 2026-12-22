@@ -1425,18 +1425,21 @@ commands:
     - id: rotate:opt:--as-session
       kind: option
       what: --as-session
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate takeover`, which CHANGES the takeover store: it records the acknowledgement once (rotate.takeover)"
     - id: rotate:opt:--brief
       kind: option
       what: --brief
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate successor`, which STARTS something: it opens a named terminal window or asks Zero for a visible session and locks the old session"
     - id: rotate:opt:--ci-run
       kind: option
       what: --ci-run
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover`, which WRITES: it writes the PLAN.md section, the note, the brief and the journal line (rotate.handover)"
     - id: rotate:opt:--cwd
       kind: option
       what: --cwd
@@ -1445,8 +1448,9 @@ commands:
     - id: rotate:opt:--done
       kind: option
       what: --done
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover`, which WRITES: it writes the PLAN.md section, the note, the brief and the journal line (rotate.handover)"
     - id: rotate:opt:--exclude
       kind: option
       what: --exclude
@@ -1460,8 +1464,9 @@ commands:
     - id: rotate:opt:--hook
       kind: option
       what: --hook
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it runs the hook of every session: it writes the session's mark and verdict log, starts the keeper tick and the auto-report; the read parts are Rust verbs (stop-refusal, judged, table)"
     - id: rotate:opt:--hours
       kind: option
       what: --hours
@@ -1470,13 +1475,15 @@ commands:
     - id: rotate:opt:--install
       kind: option
       what: --install
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate rule`, which WRITES: --install appends the rotate rule to an instruction file (rotate.install_rule)"
     - id: rotate:opt:--job-id
       kind: option
       what: --job-id
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover and successor`, which WRITE or START: handover writes the PLAN.md section, note, brief and journal; successor opens a window and locks the old session"
     - id: rotate:opt:--json
       kind: option
       what: --json
@@ -1485,13 +1492,15 @@ commands:
     - id: rotate:opt:--learned
       kind: option
       what: --learned
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover`, which WRITES: it writes the PLAN.md section, the note, the brief and the journal line (rotate.handover)"
     - id: rotate:opt:--name
       kind: option
       what: --name
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate successor (rotate_window.start_claude)`, which STARTS a process: a fresh claude in a named terminal window"
     - id: rotate:opt:--newest
       kind: option
       what: --newest
@@ -1500,28 +1509,33 @@ commands:
     - id: rotate:opt:--next
       kind: option
       what: --next
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover`, which WRITES: it writes the PLAN.md section, the note, the brief and the journal line (rotate.handover)"
     - id: rotate:opt:--not-verified
       kind: option
       what: --not-verified
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover`, which WRITES: it writes the PLAN.md section, the note, the brief and the journal line (rotate.handover)"
     - id: rotate:opt:--note
       kind: option
       what: --note
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate takeover`, which CHANGES the takeover store: it records the acknowledgement once (rotate.takeover)"
     - id: rotate:opt:--origin
       kind: option
       what: --origin
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate successor`, which STARTS something: it opens a named terminal window or asks Zero for a visible session and locks the old session"
     - id: rotate:opt:--plan-file
       kind: option
       what: --plan-file
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover`, which WRITES: it writes the PLAN.md section, the note, the brief and the journal line (rotate.handover)"
     - id: rotate:opt:--session
       kind: option
       what: --session
@@ -1530,13 +1544,18 @@ commands:
     - id: rotate:opt:--session-id
       kind: option
       what: --session-id
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate successor (rotate_window.start_claude)`, which STARTS a process: a fresh claude in a named terminal window"
     - id: rotate:opt:--short
       kind: option
       what: --short
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-branch
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:opt:--source
       kind: option
       what: --source
@@ -1545,13 +1564,15 @@ commands:
     - id: rotate:opt:--stop-hook
       kind: option
       what: --stop-hook
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it runs the stop-hook of every session: it writes the session's mark and verdict log, starts the keeper tick and the auto-report; the read parts are Rust verbs (stop-refusal, judged, table)"
     - id: rotate:opt:--title
       kind: option
       what: --title
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it is an option of `rotate handover and successor`, which WRITE or START: handover writes the PLAN.md section, note, brief and journal; successor opens a window and locks the old session"
     - id: rotate:opt:--transcript
       kind: option
       what: --transcript
@@ -1560,8 +1581,12 @@ commands:
     - id: rotate:opt:--verify
       kind: option
       what: --verify
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-head
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:fn:rotate._activity_mtime
       kind: routine
       what: fieldkit/tokens/rotate.py::_activity_mtime
@@ -1659,8 +1684,9 @@ commands:
     - id: rotate:fn:rotate._hook_line_core
       kind: routine
       what: fieldkit/tokens/rotate.py::_hook_line_core
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it saves the session's mark state/rotate/said/ID.json and appends verdicts.jsonl on every changed level; the verdict itself is the Rust verb judged"
     - id: rotate:fn:rotate._in_background
       kind: routine
       what: fieldkit/tokens/rotate.py::_in_background
@@ -1834,8 +1860,9 @@ commands:
     - id: rotate:fn:rotate._wakes
       kind: routine
       what: fieldkit/tokens/rotate.py::_wakes
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES state: ci_wake.take consumes the wake notes of a session, so a second call returns nothing"
     - id: rotate:fn:rotate._worktree_branch
       kind: routine
       what: fieldkit/tokens/rotate.py::_worktree_branch
@@ -1857,8 +1884,9 @@ commands:
     - id: rotate:fn:rotate._zero_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::_zero_lines
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it rewrites the Zero anchor and the Zero seat's mark file, and appends verdicts.jsonl"
     - id: rotate:fn:rotate.agent_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::agent_rule
@@ -1993,13 +2021,15 @@ commands:
     - id: rotate:fn:rotate.hook
       kind: routine
       what: fieldkit/tokens/rotate.py::hook
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it prints the hook line and, through hook_line, writes the session's mark and verdicts.jsonl and runs the keeper tick"
     - id: rotate:fn:rotate.hook_line
       kind: routine
       what: fieldkit/tokens/rotate.py::hook_line
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS the keeper tick (keeper.hook_tick) and writes through _hook_line_core; the read parts are Rust verbs"
     - id: rotate:fn:rotate.install_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::install_rule
@@ -2029,8 +2059,9 @@ commands:
     - id: rotate:fn:rotate.main
       kind: routine
       what: fieldkit/tokens/rotate.py::main
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it DISPATCHES the writers: check (appends verdicts.jsonl), handover, takeover, successor, rule --install; each reader it calls is a Rust verb of ga rotate"
     - id: rotate:fn:rotate.measure
       kind: routine
       what: fieldkit/tokens/rotate.py::measure
@@ -2129,8 +2160,9 @@ commands:
     - id: rotate:fn:rotate.stop_hook
       kind: routine
       what: fieldkit/tokens/rotate.py::stop_hook
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES and STARTS: it runs the keeper tick, the auto-report to Zero, the watchguard and the next-order, and asks gh for each PR; the read part (stop-refusal of the PreToolUse hook) is a Rust verb"
     - id: rotate:fn:rotate.surface
       kind: routine
       what: fieldkit/tokens/rotate.py::surface
@@ -2326,8 +2358,9 @@ commands:
     - id: rotate:verb:stop-hook
       kind: verb
       what: stop-hook
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES and STARTS: the Stop hook runs the keeper tick, the auto-report and the next-order, and asks gh for each PR (rotate.stop_hook)"
     - id: rotate:verb:surface
       kind: verb
       what: surface
