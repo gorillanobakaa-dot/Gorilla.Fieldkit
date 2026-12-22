@@ -172,6 +172,7 @@ def test_a_worktree_named_by_a_plain_word_is_free_and_every_unclear_word_stays_r
         assert cg.pretool(call(cmd, main)) is None, cmd
     for cmd in (f"M={main.as_posix()}; cd $M && git switch x", "cd $W && git switch x", f"W={wt.as_posix()}; cd '$W'; git switch x",
                 f"W={wt.as_posix()}; W={main.as_posix()}; cd $W && git switch x", f"false && W={wt.as_posix()}; cd $W; git switch x",
+                f"W={wt.as_posix()}; true && W={main.as_posix()}; cd $W; git switch x",
                 f"W={wt.as_posix()}; read W; cd $W; git switch x", f"W=$(cat f); cd $W; git switch x",
                 f"W={wt.as_posix()}; unset W; cd $W; git switch x", f"W={wt.as_posix()} true; cd $W; git switch x",
                 f"W={wt.as_posix()} | cat; cd $W; git switch x"):
