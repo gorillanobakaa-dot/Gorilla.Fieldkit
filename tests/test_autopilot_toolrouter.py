@@ -556,6 +556,16 @@ def test_broad_is_a_disk_a_home_or_a_system_folder(path, want):
     ("home/.claude/settings.json", True),
     ("home/.ssh/known_hosts.py", True),
     ("x/server.key", True),
+    ("fieldkit/bugreport/profiles/firefox.yaml", False),   # a tracked table in a folder called profiles: it was refused
+    ("docs/dual-track/core/STATE.json", False),            # a tracked state.json of the project's own documents
+    ("x/config.json", False),
+    ("x/auth.json", True),                                 # a sign-in store by name: closed even when tracked
+    ("x/profiles/token.json", True),                       # the store's own name stays closed, tracked or not
+    ("x/profiles/secrets.yaml", True),
+    ("x/User Data/Default/Login Data", True),              # a browser's own files: no program text, no data table
+    ("x/User Data/Default/Preferences", True),
+    ("x/Profiles/abc.default/key4.db", True),
+    ("home/.claude/projects/x/state.json", True),          # an agent's own folder stays closed whatever git says
 ])
 def test_program_text_is_not_a_credential_file_because_of_a_word_in_its_path(name, refused, monkeypatch):
     from fieldkit.autopilot import say

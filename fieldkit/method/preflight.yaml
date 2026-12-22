@@ -231,7 +231,6 @@ ci_workflows: [.github/workflows/tests.yml, .github/workflows/e2e.yml, .github/w
 e2e_smoke:
 - agents doctor --json
 - cards rationale
-- compileonce check
 - exam report
 - explain peers-shot
 - explain power-control
@@ -265,7 +264,7 @@ ci_steps:
 - {run: fieldkit ci durations, exempt: "fetches and merges recorded test timings from GitHub artifacts; a missing one only degrades the shard split"}
 - {run: "fieldkit agents doctor --json", gate: e2e-cli-smoke}
 - {run: "fieldkit cards rationale", gate: e2e-cli-smoke}
-- {run: "fieldkit compileonce check", gate: e2e-cli-smoke}
+- {run: "fieldkit compileonce check", exempt: "judges this computer's compiled files, not the commit (none is committed); CI runs it after its own build"}
 - {run: "fieldkit exam report", gate: e2e-cli-smoke}
 - {run: "fieldkit explain peers-shot", gate: e2e-cli-smoke}
 - {run: "fieldkit explain power-control", gate: e2e-cli-smoke}

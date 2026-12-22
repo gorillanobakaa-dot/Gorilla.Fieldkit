@@ -98,6 +98,17 @@ def test_the_e2e_workflows_are_audited():
     assert {".github/workflows/e2e.yml", ".github/workflows/e2e-l15.yml"} <= set(data["ci_workflows"])
 
 
+def test_the_push_gate_does_not_judge_this_computers_compiled_files():
+    """2026-12-22: a push was refused because 9 compiled files in the worktree were older than their source. No
+    compiled file is committed, so the smoke said nothing about the change; CI runs it after its own build."""
+    from fieldkit.core import settings
+    from fieldkit.method import e2esmoke
+    assert "compileonce check" not in e2esmoke.commands(ROOT)
+    data = settings.read_file(ROOT / "fieldkit" / "method" / "preflight.yaml")
+    row = [r for r in data["ci_steps"] if r["run"] == "fieldkit compileonce check"]
+    assert len(row) == 1 and row[0].get("exempt") and "gate" not in row[0]
+
+
 def test_e2e_smoke_gate_names_the_command_that_fails(tmp_path):
     from fieldkit.method import e2esmoke
     r = repo(tmp_path, spec=SPEC + "e2e_smoke:\n- no-such-verb-xyz\n")

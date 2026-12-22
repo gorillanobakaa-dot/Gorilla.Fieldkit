@@ -1,0 +1,10 @@
+# The ready search programs find their own build: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/findbin_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_desk_findbin.py
+- file: fieldkit/desk/findbin.py
+  swap:
+  - 'r["conclusion"] == "success"]'
+  - 'True]'
+- file: fieldkit/desk/findbin.py
+  swap:
+  - 'if tree == trees[0] and " tree " in tree]'
+  - ']'
