@@ -344,6 +344,26 @@ def _tests_naming(q, test_files, sources):
             hits.add(str(t))
     return hits
 
+_DOC_NAME = None
+
+
+def _doc_readers(test_files, sources):
+    """{documentation file name: {tests whose text has it}}, built in ONE pass over the tests: a pull request with
+    400 plan rows asks 400 times and reads the tests once. Names many trees share (README.md) are left out."""
+    global _DOC_NAME
+    if _DOC_NAME is None:
+        ends = "|".join(sorted(s[1:] for s in DOC_SUFFIXES))
+        _DOC_NAME = re.compile(r"(?<![\w.-])[\w-][\w.-]*\.(?:" + ends + r")(?![\w-])")
+    out = {}
+    for t in test_files:
+        if t not in sources:
+            sources[t] = t.read_text(encoding="utf-8", errors="replace")
+        for name in set(_DOC_NAME.findall(sources[t])):
+            if name not in COMMON_NAMES and len(name) >= 6:
+                out.setdefault(name, set()).add(str(t))
+    return out
+
+
 def _package_tests(q, imports):
     """A file inside a package no test names (fieldkit/emerge/recipes/x.yaml, fieldkit/buildh/x.js, an untested
     module): the tests that import the nearest enclosing package that any test imports."""
@@ -497,6 +517,7 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
     tmap = testmap(repo)
     also = testmap_also(repo)
     chosen, unmapped, direct = set(), [], set()        # direct: the tests that import/are/are mapped to the file itself
+    doc_readers = None                                 # documentation name -> the tests naming it, built on first need
     sources = {}                                       # test file -> its text, read on first need (2026-12-10: the
                                                        # repository-wide guard timed out at 300 s re-reading them)
     for p in paths:
@@ -508,8 +529,16 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             direct.add(str(repo / q))
             continue
         if Path(q).suffix.lower() in DOC_SUFFIXES and not q.startswith(CODE_TREES):
+            # documentation runs no test, EXCEPT the tests that read it: a map row, or a test that has its name
+            # (main red 2026-12-22, third time: AGENTS.md went over its budget and its own test was never selected)
+            if doc_readers is None:
+                doc_readers = _doc_readers(test_files, sources)
+            read_by = {str(repo / t) for g, ts in also + tmap if _glob_match(q, g) for t in ts} | \
+                doc_readers.get(Path(q).name, set())
+            chosen |= read_by
+            direct |= read_by
             continue
-        extra = {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
+        extra ={str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
         if q in CARD_ID_FILES:                         # every test that reads card ids, whatever else is selected
             extra |= {str(repo / t) for t in CARD_ID_READERS if (repo / t).is_file()}
         chosen |= extra                                # `also: true` rows add their tests and selection goes on
@@ -558,8 +587,11 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             chosen |= hits
         else:
             unmapped.append(q)
-    return {"tests": sorted(chosen), "direct": sorted(direct & chosen), "unmapped": unmapped, "docs_only": is_docs_only(paths),
-            "no_code": is_no_code(paths, lambda q: diff_lines(q) if q.replace("\\", "/") in VERSION_FILES else []),
+    # "nothing to test" is true only when nothing was selected: a document a test reads selected that test above
+    return {"tests": sorted(chosen), "direct": sorted(direct & chosen), "unmapped": unmapped,
+            "docs_only": is_docs_only(paths) and not chosen,
+            "no_code": not chosen and is_no_code(
+                paths, lambda q: diff_lines(q) if q.replace("\\", "/") in VERSION_FILES else []),
             "changed": paths}
 
 
