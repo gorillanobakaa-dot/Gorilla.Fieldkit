@@ -30,6 +30,16 @@ def test_a_pull_request_that_changes_a_rust_program_runs_its_e2e_on_both_systems
     assert e2e.select(["rust/no-such-program/src/x.rs", "rust/README.md"]) == {"e2e": [], "e2e_l15": []}
 
 
+def test_a_change_of_a_python_reader_compares_it_with_its_rust_twin(monkeypatch):
+    """2026-12-22: lifecycle/roundup.py changed alone, merged green, and main turned red."""
+    monkeypatch.chdir(ROOT)
+    both = ["e2e-gorilla-audit-linux", "e2e-gorilla-audit-windows"]
+    assert e2e.select(["fieldkit/lifecycle/roundup.py"])["e2e_l15"] == both
+    assert e2e.select(["fieldkit/lifecycle/roles.yaml"])["e2e_l15"] == both, "a settings file built into the program"
+    assert all((ROOT / p).is_file() for p in e2e.twins())
+    assert e2e.select(["docs/VISION.md"]) == {"e2e": [], "e2e_l15": []}
+
+
 def test_main_runs_everything(monkeypatch, tmp_path):
     monkeypatch.chdir(ROOT)
     out = tmp_path / "out"

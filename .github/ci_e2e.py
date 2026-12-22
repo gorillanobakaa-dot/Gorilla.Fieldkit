@@ -32,6 +32,25 @@ def jobs_of(name):
     return {job: " ".join(str(s.get("run", "")) for s in body.get("steps") or []) for job, body in data["jobs"].items()}
 
 
+PROOF_IMPORT = re.compile(r"^\s*from (fieldkit[\w.]*) import ([\w, ]+)", re.M)
+
+
+def twins():
+    """-> the files that rust/gorilla-audit answers for: every Python reader its parity tests compare it with, and every
+    settings file built into it. 2026-12-22: a text in lifecycle/roundup.py changed, its Rust twin did not, the pull
+    request merged green and main turned red, because only main compared the two."""
+    out = set()
+    for test in Path("tests").glob("test_session_parity*.py"):
+        for pkg, names in PROOF_IMPORT.findall(test.read_text(encoding="utf-8")):
+            base = pkg.replace(".", "/")
+            for name in (n.split(" as ")[0].strip() for n in names.split(",")):
+                at = (f"{base}/{name}.py", f"{base}/{name}/__init__.py", f"{base}.py", f"{base}/__init__.py")
+                out.add(next((p for p in at if Path(p).is_file()), at[0]))
+    for src in Path("rust/gorilla-audit/src").glob("*.rs"):
+        out.update(re.findall(r'include_str!\("\.\./\.\./\.\./([^"]+)"\)', src.read_text(encoding="utf-8")))
+    return out
+
+
 def select(paths):
     """A pull request runs only the e2e jobs whose own script it adds or changes, so a new proof proves itself before
     the merge. Every other e2e job runs on main after the merge and nightly (the GitHub fast path, G3)."""
@@ -44,6 +63,9 @@ def select(paths):
             own = f".github/e2e/{parts[1].replace('-', '_')}.py"
             if Path(own).is_file() and own not in scripts:
                 scripts.append(own)
+    own = ".github/e2e/gorilla_audit.py"
+    if own not in scripts and not twins().isdisjoint(paths or []):
+        scripts.append(own)
     return {name: sorted(job for job, run in jobs_of(name).items() if any(s in run for s in scripts))
             for name in WORKFLOWS}
 

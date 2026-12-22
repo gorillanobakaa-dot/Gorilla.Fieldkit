@@ -63,3 +63,8 @@
 - file: fieldkit/method/mainred.py
   swap: ["    if job_running(rec, led):", "    if False:"]
   why: "24 hours alone never starts a second fix job while the last one still runs"
+- file: .github/ci_e2e.py
+  swap:
+  - '    if own not in scripts and not twins().isdisjoint(paths or []):'
+  - '    if False:'
+  why: a changed Python reader is compared with its Rust twin before the merge
