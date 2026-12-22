@@ -50,7 +50,7 @@ def test_teach_propose_gives_the_same_drafts_field_by_field(tmp_path):
     for f in ("pipeline-draft.yaml", "signatures-draft.yaml", "cards-draft.yaml"):
         assert _load(b / f) == _load(a / f), f
     assert (b / "PROPOSAL.md").read_text(encoding="utf-8") == (a / "PROPOSAL.md").read_text(encoding="utf-8")
-    assert res["failed"] == 2 and res["cards"] == 1      # the fixture really holds failures and a repeated program
+    assert res["failed"] == 2 and res["cards"] == 2      # the fixture really holds failures and two repeated programs (pytest, tool.sh)
 
 def test_teach_propose_name_and_refusals(tmp_path):
     from fieldkit.teach import propose

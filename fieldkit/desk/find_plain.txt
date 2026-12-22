@@ -860,6 +860,7 @@ command:show help|Shows all the network commands, with examples.|Arată toate co
 command:capture absorb|Moves records saved in a side folder into the main record store.|Mută în arhiva principală înregistrările rămase într-un folder separat.
 command:capture adopted|Lists the tools made from recorded work, or runs one of them.|Arată uneltele făcute din munca înregistrată sau pornește una.
 command:capture classify|Gives every open recorded item a final state, with proof.|Dă fiecărui lucru înregistrat o stare finală, cu dovadă.
+command:capture workflow check|Checks that a recorded workflow offers a weak model only the steps it can finish.|Verifică dacă un flux înregistrat oferă unui model slab doar pașii pe care îi poate termina.
 command:capture corrections|Matches the owner's corrections to the gate that catches each, and lists the ones with no gate.|Potrivește corecturile proprietarului cu poarta care le oprește și arată cele fără poartă.
 command:capture stores|Shows every place on this computer where an AI agent keeps its sessions, without opening them.|Arată fiecare loc de pe acest calculator unde un agent AI își ține sesiunile, fără să le deschidă.
 command:capture coverage|Says which AI assistant histories were read and which were not, and why.|Spune ce istorii ale asistenților AI au fost citite, care nu și de ce.

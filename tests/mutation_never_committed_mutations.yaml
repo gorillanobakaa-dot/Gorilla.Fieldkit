@@ -1,0 +1,9 @@
+- file: fieldkit/method/mutate.py
+  swap: ["if f in changed and blob not in good[f])", "if False)"]
+  why: a line broken on purpose for a test is never committed
+- file: fieldkit/method/mutate.py
+  swap: ["and blob not in good[f])", ")"]
+  why: a good staged file is not refused only because a run is testing it
+- file: fieldkit/lifecycle/acceptline.py
+  swap: ['hits[-1].strip("`").strip()', 'hits[-1]']
+  why: a finished job is not sent back for the marks around its command
