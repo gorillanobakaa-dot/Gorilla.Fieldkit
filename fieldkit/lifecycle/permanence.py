@@ -103,10 +103,41 @@ def _gh_open_prs(root):
         return None
 
 
-def _should_skip_keeper(wt, now, open_branches):
+def _head_branch(wt):
+    """-> the branch a worktree stands on, read from its files (no subprocess); '' = detached or unreadable."""
+    dot = Path(wt) / ".git"
+    try:
+        if dot.is_file():
+            dot = Path(wt) / dot.read_text(encoding="utf-8").strip()[7:].strip()
+        head = (dot / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    return head[16:] if head.startswith("ref: refs/heads/") else ""
+
+
+def _branches(repo):
+    """-> {branch: (time of its last commit, is it in origin/main)} for the whole repository, in two git calls. One pass
+    asked git four things about each of 390 worktrees: 112 s before the keeper went on (2026-12-22)."""
+    default = _default_ref(repo)
+    every = _git(repo, "for-each-ref", "--format=%(committerdate:unix) %(refname:lstrip=2)", "refs/heads")
+    merged = _git(repo, "for-each-ref", "--merged", default, "--format=%(refname:lstrip=2)", "refs/heads") if default else ""
+    if every is None or merged is None:
+        return {}
+    inside = set(merged.splitlines())
+    rows = (line.split(" ", 1) for line in every.splitlines() if " " in line)
+    return {name: (int(ct), name in inside) for ct, name in rows if ct.isdigit()}
+
+
+def _should_skip_keeper(wt, now, open_branches, known=None):
     """True when keeper should skip wt: under fieldkit-scratch, merged into origin/main, or >7d old with no open PR."""
     if "fieldkit-scratch" in wt.parts or "fieldkit-scratch" in wt.resolve().parts:
         return True
+    branch = _head_branch(wt)
+    fact = (known or {}).get(branch)
+    if fact:                                              # known from the two calls for the whole repository
+        if branch in MAIN_NAMES:
+            return False
+        return fact[1] or (open_branches is not None and branch not in open_branches and now - fact[0] > 7 * 86400)
     branch = (_git(wt, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
     if not branch or branch in MAIN_NAMES:
         return False
@@ -348,7 +379,7 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
     if gh_fn is None and session is None and open_branches is not None:
         gh_fn = lambda r, b: ([{"number": 0, "state": "OPEN", "url": ""}] if b in open_branches else [])
     found, seen = [], set()
-    checked, skipped = 0, 0
+    checked, skipped, known = 0, 0, {}
     for wt in _candidates(repo_list, roots_scope):
         key = str(wt.resolve())
         if key in seen:
@@ -356,7 +387,11 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
         seen.add(key)
         if roots_scope is not None and wt.resolve() not in roots_scope:
             continue
-        if keeper and session is None and _should_skip_keeper(wt, now_val, open_branches):
+        if keeper and session is None:
+            shared = _common(wt)
+            if shared not in known:
+                known[shared] = _branches(wt)
+        if keeper and session is None and _should_skip_keeper(wt, now_val, open_branches, known[shared]):
             skipped += 1
             continue
         checked += 1

@@ -332,6 +332,12 @@ def callers(pattern, own):
     return sorted(rel for rel, t in _texts().items() if rel not in mine and rx.search(t))
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from parity_w5 import KEEP_W5, MAPPED_W5  # noqa: E402 - wave 5, the rest: handoff, roundup, harvest
+MAPPED.update(MAPPED_W5)
+KEEP.update(KEEP_W5)
+
+
 def build(old, with_callers=True):
     old_entries = {}
     for c in (old.get("commands") or {}).values():
@@ -351,7 +357,7 @@ def build(old, with_callers=True):
             if eid in MAPPED:
                 v, f, pr = MAPPED[eid]
                 e.update(status="rust", rust=v, flag=f, proof=pr)
-                if any(s in pr for s in ("_w1.py", "_w2b", "_w2c.py", "_w5.py")):
+                if any(s in pr for s in ("_w1.py", "_w2b", "_w2c.py")) or re.search(r"_w5[a-z]?\.py", pr):
                     e["proven_by"] = pr
             if eid in KEEP:
                 e.update(status="keep-python", why=KEEP[eid])

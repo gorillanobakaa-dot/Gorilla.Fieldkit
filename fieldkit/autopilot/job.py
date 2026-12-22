@@ -160,6 +160,9 @@ def _run_job(job_dir, brief, cwd, budget=None, job_id=None, max_continuations=3,
         if cp.get("fixing") or cp.pop("rotate_next", None):
             mode, sid = "checkpoint", None          # a rotated session is never resumed: that is the monster
         prompt = first_prompt(brief, d, job_id, b) if mode == "start" else resume_prompt(brief, d, job_id, cp, mode)
+        if cp.get("rows_left") and cp.pop("go_on", None):
+            from ..lifecycle import batchrows
+            prompt = batchrows.prompt(cp["rows_left"], job_id) + prompt
         t0 = now()
         bud.start(d, b, t0)
         say(f"    {job_id}: attempt {len(cp['attempts']) + 1} ({mode}{' ' + sid[:8] if sid else ''})")
@@ -179,6 +182,15 @@ def _run_job(job_dir, brief, cwd, budget=None, job_id=None, max_continuations=3,
         cp["last_end"] = f"{kind}: {detail[:200]}"
         cp.pop("fixing", None)                      # the fix run is one attempt; fix_used stops a second one
         if kind == "success":
+            from ..lifecycle import batchrows
+            cp["said"] = f"{cp.get('said', '')}\n{res.get('result') or detail}"[-20000:]      # detail is cut at 300
+            todo = batchrows.go_on(brief, cp["said"], cp.get("rows_left"), job_id)
+            if todo:
+                cp.update(rows_left=todo, go_on=True, status="paused-resumable", last_end=f"{len(todo)} rows left")
+                ck.handoff(d, cwd, job_id, cp["last_end"], cp["said"], since=t0, wip={}, start_head=cp.get("start_head"))
+                ck.save(d, cp)
+                say(f"    {job_id}: {len(todo)} rows have no outcome yet; it goes on with {todo[0]}")
+                continue
             cp["status"] = "done"
             cp["result"] = detail
             ck.save(d, cp)

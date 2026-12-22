@@ -413,6 +413,19 @@ def test_keeper_scan_skips_merged_stale_scratch_and_calls_gh_once(tmp_path, monk
     assert "keeper: checked 1, skipped 3 worktrees" in out
 
 
+    # 2026-12-22: 390 worktrees cost 112 s of a pass, four git calls each. The skip asks git for the repository once.
+    asked = []
+    real = pm._run_git
+    monkeypatch.setattr(pm, "_run_git", lambda root, args, timeout=30: asked.append(args) or real(root, args, timeout))
+    known = pm._branches(main_wt)
+    asked.clear()
+    assert [pm._should_skip_keeper(w, NOW, {"feat/active"}, known) for w in (wt_merged, wt_old, wt_active, main_wt)] == [
+        True, True, False, False]
+    assert asked == []                                   # answered from the two calls, none per worktree
+    assert [pm._should_skip_keeper(w, NOW, {"feat/active"}) for w in (wt_merged, wt_old, wt_active, main_wt)] == [
+        True, True, False, False]                        # the slow way says the same
+
+
 def test_keeper_skip_merged_check_can_fail(tmp_path):
     import subprocess
     from fieldkit.lifecycle import permanence as pm

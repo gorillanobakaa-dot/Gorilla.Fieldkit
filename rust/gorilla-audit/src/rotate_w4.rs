@@ -220,6 +220,8 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
     let Some(verb) = args.first().map(String::as_str) else { return Err((2, "rotate verdict|window|lines|surface|stop-allow (ga help rotate)".into())) };
     if verb == "--help" || verb == "-h" || verb == "help" { print!("{}", help()); return Ok(0); }
     if let Some(r) = crate::rotate_w4b::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4c::run(verb, &args[1..]) { return r; }
+    if let Some(r) = crate::rotate_w4d::run(verb, &args[1..]) { return r; }
     let mut kv: HashMap<&str, String> = HashMap::new();
     let (mut zero, mut no_compact, mut json, mut pos) = (false, false, false, Vec::new());
     let mut i = 1;

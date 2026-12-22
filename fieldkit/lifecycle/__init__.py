@@ -274,8 +274,8 @@ def cmd_task(argv):
             print("task report ID --status done|failed|blocked [--branch B] [--pr URL] [--note TEXT]")
             return 2
         if a.status == "done":                         # G15.4: done needs the work on GitHub, green or pending, not red
-            from . import donegate
-            why = (donegate.refusal(a.branch, a.pr)
+            from . import batchrows, donegate
+            why = (batchrows.refusal(tasks.ledger().get(a.arg), a.note) or donegate.refusal(a.branch, a.pr)
                    or donegate.open_row_refusal(tasks.ledger().get(a.arg), a.branch, a.pr))
             if why:
                 print(f"NOT REPORTED  {why}")

@@ -1,0 +1,15 @@
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip,', 'RULES = {"main_red": rule_main_red, "plan_flip": rule_plan_flip, "waiting_start": rule_waiting_start,']
+  why: a free slot waits for the rest of the pass
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if waited >= SLOW_RULE_WALL_S:', 'if False:']
+  why: nobody can see which rule holds the pass
+- file: fieldkit/lifecycle/permanence.py
+  swap: ['    if fact:  ', '    if False:  ']
+  why: four git programs per worktree again
+- file: fieldkit/lifecycle/permanence.py
+  swap: ['return fact[1] or (', 'return (']
+  why: a merged worktree is scanned for ever
+- file: fieldkit/method/train.py
+  swap: ['return max(seen, key', 'return min(seen, key']
+  why: the green names a run that did not test the code

@@ -8,6 +8,8 @@ pub fn for_cmd(cmd: &str) -> Option<&'static str> {
     Some(match cmd {
         "agent-sessions" | "as" | "sessions-w2" => crate::sessions_w2::HELP,
         "handoff" => crate::handoff_w5b::HELP,
+        "roundup" => crate::roundup_w5::HELP,
+        "harvest" => crate::harvest_w5::HELP,
         "audit" => "ga a PATH [--repo R ...] [--repos-under D] [--since 7d|DATE] [--offline] [--out DIR] [--fresh] [--dry-run]
   aliases: audit, a, audit-folder, audit-project     privilege: none   network: GitHub, read only (--offline: none)
   The whole audit in 14 stages, with no AI model. It reads the folder, every repository in it or named in its
@@ -183,6 +185,9 @@ EXAMPLES
 NEXT: ga cost-report --since DAY --bill USD
 ",
         "rotate" => "ga rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
+  rotate compact-act|compact-line|warn-line (row JSON on stdin) | owner-turn PROMPT | rule-present FILE | lifecycle-rule FILE
+  rotate meter-file STATE_DIR PATH | fresh-meter | load-meter FILE
+  rotate title-of FILE | worktree-branch FOLDER | worktree-head FOLDER
   rotate stem PATH | ago-h TS NOW | under CWD FOLDER | cell TEXT | user-text (JSON on stdin) | is-archived ID GONE...
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
   privilege: none   network: none

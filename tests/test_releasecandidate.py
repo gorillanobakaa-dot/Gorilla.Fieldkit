@@ -361,3 +361,20 @@ def test_draft_patch_sends_tag_name(tmp_path, monkeypatch):
     with pytest.raises(rc.Refused):
         releasedraft.fill(GH(), "v1.0", "New", page, [], lambda: None)
     assert "tag_name=v1.0" in sent[0]
+
+
+def test_draft_fill_reads_the_tag_back(tmp_path, monkeypatch):
+    from fieldkit.method import releasedraft
+    page = tmp_path / "page.md"
+    page.write_text("body", encoding="utf-8")
+    row = {"id": 7, "tag_name": "untagged-abc", "name": "T", "body": "body", "assets": [], "html_url": "u"}
+
+    class GH:
+        slug = "o/r"
+
+        def api(self, path, *args):
+            return {}
+
+    monkeypatch.setattr(releasedraft, "_draft", lambda gh, tag: row)
+    with pytest.raises(rc.Refused, match="untagged-abc"):
+        releasedraft.fill(GH(), "v1.0", "T", page, [], lambda: None)
