@@ -34,3 +34,7 @@
   - "if not off.search("
   - "if True or not off.search("
   why: a timer that somebody switched off is told as broken
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '           and int(c) not in BUSY}'
+  - '           }'
