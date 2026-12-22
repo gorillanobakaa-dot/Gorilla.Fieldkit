@@ -18,3 +18,15 @@
 - file: fieldkit/autopilot/say.py
   swap: ["    return not (plain and _tracked(path))", "    return not plain"]
   why: "a private file git does not know (get_token.py, tokens/notes.yaml) is opened by the Read tool"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["        if any(a <= ref.start(1) < b for a, b in reads):", "        if False:"]
+  why: "a plain read (cat, sed -n, git add) of a file whose text holds a push is refused as a hand-typed push again"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    return word.lower() in READERS", "    return True"]
+  why: "any program counts as a reader: a script that pushes is started and not refused"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["            writes = True", "            writes = False"]
+  why: "a reader copies the script into a new file and the copy is run unseen"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    if UNSAFE_TEXT.search(command):", "    if False:"]
+  why: "a substitution or backtick hides how the file is used, and the scan is skipped"
