@@ -107,9 +107,9 @@ REAP_EVERY_S = 600
 def _reap_now(worktrees, repo, now=None, stamp=None):
     """-> worktrees.reap(repo), or an empty result when it ran less than REAP_EVERY_S ago (a stamp file)."""
     import time
-    from ..core.settings import state_root
+    from .tasks import state_dir
     now = time.time() if now is None else now
-    stamp = Path(stamp or state_root() / "lifecycle" / "reap.stamp")
+    stamp = Path(stamp or state_dir() / "reap.stamp")    # with the ledger; state_root()/lifecycle was a new folder in the checkout
     try:
         if now - stamp.stat().st_mtime < REAP_EVERY_S:
             return {"removed": [], "kept": [], "told": []}
