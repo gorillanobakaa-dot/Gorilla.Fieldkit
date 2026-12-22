@@ -50,6 +50,8 @@ mod pyre;
 mod roundup_w5;
 mod roundup_w5b;
 mod harvest_w5;
+mod harvest_w5b;
+mod harvest_w5c;
 mod counters_w2c;
 mod counters_w2d;
 mod rx;
@@ -640,6 +642,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     if args.len() > 1 && args[0] == "help" && args[1] == "rotate" { return rotate_w4::run(&["--help".to_string()]); }
     if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
     if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
+    if let Some(r) = harvest_w5b::try_run(&args) { return r; } // G17.29 wave 5 round 3: harvest discover, state-dir
     if let Some(r) = harvest_w5::try_run(&args) { return r; } // G17.29 wave 5: harvest read, find, markdown
     if let Some(r) = roundup_w5b::try_run(&args) { return r; } // G17.29 wave 5 round 2: roundup gather-desktop, epoch, midnight
     if let Some(r) = roundup_w5::try_run(&args) { return r; } // G17.29 wave 5: roundup, the read side
