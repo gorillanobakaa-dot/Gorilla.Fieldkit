@@ -76,10 +76,15 @@ def scan_source(text):
     return found
 
 
-def scan_tree(root=ROOT):
-    """-> {"path::function": [lines]}"""
-    out = {}
-    for p in sorted((Path(root) / "fieldkit").rglob("*.py")):
+def scan_tree(root=ROOT, only=None):
+    """-> {"path::function": [lines]}. only: the repository paths to read (the files a push changed); None reads
+    every file. A finding belongs to one file, so the files a change did not touch say what they said in CI."""
+    root, out = Path(root), {}
+    if only is None:
+        files = sorted((root / "fieldkit").rglob("*.py"))
+    else:
+        files = [root / r for r in sorted(only) if r.startswith("fieldkit/") and r.endswith(".py") and (root / r).is_file()]
+    for p in files:
         if SKIP & set(p.parts):
             continue
         for fn, line in scan_source(p.read_text(encoding="utf-8-sig")):
@@ -87,17 +92,29 @@ def scan_tree(root=ROOT):
     return out
 
 
-def check(found, allow):
-    """-> problems as text. An allowance needs a reason; one that nothing needs any more is a problem too."""
+def check(found, allow, only=None):
+    """-> problems as text. An allowance needs a reason; one that nothing needs any more is a problem too (with `only`,
+    judged for the files that were read: a file that was not read still needs its allowance)."""
     bad = [f"{k} (line {', '.join(map(str, v))}) starts a program for each item of a loop: use fieldkit.many.run(calls), "
            "or give the program all the items in one call" for k, v in found.items() if k not in allow]
     bad += [f"loop_allow.yaml: {k} has no reason" for k, why in allow.items() if len(str(why or "").split()) < 4]
-    return bad + [f"loop_allow.yaml: {k} is not needed any more, remove it" for k in allow if k not in found]
+    return bad + [f"loop_allow.yaml: {k} is not needed any more, remove it" for k in allow
+                  if k not in found and (only is None or k.split("::")[0] in only)]
 
 
-def main():
-    bad = check(scan_tree(), yaml.safe_load(ALLOW.read_text(encoding="utf-8")) or {})
-    print("\n".join(bad) or "loop gate: no new loop starts a program per item")
+#: a change to one of these judges every file again: the gate's own program and its allowances
+WHOLE = ("fieldkit/loop_allow.yaml", "fieldkit/loop_gate.py")
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    only = None
+    if len(argv) == 2 and argv[0] == "--changed":        # the push gate: read the files this push changed
+        from .method.shippreflight import read_changed
+        only = read_changed(argv[1], WHOLE)
+    bad = check(scan_tree(only=only), yaml.safe_load(ALLOW.read_text(encoding="utf-8")) or {}, only)
+    print("\n".join(bad) or "loop gate: no new loop starts a program per item"
+          + ("" if only is None else f" (the {len(only)} changed file(s) only)"))
     return 3 if bad else 0
 
 
