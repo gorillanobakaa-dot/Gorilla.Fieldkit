@@ -85,3 +85,18 @@
   - '    if heads:'
   - '    if False:'
   why: task start must refuse an owner order that names no plan row (G17.31)
+- file: fieldkit/planrows.py
+  swap:
+  - "    if len(value) > 1 and value[0] == value[-1] and value[0] in"
+  - "    if False and value[0] in"
+  why: a finished row between quotation marks is counted as open
+- file: fieldkit/plan_progress.py
+  swap:
+  - "            found.update({i: r[\"state\"] for i, r in live.items() if i not in found})"
+  - "            pass"
+  why: a row that names no plan file is left out of the daily count
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "[*names, *masterplan.PLAN_FILES]"
+  - "[*names]"
+  why: the roadmap page leaves out the rows of the plan's own tables

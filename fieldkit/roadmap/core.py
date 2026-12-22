@@ -139,23 +139,25 @@ def _git_blobs(repo, ref, paths):
 
 
 def rows_at(repo, ref="origin/main"):
-    """-> ({id: state}, where). The plan rows as origin/main has them (what the team sees), else the folder."""
-    from fieldkit import planrows
+    """-> ({id: state}, where). The plan as origin/main has it (what the team sees), else the folder: the rows `fk master`
+    counts, in the row files and in the plan's own tables, and those kept on this computer only."""
+    from fieldkit import masterplan, planrows
     folder = planrows.FOLDER.replace("\\", "/")
     try:
         names = [n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, folder + "/"], repo, 15).splitlines()
                  if n.endswith(".md") and planrows.ID.match(Path(n).stem)]
-        rows = {}
-        for n, text in _git_blobs(repo, ref, names).items():
+        rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES])
+        for n in names:
             try:
-                rows[Path(n).stem] = planrows.parse(text)["state"]
+                rows[Path(n).stem] = dict(planrows.parse(blobs.get(n, "")), private=False)
             except planrows.RowError:
                 continue
         if rows:
-            return rows, ref
+            mine = {k: r for k, r in planrows.load(repo).items() if r["private"] and k not in rows}
+            return {k: r["state"] for k, r in masterplan.merged(blobs, {**mine, **rows}).items()}, ref
     except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
         pass
-    return {k: v["state"] for k, v in planrows.load(repo, private=False).items()}, "folder"
+    return {k: v["state"] for k, v in masterplan.entries(repo).items()}, "folder"
 
 
 def row_class(state):
@@ -190,7 +192,7 @@ def plan_summary(repo, ref, rows):
     for v in rows.values():
         c[row_class(v)] += 1
     total = len(rows) - c["dropped"]
-    return {"total": total, "done": c["done"], "open": c["open"], "parked": c["parked"],
+    return {"total": total, "done": c["done"], "left": c["open"] + c["parked"], "open": c["open"], "parked": c["parked"],
             "today": _closed_today(repo, ref, rows) if ref != "folder" else 0}
 
 
