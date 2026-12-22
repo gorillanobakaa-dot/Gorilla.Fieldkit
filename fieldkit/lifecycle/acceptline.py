@@ -38,4 +38,4 @@ def run(cmd, cwd=None, runner=None, timeout=900):
     from . import roles
     kw = {"run": runner} if runner else {}
     ok, text = roles.run_acceptance(cmd, cwd, timeout=timeout, **kw)
-    return bool(ok), text
+    return (ok if ok == roles.UNFINISHED else bool(ok)), text

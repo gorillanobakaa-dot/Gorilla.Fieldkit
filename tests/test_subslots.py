@@ -50,6 +50,10 @@ def test_a_child_without_the_mark_is_over_when_its_answer_ended_or_it_went_silen
     child(ses, "a", stop="end_turn")
     assert start(ses, "b") is None
     child(ses, "b", age=subslots.DEAD_S + 60)
+    # G14.47: silence alone no longer ends a child (this asserted the 30 minute clock); its parent's answer does
+    assert "at most 1 at once" in start(ses, "c")
+    with open(ses, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "b"}]}}) + "\n")
     assert start(ses, "c") is None
 
 

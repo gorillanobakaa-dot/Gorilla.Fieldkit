@@ -544,7 +544,12 @@ def test_the_keeper_timer_never_stops_a_pass_on_time():
     x = schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user=r"PC\someone", job=keeper.JOB)
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in x and "<MultipleInstancesPolicy>IgnoreNew<" in x
     assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk", job=keeper.JOB)[0]
-    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
+    # G14.47: the comms check is never stopped on time either (this line asserted the 5 minute stop); a job that sets no
+    # limit of its own still gets the old default
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
+    assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk")[0]
+    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+        r"C:\py\python.exe", r"C:\fk", user="u", job={k: v for k, v in schedule.NET.items() if k != "limit"})
 
 
 def test_an_older_installed_timer_is_rewritten_by_an_update(tmp_path):

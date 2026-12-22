@@ -38,7 +38,7 @@
   why: an unread Zero order is handed over once, then left to the ear
 - file: fieldkit/lifecycle/nextorder.py
   swap:
-  - '        if cur and cur.get("session") != session and lease_live(cur, now, pol, gone):
+  - '        if cur and cur.get("session") != session and lease_live(cur, now, pol, gone, live):
 
     '
   - '        if False:
@@ -47,10 +47,10 @@
   why: two sessions never hold one row
 - file: fieldkit/lifecycle/nextorder.py
   swap:
-  - '    return now - float(rec.get("beat") or 0) < float(pol.get("lease_min", 180)) * 60
+  - '    if now - float(rec.get("beat") or 0) < float(pol.get("lease_min", 180)) * 60:
 
     '
-  - '    return True
+  - '    if True:
 
     '
   why: a stale lease is free again
@@ -211,3 +211,6 @@
 - file: fieldkit/lifecycle/nextorder.py
   swap: ["    if (home() / \"pool\" / _safe(session[:8])).is_file():\n        return True\n", ""]
   why: "the pool mark works"
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["    return any(x and str(x).lower() in live for x in (rec.get(\"station\"), sid))", "    return False"]
+  why: a row whose holder session is alive stays held past lease_min

@@ -114,6 +114,8 @@ def plan(sessions, rules=None, reserve=None, self_id=None, event_turn=False, cle
             dec(s, "KEEP", "its job is not done (done: false)")
         elif idle_min is not None and idle_min < rules["idle_minutes"]:
             dec(s, "KEEP", f"idle only {idle_min:.0f} min (limit {rules['idle_minutes']})")
+        elif s.get("done") is not True and s.get("prState") not in ("MERGED", "CLOSED"):
+            dec(s, "KEEP", "no proof it is finished (no done mark, no merged or closed PR): quiet time alone clears nothing")
         else:
             ok = True if sid in clean else clean_fn(sid)
             if ok is True:

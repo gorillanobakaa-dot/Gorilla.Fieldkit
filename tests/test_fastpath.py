@@ -274,6 +274,10 @@ def test_a_dead_fix_job_is_replaced_at_once_while_main_stays_red():
         assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": ended}}) == key, ended
     assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": "done"}}) == key          # done without a PR
     assert mainred.due(red, running, 1060.0, 24, {"T-1": {"status": "done", "pr": "u/1"}}) == ""  # its fix is in the train
+    # G14.47: 25 h later the job still runs: no second fix job for the clock alone
+    assert mainred.due(red, running, 1000.0 + 25 * 3600, 24, {"T-1": {"status": "started"}}) == ""
+    assert mainred.due(red, running, 1000.0 + 25 * 3600, 24, {"T-1": {"status": "waiting-auth"}}) == ""
+    assert mainred.due(red, running, 1000.0 + 25 * 3600, 24, {}) == key                       # no proof it runs: the clock
     third = {key: {"at": 1000.0, "job": "T-1", "n": 3}}
     assert mainred.due(red, third, 1060.0, 24, {"T-1": {"status": "died"}}) == ""             # max_jobs_per_streak
 

@@ -317,10 +317,11 @@ def test_sweep_classifies_archives_and_revives_idle_sessions():
     assert by_id["caller-1"]["sweep_status"] == "caller"
     assert by_id["conv-rot"]["sweep_status"] == "rotate-idle"
     assert by_id["conv-stale"]["sweep_status"] == "stale-idle"
-    assert res["candidates"] == 2
-    assert {a["id"] for a in res["archived"]} == {"conv-rot", "conv-stale"}
+    # G14.47: the 24 h clock alone no longer archives conv-stale (it was in the archived set before); only the proof does
+    assert res["candidates"] == 1
+    assert {a["id"] for a in res["archived"]} == {"conv-rot"}
     assert res["revived"]["sessions"][0]["id"] == "conv-fresh"
-    assert any(u.endswith("/UpdateConversation") and b["conversationId"] == "conv-stale" for u, b in calls)
+    assert not any(u.endswith("/UpdateConversation") and b.get("conversationId") == "conv-stale" for u, b in calls)
 
 
 def test_watchdog_detects_silent_pinned_sessions_and_exits_3(monkeypatch, capsys):
