@@ -89,15 +89,39 @@ def spent(transcript):
     """-> USD of all children of the session. Raises when a call has no price: an unknown bill is not a small one."""
     from ..tokens import session_cost as sc
 
-    class Children(sc.ClaudeCode):
-        def files(self, path):
-            return sorted((path.with_suffix("") / "subagents").glob("*.jsonl"))
-    total = 0.0
-    for c in Children().read(Path(transcript), {}):
-        sc.price_call(c, sc.prices())
-        if not c["priced"]:
-            raise ValueError("a sub-agent call has no price")
-        total += c["usd"]
+    folder = Path(transcript).with_suffix("") / "subagents"
+    side = folder / "spent-cache.json"                    # {file name: [size, mtime_ns, usd]}: a finished child is priced once
+    try:
+        saved = json.loads(side.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
+    fresh, total = {}, 0.0
+    for f in sorted(folder.glob("*.jsonl")):
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        key = [st.st_size, st.st_mtime_ns]
+        hit = saved.get(f.name)
+        if isinstance(hit, list) and hit[:2] == key:
+            usd = float(hit[2])
+        else:
+            class One(sc.ClaudeCode):
+                def files(self, path, _f=f):
+                    return [_f]
+            usd = 0.0
+            for c in One().read(Path(transcript), {}):
+                sc.price_call(c, sc.prices())
+                if not c["priced"]:
+                    raise ValueError("a sub-agent call has no price")
+                usd += c["usd"]
+        fresh[f.name] = key + [usd]
+        total += usd
+    if fresh != saved:
+        with contextlib.suppress(OSError):
+            side.write_text(json.dumps(fresh), encoding="utf-8")
     return total
 
 

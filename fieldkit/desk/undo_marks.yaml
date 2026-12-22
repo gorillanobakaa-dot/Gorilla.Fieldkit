@@ -350,4 +350,5 @@ writes_new_only:
 baseline:
   models-scorecard: it only writes three report files under state/reports/model-scorecard; delete them with fk recycle. A schedule made with --apply is removed by
     fk scorecard --unschedule --apply
+  tester-path: it only runs the given commands from a new empty folder and reads their output; what a given command itself changes is that command's own to undo
   roadmap: it only writes ROADMAP.md pages (and roadmap.yaml with init); delete them with fk recycle

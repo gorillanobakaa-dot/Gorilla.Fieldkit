@@ -201,7 +201,32 @@ class Ports(HookPorts):
             tasks.collect_jobs(tasks.ledger())
         led = tasks.ledger()
         tasks.settle(led)
+        self.checks_start(led)
         return led
+
+    def checks_start(self, led):
+        """Start the check of each ended job that waits for one, as far as there are free places, each in its own process:
+        the round never waits for a reviewer. This is the one place that starts them; every other reader only looks."""
+        from . import routing
+        for t in led.values():
+            if not t.get("awaits_check") or tasks.being_checked(t["id"]):
+                continue
+            if not routing.admit(led)[0]:
+                return                                 # every place is taken: the next round looks again
+            self.check_start(t["id"])
+            t["checking"] = True                       # counted as a taken place from here on
+
+    def check_start(self, tid):
+        argv = [sys.executable, "-c", "import sys; from fieldkit.lifecycle import tasks; tasks.check_ended(sys.argv[1])", tid]
+        log = tasks.state_dir() / "judging" / f"{tid}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "ab") as out:                   # a check that breaks says why there
+            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(self.repo)}
+            if os.name == "nt":
+                kw["creationflags"] = fkproc.BACKGROUND
+            else:
+                kw["start_new_session"] = True
+            return fkproc.Popen(argv, **kw).pid
 
     def start(self, brief, **kw):
         kw["cwd"] = kw.get("cwd") or self.repo
@@ -254,9 +279,11 @@ class Ports(HookPorts):
             self._gh = train.GH(self.repo)
         return self._gh
 
+    PRS_MAX = 1000                 # the long horizon: 1,000 PRs queued; a list this long was cut, and tick() says so
+
     def prs(self):
         g = self.gh()
-        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", "100", "--json",
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
@@ -787,10 +814,12 @@ def rule_batch_join(p, cfg, st, ctx):
         batchwatch.observe(prs if batching else [], parked=p.parked, now=now)   # [] forgets: no hook line
     ctx["batch_hold"] = set(d["behind"]) if batching and len(d["waiting"]) >= 2 else set()
     waiting = batchwatch.waiting_of(prs, p.parked)
+    held, said = _waits_for_main(p, st, ctx)
+    out += said
     for pr in waiting:                                   # a red PR goes back to its own session, never into a batch
         n, head = pr["number"], pr["headRefOid"]
         key = f"batchred:{n}:{head}"
-        if key in st["done"] or ctx["ci"](head)[0] != "red" or not hasattr(p, "comment"):
+        if key in st["done"] or n in held or ctx["ci"](head)[0] != "red" or not hasattr(p, "comment"):
             continue
         from ..method import strikes
         st["done"][key] = ctx["stamp"]
@@ -799,12 +828,6 @@ def rule_batch_join(p, cfg, st, ctx):
             ok, ids, msg = p.rerun_failed(head)
             out.append(_act("batch_join", key, f"PR {n} red at {head[:8]} by infrastructure ({strikes.infra(log)[:60]}): failed jobs re-run once" +
                             ("" if ok else f" (FAILED {msg[:80]})"), ok))
-            continue
-        from ..method import mainred as _mr
-        if hasattr(p, "rerun_failed") and _mr.main_red_only(st, strikes.failed_tests(log), (st.get("main") or {}).get("state")):
-            ok, ids, msg = p.rerun_failed(head)            # red only because main was red: re-run the failed jobs once
-            out.append(_act("batch_join", key, f"PR {n} was red at {head[:8]} only because main was red (same failing tests): "
-                            "failed jobs re-run once" + ("" if ok else f" (FAILED {msg[:80]})"), ok))
             continue
         note = batchwatch.red_note if batching else batchwatch.red_note_auto
         ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
@@ -1215,14 +1238,22 @@ def fix_brief(pr, plan, tests, log_tail, left=None, model=None):
             f"PLAN ITEM: {plan}\n")
 
 
+def _waits_for_main(p, st, ctx):
+    """The red pull requests whose only fault is a red main, decided once per round (method/mainred.waits_for_main)."""
+    from ..method import mainred
+    red = [pr for pr in ctx["prs"] if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES)
+           and not p.parked(pr["headRefName"]) and ctx["ci"](pr["headRefOid"])[0] == "red"]
+    return mainred.waits_for_main(p, st, ctx, red)
+
+
 def rule_red_fix(p, cfg, st, ctx):
     from ..method import strikes
-    out = []
+    held, out = _waits_for_main(p, st, ctx)
     for pr in ctx["prs"]:
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
         if pr.get("isDraft") or not branch.startswith(BRANCHES) or p.parked(branch):
             continue
-        if ctx["ci"](head)[0] != "red":
+        if ctx["ci"](head)[0] != "red" or n in held:
             continue
         key = f"fix:{branch}:{head}"
         if key in st["done"]:
@@ -2049,8 +2080,10 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         try:
             prs = p.prs()
             gh_err = ""
+            most = getattr(p, "PRS_MAX", 0)              # a port with no real number there has no known limit
+            cut = isinstance(most, int) and 0 < most <= len(prs or [])
         except Exception as e:  # noqa: BLE001 - gh down or signed out: the task rules still run
-            prs, gh_err = [], f"gh unreadable: {str(e)[:120]}"
+            prs, gh_err, cut = [], f"gh unreadable: {str(e)[:120]}", False
         cache = {}
 
         def ci(sha):
@@ -2067,8 +2100,11 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
                "retry": [], "actions": [], "watch": watched, "dry": dry, "own": st["own"],
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+        if cut:
+            ctx["actions"].append(_act("gh", "list cut", f"the open PR list was cut at {most}: the older ones were not read "
+                                       "in this pass", False))
         if dry:
-            found = [f["line"] for f in watched]
+            found = [f["line"] for f in watched] + [a["what"] for a in ctx["actions"]]
             if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):
                 from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
                 d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),

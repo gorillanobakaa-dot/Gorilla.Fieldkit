@@ -1,0 +1,34 @@
+# One check of one job at a time: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/one_judge_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_judge.py
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '        if gate_fn is None:'
+  - '        if False:'
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '        with _Judge(tid):'
+  - '        if True:'
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - 'if last.get("status") == "done" and last.get("verdict") == "pass"'
+  - 'if False'
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - 'if now_said and now_said.get("status") != "started":'
+  - 'if False:'
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - ' or bool(t.get("checking")) or being_checked(t.get("id"))'
+  - ''
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if not t.get("awaits_check") or tasks.being_checked(t["id"]):'
+  - 'if not t.get("awaits_check"):'
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if not routing.admit(led)[0]:'
+  - 'if False:'
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        self.checks_start(led)'
+  - '        pass'

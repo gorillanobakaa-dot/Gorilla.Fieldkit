@@ -8,7 +8,7 @@ main stayed dead on this machine (`fieldkit agent-models audit` answered "invali
 
     fieldkit installed check [--json]    PASS / FAIL: installed HEAD against origin/main (last fetched ref; says so when
                                          it could not fetch). Exit 0 level, 3 behind / dirty / diverged / not found.
-                                         G15.46: also FAIL (STALE-RUN) when what Python imports is not the installed tree,
+                                         also FAIL (STALE-RUN) when what Python imports is not the installed tree,
                                          a plain fieldkit copy sits in site-packages, or the main checkout runs behind main.
     fieldkit installed sync [--json]    fetch origin main, move the installed tree to it, verify, print ONE line.
     fieldkit installed where             the installed tree this command found.

@@ -1,0 +1,112 @@
+# Proof the G17.56 repairs can fail (each swap puts the old behaviour back):
+#   fieldkit mutate --plan tests/false_green_blocks_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_false_green_blocks.py
+- file: fieldkit/lifecycle/choice.py
+  swap:
+  - re.search(r"\bOK\b", (getattr(p, "stdout", "") or "").upper())
+  - '"OK" in (getattr(p, "stdout", "") or "").upper()'
+  why: the live check passes on the letters OK inside TOKEN
+- file: fieldkit/lifecycle/onestart.py
+  swap:
+  - '        return r.returncode == 0'
+  - '        return None'
+  why: text output from `claude auth status` can never report a missing login
+- file: fieldkit/lifecycle/hidden.py
+  swap:
+  - (" (the session is longer, so the whole total is higher)." if facts.get("cut") else ".")
+  - '"."'
+  why: a tail count is stated as the whole total
+- file: fieldkit/lifecycle/idle.py
+  swap:
+  - '    note = [f"NOT VERIFIED'
+  - '    note = [] and [f"NOT VERIFIED'
+  why: a failed gh read is hidden in the idle report
+- file: fieldkit/lifecycle/timers.py
+  swap:
+  - elif r.get("basis") == "fixed" and re.search
+  - elif False and re.search
+  why: a fixed row may still name a time trigger
+- file: fieldkit/lifecycle/taskstop.py
+  swap:
+  - '"left": sorted(set(left) | set(outside)),'
+  - '"left": sorted(outside),'
+  why: a Windows stop that left the process alive reports left empty
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '            and not _edited_since(brief, t)'
+  - '            and True'
+  why: an edited brief at the same path is refused as already done
+- file: fieldkit/lifecycle/__init__.py
+  swap:
+  - '        return 3 if sweep.totals(rows)["finished"] else 0'
+  - '        return 1 if sweep.totals(rows)["finished"] else 0'
+  why: a finished session makes `sessions sweep` exit 1, the error code
+- file: fieldkit/lifecycle/smallbrief.py
+  swap:
+  - PUSH_WORD.search(NO_PUSH.sub("", line)) and
+  - PUSH_WORD.search(line) and
+  why: a line that forbids pushing is refused as a push step
+- file: fieldkit/lifecycle/tune.py
+  swap:
+  - 'Never raises: a failure lets the model load on its defaults. It does WAIT'
+  - Never raises and never blocks the launch. It does WAIT
+  why: the docstring claims the launch is never blocked
+- file: fieldkit/thermal/keeper.py
+  swap:
+  - '        sleep(0.25)'
+  - '        sleep(1)'
+  why: the guard polls once a second and waits longer than needed
+- file: fieldkit/github/kpi.py
+  swap:
+  - '    if lock.exists() and not jobpid.lock_left(lock):'
+  - '    if False:'
+  why: a KPI pass that runs longer than 15 minutes is started a second time
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - 'if station and gone is not None and not gone(station, sid):'
+  - 'if False:'
+  why: a quiet owner and a fix job work on the same PR at once
+- file: fieldkit/thermal/profiles.py
+  swap:
+  - '        if sys.platform == "win32":'
+  - '        if False:'
+  why: the monitor writes the Windows power plan again
+- file: fieldkit/lifecycle/taskstop.py
+  swap:
+  - '"left": sorted(set(left) | set(outside)),'
+  - '"left": left,'
+  why: a Windows worker that left the process tree is reported as stopped
+- file: fieldkit/lifecycle/smallbrief.py
+  swap:
+  - PUSH_WORD.search(NO_PUSH.sub("", line)) and
+  - not re.search(r"\bnot\b[^.]*\bpush", line, re.I) and PUSH_WORD.search(NO_PUSH.sub("", line)) and
+  why: '"Do not wait, then push" is taken as a line that forbids pushing'
+- file: fieldkit/lifecycle/brevity.py
+  swap:
+  - '            if res.get("left"):'
+  - '            if False:'
+  why: endex says STOPPED while a process of the job still runs
+- file: fieldkit/lifecycle/joblease.py
+  swap:
+  - '        if _reported_ended(rec):'
+  - '        if False:'
+  why: the lease of a job on a dead computer is held for good
+- file: fieldkit/lifecycle/joblease.py
+  swap:
+  - ' and not live(rec, now)[0]:      # a job'
+  - ':      # a job'
+  why: a held lease is thrown away on age alone
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if rel == MASTER:'
+  - '        if False:'
+  why: the next order does not read the master plan
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            cut = isinstance(most, int) and 0 < most <= len(prs or [])'
+  - '            cut = False'
+  why: open PRs past the list limit are skipped and nobody is told
+- file: fieldkit/thermal/keeper.py
+  swap:
+  - '        if not _runs(pid, alive):'
+  - '        if False:'
+  why: every guard waits 25 s for a governor whose process already ended

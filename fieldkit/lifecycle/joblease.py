@@ -122,6 +122,15 @@ def heartbeat(rec):
     return max(seen)
 
 
+def _reported_ended(rec):
+    """Does the task ledger say this job is over (its report came over the cable, or `fieldkit task report`)?"""
+    try:
+        from . import tasks
+        return (tasks.ledger().get(rec.get("job")) or {}).get("status") in ("done", "failed")
+    except Exception:  # noqa: BLE001 - an unreadable ledger proves nothing: held
+        return False
+
+
 def live(rec, now=None, alive=None, host=None):
     """-> (live?, why)."""
     if not rec or rec.get("released"):
@@ -147,6 +156,8 @@ def live(rec, now=None, alive=None, host=None):
             return False, f"process {rec['pid']} runs past its wall budget plus {SLACK_MIN} min: not this job any more"
         return True, f"process {rec['pid']} runs"
     if now - beat > STALE_MIN * 60:
+        if _reported_ended(rec):                         # proof, not silence: its own record says the job ended
+            return False, f"job {rec.get('job')} is recorded as ended and {rec.get('host')} is silent"
         # a far process cannot be proven dead from here: silence is not death (docs/LONG-HORIZON-TIMERS.md). The lease
         # stays held; a waiter is told who holds it and since when (refusal).
         return True, (f"no heartbeat for {int((now - beat) / 60)} min on {rec.get('host')}: left held, "
@@ -193,6 +204,10 @@ def holder(path, now=None, alive=None, host=None):
 
 
 def refusal(rec, why, what="this job"):
+    if rec.get("host") and rec["host"] != socket.gethostname():      # a far process cannot be looked at: name the way on
+        return (f"ONE JOB RUNS ONCE: {what} is held by {who(rec)}: {why}. A second runner would do the same steps twice. "
+                f"It is free when {rec['host']} reports the job. If that computer no longer runs it: fieldkit task report "
+                f"{rec.get('job')} --status failed --note WHY, and the next start takes it over (logged)")
     return (f"ONE JOB RUNS ONCE: {what} is held by {who(rec)}: {why}. A second runner would do the same steps twice. "
             f"Wait for it (fieldkit task watch {rec.get('job')}), or once it is gone the lease is stale and the next "
             "start takes it over (logged)")
@@ -293,7 +308,7 @@ def release(job, now=None, why="released", quiet=False):
 def _prune(now):
     for rec in all_leases():
         end = float(rec.get("released") or 0) or float(rec.get("beat") or 0)
-        if end and now - end > KEEP_DAYS * 86400:
+        if end and now - end > KEEP_DAYS * 86400 and not live(rec, now)[0]:      # a job of many days keeps its lease
             try:
                 _path(rec["job"]).unlink()
             except (OSError, KeyError):

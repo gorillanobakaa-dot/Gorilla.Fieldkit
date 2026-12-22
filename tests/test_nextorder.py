@@ -67,7 +67,7 @@ class FakePorts:
         return self._gone
 
     def plan_text(self, rel):
-        return self._plan if rel.endswith("P53-ACTION-PLAN.md") else ""
+        return self._plan if rel == "master" else ""
 
     def open_pr_text(self):
         return self._open
@@ -267,7 +267,7 @@ def test_the_claude_stop_hook_gives_the_next_order_even_in_a_continued_turn(tmp_
             return set()
 
         def plan_text(self, rel):
-            return PLAN if rel.endswith("P53-ACTION-PLAN.md") else ""
+            return PLAN if rel == "master" else ""
 
         def open_pr_text(self):
             return {}
