@@ -1591,8 +1591,12 @@ commands:
     - id: rotate:fn:rotate._pr_cache_file
       kind: routine
       what: fieldkit/tokens/rotate.py::_pr_cache_file
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate pr-cache-file
+      flag: pr-cache-file
+      proof: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
     - id: rotate:fn:rotate._register_work
       kind: routine
       what: fieldkit/tokens/rotate.py::_register_work
@@ -1938,8 +1942,9 @@ commands:
     - id: rotate:fn:rotate.state_dir
       kind: routine
       what: fieldkit/tokens/rotate.py::state_dir
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the disk: besides naming state/rotate it makes the folder (mkdir parents), which the Rust verbs never do; the name alone is answered by rotate said-dir and meter-file"
     - id: rotate:fn:rotate.stop_hook
       kind: routine
       what: fieldkit/tokens/rotate.py::stop_hook
@@ -1994,8 +1999,12 @@ commands:
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate handover-call
+      flag: handover-call
+      proof: tests/test_session_parity_w4f.py::test_handover_call_is_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_handover_call_is_the_same
     - id: rotate:fn:rotate_stop._measure_new
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_measure_new
@@ -2004,33 +2013,51 @@ commands:
     - id: rotate:fn:rotate_stop._optout_log
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_optout_log
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it appends one line to state/rotate/optout.log for every use of FIELDKIT_ROTATE=off and creates the folder"
     - id: rotate:fn:rotate_stop._said_dir
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_said_dir
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate said-dir
+      flag: said-dir
+      proof: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_said_dir_and_pr_cache_file_are_the_same
     - id: rotate:fn:rotate_stop._successor
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_successor
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate successor
+      flag: successor
+      proof: tests/test_session_parity_w4f.py::test_successor_is_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_successor_is_the_same
     - id: rotate:fn:rotate_stop.permanent_zero
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::permanent_zero
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate permanent-zero
+      flag: permanent-zero
+      proof: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
     - id: rotate:fn:rotate_stop.read_mark
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::read_mark
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate read-mark
+      flag: read-mark
+      proof: tests/test_session_parity_w4f.py::test_read_mark_is_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_read_mark_is_the_same
     - id: rotate:fn:rotate_stop.repair_mark
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::repair_mark
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it replaces a missing or damaged mark in state/rotate/said with a new one (through write_mark); a good mark is left alone"
     - id: rotate:fn:rotate_stop.stop_refusal
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::stop_refusal
@@ -2039,13 +2066,18 @@ commands:
     - id: rotate:fn:rotate_stop.write_mark
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::write_mark
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it writes the session's rotate mark (state/rotate/said/STEM.json) through a temporary file and a rename, so no reader sees half a mark; the Rust readers only read it"
     - id: rotate:fn:rotate_stop.zero_session
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::zero_session
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate zero-session
+      flag: zero-session
+      proof: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
+      proven_by: tests/test_session_parity_w4f.py::test_zero_session_and_permanent_zero_are_the_same
     - id: rotate:fn:rotate_window.agy_session
       kind: routine
       what: fieldkit/tokens/rotate_window.py::agy_session

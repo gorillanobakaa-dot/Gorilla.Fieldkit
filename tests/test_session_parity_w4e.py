@@ -64,10 +64,10 @@ def test_texts_are_the_same():
 
 def test_agent_rule_is_the_same():
     for src in ["claude-code", "Antigravity", "codex", "kiro", "nobody", ""]:
-        for key in ["rotate_at", "window", "windows", "compacts", "successor_model", "nokey"]:
+        for key in ["rotate_at", "window", "windows", "compacts", "successor_model", "nokey", "evidence", "rotate_at_why"]:
             want = rotate.agent_rule(src, key)
             code, out = ga("agent-rule", src, key)
-            assert (code, out) == ((3, "none") if want is None else (0, json.dumps(want, separators=(",", ":")))) or json.loads(out) == want, (src, key)
+            assert (code == 3 and out == "none") if want is None else (code == 0 and json.loads(out) == want), (src, key, out, want)
 
 def test_can_compact_is_the_same(monkeypatch):
     for env in [{}, {"DISABLE_AUTO_COMPACT": "1"}, {"DISABLE_COMPACT": "false"}, {"DISABLE_COMPACT": " Yes "}, {"DISABLE_AUTO_COMPACT": "0"}]:

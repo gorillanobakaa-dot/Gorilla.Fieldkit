@@ -129,6 +129,45 @@ pub fn coordination_dir(root: &str) -> String {
     format!("{}/state/coordination", state_root(root).trim_end_matches(|c| c == '/' || c == '\\'))
 }
 
+
+fn scalar(v: &str) -> Json {
+    let v = v.trim();
+    if v == "true" { return Json::Bool(true); }
+    if v == "false" { return Json::Bool(false); }
+    if let Ok(n) = v.parse::<i64>() { return Json::Num(n as f64); }
+    if let Some(inner) = v.strip_prefix('{').and_then(|x| x.strip_suffix('}')) {
+        let mut o = Vec::new();
+        for p in inner.split(',').filter(|p| p.contains(':')) {
+            let (k, x) = p.rsplit_once(':').unwrap();
+            o.push((k.trim().trim_matches(|c| c == '"' || c == '\'').to_string(), scalar(x)));
+        }
+        return Json::Obj(o);
+    }
+    if v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\''))) { return Json::Str(v[1..v.len() - 1].to_string()); }
+    Json::Str(v.to_string())
+}
+
+/// agent_rule of rotate.py: one field of an agent's row in surfaces.yaml (the agents part), None when it has none.
+pub fn agent_rule(src: &str, key: &str) -> Option<Json> {
+    let (mut sect, mut cur) = ("", String::new());
+    let (mut top, mut own): (Option<Json>, Option<Json>) = (None, None);
+    for raw in SURFACES.lines() {
+        if raw.trim_start().starts_with('#') || raw.trim().is_empty() { continue; }
+        let ind = raw.len() - raw.trim_start().len();
+        let line = raw.trim();
+        if ind == 0 {
+            if let Some(v) = line.strip_prefix("rotate_at:") { top = Some(scalar(v)); }
+            sect = if line == "agents:" { "agents" } else { "" };
+        } else if sect == "agents" && ind == 2 && line.ends_with(':') {
+            cur = line.trim_end_matches(':').to_string();
+        } else if sect == "agents" && ind == 4 && cur == src {
+            if let Some((k, v)) = line.split_once(':') { if k == key { own = Some(scalar(v)); } }
+        }
+    }
+    if own.is_none() && key == "rotate_at" { own = top; }
+    own.filter(|v| !matches!(v, Json::Null))
+}
+
 pub fn run(verb: &str, a: &[String]) -> Option<Result<u8, (u8, String)>> {
     if !VERBS.contains(&verb) { return None; }
     let owner = a.iter().any(|x| x == "--owner");
@@ -154,11 +193,10 @@ pub fn run(verb: &str, a: &[String]) -> Option<Result<u8, (u8, String)>> {
         "coordination-dir" => { println!("{}", coordination_dir(pos.first().map(|s| s.as_str()).unwrap_or("."))); Ok(0) }
         _ => {
             let (src, key) = (pos.first().map(|s| s.to_lowercase()).unwrap_or_default(), pos.get(1).map(|s| s.to_string()).unwrap_or_default());
-            let data = match crate::yaml::parse(SURFACES.split("\nsurfaces:").next().unwrap_or(SURFACES)) { Ok(d) => d, Err(e) => return Some(Err((1, format!("rotate agent-rule: {e}")))) };
-            let own = data.get("agents").get(src.trim());
-            let mut v = own.get(&key).clone();
-            if key == "rotate_at" && v.is_null() { v = data.get("rotate_at").clone(); }
-            if v.is_null() { println!("none"); Ok(3) } else { println!("{}", v.dump()); Ok(0) }
+            match agent_rule(src.trim(), &key) {
+                Some(v) => { println!("{}", v.dump()); Ok(0) }
+                None => { println!("none"); Ok(3) }
+            }
         }
     })
 }

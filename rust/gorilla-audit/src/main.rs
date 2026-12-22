@@ -37,6 +37,7 @@ mod rotate_w4c;
 mod rotate_w4d;
 mod rotate_w4e;
 mod rotate_w4f;
+mod rotate_w4g;
 mod handoff_w5;
 mod handoff_w5b;
 mod counters_w2c;
