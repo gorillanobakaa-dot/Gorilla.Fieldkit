@@ -282,7 +282,7 @@ def sweep_rows(rows=None):
     (owner, 2026-11-01). Not ok while N > 0."""
     try:
         from ..desk import sweep
-        todo = sweep.unadopted(sweep.scan() if rows is None else rows)
+        todo = sweep.unadopted(sweep.scan(ages=False) if rows is None else rows)
     except Exception:  # noqa: BLE001 - an unreadable registry must not switch the audit off
         return []
     if not todo:

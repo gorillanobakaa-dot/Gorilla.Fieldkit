@@ -7,6 +7,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# The runner's mark: without it a loaded test file cannot reach the state folder (fieldkit/core/settings.py
+# ran_outside_runner). Set before any test file is imported; children inherit it and load no test file anyway.
+os.environ["FIELDKIT_TEST_ISOLATED"] = "1"
 
 # Every child `python -m fieldkit` a test starts imports the Fieldkit UNDER TEST too, not whichever checkout pip
 # installed (2026-10-19: in a second working tree the installed main checkout answered, and a test failed for a
@@ -106,6 +109,8 @@ _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
 _os.environ["FIELDKIT_ANALYTICS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-analytics-")
 _os.environ["FIELDKIT_GH_CACHE"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghcache-")
+_os.environ["FIELDKIT_GH_PACE_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghpace-")   # a faked refusal holds no real caller
+_os.environ["FIELDKIT_GH_PACE"] = "off"   # a faked gh waits for nobody; test_ghpace.py turns it on
 # Tests never reach the real cable (2026-10-28, item 22: the C6 hook test's child process checked fixture stations
 # in to a "far" Zero over the REAL cable; the VAIO got claude:zzzzzzzz@... -> claude:aaaaaaaa@HOSTA). Every address
 # of the real household (and the cable's own 10.77.0.0/30) is refused at socket.connect, here and in every child

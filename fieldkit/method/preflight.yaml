@@ -33,7 +33,7 @@ gates:
   reads: ["fieldkit/desk/commit_identity.yaml", "fieldkit/method/identity.py"]
 
 - id: main-fix-lesson
-  what: a fix of a red main (branch fix/main-* or a commit saying main was red) also changes the mistakes library
+  what: a fix of a red main (branch fix/main-* or a commit whose subject line says main was red) also changes the mistakes library
   fn: fieldkit.method.mainfix:gate
   fix: "add a signature for the red log line to fieldkit/build/signatures/ci-gates.yaml (gate = the test that fails on it), then push"
   source: "P23, 2026-12-13: five causes made main red 01:05-08:45; only one fix left a signature; repeat-failure rate 70 percent"
@@ -94,7 +94,8 @@ gates:
 - id: no-console
   what: no program opens a console window (raw subprocess without the hidden-window flags)
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
-  timeout: 600          # owner 2026-12-16 20:45: 240 s timed out on a loaded laptop (5 failed pushes); the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
+  changed_arg: "--changed"   # a finding belongs to one file: the push reads the files it changed, CI reads them all (12 s of a 54 s push gate, 2026-12-22)
+  timeout: 600         # owner 2026-12-16 20:45: 240 s timed out on a loaded laptop (5 failed pushes); the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
   when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
   reads: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
@@ -103,6 +104,7 @@ gates:
 - id: loop-gate
   what: no new loop starts a program per item
   cmd: [python, -m, fieldkit.loop_gate]
+  changed_arg: "--changed"   # as no-console: the push reads the files it changed, CI reads them all
   when: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
   reads: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
   timeout: 600          # owner 2026-12-16 20:45: 240 s still timed out under load; timed out at 60 s on a loaded laptop three times (2026-12-16): a slow scan is not a finding
@@ -192,6 +194,15 @@ gates:
   timeout: 60
   fix: "merge the second list into the master plan (fieldkit plan master merge FILE) or resolve the id (plan master resolve)"
   source: "tests.yml 'One master plan, no second list' (P77, G12.11 gap hunt: it had no local gate)"
+
+- id: signature-commands
+  what: the word after `fieldkit` in a lesson line's fix is a real command (a reader types what the line says)
+  fn: fieldkit.core.cmdtree:signature_gate
+  when: ["fieldkit/build/signatures/*.yaml"]
+  timeout: 20
+  fix: "reword the fix line the finding names: a real command after the word, or other words between them"
+  source: "PR 2461, 2026-12-22: 'a fieldkit module' in a fix line failed tests/test_signature_commands.py in CI, one red run for a one-second check"
+  reads: ["fieldkit/build/signatures/*.yaml"]
 
 - id: generated-untracked
   what: generated files (cmdtree.json and the others in fieldkit/method/generated.yaml) are built, never committed

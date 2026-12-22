@@ -192,7 +192,7 @@ def clean(text):
 def digest(text):
     """-> the useful part of a log: first error, failing test ids, tail, and the triage signature or UNRECOGNIZED."""
     text = clean(text)
-    out = {"first_error": None, "failed_tests": [], "tail": [], "signature": "UNRECOGNIZED", "cause": None}
+    out = {"first_error": None, "failed_tests": [], "tail": [], "signature": "UNRECOGNIZED", "cause": None, "also": []}
     if not text.strip():
         return out
     lines = text.splitlines()
@@ -214,9 +214,15 @@ def digest(text):
     try:
         from fieldkit.build import triage
         t = triage.triage_text(text)
-        if t.get("matches"):
-            m = t["matches"][0]
-            out["signature"], out["cause"] = m.get("id"), m.get("cause")
+        # The cause is a lesson that matches the failure's own lines. A lesson that matches a line elsewhere in the log
+        # is the cause only when no test is named (2026-12-22: three reds with a named failing test were labelled
+        # ci-shard-timeout and ci-reuse-stays-zero, after lines that every run of that day printed).
+        found = t.get("matches") or []
+        own = [m for m in found if m.get("matched_in") == "errors"]
+        pick = own or ([] if out["failed_tests"] else found)
+        if pick:
+            out["signature"], out["cause"] = pick[0].get("id"), pick[0].get("cause")
+        out["also"] = [m.get("id") for m in found if not pick or m is not pick[0]][:3]
     except Exception:                                    # the log page must never fail on a signature file
         pass
     return out
@@ -304,6 +310,8 @@ def render_log(res):
         if j["failed_tests"]:
             L.append("    failing tests: " + ", ".join(j["failed_tests"][:8]) + (" ..." if len(j["failed_tests"]) > 8 else ""))
         L.append(f"    known cause: {j['signature']}" + (f" - {j['cause']}" if j.get("cause") else ""))
+        if j.get("also"):
+            L.append("    also in the log (not what failed): " + ", ".join(j["also"]))
         L.extend("    | " + t for t in j["tail"][-6:])
     L.append("NEXT: " + ("fieldkit triage-learn   (teach it this failure)" if any(
         j.get("signature") == "UNRECOGNIZED" for j in res["jobs"]) else "fk gh pr"))

@@ -266,6 +266,16 @@ rules:
     cost: "AGENTS.md went over its token budget three times in 2026-12; the last time (15 tokens, 2026-12-22) made main red and four changes waited about an hour."
     do: "A limit on a tracked file is counted by a push gate on the pushed folder, in under a second, with the number to cut in the message."
     proof: tests/test_rules_song.py
+  - id: session.test-file-outside-the-runner
+    dont: "Run a test file by importing it or with a small runner of your own, to check something before a push."
+    cost: "The isolation of real state lives in tests/conftest.py and its always-on fixtures: two sessions did it on 2026-12-22 and the tests wrote 254 rows into the real job ledger, a lease and the process list; the keeper woke on a job that never existed."
+    do: "Tests run with pytest (in CI; here only `python -m pytest FILE` when the owner allows it). The state folder now refuses a loaded test file that has no runner."
+    proof: tests/test_outside_runner.py
+  - id: tool.repair-the-door-every-caller-uses
+    dont: "Repair a fault in the one caller where it was seen, when other callers reach the same function by another door."
+    cost: "The wheel built from an old folder was repaired for the runtime repair on 2026-12-20; `fieldkit doctor --wheel` and the speech hook kept the old default and replaced a newer running copy with code 148 merges behind (2026-12-22)."
+    do: "Put the repair in the function's own default, list every caller with a search before closing the fault, and test the call with no argument."
+    proof: tests/test_editable.py
   - id: gate.one-value-one-meaning
     dont: "Let one return value (None, an empty list, 0) stand for two different answers of a check."
     cost: "The merge proof used None for 'the file is gone' and for 'both sides changed it': one file deleted on main made `ship update` refuse every open branch, three were merged by hand, and the audit had 41 deletions coming (2026-12-22)."
@@ -281,3 +291,29 @@ rules:
     cost: "A refused merge was recorded as 'the files equal main's'; true, and not the cause. Running the proof on the real commit showed files deleted on main in two minutes (2026-12-22)."
     do: "Run the failing check on the real commit or the real log first; write the cause only after the run shows it, and quote the line."
     proof: "open: no check can see it; fieldkit/build/signatures asks for the run in `source`, nothing asks for the reproduction"
+  # ---- added 2026-12-22 night: lessons of the repair evening that had no rule yet (plan row G18.33) --------------------
+  - id: owner.read-the-answer-of-an-add
+    dont: "Take an owner item for filed because the add was called and raised nothing."
+    cost: "A refused add returns a row with number 0 and raises nothing; the same number 0 also means 'ledger only', 'already answered' and 'sent to Zero'. On 2026-12-22 an item was refused for a missing --drop-effect that the command's own printed example did not have."
+    do: "Read the answer: the item's number must be there (`ADDED [N]`, or `n` above 0 from the function). On `routed: refused`, read `why`, fix the call and file it again."
+    proof: "open: add() returns n 0 for four different outcomes (gate.one-value-one-meaning); no test pins that every caller reads `routed`"
+  - id: tool.search-before-saying-nothing-does-it
+    dont: "Say 'nothing does X' or 'no tool starts by itself' from memory."
+    cost: "A cleaner for ended work folders was proposed on 2026-12-22 while `reap` existed and was started by the keeper; the owner had to name it. 416 folders and 27 GB were waiting on a tool that was there."
+    do: "Search first: `fk what WORDS`, then the verb in the whole package. Then name the tool that was found, or the search that found nothing."
+    proof: "open: no check can see a claim made in chat; tool.find-before-build covers the build, not the claim"
+  - id: session.read-the-list-before-add-all
+    dont: "Run `git add -A` without reading `git status` first."
+    cost: "A state file a local run had left in the work folder (lifecycle/reap.stamp) went into a commit on 2026-12-22 and needed a second commit to take out; it was pushed before it was seen."
+    do: "`git status --short` first; add the job's files by name when anything else is listed, and recycle what the job does not own."
+    proof: "open: no push gate names a file a commit adds outside the folders git tracks for the package (state and lifecycle folders at the top of a work folder)"
+  - id: gate.judge-the-change-not-the-wording
+    dont: "Let a gate decide from words in a commit message or a title."
+    cost: "The push gate main-fix-lesson refused a change on 2026-12-22 because its message held the words 'a red main'; the change repaired no red run. The message was reworded and the same change passed: the gate judged nothing."
+    do: "A gate reads what the change is: the branch name the tools gave it, the files, the run it names. A message is for people."
+    proof: "open: plan row G18.46 (two checks still judge by wording)"
+  - id: ci.a-start-is-as-slow-as-the-load
+    dont: "Give a test a deadline of a few seconds for a real program to start."
+    cost: "Two tests gave a child program 6 and 8 seconds to write its first file; on a loaded Windows CI machine it took longer, and a whole run went red for a change that touched neither test (run 51171872160, 2026-12-22)."
+    do: "Wait for the program's own sign (a file, a line) with a deadline far above any load (25 s there), and measure the hang the test is about only after that sign."
+    proof: tests/test_liveness.py

@@ -661,6 +661,12 @@ def _boot_time():
         return None
 
 
+def _same_boot(a, b):
+    """The boot time is the clock minus the uptime: rounding and a clock correction move it by a second or more, and an
+    exact comparison then proved the sensor again, every core loaded, in the middle of the same boot."""
+    return a == b or (a is not None and b is not None and abs(a - b) <= 60)
+
+
 START_MAX_C = 75.0       # a build or a proof never starts above this reading
 COOL_WAIT_S = 1800
 
@@ -705,7 +711,7 @@ def thermal_sensor(say, retry=True, plan_cap=True):
     except Exception:
         prev = None
     fns = dict(sensors.PROVIDERS)
-    reuse = bool(prev and prev.get("boot") == _boot_time() and time.time() - prev.get("when", 0) < PROOF_REUSE_S
+    reuse = bool(prev and _same_boot(prev.get("boot"), _boot_time()) and time.time() - prev.get("when", 0) < PROOF_REUSE_S
                  and prev.get("name") in fns and fns[prev["name"]]() is not None)
     if reuse:
         cool_down(say, proven=True)                        # nothing is loaded: only the owner's pause line holds work back

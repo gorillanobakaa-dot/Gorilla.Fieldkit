@@ -186,3 +186,13 @@ def test_the_zero_seat_refusal_is_one_sentence_in_both_places():                
     assert line == "ZERO: S1 holds the Zero seat now (Zero); Zero leaves only through fieldkit zero retire"
     import inspect
     assert inspect.getsource(nested).count("zero_seat_line(") == 3
+
+
+def test_the_started_model_server_is_recorded_so_the_process_check_knows_whose_it_is(monkeypatch):
+    # main red 2026-12-22: the start was added with no record, and the pull request did not run the test that asks
+    from fieldkit.core import procs
+    seen = []
+    monkeypatch.setattr(tune.fkproc, "Popen", lambda argv, **kw: SimpleNamespace(pid=4321))
+    monkeypatch.setattr(procs, "record", lambda pid, cls, why="", source="spawn": seen.append((pid, cls)) or True)
+    assert tune._start_detached(["llama-server"]).pid == 4321
+    assert seen == [(4321, "model-server")]

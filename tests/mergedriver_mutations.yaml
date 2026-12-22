@@ -42,3 +42,28 @@
   why: check says NEEDS when the driver is not in the config
 - file: fieldkit/method/mergedriver.py
   swap: ["        sweep_temp_files(Path(a).resolve().parent, keep=(o, a, b))", "        pass"]
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '    return FILES.get(path) or next((k for p, k in FILES.items() if "*" in p and fnmatchcase(path, p)), None)'
+  - '    return FILES.get(path)'
+  why: a lesson file is merged entry by entry (two fixes of a red main no longer conflict)
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '    if gone & new_o & new_t:'
+  - '    if False:'
+  why: one test row changed on both sides must stay a conflict, never two rows
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '    merged = (set(O) & set(T)) | (set(O) - set(B)) | (set(T) - set(B))'
+  - '    merged = set(O) | set(T)'
+  why: a row one side removed must stay removed
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '            elif kind in SETS:'
+  - '            elif False:'
+  why: two changes that each add a test row merge (152 commits in 7 days touched these files)
+- file: .gitattributes
+  swap:
+  - 'tests/*mutations*.yaml merge=fieldkit-generated'
+  - 'tests/*mutations*.yaml text'
+  why: git must send the mutation files to the driver

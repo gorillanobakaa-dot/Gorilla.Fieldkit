@@ -225,18 +225,31 @@ def command_problem(command, root=None):
     cmd = str(command or "").strip()
     if not cmd:
         return ""
-    m = re.match(r"^(?:fieldkit|fk)\s+(.*)$", cmd)
+    m = re.match(r"^(fieldkit|fk)\s+(.*)$", cmd)
     if not m:
         return ""
-    rest = m.group(1).split()
+    rest = m.group(2).split()
     if rest[:1] == ["review"]:
         return "the command is the review itself: the review never runs the review (it needs a person at the keyboard)"
     try:
+        import shlex
         from .. import planrows
+        from ..core import cmdtree
         from ..gdocs import checks
-        bad = checks.check_command("fieldkit " + m.group(1))
-        if bad:
-            return f"the command does not exist in the command tree: {bad}"
+        words = checks._tokens(cmd)[1:]
+        if m.group(1) == "fk":                 # a short name is read the way the launcher reads it, never as a verb
+            full = cmdtree.fk_argv(words)
+            if full is None and not cmdtree.fk_page(words[0]):
+                return f"the command does not exist: fk has no short name '{words[0]}' (fk help lists them)"
+            words = full or []
+        if words:
+            bad = checks.check_command("fieldkit " + shlex.join(words))
+            if bad:
+                return f"the command does not exist in the command tree: {bad}"
+            needs = cmdtree.args_check(words)
+            if needs:
+                return "the command is not complete: " + "; ".join(needs)
+            rest = words
         if rest[:2] == ["plan", "row"] and len(rest) > 2 and planrows.ID.match(rest[2]):
             ids = set(planrows.load(root))
             for rel in planrows.PLANS:

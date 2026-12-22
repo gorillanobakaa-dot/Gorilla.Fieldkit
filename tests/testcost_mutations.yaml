@@ -78,3 +78,6 @@
 - file: fieldkit/testcost.py
   swap: ["            read_by = {str(repo / t) for g, ts in also + tmap if _glob_match(q, g) for t in ts} | \\", "            read_by = set() | \\"]
   why: "a map row for a document selects its tests"
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"fieldkit/lifecycle/*.py\", tests: [tests/test_jobmodel.py], also: true}\n", ""]
+  why: "a test that reads a whole folder runs for a change in that folder (main red 2026-12-22, lifecycle/tune.py)"

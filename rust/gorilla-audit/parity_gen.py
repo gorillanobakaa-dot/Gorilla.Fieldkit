@@ -290,6 +290,9 @@ KEEP.update({
     'rotate:fn:rotate.sessions': 'it only READS (lists the sessions whose activity falls in the last N hours), but it has three callers that need the Python list: rotate.check (appends verdicts.jsonl), rotate.finished (returns the finished side sessions as two lists, retires nothing; used by the `rotate finished` verb, budget.archive_candidates and zero/command.py) and roundup.gather_others (fieldkit/lifecycle/roundup.py, the roundup for Codex, Antigravity, OpenCode and other non-Claude agents); agent-sessions list has no hours filter and no test compares the two, so no equivalence is claimed',
     'rotate:fn:rotate.ask_ceiling': 'it WRITES: it files the owner question about a paused brain through inbox.add (fieldkit/tokens/rotate.py); its only caller is rotate._hook_line_core, reached through rotate.hook_line from the room hook (autopilot/room.py); rotate check never calls it',
     'rotate:fn:rotate_stop._ceiling_call': 'it only READS (a pattern match on the command text, writes nothing), but its only caller is rotate_stop.stop_refusal, and the Rust stop-refusal gate does NOT port the ceiling rule: it answers exit 4 (ask Python) for every mark with a ceiling at ROTATE and for a permanent Zero whose seat holds an active ceiling, so Python decides all ceiling cases (tests/test_session_parity_w4m.py::test_a_spending_ceiling_is_answered_by_python); stop_refusal and _ceiling_call must stay in Python',
+    'roundup:fn:roundup._fold_line': 'it only READS (one transcript line into the facts, in memory), but its only callers are roundup.read_transcript (inside the loop that reads a transcript from the saved offset, and which WRITES the per-transcript cache transcript-facts.json); the Rust sitreps verb does not call it, and no test compares it with a Rust twin, so no equivalence is claimed',
+    'roundup:fn:roundup._head': 'it only READS (a hash of the first 512 bytes), but its only caller is roundup.read_transcript, which uses it to decide whether the saved offset in transcript-facts.json still holds; that cache is written by Python only, so the check stays beside it',
+    'roundup:fn:roundup._read_json': 'it only READS (a JSON file into a dict, {} when missing or bad), but its only caller is roundup.read_transcript, which loads its own cache transcript-facts.json and writes it back in the same call; the cache stays in Python, so this reader stays with it',
     'rotate:fn:rotate.start_missing': 'its only caller is rotate handover, which WRITES (see rotate:verb:handover); it reads the whole command tree through fieldkit/lifecycle/brieflint.py (no Rust twin)',
     'roundup:fn:roundup.hidden_rows': 'it only GATHERS the hidden desktop sessions from the process table (fieldkit/lifecycle/hidden.py summary_rows, no Rust twin); the Rust renderer takes them as roundup sitreps --hidden FILE.json (wave 5)',
 })
@@ -479,7 +482,19 @@ def add_missing(text, new):
     return "".join(lines), added
 
 
+KNOWN = ("--add", "--check")
+
+
 def main(argv):
+    # 2026-12-22: `parity_gen.py --help` rewrote parity.yaml (16 lines): every word it did not know meant "generate"
+    if any(a in ("-h", "--help") for a in argv):
+        print(__doc__.strip())
+        return 0
+    unknown = [a for a in argv if a not in KNOWN]
+    if unknown:
+        print(f"parity_gen: unknown option {unknown[0]}: it takes --add, --check, --help, or nothing. Nothing was written.",
+              file=sys.stderr)
+        return 2
     old = yaml.safe_load(OUT.read_text(encoding="utf-8")) if OUT.is_file() else {}
     old = old or {}
     new = {"schema": 1,
