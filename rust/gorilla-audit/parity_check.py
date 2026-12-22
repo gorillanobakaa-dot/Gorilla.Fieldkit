@@ -71,6 +71,11 @@ def problems(data, exe=None, root=ROOT):
                 if not (e.get("rust") and e.get("proof")):
                     out.append(f"{e['id']}: rust needs the verb and its proof run")
                 else:
+                    if e.get("proven_by"):                       # G17.29 wave 2: the test that proves it must exist
+                        path, _, func = str(e["proven_by"]).partition("::")
+                        func = re.match(r"\w+", func).group(0) if re.match(r"\w+", func) else func   # free words may follow the name
+                        if not (root / path).is_file() or f"def {func}(" not in (root / path).read_text(encoding="utf-8"):
+                            out.append(f"{e['id']}: proven_by {e['proven_by']} is not a test that exists")
                     text = rust_help(e["rust"], exe)
                     if e["rust"].split()[0] not in text or (e.get("flag") and e["flag"] not in text):
                         out.append(f"{e['id']}: `{e['rust']} {e.get('flag') or ''}` is not in the built program's help")
