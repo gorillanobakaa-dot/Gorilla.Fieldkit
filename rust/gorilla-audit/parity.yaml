@@ -1260,8 +1260,11 @@ commands:
     - id: rotate:fn:rotate._fmt
       kind: routine
       what: fieldkit/tokens/rotate.py::_fmt
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --usd
+      proof: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
     - id: rotate:fn:rotate._fresh_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_fresh_meter
@@ -1410,8 +1413,11 @@ commands:
     - id: rotate:fn:rotate.agent_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::agent_rule
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --source
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.agents_status
       kind: routine
       what: fieldkit/tokens/rotate.py::agents_status
@@ -1430,8 +1436,11 @@ commands:
     - id: rotate:fn:rotate.can_compact
       kind: routine
       what: fieldkit/tokens/rotate.py::can_compact
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --no-compact
+      proof: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
     - id: rotate:fn:rotate.cfg_for_source
       kind: routine
       what: fieldkit/tokens/rotate.py::cfg_for_source
@@ -1465,8 +1474,11 @@ commands:
     - id: rotate:fn:rotate.ctx_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::ctx_lines
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate lines
+      flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate.doctor
       kind: routine
       what: fieldkit/tokens/rotate.py::doctor
@@ -1510,8 +1522,11 @@ commands:
     - id: rotate:fn:rotate.judged
       kind: routine
       what: fieldkit/tokens/rotate.py::judged
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.known
       kind: routine
       what: fieldkit/tokens/rotate.py::known
@@ -1605,8 +1620,11 @@ commands:
     - id: rotate:fn:rotate.surface
       kind: routine
       what: fieldkit/tokens/rotate.py::surface
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.takeover
       kind: routine
       what: fieldkit/tokens/rotate.py::takeover
@@ -1620,8 +1638,11 @@ commands:
     - id: rotate:fn:rotate.verdict
       kind: routine
       what: fieldkit/tokens/rotate.py::verdict
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --context
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.warn_line
       kind: routine
       what: fieldkit/tokens/rotate.py::warn_line
@@ -1630,8 +1651,11 @@ commands:
     - id: rotate:fn:rotate.window_of
       kind: routine
       what: fieldkit/tokens/rotate.py::window_of
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate window
+      flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
@@ -4562,6 +4586,7 @@ commands:
     - fieldkit/github/traffic.py
     - fieldkit/hog/churn_allow.yaml
     - fieldkit/lifecycle/keeper.py
+    - fieldkit/method/cireuse.py
     - fieldkit/reports/jobstate.py
     - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
