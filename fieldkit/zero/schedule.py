@@ -113,25 +113,31 @@ def launchd_plist(python, root, every=EVERY_MIN, job=NET):
 """
 
 
+def _updated(root):
+    from ..core.installed import updated_folder
+    return updated_folder(root)
+
+
 def plan(platform=None, python=None, root=None, home=None, state=None, job=NET):
     """-> steps ("write"|"write-utf16", path, text) / ("run", argv). Pure: the tests read it without touching the OS."""
     platform = platform or sys.platform
     python = python or sys.executable
     root = root or ROOT
     home = Path(home or Path.home())
+    work = _updated(root)
     if platform == "win32":
         xml = Path(state or (Path(root) / "state" / "coordination")) / ("net-task.xml" if job is NET else f"{job['unit']}.xml")
-        return [("write-utf16", xml, task_xml(python, root, every=job["every"], job=job)),
+        return [("write-utf16", xml, task_xml(python, work, every=job["every"], job=job)),
                 ("run", ["schtasks", "/Create", "/TN", job["task"], "/XML", str(xml), "/F"])]
     if platform.startswith("linux"):
         d = home / ".config" / "systemd" / "user"
-        svc, tmr = systemd_units(python, root, every=job["every"], job=job)
+        svc, tmr = systemd_units(python, work, every=job["every"], job=job)
         return [("write", d / f"{job["unit"]}.service", svc), ("write", d / f"{job["unit"]}.timer", tmr),
                 ("run", ["systemctl", "--user", "daemon-reload"]),
                 ("run", ["systemctl", "--user", "enable", "--now", f"{job["unit"]}.timer"])]
     if platform == "darwin":
         p = home / "Library" / "LaunchAgents" / f"{job["label"]}.plist"
-        return [("write", p, launchd_plist(python, root, every=job["every"], job=job)),
+        return [("write", p, launchd_plist(python, work, every=job["every"], job=job)),
                 ("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job["label"]}"]),
                 ("run", ["launchctl", "bootstrap", f"gui/{os.getuid()}", str(p)])]
     return []
