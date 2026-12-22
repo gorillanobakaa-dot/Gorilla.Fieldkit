@@ -47,9 +47,20 @@ def test_the_owner_is_never_asked_to_approve_more_than_the_dialog_shows(monkeypa
 
 
 def test_the_passphrase_prompt_gives_up(monkeypatch):
-    monkeypatch.setattr(ownerproof, "_tty_read", lambda prompt: time.sleep(5))
+    import threading
+    release, seen = threading.Event(), []
+
+    def nobody_types(prompt):
+        seen.append(threading.current_thread())
+        release.wait(10)
+    monkeypatch.setattr(ownerproof, "_tty_read", nobody_types)
     t = time.time()
-    assert ownerproof._tty_passphrase("p", wait=0.2) is None and time.time() - t < 3
+    try:
+        assert ownerproof._tty_passphrase("p", wait=0.2) is None and time.time() - t < 3
+    finally:
+        release.set()                                         # let the waiting thread end: no thread outlives the test
+        for th in seen:
+            th.join(5)
 
 
 def test_a_note_cut_for_the_owner_says_where_the_whole_is():
