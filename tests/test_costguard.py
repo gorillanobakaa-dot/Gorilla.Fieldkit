@@ -74,6 +74,18 @@ def test_the_daily_limit_of_fresh_jobs_keeps_the_brief_and_starts_nothing(tmp_pa
     assert os.path.isfile(results[-1]["brief"])
 
 
+def test_a_note_that_found_no_place_is_started_by_a_later_sweep_never_lost(tmp_path):
+    """G14.47: the daily limit used to leave the brief on disk and tell the sender not to send again: the note was lost."""
+    n = cg.policy()["fresh"]["max_per_day"]
+    started = []
+    start = lambda *a: started.append(a) or {"id": "T"}                   # noqa: E731
+    results = [cg.fresh_job("abcdef12", f"task {i}", "x", NOW, start=start) for i in range(n + 1)]
+    assert results[-1]["started"] is False and len(started) == n
+    assert cg.start_pending(NOW + 60, start=start) == []                  # still no place today
+    assert len(cg.start_pending(NOW + 90000, start=start)) == 1 and len(started) == n + 1
+    assert cg.start_pending(NOW + 90001, start=start) == []               # once
+
+
 def test_a_retired_session_is_never_woken_even_when_small_and_warm(tmp_path):
     sid = session(tmp_path, tokens=1000, model="claude-haiku-5-5", idle=600)
     assert cg.guard(sid, now=NOW)["allow"]

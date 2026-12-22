@@ -211,3 +211,10 @@
 - file: fieldkit/lifecycle/nextorder.py
   swap: ["    if (home() / \"pool\" / _safe(session[:8])).is_file():\n        return True\n", ""]
   why: "the pool mark works"
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '    return any(x and str(x).lower() in live for x in (rec.get("station"), sid))
+'
+  - '    return False
+'
+  why: a row whose holder session is alive stays held past lease_min
