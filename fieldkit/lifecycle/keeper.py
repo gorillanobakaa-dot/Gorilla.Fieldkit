@@ -201,7 +201,32 @@ class Ports(HookPorts):
             tasks.collect_jobs(tasks.ledger())
         led = tasks.ledger()
         tasks.settle(led)
+        self.checks_start(led)
         return led
+
+    def checks_start(self, led):
+        """Start the check of each ended job that waits for one, as far as there are free places, each in its own process:
+        the round never waits for a reviewer. This is the one place that starts them; every other reader only looks."""
+        from . import routing
+        for t in led.values():
+            if not t.get("awaits_check") or tasks.being_checked(t["id"]):
+                continue
+            if not routing.admit(led)[0]:
+                return                                 # every place is taken: the next round looks again
+            self.check_start(t["id"])
+            t["checking"] = True                       # counted as a taken place from here on
+
+    def check_start(self, tid):
+        argv = [sys.executable, "-c", "import sys; from fieldkit.lifecycle import tasks; tasks.check_ended(sys.argv[1])", tid]
+        log = tasks.state_dir() / "judging" / f"{tid}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "ab") as out:                   # a check that breaks says why there
+            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(self.repo)}
+            if os.name == "nt":
+                kw["creationflags"] = fkproc.BACKGROUND
+            else:
+                kw["start_new_session"] = True
+            return fkproc.Popen(argv, **kw).pid
 
     def start(self, brief, **kw):
         kw["cwd"] = kw.get("cwd") or self.repo

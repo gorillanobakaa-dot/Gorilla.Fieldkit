@@ -728,6 +728,50 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     return v
 
 
+class BeingJudged(ValueError):
+    """This job's result is being checked by another process right now, or was checked and passed; the message says which."""
+
+
+class _Judge:
+    """One check of one job at a time (2026-12-22: four reviewers, each allowed to repair, worked in the one worktree of
+    job 8e38dd, because `task report` ran three times and every reader of the job list started a check too). The holder is
+    known by its process: when that is gone the next check takes over. A second one never waits: the first writes the verdict."""
+
+    def __init__(self, tid):
+        from ..zero import anchor
+        self._lock = anchor.Lock(wait=0)
+        self._lock.path = state_dir() / "judging" / f"{tid}.lock"
+        self.tid = tid
+
+    def __enter__(self):
+        from ..zero import anchor
+        try:
+            self._lock.__enter__()
+        except anchor.LockBusy:
+            h = self._lock._holder() or {}
+            since = time.strftime("%H:%M", time.localtime(h["at"])) if h.get("at") else "just now"
+            raise BeingJudged(f"{self.tid} is already being checked (process {h.get('pid', '?')}, since {since}); its verdict is "
+                              f"written when that check ends. Do not report again: `fieldkit task watch {self.tid}` waits for it")
+        return self
+
+    def __exit__(self, *a):
+        self._lock.__exit__(*a)
+
+
+def being_checked(tid):
+    """Is a live process checking this job's result right now (its reviewer may be repairing the work)?"""
+    lock = _Judge(tid)._lock
+    h = lock._holder()
+    return bool(h) and not lock._stale(h)
+
+
+def check_ended(tid):
+    """Check one ended job, in a process of its own: a reviewer may read and repair for an hour, and the keeper's round
+    waited for it, so nothing was merged or started (2026-12-22, 16:17 to 16:46)."""
+    led = {k: t for k, t in ledger().items() if k == tid}
+    return settle(led, gate_fn=gate)
+
+
 class E2EMissing(ValueError):
     """A port-to-an-OS task reported done without the end-to-end CI job that proves it ran there (plan P37)."""
 
@@ -790,8 +834,18 @@ def not_finished(tid, task, branch, pr, source, note):
 
 
 def report(tid, status, branch="", pr="", note="", source="local", reviewer=None, fixer=None):
+    """Write one report. A done of a job with an acceptance command is checked first, one check at a time (BeingJudged)."""
     if status not in STATUSES[1:]:
         raise ValueError(f"status is one of {', '.join(STATUSES[1:])}")
+    if status == "done" and source != "verdict" and (find(tid) or {}).get("accept"):
+        with _Judge(tid):
+            last = find(tid) or {}
+            if last.get("status") == "done" and last.get("verdict") == "pass" and pr in ("", last.get("pr")):
+                return last                             # checked and passed already: the same claim is not checked again
+            return _report(tid, status, branch, pr, note, source, reviewer, fixer)
+    return _report(tid, status, branch, pr, note, source, reviewer, fixer)
+
+def _report(tid, status, branch, pr, note, source, reviewer, fixer):
     task = find(tid) or {}
     if status == "done" and source != "verdict":
         why = e2e_refusal(task, note)
@@ -925,7 +979,8 @@ def ingest(items=None):
 
 
 def settle(tasks, alive=None, merged=None, gate_fn=None):
-    """A task started here whose process is gone and that never reported is `died`, not `started` forever
+    """A job with an acceptance command is checked only for the caller that brings `gate_fn` (check_ended, started by the
+    keeper): reading the job list never starts a reviewer (2026-12-22). A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report. A PID another program has now is not this job's (jobpid)."""
     from . import jobpid
@@ -952,19 +1007,19 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                     continue
                 fin = finished_ok(t.get("log"))
                 if fin:                                  # P59: exit 0 + "ok": true + a done: line is a finished job
-                    _settle_end(t, fin["status"], fin["note"], fin["pr"] or t.get("pr", ""), "log", gate_fn)
-                    out.append(t["id"])
+                    if _settle_end(t, fin["status"], fin["note"], fin["pr"] or t.get("pr", ""), "log", gate_fn):
+                        out.append(t["id"])
                     continue
                 pr = merged_pr(t.get("log"), merged)
                 if pr:                                   # P120: its PR merged, the process ended before it reported
                     note = f"PR merged ({pr}); the process ended before its report, closed from the merged PR"
-                    _settle_end(t, "done", note, pr, "merged-pr", gate_fn)
-                    out.append(t["id"])
+                    if _settle_end(t, "done", note, pr, "merged-pr", gate_fn):
+                        out.append(t["id"])
                     continue
                 if _checkpoint_done(t):                  # keeper item 4: CHECKPOINT.json status done = done, never "died"
                     note = "CHECKPOINT.json says done; the process ended before its report"
-                    _settle_end(t, "done", note, t.get("pr", ""), "checkpoint", gate_fn)
-                    out.append(t["id"])
+                    if _settle_end(t, "done", note, t.get("pr", ""), "checkpoint", gate_fn):
+                        out.append(t["id"])
                     continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
@@ -977,10 +1032,28 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
     """G15.4: every way settle() closes a job whose process ended (its log, its merged PR, its CHECKPOINT.json) is
     only the worker's claim. A job with an acceptance command is done only when that command passes, as in report().
     2026-12-20: the 0.1.187 publish job wrote "not published" and was settled done from its log; the acceptance job
-    was settled done from its checkpoint while its PR 2073 was red. In place on t; appends the ledger line."""
+    was settled done from its checkpoint while its PR 2073 was red. In place on t; appends the ledger line.
+    -> True when it closed the job; False when its check waits for the keeper or runs in another process."""
+    if status == "done" and t.get("accept"):
+        if gate_fn is None:
+            t["awaits_check"] = True
+            return False
+        try:
+            with _Judge(t["id"]):
+                now_said = ledger().get(t["id"])
+                if now_said and now_said.get("status") != "started":     # another check ended between our read and the lock
+                    t.update(now_said)
+                    return True
+                return _close(t, status, note, pr, source, gate_fn)
+        except BeingJudged:
+            t["awaits_check"] = True
+            return False
+    return _close(t, status, note, pr, source, gate_fn)
+
+def _close(t, status, note, pr, source, gate_fn):
     extra = {}
     if status == "done" and t.get("accept"):
-        v = (gate_fn or gate)(t["id"], t, note) or {}
+        v = gate_fn(t["id"], t, note) or {}
         if v and v.get("kind") != "pass":
             status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
         if v:
@@ -990,6 +1063,7 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
+    return True
 
 
 def _checkpoint_done(t):
@@ -1134,7 +1208,7 @@ def is_live(t, now, alive):
         return t.get("status") in LIVE
     if t.get("on") == "here" and t.get("pid"):
         from . import jobpid
-        return jobpid.alive(t, alive)
+        return jobpid.alive(t, alive) or bool(t.get("checking")) or being_checked(t.get("id"))      # its check repairs it: the place is still taken
     if t.get("on") not in (None, "", "here"):
         # G14.47: a job on another computer is that computer's to report (settle): this one cannot see its process, and
         # silence past its limit is not an end, so no second copy starts. It ends by its report or a person's mark.
@@ -1180,7 +1254,7 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
     for t in live + ended[:len(ended) - hidden]:
         title = jobcard.clean(t.get("title"))[:jobcard.TITLE_MAX] or _w("no_title")
         part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
-        status = _w("no_report") if t.get("status") == "started" and t not in live else t.get("status", "?")
+        status = _w("awaits_check") if t.get("awaits_check") else _w("no_report") if t.get("status") == "started" and t not in live else t.get("status", "?")
         L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
                  + (elapsed_cell(t, now) if t in live and t.get("status") == "started" else "")
                  + (_w("branch", name=t["branch"]) if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
