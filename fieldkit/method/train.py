@@ -267,14 +267,15 @@ class GH:
         rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
                               "--jq", "[.jobs[] | select(.conclusion == \"failure\") | .id]")
         ids = [i for page in (out or "").splitlines() if page.strip() and rc == 0 for i in json.loads(page)]
-        parts = []
+        parts, unread = [], [str(i) for i in ids[self.FAILED_JOBS:]]
         for job_id in ids[:self.FAILED_JOBS]:
-            rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs",
-                                   timeout=300)
+            rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs")
             if rc2 == 0 and log.strip():
                 parts.append(log)
-        if len(ids) > self.FAILED_JOBS:
-            parts.append(f"({len(ids) - self.FAILED_JOBS} more failed job(s) of run {rid} not read: "
+            else:
+                unread.append(str(job_id))
+        if parts and unread:              # a slow link or the limit of FAILED_JOBS: say which, never drop them silently
+            parts.append(f"({len(unread)} more failed job(s) of run {rid} not read: {', '.join(unread)}; read one with "
                          f"gh api --allow-escape-sequences repos/{self.slug}/actions/jobs/ID/logs)")
         return "\n".join(parts)
 

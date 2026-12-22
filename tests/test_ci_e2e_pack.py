@@ -242,7 +242,7 @@ def test_a_run_whose_whole_log_cannot_be_fetched_is_read_one_failed_job_at_a_tim
             if "head_sha=abc" in args[1]:
                 return 0, "[7]", ""
             if "/runs/7/jobs" in args[2]:
-                return 0, "[11]\n[12]", ""                       # two pages of failed job ids
+                return 0, "[11]\n[12, 13]", ""                   # two pages of failed job ids; the log of 13 fails
             if args[1] == "--allow-escape-sequences" and args[2].endswith("/jobs/11/logs"):
                 return 0, "2026-12-22T12:10:45Z \x1b[31mFAILED-E2E [e2e-l15 / e2e-tidy-linux] exit 1\x1b[0m\n" + "x\n" * 40, ""
             if args[1] == "--allow-escape-sequences" and args[2].endswith("/jobs/12/logs"):
@@ -251,6 +251,7 @@ def test_a_run_whose_whole_log_cannot_be_fetched_is_read_one_failed_job_at_a_tim
 
     out = GH().failed_log("abc", lines=5)
     assert "(log unreadable)" not in out
+    assert any("1 more failed job(s) of run 7 not read: 13" in line for line in out)      # named, never dropped
     assert strikes.failed_e2e(out) == {"e2e-l15 / e2e-tidy-linux"} and strikes.failed_tests(out) == {"tests/test_a.py::test_one"}
 
     class Dead(GH):
