@@ -369,7 +369,8 @@ def test_the_real_map_runs_the_repository_wide_lints_for_any_new_module():
 def _package_scans(folder):
     """The test files that read every module of the package."""
     import re
-    scan = re.compile(r"""rglob\(["']\*\.py["']\)|["']ls-files["'][^\n]*["']\*\.py["']|def test_the_real_tree_passes\(\)""")
+    scan = re.compile(r"""rglob\(["']\*\.py["']\)|["']ls-files["'][^\n]*["']\*\.py["']|def test_the_real_tree_passes\(\)"""
+                      r"|def test_repo_has_no_\w+\(\)")
     only_text = {"test_loop_gate.py", "test_testcost.py"}      # the words stand in their sample code, they read no tree
     return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
             if p.name not in only_text and scan.search(p.read_text(encoding="utf-8", errors="replace"))]

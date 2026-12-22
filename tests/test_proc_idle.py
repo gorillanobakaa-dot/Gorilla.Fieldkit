@@ -120,12 +120,14 @@ def test_input_check_and_output_work_as_in_subprocess_run():
 @pytest.mark.parametrize("argv,limit,moves", [
     (["git", "checkout", "x"], 60, True), (["C:/Git/cmd/git.exe", "fetch"], 120, True), (("git", "status"), 30, True),
     (["git", "status"], 10, False), (["git", "status"], None, False), (["cargo", "build"], 600, False), ("git status", 60, False)])
-def test_which_commands_are_judged_by_progress(argv, limit, moves):
+def test_which_commands_are_judged_by_progress(argv, limit, moves, monkeypatch):
+    monkeypatch.setattr(proc, "_deadline", None)       # another test of this worker may have left its own
     assert proc._slow_git((argv,), {"timeout": limit}) is moves
 
 
 def test_run_sends_git_through_it_and_a_deadline_stays_a_wall(monkeypatch):
     seen = []
+    monkeypatch.setattr(proc, "_deadline", None)
     monkeypatch.setattr(proc, "_run_while_moving", lambda args, **kw: seen.append((args, kw["timeout"])))
     proc.run(["git", "--version"], timeout=60, capture_output=True, text=True)
     assert seen == [(["git", "--version"], 60)]

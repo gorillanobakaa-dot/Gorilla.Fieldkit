@@ -364,6 +364,11 @@ timers:
   basis: runtime
   reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
     counts only while it runs
+- where: fieldkit/proc.py:_run_while_moving
+  acts_on: a git command this code started
+  trigger: no processor work and no bytes read or written for a whole limit
+  basis: symptom
+  reason: the clock measures a standstill, never the run; a git command that still moves on a slow disk is left alone
 - where: fieldkit/proc.py:run_idle
   acts_on: a process this code started
   trigger: no processor work at all, or no new line on its screen, for a whole idle window
