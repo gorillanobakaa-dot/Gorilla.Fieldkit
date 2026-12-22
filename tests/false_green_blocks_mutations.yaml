@@ -107,7 +107,7 @@
   why: the next order does not read the master plan
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '            cut = bool(most) and len(prs or []) >= most'
+  - '            cut = isinstance(most, int) and 0 < most <= len(prs or [])'
   - '            cut = False'
   why: open PRs past the list limit are skipped and nobody is told
 - file: fieldkit/thermal/keeper.py

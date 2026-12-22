@@ -2051,8 +2051,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         try:
             prs = p.prs()
             gh_err = ""
-            most = getattr(p, "PRS_MAX", 0)
-            cut = bool(most) and len(prs or []) >= most
+            most = getattr(p, "PRS_MAX", 0)              # a port with no real number there has no known limit
+            cut = isinstance(most, int) and 0 < most <= len(prs or [])
         except Exception as e:  # noqa: BLE001 - gh down or signed out: the task rules still run
             prs, gh_err, cut = [], f"gh unreadable: {str(e)[:120]}", False
         cache = {}
