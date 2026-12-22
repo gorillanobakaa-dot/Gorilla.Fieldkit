@@ -26,6 +26,16 @@ def over_budget(out: str) -> str:
     return f"{chars} characters" if len(lines) > 1 and chars > pager.CHARS + 400 else ""
 
 
+def test_a_failed_gate_and_its_fix_line_are_never_on_a_hidden_page():
+    """2026-12-22: `fk preflight` printed "FAIL loop-gate" and its "FIX:" line on pages 2 and 3; a refused push took
+    three more commands to understand."""
+    hidden = ["  ok   gate-%d           1.0 s  fine" % i for i in range(60)]
+    hidden[20] = "  FAIL loop-gate         3.1 s  no loop starts a program per item"
+    hidden[21] = "         FIX: batch the items into one call (fieldkit many)"
+    assert pager.must_keep(hidden) == [hidden[20], hidden[21]]
+    assert pager.must_keep(["  FAILSAFE is on", "PREFIX: none", "a FAIL in the middle", "the FIX: later"]) == []
+
+
 COMMANDS = [("fieldkit", ["--help"]), ("fieldkit", ["inbox", "--help"]), ("fieldkit", ["ship", "--help"]),
             ("fieldkit", ["size", "--help"]), ("fieldkit", ["review", "--help"]), ("fieldkit", ["inbox"]),
             ("fieldkit", ["cards", "list"]), ("fieldkit", ["tools", "list"]), ("fieldkit.aliases", []),

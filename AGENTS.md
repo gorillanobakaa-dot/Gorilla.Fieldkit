@@ -4,7 +4,8 @@ The rules for every project are in `rules/CORE.md` (the one source; your global 
 ~/.codex/AGENTS.md carries a copy). This file holds only what is Fieldkit's own. Details: `docs/AGENTS-REFERENCE.md`. An agent with no
 global rules file (Gorilla OpenCode) reads `rules/CORE.md` first.
 Read once per session: `docs/MANIFESTO.md` (the goal, and what sabotage means here) and `PHILOSOPHY.md` (why and for whom).
-Where the harness is going: `docs/VISION.md`; the work, item by item: `docs/HARNESS-PLAN.md`.
+Where the harness is going: `docs/VISION.md`; the work, item by item: `fk master` (the one master plan, `docs/plan/rows`;
+`docs/HARNESS-PLAN.md` is its history).
 Where a plan, idea, hand-over or brief goes: `docs/WHERE-THINGS-LIVE.md`.
 
 Prefer Fieldkit commands to one-off scripts: the model chooses, Fieldkit runs it deterministically. Find one: `fk what WORDS`, `fk man NAME`.
@@ -18,7 +19,7 @@ Commands accept `--json` and print the next step as `NEXT:`. Exit codes: 0 fine,
 ```
 fieldkit emerge list|plan|run|status RECIPE      every build, compile and package (rules/CORE.md BUILDS)
 fieldkit emerge repair RECIPE --files F ...       a small frontend fix in one step: no stages, checked, next patch
-fieldkit testcost staged                          the tests covering what you changed (the pre-commit hook runs it)
+fieldkit testcost staged                          the tests CI runs for your change (the pre-commit hook prints them)
 fieldkit mandate status --repo .                   check existing approval at the start of a job that needs to ship
 fieldkit guard -- CMD ...                         every heavy command on the Windows laptop
 fieldkit ship push [--tag vX] / ship gh-release   pushes and releases, through the owner-wide mandate
@@ -26,7 +27,7 @@ fieldkit inbox add TITLE WHY [COMMAND]            what only the owner may do, fo
 fieldkit size find|recycle|hash ...               search, recycle (never a permanent delete), hashes
 fieldkit privacy scan PATH --git                  before any commit, push or release
 fieldkit integration check --repo . --changed BASE   is the new feature built in (docs/INTEGRATION.md)
-fieldkit task start BRIEF.md [--on peer]          a side job, headless, here or on the VAIO
+fieldkit task start BRIEF.md [--on peer]          a side job, headless, here or on a linked computer
 fieldkit rotate check --source AGENT --cwd . --newest    session length (Claude Code: the hook does it)
 fieldkit sync [--apply]                           both machines against GitHub, at session start and end
 ```
