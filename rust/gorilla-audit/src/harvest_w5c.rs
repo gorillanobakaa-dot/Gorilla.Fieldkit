@@ -46,7 +46,7 @@ pub fn leading_comments(text: &str, prefixes: &[&str]) -> String {
 }
 
 /// str.splitlines(): \n \r\n \r \v \f \x1c-\x1e \x85 \u2028 \u2029
-fn py_lines(text: &str) -> Vec<String> {
+pub fn py_lines(text: &str) -> Vec<String> {
     let (mut out, mut cur) = (vec![], String::new());
     let cs: Vec<char> = text.chars().collect();
     let mut i = 0;
