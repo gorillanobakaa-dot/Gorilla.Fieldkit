@@ -94,7 +94,7 @@
 - {glob: "fieldkit/refusals.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}
-- {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py]}
+- {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py, tests/test_desk_findbin.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}
 - {glob: "fieldkit/desk/find_languages/*.yaml", tests: [tests/test_desk_finder.py]}

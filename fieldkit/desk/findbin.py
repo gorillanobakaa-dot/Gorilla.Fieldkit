@@ -1,6 +1,6 @@
 """The ready-made fieldkit-find programs that come with Fieldkit (find_bin/), for a computer without Rust.
 
-.github/workflows/find-binaries.yml builds them; `fieldkit emerge run fieldkit-find-packaged --var run=ID` brings them
+.github/workflows/find-binaries.yml builds them; `fieldkit emerge run fieldkit-find-packaged` brings them
 here and writes find_bin/manifest.json: the fingerprint of the Rust sources they were built from and a SHA-256 of each.
 A program is used only when both still match, and tests/test_desk_findbin.py fails when the sources changed."""
 from __future__ import annotations
@@ -91,12 +91,26 @@ def store(downloaded: Path, folder: Path = FOLDER, root: Path = ROOT, run: str =
         encoding="utf-8", newline="\n")
     return {"ok": True, "detail": ", ".join(f"{n} {(Path(folder) / n).stat().st_size} bytes" for n in PROGRAMS)}
 
+def matching_run(root: Path) -> str:
+    """The newest find-binaries run built from this checkout's sources that succeeded or still goes, or "": nobody has to look
+    up its number. A run of a commit this checkout does not have is passed over (git cannot compare it)."""
+    seen = fkproc.run(["gh", "run", "list", "--workflow", "find-binaries.yml", "--limit", "50", "--json",
+                       "databaseId,headSha,status,conclusion"], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    for one in json.loads(seen.stdout) if seen.returncode == 0 else []:
+        if one["status"] == "completed" and one["conclusion"] != "success":
+            continue
+        if fkproc.run(["git", "diff", "--quiet", one["headSha"], "--", CRATE], cwd=root, capture_output=True).returncode == 0:
+            return str(one["databaseId"])
+    return ""
+
 def fetch(ctx=None, run: str = "", src: str = "") -> dict:
     """Emerge stage: take the programs of one successful find-binaries run whose sources are this checkout's.
-    A run that is still going is waited for first."""
+    Without a run it finds that run itself. A run that is still going is waited for first."""
     root = Path(src or ROOT)
+    run = run or matching_run(root)
     if not run.isdigit():
-        return {"ok": False, "detail": "name the run: --var run=ID (gh run list --workflow find-binaries.yml)"}
+        return {"ok": False, "detail": "no find-binaries run was built from these sources: push the branch (the run starts "
+                                       "by itself), then run this again"}
     view = ["gh", "run", "view", run, "--json", "status,conclusion,headSha,workflowName,url"]
     seen = fkproc.run(view, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
     if seen.returncode == 0 and json.loads(seen.stdout)["status"] != "completed":
