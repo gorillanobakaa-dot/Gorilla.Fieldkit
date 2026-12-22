@@ -20,7 +20,10 @@ def files(pid, name, purpose, github, recipe, platforms=("linux", "windows"), lo
                   {"name": "fieldkit", "github": "gorillanobakaa-dot/Gorilla.Fieldkit", "local": "${FIELDKIT}"}],
         "recipes": [recipe],
         "cookbook": [{"repo": "fieldkit", "path": f"projects/{pid}/cookbook.yaml",
-                      "what": f"every procedure (fieldkit cookbook next {pid} PROCEDURE)"}],
+                      "what": f"every procedure (fieldkit cookbook next {pid} PROCEDURE)"},
+                     # every project links the one DON'T / DO list (owner 2026-12-22; mistakes.dont_check)
+                     {"repo": "fieldkit", "path": "fieldkit/method/dont.yaml",
+                      "what": "what NOT to build (hooks, loops, guards, CI, ports) and what works instead (fk dont)"}],
         "entry": [{"cmd": f"fieldkit emerge plan {recipe}", "what": "what a build would do"},
                   {"cmd": f"fieldkit emerge status {recipe}", "what": "the last run, stage by stage"}],
         "tests": [{"cmd": f"fieldkit emerge run {recipe}", "paths": ["."]}],

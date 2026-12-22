@@ -391,7 +391,7 @@ def test_the_thermal_proof_is_reused_across_checkouts(tmp_path, monkeypatch):
     monkeypatch.delenv("FIELDKIT_THERMAL_PROOF", raising=False)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
     monkeypatch.setattr(governor, "restore_stale_cap", lambda say: None)
-    monkeypatch.setattr(buildrun, "cool_down", lambda say: 40.0)
+    monkeypatch.setattr(buildrun, "cool_down", lambda say, **k: 40.0)
     monkeypatch.setattr(buildrun, "wait_for_idle", lambda say: 0)
     monkeypatch.setattr(governor, "read_cap", lambda: 100)
     monkeypatch.setattr(governor, "set_cap", lambda pct: None)

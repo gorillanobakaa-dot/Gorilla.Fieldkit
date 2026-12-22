@@ -28,6 +28,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import time
+from .roles import kept
 
 PATHS = ("advise", "review", "tiebreak", "climb")       # the order: cheapest (no restart) first
 VERDICT = re.compile(r"^\W*VERDICT\W*:?\s*(YES|NO)\b", re.I | re.M)
@@ -339,12 +340,12 @@ def ask(model, prompt, purpose="review", pol=None, run=fkproc.run):
         res = {"yes": False, "answer": out[-2000:], "unavailable": bool(gone),
                "why": f"no verdict from the reviewer (exit {r.returncode}): {(out or r.stderr or '')[-200:]}"
                       + (f"; {model} marked unavailable {gone}" if gone else "")}
-        journal(purpose, model=model, outcome="unavailable" if gone else "no-verdict", why=res["why"][:200],
+        journal(purpose, model=model, outcome="unavailable" if gone else "no-verdict", why=kept(res["why"], 200),
                 seconds=secs)
         return res
     yes = found[-1].upper() == "YES"
     reason = next((l.strip() for l in reversed(out.splitlines()) if l.strip() and not VERDICT.match(l)), "")
-    journal(purpose, model=model, outcome="yes" if yes else "no", why=reason[:200], seconds=secs)
+    journal(purpose, model=model, outcome="yes" if yes else "no", why=kept(reason, 200), seconds=secs)
     return {"yes": yes, "why": reason[:400] or ("the reviewer said yes" if yes else "the reviewer said no"),
             "answer": out[-2000:]}
 
@@ -535,7 +536,7 @@ def journal_path(data=None):
 def journal(path, model=None, author=None, outcome="", why="", job=None, data=None, **extra):
     """One row per stronger-model call, whatever the path. Never raises (a journal problem never stops a job)."""
     rec = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "path": path, "author": author or "", "model": model or "",
-           "outcome": outcome, "why": str(why or "")[:200], "job": job or os.environ.get("FIELDKIT_TASK_ID") or ""}
+           "outcome": outcome, "why": kept(why or "", 200), "job": job or os.environ.get("FIELDKIT_TASK_ID") or ""}
     rec.update({k: v for k, v in extra.items() if v is not None})
     try:
         with open(journal_path(data), "a", encoding="utf-8", newline="\n") as f:

@@ -28,6 +28,7 @@ from pathlib import Path
 
 from .. import proc
 from . import jobcard, protocol
+from .roles import kept
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
                     r"(?: branch=(?P<branch>\S+))?(?: pr=(?P<pr>\S+))?(?: (?P<note>.*))?")
@@ -307,6 +308,9 @@ def full_brief(text, tid, on=None, title=""):
     back = (f"\nREPORT BACK (the command post reads it; do this before you exit): `fieldkit peers link send "
             f"\"fieldkit-task {tid} done branch=<branch> <one line>\"` (failed or blocked instead of done when so).\n"
             if on else "")
+    from ..method import mistakes
+    known = mistakes.dont_brief(text)                  # the known roadblocks of the areas this brief names, never the whole list
+    head += f"\n{known.strip()}\n" if known else ""
     return text.rstrip() + "\n" + head + protocol.brief_tail(None if on else tid, headless=True) + back
 
 
@@ -657,7 +661,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         try:
             wt, wwhy = (worktree or worktrees.make)(Path(cwd or os.getcwd()).resolve(), tid)
         except worktrees.Refused as e:
-            rec.update(how="autopilot runbook", status="not-started", answer=f"no worktree of its own: {e}"[:300])
+            rec.update(how="autopilot runbook", status="not-started", answer=kept(f"no worktree of its own: {e}", 300))
             _append(rec)
             _room(f"task:{tid}", f"task not-started {rec['on']}: {rec['title']} ({rec['answer']})")
             return rec
@@ -673,7 +677,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
             auth = modelauth.check()
             if not auth["ok"]:                 # P9 f: the job waits for the login, it is not launched into a death
                 rec.update(how="autopilot runbook", runbook=str(rb), status=modelauth.WAITING,
-                           answer=modelauth.wait_line(auth)[:300])
+                           answer=kept(modelauth.wait_line(auth), 300))
                 modelauth.file_inbox(auth["why"])
                 _append(rec)
                 _room(f"task:{tid}", f"task {rec['status']} {rec['on']}: {rec['title']} ({rec['answer']})")

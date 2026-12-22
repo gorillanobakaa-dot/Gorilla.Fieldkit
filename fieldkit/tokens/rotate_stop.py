@@ -10,6 +10,7 @@ import re
 import socket
 from pathlib import Path
 from ..core.settings import state_root as _state_root
+from . import brain
 
 # What still runs past ROTATE: committing, pushing, the handover itself, reading state, and writing the handover
 # note or the Board row.
@@ -130,6 +131,18 @@ _BLOCK = ("SESSION ROTATION STOP (fieldkit rotate, R1): this session is over the
           "...` and start the successor. This call is not part of that.")
 
 
+#: What the paused brain may still run: write things down, ask, commit, ship. Never the handover itself (`fieldkit
+#: rotate`, `fieldkit task`, a new session): nothing takes the brain's place.
+CEILING_CMD = re.compile(r"\bfieldkit\s+(inbox|sitrep|ship|privacy|zero)\b"
+                         r"|\bgit\s+(status|add|commit|log|diff|show|rev-parse|branch)\b")
+
+
+def _ceiling_call(tool, ti):
+    if tool in ("bash", "powershell", "run_command"):
+        return bool(CEILING_CMD.search(ti.get("command") or ti.get("CommandLine") or ti.get("commandLine") or ""))
+    return False
+
+
 def _handover_call(tool, ti):
     """True when the call is part of handing over (the allow list)."""
     if tool in ("bash", "powershell", "run_command"):
@@ -180,7 +193,7 @@ def stop_refusal(call):
         tp = call.get("transcript_path")
         if not tp:
             return None                                   # no transcript: nothing identifies a session to hold
-        if permanent_zero(Path(tp).stem):
+        if permanent_zero(Path(tp).stem) and brain.ceiling(Path(tp).stem) is None:
             return None                                   # owner 2026-11-09: Session 0 never rotates
         tool = (call.get("tool_name") or "").lower()
         ti = call.get("tool_input") or {}
@@ -193,6 +206,11 @@ def stop_refusal(call):
             return ("SESSION ROTATION STOP (unknown state): the rotate mark for this session is unreadable, or it has "
                     "none and could not be measured, so only the handover runs (fail closed). Run `python -m fieldkit rotate check "
                     f"--session {Path(tp).stem}` to write it; set FIELDKIT_ROTATE=off only to repair this (each use is logged).")
+        if m.get("ceiling") and m["level"] == "ROTATE":   # the brain of extreme-fable at the owner's ceiling
+            line = brain.ceiling(Path(tp).stem)
+            if line is None or line > float(m["ceiling"]):
+                return None                               # the owner raised it or ended the mode: the next prompt re-measures
+            return None if _ceiling_call(tool, ti) else brain.paused_text(float(m.get("usd") or line), line)
         if m["level"] != "ROTATE" or _handover_call(tool, ti) or m.get("how") in ("in-place", "advise"):
             return None
         if m.get("how") == "window":                      # a terminal: locked only after its successor is confirmed

@@ -9,6 +9,7 @@ recipes: [gorilla-opencode, gorilla-opencode-winsetup, opencode-pfind-linux]
 cookbook:
   - {repo: fieldkit, path: projects/gorilla-opencode/cookbook.yaml, what: "every procedure: feature, tool, model, upstream version, moving patches, release (fieldkit cookbook next gorilla-opencode PROCEDURE)"}
   - {repo: fieldkit, path: fieldkit/emerge/recipes/gorilla-opencode.yaml, what: "the release build as stages"}
+  - {repo: fieldkit, path: fieldkit/method/dont.yaml, what: "what NOT to build (hooks, loops, guards, CI, ports) and what works instead, measured (fk dont)"}
 entry:
   - {cmd: "fieldkit emerge plan gorilla-opencode", what: "what a release build would do"}
   - {cmd: "fieldkit emerge status gorilla-opencode", what: "the last run, stage by stage"}

@@ -26,7 +26,20 @@ import sys
 import time
 
 
-def _tty_passphrase(prompt):
+DIALOG_MAX = 800   # a desktop dialog shows this much of the action whole; more is refused, not cut
+
+
+def _tty_passphrase(prompt, wait=None):
+    """The passphrase typed at this terminal, or None: nobody answered within `wait` seconds (a job never waits for ever)."""
+    import threading
+    box = []
+    t = threading.Thread(target=lambda: box.append(_tty_read(prompt)), daemon=True)
+    t.start()
+    t.join(float(os.environ.get("FIELDKIT_OWNERPROOF_WAIT_S") or wait or 300))
+    return box[0] if box else None
+
+
+def _tty_read(prompt):
     if sys.platform == "win32":
         try:
             import msvcrt  # noqa: F401  - a console exists
@@ -47,7 +60,9 @@ def _tty_passphrase(prompt):
 
 
 def _dialog_passphrase(action):
-    text = f"Fieldkit: the owner forces an owner-only action.\n\n{action[:300]}\n\nOwner signing-key passphrase:"
+    if len(action) > DIALOG_MAX:                           # never approve what the screen cannot show whole
+        return None
+    text = f"Fieldkit: the owner forces an owner-only action.\n\n{action}\n\nOwner signing-key passphrase:"
     if sys.platform.startswith("linux") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         for cmd in (["zenity", "--password", "--title", "Fieldkit owner proof"],
                     ["kdialog", "--password", text, "--title", "Fieldkit owner proof"]):
@@ -55,13 +70,13 @@ def _dialog_passphrase(action):
                 r = fkproc.run(cmd, capture_output=True, text=True, timeout=300)
                 return r.stdout.rstrip("\n") if r.returncode == 0 and r.stdout.strip() else None
     if sys.platform == "win32" and shutil.which("powershell"):
-        ps = ("$c = Get-Credential -UserName 'owner' -Message " + "'" + text.replace("'", "''")[:900] + "'; "
+        ps = ("$c = Get-Credential -UserName 'owner' -Message " + "'" + text.replace("'", "''") + "'; "
               "if ($c) { [Runtime.InteropServices.Marshal]::PtrToStringBSTR("
               "[Runtime.InteropServices.Marshal]::SecureStringToBSTR($c.Password)) }")
         r = fkproc.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=300)
         return r.stdout.rstrip("\r\n") if r.returncode == 0 and r.stdout.strip() else None
     if sys.platform == "darwin" and shutil.which("osascript"):
-        r = fkproc.run(["osascript", "-e", f'text returned of (display dialog "{text[:300]!s}" default answer "" '
+        r = fkproc.run(["osascript", "-e", f'text returned of (display dialog "{text.replace(chr(92), chr(92) * 2).replace(chr(34), chr(92) + chr(34))}" default answer "" '
                             'with hidden answer)'], capture_output=True, text=True, timeout=300)
         return r.stdout.rstrip("\n") if r.returncode == 0 and r.stdout.strip() else None
     return None
@@ -73,7 +88,7 @@ def ask_passphrase(action):
     (Zero order M-1d6f4489, 2026-11-11). Setting it can only refuse, never prove."""
     if os.environ.get("FIELDKIT_OWNERPROOF_ASK", "").lower() == "off":
         return None
-    return _tty_passphrase(f"Owner signing-key passphrase to force: {action[:120]}\n> ") or _dialog_passphrase(action)
+    return _tty_passphrase(f"Owner signing-key passphrase to force: {action}\n> ") or _dialog_passphrase(action)
 
 
 def prove(action, ask=None, key_paths=None, trusted=None):

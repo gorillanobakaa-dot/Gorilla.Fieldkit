@@ -36,6 +36,7 @@ owner says "add it to git" (a plan-row document is the exception: rules/CORE.md 
 
 ## Changing Fieldkit
 
+- Before a new hook, loop, guard, check, CI step, rules file or port: `fk dont` (`fieldkit/method/dont.yaml`).
 - "Built in" has one definition, all six conditions: `docs/INTEGRATION.md`. `fieldkit integration check` enforces it.
 - Tests run in CI (rules/CORE.md TESTS ONCE). A new check needs a test that proves it can fail (`fieldkit mutate`).
 - Pipelines, signatures, recipes and the registry are data (YAML). Change the data before the code.

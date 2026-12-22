@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+from inbox_labels import LABELS  # noqa: E402
+
 from fieldkit import ideas
 from fieldkit.autopilot import inbox as ib
 from fieldkit.method import undo
@@ -83,7 +85,7 @@ def test_owner_decision_cannot_be_undone_by_a_model(root, person, monkeypatch):
 @pytest.mark.parametrize("action,words", [("a", "approved inbox"), ("x", "dismissed inbox"), ("d", "marked inbox")])
 def test_inbox_choices_are_undone(root, person, action, words):
     from fieldkit import review
-    n = ib.add("Check this", "because", kind="hardline")["n"]
+    n = ib.add("Check this", "because", kind="hardline", explain=LABELS)["n"]
     before = _tree(ib.INBOX)
     e = {"type": "inbox", "ref": f"inbox {n}", "raw": ib.items("open")[0], "words": "", "title": "t"}
     review.apply([e], action, "", root=root, say=lambda *_: None, run=lambda *a, **k: None)
@@ -240,7 +242,7 @@ def test_a_change_typed_in_a_terminal_ends_with_the_way_back(root, capsys):
 def test_inbox_done_typed_in_the_shell_is_journaled_and_owner_only(root, person, monkeypatch, capsys):
     from fieldkit import cli
     monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
-    n = ib.add("Check this", "because", kind="hardline")["n"]
+    n = ib.add("Check this", "because", kind="hardline", explain=LABELS)["n"]
     before = _tree(ib.INBOX)
     cli.main(["inbox", "done", str(n)])
     row = undo.listing()[0]

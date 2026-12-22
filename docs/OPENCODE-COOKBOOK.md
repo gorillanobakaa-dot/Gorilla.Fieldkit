@@ -1,5 +1,8 @@
 # The Gorilla OpenCode cookbook
 
+> Before you build or change a hook, loop, guard, check, CI step or a port here: `fk dont` (what NOT to build and
+> what works instead, measured; `fieldkit/method/dont.yaml`). A roadblock you find becomes a row there the same day.
+
 One procedure, from "the code on main is ready" to "Gorilla OpenCode X is released and installed on the L15, the VAIO
 and the Air". Owner order, 2026-12-17 (plan row P41d): "without a cookbook and a Gorilla OpenCode harness that teaches
 what to do, how and when, we are doomed to repeat the same mistakes". The model is `docs/FIREFOX-COOKBOOK.md`; the

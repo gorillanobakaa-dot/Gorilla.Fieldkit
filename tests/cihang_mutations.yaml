@@ -18,3 +18,8 @@
 - file: fieldkit/core/contain.py
   swap: ["or abs(cpu - self.cpu) >= IDLE_CPU_S", "or cpu - self.cpu >= IDLE_CPU_S"]
   why: "a step that runs many short programs is called stalled"
+- file: fieldkit/method/cistall.py
+  swap:
+  - '        self._mine += self.own() - began'
+  - '        self._mine += 0'
+  why: the watchdog takes its own reading for progress and a sleeping test holds a runner for hours

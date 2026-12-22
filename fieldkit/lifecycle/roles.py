@@ -20,7 +20,6 @@ from fieldkit import proc as fkproc
 import time
 from pathlib import Path
 
-import yaml
 
 KINDS = ("pass", "send_back", "fix_itself")
 DATA = Path(__file__).with_name("roles.yaml")
@@ -29,6 +28,7 @@ LINE = re.compile(r"^\s*VERDICT:\s*(PASS|SEND_BACK|FIX_ITSELF)\b[ :-]*(.*)$", re
 
 def load(path=None):
     """-> the roles data. A missing or broken file is an error with the path, never defaults made up."""
+    import yaml                                       # lazy: the hooks import kept() and must load no YAML parser
     p = Path(path or DATA)
     try:
         d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
@@ -118,6 +118,14 @@ def kept(text, words=None):
     return middle_out(text, words, " ".join(rows[0].split()[:words // 2]) if rows else "")
 
 
+def ends(text, head=120, tail=360):
+    """`text` in one line of its start and its end, with how much lies between (an error's start is often its cause)."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= head + tail:
+        return text
+    return f"{text[:head]} [... {len(text) - head - tail} characters left out ...] {text[-tail:]}"
+
+
 def middle_out(text, words, end=None):
     """`text` in at most `words` words: its start and its end (or `end`), and in between how much was left out."""
     text = str(text or "")
@@ -140,12 +148,15 @@ def whole(task, result, data=None):
 
 def reviewer_prompt(task, result, accept_text, data=None):
     """The whole context the reviewer gets: the whole task, the whole report, what the acceptance command said."""
+    from ..method import mistakes
+    known = mistakes.dont_brief(task)                  # what the worker was told not to do, so both hold the same list
     task, result = whole(task, result, data)
     return ("You are the REVIEWER, in a fresh small context. You did not do this work. Judge the result against the "
             "task and the acceptance output. Do not redo the work; read files only if you must.\n"
             "The task and the report below are complete. Read both from the first word to the last before you judge. "
             "Where a line says that words were left out, open the file named under TASK FILE and read it whole, never "
             "only its first or last lines.\n\n"
+            + (f"{known.strip()}\n\n" if known else "") +
             f"TASK:\n{task}\n\nRESULT:\n{result}\n\n"
             f"ACCEPTANCE COMMAND OUTPUT:\n{accept_text}\n\n"
             "Answer with one line for each thing the task asks for: done, not done, or not shown, and where you see it. "

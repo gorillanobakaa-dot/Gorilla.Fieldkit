@@ -12,7 +12,6 @@ from pathlib import Path
 
 MAX_TOKENS = 1500
 CHARS_PER_TOKEN = 4
-FALLBACK_ID = re.compile(r"\b[A-Z][0-9]{1,2}\b")          # O3, L3, C4: used only when the plan file is not there
 ROW_ID = re.compile(r"^\|\s*([A-Z][0-9]{1,3})\s*\|", re.M)   # P120: rows from 2026-12-13 have 3 digits
 
 

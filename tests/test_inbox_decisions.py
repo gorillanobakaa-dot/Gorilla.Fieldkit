@@ -13,6 +13,9 @@ QUESTION = "When a test fails by chance, should all work stop?"
 OPTIONS = ["No, only show a warning|Work goes on. You see a yellow message.",
            "Yes, stop everything until it is fixed|Safer, but all work can wait for hours."]
 
+LABELS = dict(project="Fieldkit", plain="A flaky test is stopping work.", approve_effect="Work goes on with a warning.",
+              leave_effect="Work waits for your answer.")
+
 
 @pytest.fixture
 def narrow(monkeypatch):
@@ -24,7 +27,7 @@ def narrow(monkeypatch):
 def asked(env, monkeypatch):  # noqa: F811
     monkeypatch.setenv("COLUMNS", "80")     # the wrapping reads the terminal width; these tests do not depend on it
     it = inbox.add(QUESTION, "the release checks treat a red test run as a stop; this one fails one run in twenty",
-                   kind="hardline", options=OPTIONS, recommend="1")
+                   kind="hardline", options=OPTIONS, recommend="1", explain=LABELS)
     assert it["n"] and len(it["options"]) == 2
     return env
 
@@ -123,8 +126,8 @@ def test_options_need_two_a_result_each_a_real_recommendation_and_no_command(env
 
 def test_plain_check_on_the_command_line_but_not_on_old_callers(env):  # noqa: F811
     assert inbox.add("Push the release branch", "w", kind="hardline", plain=True)["routed"] == "refused"
-    assert inbox.add("Allow the new program", "w", kind="hardline", plain=True)["n"]
-    assert inbox.add("P5b toolbox", "w", kind="hardline")["n"]          # code callers keep their titles
+    assert inbox.add("Allow the new program", "w", kind="hardline", explain=LABELS, plain=True)["n"]
+    assert inbox.add("P5b toolbox", "w", kind="hardline", explain=LABELS)["n"]          # code callers keep their titles
 
 
 def test_plain_problems_finds_the_words_and_passes_everyday_ones():
@@ -135,7 +138,7 @@ def test_plain_problems_finds_the_words_and_passes_everyday_ones():
 
 def test_failed_command_keeps_item_open(env):  # noqa: F811
     """I-124: done with a failing exit code never closes the item; it says what failed and what to do next."""
-    it = inbox.add("Run the thing", "why", kind="hardline")
+    it = inbox.add("Run the thing", "why", kind="hardline", explain=LABELS)
     r = inbox.done(it["n"], "ran it", exit_code=2)
     assert r["state"] == "open" and "exit 2" in r["failed"] and "fk inbox done" in r["next_step"]
     assert [i["n"] for i in inbox.items("open")] == [it["n"]]

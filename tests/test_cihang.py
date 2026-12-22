@@ -169,6 +169,22 @@ def test_a_test_that_runs_many_short_programs_is_progress():
     assert killed == ["n"]
 
 
+def test_the_watchdog_never_counts_its_own_reading_as_progress():
+    """2026-12-22: reading the process tree used 0.004 s of CPU each time; after 13 reads a sleeping test looked busy."""
+    from fieldkit.method import cistall
+    t, spent, killed = [0.0], [0.0], []
+
+    def cpu():
+        spent[0] += 0.004
+        return spent[0]
+    d = cistall.Watchdog(120, clock=lambda: t[0], cpu=cpu, kill=lambda n, s: killed.append(n), own=lambda: spent[0])
+    d.start_test("sleeper")
+    for i in range(1, 25):
+        t[0] = i * 5.0
+        d.tick()
+    assert killed == ["sleeper"]
+
+
 def test_the_container_counts_short_programs_as_progress_too(monkeypatch):
     from fieldkit.core import contain
     now, cpu = [0.0], [0.0]
