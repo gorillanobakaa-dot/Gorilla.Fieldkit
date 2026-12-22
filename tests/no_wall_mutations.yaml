@@ -21,3 +21,5 @@
 - file: fieldkit/method/mainred.py
   swap: ['if r["state"] != "red" or (r.get("pending") and r.get("fix_landed")):', 'if r["state"] != "red":']
   why: a slot is spent on a red that is already fixed
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["    if t.get(\"on\") not in (None, \"\", \"here\"):", "    if False:"]

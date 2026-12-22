@@ -661,6 +661,18 @@ def sent_back(rec, task):
     _append(dict(rec, status="started", sent_back=rec["reported"]) if still_works(task) else rec)
 
 
+def not_finished(tid, task, branch, pr, source, note):
+    """The acceptance command had not ended when the waiter's time did: the job is `blocked`, noted "NOT FINISHED", with
+    no failure counted and no send-back; settle or a person runs the command again. Never `failed`."""
+    rec = {"id": tid, "status": "blocked", "branch": branch, "pr": pr, "note": kept_note("NOT FINISHED: " + note),
+           "source": source, "verdict": "not_finished", "failures": int(task.get("failures") or 0),
+           "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
+    _append(rec)
+    _room(f"task:{tid}", f"task acceptance not finished (not failed): {note[:200]}")
+    board(tid)
+    return rec
+
+
 def report(tid, status, branch="", pr="", note="", source="local", reviewer=None, fixer=None):
     if status not in STATUSES[1:]:
         raise ValueError(f"status is one of {', '.join(STATUSES[1:])}")
@@ -676,6 +688,8 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
         need = int(roles.load()["verdict"]["worker_failures_before_fix"])      # gate below lets reviewer and fixer act
         early = int(task.get("failures") or 0) + 1 < need or bool(acceptline.FILE.match(task["accept"].strip()))
         ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
+        if ok == roles.UNFINISHED:                    # G14.47: the wait ran out, the command did not fail: not sent back
+            return not_finished(tid, task, branch, pr, source, f"{text[-1500:]} | worker said: {note}")
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-4000:]} | worker said: {note}"
             rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
@@ -686,6 +700,8 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             board(tid)
             return rec
         verdict = gate(tid, task, note, reviewer, fixer) or {}
+        if verdict and verdict["kind"] == "not_finished":
+            return not_finished(tid, task, branch, pr, source, f"{verdict['why']} | worker said: {note}")
         if verdict and verdict["kind"] != "pass":
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)
             status = "failed"
@@ -1003,6 +1019,10 @@ def is_live(t, now, alive):
     if t.get("on") == "here" and t.get("pid"):
         from . import jobpid
         return jobpid.alive(t, alive)
+    if t.get("on") not in (None, "", "here"):
+        # G14.47: a job on another computer is that computer's to report (settle): this one cannot see its process, and
+        # silence past its limit is not an end, so no second copy starts. It ends by its report or a person's mark.
+        return True
     try:
         age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
     except (KeyError, ValueError):
