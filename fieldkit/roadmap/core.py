@@ -602,10 +602,11 @@ def fingerprint(cfg, repo, now=None):
     time, the roadmaps file's time, the definition itself and the local date ("closed today"). Never a network call."""
     import hashlib
     bits = [json.dumps(cfg, sort_keys=True, default=str), str(repo), time.strftime("%Y-%m-%d", time.localtime(now or time.time()))]
-    try:
-        bits.append(_run(["git", "rev-parse", "--quiet", "--verify", "origin/main", "HEAD"], repo, 10))
-    except (SourceError, OSError, subprocess.TimeoutExpired):
-        bits.append("nogit")
+    for ref in ("origin/main", "HEAD"):
+        try:
+            bits.append(_run(["git", "rev-parse", "--verify", "--quiet", ref], repo, 10))
+        except (SourceError, OSError, subprocess.TimeoutExpired):
+            bits.append("no-" + ref)
     try:
         from fieldkit.github import ghcore
         from fieldkit.lifecycle import tasks
