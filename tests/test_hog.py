@@ -652,3 +652,15 @@ def test_cli_exit_code_is_severity(monkeypatch, capsys):
     assert hog.main(["check"]) == 1
     out = capsys.readouterr().out.strip().splitlines()
     assert out[0] == "hog: WARN - RAM high" and out[1] == "glance line"
+
+
+@pytest.mark.parametrize("sev,code", [("ok", 0), ("warn", 3), ("act", 3)])
+def test_the_timed_pass_ends_with_findings_never_with_error(monkeypatch, sev, code):
+    """2026-12-22: a warning ended the timer with 1, the code of a crash, so the timer alarm could not tell them apart."""
+    from fieldkit.hog import probe, registry
+    monkeypatch.setattr(probe, "share", lambda on: None)
+    monkeypatch.setattr(registry, "note_loop", lambda name: None)
+    monkeypatch.setattr(hog, "check", lambda *a, **k: (facts(), [rules._f("ram", sev, "RAM")]))
+    monkeypatch.setattr(hog, "act", lambda *a, **k: [])
+    monkeypatch.setattr(hog, "_liveness", lambda *a: "")
+    assert hog.main(["watch"]) == code

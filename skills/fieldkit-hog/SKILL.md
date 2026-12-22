@@ -10,7 +10,7 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 Deterministic: every rule is a number in `fieldkit/hog/thresholds.json` (override in `state/hog/thresholds.json`).
 
 ```
-fieldkit hog check [--json]     one pass, changes nothing; exit 0 OK, 1 WARN, 2 ACT
+fieldkit hog check [--json]     one pass, changes nothing; exit 0 OK, 1 WARN, 2 ACT (`hog watch`, run by the timer: 0 or 3 = findings)
 fieldkit hog act [--dry-run]    one pass, then the safe actions
 fieldkit hog log                what it did: when, why, RAM before -> after
 fieldkit hog doctor             psutil, lms, the schedule, the room hook
