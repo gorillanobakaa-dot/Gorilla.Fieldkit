@@ -154,7 +154,7 @@ jobs:
     # `fieldkit ci plan`, at most the budget in .github/ci.yaml = batch.shards.default in fieldkit/method/batch.yaml). The aggregator `test` below keeps the required status names.
     name: shard (windows-latest, ${{ matrix.shard }})
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
-    timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 25 || 120 }}
+    timeout-minutes: 120
     strategy:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
@@ -211,11 +211,11 @@ jobs:
         run: python -m fieldkit cards smoke --scope public
       - name: the tests covering the change
         shell: bash
-        timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 10 || 90 }}
+        timeout-minutes: 90     # a waiter's bound, the same for every event: a stuck test is ended by the no-progress watch
         env:
           # the same budget in seconds: ci_tests.py stops its own process tree 60 s before GitHub's step timeout, whose
           # kill could not end a Windows tree (shards hung 36-53 min, 2026-12-09)
-          FIELDKIT_STEP_BUDGET_S: ${{ contains('pull_request merge_group', github.event_name) && 600 || 5400 }}
+          FIELDKIT_STEP_BUDGET_S: "5400"
           FIELDKIT_RESOURCE_TRACE: "1"     # G10.4 d: handles and desktop objects per test, tests/conftest.py, fieldkit/method/restrace.py
           FIELDKIT_TEST_EVIDENCE: .ci-proof/proof.json
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
@@ -259,7 +259,7 @@ jobs:
     # `fieldkit ci plan`, at most the budget in .github/ci.yaml = batch.shards.default in fieldkit/method/batch.yaml). The aggregator `test` below keeps the required status names.
     name: shard (ubuntu-latest, ${{ matrix.shard }})
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
-    timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 25 || 120 }}
+    timeout-minutes: 120
     strategy:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
@@ -313,11 +313,11 @@ jobs:
         run: python -m fieldkit cards smoke --scope public
       - name: the tests covering the change
         shell: bash
-        timeout-minutes: ${{ contains('pull_request merge_group', github.event_name) && 10 || 90 }}
+        timeout-minutes: 90     # a waiter's bound, the same for every event: a stuck test is ended by the no-progress watch
         env:
           # the same budget in seconds: ci_tests.py stops its own process tree 60 s before GitHub's step timeout, whose
           # kill could not end a Windows tree (shards hung 36-53 min, 2026-12-09)
-          FIELDKIT_STEP_BUDGET_S: ${{ contains('pull_request merge_group', github.event_name) && 600 || 5400 }}
+          FIELDKIT_STEP_BUDGET_S: "5400"
           FIELDKIT_TEST_EVIDENCE: .ci-proof/proof.json
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}

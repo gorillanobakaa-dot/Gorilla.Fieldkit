@@ -134,7 +134,8 @@ def cmd_task(argv):
     ap.add_argument("--owner-order", action="store_true", help="stop --on: the owner orders a job another station "
                                                                "started stopped (a real terminal only; logged)")
     ap.add_argument("--cwd", help="start here: the folder the job works in (default: this one)")
-    ap.add_argument("--wall", type=int, default=120, help="start here: wall-clock budget in minutes")
+    ap.add_argument("--wall", type=int, default=0,
+                    help="minutes after which the job is stopped; default 0 = never while it works (a stuck one is still found)")
     ap.add_argument("--title", help="start: the job in plain words (default: the brief's first heading)")
     ap.add_argument("--all", action="store_true", help="status: every ended job, not only the newest")
     ap.add_argument("--for", dest="for_", choices=["small"], help="lint: also check the brief for a small model "
@@ -182,7 +183,7 @@ def cmd_task(argv):
         onestart.at_start("task", job=str(a.arg or ""))
     if a.action == "start" and a.run:
         try:
-            rec = tasks.start_run(line, a.on, a.tree, a.project, a.artefact, a.wall, again=a.again)
+            rec = tasks.start_run(line, a.on, a.tree, a.project, a.artefact, a.wall or 120, again=a.again)
         except (ValueError, tasks.AlreadyStarted) as e:
             print(f"NOT STARTED  {e}")
             return 3 if isinstance(e, tasks.AlreadyStarted) else 2
