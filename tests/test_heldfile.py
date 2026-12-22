@@ -180,3 +180,11 @@ def test_no_new_bare_os_replace_baseline_only_shrinks():
             continue
         n = len(re.findall(r"\bos\.replace\(", p.read_text(encoding="utf-8", errors="replace")))
         assert n <= base.get(rel, 0), f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}; use heldfile.replace"
+
+
+def test_in_place_shorter_text_leaves_no_old_tail(tmp_path):
+    tmp, target = _pair(tmp_path)
+    target.write_text("old old old old")
+    tmp.write_text("new")
+    assert heldfile.in_place(tmp, target)
+    assert target.read_text().strip() == "new"

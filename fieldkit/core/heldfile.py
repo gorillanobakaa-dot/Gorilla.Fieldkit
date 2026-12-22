@@ -72,12 +72,20 @@ def _try_replace(tmp, target):
 
 
 def in_place(tmp, target):
-    """Step 2: write TMP's bytes over TARGET and shorten it; the reader keeps its handle. False when refused."""
+    """Step 2: write TMP's bytes over TARGET; the reader keeps its handle. False when refused. Windows lets nobody
+    make a held file shorter (measured 2026-12-22 with BigText: replace and truncate are both refused), so a shorter
+    text is filled up with empty lines when the truncate is refused."""
     data = Path(tmp).read_bytes()
     try:
         with open(target, "r+b") as f:
-            f.write(data)
-            f.truncate()
+            size = os.fstat(f.fileno()).st_size
+            f.write(data.ljust(size, b"\n"))
+            f.flush()
+            if size > len(data):
+                try:
+                    f.truncate(len(data))
+                except OSError:
+                    pass
     except OSError as e:
         if _is_busy(e):
             return False

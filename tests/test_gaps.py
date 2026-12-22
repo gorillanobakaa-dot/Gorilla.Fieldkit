@@ -140,3 +140,9 @@ def test_an_opencode_plugin_or_native_hook_is_a_gap_and_a_named_one_is_not(tmp_p
     assert len(gaps.scan_opencode(h, {})) == 2
     assert gaps.scan_opencode(h, {"plugin": {"mine.js": "why", "k.json": "why"}}) == []
     assert len(gaps.scan(h, {}, home_only=True)) >= 2
+
+
+def test_the_desktop_apps_trash_folder_is_not_a_skill_gap(tmp_path):
+    h = _home(tmp_path, skills=[".trash"])
+    assert [x["key"] for x in gaps.scan_skills(h, {})] == [".trash"]
+    assert gaps.scan_skills(h, gaps.by_design()) == []

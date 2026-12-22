@@ -13,9 +13,12 @@ import test_session_parity_w1 as w1  # noqa: E402  (the fixture, the binary and 
 
 proof, EXE, needs_exe, ROOT = w1.proof, w1.EXE, w1.needs_exe, w1.ROOT
 
-def machine():
-    from fieldkit.peers import machine as m
-    return m.current()
+def machine(env):
+    """The tag the old reader stamps, asked of a child that has the same environment (the test process has its own
+    patched tag, which the child never sees)."""
+    code, out, err = proof.run([sys.executable, "-c", "from fieldkit.peers import machine; print(machine.current())"], env)
+    assert code == 0, err[-400:]
+    return out.strip()
 
 @pytest.fixture
 def env(tmp_path):
@@ -31,7 +34,7 @@ def env(tmp_path):
 def both(env, day, extra=(), json_out=True):
     tail = ["--json"] if json_out else []
     py = [sys.executable, "-m", "fieldkit.tokens.cost_daily", "daily", "--date", day, *extra, *tail]
-    ga = [str(EXE), "cost-daily", "--prices", str(proof.PRICES), "--machine", machine(), "--date", day, *extra, *tail]
+    ga = [str(EXE), "cost-daily", "--prices", str(proof.PRICES), "--machine", machine(env), "--date", day, *extra, *tail]
     (pc, po, pe), (rc, ro, re_) = proof.run(py, env), proof.run(ga, env)
     assert pc == rc == 0, (pe[-400:], re_[-400:])
     return po, ro

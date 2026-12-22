@@ -4,6 +4,9 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import time
+from pathlib import Path
 
 import pytest
 
@@ -211,3 +214,63 @@ def test_status_explains_more_held_than_offered():
     assert out[0].startswith("ADMISSION  2 of 1 slot(s) held") and "started before the heat" in out[1]
     st["held"] = 1
     assert len(A.lines(st)) == 1
+
+
+ONE = {"admission": {"slots": 1}}
+
+
+def _until(check, what, s=20):
+    end = time.monotonic() + s
+    while not (got := check()):
+        assert time.monotonic() < end, what
+        time.sleep(0.02)
+    return got
+
+
+def test_a_job_that_only_waits_gives_its_slot_to_the_next_job(tmp_path, monkeypatch):
+    monkeypatch.setattr(A, "POLL_S", 0.02)
+    quiet = {"say": lambda s: None}
+    with A.admitted("build", "waiter", root=tmp_path, local=ONE, temp_fn=lambda: None, **quiet):
+        assert A.try_take(1, "test", "next", tmp_path) is None             # it works: nobody else may start
+        with A.resting("CI", tmp_path, **quiet) as rests:
+            assert rests
+            other = _until(lambda: A.try_take(1, "test", "next", tmp_path), "the waiting job kept its slot")
+            threading.Timer(0.3, other.release).start()
+        assert [h["label"] for h in A.holders(tmp_path)] == ["waiter"]     # working again only with the slot held
+        assert A.waiting(tmp_path) == []
+    assert A.holders(tmp_path) == [] and not list(tmp_path.glob("rest-*"))
+
+
+def test_the_slot_of_a_parent_process_is_given_back_too(tmp_path, monkeypatch):
+    """`fieldkit guard -- CMD`: the guard holds the slot, the command inside it is the one that waits."""
+    monkeypatch.setattr(A, "POLL_S", 0.02)
+    monkeypatch.setattr(A, "base_slots", lambda local=None: 1)
+    monkeypatch.setattr(A, "temperature", lambda: None)
+    repo = str(Path(A.__file__).resolve().parents[1])
+    child = tmp_path / "child.py"
+    child.write_text(
+        f"import sys, time\nsys.path.insert(0, {repo!r})\n"
+        "from fieldkit import admission as A\nA.POLL_S = 0.02\nroot = sys.argv[1]\n"
+        "with A.resting('CI', root):\n    end = time.monotonic() + 20\n"
+        "    while not (s := A.try_take(1, 'test', 'next', root)):\n"
+        "        if time.monotonic() > end: sys.exit(4)\n        time.sleep(0.02)\n    s.release()\n"
+        "sys.exit(0 if [h['label'] for h in A.holders(root)] == ['guard'] else 5)\n", encoding="utf-8")
+    assert A.run([sys.executable, str(child), str(tmp_path / "gate")], label="guard", root=tmp_path / "gate") == 0
+
+
+def test_a_waiter_that_died_does_not_leave_the_job_without_a_slot(tmp_path, monkeypatch):
+    monkeypatch.setattr(A, "POLL_S", 0.02)
+    with A.admitted("build", "job", root=tmp_path, local=ONE, temp_fn=lambda: None, say=lambda s: None):
+        (tmp_path / f"rest-{os.getpid()}.ask").write_text(f"{os.getpid()} 1.000", encoding="utf-8")   # a reused pid
+        _until(lambda: not list(tmp_path.glob("rest-*")), "the dead waiter's file stayed")
+        assert [h["label"] for h in A.holders(tmp_path)] == ["job"]
+
+
+def test_resting_never_hangs_on_a_holder_that_does_not_answer(tmp_path, monkeypatch):
+    monkeypatch.setenv(A.NESTED, f"{os.getpid()}:0")                       # an older Fieldkit holds the slot
+    with A.resting("CI", tmp_path, say=lambda s: None, sleep=_bounded(0)) as rests:
+        assert rests
+    assert not list(tmp_path.glob("rest-*"))
+    monkeypatch.delenv(A.NESTED)
+    with A.resting("CI", tmp_path) as rests:
+        assert rests is False                                              # no slot: nothing to give back

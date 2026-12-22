@@ -24,6 +24,11 @@ WHO = {"harness": "Fieldkit itself", "model": "the AI model that typed it", "rul
        "github": "GitHub", "network": "the network"}
 
 
+
+def _base(name):
+    """The file name of a log, whichever computer named it: a Windows path is cut at its backslashes on Linux too."""
+    return str(name).replace("\\", "/").rsplit("/", 1)[-1]
+
 def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z][a-z0-9_.:/-]{5,}", text.lower()) if w not in COMMON and not w.isdigit()}
 
@@ -93,7 +98,7 @@ def _file(r: dict, at: str) -> str:
     """`45:70193` -> `1a57e34b-....jsonl, line 70193`."""
     src, _, line = str(at).partition(":")
     names = {str(s.get("n")): s.get("name") for s in r.get("sources", [])}
-    return f"{Path(str(names.get(src, src))).name}, line {line}"
+    return f"{_base(names.get(src, src))}, line {line}"
 
 
 def markdown(r: dict, work: list[dict], plain: dict) -> str:
@@ -247,7 +252,7 @@ def _where(r: dict, at) -> tuple[str, str]:
     """`45:70193` -> (file name, line)."""
     src, _, line = str(at or "").partition(":")
     names = {str(s.get("n")): s.get("name") for s in r.get("sources", [])}
-    return Path(str(names.get(src, src))).name if src else "", line
+    return _base(names.get(src, src)) if src else "", line
 
 def _tsv(path: Path) -> list[dict]:
     try:
