@@ -178,12 +178,86 @@ def _text_out(command):
     return TEXT_ARG.sub(lambda m: m.group(1) + '""', command)
 
 
+#: READ IS NOT RUN (2026-12-22). `sed -n 1,130p tests/test_x.py`, `cat`, `grep`, `git add` on a file whose TEXT holds a
+#: push (a test with push examples) were refused as a hand-typed push: seven refusals of plain reads in one day. Only
+#: the programs below, which cannot run what they read, skip the scan; EVERY other way of naming a script is still
+#: scanned, also the ways nobody listed (`. x.sh`, `bash < x.sh`, `timeout 5 ./x.sh`, a bare `x.bat`).
+READERS = {"cat", "head", "tail", "wc", "ls", "stat", "file", "diff", "cmp", "grep", "egrep", "fgrep", "echo", "cd",
+           "pushd", "dir", "type", "findstr", "get-content", "select-string"}
+GIT_READS = re.compile(r"git(?:\s+-C\s+\S+)?\s+(?:add|diff|log|show|status|blame|ls-files)(?=\s|$)")
+SED_PRINT = re.compile(r"sed\s+-n\s+[\"']?\d+(?:,\d+)?p[\"']?(?:\s+[^\s-]\S*)*")
+#: an option that makes a reader write a file or start a program
+READER_ACTS = re.compile(r"\s--(?:output|ext-diff|pre|exec)\b")
+QUIET = re.compile(r"\d?>\s*(?:&\d|/dev/null|nul)(?![\w./-])", re.I)
+UNSAFE_TEXT = re.compile(r"\$\(|`|<\(|<<|\beval\b")
+
+
+def _reader(stage):
+    stage = stage.strip()
+    if not stage or READER_ACTS.search(stage):
+        return False
+    word = stage.split()[0]
+    if word == "git":
+        return bool(GIT_READS.match(stage))
+    if word == "sed":
+        return bool(SED_PRINT.fullmatch(stage))
+    return word.lower() in READERS
+
+
+def read_only_spans(command):
+    """-> [(start, end)] of the parts of the command that only READ files: every program of the pipeline is a reader
+    and nothing is written. [] when the text cannot be read safely (an open quote, a substitution, a here-document,
+    eval): then nothing skips the scan."""
+    if UNSAFE_TEXT.search(command):
+        return []
+    text = QUIET.sub(lambda m: " " * len(m.group(0)), command)       # `2>&1`, `2>/dev/null`: same length, same offsets
+    spans, start, stages, stage_at, writes, quote, i, n = [], 0, [], 0, False, "", 0, len(text)
+
+    def close(end):
+        nonlocal start, stages, stage_at, writes
+        stages.append(text[stage_at:end])
+        if not writes and all(_reader(s) for s in stages):
+            spans.append((start, end))
+        start, stages, stage_at, writes = end + 1, [], end + 1, False
+
+    while i < n:
+        c = text[i]
+        if quote:
+            if c == "\\" and quote == '"':
+                i += 1
+            elif c == quote:
+                quote = ""
+        elif c in "\"'":
+            quote = c
+        elif c == "\\":
+            i += 1
+        elif c in "<>":
+            writes = True
+        elif c == "|" and text[i + 1:i + 2] != "|":
+            stages.append(text[stage_at:i])
+            stage_at = i + 1
+        elif c in ";&|\n":
+            close(i)
+            if text[i + 1:i + 2] == c:
+                i += 1
+                start = stage_at = i + 1
+        i += 1
+    if quote:
+        return []
+    close(n)
+    return spans
+
+
 def script_push_folder(command, cwd=""):
     """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
-    in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes."""
+    in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes.
+    A script named only to a program that reads it (`read_only_spans`) is not run, so its text is not scanned."""
     import os
     where = cwd or os.getcwd()
+    reads = read_only_spans(command or "")
     for ref in SCRIPT_REF.finditer(command or ""):
+        if any(a <= ref.start(1) < b for a, b in reads):
+            continue
         f = os.path.join(_folder(command, ref.start(), where), os.path.expanduser(_unquote(ref.group(1))))
         try:
             if not os.path.isfile(f):

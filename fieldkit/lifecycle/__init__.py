@@ -140,7 +140,7 @@ def cmd_task(argv):
     ap.add_argument("--all", action="store_true", help="status: every ended job, not only the newest")
     ap.add_argument("--for", dest="for_", choices=["small"], help="lint: also check the brief for a small model "
                     "(one command per step, exact push command, PR branch said, an IF REFUSED line)")
-    ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/HARNESS-PLAN.md) the brief serves")
+    ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/plan/rows; `fieldkit master` lists them) the brief serves")
     ap.add_argument("--agent", help="start: the coding agent to run (antigravity, agy, gemini, codex, gorilla-opencode, claude)")
     ap.add_argument("--model", help="start: the worker's specific model (e.g. hydrogen, argon, carbon, o4-mini, sonnet)")
     ap.add_argument("--thinking", help="start: the reasoning/thinking level (lowest, low, medium, high, max)")
@@ -275,8 +275,9 @@ def cmd_task(argv):
             return 2
         if a.status == "done":                         # G15.4: done needs the work on GitHub, green or pending, not red
             from . import batchrows, donegate
+            a.branch = donegate.no_branch(a.branch)
             why = (batchrows.refusal(tasks.ledger().get(a.arg), a.note) or donegate.refusal(a.branch, a.pr)
-                   or donegate.open_row_refusal(tasks.ledger().get(a.arg), a.branch, a.pr))
+                   or donegate.open_row_refusal(tasks.ledger().get(a.arg), a.branch, a.pr, a.note))
             if why:
                 print(f"NOT REPORTED  {why}")
                 from .. import refusals

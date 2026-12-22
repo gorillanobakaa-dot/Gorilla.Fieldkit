@@ -73,20 +73,57 @@ def ledger_path():
     return state_dir() / "tasks.jsonl"
 
 
-def ledger():
-    """-> {id: the task, its later reports merged in order}."""
-    out = {}
-    try:
-        lines = ledger_path().read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return out
-    for line in lines:
+_CACHE = {}
+PARSED = [0]          # lines parsed since the program began: a test counts them (a round parses the ledger once)
+_TAIL = 64
+_FRESH_NS = 2 * 10 ** 9   # a file changed this short a time before it was read can change again with the same size and time
+
+
+def _fold(out, data):
+    for line in data.splitlines():
+        PARSED[0] += 1
         try:
             r = json.loads(line)
         except ValueError:
             continue
         out.setdefault(r["id"], {}).update({k: v for k, v in r.items() if v not in (None, "")})
-    return out
+
+
+def ledger():
+    """-> {id: the task, its later reports merged in order}. The file only grows: what was read is kept (by size, time
+    and the last bytes read) and only the new tail is parsed; a changed or shorter file is read whole again. The caller
+    gets its own copy of each task (settle changes them in place)."""
+    path = ledger_path()
+    try:
+        read_ns = time.time_ns()
+        st = path.stat()
+        key = (str(path), st.st_size, st.st_mtime_ns)
+        c = _CACHE
+        if c.get("key") == key and st.st_mtime_ns < c["read_ns"] - _FRESH_NS:
+            return {k: dict(v) for k, v in c["out"].items()}
+        with open(path, "rb") as f:
+            pos = c.get("pos", 0)
+            fresh = True
+            if c.get("path") == str(path) and 0 < pos <= st.st_size:
+                f.seek(max(0, pos - _TAIL))
+                fresh = f.read(min(pos, _TAIL)) != c.get("tail")       # the bytes before the old end are the same: it only grew
+            out = {} if fresh else c["out"]
+            f.seek(0 if fresh else pos)
+            data = f.read()
+        end = data.rfind(b"\n") + 1                                    # a half-written last line waits for its end
+        _fold(out, data[:end].decode("utf-8", "replace"))
+        base = 0 if fresh else pos
+        _CACHE.clear()
+        if base + end:
+            with open(path, "rb") as f:
+                f.seek(max(0, base + end - _TAIL))
+                tail = f.read(min(base + end, _TAIL))
+            _CACHE.update(path=str(path), pos=base + end, tail=tail, out=out)
+            if end == len(data):
+                _CACHE.update(key=key, read_ns=read_ns)
+        return {k: dict(v) for k, v in out.items()}
+    except OSError:
+        return {}
 
 
 def _append(rec):
@@ -292,21 +329,14 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if hits:
         raise Parked(strikes.refusal(hits))
     from . import brieflint
-    findings = brieflint.lint(text, cwd or os.getcwd(), plan, need_question=need_question)
-    if any(sev == "refuse" for sev, _ in findings):
-        raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
-    ops = accept_shell_ops(accept)
-    if ops:
-        raise BriefRefused(f"--accept uses {' '.join(ops)}, but the reviewer runs it as ONE program with no shell "
-                           "(roles.run_acceptance), so it can never pass: give one command, for example "
-                           "gh pr view N --json state --jq 'if .state==\"MERGED\" then 1 else error(\"open\") end'")
-    plain, found = jobcard.plain_title(text, title)
-    if not plain:
-        raise BriefRefused(jobcard.refusal(p, found))
+    root = cwd or os.getcwd()
+    missing = brieflint.start_refusals(text, root, plan, title, accept, need_question, need_accept, p)
+    if missing:                                        # all of them in one message, never one per try
+        raise BriefRefused(brieflint.refusal_text(missing))
+    findings = brieflint.lint(text, root, plan, need_question=need_question)
+    plain, _found = jobcard.plain_title(text, title)
     from . import acceptline
     accept = accept or acceptline.find(text)          # G15.4: a brief alone is a suggestion; a command is binding
-    if need_accept and not accept:
-        raise BriefRefused(acceptline.refusal())
     if plan:
         text += f"\nPLAN ITEM: {plan}"
     tid = task_id(text, now)

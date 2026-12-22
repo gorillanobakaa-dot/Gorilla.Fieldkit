@@ -3,6 +3,7 @@
 The raw ledger "done" is a claim. This reads every PR the job names (its report, its branch, the repos its brief and
 worktree name) and sorts each done job: merged, open, closed, no PR, acceptance failed. Plain Python, no model, Windows and
 Linux. Exit 3 when a done job is neither merged nor passed by its acceptance. The full list is written to a file."""
+import functools
 import json
 import re
 import subprocess
@@ -19,6 +20,7 @@ _REPO = re.compile(r"github\.com[/:]([\w.-]+/[\w.-]+?)(?:\.git)?(?=[\s/)\"'`,]|$
 _PASS = re.compile(r"^\s*(pass|passed|ok|green)", re.I)
 _FAIL = re.compile(r"^\s*(fail|failed|red|refused)", re.I)
 
+@functools.lru_cache(maxsize=20000)          # a ledger of thousands asks for the same stamps over and over
 def _t(s):
     try:
         return time.mktime(time.strptime(str(s)[:19], "%Y-%m-%d %H:%M:%S" if len(str(s)) > 16 else "%Y-%m-%d %H:%M"))
@@ -66,6 +68,20 @@ def _worktree_branch(wt):
     b = (r.stdout or "").strip()
     return "" if r.returncode or b in ("HEAD", "main", "master") else b
 
+_REPAIRS = re.compile(r"^#\s*Repair (?:the )?PR (\d+) \(")            # the first line of keeper.conflict_brief
+
+
+def repaired(t):
+    """-> the number of the pull request this job was started to repair (the first line of the keeper's brief), or None.
+    2026-12-22: a repair job whose PR merged meanwhile said "done", named no PR of its own, and was started again."""
+    try:
+        with open(t["brief"], encoding="utf-8", errors="replace") as f:
+            m = _REPAIRS.match(f.readline())
+    except (OSError, KeyError, TypeError):
+        return None
+    return int(m[1]) if m else None
+
+
 def lookup(t):
     """-> [{url, state, repo, number, head}]: the PRs of this job in every repo it names; state OPEN/MERGED/CLOSED.
     None for a repo gh cannot read (unknown is not 'no PR')."""
@@ -77,6 +93,16 @@ def lookup(t):
         elif d["url"] not in seen:
             seen.add(d["url"])
             out.append({**d, "head": d.get("headRefOid", ""), "repo": m.group(1)})
+    n = repaired(t)
+    homes = repos_of(t)[:1] if n else []
+    unknown = unknown or bool(n and not homes)            # its worktree is gone and no text names the repository: not known
+    for repo in homes:
+        d = _gh(["pr", "view", str(n), "--repo", repo, "--json", "url,state,number,headRefOid"])
+        if d is None:
+            unknown = True
+        elif d["url"] not in seen:
+            seen.add(d["url"])
+            out.append({**d, "head": d.get("headRefOid", ""), "repo": repo})
     branch = t.get("branch") or _worktree_branch(t.get("worktree"))
     if branch:
         for repo in repos_of(t):

@@ -1,0 +1,17 @@
+# fk space screen: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/size_screen_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_size_screen.py
+- file: fieldkit/desk/size_screen.py
+  swap:
+  - '    if "-h" in args or "--help" in args:'
+  - '    if False:'
+  why: asking for help scans the disk or ends as a wrong word
+- file: fieldkit/desk/size_screen.py
+  swap:
+  - '        verb = MENU[pick][0]'
+  - '        verb = MENU[pick][0]; sys.stdout.write("\x1b[2J")'
+  why: the screen flashes at every choice
+- file: fieldkit/desk/size_screen.py
+  swap:
+  - '        return _fail(SizeError(r))'
+  - '        return 0'
+  why: a failed size program looks like an empty folder

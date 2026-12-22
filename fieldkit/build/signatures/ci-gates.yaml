@@ -896,6 +896,22 @@ signatures:
   cause: "Windows excludes port ranges per protocol; UDP picked the port every time and 20 ports in a row were excluded for TCP."
   fix: "a server that needs one port for both lets TCP and UDP take turns choosing it (kits/linkcheck/linkcheck.py Server)"
 
+- id: ci-timer-not-in-the-inventory
+  pattern: "stops, cancels or ends something AND reads a clock, but is not in fieldkit/lifecycle/timers\\.yaml"
+  whole_log: true
+  gate: tests/test_timers.py
+  source: "main red 2026-12-22, run 51064566271 (PR 2384 put a kill into core/heldfile.py; its own test selection did not run the gate)"
+  cause: "New code can stop a program and also reads a clock, and nobody wrote down on what proof it acts."
+  fix: "act on proof (process gone, failure recorded, a person's order), then add its row to fieldkit/lifecycle/timers.yaml and run `fieldkit timers write`"
+
+- id: ci-parity-row-missing
+  pattern: "parity: [^\\n]* is only in the code"
+  whole_log: true
+  gate: tests/test_session_parity.py
+  source: "main red 2026-12-22, run 51077030309 (PR 2381 put a function into capture/cli.py; its own test selection did not run the gate)"
+  cause: "An old session reader got a new option or function, and the parity map (rust/gorilla-audit/parity.yaml) has no row for it."
+  fix: "python rust/gorilla-audit/parity_gen.py --add, then commit rust/gorilla-audit/parity.yaml"
+
 - id: ci-parity-finished-rows-lost
   pattern: "FAILED tests/test_session_parity\\.py::test_agent_sessions_has_no_gap_left|AssertionError: assert \\['agent-sessions:[^\\]]*\\] == \\[\\]"
   check: null
@@ -913,6 +929,29 @@ signatures:
   cause: "The Rust proofs first ran in CI after PR 2339. Four of them asserted a count or wording the Python reader never gives, or read the ledger after the Python verb had repaired it."
   fix: "compare with what the Python reader returns on the same data; read any state the Python verb changes before that verb runs"
 
+- id: ci-pack-fresh-home-hides-rust
+  pattern: "rustup could not choose a version of cargo to run"
+  whole_log: true
+  gate: tests/test_ci_e2e_pack.py
+  source: "run 51051233796, 2026-12-22 (PR 2368): e2e-fieldkit-find, e2e-gorilla-audit and e2e-tidy green alone, red in their pack on Linux and Windows"
+  cause: "The pack runner gives each script its own HOME. rustup looks for its toolchain under HOME, so cargo found no default toolchain."
+  fix: "when HOME is replaced, keep RUSTUP_HOME and CARGO_HOME on the machine's real home (.github/ci_e2e_run.py own_env)"
+
+- id: ci-plan-unknown-config-key
+  pattern: "ci\\.yaml: unknown key"
+  whole_log: true
+  gate: tests/test_ci_e2e_pack.py
+  source: "run 51046247066, 2026-12-22 (PR 2368): a new key in .github/ci.yaml, read by another script, stopped `fieldkit ci plan`; every shard was skipped, both required checks red in 5 s"
+  cause: "Two programs read .github/ci.yaml; the planner refuses a key it does not know, also a key that belongs to the other program."
+  fix: "name the key in fieldkit/method/ciplan.py DEFAULTS in the same change that adds it to .github/ci.yaml"
+
+- id: ci-run-log-too-large-to-fetch
+  pattern: "failed to get run log: stream error"
+  whole_log: true
+  gate: tests/test_ci_e2e_pack.py
+  source: "run 51051233796, 2026-12-22 (318 jobs): `gh run view --log-failed` ended with a stream error twice; ci-wait printed (log unreadable) and the red was unproven"
+  cause: "The log of a whole large run does not download in one piece; the log of one failed job does (gh api --allow-escape-sequences repos/O/N/actions/jobs/ID/logs)."
+  fix: "read the failed jobs one at a time (fieldkit/method/train.py failed_job_logs); never judge a red from an empty log"
 - id: ci-release-create-outside-the-door
   pattern: "publishes a release without the one-release-per-batch gate"
   whole_log: true
