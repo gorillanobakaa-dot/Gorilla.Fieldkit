@@ -174,6 +174,18 @@ def antigravity_spawn_refusal(payload):
 
 
 
+def inherit(src_record, sid):
+    """A rotated or peer session starts under the same mode (section D of the findings): write the carried record."""
+    code = (src_record or {}).get("mode")
+    if code not in MODES:
+        return None
+    p = _path(sid)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    rec = dict(src_record, inherited=True)
+    p.write_text(json.dumps(rec), encoding="utf-8")
+    return rec
+
+
 def spawn_refusal(call):
     """-> the refusal text for an Agent/Task spawn the session's mode does not allow, or None. Counts an allowed spawn.
     An Explore sub-agent must run on Haiku (F2.3): any other model is refused."""

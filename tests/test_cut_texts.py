@@ -132,7 +132,7 @@ def test_the_zero_seat_sentence_is_one():
 
 def test_dead_names_are_gone():
     for mod, name in [(autoaccept, "_rung"), (autoaccept, "_usable"), (autoaccept, "_held_back"), (autoaccept, "_cmd"),
-                      (autoaccept, "_mark_if_gone"), (brieflint, "FALLBACK_ID"), (sessionmode, "inherit")]:
+                      (autoaccept, "_mark_if_gone"), (brieflint, "FALLBACK_ID")]:
         assert not hasattr(mod, name), name
 
 
