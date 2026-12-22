@@ -635,6 +635,20 @@ def e2e_refusal(task, note, root="."):
             "of .github/workflows in --note (e.g. e2e-leakgate-linux), or `E2E: JOB` in the brief")
 
 
+NOTE_KEPT = 4000
+
+
+def kept_note(note, size=NOTE_KEPT):
+    """The note as the ledger keeps it. A longer one loses its middle, never its `ROWS: X=done` line: it stands last, and
+    the slot filler starts every row again that it does not find there (cut at 300 characters until 2026-12-22: the
+    verdicts of four jobs in one night were lost and their finished rows started again)."""
+    note = str(note or "")
+    if len(note) <= size:
+        return note
+    rows = " ".join(re.findall(r"ROWS:[^\n]*", note)[-1:])[:size]
+    return (note[:max(0, size - len(rows) - 5)] + " ... " + rows)[:size] if rows else note[:size]
+
+
 def still_works(task, alive=None):
     """Is the job's own process, proven by its start time and not by its number alone, still running here?"""
     born = task.get("born")
@@ -671,7 +685,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
         ok, text = acceptline.run(task["accept"], task.get("worktree") or task.get("accept_cwd")) if early else (True, "")
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-400:]} | worker said: {note}"
-            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": note[:600], "source": source,
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
                    "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
                    "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
             sent_back(rec, task)
@@ -683,7 +697,7 @@ def report(tid, status, branch="", pr="", note="", source="local", reviewer=None
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)
             status = "failed"
             note = f"verdict {verdict['kind']}: {verdict['why']} | worker said: {note}"
-    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, "note": note[:300], "source": source,
+    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, "note": kept_note(note), "source": source,
            "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
     unbacked = honesty_of(task, note) if status == "done" else []
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
@@ -749,7 +763,7 @@ def board(tid, jobs=None):
     with open(plan, "a", encoding="utf-8") as f:
         f.write(f"| Task (fieldkit task) {cell(tid)} | {cell(t.get('on'))} | {cell(t.get('status'))} | "
                 f"{cell(title)} | branch {cell(t.get('branch'))}, PR {cell(t.get('pr'))} | "
-                f"{cell(t.get('note'))}{owner_cell(t)} |\n")
+                f"{cell(t.get('note'))[:300]}{owner_cell(t)} |\n")
     return True
 
 
@@ -777,7 +791,7 @@ def ingest(items=None):
         if not m or m["id"] not in have or f"{i.get('from_host')}:{i.get('n')}" in seen:
             continue
         rec = {"id": m["id"], "status": m["status"], "branch": m["branch"] or "", "pr": m["pr"] or "",
-               "note": (m["note"] or "")[:300], "source": f"link {i.get('from_host')}",
+               "note": kept_note(m["note"]), "source": f"link {i.get('from_host')}",
                "link_n": f"{i.get('from_host')}:{i.get('n')}", "reported": i.get("at")}
         _append(rec)
         board(m["id"])
@@ -847,7 +861,7 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
         if v:
             extra = {"verdict": v["kind"], "verdict_why": str(v.get("why", ""))[:300],
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-    note = note[:300]
+    note = kept_note(note)
     t.update(status=status, note=note, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, "note": note,
              "source": source, "reported": t["reported"], **extra})
@@ -924,7 +938,7 @@ def finished_ok(log, read=None):
         return None
     note = done[-1].split("done:", 1)[1].strip()
     prs = re.findall(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+", text)
-    return {"status": "blocked" if _NOT_DONE.search(note) else "done", "note": note[:300],
+    return {"status": "blocked" if _NOT_DONE.search(note) else "done", "note": kept_note(note),
             "pr": prs[-1] if prs else ""}
 
 
