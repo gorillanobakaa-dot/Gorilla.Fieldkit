@@ -16,6 +16,7 @@ one day). Both files are lists of independent entries; a conflict between two NE
                         CI) still fails if it ever does not: the guard stays the generator, never this driver.
   tools.yaml            cards (`- id: X` blocks) merged by id: both sides' new cards kept, each in its place.
   docs/groups.yaml      documentation groups (`  - name: X` blocks), the same way.
+  parity.yaml           the Rust map (rust/gorilla-audit): capability rows by id; a judged row wins over the same row still open.
 
 For the YAML files git's own line merge runs first and wins when it is clean. Only when it conflicts are the files
 cut into blocks (a block = its start line, its body, and the comment lines just above it), and merged block by block:
@@ -41,8 +42,10 @@ FILES = {
     "fieldkit/desk/find_plain.txt": "plain",
     "fieldkit/desk/aliases.yaml": "aliases",
     "fieldkit/desk/man.yaml": "pages",
+    "rust/gorilla-audit/parity.yaml": "parity",
 }
-STARTS = {"cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)")}
+STARTS = {"cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
+          "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
 ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
 # the entries are the two-space keys under this top-level key
@@ -129,14 +132,33 @@ def blocks(text, start):
     return "".join(lines[:cuts[0]]), out, "".join(lines[end:])
 
 
-def merge_blocks(base, ours, theirs, start):
+GAP = re.compile(r"^      status: gap$", re.M)
+
+
+def pick_done(base, ours, theirs):
+    """The Rust map (2026-12-22: five waves edit it, and each merge to main put the others in conflict): a row that was
+    open or new, still `gap` on one side and judged on the other, takes the judged one. Two different judgements, or a
+    row put BACK to gap against a change, stay a conflict."""
+    try:
+        return pick(base, ours, theirs)
+    except Conflict:
+        if ours and theirs and (base is None or GAP.search(base)):
+            still = [bool(GAP.search(ours)), bool(GAP.search(theirs))]
+            if still == [True, False]:
+                return theirs
+            if still == [False, True]:
+                return ours
+        raise
+
+
+def merge_blocks(base, ours, theirs, start, rule=pick):
     pb, bb, eb = blocks(base, start)
     po, bo, eo = blocks(ours, start)
     pt, bt, et = blocks(theirs, start)
     B, O, T = dict(bb), dict(bo), dict(bt)
     merged = {}
     for key in set(B) | set(O) | set(T):
-        v = pick(B.get(key), O.get(key), T.get(key))
+        v = rule(B.get(key), O.get(key), T.get(key))
         if v is not None:
             merged[key] = v
     order = _order([k for k, _ in bo], [k for k, _ in bt], merged, B, T)
@@ -236,6 +258,10 @@ def _parses(text, kind):
         return True
     if kind in SECTIONS:
         return isinstance((data or {}).get(SECTIONS[kind]), dict)
+    if kind == "parity":                        # a key YAML would silently drop (twice the same command) shows as a lower count
+        cmds = (data or {}).get("commands") or {}
+        ids = [e.get("id") for c in cmds.values() for e in (c or {}).get("entries") or []]
+        return len(ids) == len(set(ids)) and len(ids) + len(cmds) == len(blocks(text, STARTS[kind])[1])
     rows = (data or {}).get("tools" if kind == "cards" else "groups") or []
     keys = [r.get("id" if kind == "cards" else "name") for r in rows if isinstance(r, dict)]
     return len(keys) == len(set(keys)) == len(blocks(text, STARTS[kind])[1])
@@ -313,7 +339,7 @@ def _merge(o, a, b, path):
             elif kind in SECTIONS:
                 text = merge_section(base, ours, theirs, SECTIONS[kind])
             else:
-                text = merge_blocks(base, ours, theirs, STARTS[kind])
+                text = merge_blocks(base, ours, theirs, STARTS[kind], pick_done if kind == "parity" else pick)
             if not _parses(text, kind):
                 raise Conflict
         else:
@@ -391,7 +417,10 @@ def install(repo=".", py=None):
     cd = common_dir(repo)
     if cd is None or not sys.stdin.isatty():
         return _install(repo, py)
-    from . import undo
+    try:
+        from . import undo
+    except ImportError:                         # run as a file (hooks/pre-commit): no package, so no undo record, but
+        return _install(repo, py)               # it still installs (2026-12-22: it crashed and the hook hid the error)
     with undo.record("setting", [cd / "fieldkit-mergedriver.py", cd / "info" / "attributes", cd / "config"],
                      what="of this clone's merge driver"):
         return _install(repo, py)
