@@ -73,6 +73,7 @@ def problems(data, exe=None, root=ROOT):
                 else:
                     if e.get("proven_by"):                       # G17.29 wave 2: the test that proves it must exist
                         path, _, func = str(e["proven_by"]).partition("::")
+                        func = re.match(r"\w+", func).group(0) if re.match(r"\w+", func) else func   # free words may follow the name
                         if not (root / path).is_file() or f"def {func}(" not in (root / path).read_text(encoding="utf-8"):
                             out.append(f"{e['id']}: proven_by {e['proven_by']} is not a test that exists")
                     text = rust_help(e["rust"], exe)

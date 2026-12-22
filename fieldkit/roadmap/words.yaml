@@ -26,6 +26,9 @@ en:
   no_rows: "no Fieldkit plan rows here"
   missing: "{src} cannot be read: {why}"
   jobs: "Jobs"
+  running: "Working right now: {n}"
+  running_since: "{what} (since {since})"
+  waits: "waiting for a place: {what}"
   empty_hint: "Edit roadmap.yaml: give each stage a plain title and a state (done, doing, todo)."
   none_yet: "none yet"
 ro:
@@ -58,5 +61,8 @@ ro:
   no_rows: "nu există rânduri de plan Fieldkit aici"
   missing: "{src} nu poate fi citit: {why}"
   jobs: "Lucrări"
+  running: "Se lucrează chiar acum: {n}"
+  running_since: "{what} (din {since})"
+  waits: "așteaptă loc: {what}"
   empty_hint: "Editează roadmap.yaml: dă fiecărei etape un titlu simplu și o stare (done, doing, todo)."
   none_yet: "încă nimic"
