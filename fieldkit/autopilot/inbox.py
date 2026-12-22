@@ -718,6 +718,14 @@ def at_laptop(it):
     return bool(re.search(AT_LAPTOP, " ".join(str(it.get(k) or "") for k in ("title", "why", "what", "command"))))
 
 
+def _words():
+    import yaml
+    try:
+        return yaml.safe_load(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return {}
+
+
 def _w(key, **blanks):
     """One word of the inbox screens in the person's language (inbox_words.yaml, G17.50); English where one is missing."""
     import yaml
@@ -784,8 +792,8 @@ def choice_keys(it, here=False):
     keys = " or ".join(o["key"] for o in it["options"])
     rec = recommended(it)
     if here:
-        return f"Press {keys}." + (f"  Enter = {rec['key']}, the recommended one." if rec else "")
-    return f"Answer: run `fk inbox show {it['n']}`, type a: and the number ({keys})."
+        return _w("press_keys", keys=keys) + (_w("enter_rec", pick=rec["key"]) if rec else "")
+    return _w("answer_run", n=it["n"], keys=keys)
 
 
 def decision(it, here=False, show_keys=True):
@@ -796,13 +804,13 @@ def decision(it, here=False, show_keys=True):
     if it.get("what") and not str(it["what"]).startswith(str(it["title"])):   # words_for's default repeats the title
         out += _wrap(it["what"], "") + [""]
     for o in it["options"]:
-        out += _wrap(o["label"] + ("  <- recommended" if o.get("recommended") else ""), f"  {o['key']}  ", "     ")
+        out += _wrap(o["label"] + ("  " + _w("recommended") if o.get("recommended") else ""), f"  {o['key']}  ", "     ")
         out += _wrap(o["result"], "     ") + [""]
     if show_keys:
         out.append(choice_keys(it, here))
     if here:
-        out += ["q = later, nothing changes.  f = drop the question."]
-    out += ["", f"MORE DETAIL (item {it['n']}, you do not need it to choose)"]
+        out += [_w("later_drop")]
+    out += ["", _w("more_detail", n=it["n"])]
     for paragraph in _paragraphs(it["why"], 60):
         out += _wrap(paragraph)
     return out
@@ -818,19 +826,16 @@ def how_to_run(it, here, by_owner):
     if not cmd:
         return [_w("nothing_copy"), _w("by_hand")]
     if not by_owner:
-        key = "Press a now" if here else f"Run fk inbox show {it['n']}, then type a"
-        return [_w("nothing_copy"), *_wrap(f"{key}: Fieldkit runs this line for you.", "  ", "  "), "", cmd]
+        key = _w("press_a_now") if here else _w("run_then_a", n=it["n"])
+        return [_w("nothing_copy"), *_wrap(_w("runs_for_you", how=key), "  ", "  "), "", cmd]
     if sys.platform == "win32":
         admin = bool(ADMIN.search(f"{it.get('title')} {it.get('why')} {cmd}"))
-        open_it = ("Open PowerShell as Administrator: press the Windows key, type PowerShell, right-click it, "
-                   "choose Run as administrator, then Yes." if admin else
-                   "Open PowerShell: press the Windows key, type PowerShell, press Enter.")
-        paste = "Click inside that window, right-click once (that pastes it), then press Enter."
+        open_it = _w("open_admin" if admin else "open_ps")
+        paste = _w("paste_win")
     else:
-        open_it = "Open a terminal (Ctrl+Alt+T on most Linux desktops)."
-        paste = "Click inside the terminal, press Ctrl+Shift+V (that pastes it), then press Enter."
-    steps = [open_it, "Select the line below with the mouse and press Ctrl+C (that copies it).", paste,
-             "Come back here and press d." if here else f"Then run fk inbox done {it['n']}."]
+        open_it = _w("open_term")
+        paste = _w("paste_linux")
+    steps = [open_it, _w("copy_line"), paste, _w("back_d") if here else _w("then_run", n=it["n"])]
     rows = [_w("copy_run")]
     for k, step in enumerate(steps, 1):
         rows += _wrap(step, f"  {k}. ", "     ")
@@ -843,28 +848,27 @@ def detail(it, here=False):
         return decision(it, here)
     ask_explain(it)
     out = [*explain_block(it), _w("item", n=it["n"]) + (_w("at_laptop") if at_laptop(it) else ""), *_wrap(it["title"]), "",
-           _w("why_needs", kind=KINDS.get(it["kind"], it["kind"]))]
+           _w("why_needs", kind=_w("kind_" + it["kind"]) if "kind_" + it["kind"] in _words().get("en", {}) else it["kind"])]
     for paragraph in _paragraphs(it["why"], 60):
         out += _wrap(paragraph) + [""]
     out += [_w("what_to_do")]
     for k, step in enumerate(steps(it, here), 1):
         out += _wrap(step, f"  {k}. ", "     ")
     from .. import review
-    done_it = "The item is closed as approved" + (" and its command runs." if it.get("command") else "; nothing is run.")
+    done_it = _w("closed_cmd" if it.get("command") else "closed_plain")
     if review.left_to_owner(it):
-        own_done = "It stays open, marked APPROVED; nothing is run. `fk inbox done N` closes it."
-        done_it = own_done.replace(" N`", f" {it['n']}`")
+        done_it = _w("stays_open", n=it["n"])
     own = str(it.get("if_approve") or "")
     own = "" if "The review runs nothing" in own or review.left_to_owner(it) else own   # the stored default: a typed `a` does run the command
     out += ["", _w("if_do"), *_wrap(own or done_it),
-            "", _w("if_skip"), *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
+            "", _w("if_skip"), *_wrap(it.get("if_leave") or _w("leave_default")), ""]
     if here:
         out += [_w("if_forget"), *_wrap(_w("forget_text")), ""]
     out += how_to_run(it, here, review.left_to_owner(it))
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
     words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
     if words:
-        out += ["", "WORDS"] + [row for meaning in words for row in _wrap(meaning)]
+        out += ["", _w("words_head")] + [row for meaning in words for row in _wrap(meaning)]
     return out + ["", _w("when_done"), _w("press_d") if here else f"  fk inbox done {it['n']}"]
 
 

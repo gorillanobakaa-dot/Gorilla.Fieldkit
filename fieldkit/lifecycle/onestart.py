@@ -94,6 +94,10 @@ def claude_cli_login():
     if not exe:
         return None
     try:
+        from . import modelauth
+        known = modelauth.cached()                         # one program start less per job start (B022-09)
+        if known is not None:
+            return known
         r = fkproc.run([exe, "auth", "status"], capture_output=True, text=True, timeout=30)
         if r.stdout.strip():
             try:
@@ -200,6 +204,7 @@ def _asked_recently(ids, ttl_h, now=None):
 
 def _run_apply(a, run=fkproc.run):
     from ..core import settings
+    from .roles import ends
     argv = [str(x).replace("{state}", str(settings.state_root() / "state")) for x in a["apply"]]
     if argv[0] in ("python3", "python") and argv[1:3] == ["-m", "fieldkit"]:
         argv[0] = sys.executable
@@ -207,7 +212,17 @@ def _run_apply(a, run=fkproc.run):
     if script is not None and not script.is_file():
         return False, f"{script} is not on this machine"
     r = run(argv, capture_output=True, text=True, timeout=900, cwd=str(settings.ROOT))
-    return r.returncode == 0, f"exit {r.returncode}: " + " / ".join(((r.stdout or r.stderr or "").strip().splitlines() or [""])[-5:])[-800:]
+    text = "\n".join(x for x in ((r.stdout or "").strip(), (r.stderr or "").strip()) if x)   # both streams: an error hides behind output
+    line = f"exit {r.returncode}: " + ends(text, 200, 800)
+    if len(text) > 1000:                                      # the whole output is kept in a file the message names
+        try:
+            f = settings.state_root() / "state" / "lifecycle" / f"apply-{a.get('id', 'step')}.log"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+            line += f" (whole output: {f})"
+        except OSError:
+            pass
+    return r.returncode == 0, line
 
 
 def start_check(kind, job="", force_ask=False, ask_present=None, prove=None, say=print, checks=None, data=None,

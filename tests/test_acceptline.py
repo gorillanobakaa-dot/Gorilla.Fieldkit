@@ -68,3 +68,38 @@ def test_accept_required_mistake_entry_is_barrier_built():
 def test_accept_required_keeper_restarts_a_failed_acceptance():
     src = open("fieldkit/lifecycle/keeper.py", encoding="utf-8").read()
     assert 't.get("accept_failed")' in src and "FAILED its acceptance command" in src
+
+def test_check_folder_is_the_jobs_own_while_it_exists(tmp_path):
+    work, start = tmp_path / "work", tmp_path / "start"
+    work.mkdir(), start.mkdir()
+    assert tasks.check_folder({"worktree": str(work), "accept_cwd": str(start)}) == str(work)
+    assert tasks.check_folder({"accept_cwd": str(start)}) == str(start)
+
+def test_check_folder_of_a_merged_job_is_the_merged_code(tmp_path, monkeypatch):
+    start, merged = tmp_path / "start", tmp_path / "merged"
+    (start / "fieldkit" / "lifecycle").mkdir(parents=True)
+    (merged / "fieldkit").mkdir(parents=True)
+    monkeypatch.setenv("FIELDKIT_INSTALLED_DIR", str(merged))
+    gone = {"worktree": str(tmp_path / "gone"), "accept_cwd": str(start)}
+    assert tasks.check_folder(gone) == str(merged)
+    other = tmp_path / "other"                        # another project: the folder it was started from
+    other.mkdir()
+    assert tasks.check_folder(dict(gone, accept_cwd=str(other))) == str(other)
+
+def test_check_folder_a_removed_work_folder_does_not_fail_the_job(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(tasks, "ledger", lambda: {"T1": {"accept": "python -c \"raise SystemExit(0)\"",
+                                                          "worktree": str(tmp_path / "gone"), "accept_cwd": str(tmp_path)}})
+    monkeypatch.setattr(tasks, "e2e_refusal", lambda *a, **k: "")
+    monkeypatch.setattr(tasks, "gate", lambda *a, **k: {"kind": "pass", "why": "ok"})
+    monkeypatch.setattr(tasks, "_append", seen.append)
+    monkeypatch.setattr(tasks, "_room", lambda *a, **k: None)
+    monkeypatch.setattr(tasks, "board", lambda *a, **k: None)
+    rec = tasks.report("T1", "done", note="merged")
+    assert not rec.get("accept_failed") and rec["status"] == "done"
+
+def test_check_folder_a_repair_never_writes_in_the_shared_tree(tmp_path):
+    task = {"accept": "x", "worktree": str(tmp_path / "gone"), "accept_cwd": str(tmp_path), "failures": 2}
+    asks = lambda *a, **k: {"kind": "fix_itself", "why": "one line is missing"}
+    v = tasks.gate("T1", task, "r", reviewer=asks, fixer=lambda *a, **k: pytest.fail("repaired in the shared tree"))
+    assert v["kind"] == "send_back" and v["why"] == "one line is missing"

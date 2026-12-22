@@ -117,7 +117,8 @@ def test_a_login_that_failed_is_not_asked_again_at_once(tmp_path, monkeypatch):
 def test_a_fetch_a_minute_ago_is_not_repeated(tmp_path):
     git = tmp_path / ".git"
     git.mkdir()
-    (git / "FETCH_HEAD").write_text("x")
+    assert not worktrees._fetched_lately(tmp_path, lambda c, **k: type("R", (), {"returncode": 0, "stdout": ".git\n", "stderr": ""})())
+    (git / worktrees.STAMP).write_text("ok")                # the stamp of our own full fetch (FETCH_HEAD alone is not trusted)
 
     def run(cmd, **k):
         class R:

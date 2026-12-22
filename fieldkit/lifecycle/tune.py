@@ -689,7 +689,12 @@ def build_llama_server(gguf, s, port=8080):
         argv += ["--spec-type", "draft-mtp"]
     return argv
 
-def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, gguf_path=None):
+def _start_detached(argv):
+    """llama-server in the background, no window, no console of its own, output dropped."""
+    return fkproc.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, gguf_path=None, start=None):
     """Load through `lms load`; verify with `lms ps`. -> (ok, lines)."""
     rules = rules or load_rules()
     lms = lms or find_lms()
@@ -706,7 +711,16 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, ggu
                 command = f"& {q(server)} -m {q(gguf)} " + " ".join(argv[2:])
             else:
                 command = shlex.join([server, *argv])
-            return False, ["lms not found; llama-server is. NOT STARTED, run this yourself:", command]
+            try:                                              # a headless run waits for no person: start it, detached
+                p = (start or _start_detached)([server, *argv])
+                time.sleep(3)
+                rc = p.poll()
+            except OSError as e:
+                return False, [f"lms not found; llama-server is, but NOT STARTED ({e}). Run this yourself:", command]
+            if rc is not None:
+                return False, [f"llama-server started and ended at once (exit {rc}). Run it in a terminal to see why:", command]
+            return True, [f"lms not found; llama-server STARTED (pid {p.pid}) on port 8080 and is loading the model: "
+                          "http://127.0.0.1:8080/health says ok when it is ready", command]
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
     name = lms_name(run([lms, "ls", "--json"]), model_key, home or lmstudio_home())
     names = {model_key.split("/")[-1].lower(), model_key.lower(), name.lower()}

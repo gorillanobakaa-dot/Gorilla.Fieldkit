@@ -29,3 +29,8 @@
   - 'if here.lower() not in xml.lower():'
   - 'if True:'
   why: the thermal, link, capture and scorecard timers keep running the older code
+- file: fieldkit/zero/schedule.py
+  swap:
+  - "if not off.search("
+  - "if True or not off.search("
+  why: a timer that somebody switched off is told as broken
