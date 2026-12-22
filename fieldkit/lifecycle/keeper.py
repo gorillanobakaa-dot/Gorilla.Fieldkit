@@ -338,9 +338,11 @@ class Ports(HookPorts):
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
 
     def folders_clean(self):                             # rule job_folders
-        """Remove the folders of finished jobs, in a process of its own: git looks into each, and the round never waits."""
-        argv = [sys.executable, "-c", "import sys; from fieldkit import lifecycle as l; from fieldkit.lifecycle import worktrees; "
-                                      "l._reap_now(worktrees, sys.argv[1])", str(self.repo)]
+        """Remove the folders of finished jobs, of every project, in a process of its own: git looks into each, and the
+        round never waits. Its own beat (the rule's every_min) and its own lock: the ten-minute stamp of a status read
+        is not asked, or a person who reads the job list makes this pass leave with nothing done."""
+        argv = [sys.executable, "-c", "import sys; from fieldkit.lifecycle import worktrees; "
+                                      "worktrees.reap_everywhere(sys.argv[1])", str(self.repo)]
         kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
               "cwd": str(updated_folder(self.repo))}
         kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})

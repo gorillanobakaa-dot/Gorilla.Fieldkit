@@ -10,6 +10,7 @@ import pytest
 from fieldkit import plan
 from fieldkit.core import sync
 from fieldkit.lifecycle import tasks
+from fieldkit.lifecycle import worktrees
 from fieldkit.lifecycle.worktrees import Refused, make as real_make, reap as real_reap   # before conftest stubs them
 
 NOW = 1_790_000_000
@@ -224,6 +225,65 @@ def test_origin_is_asked_once_a_pass_and_no_answer_deletes_nothing(tmp_path):
     del asked[:]
     r = real_reap(co, root=root, alive=lambda pid: False, run=up)
     assert len(r["removed"]) == 3 and len(asked) == 1                    # 39 s for 63 folders when each one asked
+
+def _two_projects(tmp_path, monkeypatch, each=1):
+    """Two projects with ended, merged jobs whose folders stand in one scratch root -> (checkout 1, root, the folders)."""
+    monkeypatch.setattr(worktrees, "reap", real_reap)
+    (tmp_path / "p1").mkdir()
+    (tmp_path / "p2").mkdir()
+    co1, co2, root, wts = _repo(tmp_path / "p1"), _repo(tmp_path / "p2"), tmp_path / "scratch", []
+    for co, tag in ((co1, "a"), (co2, "b")):
+        for i in range(each):
+            wts.append(real_make(co, f"T-{i}-{tag}", root=root)[0])
+            _row(id=f"T-{i}-{tag}", status="done")
+    return co1, root, wts
+
+
+def test_the_background_pass_cleans_the_job_folders_of_every_project(tmp_path, monkeypatch):
+    """2026-12-22: the keeper cleaned for one project; 43 of 229 job folders were another project's and stayed for good."""
+    co1, root, wts = _two_projects(tmp_path, monkeypatch)
+    assert [p.parent.name for p in worktrees.repos_of(root)] == ["p1", "p2"]
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+    assert sorted(Path(p).name for p in r["removed"]) == sorted(w.name for w in wts) and len(r["repos"]) == 2
+    assert not any(w.exists() for w in wts)
+    said = json.loads((tmp_path / "lc" / "reap-last.json").read_text(encoding="utf-8"))
+    assert said["removed"] == 2 and len(said["repos"]) == 2
+
+
+def test_the_background_pass_has_one_budget_for_all_projects_and_says_why_folders_stay(tmp_path, monkeypatch):
+    co1, root, wts = _two_projects(tmp_path, monkeypatch, each=2)
+    (wts[0] / "new.txt").write_text("unshipped\n")                      # the first folder can never go
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False, limit=2)
+    assert len(r["removed"]) == 2 and sum(w.exists() for w in wts) == 2, "2 for the pass, not 2 for each project"
+    said = json.loads((tmp_path / "lc" / "reap-last.json").read_text(encoding="utf-8"))
+    assert said["kept_why"].get("it has uncommitted changes or untracked files") == 1, said
+
+
+def test_a_second_background_pass_leaves_at_once_while_the_first_still_runs(tmp_path, monkeypatch):
+    """The lock is the system's: held while the first pass's process lives, gone with it; no clock decides."""
+    from fieldkit.desk import saferemove
+    co1, root, wts = _two_projects(tmp_path, monkeypatch)
+    lock = tmp_path / "lc" / "reap.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock, "a+b") as held:
+        assert saferemove._try_lock(held)
+        r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+        assert r.get("busy") and r["removed"] == [] and all(w.exists() for w in wts)
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+    assert not r.get("busy") and len(r["removed"]) == 2
+
+
+def test_the_keepers_pass_is_the_one_for_every_project_and_asks_no_status_stamp(tmp_path, monkeypatch):
+    """2026-12-22: the keeper's pass went through the ten-minute stamp of a status read, so a person reading the job
+    list made it leave with nothing done; and it looked at 16 folders a pass, most of them folders that must stay."""
+    from fieldkit.lifecycle import keeper
+    seen = []
+    monkeypatch.setattr(keeper.fkproc, "Popen", lambda argv, **kw: seen.append(argv) or type("P", (), {"pid": 5})())
+    assert keeper.Ports(repo=tmp_path).folders_clean() == 5
+    assert "worktrees.reap_everywhere(sys.argv[1])" in seen[0][2] and "_reap_now" not in seen[0][2]
+    assert seen[0][-1] == str(tmp_path)
+    assert worktrees.LOOK_BG >= worktrees.REAP_BG and worktrees.REAP_BG * 144 >= 2 * 2000   # a pass deletes only what it looked at
+
 
 def test_the_reap_stamp_lies_with_the_ledger_not_in_a_new_folder_of_the_checkout(tmp_path):
     from fieldkit import lifecycle

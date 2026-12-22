@@ -14,6 +14,7 @@ Only folders named wt-job-* directly in the scratch root that git lists as workt
 only when desk/saferemove.py approves (`git worktree remove`, no --force: a tree with changes is refused by git too).
 """
 import json
+import os
 import re
 import subprocess
 import time
@@ -167,6 +168,12 @@ REAP_PER_ROUND = 8        # folders deleted in one pass: each holds about 5,000 
                           # 8 every ten minutes is over a thousand a day (2026-12-22: 181 job folders stood)
 LOOK_PER_ROUND = 16       # folders git is asked about in one pass (0.3 s each, measured on 181): a status read waits
                           # for this; the next pass goes on where this one stopped
+REAP_BG = 32              # folders ONE background pass of the keeper deletes, over every project together: nobody waits
+                          # for it, and 32 every ten minutes is 4,600 a day, above the 2,000 jobs a day the harness aims at
+LOOK_BG = 48              # folders it asks git about, per project; the next pass goes on from there. One look is 0.8 s
+                          # here (measured on 12 folders, 2026-12-22), several seconds on a 5400 rpm disk: 48 is 40 s
+                          # here and a few minutes there. With 16, a pass looked mostly at folders that must stay (131
+                          # ended jobs, about 80 of them kept for a reason; 0 folders deleted in 90 minutes)
 DONE = ("done", "merged", "cancelled")
 
 
@@ -249,6 +256,82 @@ def _from_mark(rows, mark):
         return rows
     at = next((i for i, r in enumerate(rows) if r[0].name == last), -1)
     return rows[at + 1:] + rows[:at + 1]
+
+
+def repos_of(root=None):
+    """-> the main checkout of every project that has a job folder in the scratch root, sorted. Read from the `.git`
+    file of each folder (no git call). 2026-12-22: 43 of 229 job folders belonged to other projects than the one the
+    keeper runs for, so nothing ever removed them."""
+    root, found = Path(root or scratch_root()), set()
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return []
+    for name in names:
+        if not name.startswith(PREFIX) or name.endswith(".json"):
+            continue
+        try:
+            line = (root / name / ".git").read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            continue                                       # no folder, or a clone of its own: not a job worktree
+        gitdir = Path(line[len("gitdir:"):].strip()) if line.startswith("gitdir:") else None
+        if gitdir and not gitdir.is_absolute():
+            gitdir = root / name / gitdir                  # git can write the path relative to the folder
+        if gitdir and gitdir.parent.name == "worktrees" and gitdir.parent.parent.parent.is_dir():
+            found.add(gitdir.parent.parent.parent.resolve())
+    return sorted(found)
+
+
+def _why(text):
+    """A kept folder's reason with its own details taken out, so equal reasons count together."""
+    return re.sub(r"\s+", " ", re.sub(r"\(.*?\)|\b[0-9a-f]{7,40}\b|\d+", "", text)).strip()[:90]
+
+
+def reap_everywhere(repo, root=None, limit=REAP_BG, look=LOOK_BG, last=None, lock=None, **kw):
+    """The keeper's background pass: reap() for the project of `repo` and for every other project with a job folder in
+    the scratch root. -> reap()'s result, with "repos" and, when another pass still runs, "busy": True.
+
+    One pass at a time on this computer: the system holds the lock while the pass's process lives and drops it when the
+    process ends, so it is never stale and never judged by a clock; a second pass leaves at once (on a slow disk 32
+    deletions can take longer than the ten minutes between two passes). What the pass did is written to
+    reap-last.json, kept folders counted by reason, so anyone can see that it runs and why folders stay."""
+    from ..desk import saferemove
+    out = {"removed": [], "kept": [], "told": [], "repos": []}
+    lock = Path(lock or _state_file("reap.lock"))
+    try:
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(lock, "a+b")
+    except OSError:
+        return {**out, "busy": True}
+    with fh:
+        if not saferemove._try_lock(fh):
+            return {**out, "busy": True}
+        first = top(repo, run=kw.get("run", fkproc.run))
+        mains = ([first.resolve()] if first else []) + [m for m in repos_of(root) if not first or m != first.resolve()]
+        for i, main in enumerate(mains):
+            left = limit - len(out["removed"])
+            if left <= 0:
+                break
+            mark = kw.get("mark") if i == 0 else _state_file(f"reap-next-{SAFE.sub('-', main.name)}.txt")
+            try:
+                r = reap(main, root=root, limit=left, look=look, **{**kw, "mark": mark})
+            except TimeoutError as e:                      # another removal ran for the whole wait: the next pass tries
+                out["kept"].append((str(main), str(e)))
+                break
+            out["repos"].append(str(main))
+            for k in ("removed", "kept", "told"):
+                out[k] += r[k]
+        try:
+            why = {}
+            for _p, w in out["kept"]:
+                why[_why(w)] = why.get(_why(w), 0) + 1
+            Path(last or _state_file("reap-last.json")).write_text(json.dumps(
+                {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "repos": out["repos"], "removed": len(out["removed"]),
+                 "kept": len(out["kept"]), "kept_why": dict(sorted(why.items(), key=lambda kv: -kv[1]))}, indent=1),
+                encoding="utf-8")
+        except OSError:
+            pass
+    return out
 
 
 def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER_ROUND, look=LOOK_PER_ROUND,
