@@ -19,7 +19,7 @@ accepted: true
 steps:
 - id: cargo-test
   family: cargo test
-  command: cargo test --release <N>>&<N>
+  command: fieldkit guard -- cargo test --release
   support: 12
   of: 80
   succeeded: 18
@@ -45,7 +45,7 @@ steps:
   check: The fetch finishes quietly with no errors and the remote branches are up to date.
 - id: go-build
   family: go build
-  command: go build ./... <N>>&<N>
+  command: fieldkit guard -- go build ./...
   support: 12
   of: 80
   succeeded: 33
@@ -58,7 +58,7 @@ steps:
   check: The build ends with no errors and prints nothing.
 - id: go-test
   family: go test
-  command: go test ./internal/llm/tools/ -run
+  command: fieldkit guard -- go test ./internal/llm/tools/
   support: 21
   of: 80
   succeeded: 70
@@ -71,7 +71,7 @@ steps:
   check: Every test is listed as ok and the run ends with no failures.
 - id: python-m-pytest
   family: python -m pytest
-  command: python -m pytest -q
+  command: fieldkit testcost staged
   support: 47
   of: 80
   succeeded: 138
@@ -80,11 +80,11 @@ steps:
   - show the failure
   - show the failing assertion
   failures: []
-  sentence: Run the Python tests quietly. If one fails, read which check broke.
-  check: The last line shows only passed tests, with no failures or errors.
+  sentence: List the Python tests that cover your change; GitHub CI runs them after the push.
+  check: The list names the tests for every file you changed, and CI shows them green.
 - id: git-add
   family: git add
-  command: git add -a
+  command: git add -A
   support: 38
   of: 80
   succeeded: 65
