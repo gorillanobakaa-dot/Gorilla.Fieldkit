@@ -541,7 +541,7 @@ def show(f, text, a):
     cut = text.find(heading("Where we started", a.lang))
     if screen and cut > 0:
         print(text[:cut].rstrip("\n"))
-        print("\n" + asks.KEYS)
+        print("\n" + asks.word("keys"))
         asks.answer(items)
         text = text[cut:]
     pager.expect(text.rstrip("\n").split("\n"))

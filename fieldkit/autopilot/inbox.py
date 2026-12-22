@@ -744,10 +744,10 @@ def how_to_run(it, here, by_owner):
     paste it?"). A command the review runs says so and asks for no copy; one the owner runs gets every click."""
     cmd = it.get("command")
     if not cmd:
-        return ["NOTHING TO COPY", "  Do what is described above by hand."]
+        return [_w("nothing_copy"), _w("by_hand")]
     if not by_owner:
         key = "Press a now" if here else f"Run fk inbox show {it['n']}, then type a"
-        return ["NOTHING TO COPY", *_wrap(f"{key}: Fieldkit runs this line for you.", "  ", "  "), "", cmd]
+        return [_w("nothing_copy"), *_wrap(f"{key}: Fieldkit runs this line for you.", "  ", "  "), "", cmd]
     if sys.platform == "win32":
         admin = bool(ADMIN.search(f"{it.get('title')} {it.get('why')} {cmd}"))
         open_it = ("Open PowerShell as Administrator: press the Windows key, type PowerShell, right-click it, "
@@ -759,7 +759,7 @@ def how_to_run(it, here, by_owner):
         paste = "Click inside the terminal, press Ctrl+Shift+V (that pastes it), then press Enter."
     steps = [open_it, "Select the line below with the mouse and press Ctrl+C (that copies it).", paste,
              "Come back here and press d." if here else f"Then run fk inbox done {it['n']}."]
-    rows = ["COPY THIS AND RUN IT YOURSELF"]
+    rows = [_w("copy_run")]
     for k, step in enumerate(steps, 1):
         rows += _wrap(step, f"  {k}. ", "     ")
     return rows + ["", cmd]
@@ -770,11 +770,11 @@ def detail(it, here=False):
     if it.get("options"):
         return decision(it, here)
     ask_explain(it)
-    out = [*explain_block(it), f"ITEM {it['n']}" + ("  [at the laptop]" if at_laptop(it) else ""), *_wrap(it["title"]), "",
-           f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
+    out = [*explain_block(it), _w("item", n=it["n"]) + (_w("at_laptop") if at_laptop(it) else ""), *_wrap(it["title"]), "",
+           _w("why_needs", kind=KINDS.get(it["kind"], it["kind"]))]
     for paragraph in _paragraphs(it["why"], 60):
         out += _wrap(paragraph) + [""]
-    out += ["WHAT TO DO"]
+    out += [_w("what_to_do")]
     for k, step in enumerate(steps(it, here), 1):
         out += _wrap(step, f"  {k}. ", "     ")
     from .. import review
@@ -784,16 +784,16 @@ def detail(it, here=False):
         done_it = own_done.replace(" N`", f" {it['n']}`")
     own = str(it.get("if_approve") or "")
     own = "" if "The review runs nothing" in own or review.left_to_owner(it) else own   # the stored default: a typed `a` does run the command
-    out += ["", "IF YOU DO IT", *_wrap(own or done_it),
-            "", "IF YOU SKIP IT", *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
+    out += ["", _w("if_do"), *_wrap(own or done_it),
+            "", _w("if_skip"), *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
     if here:
-        out += ["IF YOU FORGET IT (f)", *_wrap("It is closed as dismissed. Nothing is run."), ""]
+        out += [_w("if_forget"), *_wrap(_w("forget_text")), ""]
     out += how_to_run(it, here, review.left_to_owner(it))
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
     words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
     if words:
         out += ["", "WORDS"] + [row for meaning in words for row in _wrap(meaning)]
-    return out + ["", "WHEN IT IS DONE", "  press d" if here else f"  fk inbox done {it['n']}"]
+    return out + ["", _w("when_done"), _w("press_d") if here else f"  fk inbox done {it['n']}"]
 
 
 def _git(repo, *a):
