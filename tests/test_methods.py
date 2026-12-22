@@ -11,6 +11,7 @@ import pytest
 from fieldkit.method import drift, mcp_probe, mutate, regress, wait
 
 PY = sys.executable
+SLOW_START = 25   # the one allowance (tests/test_start_waits.py)
 
 
 # -- wait ----------------------------------------------------------------------------------------------------
@@ -29,7 +30,7 @@ def test_wait_returns_as_soon_as_the_condition_holds(tmp_path):
 
 def test_wait_stops_at_the_deadline_with_the_last_output():
     t = [0.0]
-    r = wait.wait([PY, "-c", "print('still building')"], matches="^done", timeout=10, every=4,
+    r = wait.wait([PY, "-c", "print('still building')"], matches="^done", timeout=10, every=4,   # hang-only: the clock is injected
                   clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + s))
     assert not r["ok"] and "still building" in r["last"] and r["next"]
 
@@ -163,7 +164,7 @@ def test_probe_names_a_server_that_does_not_speak_the_protocol(tmp_path):
         "    if 'id' in m:\n"
         "        r = {'protocolVersion': '1999-01-01'} if m['method'] == 'initialize' else {'tools': []}\n"
         "        print(json.dumps({'jsonrpc': '2.0', 'id': m['id'], 'result': r}), flush=True)\n", encoding="utf-8")
-    r = mcp_probe.probe([PY, str(noisy)], timeout=20)
+    r = mcp_probe.probe([PY, str(noisy)], timeout=SLOW_START)
     assert not r["ok"]
     assert any("1999-01-01" in p for p in r["problems"]) and any("stdout" in p for p in r["problems"])
     silent = mcp_probe.probe([PY, "-c", "import time; time.sleep(30)"], timeout=1)   # hang-only: nothing depends on the start
