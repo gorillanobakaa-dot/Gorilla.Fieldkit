@@ -872,6 +872,14 @@ signatures:
   cause: "A PR's green CI ran on an older main; another merge since then changed what its docs or README must agree with."
   fix: "the train now tests a lone PR again on the newest main when main moved in code, tests or docs (batch.needs_fresh_run); a red main with one named merge gets a revert PR from the keeper"
 
+- id: ci-reuse-stays-zero
+  pattern: "ci-tests: nothing reused from \\d+ earlier result file\\(s\\) of heads .* - (other runner image or packages|change since that run could not be mapped|old receipt|no earlier run of this pull request left results)"
+  whole_log: true
+  gate: tests/test_cireuse.py
+  source: "G12.4, 2026-12-21: a one-line fix re-ran all 94 check runs of PR 2270; the keeper alarm names this id when reuse is 0 on 3 re-pushed runs in a row"
+  cause: A re-pushed PR run reused no green test file, for a reason that is not 'sources changed' (receipts missing or cancelled-run results not kept, other runner image, change map failed).
+  fix: "Read the reason on the shard line `ci-tests: nothing reused ...` and fix that cause (.github/ci_file_proof.py, fieldkit/method/cireuse.py); the keeper rule ci_reuse tells Zero once per reason."
+
 - id: ci-printed-command-unknown
   pattern: "a command printed by the code does not run"
   whole_log: true
@@ -887,3 +895,12 @@ signatures:
   source: "main red 2026-12-22, run 50928968191, windows shard 14"
   cause: "Windows excludes port ranges per protocol; UDP picked the port every time and 20 ports in a row were excluded for TCP."
   fix: "a server that needs one port for both lets TCP and UDP take turns choosing it (kits/linkcheck/linkcheck.py Server)"
+
+- id: ci-parity-finished-rows-lost
+  pattern: "FAILED tests/test_session_parity\\.py::test_agent_sessions_has_no_gap_left|AssertionError: assert \\['agent-sessions:[^\\]]*\\] == \\[\\]"
+  check: null
+  whole_log: true
+  gate: tests/test_session_parity.py
+  source: "PR 2290 merge commit 6ff704f97, 2026-12-22: parity.yaml regenerated from main's side, 82 finished rows back to gap"
+  cause: A merge took main's rust/gorilla-audit/parity.yaml and regenerated it, so rows the branch had finished are gap again while their Rust code is there.
+  fix: Take the judged rows from the branch's last good commit (git log -- rust/gorilla-audit/parity.yaml), run parity_gen.py and parity_check.py. Merge the file only through the merge driver (fieldkit merge-driver install), never by hand.

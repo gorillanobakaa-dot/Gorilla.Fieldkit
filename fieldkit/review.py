@@ -79,7 +79,7 @@ GROUPS = (("goal", "Main goal: decisions that move it"),
 def plan_titles(root=None):
     """-> {row id: plain title} from docs/HARNESS-PLAN.md: the row's first sentence, cut at ':' or '('."""
     from . import plan
-    p = Path(root or ROOT) / plan.PLAN
+    p = ideas.docs_root(root) / plan.PLAN
     out = {}
     try:
         lines = p.read_text(encoding="utf-8").splitlines()
@@ -181,11 +181,11 @@ def ideas_in_plan(root=None):
     (plan.merged, or a DONE (PR #N) status) or "" when it is not built yet."""
     import re as _re
     from . import plan
-    p = Path(root or ROOT) / plan.PLAN
+    p = ideas.docs_root(root) / plan.PLAN
     if not p.is_file():
         return {}
     text = p.read_text(encoding="utf-8")
-    st, mg = plan.items(text), plan.merged(Path(root or ROOT))
+    st, mg = plan.items(text), plan.merged(ideas.docs_root(root))
     out = {}
     for line in text.splitlines():
         m = plan.ROW_ID.match(line)
