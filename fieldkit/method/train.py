@@ -209,6 +209,11 @@ class GH:
         rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, "--add-label" if add else "--remove-label", LABEL)
         return rc == 0, err.strip()[-200:]
 
+    def undraft(self, n):
+        """A PR declared final is no draft: GitHub refuses to merge one. Nothing changes when it is none."""
+        rc, _, err = self._gh("pr", "ready", str(n), "-R", self.slug)
+        return rc == 0, err.strip()[-200:]
+
     def update_branch(self, n, head):
         rc, out, err = self._gh("api", "-X", "PUT", f"repos/{self.slug}/pulls/{n}/update-branch",
                                 "-f", f"expected_head_sha={head}")
@@ -435,14 +440,22 @@ def pushed_head(repo, branch):
         return None
 
 
+def _final(n, gh, rep, next_):
+    """The label and the end of the draft state, together: a declared draft waited for ever (2026-12-22, PR 2368)."""
+    gh.label(n, add=True)
+    ok, err = gh.undraft(n)
+    if not ok:
+        return dict(rep, ok=False, state="still-draft", error=err or "gh pr ready failed",
+                    next=f"GitHub merges no draft: gh pr ready {n}, then fieldkit ship ready {n}")
+    return dict(rep, ok=True, state="declared", next=next_)
+
+
 def declare(repo, n, gh, sha, rep):
     """Write the final declaration for exactly sha (comment + label)."""
     ok, err = gh.comment(n, marker("ready", sha=sha, by=_who()))
     if not ok:
         return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
-    gh.label(n, add=True)
-    return dict(rep, ok=True, state="declared", next=f"the train merges exactly {sha[:10]}; any later push "
-                                                     "withdraws it until you declare again")
+    return _final(n, gh, rep, f"the train merges exactly {sha[:10]}; any later push withdraws it until you declare again")
 
 
 def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
@@ -460,8 +473,7 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
         ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
         if not ok:
             return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
-        gh.label(n, add=True)
-        return dict(rep, ok=True, state="declared", next=f"the train merges exactly {pr['headRefOid'][:10]}")
+        return _final(n, gh, rep, f"the train merges exactly {pr['headRefOid'][:10]}")
     branch = _git(repo, "branch", "--show-current").stdout.strip()
     if branch != pr["headRefName"] and pushed_head(repo, pr["headRefName"]) == pr["headRefOid"]:
         # a finished job has no checkout any more: the SHA that `ship push` recorded is the proof

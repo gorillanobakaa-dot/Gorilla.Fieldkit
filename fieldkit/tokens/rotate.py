@@ -997,12 +997,12 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     asked = re.split(r"\n\s*\n|\n[A-Z][A-Z ]+:", brieflint.real_question(task))[0] or " ".join(task.split()) or " ".join(str(next_).split())
     plan_id = plan or brieflint.plan_id_of(f"{task}\n{next_}", where if Path(str(where)).is_dir() else os.getcwd())
     accept = accept or acceptline.find(task)
-    head_lines = (f"# {jobcard.plain_title('', title)[0] or 'Continue the work of a rotated session'}\n"
-                  f"THE REAL QUESTION: {' '.join(asked.split())[:240]}\n"
+    head_lines = (f"# {jobcard.plain_title('', title)[0] or 'Continue a rotated session'}\n"
+                  f"THE REAL QUESTION: {' '.join(asked.split())[:200]}\n"
                   + (f"PLAN ITEM: {plan_id}\n" if plan_id else "") + (f"ACCEPT: {accept}\n" if accept else ""))
     brief = (f"{head_lines}You are continuing \"{title}\" from session {sid}, rotated by fieldkit rotate ({row['level']}: "
              f"{'; '.join(row['why']) or 'by hand'}). Do NOT start over. "
-             f"Full handover metadata is archived at {note} (open only if you need the audit trail).\n"
+             f"Full handover metadata is archived at {note} (only for the audit trail).\n"
              f"Working folder: {where} (branch {branch}, commit {head or 'unknown'}).\n"
              f"Done: {done or '-'}\nNext: {next_}\nNOT verified: {not_verified or '-'}\n"
              f"SESSION TITLE: {title} (title yourself exactly this; it starts with the machine's tag)\n")
@@ -1013,8 +1013,8 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     if work:
         brief += (f"\nWork ID: {job_id}\nHandoff note: {note}\n"
                   f"Approved plan (governance reference): {snapshot} (SHA-256 {digest}). "
-                  "Its scope governs this job and supersedes older summaries; "
-                  "read only the section(s) relevant to Next above rather than loading the entire file.\n"
+                  "Its scope wins over older summaries; "
+                  "read only the section(s) relevant to Next above.\n"
                   f"Plan SHA-256: {digest}\nRecorded worktree commit: {work['commit'] or 'unknown'}\n"
                   f"Outstanding CI run IDs: {', '.join(map(str, ci_runs)) or 'none supplied'}\n"
                   f'Before continuing, run fieldkit rotate takeover --job-id "{job_id}" --note "{note}" '

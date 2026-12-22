@@ -128,3 +128,6 @@
   - '                    self.rate_spent = True'
   - '                    pass'
   why: after one spent back-off a drained token fails the rest of the run at once (main red 93f7743c)
+- file: fieldkit/method/train.py
+  swap: ["    ok, err = gh.undraft(n)", "    ok, err = True, \"\""]
+  why: a PR declared final is no draft (PR 2368 waited for ever)
