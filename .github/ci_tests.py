@@ -284,7 +284,9 @@ def deadline_cap(default=1680, spent=None):
     2026-12-09: the cap was 1680 s against a 600 s step timeout, so GitHub's kill always came first; on Windows it could
     not end the process tree and the shard hung 36-53 min until the run was cancelled, with no log kept.
     2026-12-10 (PR 990): the reuse reads took 87 s, so 540 s from pytest's start ran past the 600 s step and GitHub's
-    kill came first again; the time already spent now counts."""
+    kill came first again; the time already spent now counts.
+    2026-12-22 (PR 2259): two shards still passing tests were ended at 523 s. The step's own limit is the only wall;
+    `default` is for a run with no step budget, and a stuck test is ended by cistall, on no progress."""
     try:
         step = int(os.environ.get("FIELDKIT_STEP_BUDGET_S") or 0)
     except ValueError:
@@ -292,7 +294,7 @@ def deadline_cap(default=1680, spent=None):
     if step <= 120:
         return default
     spent = time.monotonic() - STARTED if spent is None else spent
-    return max(60, min(default, int(step - 60 - spent)))
+    return max(60, int(step - 60 - spent))
 
 
 def last_test_line(path, size=4096):
@@ -321,12 +323,8 @@ def run_tests(cmd, tests, shard):
     import time
 
     from fieldkit.core import contain, liveness
-    from fieldkit.method import shard as durations
 
-    budget = durations.load()
-    planned = sum(budget.get(name, 30) for name in tests)
-    cap = deadline_cap()
-    deadline = liveness.deadline_for([planned], floor=min(600, cap), cap=cap, factor=4)
+    deadline = deadline_cap()            # never a multiple of the planned time: a slow runner is not a stuck one
     log = shard_log(shard)
     start = next_heartbeat = time.monotonic()
     offset = 0
