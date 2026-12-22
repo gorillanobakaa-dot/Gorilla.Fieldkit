@@ -84,6 +84,11 @@ def pick_reviewer(author, pol=None, data=None, check=None):
     return counsel.pick_reviewer(author, policy() if pol is None else pol, data, check)
 
 
+def _cmd(model, pol):
+    from . import counsel
+    return counsel.ask_cmd(model, pol)
+
+
 
 
 def ask_reviewer(model, prompt, pol=None, run=fkproc.run):
