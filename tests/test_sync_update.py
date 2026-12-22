@@ -205,3 +205,51 @@ def test_g17_30_keeper_flips_write_nothing_in_the_main_checkout(tmp_path):
     assert row.read_text(encoding="utf-8") == "OPEN"
     assert pend.flush() is not None
     assert shipped == {"docs/plan/rows/X1.md": "DONE"} and row.read_text(encoding="utf-8") == "OPEN"
+
+
+def _flip_ports(tmp_path, text):
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    master = tmp_path / "docs" / "plan" / "MASTER.md"
+    master.write_text("| X1 | do it | OPEN |\n", encoding="utf-8")
+    row = tmp_path / "docs" / "plan" / "rows" / "X1.md"
+    row.write_text("| X1 | do it | OPEN |\n", encoding="utf-8")
+    shipped = []
+
+    class P:
+        repo = str(tmp_path)
+
+        def plan_files(self):
+            return str(master), ""
+
+        def row_file(self, r):
+            return str(row)
+
+        def pr_merged(self, n):
+            return {"merged": True, "sha": "abcdef1234", "text": text}
+
+        def ship_flips(self, files, rows):
+            shipped.append((dict(files), list(rows)))
+            return True, "pr"
+
+    st = {"rows": {"X1": {"job": "J1"}}}
+    ctx = {"led": {"J1": {"status": "done", "pr": "https://github.com/o/r/pull/7"}}, "now": 1}
+    return P(), st, ctx, master, row, shipped
+
+
+def test_g17_30_keeper_rule_ships_a_done_mark_and_never_writes_the_main_checkout(tmp_path):
+    from fieldkit.lifecycle import slotfill
+    p, st, ctx, master, row, shipped = _flip_ports(tmp_path, "X1: the fix")
+    before = {f: f.read_text(encoding="utf-8") for f in (master, row)}
+    slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert {f: f.read_text(encoding="utf-8") for f in (master, row)} == before
+    assert len(shipped) == 1 and shipped[0][1] == ["X1"]
+    assert "DONE" in shipped[0][0]["docs/plan/MASTER.md"]
+
+
+def test_g17_30_keeper_part_note_is_shipped_not_written(tmp_path):
+    from fieldkit.lifecycle import slotfill
+    p, st, ctx, master, row, shipped = _flip_ports(tmp_path, "X1: stage 1 of the fix")
+    before = row.read_text(encoding="utf-8")
+    slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert row.read_text(encoding="utf-8") == before
+    assert shipped and "PR 7" in shipped[0][0]["docs/plan/rows/X1.md"]
