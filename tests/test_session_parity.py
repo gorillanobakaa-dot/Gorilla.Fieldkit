@@ -68,14 +68,15 @@ def test_it_fails_when_proven_by_names_a_test_that_does_not_exist():
         assert any(e["id"] in p and "does not exist" in p for p in chk.problems(d)), ref
 
 
-def test_with_no_built_program_only_the_help_files_are_read(monkeypatch, tmp_path):
+def test_with_no_built_program_only_help_text_is_read(monkeypatch, tmp_path):
     (tmp_path / "src").mkdir()
-    for n in chk.HELP_FILES:
-        (tmp_path / "src" / n).write_text("ga realverb", encoding="utf-8")
-    (tmp_path / "src" / "parser.rs").write_text('"--parsed-but-undocumented"', encoding="utf-8")
+    (tmp_path / "src" / "help.rs").write_text("ga realverb", encoding="utf-8")
+    (tmp_path / "src" / "own.rs").write_text('pub const HELP: &str = "ga ownverb --documented";
+"--parsed-but-undocumented"',
+                                             encoding="utf-8")
     monkeypatch.setattr(chk, "CRATE", tmp_path)
     text = chk.rust_help("realverb", None)
-    assert "realverb" in text and "--parsed-but-undocumented" not in text
+    assert "realverb" in text and "ownverb --documented" in text and "--parsed-but-undocumented" not in text
 
 
 def test_a_wave_is_open_while_a_row_is_a_gap_or_unproven():
@@ -85,3 +86,10 @@ def test_a_wave_is_open_while_a_row_is_a_gap_or_unproven():
     assert "gap" in chk.wave_open(data(status="gap"), "1")[0]
     assert "proven_by" in chk.wave_open(data(proven_by=None), "1")[0]
     assert chk.wave_open(data(), "9")
+
+
+def test_with_no_built_program_a_module_counts_by_its_help_text_only():
+    """2026-12-22: `ga metrics` prints its own HELP (counters_w2c.rs); the check read help.rs and main.rs only: main red."""
+    text = chk.rust_help("metrics report", None)
+    assert "--transcripts" in text and "--handovers" in text
+    assert "fn transcripts(" not in text                 # the parser of the module is not its help

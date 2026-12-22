@@ -6,9 +6,10 @@
 An old reader may go only when every row of its command is `rust` (or `keep-python` with a reason). Four things fail:
   1. an old reader module is missing while parity.yaml still has a gap for its command;
   2. a capability of the code or of the inventory is missing from parity.yaml (it is regenerated and compared);
-  3. a Rust verb named in parity.yaml is not in the built program's help (or, with no built program, in HELP_FILES);
+  3. a Rust verb named in parity.yaml is not in the built program's help (or, with no built program, in the help text of its source);
   4. a row's proven_by names a test that is not in the repository.
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ MUST_HAVE = {   # the options Zero found as gaps (the brief) and the first wave
     "cost": ("--bill", "--date", "--mine", "--peer", "--since", "--until"),
     "session-cost": ("--live", "--warn-usd", "--doctor", "--interval", "--calls", "--assume", "--list"),
 }
-HELP_FILES = ("help.rs", "counters_w2c.rs")   # the sources that hold help text; the others only parse the options
+HELP_CONST = re.compile(r'const \w*HELP\w*: &str = "((?:[^"\\]|\\.)*)"', re.S)
 STATUS = ("rust", "gap", "keep-python")
 
 
@@ -37,7 +38,14 @@ def rust_help(verb, exe):
     if exe:
         r = subprocess.run([str(exe), "help", verb.split()[0]], capture_output=True, text=True, timeout=60)
         return r.stdout + r.stderr
-    return "".join((CRATE / "src" / f).read_text(encoding="utf-8") for f in HELP_FILES)
+    # Not built here: the same help from its source: help.rs is all help; any other module counts by its HELP text only,
+    # never by the options its parser mentions.
+    src = CRATE / "src"
+    out = [(src / "help.rs").read_text(encoding="utf-8")]
+    for f in sorted(src.glob("*.rs")):
+        if f.name != "help.rs":
+            out += HELP_CONST.findall(f.read_text(encoding="utf-8"))
+    return "\n".join(out)
 
 
 def test_exists(ref, root=ROOT):
