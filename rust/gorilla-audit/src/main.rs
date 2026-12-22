@@ -31,6 +31,7 @@ mod cost;
 mod meter;
 mod relapse;
 mod relapse_w3;
+mod rotate_w4;
 mod handoff_w5;
 mod counters_w2c;
 mod yaml;
@@ -614,6 +615,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             _ => {}
         }
     }
+    if args.first().map(String::as_str) == Some("rotate") { return rotate_w4::run(&args[1..]); } // G17.29 wave 4
     if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
     if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
     if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id
