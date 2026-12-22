@@ -49,6 +49,19 @@ def _git(repo, *a, timeout=60):
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
 
+def updated_folder(default=None, env=None):
+    """The folder a Fieldkit that starts by itself stands in (a timer, a watcher, a check beside the keeper's round).
+    `python -m fieldkit` takes the code of that folder. The timers stood in the working folder, which moves only to a
+    green main, so on 2026-12-22 the keeper and the watchers ran code from 15:03 all day, a repair merged at 17:10 did not
+    reach them, and one finished job got seven reviewer sessions. The `Fieldkit-installed` tree follows every merge.
+    `python -P` is no answer: it takes the copy in site-packages, which was built from the same old working folder.
+    No such tree (one plain copy): `default`, as before."""
+    env = os.environ if env is None else env
+    if env.get("FIELDKIT_INSTALLED_DIR"):
+        return Path(env["FIELDKIT_INSTALLED_DIR"])
+    return _sibling_installed(env) or default
+
+
 def locate(env=None, run=fkproc.run):
     """-> the installed Fieldkit tree (the git top level `fieldkit` imports from), or None."""
     env = os.environ if env is None else env

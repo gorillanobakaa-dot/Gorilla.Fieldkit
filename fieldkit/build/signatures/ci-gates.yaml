@@ -960,6 +960,14 @@ signatures:
   cause: "A module makes a GitHub release with its own `gh release create` line, so it can pass by the gate that allows one release per batch."
   fix: "call releasecandidate.create_draft for a draft and promote_draft to publish; never write a second `release create` line"
 
+- id: ci-agents-md-over-its-token-budget
+  pattern: "test_the_repository_agents_md_repeats_no_global_text_and_is_in_budget"
+  whole_log: true
+  gate: tests/test_rules_song.py
+  source: "main red 2026-12-22: PR 2421 changed six lines of AGENTS.md (1415 tokens, limit 1400); its selection did not run this test; third time since 2026-12"
+  cause: "AGENTS.md grew past the budget of rules/song.yaml; the lint a person can run reads the installed projects under HOME, never the folder being pushed."
+  fix: "the push gate instructions-budget (fieldkit.rules_song:gate) counts the pushed folder's own files; cut a line for each line added"
+
 - id: ci-find-programs-older-than-their-sources
   pattern: "rust/fieldkit-find changed: |the search program is missing: python -m fieldkit emerge run fieldkit-find|the ready program was built from other sources"
   whole_log: true
