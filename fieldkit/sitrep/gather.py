@@ -12,6 +12,7 @@ for `--words`, and counsel.prose_ask never lets that be above Haiku.
 Every source is read on its own: one that fails is `{"error": ...}` in its slot and the rest still come back (an
 unreachable GitHub, a missing state folder). A fact that could not be read is said, never left out silently.
 """
+import functools
 import json
 import os
 import re
@@ -118,11 +119,18 @@ def short(title, n=70):
     return " ".join(out.split()[:WORDS_MAX]).rstrip(" ,;:-")   # never "page N of M,," in the report; a title is a few words, not a sentence of its own
 
 
-def _age_h(at, now):
+@functools.lru_cache(maxsize=20000)
+def _epoch(at):
+    """-> the seconds of a ledger stamp (a ledger of 7,000 lines asks for the same stamps again and again), or None."""
     try:
-        return (now - time.mktime(time.strptime(at, "%Y-%m-%d %H:%M:%S"))) / 3600
-    except (ValueError, TypeError):
-        return 1e9
+        return time.mktime(time.strptime(at, "%Y-%m-%d %H:%M:%S"))
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def _age_h(at, now):
+    e = _epoch(at)
+    return 1e9 if e is None else (now - e) / 3600
 
 
 # ---- sources -------------------------------------------------------------------------------------------------------
@@ -134,12 +142,14 @@ def log_tail(path, n=3):
     return [l[:160] for l in lines[-n:]]
 
 
-def board_rows(tid, plan_file=None):
-    """-> the Board table lines of PLAN.md that name the task id (at most 2)."""
+def board_rows(tid, plan_file=None, lines=None):
+    """-> the Board table lines of PLAN.md that name the task id (at most 2). `lines`: the file already read, once."""
     try:
-        from ..lifecycle import board
-        p = Path(plan_file) if plan_file else board.plan_file()
-        return [l.strip()[:200] for l in p.read_text(encoding="utf-8").splitlines() if tid in l and "|" in l][:2]
+        if lines is None:
+            from ..lifecycle import board
+            p = Path(plan_file) if plan_file else board.plan_file()
+            lines = p.read_text(encoding="utf-8").splitlines()
+        return [l.strip()[:200] for l in lines if tid in l and "|" in l][:2]
     except (OSError, ValueError, ImportError):
         return []
 
@@ -151,6 +161,7 @@ def tasks(now=None, hours=24, alive=None, ledger=None, plan_file=None):
     led = {k: dict(v) for k, v in (ledger if ledger is not None else T.ledger()).items()}   # settle() on a copy
     T.settle(led, **({"alive": alive} if alive else {}))
     out = {"running": [], "blocked": [], "died": [], "done": [], "failed": [], "not-started": []}
+    plan_lines = None
     for t in led.values():
         st = t.get("status", "?")
         key = "running" if st == "started" else st
@@ -163,7 +174,13 @@ def tasks(now=None, hours=24, alive=None, ledger=None, plan_file=None):
         row["title"] = short(t.get("title"))
         if key in ("running", "blocked", "died", "failed"):
             row["log_tail"] = log_tail(t.get("log"))
-        row["board"] = board_rows(t["id"], plan_file)
+        if plan_lines is None:
+            try:
+                from ..lifecycle import board
+                plan_lines = (Path(plan_file) if plan_file else board.plan_file()).read_text(encoding="utf-8").splitlines()
+            except (OSError, ValueError, ImportError):
+                plan_lines = []
+        row["board"] = board_rows(t["id"], plan_file, plan_lines)
         out[key].append(row)
     return out
 
@@ -541,7 +558,7 @@ def show(f, text, a):
     cut = text.find(heading("Where we started", a.lang))
     if screen and cut > 0:
         print(text[:cut].rstrip("\n"))
-        print("\n" + asks.KEYS)
+        print("\n" + asks.word("keys"))
         asks.answer(items)
         text = text[cut:]
     pager.expect(text.rstrip("\n").split("\n"))

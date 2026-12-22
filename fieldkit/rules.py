@@ -363,6 +363,10 @@ def install_all(home=None, root=None, backup_dir=None, profile=None):
             if agent in rotates:
                 rotate.install_rule(p)
         after = p.read_bytes()
+        lf = after.replace(b"\r\n", b"\n")
+        if len(after) > LIMIT >= len(lf):           # G11.45: CRLF alone pushed the final file over the limit: write LF
+            p.write_bytes(lf)
+            after = lf
         bad = lint_mod.check_installed({agent: p}, data, root, home=h, profile=profile)
         if bad:                                           # read back: the artifact, not the write calls
             raise OSError(f"{p}: " + "; ".join(x["evidence"] for x in bad))

@@ -3,6 +3,7 @@
 The raw ledger "done" is a claim. This reads every PR the job names (its report, its branch, the repos its brief and
 worktree name) and sorts each done job: merged, open, closed, no PR, acceptance failed. Plain Python, no model, Windows and
 Linux. Exit 3 when a done job is neither merged nor passed by its acceptance. The full list is written to a file."""
+import functools
 import json
 import re
 import subprocess
@@ -19,6 +20,7 @@ _REPO = re.compile(r"github\.com[/:]([\w.-]+/[\w.-]+?)(?:\.git)?(?=[\s/)\"'`,]|$
 _PASS = re.compile(r"^\s*(pass|passed|ok|green)", re.I)
 _FAIL = re.compile(r"^\s*(fail|failed|red|refused)", re.I)
 
+@functools.lru_cache(maxsize=20000)          # a ledger of thousands asks for the same stamps over and over
 def _t(s):
     try:
         return time.mktime(time.strptime(str(s)[:19], "%Y-%m-%d %H:%M:%S" if len(str(s)) > 16 else "%Y-%m-%d %H:%M"))

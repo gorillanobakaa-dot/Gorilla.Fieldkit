@@ -4,6 +4,7 @@ stalled, and a burst of notes waking a session once. Every refusal is proven to 
 proves each would be caught if it stopped firing). Fake processes and clocks, tmp folders, no model, no cable."""
 import json
 import socket
+import time
 
 import pytest
 
@@ -53,6 +54,41 @@ def test_a_live_pid_here_holds_until_its_wall_budget_ends():
     rec = {"job": "T-1", "pid": 7, "host": HOST, "since": NOW, "beat": NOW, "wall": 60}
     assert joblease.live(rec, NOW + 50 * 60, alive=up(7))[0]                 # a long command: still held
     assert not joblease.live(rec, NOW + (60 + joblease.SLACK_MIN + 1) * 60, alive=up(7))[0]
+
+
+def test_a_job_proven_to_run_holds_its_lease_past_every_clock():
+    """2026-12-22: after its time budget a job that still worked lost its worktree to a second runner."""
+    import os
+    from fieldkit.lifecycle import jobpid
+    mine = {"job": "T-1", "pid": os.getpid(), "born": jobpid.birth(os.getpid()), "host": HOST, "since": NOW, "beat": NOW,
+            "wall": 60}
+    assert joblease.live(mine, NOW + 30 * 86400)[0]
+    assert not joblease.live(dict(mine, born=dict(mine["born"], create_time=1.0)), NOW + 60)[0]      # another program
+
+
+def test_a_lock_is_broken_only_when_its_holder_is_gone(tmp_path):
+    import os
+    from fieldkit.lifecycle import jobpid
+    p = tmp_path / "x.lock"
+
+    def lock(text, age_s):
+        p.write_text(text)
+        os.utime(p, (time.time() - age_s,) * 2)
+        return p
+    born = lambda at: lambda pid, how=None: at      # noqa: E731
+    old = time.time() - 90000
+    assert not jobpid.lock_left(lock("7", 86400), pid_alive=up(7), create_time=born(old))        # slow, not dead
+    assert jobpid.lock_left(lock("7", 0), pid_alive=DEAD, create_time=born(None))                # gone: at once
+    assert jobpid.lock_left(lock("7", 86400), pid_alive=up(7), create_time=born(time.time()))    # its number was given away
+    assert not jobpid.lock_left(lock("", 5)) and jobpid.lock_left(lock("", 60))                  # no PID in it
+    assert not jobpid.lock_left(tmp_path / "none")
+
+
+def test_no_default_puts_a_clock_on_a_job():
+    import inspect
+    from fieldkit.lifecycle import antigravity_harness, costguard
+    assert inspect.signature(antigravity_harness.dispatch_task).parameters["wall"].default == 0
+    assert int(costguard.policy()["fresh"]["wall_min"]) == 0
 
 
 def test_a_far_lease_is_never_dropped_for_silence_alone():

@@ -447,6 +447,33 @@ fn workflow(a: &[String], json: bool) -> Option<u8> {
     Some(0)
 }
 
+const PROFILES: &str = include_str!("../../../fieldkit/capture/profiles.yaml");
+
+/// `capture clean --list | --list-apps | apps [--json]` (profiles.list_apps): every AI app profile, its title and aliases
+pub fn clean_list(json: bool) -> u8 {
+    let mut rows: Vec<(String, String, Vec<String>)> = vec![];
+    let mut inside = false;
+    for l in PROFILES.lines() {
+        if l.starts_with("profiles:") { inside = true; continue; }
+        if !inside || l.trim().is_empty() || l.trim_start().starts_with('#') { continue; }
+        if !l.starts_with(' ') { inside = false; continue; }
+        if l.starts_with("  ") && !l.starts_with("   ") { if let Some(k) = l.trim().strip_suffix(':') { rows.push((unq(k), String::new(), vec![])); } }
+        else if let Some(v) = l.strip_prefix("    title:") { if let Some(r) = rows.last_mut() { r.1 = unq(v); } }
+        else if let Some(v) = l.strip_prefix("    aliases:") {
+            if let Some(r) = rows.last_mut() { r.2 = v.trim().trim_start_matches('[').trim_end_matches(']').split(',').map(|x| unq(x)).filter(|x| !x.is_empty()).collect(); }
+        }
+    }
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    if json {
+        let v = V::Arr(rows.iter().map(|(i, t, a)| obj(vec![("id", st(i)), ("title", st(t)), ("aliases", strs(a))])).collect());
+        println!("{}", dumps1(&v));
+    } else {
+        for (i, t, a) in &rows { println!("  {:18} {}  (aliases: {})", i, t, a.join(", ")); }
+        println!("NEXT: fieldkit capture clean APP preview 30s  (or fk APP preview 30s)");
+    }
+    0
+}
+
 /// the verbs of this module; None = not mine, or Python must answer
 pub fn run(verb: &str, a: &[String]) -> Option<Result<u8, (u8, String)>> {
     if verb == "workflow" { return workflow(a, a.iter().any(|x| x == "--json")).map(Ok); }

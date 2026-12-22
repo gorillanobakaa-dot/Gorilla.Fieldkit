@@ -14,8 +14,10 @@ import re
 from pathlib import Path
 
 HEAD = re.compile(r"^#\s*Rows?\s+(.+?)\s+of the master\s+plan", re.M | re.S)
-ID = re.compile(r"(?<![\w.])[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?![\w.]*\w)")
-SAID = re.compile(r"(?<![\w.])([A-Z]{1,2}\d+(?:\.\d+)*[a-z]?)\s*=\s*(\w+)(?::#?([\w./-]+))?")
+#: a row id; a row `fk gaps` added has a name after it (G11.45-skill-trash-9a96cb), which is part of the id
+_ID = r"[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?:-[a-z]\w*(?:-[a-z0-9]\w*)*)?"
+ID = re.compile(rf"(?<![\w.]){_ID}(?![\w.]*\w)")
+SAID = re.compile(rf"(?<![\w.])({_ID})\s*=\s*(\w+)(?::#?([\w./-]+))?")
 CHECK_ONLY = re.compile(r"^Merged commits on origin/main already name (.+?): .*Do NOT build", re.M)
 OUTCOME = ("done", "partly", "blocked")
 
@@ -54,7 +56,7 @@ def left(rows, text, brief=""):
 def refusal(task, note):
     """-> why a batch job is not done yet, or ''."""
     from .slotfill import _row_ids_of_brief
-    rows = [r for r in _row_ids_of_brief((task or {}).get("brief")) if ID.fullmatch(r)]   # row-G11.45-skill-trash-x.md is ONE row
+    rows = [r for r in _row_ids_of_brief((task or {}).get("brief")) if ID.fullmatch(r)]
     if len(rows) < 2:
         return ""
     try:
