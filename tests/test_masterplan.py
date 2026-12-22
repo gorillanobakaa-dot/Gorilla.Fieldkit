@@ -53,6 +53,23 @@ def test_progress_prints_the_same_left_number(tmp_path):
     assert mp.counts(tmp_path)["private"] == 1
 
 
+def test_every_reader_of_the_plan_says_the_same_left_number(tmp_path):
+    """2026-12-22: `fk master` said 70 left, `fk progress` 53 and the roadmap page 65."""
+    from fieldkit.roadmap import core
+    make(tmp_path)
+    planrows.put("G1.2", state='"DONE: PR 2, a state between quotation marks"', root=tmp_path)
+    planrows.put("G1.4", state="OPEN", text="its plan is only a title", plan="five languages (owner)", root=tmp_path)
+    planrows.put("G1.5", state="PARKED: later", text="set aside", plan="five languages (owner)", root=tmp_path)
+    planrows.put("G1.6-rules-agents-md-95528f", state="OPEN", text="found by a program", root=tmp_path)
+    mp._write_row(tmp_path, "G7.7", "OPEN", "only on this computer", private=True)
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "rows")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    states, where = core.rows_at(tmp_path)               # G1.3 stands only in the table of the plan
+    page = core.plan_summary(tmp_path, where, states)
+    left = [mp.counts(tmp_path)["left"], plan_progress.report(tmp_path)["now"]["open"], page["left"]]
+    assert where == "origin/main" and left == [5, 5, 5] and page["parked"] == 1
+
 def test_private_rows_stay_out_of_git(tmp_path):
     make(tmp_path)
     p = mp._write_row(tmp_path, "G7.7", "OPEN", "secret", private=True)

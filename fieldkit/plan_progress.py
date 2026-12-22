@@ -158,6 +158,8 @@ def history(root, plan=PLAN, run=fkproc.run):
         mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
         started = started or bool(mine)               # the start is the action plan's own first table
         found.update(mine)
+        if folder and key == PLAN:                    # a row file that names no plan file is a row of the plan too
+            found.update({i: r["state"] for i, r in live.items() if i not in found})
         if not started and not out:
             continue
         if found or out:
