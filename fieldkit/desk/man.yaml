@@ -1,5 +1,5 @@
 # The data of `fk man` (I-41): folder, examples, errors and see-also per short name. The `out` of an example is
-# its real output: after changing a command run  python -m fieldkit.man --record  (tests/test_man.py checks it).
+# its real output: after changing a command run  python -m fieldkit.man --record NAME  (tests/test_man.py checks it; no NAME = every page).
 errors:
 - when: 'fk: no short name ''NAME''.'
   next: fk

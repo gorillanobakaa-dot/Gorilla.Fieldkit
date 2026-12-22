@@ -45,3 +45,12 @@
 - file: fieldkit/zero/schedule.py
   swap: ["\"every\": EVERY_MIN, \"limit\": 0,", "\"every\": EVERY_MIN,"]
   why: "the comms check is never stopped on time by the system timer"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        file_rows = slotfill.main_file_rows(self.repo)", "        file_rows = None"]
+  why: "the row files are read from origin/main wherever the plan table lives: a row merged DONE is never given to a new job from an old checkout"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if ls.returncode != 0:\n            return None\n        want = []", "        if ls.returncode != 0:\n            return []\n        want = []"]
+  why: "origin/main unreadable is said (None), so the checkout's rows are used and the plan is never empty"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            return None                                  # half an answer is no answer: never a plan with rows missing", "            break"]
+  why: "half an answer from git is no answer"
