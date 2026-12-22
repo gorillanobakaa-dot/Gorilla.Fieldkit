@@ -1,0 +1,21 @@
+# G12.3: the SLOTS line tells the truth, and no job gets a check that cannot fail
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "waiting = len(queue.items())"
+  - "waiting = 0"
+  why: "the briefs that wait for a slot are not counted"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "\"the keeper starts a waiting job on its next pass\" if waiting else"
+  - "\"\" if waiting else"
+  why: "a queue hides a free slot"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "int(d[\"parallel\"][routing.choice(d)[\"mode\"]])"
+  - "len(live)"
+  why: "a hot machine shows 0 of 0 slots and no reason"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "    if \"PLAN ITEM:\" not in text:\n        text += f\"\\n\\nPLAN ITEM: {row_id}\\n\""
+  - "    if \"PLAN ITEM:\" not in text:\n        text += f\"\\n\\nPLAN ITEM: {row_id}\\nACCEPT: git status --short\\n\""
+  why: "a brief gets an acceptance command that always passes"

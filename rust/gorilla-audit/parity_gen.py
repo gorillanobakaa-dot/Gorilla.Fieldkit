@@ -80,6 +80,10 @@ MAPPED = {
     "cost:opt:--date": ("relapse", "--date", "2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452"),
     "session-cost:opt:--since": ("relapse", "--since", "same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452"),
     "session-cost:opt:--until": ("relapse", "--until", "--until is exclusive, as in the old reader"),
+    # wave 2b (G17.29): proven field by field on synthetic stores by tests/test_session_parity_w2b.py
+    "sessions-read:alias:agent-sessions read ID: one session as readable text": ("session-read", "--depth", "tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)"),
+    "sessions-where:alias:agent-sessions agents: where each agent keeps sessions": ("session-where", "--home", "tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)"),
+    "id:alias:agent-sessions current: the id of this session": ("session-id", "--cwd", "tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)"),
 }
 
 # Hooks, loops and timers that call an old reader. If the old reader goes, each of these breaks until its row says rust.
@@ -334,7 +338,7 @@ def build(old, with_callers=True):
             if eid in MAPPED:
                 v, f, pr = MAPPED[eid]
                 e.update(status="rust", rust=v, flag=f, proof=pr)
-                if "_w2c.py" in pr:
+                if "test_session_parity_w2b" in pr or "_w2c.py" in pr:
                     e["proven_by"] = pr
             if eid in KEEP:
                 e.update(status="keep-python", why=KEEP[eid])
