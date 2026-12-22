@@ -30,7 +30,18 @@ from . import session_cost as sc
 
 HALF, STOP = 0.5, 0.9
 HALF_TEXT = "you are at half the budget"
-STOP_TEXT = "you used {tokens:,} tokens, stop writing: I am preparing the handover and starting a new VISIBLE session automatically"
+STOP_TEXT = "you used {used}, stop writing: I am preparing the handover and starting a new VISIBLE session automatically"
+BRAIN_TEXT = ("you are the brain of extreme fable (${usd:.2f} of the owner's ${line:g} ceiling): no handover, no other "
+              "model. At the ceiling you pause and the owner is asked. Write your notes down now and keep the turns short")
+
+
+def used_text(row, cfg=None):
+    """What was used, by the meter that tripped: dollars when the money line is the worse one, else tokens."""
+    cfg = rotate.cfg_for_source(row.get("source"), cfg)
+    dollars = (row.get("usd") or 0.0) / (row.get("ceiling") or cfg["usd_rotate"])
+    if row.get("compactable") or row.get("ceiling") or dollars >= row.get("context_last", 0) / rotate.ctx_lines(row.get("window"), cfg)[1]:
+        return f"${row.get('usd') or 0.0:.2f} of the ${row.get('ceiling') or cfg['usd_rotate']:g} money line"
+    return f"{row.get('context_last', 0):,} tokens"
 #: how many finished sessions the STOP line names for archiving (the rest stay in `rotate finished`)
 ARCHIVE_MAX = 12
 
@@ -38,8 +49,8 @@ ARCHIVE_MAX = 12
 def fraction(row, cfg=None):
     """The share of the budget (the ROTATE line) this session has used: the worse of its two meters, 0.0 .. n."""
     cfg = rotate.cfg_for_source(row.get("source"), cfg)
-    dollars = (row.get("usd") or 0.0) / cfg["usd_rotate"]
-    if row.get("compactable"):              # a session that compacts itself never hands over for context (P28 C)
+    dollars = (row.get("usd") or 0.0) / (row.get("ceiling") or cfg["usd_rotate"])   # the brain: the owner's ceiling
+    if row.get("compactable") or row.get("ceiling"):   # a session that compacts itself never hands over for context (P28 C)
         return dollars
     _warn, rot = rotate.ctx_lines(row.get("window"), cfg)
     return max(row.get("context_last", 0) / rot, dollars)
@@ -206,11 +217,14 @@ def lines(row, transcript, cfg=None, now=None, owner=False):
     if rotate_stop.permanent_zero(sid):    # owner 2026-11-10: Zero never rotates; no handover is written for it
         _set_mark(sid, {**m, "told": "STOP"})
         return f"BUDGET {pct}%: you are Zero, which never rotates (owner 2026-11-10): keep the turns short."
+    if row.get("ceiling"):                 # owner 2026-12-22: the brain is never replaced; no handover is written for it
+        _set_mark(sid, {**m, "told": "STOP"})
+        return f"BUDGET {pct}%: {BRAIN_TEXT.format(usd=row.get('usd') or 0.0, line=row['ceiling'])}."
     res = prepare_successor(row, transcript, now, cfg)
     start = rotate.start_text(row, owner).replace("<the brief file>", res["brief"]).replace("<job>", res["title"])
     desktop = (row.get("entrypoint") or "").startswith("claude-desktop")
     archive = "; ".join(f"archive_session \"{a['id']}\"" for a in res["archive"]) or "none to archive"
-    return (f"BUDGET {pct}%: {STOP_TEXT.format(tokens=row['context_last'])}. "
+    return (f"BUDGET {pct}%: {STOP_TEXT.format(used=used_text(row, cfg))}. "
             f"The handover is written: {res['note']} (plan section {'appended' if res['plan_written'] else 'NOT found'}). "
             f"NOW, before any more work: {start} - the brief is {res['brief']}, the title {res['title']}."
             + (f" Finished sessions to archive by id, after the successor is up: {archive}." if desktop else ""))
@@ -251,15 +265,32 @@ def _send_zero(text, now=None):
         raise RuntimeError(f"{why}: {e}") from e
 
 
-def _headless_sonnet(brief):
-    import subprocess
-    from fieldkit import proc as fkproc
-    import sys
-    r = fkproc.run([sys.executable, "-m", "fieldkit", "task", "start", str(brief), "--model", "sonnet", "--pin"],
-                       capture_output=True, text=True)
+def _caller_model():
+    """-> the model of the session that hands over, or None when it cannot be told."""
+    try:
+        me = rotate.caller()
+        return rotate.check(session=me[1], adapters=rotate.sc.adapters_for(me[0]))[0].get("model") or None
+    except Exception:  # noqa: BLE001 - no caller named, no transcript: unknown
+        return None
+
+
+def _headless_sonnet(brief, model=None):
+    """The last resort. The successor keeps the model of the session it follows (surfaces.yaml: "The successor keeps
+    the owner's model"); Sonnet when that model is unknown or the start on it is refused (never Haiku)."""
+    first = model or _caller_model() or "sonnet"
+    r = _start_headless(brief, first)
+    if r.returncode and first != "sonnet":             # refused on that model: Sonnet, as before
+        r = _start_headless(brief, "sonnet")
     if r.returncode:
         raise RuntimeError((r.stderr or r.stdout).strip()[-300:] or f"exit {r.returncode}")
     return r.stdout.strip().splitlines()[-1:] or [""]
+
+
+def _start_headless(brief, model):
+    import sys
+    from fieldkit import proc as fkproc
+    return fkproc.run([sys.executable, "-m", "fieldkit", "task", "start", str(brief), "--model", model, "--pin"],
+                      capture_output=True, text=True)
 
 
 #: WHY A SUCCESSOR IS VISIBLE, NOT HEADLESS (owner, 2026-11-15, written here so no session forgets it):
@@ -352,7 +383,8 @@ def start_successor(brief, title, origin, send=None, headless=None, now=None, wi
         out = (headless or _headless_sonnet)(brief)
         _log_successor({**rec, "step": "headless-sonnet", "why": why})
         return {"step": "headless-sonnet",
-                "line": f"{owner}. Zero unreachable ({why}): started HEADLESS on Sonnet (pinned): {out}"}
+                "line": f"{owner}. Zero unreachable ({why}): started HEADLESS, pinned, on this session's own model "
+                        f"(Sonnet when that is unknown or refused): {out}"}
     except Exception as e2:
         _log_successor({**rec, "step": "failed", "why": f"{why}; {e2}"[:300]})
         return {"step": "failed", "line": f"{owner}. Zero unreachable ({why}) and the headless start failed ({e2}): "

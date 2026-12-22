@@ -4,13 +4,16 @@ import sys
 
 import pytest
 
+from fieldkit.core import editable
 from fieldkit.core import installed as inst
 
 
 @pytest.fixture(autouse=True)
-def _no_real_runtime_probe(monkeypatch):
+def _no_real_runtime_probe(monkeypatch, tmp_path):
     """G15.46: sync probes what Python imports; these tests use fake runners and temp trees (tests/test_installed_runtime.py)."""
     monkeypatch.setattr(inst, "runtime_check", lambda tree, run=None: [])
+    # on a computer with a wheel these tests wrote their temp folder into the real stamp (2026-12-22)
+    monkeypatch.setattr(editable, "stamp_path", lambda: tmp_path / "fieldkit-wheel.json")
 
 
 def git(cwd, *a):
@@ -290,3 +293,24 @@ def test_a_live_copy_left_on_a_branch_goes_back_to_main_and_the_branch_keeps_its
     row = inst.sync(tree, run=FakeRun())
     assert row["ok"] and row["parked"] == "fix/x" and not (tree / "b.txt").exists()
     git(tree, "cat-file", "-e", "fix/x:b.txt")
+
+
+def test_no_step_of_an_update_is_cut_off_by_a_clock(repos, monkeypatch):
+    """2026-12-22 19:00: the update died after 60 seconds inside `git checkout` on a busy disk."""
+    _, _, tree, advance = repos
+    advance("[project]\n", name="pyproject.toml")
+    seen, real = [], inst.fkproc.run
+
+    def run(cmd, **kw):
+        seen.append((cmd, kw.get("timeout")))
+        return real(cmd, **kw)
+    monkeypatch.setattr(inst.fkproc, "run", run)
+    row = inst.sync(tree, run=FakeRun())
+    assert row["verdict"] == "OK"
+    git_calls = [(c, t) for c, t in seen if c[0] == "git"]
+    assert any("checkout" in c for c, _ in git_calls) and any("fetch" in c for c, _ in git_calls)
+    assert [c for c, t in git_calls if t is not None] == []
+
+
+def test_a_fetch_that_receives_nothing_ends_itself():
+    assert "http.lowSpeedLimit=1" in inst.FETCH and "http.lowSpeedTime=120" in inst.FETCH

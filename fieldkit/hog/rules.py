@@ -299,7 +299,9 @@ def orphan_class(name, cmd, classes):
 
 def orphans(facts, registry, cfg, now):
     """A registered process (same pid AND creation time, so a reused number is never touched) whose session process
-    is gone, or that is older than its cap, is killed. Nothing outside the registry is ever a candidate. A service
+    is gone, or that is older than the cap it was registered with, is killed. No cap given: its age alone stops nothing
+    (until 2026-12-22 four hours did, which would have stopped the merge train and the ear in the middle of their work).
+    Nothing outside the registry is ever a candidate. A service
     class (thresholds.json service_classes: the link listener, the relay) outlives its session by design: never."""
     alive = {(p[0], p[1]) for p in facts.get("alive") or []}
     svc = cfg.get("service_classes") or {}
@@ -309,14 +311,12 @@ def orphans(facts, registry, cfg, now):
             continue
         owner = (e.get("owner_pid"), e.get("owner_ctime"))
         gone = owner[0] is not None and owner not in alive
-        # an entry found in a live session's tree has no default cap: an agent's own MCP servers (node under cmd /c)
-        # sit in that tree for as long as the session is open
-        cap = e.get("cap_s") or (None if e.get("source") == "tree" else cfg["orphan_cap_h"] * 3600)
+        cap = e.get("cap_s")
         age = now - e["ctime"]
         if gone or (cap is not None and age > cap):
             why = "its session ended" if gone else f"past its cap ({age / 3600:.1f} h > {cap / 3600:.1f} h)"
             out.append(_f("orphan", "act", f"orphan {e.get('name')} {e['pid']} ({e.get('cls')}, started by "
-                          f"{e.get('session', '?')[:8]}): {why}: stop",
+                          f"{(e.get('session') or '?')[:8]}): {why}: stop",
                           {"pid": e["pid"], "name": e.get("name"), "cls": e.get("cls"), "age_h": round(age / 3600, 2),
                            "session": e.get("session"), "why": why},
                           {"kind": "kill", "pid": e["pid"], "ctime": e["ctime"], "name": e.get("name")}))

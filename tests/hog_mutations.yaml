@@ -87,9 +87,14 @@
   why: a process of a live session is not an orphan
 - file: fieldkit/hog/rules.py
   swap:
-  - '        cap = e.get("cap_s") or (None if e.get("source") == "tree" else cfg["orphan_cap_h"] * 3600)'
-  - '        cap = e.get("cap_s") or cfg["orphan_cap_h"] * 3600'
-  why: a process found in a live session's tree has no default cap (MCP servers)
+  - '        cap = e.get("cap_s")'
+  - '        cap = e.get("cap_s") or 4 * 3600'
+  why: a process with no cap of its own is never stopped for its age (the ear, the merge train, MCP servers)
+- file: fieldkit/hog/rules.py
+  swap:
+  - 'f"{(e.get(''session'') or ''?'')[:8]}): {why}: stop",'
+  - 'f"{e.get(''session'', ''?'')[:8]}): {why}: stop",'
+  why: a process that no session started does not end the watcher
 - file: fieldkit/hog/rules.py
   swap:
   - '        if gone or (cap is not None and age > cap):'
@@ -272,3 +277,8 @@
   - '        if name in cfg["same_name_exempt"]:'
   - '        if False:'
   why: same-name exemptions honored
+- file: fieldkit/hog/__init__.py
+  swap:
+  - '            return 3 if rules.worst(found) else 0      # a timer runs it: 1 would read as "the timer does no work"'
+  - '            pass'
+  why: a warning of the timed pass is a finding, not a crash of the timer

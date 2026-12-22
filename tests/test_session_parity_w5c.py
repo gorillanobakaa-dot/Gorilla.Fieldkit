@@ -78,6 +78,17 @@ def test_sitreps_json_is_the_same_rows(tmp_path):
     assert out.startswith("[\n {\n  \"id\": ")              # indent=1, as json.dumps(rows, indent=1)
 
 
+def test_a_report_over_the_limit_is_shortened_the_same_way(tmp_path):
+    from fieldkit.lifecycle import roundup
+    words = " ".join(f"w{i}" for i in range(2600))
+    long = [dict(ROWS[0], last_report=t) for t in (words, words + "\nROWS: G1.2=done\nbye", "x" * 90_000, "\u00e9 " * 2001 + "end")]
+    code, out, _ = rust("roundup", "briefs", "--rows", _write(tmp_path, "rows.json", long), "--folder", "OUT", "--now", NOW)
+    assert code == 0
+    got = [b["text"] for b in json.loads(out)["briefs"]]
+    assert got == [roundup.brief(r) for r in long]
+    assert "w2599" in got[0] and "ROWS: G1.2=done" in got[1], "the end of a long report is kept"
+
+
 def test_briefs_and_finisher_are_the_same(tmp_path):
     from fieldkit.lifecycle import roundup
     f = _write(tmp_path, "rows.json", ROWS)

@@ -97,6 +97,22 @@ modes:
     codex: {orchestrator: gpt-6-luna, executor: gpt-6-luna, helper: gpt-6-luna}
     gorilla-opencode: {orchestrator: qwen4-35b-a3b-q4_k_m, executor: qwen4-35b-a3b-q4_k_m, helper: qwen4-35b-a3b-q4_k_m}
     approves: []
+  # Owner 2026-12-22: the fourth mode, for hardball and pressing jobs. The top model is the brain (as Zero, or above one
+  # big job) and is never replaced by a weaker one; Opus-class executes, the cheap model helps. Named extreme-fable so
+  # it is not mixed up with the one-job difficulty level `extreme` below. `ceiling: required`: the owner types a
+  # spending ceiling in dollars (or hours) at the start; that ceiling is the brain's money line instead of the fixed
+  # one, and at it the brain pauses and the owner is asked (fieldkit/tokens/brain.py). Workers keep their own line.
+  extreme-fable:
+    about: "the top model is the brain and is never swapped out: Fable orchestrates, Opus executes, Haiku helps. It can drain your bank account: you type a spending ceiling first."
+    claude: {orchestrator: claude-fable-5-2, executor: claude-opus-5-5, helper: claude-haiku-5-5}
+    antigravity: {orchestrator: gemini-4-carbon, executor: gemini-4-neon, helper: gemini-4-hydrogen}
+    codex: {orchestrator: gpt-6.3-astra, executor: gpt-6.2-sol, helper: gpt-6-luna}
+    gorilla-opencode: {orchestrator: claude-fable-5-2, executor: claude-opus-5-5, helper: qwen4-35b-a3b-q4_k_m}
+    approves: [claude-fable-5-2, claude-opus-5-5]
+    ceiling: required
+    # What one brain session burned, measured, so the warning can say dollars per hour. The figure follows the price
+    # table: it is scaled by today's input price of the orchestrator against the price on the day it was measured.
+    measured: {usd_per_hour: 17, input_price: 8, evidence: "one Fable 5.2 orchestrator session in the Claude desktop app, 2026-12-22: 91.70 dollars in 5.3 hours, 1,372 calls"}
 
 # Job difficulty (plan P78, owner 2026-12-18): "up the ante" is a choice for ONE hard job, never the default. The level
 # selects the model; a `models allow` grant only RAISES the ceiling (permission, not a choice). Read ONLY by
