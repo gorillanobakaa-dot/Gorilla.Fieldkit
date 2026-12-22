@@ -349,6 +349,15 @@ def build(old, with_callers=True):
     return cmds
 
 
+def hook_entry(n, c, f, w, wv, old):
+    """A hook is a gap until its row says rust (typed by a person, kept across runs, matched by name)."""
+    e = {"name": n, "command": c, "file": f, "file_exists": (ROOT / f).is_file(), "what": w, "status": "gap", "wave": wv}
+    kept = next((h for h in (old.get("hooks") or []) if h.get("name") == n), {})
+    if kept.get("status") == "rust" and kept.get("proof") and kept.get("proven_by"):
+        e.update(status="rust", proof=kept["proof"], proven_by=kept["proven_by"])
+    return e
+
+
 def differences(a, b):
     """Plain sentences for every place parity.yaml and a fresh generation differ (empty = same)."""
     out = [f"top-level {k} differs: {str(a.get(k))[:200]} vs {str(b.get(k))[:200]}" for k in b if k != "commands" and a.get(k) != b.get(k)]
@@ -373,8 +382,7 @@ def main(argv):
                      3: "relapse screen verbs in Python today: todo, export, verify, open, --json",
                      4: "rotate: check, handover, takeover, stop hook, Antigravity hooks (highest risk: every session runs them)",
                      5: "writers and launchers: handoff, capture, roundup, teach, harvest"},
-           "hooks": [{"name": n, "command": c, "file": f, "file_exists": (ROOT / f).is_file(), "what": w, "status": "gap", "wave": wv}
-                     for n, c, f, w, wv in HOOKS],
+           "hooks": [hook_entry(n, c, f, w, wv, old) for n, c, f, w, wv in HOOKS],
            "commands": build(old, "--check" not in argv)}
     text = yaml.safe_dump(new, sort_keys=False, allow_unicode=True, width=140)
     if "--check" in argv:

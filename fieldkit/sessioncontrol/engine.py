@@ -86,20 +86,67 @@ def _age(iso):
     return f"{int(s // 86400)}d" if s >= 86400 else f"{int(s // 3600)}h" if s >= 3600 else f"{int(s // 60)}m"
 
 
+def log_fallback(why):
+    """The Rust reader could not answer: say so once in the session-control log (never silent, never fatal)."""
+    try:
+        line = f"{time.strftime('%Y-%m-%dT%H:%M:%S')} rust reader unavailable, old reader used: {why}"[:600]
+        with open(home_dir() / "rust-fallback.log", "a", encoding="utf-8") as stream:
+            stream.write(line + "\n")
+    except OSError:
+        pass
+
+
+_KNOWS = {}
+
+
+def _knows(audit, exe):
+    """One `schema` call per program per process, not one per refresh."""
+    if str(exe) not in _KNOWS:
+        _KNOWS[str(exe)] = audit.knows(exe, "agent-sessions")
+    return _KNOWS[str(exe)]
+
+
+def rust_reader(home=None):
+    """-> (rows, problems) from `gorilla-audit agent-sessions list --json`, the same rows the old reader gives.
+    Raises when the program is absent, too old for the verb, slow, or answers something unreadable.
+    FIELDKIT_SESSIONS_READER=python keeps the old reader (a switch for a person who wants it)."""
+    if os.environ.get("FIELDKIT_SESSIONS_READER", "").lower() == "python":
+        raise RuntimeError("FIELDKIT_SESSIONS_READER=python")
+    from fieldkit import proc as fkproc
+    from fieldkit.desk import audit
+    exe = next((c for c in audit.binaries() if _knows(audit, c)), None)
+    if exe is None:
+        raise RuntimeError("no gorilla-audit here that knows agent-sessions")
+    cmd = [str(exe), "agent-sessions", "list", "--json"] + (["--home", str(home)] if home else [])
+    r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)  # waiter: the board reader gives up and falls back to the old reader (a read-only call, no session is touched)
+    if r.returncode != 0:
+        raise RuntimeError(f"exit {r.returncode}: {(r.stderr or '').strip()[:200]}")
+    data = json.loads(r.stdout)
+    rows = [dict(agent=s["agent"], sid=s["id"], title=s["title"], project=s["project"], updated=s["updated"],
+                 app_id=s["app_id"], archived=s["archived"], provider=s["provider"] or s["model"]) for s in data["sessions"]]
+    return rows, list(data.get("problems") or [])
+
+
 def read_local(days=7, include_ended=False, home=None):
     """-> (rows, problems): the sessions on THIS computer. Uses Fieldkit's readers when installed, else a plain reader."""
     try:
-        from fieldkit.agentsessions.cli import sessions_of
-        from fieldkit.agentsessions.core import Ctx
-        ctx = Ctx(home=Path(home)) if home else Ctx()
+        base, problems = rust_reader(home)           # the Rust reader first (G17.29); the old one when it cannot
+    except Exception as exc:                          # never silent: one line in the log, then the old reader
+        log_fallback(f"{type(exc).__name__}: {exc}")
+        base = None
+    if base is None:
         try:
-            found, problems = sessions_of(ctx)
-        finally:
-            ctx.snap.close()
-        base = [dict(agent=s.agent, sid=s.sid, title=s.title, project=s.project, updated=s.updated,
-                     app_id=s.app_id, archived=s.archived, provider=s.provider or s.model) for s in found]
-    except ImportError:
-        base, problems = plain_reader(Path(home) if home else Path.home())
+            from fieldkit.agentsessions.cli import sessions_of
+            from fieldkit.agentsessions.core import Ctx
+            ctx = Ctx(home=Path(home)) if home else Ctx()
+            try:
+                found, problems = sessions_of(ctx)
+            finally:
+                ctx.snap.close()
+            base = [dict(agent=s.agent, sid=s.sid, title=s.title, project=s.project, updated=s.updated,
+                         app_id=s.app_id, archived=s.archived, provider=s.provider or s.model) for s in found]
+        except ImportError:
+            base, problems = plain_reader(Path(home) if home else Path.home())
     from datetime import datetime, timedelta, timezone
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     ptable, pause_state, host = procs.table(), paused(), socket.gethostname()
