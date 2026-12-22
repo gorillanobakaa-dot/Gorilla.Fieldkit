@@ -1,0 +1,51 @@
+"""An owner order must name a plan row (mistake order.kept-in-brief-not-plan, row G17.31).
+
+An order written only into one job's brief is lost when that job ends. A brief section whose heading says
+"Owner addition" or "owner order" must carry a plan row id (G17.29, F5 ...) in its own text.
+Three barriers use this one reader: `task start` (brieflint), the tool router (warns on a Write/Edit into
+state/briefs/) and `fieldkit plan master check` (lists the unrowed orders in state/briefs)."""
+import re
+from pathlib import Path
+
+HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*)$|^\s*\*\*([^*]+)\*\*\s*:?\s*$")
+ORDER = re.compile(r"owner[ -]+(addition|order)", re.I)
+ROW = re.compile(r"\b[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?\b")
+
+
+def unrowed(text):
+    """-> [heading] of each owner-order section of `text` that names no plan row id."""
+    secs, cur = [], None
+    for ln in str(text or "").splitlines():
+        m = HEADING.match(ln)
+        if m:
+            cur = [(m.group(1) or m.group(2) or "").strip(), []]
+            secs.append(cur)
+        elif cur is not None:
+            cur[1].append(ln)
+    out = []
+    for head, body in secs:
+        if ORDER.search(head) and not ROW.search(head + "\n" + "\n".join(body)):
+            out.append(head)
+    return out
+
+
+def refusal(heads):
+    return (f"owner order section {', '.join(repr(h) for h in heads)} names no plan row: an order kept only in a "
+            "brief is lost when the job ends. Add the row first (fk master add / docs/plan/rows) and write its id "
+            "(e.g. G17.31) in that section")
+
+
+def in_briefs(root):
+    """-> [(file, [heading])] for every brief under state/briefs with an unrowed owner order."""
+    out = []
+    folder = Path(root) / "state" / "briefs"
+    if not folder.is_dir():
+        return out
+    for p in sorted(folder.rglob("*.md")):
+        try:
+            heads = unrowed(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError):
+            continue
+        if heads:
+            out.append((p.relative_to(root).as_posix(), heads))
+    return out
