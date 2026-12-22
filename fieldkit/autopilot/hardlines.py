@@ -309,6 +309,7 @@ SUBST = re.compile(r"\$\(|<\(|>\(")
 
 CD_THEN = re.compile(r"^\s*cd\s+(\"[^\"]+\"|'[^']+'|[^\s;&|]+)\s*&&\s*(.+)$", re.S)
 CD_PUSH = re.compile(r"^\s*" + FIELDKIT + r"\s+ship\s+push\b(?![^\n]*--tag)", re.I)
+PUSH_WORD = re.compile(r"\bship\s+push\b", re.I)
 #: B1 live proof (VAIO, 2026-10-31): a model runs `fieldkit ship push --auto 2>&1 | tail -20`; the pipe made it two
 #: statements and the mandate's door stayed shut. Only stderr joined to stdout and ONE trailing `| tail N` / `| head N`
 #: (they print, write nothing) are read away; `| tee log`, `| sh` and anything else still keep the door shut.
@@ -330,13 +331,91 @@ def _one_statement(cmd):
     return bool(PLAIN.match(cmd)) and not SUBST.search(cmd)
 
 
+def _inert_quotes_out(cmd):
+    """The command with the text of each quoted argument that cannot run cut to nothing: '...' always, "..." unless it
+    holds $ or a backtick (those run inside double quotes). A body with a line break is kept (the caller refuses line
+    breaks). None, which every caller reads as "door shut", when the shell could pair the quotes another way than this
+    reader: a quote left open or a backslash before a quote. (A # comment can hide a quote only up to the line break,
+    and a quoted body with a line break is kept.)"""
+    if re.search(r"\\[\"']", cmd):
+        return None
+    out, i = [], 0
+    while i < len(cmd):
+        c = cmd[i]
+        if c in "\"'":
+            j = cmd.find(c, i + 1)
+            if j < 0:
+                return None
+            body = cmd[i + 1:j]
+            keep = "\n" in body or (c == '"' and re.search(r"[$`\\]", body))
+            out.append(c + (body if keep else "") + c)
+            i = j + 1
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+#: what a model types before its push, every time: stage and commit. Nothing here changes the branch, the remote or
+#: the folder, so the mandate is asked about the same push. 2026-12-22 (state/refusals.jsonl, 7 days): 309 refused
+#: pushes were `git add ...; git commit ...; fieldkit ship push`, 189 were `cd DIR; fieldkit ship push` (only && passed)
+LOCAL_STEP = re.compile(r"^(?:" + FIELDKIT + r"\s+guard\s+--\s+)?git\s+(?:add|commit|status)(?:\s[^;&|`$<>\n]*)?$", re.I)
+CD_ONLY = re.compile(r"^cd\s+(\"[^\"]+\"|'[^']+'|[^\s;&|`$<>\"']+)$")
+
+
+def _steps_then_push(cmd):
+    """-> (folder or None, the separator after the cd, [local steps], push statement) when `cmd` is
+    `[cd DIR ;|&&] [git add|commit|status ... ;|&&]* fieldkit ship push ...` and nothing else; else None. Split outside
+    quotes only; any pipe, redirect, substitution, newline or other statement keeps the door shut, as before."""
+    flat = _inert_quotes_out(cmd)
+    if flat is None or re.search(r"[|`<>\n]|\$\(", flat) or re.search(r"(?<!&)&(?!&)", flat):
+        return None
+    parts, seps, at, i, q = [], [], 0, 0, None
+    while i < len(cmd):
+        c = cmd[i]
+        if q:
+            q = None if c == q else q
+        elif c in "\"'":
+            q = c
+        elif c == ";" or cmd.startswith("&&", i):
+            parts.append(cmd[at:i].strip())
+            seps.append(";" if c == ";" else "&&")
+            i += 1 if c == ";" else 2
+            at = i
+            continue
+        i += 1
+    parts.append(cmd[at:].strip())
+    if len(parts) < 2 or not all(parts) or not CD_PUSH.match(parts[-1]) or not _one_statement(parts[-1]):
+        return None
+    folder, sep, steps = None, "", parts[:-1]
+    cd = CD_ONLY.match(steps[0])
+    if cd:
+        folder, sep, steps = cd.group(1).strip("\"'"), seps[0], steps[1:]
+    if not all(LOCAL_STEP.match(_inert_quotes_out(x) or "\n") for x in steps):
+        return None
+    return folder, sep, steps, parts[-1]
+
+
+def _real_folder(folder, cwd):
+    """The folder a `cd` lands in, as this system names it: under `cwd` when relative; on Windows /c/x is Git Bash for
+    C:/x (used only when that folder is there, so the mandate is asked about the checkout the push really runs in)."""
+    if os.name == "nt":
+        drive = re.sub(r"^/([A-Za-z])/", r"\1:/", folder)
+        if drive != folder and os.path.isdir(drive):
+            return drive
+    whole = os.path.isabs(folder) or folder.startswith("/") or re.match(r"[A-Za-z]:[\\/]", folder)   # C:/x on any system
+    return folder if whole or not cwd else cwd.rstrip("/\\") + "/" + folder
+
+
 # -- 2026-10-27 (owner "Da" on inbox #108: 53 of 73 refusals 10-25..27 were false, BASELINE.md). Each rule below
 #    narrows what is READ as an action; what is written, deleted or pushed is judged exactly as before.
 #: a file-descriptor redirect writes nothing: 2>&1, >&2, 2>/dev/null, 2>nul, &>/dev/null (fix 1)
 FD_REDIRECT = re.compile(r"\d?>&\d|&>>?\s*(/dev/null|nul)\b|\d?>>?\s*(/dev/null|nul)\b", re.I)
 #: a cat/tee heredoc whose body cannot run: quoted delimiter, or no $( or backtick in it (fix 4). The first line
 #: keeps its redirect (`cat > CLAUDE.md <<'EOF'` is still a write there); `cat <<EOF | sh` is never stripped.
-SINK_HEREDOC = re.compile(r"^([ \t]*(?:cat|tee)\b[^\n|;&`]*<<-?[ \t]*(['\"]?)(\w+)\2[^\n|;&`]*)\n(.*?)\n[ \t]*\3[ \t]*$",
+#: 2026-12-22: `cd DIR && cat > FILE <<'E'` kept its body (the cat was not first on the line): 61 false refusals in a week
+SINK_HEREDOC = re.compile(r"^([ \t]*(?:cd[ \t]+(?:\"[^\"\n]+\"|'[^'\n]+'|[^\s;&|`$<>]+)[ \t]*&&[ \t]*)?(?:cat|tee)\b[^\n|;&`]*"
+                          r"<<-?[ \t]*(['\"]?)(\w+)\2[^\n|;&`]*)\n(.*?)\n[ \t]*\3[ \t]*$",
                           re.S | re.M)
 #: reading the hooks-path setting (no value after it) is not a delete (fix 3)
 HOOKS_READ = re.compile(r"^\s*git\s+config\s+(--(get|get-all|get-regexp|local|global|system|show-origin|show-scope|"
@@ -514,14 +593,34 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
         # one plain `fieldkit inbox add "..."` is a note, whatever its quoted text names (it was refused for saying
         # "fieldkit ship" while asking the owner to publish)
         cmd = cmd[:VIEW_TAIL.search(cmd).start()] or cmd     # how the output is shown is not the action
+        shown = cmd
         cmd = COMMIT_MSG.sub(lambda m: m.group(1) + '""', cmd)    # a commit note is text, not a command
         cd = CD_THEN.match(cmd)
         if cd and _one_statement(cd.group(2)) and CD_PUSH.match(cd.group(2)):    # a branch push only, judged in REPO
-            cwd, cmd = cd.group(1).strip("\"'"), cd.group(2)
+            cwd, cmd = _real_folder(cd.group(1).strip("\"'"), cwd), cd.group(2)
+        elif PUSH_WORD.search(cmd):
+            # before a push the commit note is read strictly: one that could run something ($ or a backtick outside a
+            # quoted-word heredoc) stays in the text, and _steps_then_push then keeps the door shut
+            led = _steps_then_push(COMMIT_MSG.sub(
+                lambda m: m.group(1) + ('""' if (m.group(4) and m.group(3)) or not re.search(r"[$`]", m.group(2))
+                                        else m.group(2)), shown))
+            folder = _real_folder(led[0], cwd) if led and led[0] else cwd
+            # `cd DIR ;` runs what follows even when the cd fails: DIR must be there, else the door stays shut
+            if led and (led[1] != ";" or os.path.isdir(folder)):
+                if led[2]:                                 # the steps are judged by every hard line, on their own
+                    first = decide(tool, {"command": " && ".join(led[2])}, stop_file=stop_file, cwd=folder,
+                                   door=door, transcript=transcript)
+                    if first[0] == "deny":
+                        return first
+                cwd, cmd = folder, led[3]
         if "\n" not in cmd and SHIP_HELP.fullmatch(cmd) and _one_statement(cmd):
             return "allow", "help text of a fieldkit ship command (publishes nothing)"
         if INBOX_NOTE.match(cmd) and _one_statement(cmd):
             return "allow", "a note to the owner's inbox"
+        # 2026-12-22: 92 job reports in a week were refused for a ; or | INSIDE the quoted note. Text in quotes that
+        # cannot run ('...', or "..." without $ and backtick) is words; a ; outside the quotes still shuts the door
+        if INBOX_NOTE.match(cmd) and not _one_statement(cmd) and _one_statement(_inert_quotes_out(cmd) or ";"):
+            return "allow", "a note to the owner's inbox (punctuation inside its quoted text)"
         published = next((why for pat, why in PUBLISH if re.search(pat, cmd, re.I)), None)
         owner = next((why for pat, why in OWNER_ONLY if re.search(pat, cmd, re.I)), None)
         shut = None
@@ -536,8 +635,8 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
             # the line below is the swap text of rules/proofs.yaml HARD LINES proof 1: keep it on one line, as it is
             tail = ((f"; the mandate did not open it: {shut}" if shut else "")
                     + ("; the mandate was not asked: it is asked only about ONE plain statement `fieldkit ship "
-                       "push|merge|gh-release ...` (or `cd DIR && fieldkit ship push ...`), with no other "
-                       "; && | or $(...)" if unasked else "")
+                       "push|merge|gh-release ...`; before a branch push only `cd DIR` and `git add|commit|"
+                       "status ...` may stand (joined by && or ;), with no other ; && | or $(...)" if unasked else "")
                     + ("; a release has one door: fieldkit ship gh-release (or ship release)"
                        if "release" in published.lower() else ""))
             return "deny", f"HARD LINE 1: {published} is the owner's job (fieldkit publish, after the owner's yes)" + tail

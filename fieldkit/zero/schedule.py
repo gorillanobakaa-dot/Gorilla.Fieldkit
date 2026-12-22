@@ -113,25 +113,31 @@ def launchd_plist(python, root, every=EVERY_MIN, job=NET):
 """
 
 
+def _updated(root):
+    from ..core.installed import updated_folder
+    return updated_folder(root)
+
+
 def plan(platform=None, python=None, root=None, home=None, state=None, job=NET):
     """-> steps ("write"|"write-utf16", path, text) / ("run", argv). Pure: the tests read it without touching the OS."""
     platform = platform or sys.platform
     python = python or sys.executable
     root = root or ROOT
     home = Path(home or Path.home())
+    work = _updated(root)
     if platform == "win32":
         xml = Path(state or (Path(root) / "state" / "coordination")) / ("net-task.xml" if job is NET else f"{job['unit']}.xml")
-        return [("write-utf16", xml, task_xml(python, root, every=job["every"], job=job)),
+        return [("write-utf16", xml, task_xml(python, work, every=job["every"], job=job)),
                 ("run", ["schtasks", "/Create", "/TN", job["task"], "/XML", str(xml), "/F"])]
     if platform.startswith("linux"):
         d = home / ".config" / "systemd" / "user"
-        svc, tmr = systemd_units(python, root, every=job["every"], job=job)
+        svc, tmr = systemd_units(python, work, every=job["every"], job=job)
         return [("write", d / f"{job["unit"]}.service", svc), ("write", d / f"{job["unit"]}.timer", tmr),
                 ("run", ["systemctl", "--user", "daemon-reload"]),
                 ("run", ["systemctl", "--user", "enable", "--now", f"{job["unit"]}.timer"])]
     if platform == "darwin":
         p = home / "Library" / "LaunchAgents" / f"{job["label"]}.plist"
-        return [("write", p, launchd_plist(python, root, every=job["every"], job=job)),
+        return [("write", p, launchd_plist(python, work, every=job["every"], job=job)),
                 ("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job["label"]}"]),
                 ("run", ["launchctl", "bootstrap", f"gui/{os.getuid()}", str(p)])]
     return []
@@ -170,6 +176,36 @@ def apply(steps, run=fkproc.run, say=print):
             say(f"{'ran' if ok else 'FAILED'}: {' '.join(s[1])}" + ("" if ok else f"  ({(r.stderr or r.stdout).strip()[:200]})"))
             rc = rc or (0 if ok else 1)
     return rc
+
+
+def differs(steps):
+    """Does a file this version writes for a timer differ from the one on disk, or is it missing?"""
+    for s in steps or []:
+        if s[0] in ("write", "write-utf16"):
+            try:
+                if Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8") != s[2]:
+                    return True
+            except (OSError, UnicodeError):
+                return True
+    return False
+
+
+def follow_update(apply_fn=None):
+    """The comms check and the resource watch follow an update as the keeper's own timer does: a timer that is on and was
+    written by an older version is written again (2026-12-22: both still stood in the older working folder). One that the
+    person never switched on, or removed, stays off. -> [the names written again]."""
+    from ..capture.switch import python_exe
+    from ..core import settings
+    from ..hog import install as hog
+    py, root = python_exe(), settings.state_root()
+    out = []
+    for name, steps, on in (
+            (NET["task"], plan(python=py, root=root, state=Path(root) / "state" / "coordination"), lambda: scheduled()[0]),
+            (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0])):
+        if differs(steps) and on():
+            rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
+            out.append(name + ("" if rc == 0 else " NOT written"))
+    return out
 
 
 def scheduled(platform=None, run=fkproc.run, home=None, job=NET):

@@ -96,7 +96,8 @@ def plan(platform=None, python=None, root=None, home=None):
     """-> list of steps: ("write", path, text) or ("run", argv). Pure, so the tests read it without touching the OS."""
     platform = platform or sys.platform
     python = python or sys.executable
-    root = root or ROOT
+    from ..core.installed import updated_folder
+    root = updated_folder(root or ROOT)
     home = Path(home or Path.home())
     if platform == "win32":
         from .registry import state_dir

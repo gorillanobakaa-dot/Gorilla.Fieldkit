@@ -3182,7 +3182,7 @@ def build_parser():
     st.add_argument("--all", dest="all_sessions", action="store_true", help="roundup: include archived sessions")
     st.add_argument("--session", help="check: also back every claim with this session's tool output "
                                       "(fieldkit honesty; rule HONESTY)")
-    st.add_argument("--lang", default="en", help="heading language: en es pt it de ro")
+    st.add_argument("--lang", default=None, help="heading language: en es it pt ro (default: the one you chose, else English)")
     st.add_argument("--order", choices=["ask-first", "classic"], default="ask-first",
                     help="ask-first puts 'What I need from you' second; classic is the military order, asks last")
     st.add_argument("--md", action="store_true", help="render as markdown instead of plain text")
@@ -3747,6 +3747,8 @@ def _sitrep_draft(a):
 
 def cmd_sitrep(a):
     from . import sitrep
+    from .core import uilang
+    a.lang = uilang.short(a.lang) or uilang.pick()   # G17.50: the chosen language, else English; never the computer's
     if a.action == "doctor":
         from . import reports as _r
         d = sitrep.doctor()
