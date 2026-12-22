@@ -243,6 +243,10 @@ def test_stage_and_commit_before_a_mandated_push_is_that_push(nostop, tmp_path):
     assert door.asked[-1] == ("push", {"repo_path": here}), "the mandate is asked about the folder of the cd"
     dm("git add -A && fieldkit ship push", door, nostop)
     assert door.asked[-1] == ("push", {"repo_path": "/w/repo"})
+    dm("cd sub && git add -A && fieldkit ship push", door, nostop)
+    assert door.asked[-1] == ("push", {"repo_path": "/w/repo/sub"}), "a relative cd is under the folder of the call"
+    assert hl._real_folder("C:/Users/user/App", "/w/repo") == "C:/Users/user/App", "a drive path is whole on any system"
+    assert hl._real_folder("/w/other", "/w/repo") == "/w/other"
     tags = Door(allow={"push", "tag"}, force=True)             # a tag push stays ONE plain statement (2026-10-27)
     assert dm("git add -A && fieldkit ship push --tag v1", tags, nostop) == "deny"
     assert dm("fieldkit ship push --tag v1", tags, nostop) == "allow"

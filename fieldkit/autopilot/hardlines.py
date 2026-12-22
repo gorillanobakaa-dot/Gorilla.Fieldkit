@@ -403,7 +403,8 @@ def _real_folder(folder, cwd):
         drive = re.sub(r"^/([A-Za-z])/", r"\1:/", folder)
         if drive != folder and os.path.isdir(drive):
             return drive
-    return folder if os.path.isabs(folder) or folder.startswith("/") or not cwd else os.path.join(cwd, folder)
+    whole = os.path.isabs(folder) or folder.startswith("/") or re.match(r"[A-Za-z]:[\\/]", folder)   # C:/x on any system
+    return folder if whole or not cwd else cwd.rstrip("/\\") + "/" + folder
 
 
 # -- 2026-10-27 (owner "Da" on inbox #108: 53 of 73 refusals 10-25..27 were false, BASELINE.md). Each rule below
