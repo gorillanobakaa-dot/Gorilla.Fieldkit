@@ -145,6 +145,66 @@ def dont_check(rules=None, root=None, projects=None):
     return out
 
 
+def _dont_head(path=None):
+    """The small first block of the list (when_editing, when_words), without parsing the rules: the hook's fast path."""
+    import yaml
+    text = Path(path or DONT).read_text(encoding="utf-8")
+    return yaml.safe_load(text.split("\nrules:\n", 1)[0]) or {}
+
+
+def _dont_block(areas, rules, lead):
+    out = [lead]
+    for r in rules:
+        if str(r.get("id") or "").split(".")[0] in areas:
+            out.append(f"- DON'T: {r['dont']} DO: {r['do']} ({r['id']})")
+    return "\n".join(out) if len(out) > 1 else ""
+
+
+def dont_hint(file_path, session="", now=time.time, seen_dir=None, path=None, again=6 * 3600):
+    """-> the rules a model must see BEFORE it changes this file ("" for any other file): the areas whose paths the
+    file is under, each shown once per session, again after `again` seconds (a compacted session forgot). Never raises:
+    a hook that fails must not stop an edit."""
+    try:
+        f = str(file_path or "").replace("\\", "/")
+        block = Path(path or DONT).read_text(encoding="utf-8").split("\nwhen_editing:\n", 1)[-1].split("\n#", 1)[0]
+        if not any(x in f for x in re.findall(r'"([^"]+)"', block)):     # nearly every edit: no YAML parsed, under 1 ms
+            return ""
+        areas = [a for a, paths in (_dont_head(path).get("when_editing") or {}).items() if any(x in f for x in paths)]
+        if not areas:
+            return ""
+        import json
+        import os
+        if seen_dir is None:
+            seen_dir = Path(os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot")) / "dont-seen"
+        seen_file = Path(seen_dir) / (re.sub(r"[^\w.-]", "_", str(session or "no-session"))[:80] + ".json")
+        try:
+            seen = json.loads(seen_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            seen = {}
+        t = now()
+        areas = [a for a in areas if t - float(seen.get(a) or 0) > again]
+        if not areas:
+            return ""
+        text = _dont_block(areas, dont_load(path), "DON'T / DO before you change this file (" + ", ".join(areas) + "; each one was "
+                           "measured as a roadblock in this harness; all of it: fk dont " + areas[0] + "):")
+        seen.update({a: t for a in areas})
+        Path(seen_dir).mkdir(parents=True, exist_ok=True)
+        seen_file.write_text(json.dumps(seen), encoding="utf-8")
+        return text
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def dont_brief(text, path=None):
+    """-> the rules the words of a job's brief (or of a diff's file list) call for, as a block to append; "" when none."""
+    low = " " + str(text or "").lower().replace("\\", "/") + " "
+    head = _dont_head(path)
+    areas = [a for a in AREAS if any(w in low for w in (head.get("when_words") or {}).get(a) or [])
+             or any(x.lower() in low for x in (head.get("when_editing") or {}).get(a) or [])]
+    return _dont_block(areas, dont_load(path), "DON'T / DO for this job (" + ", ".join(areas) + "; measured roadblocks of "
+                       "this harness; a change that does one of these is sent back):") if areas else ""
+
+
 def dont_lines(words=(), rules=None):
     """The list as a person or a small model reads it: one line per rule, or the whole rule when WORDS pick a few."""
     rules = dont_load() if rules is None else rules

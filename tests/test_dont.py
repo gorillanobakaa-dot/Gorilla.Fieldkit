@@ -1,6 +1,10 @@
 """The DON'T / DO list (owner 2026-12-22): the experience of the audit reaches every harness, and stays checked."""
 from pathlib import Path
 
+import io
+import json
+
+from fieldkit.autopilot import toolrouter
 from fieldkit.cookbook import skeleton
 from fieldkit.method import lessons, mistakes
 
@@ -71,3 +75,54 @@ def test_the_lessons_check_reads_the_list(monkeypatch, capsys):
     monkeypatch.setattr(mistakes, "check", lambda *a, **k: [])
     assert lessons.main(["check"]) == 3
     assert "do is blank" in capsys.readouterr().out
+
+
+# ---- the list reaches a MODEL by itself (owner 2026-12-22: "it is made for the models, not for a command") ------------
+def test_a_model_about_to_change_a_guard_file_is_shown_the_rules_once(tmp_path):
+    first = mistakes.dont_hint("C:\\repo\\fieldkit\\autopilot\\hardlines.py", "s1", seen_dir=tmp_path)
+    assert first.startswith("DON'T / DO before you change this file (guard, hook;")
+    assert "(guard.judge-the-action)" in first and "(hook.pay-per-command)" in first and "(port." not in first
+    assert " DO: " in first and "fk dont guard" in first
+    assert mistakes.dont_hint("/repo/fieldkit/autopilot/hardlines.py", "s1", seen_dir=tmp_path) == "", "once per session"
+    assert mistakes.dont_hint("/repo/fieldkit/autopilot/hardlines.py", "s2", seen_dir=tmp_path), "another session sees it"
+    later = mistakes.dont_hint("/repo/fieldkit/autopilot/hardlines.py", "s1", seen_dir=tmp_path,
+                               now=lambda: __import__("time").time() + 7 * 3600)
+    assert later, "after six hours again: a compacted session forgot"
+
+
+def test_any_other_file_costs_nothing_and_says_nothing(tmp_path):
+    for f in ("README.md", "C:/work/app/src/main.py", "", None):
+        assert mistakes.dont_hint(f, "s1", seen_dir=tmp_path) == ""
+    assert list(tmp_path.iterdir()) == []
+    assert mistakes.dont_hint("fieldkit/autopilot/say.py", "s1", seen_dir=tmp_path / "f", path=tmp_path / "gone.yaml") == ""
+
+
+def test_every_area_has_its_paths_and_its_words_and_a_port_gets_the_port_rules(tmp_path):
+    head = mistakes._dont_head()
+    assert set(head["when_editing"]) == set(mistakes.AREAS) == set(head["when_words"])
+    assert "(port.measure-first)" in mistakes.dont_hint("rust/gorilla-audit/src/main.rs", "s", seen_dir=tmp_path)
+    assert "(ci.test-what-changed)" in mistakes.dont_hint(".github/workflows/tests.yml", "s", seen_dir=tmp_path)
+    assert "(rules.one-source)" in mistakes.dont_hint("AGENTS.md", "s", seen_dir=tmp_path)
+
+
+def test_a_brief_gets_the_rules_its_words_call_for():
+    block = mistakes.dont_brief("Port the session reader to Rust and add a keeper loop")
+    assert block.startswith("DON'T / DO for this job (loop, port;") and "(port.one-tool-one-change)" in block
+    assert "(loop.never-wait-on-one)" in block and "(guard." not in block
+    assert mistakes.dont_brief("Fix a typo in the German greeting") == ""
+    assert "(gate.seconds-not-minutes)" in mistakes.dont_brief("files: fieldkit/method/preflight.yaml")
+
+
+def test_the_tool_call_hook_puts_the_rules_in_front_of_the_edit(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(tmp_path))
+    monkeypatch.setattr(toolrouter, "verdict", lambda call: None)
+    monkeypatch.setattr(toolrouter, "_room", lambda call: "")
+    call = {"session_id": "s9", "hook_event_name": "PreToolUse", "tool_name": "Edit", "cwd": str(tmp_path),
+            "tool_input": {"file_path": str(tmp_path / "fieldkit" / "lifecycle" / "keeper.py"), "old_string": "a",
+                           "new_string": "b"}}
+    assert toolrouter.hook(io.StringIO(json.dumps(call))) == 0
+    ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "DON'T / DO before you change this file (loop" in ctx and "(loop.looking-is-not-acting)" in ctx
+    assert toolrouter.hook(io.StringIO(json.dumps(call))) == 0
+    assert capsys.readouterr().out == "", "the second edit of the session is not told again"
+    assert toolrouter.dont_hint(dict(call, tool_name="Bash", tool_input={"command": "ls fieldkit/lifecycle"})) == ""

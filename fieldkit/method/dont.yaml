@@ -14,6 +14,41 @@
 #   cost   what it cost when someone built it (number, unit, date)
 #   do     what works instead, proven here
 #   proof  a file that exists (test, gate table, e2e) or "open: ..."
+#
+# HOW A MODEL SEES THIS WITHOUT ASKING (owner 2026-12-22: "it is the don't-do-it-again list, made for the models"):
+#   1. at the edit: a model that opens a file under one of the paths below for writing gets the rules of that area
+#      in its context BEFORE the edit lands, once per session and area (again after 6 hours: a compacted session
+#      forgot). The tool-call hook does it (toolrouter.hook -> mistakes.dont_hint); no command, no reading on trust.
+#   2. at session start: the project's load brief lists this file (fieldkit cookbook load, from project.yaml).
+#   3. in the brief and at the review: mistakes.dont_brief(TEXT) gives the rules a job's words call for.
+# Keep this block FIRST and small: the hook reads only it (about 1 ms) until a rule has to be shown.
+when_editing:
+  guard:   ["fieldkit/autopilot/", "fieldkit/mandate/", "hooks/pre-"]
+  hook:    ["fieldkit/autopilot/", "fieldkit/hookd/", "fieldkit/antigravity/hooks", "hooks/", "rust/gorilla-hook/"]
+  loop:    ["fieldkit/lifecycle/", "fieldkit/method/train", "fieldkit/method/batch", "fieldkit/hog/"]
+  ci:      [".github/", "fieldkit/method/ci", "fieldkit/testcost"]
+  gate:    ["fieldkit/method/preflight"]
+  data:    ["fieldkit/desk/", "fieldkit/core/platform_gate", ".gitattributes"]
+  message: ["fieldkit/pager.py", "fieldkit/autopilot/say.py", "fieldkit/sitrep/"]
+  rules:   ["rules/", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "docs/AGENTS-REFERENCE.md"]
+  tool:    ["fieldkit/desk/tools.yaml", "fieldkit/desk/aliases.yaml"]
+  port:    ["rust/", "Cargo.toml"]
+  session: ["fieldkit/tokens/", "fieldkit/lifecycle/sessionmode", "fieldkit/lifecycle/tasks"]
+  owner:   ["fieldkit/autopilot/inbox"]
+# the words of a job's brief that call for an area (dont_brief)
+when_words:
+  guard:   [guard, refus, "hard line"]
+  hook:    [hook]
+  loop:    [loop, keeper, watcher, timer, daemon, poll]
+  ci:      ["ci ", workflow, "test run", e2e, runner]
+  gate:    [preflight, gate]
+  data:    [registry, generated, "byte copy", table]
+  message: [message, wording, "next line", refusal text]
+  rules:   ["rules file", "agents.md", "core.md"]
+  tool:    ["new tool", "new command", "new verb"]
+  port:    [rust, "port "]
+  session: [rotate, "hand-over", handover, compact]
+  owner:   [inbox, "owner item", approve]
 rules:
   # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
   - id: guard.judge-the-action
@@ -103,6 +138,11 @@ rules:
     cost: "One new key in the CI table: both required checks red in 5 seconds, a 40-minute proof run lost (2026-12-21)."
     do: "Known keys keep working, the unknown one is reported once. The table has a schema check that runs before the push."
     proof: tests/test_ciplan.py
+  - id: ci.one-system-is-one-proof
+    dont: "Call a hand check on one system the proof for the others (paths, quoting, line ends, file times differ)."
+    cost: "Two red CI runs in one day from the same session: a Windows drive path read on Linux, and a table copied on one side only (2026-12-22)."
+    do: "Path and shell logic gets one test case per system's shape (C:/x, /c/x, /x, a relative folder), written before the push; the hand check runs the logic with the other system's path rules too."
+    proof: tests/test_autopilot_hardlines.py
   # ---- the gates before a push ------------------------------------------------------------------------------------
   - id: gate.seconds-not-minutes
     dont: "Put a check that takes minutes on the path of every push."

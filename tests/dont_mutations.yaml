@@ -25,3 +25,23 @@
   - "            if not (root / d).is_file() or \"fk dont\" not in (root / d).read_text(encoding=\"utf-8\"):"
   - "            if False:"
   why: a harness front page that does not name the list hides it from that harness
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        areas = [a for a in areas if t - float(seen.get(a) or 0) > again]"
+  - "        areas = list(areas)"
+  why: the same rules on every edit are noise a model learns to skip
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        seen.update({a: t for a in areas})"
+  - "        pass"
+  why: what was shown must be remembered, per session
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - "                          dont_hint(call), _room(call)) if x)"
+  - "                          _room(call)) if x)"
+  why: the rules reach a model at the edit, not through a command it has to think of
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "        if str(r.get(\"id\") or \"\").split(\".\")[0] in areas:"
+  - "        if True:"
+  why: a model gets the rules of the area it is changing, not the whole list
