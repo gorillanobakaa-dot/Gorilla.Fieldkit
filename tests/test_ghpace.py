@@ -143,7 +143,8 @@ def test_a_program_with_a_wall_clock_and_a_checked_call_are_covered_too(tmp_path
 
 def test_the_call_log_does_not_grow_without_an_end(tmp_path, monkeypatch):
     _on(tmp_path, monkeypatch)
-    monkeypatch.setattr(ghpace, "LOG_MOST", 10)
-    ghpace.wait("read")
-    ghpace.wait("read")
-    assert len((tmp_path / "calls.jsonl").read_text().splitlines()) == 1 and (tmp_path / "calls.old.jsonl").exists()
+    monkeypatch.setattr(ghpace, "LOG_MOST", 150)
+    for _ in range(12):
+        ghpace.wait("read")
+    rows = (tmp_path / "calls.jsonl").read_text().splitlines()
+    assert 1 <= len(rows) <= 5 and all(json.loads(r)["kind"] == "read" for r in rows), "whole lines only, the newest kept"

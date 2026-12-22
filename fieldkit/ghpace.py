@@ -114,6 +114,22 @@ def _lock(d: Path, clock, sleep):
             sleep(0.05)
 
 
+def _trim(log: Path) -> None:
+    """Keep the newer half of the call log, whole lines only. In place: a reader that has the file open stops nothing,
+    and any failure leaves it for the next call."""
+    try:
+        if log.stat().st_size <= LOG_MOST:
+            return
+        with open(log, "r+b") as f:
+            f.seek(-(LOG_MOST // 2), os.SEEK_END)
+            tail = f.read().split(b"\n", 1)[-1]
+            f.seek(0)
+            f.truncate()
+            f.write(tail)
+    except OSError:
+        pass
+
+
 def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> float:
     """Block until this caller may call GitHub; -> seconds waited. Never raises. `most`: the caller's own limit in
     seconds; a hold that outlasts it is waited that long and no longer, then the caller asks as it always did."""
@@ -147,8 +163,7 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> fl
                 last["write"] = now
             stamp.write_text(json.dumps(last), encoding="utf-8")
             log = d / "calls.jsonl"
-            if log.exists() and log.stat().st_size > LOG_MOST:
-                os.replace(log, d / "calls.old.jsonl")
+            _trim(log)
             with open(log, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"t": round(now, 3), "kind": what, "pid": os.getpid()}) + "\n")
         finally:

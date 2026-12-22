@@ -11,8 +11,8 @@
   why: calls that were already under way make the one hold longer
 - file: fieldkit/ghpace.py
   swap:
-  - 'os.replace(log, d / "calls.old.jsonl")'
-  - 'pass'
+  - '        if log.stat().st_size <= LOG_MOST:'
+  - '        if True:'
   why: the call log grows 2 MB a day without an end
 - file: fieldkit/proc.py
   swap:
