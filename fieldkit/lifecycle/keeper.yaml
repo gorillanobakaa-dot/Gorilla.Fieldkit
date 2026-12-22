@@ -99,6 +99,9 @@ rules:
     enabled: true
   kpi:                    # G12.2: the 9 KPIs of the 2000-merges goal, computed in a detached process (github/kpi.py, kpi.yaml); no model
     enabled: true
+  ci_reuse:               # G12.4: reuse stayed 0 on 3 re-pushed PR runs in a row (not "sources changed"): one alarm to Zero per reason (method/cireuse.py); no model
+    enabled: true
+    every_min: 30         # how often the newest runs are read (an interval between reads, never a give-up time)
   main_red:               # G11.44: main's full run is red: one fix job naming the merges (method/mainred.py); no model
     enabled: true         # unless it is red
     again_h: 24           # still red this long after the job started: one more

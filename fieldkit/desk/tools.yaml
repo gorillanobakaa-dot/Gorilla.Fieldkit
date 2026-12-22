@@ -7139,6 +7139,8 @@ tools:
   - pytest
   - -q
   - ${FIELDKIT}/tests/test_session_workflows.py
+  doors:
+    tui_why: it runs a named workflow from the command line and prints each step; there is nothing to pick on a screen
   e2e:
     linux: e2e-flow-linux
     windows: e2e-flow-windows
