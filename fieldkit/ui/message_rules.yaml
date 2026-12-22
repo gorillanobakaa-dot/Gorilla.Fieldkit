@@ -17,5 +17,12 @@ banned:
   - {name: internal-code,    re: '\b(G15\.\d+|P53|HARNESS-PLAN)\b'}
 # A short line that is not a failure needs no 4 parts (a menu, a list). A failure is judged by its first words.
 failure_words: '(?i)\b(missing|not found|no such|cannot|can''t|could not|refused|error|failed|not a git repository|nothing here)\b'
+# With exit code 0 a table may say "missing" or "error"; only these words are a refusal then.
+refusal_words: '(?i)\b(refused|cannot|can''t|could not|nothing here)\b'
 next_words: '(?i)\b(type|run|try|nothing to do|fk |fieldkit |press)\b'
-safe_words: '(?i)\b(nothing is lost|nothing was changed|nothing changed|no harm|safe|nothing to do|lost)\b'
+safe_words: '(?i)\b(nothing is lost|nothing was changed|nothing changed|no harm|safe|nothing to do|lost|stays done)\b'
+# Names whose own content is the thing a rule bans elsewhere: name -> {rule: why}. Every other rule still judges them.
+content:
+  rows:       {internal-code: "it lists the plan rows; the row number is the word you type next"}
+  step-audit: {internal-code: "it lists the plan row that will close each gap"}
+  progress:   {internal-code: "it counts the plan rows by group"}

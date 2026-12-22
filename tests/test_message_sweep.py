@@ -38,6 +38,57 @@ def test_a_menu_is_not_a_failure():
     assert message.problems("Short names: wa, has, sw.\nType fk man NAME for a page.") == []
 
 
+def test_a_status_table_that_ended_well_is_no_failure_but_a_refusal_is():
+    assert message.problems("agent claude  MISSING", code=0) == []
+    assert message.problems("agent claude  MISSING", code=1)
+    assert message.problems("REFUSED: no file given", code=0)
+
+
+@pytest.mark.parametrize("rc,word", [(2, "Nothing was started, so nothing is lost"), (3, "found something"), (1, "stopped")])
+def test_a_command_that_did_not_end_well_says_what_is_lost_and_what_to_type(rc, word, capsys, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_PLAIN_USAGE", "1")            # main() sets it for its child; put back after the test
+    from fieldkit import aliases
+    run = lambda argv, **kw: type("R", (), {"returncode": rc})()           # noqa: E731
+    assert aliases.main(["ready"], run=run) == rc
+    err = capsys.readouterr().err
+    assert word in err and "fk man ready" in err
+    assert message.problems("REFUSED: no such file\n" + err, code=rc) == []
+
+
+def test_a_script_reading_json_gets_no_extra_words(capsys, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_PLAIN_USAGE", "1")
+    from fieldkit import aliases
+    aliases.main(["ready", "--json"], run=lambda argv, **kw: type("R", (), {"returncode": 2})())
+    assert "nothing is lost" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("error,word", [
+    (RuntimeError("fatal: not a git repository"), "project folder"),
+    (EOFError("EOF when reading a line"), "no answer"),
+    (KeyError("x"), "not your mistake"),
+])
+def test_a_crash_is_told_in_plain_words_and_kept_in_full(error, word, tmp_path, monkeypatch):
+    from fieldkit import __main__ as front
+    monkeypatch.setenv("FIELDKIT_LIVENESS_DIR", str(tmp_path))
+    text = front.plain_crash(error)
+    assert word in text and message.problems(text, code=1) == []
+    assert type(error).__name__ in (tmp_path / "last-crash.txt").read_text(encoding="utf-8")
+
+
+def test_only_a_person_gets_the_plain_words_a_program_keeps_the_traceback(monkeypatch, capsys):
+    from fieldkit import __main__ as front, cli
+
+    def boom():
+        raise KeyError("x")
+    monkeypatch.setattr(cli, "main", boom)
+    monkeypatch.delenv("FIELDKIT_PLAIN_USAGE", raising=False)
+    with pytest.raises(KeyError):
+        front.run()
+    monkeypatch.setenv("FIELDKIT_PLAIN_USAGE", "1")
+    monkeypatch.setattr(front, "plain_crash", lambda e: "four plain lines")
+    assert front.run() == 1 and "four plain lines" in capsys.readouterr().err
+
+
 def test_every_banned_rule_is_exercised():
     names = {b["name"] for b in message.rules()["banned"]}
     assert names >= {"traceback", "bare-path-missing", "cut-word", "unknown-count", "more-to-come", "internal-code"}
@@ -69,7 +120,7 @@ def test_hand_over_when_clean(monkeypatch, capsys):
 def test_sweep_every_short_name_with_no_arguments(shard):
     res = tester_path.sweep((shard, SHARDS))
     assert not res["offenders"], "\n".join(
-        f"{o['command']}: {'; '.join(o['problems'])}\n   {o['output']}" for o in res["offenders"])
+        f"{o['command']}: (exit {o['exit']}) {'; '.join(o['problems'])}\n   {o['output']}" for o in res["offenders"])
 
 
 def test_inbox_refuses_settings_without_a_place(tmp_path, monkeypatch):

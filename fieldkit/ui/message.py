@@ -27,12 +27,13 @@ def say(happened, why, safe="nothing is lost", next="nothing to do"):
     return "\n".join(parts)
 
 
-def problems(text, rule=None):
-    """-> [problem]. [] means the text leaves no open question, as far as a check can tell."""
+def problems(text, rule=None, code=None):
+    """-> [problem]. [] means the text leaves no open question, as far as a check can tell. `code` is the exit code when
+    known: a command that ended well (0) may show a status word such as "missing" in a table; a refusal is still judged."""
     r = rule or rules()
     out = [f"{b['name']}: {m.group(0).strip()[:70]}" for b in r["banned"] for m in [re.search(b["re"], text)] if m]
     first = " ".join(text.split())[:400]
-    if re.search(r["failure_words"], first):
+    if re.search(r["refusal_words"] if code == 0 else r["failure_words"], first):
         if not re.search(r["next_words"], text):
             out.append("no next step (say what to type, or 'nothing to do')")
         if not re.search(r["safe_words"], text):

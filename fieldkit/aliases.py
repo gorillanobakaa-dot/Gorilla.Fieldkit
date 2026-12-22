@@ -257,6 +257,19 @@ def listing(aliases):
 VERSION_ARGS = ("--version", "-version", "-V", "-v", "version", "-release", "--release")
 
 
+def ending(name, rc):
+    """The last words after a command that did not end well: is anything lost, and what to type (owner 2026-12-19:
+    no message leaves an open question). Exit codes have one meaning in Fieldkit: 2 = it did not start, 3 = it finished
+    and found something, anything else = it stopped on the way, and then only the true words are said."""
+    if rc == 2:
+        safe = "Nothing was started, so nothing is lost."
+    elif rc == 3:
+        safe = "It finished and found something to look at, shown above. What it had already done stays done."
+    else:
+        safe = "It stopped before the end; the reason is above. What it had already done stays done."
+    return f"{safe}\nNext: type  fk man {name}  to see what it does and what to type after the name."
+
+
 def main(argv=None, run=fkproc.run):
     """Ctrl+C anywhere in fk is one plain line and exit 130, never a traceback (E10 test 2, finding 9)."""
     nowindow.attach_terminal()
@@ -454,7 +467,10 @@ def _main(argv, run):
         return r.returncode
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
     os.environ["FIELDKIT_PLAIN_USAGE"] = "1"                  # a person typed it: examples, not argparse text
-    return run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
+    rc = run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
+    if rc and "--json" not in rest:
+        print(ending(name, rc), file=sys.stderr, flush=True)
+    return rc
 
 
 if __name__ == "__main__":

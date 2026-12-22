@@ -19,3 +19,18 @@
   - '        if not re.search(r["safe_words"], text):'
   - '        if False:'
   why: a failure with no word on loss must be caught
+- file: fieldkit/aliases.py
+  swap:
+  - '    if rc and "--json" not in rest:'
+  - '    if False:'
+  why: a command that did not end well must say what is lost and what to type
+- file: fieldkit/__main__.py
+  swap:
+  - '    except Exception as e:  # noqa: BLE001 - every fault is told in plain words and kept in full in the file'
+  - '    except ZeroDivisionError as e:'
+  why: a person must never meet a raw crash
+- file: fieldkit/ui/message.py
+  swap:
+  - 'r["refusal_words"] if code == 0 else r["failure_words"]'
+  - 'r["refusal_words"]'
+  why: a failed command that says missing must still be judged

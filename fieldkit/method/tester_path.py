@@ -50,7 +50,8 @@ def run_fresh(command, idle=None):
     """-> (exit code, output) of one command from an empty home folder, as a fresh install would."""
     with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
-        env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1")
+        env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", NO_COLOR="1",
+                   FIELDKIT_HUB_NOAUTO="1")               # a hook it runs must not leave the agents' room running
         try:
             r = fkproc.run_idle(argv_for(command), idle=idle, cwd=home, env=env, stdin=subprocess.DEVNULL, screen=True,
                                 quiet=lambda _: print(f"tester-path: {command} still works and has shown nothing yet",
@@ -63,7 +64,10 @@ def run_fresh(command, idle=None):
 def judge(command, idle=None):
     from fieldkit.ui import message
     code, out = run_fresh(command, idle)
-    return {"command": command, "exit": code, "problems": message.problems(out), "output": out[:600]}
+    shown = message.rules().get("content", {}).get(command.removeprefix("fk "), {})
+    found = [p for p in message.problems(out, code=code) if p.split(":")[0] not in shown]
+    return {"command": command, "exit": code, "problems": found,
+            "output": out if len(out) <= 600 else out[:300] + "\n[...]\n" + out[-300:]}
 
 
 def names(shard=None):
