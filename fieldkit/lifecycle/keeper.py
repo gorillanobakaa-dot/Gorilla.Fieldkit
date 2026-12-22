@@ -200,7 +200,7 @@ class Ports(HookPorts):
             tasks.ingest()
             tasks.collect_jobs(tasks.ledger())
         led = tasks.ledger()
-        tasks.settle(led)
+        tasks.settle(led, gate_fn=tasks.gate)          # the one place that checks an ended job; every other reader only looks
         return led
 
     def start(self, brief, **kw):
