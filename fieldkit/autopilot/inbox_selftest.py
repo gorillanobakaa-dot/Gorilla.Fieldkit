@@ -14,6 +14,8 @@ from unittest import mock
 from . import inbox
 
 AGENT_KINDS = ("approval", "decision", "report", "paused", "failed", "net")
+# every item carries its labels, so the kind alone decides where it lands
+LABELS = {"project": "Fieldkit", "plain": "A test of the list.", "approve_effect": "Nothing.", "leave_effect": "Nothing."}
 
 
 def run(say=print) -> int:
@@ -28,7 +30,7 @@ def run(say=print) -> int:
                 mock.patch.object(net, "machine", lambda: "SELFTEST"):
             owner = lambda: inbox.items("open")                                  # noqa: E731
             for kind in AGENT_KINDS:
-                inbox.add(f"selftest {kind}", "an agent approval", kind=kind)
+                inbox.add(f"selftest {kind}", "an agent approval", kind=kind, explain=LABELS)
             if owner():
                 problems.append(f"agent items reached the owner inbox: {[i['title'] for i in owner()]}")
             ledger = inbox.ledger_file().read_text(encoding="utf-8") if inbox.ledger_file().is_file() else ""
@@ -48,8 +50,7 @@ def run(say=print) -> int:
                 problems.append(f"rollcall filed a {states.get(gem)} station as an owner item: {[i['title'] for i in owner()]}")
             else:
                 say(f"PASS rollcall: station went {states.get(gem)}, nothing filed for the owner")
-            inbox.add("selftest hardline", "a HARD LINE of rules/CORE.md", kind="hardline", explain=dict(
-                project="Fieldkit", plain="A test of the list.", approve_effect="Nothing.", leave_effect="Nothing."))
+            inbox.add("selftest hardline", "a HARD LINE of rules/CORE.md", kind="hardline", explain=LABELS)
             if len(owner()) != 1:
                 problems.append("a hardline item did not reach the owner inbox: the refusals above prove nothing")
             else:
