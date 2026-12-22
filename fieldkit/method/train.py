@@ -271,7 +271,7 @@ class GH:
         for job_id in ids[:self.FAILED_JOBS]:
             rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs")
             if rc2 == 0 and log.strip():
-                parts.append(log)
+                parts.append(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))      # colour codes would hide the names from \b matches
             else:
                 unread.append(str(job_id))
         if parts and unread:              # a slow link or the limit of FAILED_JOBS: say which, never drop them silently
