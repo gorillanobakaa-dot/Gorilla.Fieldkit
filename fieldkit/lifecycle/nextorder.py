@@ -39,6 +39,7 @@ import socket
 import sys
 import time
 from pathlib import Path
+from .roles import kept
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -232,7 +233,7 @@ def add_order(station, key, text, now=None):
         d = _read(f, {})
         if key in d:
             return False
-        d[key] = {"text": text[:1200], "at": now or time.time(), "delivered": 0}
+        d[key] = {"text": kept(text, 1000), "at": now or time.time(), "delivered": 0}
         _write(f, d)
         return True
 
@@ -383,7 +384,7 @@ def src_zero_order(ctx):
             continue
         st["zero_given"][e["id"]] = n + 1
         return {"kind": "zero_order", "key": e["id"],
-                "text": (f"Zero's order {e['id']} is unread: {str(e.get('text', ''))[:900]} -- do it, then "
+                "text": (f"Zero's order {e['id']} is unread: {kept(e.get('text', ''), 1000)} -- do it, then "
                          f"`fieldkit net ack {e['id']}` and report with `fieldkit zero send`.")}
     return None
 
@@ -402,8 +403,8 @@ def src_orphan_order(ctx):
         if ok:
             return {"kind": "orphan_order", "key": key,
                     "text": (f"order {o.get('id')} of archived station {station} was never finished; you hold it now: "
-                             f"{str(o.get('objective', ''))[:600]}. Its last report: "
-                             f"{str((rec.get('report') or {}).get('text', '(none)'))[:300]}. Finish it and report to Zero "
+                             f"{kept(o.get('objective', ''), 500)}. Its last report: "
+                             f"{kept((rec.get('report') or {}).get('text', '(none)'), 500)}. Finish it and report to Zero "
                              "with `fieldkit zero send`.")}
     return None
 

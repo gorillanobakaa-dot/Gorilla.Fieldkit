@@ -138,6 +138,7 @@ def cmd_task(argv):
                     help="minutes after which the job is stopped; default 0 = never while it works (a stuck one is still found)")
     ap.add_argument("--title", help="start: the job in plain words (default: the brief's first heading)")
     ap.add_argument("--all", action="store_true", help="status: every ended job, not only the newest")
+    ap.add_argument("--since", help="truth: only jobs ended on or after this date (YYYY-MM-DD)")
     ap.add_argument("--for", dest="for_", choices=["small"], help="lint: also check the brief for a small model "
                     "(one command per step, exact push command, PR branch said, an IF REFUSED line)")
     ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/plan/rows; `fieldkit master` lists them) the brief serves")

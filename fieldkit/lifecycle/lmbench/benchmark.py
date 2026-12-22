@@ -481,7 +481,7 @@ def load(node, model, identifier, profile, memory, path, ttl_ms=600000):
         finally:
             cancel_loader(proc)
         log.seek(0)
-        last = log.read(65536).splitlines()[-1:]
+        last = log.read().splitlines()[-1:]
         if proc.returncode or not last:
             raise Failure("SDK loading or effective-config query failed")
         effective = json.loads(last[0])["effectiveLoad"]

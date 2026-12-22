@@ -146,6 +146,37 @@ def _ts(rec):
         return None
 
 
+SCAN_CACHE_S = 3600   # a cached scan is trusted this long: a card's one-week age cannot change in an hour
+
+
+def scan_cached(path, now=None, cache_file=None):
+    """scan(path), but a transcript that has not changed (same size and modified time) is not read again by the next
+    audit: its answer is kept in state/lifecycle/scan-cache.json for an hour. Any doubt = scan."""
+    now = now or time.time()
+    try:
+        st = os.stat(path)
+        key, sig = str(path), [st.st_mtime_ns, st.st_size]
+        if cache_file is None:
+            from ..core import settings
+            cache_file = settings.state_root() / "state" / "lifecycle" / "scan-cache.json"
+        cache_file = Path(cache_file)
+        try:
+            book = json.loads(cache_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            book = {}
+        hit = book.get(key)
+        if hit and hit.get("sig") == sig and 0 <= now - float(hit.get("at") or 0) < SCAN_CACHE_S:
+            return hit["v"]
+        v = scan(path, now)
+        book = {k: e for k, e in book.items() if now - float(e.get("at") or 0) < SCAN_CACHE_S}
+        book[key] = {"sig": sig, "at": now, "v": v}
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps(book), encoding="utf-8")
+        return v
+    except (OSError, ValueError, TypeError, KeyError):
+        return scan(path, now)
+
+
 def scan(path, now=None):
     """One pass over a transcript -> {cards: [{id, title, at}], waiting: tool name or ""}.
     A card is a start_session result that says "Proposed ... (task_id: X)" and was neither started (start_session with

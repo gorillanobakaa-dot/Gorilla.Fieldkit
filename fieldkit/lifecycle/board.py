@@ -22,6 +22,7 @@ import sys
 import time
 from datetime import date, datetime
 from pathlib import Path
+from .roles import kept
 
 KEY_RES = (re.compile(r"\bT-\d{8}-\d{6}-[0-9a-f]{6}\b"), re.compile(r"\bjob (\d{8}-\d{6}-[a-z]+)\b"))
 
@@ -139,7 +140,7 @@ def note(what, why="", plan=None):
         plan = Path(plan or plan_file())
         if not plan.is_file():
             return False
-        cell = lambda t: " ".join(str(t).split()).replace("|", "/")[:300]  # noqa: E731
+        cell = lambda t: " ".join(kept(t, 300).split()).replace("|", "/")  # noqa: E731
         line = f"| {cell(what)} | NOTE (no inbox item) | {cell(why)} | - | - | {time.strftime('%Y-%m-%d %H:%M')} |"
         with open(plan, "a", encoding="utf-8") as f:
             f.write(line + "\n")

@@ -176,14 +176,17 @@ def stuck(runs, now=None, after_min=STUCK_AFTER_MIN):
     return out
 
 
+def _red(first, last, tests):
+    names = ", ".join(sorted(tests)) or "no pytest id in the log: read `gh pr checks`"
+    return f"{first} Failing tests: {names}. Fix them on this branch and `fieldkit ship push --auto`; {last}"
+
+
 def red_note_auto(n, head, tests):
     """The same note where nothing batches (G11.45): GitHub merges on green, so a red PR waits for its owner."""
-    names = ", ".join(sorted(tests)) or "no pytest id in the log: read `gh pr checks`"
-    return (f"fieldkit: PR {n} is red at {head[:10]}, so GitHub does not merge it. Failing tests: {names}. Fix them on "
-            "this branch and `fieldkit ship push --auto`; it merges by itself when green.")
+    return _red(f"fieldkit: PR {n} is red at {head[:10]}, so GitHub does not merge it.",
+                "it merges by itself when green.", tests)
 
 
 def red_note(n, head, tests):
-    names = ", ".join(sorted(tests)) or "no pytest id in the log: read `gh pr checks`"
-    return (f"fieldkit batch: PR {n} is not joined into a batch because its own CI is red at {head[:10]}. "
-            f"Failing tests: {names}. Fix them on this branch and `fieldkit ship push --auto`; it joins the next batch.")
+    return _red(f"fieldkit batch: PR {n} is not joined into a batch because its own CI is red at {head[:10]}.",
+                "it joins the next batch.", tests)

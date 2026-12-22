@@ -49,6 +49,7 @@ import uuid
 from pathlib import Path
 
 import yaml
+from .roles import kept
 
 DATA = Path(__file__).with_name("autoaccept.yaml")
 VERDICT = re.compile(r"^\W*VERDICT\W*:?\s*(YES|NO)\b", re.I | re.M)
@@ -73,21 +74,8 @@ def allows(kind, pol=None):
     return True, ""
 
 
-# P9 (owner, 2026-11-11): every "ask a stronger model" path lives in lifecycle/counsel.py; these names stay as thin
-# calls into it so no caller and no test changes.
-def _rung(model, rungs):
-    from . import counsel
-    return counsel.rung_index(model, rungs)
+# P9 (owner, 2026-11-11): every "ask a stronger model" path lives in lifecycle/counsel.py (pick_reviewer below is a thin call).
 
-
-def _usable(r, d, check):
-    from . import counsel
-    return counsel.usable(r, d, check)
-
-
-def _held_back(skipped, d):
-    from . import counsel
-    return counsel.held_back(skipped, d)
 
 
 def pick_reviewer(author, pol=None, data=None, check=None):
@@ -96,14 +84,6 @@ def pick_reviewer(author, pol=None, data=None, check=None):
     return counsel.pick_reviewer(author, policy() if pol is None else pol, data, check)
 
 
-def _cmd(model, pol):
-    from . import counsel
-    return counsel.ask_cmd(model, pol)
-
-
-def _mark_if_gone(model, out, r, found):
-    from . import counsel
-    return counsel.mark_if_gone(model, out, r, found)
 
 
 def ask_reviewer(model, prompt, pol=None, run=fkproc.run):
@@ -136,7 +116,8 @@ def prompt_for(kind, item, author, checks, question, evidence, project, pol=None
     cap = int((pol.get("reviewer") or {}).get("max_evidence_chars") or 24000)
     ev = str(evidence or "")
     if len(ev) > cap:
-        ev = ev[:cap] + "\n[... the evidence was cut here to fit; judge only what you were shown, unsure = no]"
+        ev = (ev[:cap // 2] + f"\n[... {len(ev) - cap} characters of the evidence left out here to fit; you see its start and "
+              "its end; judge only what you were shown, unsure = no]\n" + ev[-(cap // 2):])
     lines = "\n".join(f"  - {n}: {'PASS' if ok else 'FAIL'}{(' - ' + str(e)[:200]) if e else ''}" for n, ok, e in checks)
     return REVIEW_PROMPT.format(author=author or "unknown", kind=kind, project=project or "-", item=item,
                                 checks=lines or "  (none)", evidence=ev, question=question)
@@ -200,7 +181,7 @@ def decide(kind, item, author, checks, question, evidence="", rewind="", project
     rung (tests); asker(model, prompt) -> {"yes", "why"} (tests: no model is started). Every call writes one ledger row."""
     pol = policy() if pol is None else pol
     rec = {"id": uuid.uuid4().hex[:10], "at": time.strftime("%Y-%m-%d %H:%M:%S"), "kind": kind, "project": project,
-           "item": item, "author": author or "unknown", "reviewer": None, "checks": [[n, bool(ok), str(e)[:300]]
+           "item": item, "author": author or "unknown", "reviewer": None, "checks": [[n, bool(ok), kept(e, 150)]
                                                                                    for n, ok, e in checks],
            "rewind": rewind, "accepted": False, "why": [], "seen": False}
     ok, why = allows(kind, pol)
@@ -249,7 +230,7 @@ def decide(kind, item, author, checks, question, evidence="", rewind="", project
         pk = (pick or pick_reviewer)(author, pol)
         if pk.get("reviewer") in tried:
             pk = dict(pk, reviewer=None, why=f"{pk['reviewer']} was just found unavailable")
-    rec["review"] = str(ans.get("why") or "")[:400]
+    rec["review"] = kept(ans.get("why") or "", 300)
     if ans.get("unavailable"):                  # nothing answered: park, do not refuse the work
         from . import models
         rec["retry_at"] = models.retry_at(tried or [pk.get("reviewer") or ""])

@@ -296,6 +296,17 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
     return out
 
 
+def heartbeat_messages(lines, limit=1500):
+    """-> the heartbeat notes: every line, in as many notes as the limit needs (a line past a cut was marked sent and lost)."""
+    head, out, cur = "HEARTBEAT (keeper, G11.42): ", [], ""
+    for ln in lines:
+        if cur and len(head + cur) + 3 + len(ln) > limit:
+            out.append(head + cur)
+            cur = ""
+        cur = f"{cur} | {ln}" if cur else ln
+    return out + [head + cur]
+
+
 def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
     """Keeper rule: one note to Zero for a merge stall or for jobs that finished (see the module text)."""
     from . import keeper
@@ -328,11 +339,13 @@ def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
     out = []
     if lines and not ctx["dry"]:
         zero = ports.zero()
-        msg = "HEARTBEAT (keeper, G11.42): " + " | ".join(lines)[:1500]
+        msgs = heartbeat_messages(lines)
+        msg = msgs[0]
         try:
             if not zero:
                 raise RuntimeError("no Zero on the net")
-            ports.send(zero, msg)
+            for m in msgs:                                 # every line goes out: a cut line would never be sent again
+                ports.send(zero, m)
             out.append(keeper._act("zero_heartbeat", keys[0], f"woke Zero: {msg[28:200]}"))
         except Exception as e:  # noqa: BLE001 - the keys stay sent: a heartbeat is never a flood
             out.append(keeper._act("zero_heartbeat", keys[0], f"note to Zero NOT sent ({e})"[:200], False))

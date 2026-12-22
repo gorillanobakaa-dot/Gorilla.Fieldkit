@@ -112,6 +112,14 @@ def kept(text, words=None):
     return middle_out(text, words, " ".join(rows[0].split()[:words // 2]) if rows else "")
 
 
+def ends(text, head=120, tail=360):
+    """`text` in one line of its start and its end, with how much lies between (an error's start is often its cause)."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= head + tail:
+        return text
+    return f"{text[:head]} [... {len(text) - head - tail} characters left out ...] {text[-tail:]}"
+
+
 def middle_out(text, words, end=None):
     """`text` in at most `words` words: its start and its end (or `end`), and in between how much was left out."""
     text = str(text or "")
