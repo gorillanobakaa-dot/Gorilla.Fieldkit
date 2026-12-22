@@ -14,3 +14,18 @@
   - "    return (ok if ok == roles.UNFINISHED else bool(ok)), text"
   - "    return True, text"
   why: the exit code no longer decides
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "    if work and Path(work).is_dir():"
+  - "    if work:"
+  why: a removed work folder is again the folder the check runs in
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "        return str(installed.updated_folder(start))"
+  - "        return start"
+  why: a merged job is checked on the older working folder
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - "        v = dict(v, kind=\"send_back\")                 # its"
+  - "        v = dict(v)                 # its"
+  why: a repair writes in the shared tree
