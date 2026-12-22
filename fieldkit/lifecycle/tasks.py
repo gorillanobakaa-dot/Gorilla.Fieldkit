@@ -603,6 +603,8 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     failures = int(task.get("failures") or 0)
     brief = Path(task["brief"]).read_text(encoding="utf-8") if task.get("brief") and Path(task["brief"]).is_file() \
         else task.get("title", "")
+    if task.get("brief"):
+        brief = f"TASK FILE: {task['brief']}\n\n{brief}"
     v = (reviewer or roles.review)(brief, result, task["accept"], failures, cwd=cwd)
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
