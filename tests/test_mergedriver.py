@@ -226,3 +226,16 @@ def test_two_judgements_or_a_row_put_back_to_gap_still_conflict(tmp_path):
 def test_the_real_rust_map_is_cut_into_every_row_it_has():
     text = (ROOT / "rust/gorilla-audit/parity.yaml").read_text("utf-8")
     assert md._parses(text, "parity")
+
+
+def test_the_installer_works_when_it_is_run_as_a_file_at_a_terminal(tmp_path, monkeypatch):
+    """hooks/pre-commit runs the file, not the package: `from . import undo` crashed there and the hook hid the error."""
+    import importlib.util
+    import sys
+    git(tmp_path, "init", "-q")
+    spec = importlib.util.spec_from_file_location("mergedriver_alone", ROOT / md.SCRIPT)
+    alone = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(alone)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
+    assert alone.install(str(tmp_path))["changed"]
+    assert alone._git(tmp_path, "config", "--get", f"merge.{md.DRIVER}.driver").stdout.strip()

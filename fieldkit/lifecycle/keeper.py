@@ -1269,6 +1269,14 @@ def conflict_brief(pr, plan):
             f"PLAN ITEM: {plan}\n")
 
 
+def _job_on_pr(led, n, now, alive=None):
+    """-> the live job that already works on PR `n` (its title or brief names it), or ''. 2026-12-22: PR 2290 got a
+    second repair job while its first one was still at work. Not marked done: a dead job's PR is repaired next pass."""
+    rx = re.compile(rf"\bpr[ #-]*{n}\b", re.I)
+    return next((t["id"] for t in (led or {}).values() if t.get("status") == "started" and tasks.is_live(t, now, alive)
+                 and rx.search(f"{t.get('title') or ''} {Path(str(t.get('brief') or '')).stem}")), "")
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
@@ -1280,7 +1288,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"]:
+        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"]):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")

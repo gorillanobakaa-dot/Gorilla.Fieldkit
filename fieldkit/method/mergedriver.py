@@ -417,7 +417,10 @@ def install(repo=".", py=None):
     cd = common_dir(repo)
     if cd is None or not sys.stdin.isatty():
         return _install(repo, py)
-    from . import undo
+    try:
+        from . import undo
+    except ImportError:                         # run as a file (hooks/pre-commit): no package, so no undo record, but
+        return _install(repo, py)               # it still installs (2026-12-22: it crashed and the hook hid the error)
     with undo.record("setting", [cd / "fieldkit-mergedriver.py", cd / "info" / "attributes", cd / "config"],
                      what="of this clone's merge driver"):
         return _install(repo, py)
