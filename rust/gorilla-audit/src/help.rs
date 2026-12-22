@@ -9,6 +9,7 @@ pub fn for_cmd(cmd: &str) -> Option<&'static str> {
         "agent-sessions" | "as" | "sessions-w2" => crate::sessions_w2::HELP,
         "handoff" => crate::handoff_w5b::HELP,
         "roundup" => crate::roundup_w5::HELP,
+        "harvest" => crate::harvest_w5::HELP,
         "audit" => "ga a PATH [--repo R ...] [--repos-under D] [--since 7d|DATE] [--offline] [--out DIR] [--fresh] [--dry-run]
   aliases: audit, a, audit-folder, audit-project     privilege: none   network: GitHub, read only (--offline: none)
   The whole audit in 14 stages, with no AI model. It reads the folder, every repository in it or named in its

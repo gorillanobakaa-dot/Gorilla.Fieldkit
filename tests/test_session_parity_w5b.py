@@ -199,3 +199,96 @@ def test_bad_usage_and_launch_stay_in_python(home):
     assert rust(home, "--dry-run")[0] == 2
     r = subprocess.run([str(EXE), "handoff", SID1, "--home", str(home)], capture_output=True, text=True)
     assert "handoff --list" not in r.stdout     # no --dry-run, no --list: not taken by this verb
+
+
+# ---------- more stores, config, refusals and the human text ----------
+
+SID4 = "44444444-aaaa-4bbb-8ccc-000000000004"
+SID5 = "55555555-aaaa-4bbb-8ccc-000000000005"
+
+
+def _extra_stores(h):
+    import sqlite3
+    ag = h / ".gemini" / "antigravity"
+    (ag / "conversations").mkdir(parents=True)
+    pb = ag / "conversations" / f"{SID4}.pb"
+    pb.write_bytes(b"\x00\x01" + b"A printable run that is long enough to be kept as text by the reader: alpha." + b"\x02\xff" + b"A second printable run that is also long enough to be kept as text: omega." + b"\x00")
+    brain = ag / "brain" / SID4
+    (brain / ".system_generated" / "logs").mkdir(parents=True)
+    recs = [{"type": "USER_INPUT", "content": "<USER_REQUEST>do the antigravity thing</USER_REQUEST>"}, {"type": "PLANNER_RESPONSE", "content": "planning it now"}]
+    (brain / ".system_generated" / "logs" / "transcript.jsonl").write_text("\n".join(json.dumps(r) for r in recs) + "\n", encoding="utf-8")
+    (brain / "task.md").write_text("# task\n- [ ] one\n", encoding="utf-8")
+    (ag / "brain" / SID5).mkdir(parents=True)
+    (ag / "brain" / SID5 / "walkthrough.md").write_text("walked through\n", encoding="utf-8")
+    os.utime(brain / ".system_generated" / "logs" / "transcript.jsonl", (1_766_100_000, 1_766_100_000))
+    db = h / ".kiro" / "sessions" / "chat.db"
+    db.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(db)
+    con.execute("create table ItemTable (key text, value text)")
+    con.execute("insert into ItemTable values ('chat.session.1', ?)", (json.dumps({"messages": [{"role": "user", "content": "sqlite hello"}, {"role": "assistant", "content": "sqlite reply"}]}),))
+    con.execute("insert into ItemTable values ('unrelated', 'zzz')")
+    con.execute("insert into ItemTable values ('agent.note', 'plain note text')")
+    con.execute("create table notes (id integer, body text)")
+    con.execute("insert into notes values (1, 'a body line')")
+    con.commit()
+    con.close()
+    os.utime(db, (1_766_150_000, 1_766_150_000))
+    blob = h / ".kiro" / "sessions" / "blob.pb"
+    blob.write_bytes(b"\x00" + b"x" * 70 + b"\x01" + b"y" * 65 + b"\x00")
+    os.utime(blob, (1_766_160_000, 1_766_160_000))
+
+
+@pytest.mark.parametrize("query", [SID4, SID5, "chat.db", "blob.pb"])
+def test_dry_run_other_stores_same_card(home, monkeypatch, capsys, query):
+    _extra_stores(home)
+    args = [query, "--dry-run", "--json", "--provider", "codex"]
+    pc, pout = py(home, monkeypatch, capsys, *args)
+    rc, rout, _ = rust(home, *args)
+    assert rc == pc == 0
+    assert _norm(json.loads(rout)) == _norm(json.loads(pout))
+
+
+def test_list_other_stores_same(home, monkeypatch, capsys):
+    _extra_stores(home)
+    a = json.loads(py(home, monkeypatch, capsys, "--list", "--json")[1])
+    assert json.loads(rust(home, "--list", "--json")[1]) == a and a["total"] == 6
+
+
+def test_config_overrides_same(home, monkeypatch, capsys):
+    (home / ".agent-handoff").mkdir()
+    (home / ".agent-handoff" / "config.json").write_text(json.dumps({
+        "economy_models": {"codex": {"main": "GPT-6 Sol", "light": "GPT-6 Luna"}}, "extra_models": {"codex": ["GPT-X"]},
+        "binaries": {"codex": "mycodex"}, "model_ids": {"codex": {"GPT-6 Sol": "sol-id"}}}), encoding="utf-8")
+    for extra in ([], ["--model", "GPT-X"], ["--no-economy", "--model", "GPT-6.2 Sol"]):
+        args = [SID1, "--dry-run", "--json", "--provider", "codex", *extra]
+        pc, pout = py(home, monkeypatch, capsys, *args)
+        rc, rout, _ = rust(home, *args)
+        assert rc == pc == 0
+        assert _norm(json.loads(rout)) == _norm(json.loads(pout))
+
+
+@pytest.mark.parametrize("args", [
+    ["aaaa-4bbb", "--dry-run", "--json", "--provider", "claude"],
+    [SID1, "--dry-run", "--json", "--provider", "antigravity", "--model", "Orchestrator (Gemini 4 Neon High)"],
+    [SID1, "--dry-run", "--json", "--provider", "claude", "--model", "Brand New 9"],
+])
+def test_ambiguity_and_validation_same(home, monkeypatch, capsys, args):
+    pc, pout = py(home, monkeypatch, capsys, *args)
+    rc, rout, _ = rust(home, *args)
+    assert rc == pc
+    assert _norm(json.loads(rout)) == _norm(json.loads(pout))
+
+
+def test_human_text_is_the_same(home, monkeypatch, capsys):
+    norm = lambda t: re.sub(r"card at .*? and resume", "card at CARD and resume", re.sub(r"provider: .*", "provider: X", t)).replace(str(home), "HOME")
+    args = [SID1, "--dry-run", "--provider", "codex", "--thinking", "high"]
+    pc, pout = py(home, monkeypatch, capsys, *args)
+    rc, rout, _ = rust(home, *args)
+    assert rc == pc == 0
+    drop = lambda t: [l for l in norm(t).splitlines() if "card-" not in l and "This sends the redacted card" not in l]
+    assert drop(rout.replace("\\", "/")) == drop(pout.replace("\\", "/"))
+
+
+def test_card_id_has_the_python_shape(home):
+    out = json.loads(rust(home, SID1, "--dry-run", "--json", "--provider", "claude")[1])
+    assert re.search(r"- Card: card-\d{8}-\d{6}-[0-9a-f]{6}\n", out["preview"])
