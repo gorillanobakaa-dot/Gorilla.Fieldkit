@@ -667,11 +667,12 @@ COOL_WAIT_S = 1800
 
 COOL_STEP_S = 2          # look at the reading every 2 s (it was 30 s: a cool-down was noticed half a minute late)
 
-def cool_down(say, sleep=time.sleep, clock=time.time, read=None, proven=False):
+def cool_down(say, sleep=None, clock=None, read=None, proven=False):
     """2026-10-03 15:08: build 17 began its proof at 85 C, right after a reset. Wait (up to 30 min) until the hottest
     readable CPU source is under START_MAX_C (a NEW sensor proof loads every core). proven=True: the sensor was proven
     this boot and nothing heavy follows, so only the pause line of the thermal data (keeper.HOT_PAUSE, the owner's 90 C)
     holds work back. -> the last reading, or None when nothing reads."""
+    sleep, clock = sleep or time.sleep, clock or time.time     # looked up now: a test that replaces them is obeyed
     from ..thermal import sensors, keeper
     limit = keeper.HOT_PAUSE if proven else START_MAX_C
     def hottest():
