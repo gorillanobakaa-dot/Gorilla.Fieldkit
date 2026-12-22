@@ -270,6 +270,8 @@ class GH:
             tail = log_lines[-lines:]
             omitted = strikes.failed_tests(log_lines) - strikes.failed_tests(tail)
             out_lines.extend(f"FAILED {test_id}" for test_id in sorted(omitted))
+            packed = strikes.failed_e2e(log_lines) - strikes.failed_e2e(tail)      # a red script of an e2e pack, by name
+            out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))
             out_lines.extend(tail)
         return out_lines
 

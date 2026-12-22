@@ -1,0 +1,47 @@
+# Proof the e2e pack tests can fail (2026-12-22):
+#   fieldkit mutate --plan tests/ci_e2e_pack_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_e2e_pack.py
+- file: .github/ci_e2e.py
+  swap:
+  - 'choices = {wf: sorted(set(workflow_jobs(wf)) - packed[wf]) for wf in WORKFLOWS}'
+  - 'choices = {wf: sorted(set(workflow_jobs(wf)) - packed[wf])[1:] for wf in WORKFLOWS}'
+  why: a job that keeps its own machine falls out of a whole run
+- file: .github/ci_e2e.py
+  swap:
+  - 'if shape and names.count(name) == 1:'
+  - 'if shape:'
+  why: a name two workflows share is packed and the runner cannot tell which job is meant
+- file: .github/ci_e2e.py
+  swap:
+  - 'if line not in INSTALLS or not ONE_SCRIPT.fullmatch(command):'
+  - 'if line not in INSTALLS:'
+  why: a job with a shell command or a second program is run in a pack without its shell
+- file: .github/ci_e2e.py
+  swap:
+  - 'if job.get("runs-on") not in PACK_OS or job.get("if") != CONDITION.format(name=name) or len(steps) != 4:'
+  - 'if job.get("runs-on") not in PACK_OS or len(steps) != 4:'
+  why: a job with its own condition is run on every whole run
+- file: .github/ci_e2e_run.py
+  swap:
+  - 'return 1 if any(r["rc"] for r in rows) else 0'
+  - 'return 0'
+  why: a red e2e script leaves the run green
+- file: .github/ci_e2e_run.py
+  swap:
+  - 'rc = call(argv_of(command), env=own_env(Path(root) / f"{k:02d}"))'
+  - 'rc = call(argv_of(command), env=own_env(Path(root)))'
+  why: every script shares one HOME and one temp folder
+- file: .github/ci_e2e_run.py
+  swap:
+  - '    if refused:'
+  - '    if False:'
+  why: a job that needs its own machine is run here half prepared
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'return ({c for c in checks if not str(c).startswith(PACK_CHECK)} | named) if named else checks'
+  - 'return checks'
+  why: two different scripts of one pack read as the same failure, and a branch is excused for its own red
+- file: fieldkit/method/train.py
+  swap:
+  - 'out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))'
+  - 'pass'
+  why: the name of a red packed script is cut off with the log tail
