@@ -623,6 +623,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
         return counters_w2c::run(&args);
     }
+    if args.first().map(String::as_str) == Some("teach") && !args.iter().any(|a| a == "-h" || a == "--help") { return handoff_w5::run(&args[1..]); } // G17.29 wave 5
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");

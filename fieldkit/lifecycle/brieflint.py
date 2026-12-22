@@ -151,6 +151,10 @@ def lint(text, root=".", plan=None, need_question=False):
     if need_question and not has_real_question(text):
         out.append(("refuse", "the brief has no `THE REAL QUESTION:` line near the top: write, in one sentence, what the "
                               "owner actually asked, then the work (intent bridge, G15.26)"))
+    from ..method import orderrows
+    heads = orderrows.unrowed(text)               # G17.31: an owner order kept only in a brief is lost
+    if heads:
+        out.append(("refuse", orderrows.refusal(heads)))
     ids, src = plan_ids(root)
     if plan:
         if ids and plan not in ids:

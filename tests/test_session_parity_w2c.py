@@ -305,3 +305,30 @@ def test_every_rust_row_of_these_three_commands_names_a_test_that_exists():
             if e["status"] == "keep-python":
                 assert len(e["why"]) > 20, e["id"]
     assert n >= 30
+
+
+def _lost_ledger(d):
+    rows = [{"key": "ci: a", "tool": "ci", "t": "2026-12-10T08:00:00", "machine": "L15", "text": "x", "lost_min": 7.5},
+            {"key": "ci: a", "tool": "ci", "t": "2026-12-10T09:00:00", "machine": "VAIO", "text": "x"},
+            {"key": "ship: b", "tool": "ship", "t": "2026-12-10T09:00:00", "machine": "L15", "text": "y"},
+            {"key": "odd: c", "tool": "nothing", "t": "2026-12-10T09:00:00", "machine": "", "text": "z"},
+            {"key": "odd: c", "tool": None, "t": "2026-12-10T09:01:00", "machine": "L15", "text": "z"}]
+    (d / "refusals.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n", encoding="utf-8")
+    (d / "refusal-defects.json").write_text(json.dumps({"ci: a": {"status": "open"}, "ship: b": {"status": "closed"}}), encoding="utf-8")
+
+
+def test_the_lost_minutes_are_the_same_json_byte_for_byte(ledger, tmp_path, monkeypatch):
+    """G17.29 wave 2 rest: `ga refusals lost` = refusals.lost() (every row counted, minutes by tool from the policy,
+    a row's own lost_min wins, an unknown tool gets the default, the defect status joins by key)."""
+    monkeypatch.setenv("FIELDKIT_REFUSALS_DIR", str(tmp_path))
+    _lost_ledger(tmp_path)
+    want = json.dumps(ledger.lost(), indent=1)
+    rc, got, err = rust("refusals", "lost", "--state", tmp_path, "--policy", POLICY)
+    assert rc == 0, err
+    assert got.rstrip("\n") == want
+    assert len(json.loads(want)) == 3 and '"minutes": 32.5' in want and '"machines": [\n   "?"' in want
+
+
+def test_lost_minutes_of_an_empty_ledger(ledger, tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_REFUSALS_DIR", str(tmp_path))
+    assert rust("refusals", "lost", "--state", tmp_path, "--policy", POLICY)[1].strip() == json.dumps(ledger.lost()) == "[]"

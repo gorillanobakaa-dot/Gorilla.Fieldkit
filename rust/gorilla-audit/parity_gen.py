@@ -84,6 +84,19 @@ MAPPED = {
     "sessions-read:alias:agent-sessions read ID: one session as readable text": ("session-read", "--depth", "tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages"),
     "sessions-where:alias:agent-sessions agents: where each agent keeps sessions": ("session-where", "--home", "tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths"),
     "id:alias:agent-sessions current: the id of this session": ("session-id", "--cwd", "tests/test_session_parity_w2b.py::test_id_from_the_environment_matches"),
+    # wave 5 (G17.29): teach, proven field by field on fixtures by tests/test_session_parity_w5.py
+    "teach:fn:__init__._text": ("teach", "--max-chars", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
+    "teach:fn:__init__.calls": ("teach", "--since", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
+    "teach:fn:__init__.render": ("teach", "--title", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
+    "teach:fn:__init__.write": ("teach", "--max-chars", "tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals"),
+    "teach:fn:propose._portable": ("teach", "--home", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose._verify_line": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose.parse": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose.program": ("teach", "propose", "tests/test_session_parity_w5.py::test_program_word_is_the_same"),
+    "teach:fn:propose.propose": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:fn:propose.write": ("teach", "--name", "tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals"),
+    "teach:verb:propose": ("teach", "propose", "tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field"),
+    "teach:output:teaching log .md": ("teach", "--max-chars", "tests/test_session_parity_w5.py::test_teach_log_is_the_same_text"),
 }
 
 # Hooks, loops and timers that call an old reader. If the old reader goes, each of these breaks until its row says rust.
@@ -338,7 +351,7 @@ def build(old, with_callers=True):
             if eid in MAPPED:
                 v, f, pr = MAPPED[eid]
                 e.update(status="rust", rust=v, flag=f, proof=pr)
-                if any(s in pr for s in ("_w1.py", "_w2b", "_w2c.py")):
+                if any(s in pr for s in ("_w1.py", "_w2b", "_w2c.py", "_w5.py")):
                     e["proven_by"] = pr
             if eid in KEEP:
                 e.update(status="keep-python", why=KEEP[eid])
