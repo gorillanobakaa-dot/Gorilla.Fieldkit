@@ -1789,6 +1789,7 @@ tools:
 - id: peers-type
   title: "Type text into a Gorilla OpenCode session's window like a person, on this computer or --on HOST (macOS: System Events, read back; Linux: tmux or xdotool); a dropped keystroke is detected, Enter only if it landed"
   harness: devices
+  doors: {tui: null, tui_why: "it types one given text into one session window; the text is the whole input"}
   entry: [python, -m, fieldkit, peers, type]
   path: ${FIELDKIT}/fieldkit/peers/remote.py
   inputs:
@@ -1807,6 +1808,7 @@ tools:
 - id: peers-shot
   title: "A screenshot of the screen of this computer or --on HOST (macOS screencapture with the display woken; Linux scrot/import), fetched here"
   harness: devices
+  doors: {tui: null, tui_why: "it takes one screenshot and saves the file; the person looks at the picture"}
   entry: [python, -m, fieldkit, peers, shot]
   path: ${FIELDKIT}/fieldkit/peers/remote.py
   inputs:
@@ -1822,6 +1824,7 @@ tools:
 - id: peers-try
   title: "Try a new Gorilla OpenCode binary on --on HOST: copy, --version, a NEW 80x24 window and a full-screen one, /help and /model typed, a screenshot each time; the owner's open sessions are never touched"
   harness: devices
+  doors: {tui: null, tui_why: "it tries one new binary on one computer and prints each step's result; nothing to pick"}
   entry: [python, -m, fieldkit, peers, try]
   path: ${FIELDKIT}/fieldkit/peers/remote.py
   inputs:
@@ -1869,6 +1872,7 @@ tools:
 - id: peers-link-probe
   title: "Fixed read-only probes over the cable (agents, where PROGRAM, disk, temps, load, versions, sessions) and the one agent finder: PATH, the running process's own file, the known install places"
   harness: devices
+  doors: {tui: null, tui_why: "it runs fixed read-only probes over the cable and prints their answers; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, probe]
   path: ${FIELDKIT}/fieldkit/peers/link_probe.py
   inputs:
@@ -2070,6 +2074,7 @@ tools:
 - id: orchestrate-place
   title: "A test suite placed where there is room: here when a slot is free, else on an idle capable device over the cable (signed result recorded in testcost for that tree hash and OS), else here after the queue"
   harness: devices
+  doors: {tui: null, tui_why: "it places one test suite where there is room and prints where; nothing to pick"}
   entry: [python, -m, fieldkit, orchestrate, place]
   path: ${FIELDKIT}/fieldkit/orchestrate_load.py
   inputs:
@@ -2090,6 +2095,7 @@ tools:
 - id: orchestrate-offload
   title: "The pre-commit suite on an idle Linux device over the cable: a signed result and its JUnit report back, only the test files that device skipped run here; down, BUSY, unsigned or 0 tests -> the full suite here"
   harness: devices
+  doors: {tui: null, tui_why: "it runs one test suite on an idle device and brings back a signed result; nothing to pick while it runs"}
   entry: [python, -m, fieldkit, orchestrate, offload]
   path: ${FIELDKIT}/fieldkit/suite_offload.py
   inputs:
@@ -2149,6 +2155,7 @@ tools:
 - id: peers-link-rescue
   title: "The rescue door: a second, tiny listener on the cable address only (link port + 1, 47078) that answers devices the household marks cable, signed with the household key, with two verbs only - rescue-status (listening? keep-alive? the last lines of watchdog.log, serve.log, link.log and the user journal of the two units) and rescue-restart (the listener, through the service manager) - every request in rescue.log"
   harness: devices
+  doors: {tui: null, tui_why: "a tiny second listener that answers only when the main one is down; it runs unattended"}
   entry: [python, -m, fieldkit, peers, link, rescue]
   path: ${FIELDKIT}/fieldkit/peers/link_rescue.py
   inputs:
@@ -2165,6 +2172,7 @@ tools:
 - id: peers-link-keepalive
   title: "Keep the cable listener alive without a person: Linux systemd user units (fieldkit-link.service + fieldkit-link-rescue.service, Restart=always, RestartSec=5, no start limit) + loginctl enable-linger + the watchdog timer (KillMode=process, restarts through systemctl); Windows a scheduled task at logon and every 5 minutes (IgnoreNew, RestartCount 999, not elevated); status says what is missing, peers link doctor shows both ends"
   harness: devices
+  doors: {tui: null, tui_why: "it installs a background service that keeps the cable listener alive with no person; there is nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, keepalive]
   modes:
     undo: [python, -m, fieldkit, peers, link, keepalive, uninstall]
@@ -2182,6 +2190,7 @@ tools:
 - id: peers-wait
   title: "Be a session for a while and return the messages that arrive (fenced: text from another program, not orders)"
   harness: devices
+  doors: {tui: null, tui_why: "it waits for messages and returns them to the session that called it; a session uses it, not a person"}
   entry: [python, -m, fieldkit, peers, wait]
   path: ${FIELDKIT}/fieldkit/peers/peers.py
   inputs:
@@ -2322,6 +2331,7 @@ tools:
 - id: peers-link-relay
   title: "One session per computer that only listens on the cable: listen until a note comes (no time limit), the brief a relay follows, status, doctor (PRECHECK: exit 3 when nobody listens)"
   harness: devices
+  doors: {tui: null, tui_why: "a session that only listens on the cable until a note comes; it runs unattended"}
   entry: [python, -m, fieldkit, peers, link, relay]
   path: ${FIELDKIT}/fieldkit/peers/link_relay.py
   inputs:
@@ -2358,6 +2368,7 @@ tools:
 - id: peers-link-startcheck
   title: "PRECHECK before this computer starts a session for the peer: approval, folder, python 3.11+, which fieldkit a started session loads, autopilot's options, claude found, the brief on stdin"
   harness: devices
+  doors: {tui: null, tui_why: "a precheck that prints pass or fail lines before a session starts; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, startcheck]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   inputs:
@@ -2374,6 +2385,7 @@ tools:
 - id: peers-link-restart
   title: "Restart the cable listener on THIS checkout's code and check its port (stops only a process that is a link listener)"
   harness: devices
+  doors: {tui: null, tui_why: "it restarts the cable listener and checks its port in one step; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, restart]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   effects: [processes, network]
@@ -2388,6 +2400,7 @@ tools:
 - id: peers-link-watchdog
   title: "The cable listener on a heartbeat: restarted with no person involved, every step logged; two failed restarts in a row stop the restarts and go to the owner's inbox; on the boss it also looks after open jobs"
   harness: devices
+  doors: {tui: null, tui_why: "a heartbeat that restarts the cable listener by itself and logs each step; it runs unattended"}
   entry: [python, -m, fieldkit, peers, link, watchdog]
   modes:
     undo: [python, -m, fieldkit, peers, link, watchdog, --uninstall]
@@ -2410,6 +2423,7 @@ tools:
 - id: peers-link-verify-start
   title: "Wait for a started session's [DONE] note with evidence after inbox number N: the only proof a session ran"
   harness: devices
+  doors: {tui: null, tui_why: "it waits for one started session's done note and prints the evidence; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, verify-start]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   inputs:
@@ -5245,6 +5259,7 @@ tools:
 - id: machine
   title: "Machine tags - this machine's tag [MODEL-OS] ([VAIO-LNX], [L15-WIN], [AIR-MAC]) made once from the hardware model and the OS by fixed rules and stored in the household registry (never retyped); every device with its tag, OS, link address and last seen; a SessionStart hook line telling a session to title itself with the tag"
   harness: devices
+  doors: {tui: null, tui_why: "it prints this computer's one tag; a single line with nothing to pick"}
   entry: [python, -m, fieldkit, machine]
   path: ${FIELDKIT}/fieldkit/peers/machine.py
   inputs:
@@ -6616,6 +6631,7 @@ tools:
 - id: peers-ear
   title: "The always-on ear: a service per computer (systemd user unit / Windows user task every 5 min, no window) that takes every cable and net note into the unread ledger and escalates past deadlines; exit 3 when the ear is down (Windows and Linux)"
   harness: devices
+  doors: {tui: null, tui_why: "a background service every few minutes on each computer; it runs unattended, a person reads its notes with fk peers unread"}
   entry: [python, -m, fieldkit, peers, ear]
   modes:
     undo: [python, -m, fieldkit, peers, ear, uninstall]
