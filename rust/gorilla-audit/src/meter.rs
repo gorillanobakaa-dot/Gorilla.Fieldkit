@@ -367,14 +367,14 @@ fn call_json(c: &Call) -> Json {
             ("input", n(c.tok[0])), ("cache_write_5m", n(c.tok[1])), ("cache_write_1h", n(c.tok[2])), ("cache_read", n(c.tok[3])), ("output", n(c.tok[4])),
             ("geo", opt(&c.geo)), ("speed", opt(&c.speed)), ("started", opt(&c.started)),
             ("models_used", Json::Arr(c.models_used.iter().map(|m| st(m)).collect())), ("aggregate", Json::Bool(true)),
-            ("n", n(c.n)), ("n_unpriced", n(c.n_unpriced)), ("usd", Json::Num(c.usd)), ("usd_at_most", Json::Num(c.usd_at_most)), ("usd_reread", Json::Num(c.usd_reread)),
+            ("n", n(c.n)), ("n_unpriced", n(c.n_unpriced)), ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)),
             ("usd_last", Json::Num(c.usd_last)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
-            ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))]);
+            ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason)), ("usd_at_most", Json::Num(c.usd_at_most))]);
     }
     let mut o = obj(vec![("source", st(src(c))), ("session", st(&c.session)), ("ts", opt(&c.ts)), ("model", st(&c.model)), ("provider", st(prov(c))),
         ("input", n(c.tok[0])), ("cache_write_5m", n(c.tok[1])), ("cache_write_1h", n(c.tok[2])), ("cache_read", n(c.tok[3])), ("output", n(c.tok[4])),
         ("geo", opt(&c.geo)), ("speed", opt(&c.speed)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
-        ("usd", Json::Num(c.usd)), ("usd_at_most", Json::Num(c.usd_at_most)), ("usd_reread", Json::Num(c.usd_reread)), ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))]);
+        ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)), ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason)), ("usd_at_most", Json::Num(c.usd_at_most))]);
     if c.no_sub { if let Json::Obj(v) = &mut o { v.retain(|(k, _)| k != "sub"); } }
     o
 }
