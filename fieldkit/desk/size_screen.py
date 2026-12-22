@@ -183,7 +183,6 @@ def interactive(root, w, read_key=None):
         if pick is None:
             return 0
         verb = MENU[pick][0]
-        sys.stdout.write("\x1b[2J\x1b[H") if theme.enabled() else None
         if verb == "recycle":
             recycle_screen(root, w, read_key=read_key)
         elif verb == "find":
@@ -202,6 +201,10 @@ def main(argv):
     """fk space [biggest|files|find NAME|types|empty|recycle] [--path DIR]. No word: the screen at a terminal."""
     w = words()
     args = list(argv)
+    if "-h" in args or "--help" in args:
+        print(main.__doc__)
+        print("\n".join(f"fk space {v:<9} {w[k]}" for v, k in MENU))
+        return 0
     root = "."
     if "--path" in args:
         i = args.index("--path")
