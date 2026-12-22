@@ -213,9 +213,8 @@ def cascade(model, failures, ceiling, data=None):
 
 
 def running(tasks, now=None, alive=None):
-    """The tasks still running: started, inside their wall time, and (here) with a live process."""
-    if alive is None:
-        from ..peers.peers import pid_alive as alive
+    """The tasks still running: started, inside their wall time, and (here) with a live process of its own (jobpid)."""
+    from . import jobpid
     now = now or time.time()
     out = []
     for t in tasks.values():
@@ -229,7 +228,7 @@ def running(tasks, now=None, alive=None):
             continue
         if t.get("on") == "here" and t.get("pid"):
             try:
-                if not alive(int(t["pid"])):
+                if not jobpid.alive(t, alive):
                     continue
             except (OSError, ValueError):
                 continue
