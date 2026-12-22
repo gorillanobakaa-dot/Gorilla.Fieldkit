@@ -531,7 +531,45 @@ def test_prove_kinds(world):
     p = mp.prove(d, ours, theirs, "HEAD", tree_dir=d)
     assert p["merge_clean"] and not p["skip_ok"] and p["rows"][0]["kind"] == "line-merged"
     assert mp.expected3("b", "o", "b") == "o" and mp.expected3("b", "b", "t") == "t"
-    assert mp.expected3("b", "o", "t") is None
+    assert mp.expected3("b", "o", "t") is mp.CONFLICT
+
+
+def test_a_file_main_deleted_and_the_branch_never_touched_is_only_a_merge(world):
+    """2026-12-22: main deleted seven files; `ship update` then refused every open branch ("not-only-a-merge") and
+    three were merged by hand. A path that is gone is an answer of the three-way merge, not a conflict."""
+    d = world["clone"]("gone")
+    for name in ("old.txt", "kept.txt", "mine.txt"):
+        Path(d, name).write_text(name + "\n", encoding="utf-8")
+    git(d, "add", "-A")
+    git(d, "commit", "-q", "-m", "three files")
+    base = git(d, "rev-parse", "HEAD")
+    git(d, "checkout", "-q", "-b", "x")
+    Path(d, "kept.txt").write_text("changed on the branch\n", encoding="utf-8")
+    git(d, "rm", "-q", "mine.txt")
+    git(d, "commit", "-q", "-am", "ours")
+    ours = git(d, "rev-parse", "HEAD")
+    git(d, "checkout", "-q", "-b", "y", base)
+    git(d, "rm", "-q", "old.txt")
+    git(d, "commit", "-q", "-m", "main deletes a file the branch never touched")
+    theirs = git(d, "rev-parse", "HEAD")
+    git(d, "checkout", "-q", "x")
+    git(d, "merge", "-q", "--no-edit", "y")
+    p = mp.prove(d, ours, theirs, "HEAD", tree_dir=d)
+    kinds = {r["path"]: r["kind"] for r in p["rows"]}
+    assert p["merge_clean"] and p["skip_ok"], p["rows"]
+    assert kinds["old.txt"] == "from-main" and kinds["mine.txt"] == "ours"
+    # main deletes what the branch changed: taking main's side there is a choice a person made, not a merge
+    git(d, "checkout", "-q", "-b", "z", base)
+    git(d, "rm", "-q", "kept.txt")
+    git(d, "commit", "-q", "-m", "main deletes what the branch changed")
+    gone = git(d, "rev-parse", "HEAD")
+    git(d, "checkout", "-q", "x")
+    git(d, "reset", "-q", "--hard", ours)
+    git(d, "merge", "-q", "--no-commit", "z", check=False)
+    git(d, "rm", "-q", "kept.txt", check=False)
+    p = mp.prove(d, ours, gone, git(d, "write-tree"), tree_dir=d)
+    assert not p["merge_clean"]
+    assert {r["path"]: r["kind"] for r in p["rows"]}["kept.txt"] == "hand-edit"
 
 
 def test_hook_prints_test_names_with_lf_and_forward_slashes(tmp_path, monkeypatch):
