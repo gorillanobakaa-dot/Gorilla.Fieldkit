@@ -13,10 +13,10 @@ WIN = sys.platform == "win32"
 HOLDER = textwrap.dedent('''
     import sys, time, ctypes
     path = sys.argv[1]
-    if sys.platform == "win32":      # share mode 0: nobody can replace, write or delete it
+    if sys.platform == "win32":      # share read only: nobody can replace, write or delete it
         k = ctypes.WinDLL("kernel32", use_last_error=True)
         k.CreateFileW.restype = ctypes.c_void_p
-        h = k.CreateFileW(path, 0x80000000, 0, None, 3, 0, None)
+        h = k.CreateFileW(path, 0x80000000, 1, None, 3, 0, None)
         assert h not in (None, ctypes.c_void_p(-1).value)
     else:
         f = open(path, "rb")
@@ -30,7 +30,7 @@ WINDOW = textwrap.dedent('''
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateFileW.restype = ctypes.c_void_p
     k.CloseHandle.argtypes = [ctypes.c_void_p]
-    h = k.CreateFileW(path, 0x80000000, 0, None, 3, 0, None)
+    h = k.CreateFileW(path, 0x80000000, 1, None, 3, 0, None)
     root = tkinter.Tk(); root.title(os.path.basename(path) + " - reader")
     t = tkinter.Text(root); t.pack(); t.insert("1.0", "unsaved words")
     def close():
