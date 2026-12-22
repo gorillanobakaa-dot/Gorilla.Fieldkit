@@ -64,10 +64,23 @@ def wakes(gate, files):
     return any(fnmatch.fnmatch(f, p) for f in files for p in pats)
 
 
-def _run_cmd(gate, repo, run):
+def read_changed(path, whole=()):
+    """-> the files a narrowed gate reads (a set of repository paths), or None: read the whole tree. None when the list
+    cannot be read, or when it names one of `whole` (the gate's own program or its allowances changed: every file is
+    judged again). A gate gets the list as `changed_arg LIST` (preflight.yaml)."""
+    try:
+        names = {x.strip().replace("\\", "/") for x in Path(path).read_text(encoding="utf-8").splitlines() if x.strip()}
+    except OSError:
+        return None
+    return None if names & set(whole) else names
+
+
+def _run_cmd(gate, repo, run, changed=None):
     t0 = time.monotonic()
     try:
         argv = [sys.executable if gate["cmd"][0] == "python" else gate["cmd"][0], *gate["cmd"][1:]]
+        if changed and gate.get("changed_arg"):          # a gate whose findings belong to one file reads the change
+            argv += [gate["changed_arg"], changed]
         r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace",
                 timeout=gate.get("timeout", 60))
         ok, said = r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()
@@ -125,6 +138,12 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
     files = changed_files(repo, base, run) if files is None else files
     todo = [g for g in gates if everything or wakes(g, files)]
     skipped = [g["id"] for g in gates if g not in todo]
+    listed = None
+    if not everything and files and any(g.get("changed_arg") for g in todo):
+        import tempfile
+        fd, listed = tempfile.mkstemp(prefix="fk-changed-", suffix=".txt")
+        with os.fdopen(fd, "w", encoding="utf-8", newline=NL) as fh:
+            fh.write(NL.join(files) + NL)
 
     def one(g):
         if g.get("call"):
@@ -135,10 +154,17 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
                 said = f"{type(e).__name__}: {e}"
             return {"id": g["id"], "what": g["what"], "ok": not said, "secs": round(time.monotonic() - t0, 1),
                     "said": said, "fix": g["fix"]}
-        ok, said, secs = _run_fn(g, repo, run) if g.get("fn") else _run_cmd(g, repo, run)
+        ok, said, secs = _run_fn(g, repo, run) if g.get("fn") else _run_cmd(g, repo, run, listed)
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
-    with ThreadPoolExecutor(max_workers=worker_limit()) as ex:
-        ran = list(ex.map(one, todo))
+    try:
+        with ThreadPoolExecutor(max_workers=worker_limit()) as ex:
+            ran = list(ex.map(one, todo))
+    finally:
+        if listed:
+            try:
+                os.unlink(listed)
+            except OSError:
+                pass
     failed = [r for r in ran if not r["ok"]]
     return {"ok": not failed, "ran": ran, "failed": failed, "skipped": skipped, "files": len(files)}
 
