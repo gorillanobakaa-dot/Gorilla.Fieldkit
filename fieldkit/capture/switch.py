@@ -471,7 +471,9 @@ def ask_extension(now=None, add=None):
                 f"fieldkit capture on --for {MAX_MINUTES}", kind="hardline", plan="P26",
                 what=f"The recording of {job} runs out in {left:.0f} hours.",
                 if_approve="Capture runs another week from the moment you run the command.",
-                if_leave="Capture stops at the end time; later procedures, errors and fixes of this job are not learned.")
+                if_leave="Capture stops at the end time; later procedures, errors and fixes of this job are not learned.",
+                explain=dict(project="Fieldkit", plain=f"The recording of {job} runs out in {left:.0f} hours.",
+                             approve_effect="Capture runs another week.", leave_effect="Capture stops at the end time."))
             d["asked_until"] = until
             _write(d)
         return line

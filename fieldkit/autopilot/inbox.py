@@ -348,6 +348,15 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
         if found:
             bad = ("not plain words for the owner (a lay person, maybe reading in a second language): " + "; ".join(found)
                    + ". Say what changes for them, in short everyday words; technical detail goes in WHY.")
+    if not bad and kind in OWNER_KINDS and not (one_system_problem(command, str(facts.get("platform") or "")) or read_only_problem(command)):                      # G15.50: no owner item without its labels and effects
+        miss = [n for n, v in (("KIND", kind), ("PROJECT", facts.get("project")), ("PLAIN line", facts.get("plain")),
+                               ("yes effect (approve_effect)", facts.get("approve_effect")),
+                               ("no effect (leave_effect)", facts.get("leave_effect"))) if not str(v or "").strip()]
+        if miss:
+            bad = "an owner item needs: " + ", ".join(miss) + " (fk inbox-explain writes them)"
+        elif command:
+            from fieldkit import review_view
+            bad = review_view.prompt_problem(command)       # a command that would stop and ask is refused
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     return _add(title, why, command, kind, files, plan, what, if_approve, if_leave, opts, **facts)
@@ -697,6 +706,8 @@ def lines(its):
         if it.get("approved") and it.get("state") == "open":
             mark = _w("approved_tag") + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
+        kind = "DECIDE" if it.get("options") else "JOB"       # G15.50: kind, project, date on their own line
+        out += [f"      {kind:<6} {(it.get('project') or 'Fieldkit')[:16]:<16} {str(it.get('added') or '')[:10]}"]
         out += _wrap(_summary(it["why"]), "      ") + [""]
     out += [_w("read_one"), f"  fk inbox show {its[0]['n']}"]
     done = done_for_you()

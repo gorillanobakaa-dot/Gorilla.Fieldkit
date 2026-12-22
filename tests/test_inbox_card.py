@@ -6,6 +6,7 @@ import subprocess
 from fieldkit import ideas, inbox_index, review
 from fieldkit.autopilot import inbox, inbox_card
 
+from inbox_labels import LABELS
 from test_review import RAN, env  # noqa: F401
 
 NOW = 1798000000.0
@@ -62,7 +63,7 @@ def test_colour_is_present_when_on_and_absent_with_no_colour(env):
 
 
 def test_the_index_paints_the_action_and_plain_output_has_no_escape(env, monkeypatch):
-    inbox.add("Sync the thing", "it is stuck", "fieldkit sync", kind="hardline")
+    inbox.add("Sync the thing", "it is stuck", "fieldkit sync", kind="hardline", explain=LABELS)
     for tty, no_color in ((True, False), (True, True), (False, False)):
         monkeypatch.delenv("NO_COLOR", raising=False)
         if no_color:
@@ -76,13 +77,13 @@ def test_the_index_paints_the_action_and_plain_output_has_no_escape(env, monkeyp
 
 def test_nested_review_is_refused_at_add(env):
     for cmd in ("fk review", "fieldkit review", "fieldkit inbox", "cd repo; fk review", "fieldkit inbox show 3"):
-        r = inbox.add("Look", "why", cmd, kind="hardline")
+        r = inbox.add("Look", "why", cmd, kind="hardline", explain=LABELS)
         assert r["routed"] == "refused" and "opens the review" in r["why"], cmd
-    assert inbox.add("Look", "why", "fieldkit sync", kind="hardline")["n"] == 1
+    assert inbox.add("Look", "why", "fieldkit sync", kind="hardline", explain=LABELS)["n"] == 1
 
 
 def test_a_command_naming_a_row_that_does_not_exist_is_refused_at_add(env):
-    r = inbox.add("Row", "why", "fieldkit plan row Z99.99", kind="hardline")
+    r = inbox.add("Row", "why", "fieldkit plan row Z99.99", kind="hardline", explain=LABELS)
     assert r["routed"] == "refused" and "Z99.99" in r["why"] and "no row" in r["why"]
 
 
@@ -98,7 +99,7 @@ def _failing(cmd, **kw):
 
 
 def test_a_failed_command_keeps_the_item_open_and_says_what_to_do(env):
-    inbox.add("Sync it", "why", "fieldkit sync", kind="hardline")
+    inbox.add("Sync it", "why", "fieldkit sync", kind="hardline", explain=LABELS)
     said = []
     e = next(x for x in review.entries(env) if x["type"] == "inbox")
     res = review.apply([e], "a", "", env, say=said.append, run=_failing)
@@ -107,7 +108,7 @@ def test_a_failed_command_keeps_the_item_open_and_says_what_to_do(env):
 
 
 def test_a_command_that_works_still_closes_the_item(env):
-    inbox.add("Sync it", "why", "fieldkit sync", kind="hardline")
+    inbox.add("Sync it", "why", "fieldkit sync", kind="hardline", explain=LABELS)
     e = next(x for x in review.entries(env) if x["type"] == "inbox")
     review.apply([e], "a", "", env, say=lambda *_: None, run=RAN.record)
     assert inbox.items("open") == [] and inbox.items("done")[0]["approved"] is True

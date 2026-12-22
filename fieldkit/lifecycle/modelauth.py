@@ -27,6 +27,7 @@ behind HARD LINE 3 for this run and is not changed here.
 import json
 import re
 import subprocess
+import sys
 from fieldkit import proc as fkproc
 import time
 from pathlib import Path
@@ -145,7 +146,12 @@ def file_inbox(text, inbox_add=None):
         inbox_add(TITLE, f"A headless claude job could not authenticate: {(text or '').strip()[:200]}. Model-free "
                   "stages keep running; jobs that need a model wait (status waiting-auth) and resume by themselves "
                   "once the CLI can log in again (checked by fieldkit task watch, no tokens). "
-                  "Fix: log the CLI in again in a terminal.", command=fix_command(), kind="hardline")
+                  "Fix: log the CLI in again in a terminal.", command=fix_command(), kind="hardline",
+                  platform={"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux"),   # the command names this computer's own program
+                  explain=dict(
+                      project="Fieldkit", plain="The Claude program on this computer is logged out.",
+                      approve_effect="You log in once and the waiting jobs go on by themselves.",
+                      leave_effect="Jobs that need a model keep waiting; the other work goes on."))
     except Exception:  # noqa: BLE001 - the inbox must never turn a wait into a crash
         pass
 

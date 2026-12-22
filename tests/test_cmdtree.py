@@ -105,7 +105,7 @@ def test_every_card_entry_is_a_real_command():
 
 def test_inbox_add_refuses_a_command_that_does_not_exist(tmp_path, monkeypatch):
     monkeypatch.setattr(inbox, "INBOX", tmp_path / "inbox")
-    r = inbox.add("T", "why", INCIDENT, kind="hardline")
+    r = inbox.add("T", "why", INCIDENT, kind="hardline", explain=dict(project="Fieldkit", plain="T", approve_effect="It runs.", leave_effect="It stays."))
     assert r["routed"] == "refused" and "build-harness leakgate" in r["why"]
     assert not (tmp_path / "inbox").exists() or not list((tmp_path / "inbox").glob("*.json"))
 
