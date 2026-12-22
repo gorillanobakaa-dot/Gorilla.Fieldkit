@@ -104,6 +104,7 @@ def test_xdist_worker_crash_names_the_hung_test():
 # W3: the stall watchdog ends a test that shows no progress, never one that is slow but working.
 from fieldkit import proc as _sp
 import sys as _sys
+import types as _types
 import textwrap as _tw
 
 
@@ -150,6 +151,35 @@ def test_watchdog_core_resets_on_cpu_and_kills_on_silence():
     assert not d.tick() and not killed          # only 9 s of silence
     t[0] = 19.5
     assert d.tick() and killed == ["n"]         # 10.5 s of silence
+
+
+def test_a_test_that_runs_many_short_programs_is_progress():
+    """PR 2259, 2026-12-22: the CPU total falls when a child ends, so a test that ran every fk name in turn stayed under
+    its first peak and was killed while it worked."""
+    from fieldkit.method import cistall
+    t, used, killed = [0.0], [0.0], []
+    d = cistall.Watchdog(10, clock=lambda: t[0], cpu=lambda: used[0], kill=lambda n, s: killed.append(n))
+    d.start_test("n")
+    for i in range(1, 12):                      # 55 s: a child's CPU appears, the child ends, the next one starts
+        t[0], used[0] = i * 5.0, 0.6 if i % 2 else 0.0
+        d.tick()
+    assert not killed
+    t[0] += 10.5                                # and real silence still ends it
+    d.tick()
+    assert killed == ["n"]
+
+
+def test_the_container_counts_short_programs_as_progress_too(monkeypatch):
+    from fieldkit.core import contain
+    now, cpu = [0.0], [0.0]
+    monkeypatch.setattr(contain.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(contain._Progress, "_cpu", lambda self: cpu[0])
+    p = contain._Progress(_types.SimpleNamespace(beacon=None, sid=None), [], 10)
+    for i in range(1, 12):
+        now[0], cpu[0] = i * 5.0, 2 * contain.IDLE_CPU_S if i % 2 else 0.0
+        assert not p.stalled()
+    now[0] += 10.5
+    assert p.stalled()
 
 
 def test_every_shard_job_uploads_its_log_even_when_cancelled(monkeypatch, tmp_path):
