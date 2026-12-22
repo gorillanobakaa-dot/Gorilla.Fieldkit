@@ -12,6 +12,9 @@
 # a new verb in a package's cli.py needs its find_plain line (main red 2026-12-14 d8b4b536: software verify and
 # leftovers merged without one, because only the package's own tests ran)
 - {glob: "fieldkit/*/cli.py", tests: [tests/test_desk_finder.py], also: true}
+# the words a person reads, in the five languages: a table of its own is checked for each language and each blank
+- {glob: "fieldkit/**/*words.yaml", tests: [tests/test_uilang_tables.py]}
+- {glob: "fieldkit/man_words.yaml", tests: [tests/test_uilang_tables.py, tests/test_man.py]}
 # repository-wide lints read every module, so any code change can break them (main red 2026-12-13: a new
 # fieldkit/zero/pace.py tripped the counsel lint, which the PR never ran)
 # (2026-12-22: a second `gh release create` line reached main the same way; tests/test_testcost.py now refuses a test that
