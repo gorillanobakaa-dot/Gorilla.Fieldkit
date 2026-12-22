@@ -215,6 +215,25 @@ def cmd_verify(a):
     return 3 if problems else 0
 
 
+def store_size(root):
+    """P140: what the store weighs. Live = journal.jsonl + index.json, held against budget.yaml hot_bytes (it was never
+    checked: a months-long run reached 1.3 GB unseen); sealed = segments/; torn = rows kept in spool.bad."""
+    from .admit import bad_count
+    root = Path(root)
+
+    def _sz(p):
+        try:
+            return p.stat().st_size
+        except OSError:
+            return 0
+    hot = sum(_sz(root / n) for n in ("journal.jsonl", "index.json"))
+    seg = root / "segments"
+    sealed = sum(_sz(p) for p in seg.glob("*.gz")) if seg.is_dir() else 0
+    budget = int(st.budget().get("hot_bytes") or 0)
+    return {"hot_bytes": hot, "hot_budget": budget, "over": bool(budget and hot > budget), "sealed_bytes": sealed,
+            "torn_rows": bad_count(root)}
+
+
 def cmd_status(a):
     if a.peer:
         return _not_built("status --peer")
@@ -228,11 +247,18 @@ def cmd_status(a):
             hooks[agent] = p.is_file() and "capture hook" in p.read_text(encoding="utf-8", errors="replace")
         except OSError:
             hooks[agent] = False
+    size = store_size(s.root)
+    nxt = "nothing to do" if any(hooks.values()) else "no agent hook runs `fieldkit capture hook` yet"
+    if size["over"]:
+        nxt = (f"the live store is {size['hot_bytes'] // 2**20} MiB, past its budget of {size['hot_budget'] // 2**20} MiB "
+               "(fieldkit/capture/budget.yaml hot_bytes): the journal index grows without end (P140)")
     data = {"store": str(s.root), "last_capture": state["last_ts"], "items": len(state["items"]),
-            "hook_events": len(state["events"]), "hooks_installed": hooks, "recovered": rec,
-            "next": "nothing to do" if any(hooks.values()) else "no agent hook runs `fieldkit capture hook` yet"}
+            "hook_events": len(state["events"]), "hooks_installed": hooks, "recovered": rec, "size": size, "next": nxt}
     lines = [f"store {s.root}", f"last capture: {state['last_ts'] or 'never'}; {len(state['items'])} items, "
              f"{len(state['events'])} hook events"] + [f"hook {k}: {'installed' if v else 'NOT installed'}" for k, v in hooks.items()]
+    lines.append(f"size: live {size['hot_bytes'] // 2**20} of {size['hot_budget'] // 2**20} MiB"
+                 f"{' (OVER BUDGET)' if size['over'] else ''}, sealed segments {size['sealed_bytes'] // 2**20} MiB, "
+                 f"{size['torn_rows']} torn spool row(s) kept in spool.bad")
     _emit(a, data, lines)
     return 0
 
