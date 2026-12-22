@@ -24,7 +24,7 @@ pub mod daily;
 pub mod sources;
 use sources::Ad;
 const BANDS: [i64; 5] = [100_000, 200_000, 300_000, 400_000, 500_000];
-const SOURCES_NOT_YET: &[&str] = &["antigravity", "gorilla-opencode"];
+const SOURCES_NOT_YET: &[&str] = &["antigravity"];
 
 // ---------- time (local zone without a crate) ----------
 
@@ -264,6 +264,13 @@ pub struct Call {
     pub usd_reread: f64,
     pub priced: bool,
     pub reason: String,
+    // a session whose totals the product itself priced (Gorilla OpenCode): no per-call tokens
+    pub aggregate: bool,
+    pub n: i64,
+    pub n_unpriced: i64,
+    pub started: Option<String>,
+    pub models_used: Vec<String>,
+    pub usd_last: f64,
 }
 
 const PROVIDER: &str = "anthropic";
@@ -273,6 +280,14 @@ fn prov(c: &Call) -> &str { if c.provider.is_empty() { PROVIDER } else { &c.prov
 fn src(c: &Call) -> &str { if c.source.is_empty() { SOURCE } else { &c.source } }
 
 pub fn price_call(c: &mut Call, prices: &Json, assume: &BTreeMap<String, String>) {
+    if c.aggregate {
+        let none = c.n > 0 && c.n_unpriced >= c.n;
+        c.priced_as = c.model.clone();
+        c.context = c.tok[0];
+        c.priced = !none;
+        c.reason = if none { format!("{} recorded no priced call", src(c)) } else { format!("priced by {}'s own price table", src(c)) };
+        return;
+    }
     let model = canonical_model(&c.model, prices);
     let model = assume.get(&c.model).or_else(|| assume.get(&model)).filter(|s| !s.is_empty()).cloned().unwrap_or(model);
     c.priced_as = model.clone();
@@ -300,6 +315,15 @@ fn st(x: &str) -> Json { Json::Str(x.to_string()) }
 fn obj(v: Vec<(&str, Json)>) -> Json { Json::Obj(v.into_iter().map(|(k, x)| (k.to_string(), x)).collect()) }
 
 fn call_json(c: &Call) -> Json {
+    if c.aggregate {
+        return obj(vec![("source", st(src(c))), ("session", st(&c.session)), ("ts", opt(&c.ts)), ("model", st(&c.model)), ("provider", st(prov(c))),
+            ("input", n(c.tok[0])), ("cache_write_5m", n(c.tok[1])), ("cache_write_1h", n(c.tok[2])), ("cache_read", n(c.tok[3])), ("output", n(c.tok[4])),
+            ("geo", opt(&c.geo)), ("speed", opt(&c.speed)), ("started", opt(&c.started)),
+            ("models_used", Json::Arr(c.models_used.iter().map(|m| st(m)).collect())), ("aggregate", Json::Bool(true)),
+            ("n", n(c.n)), ("n_unpriced", n(c.n_unpriced)), ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)),
+            ("usd_last", Json::Num(c.usd_last)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
+            ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))]);
+    }
     obj(vec![("source", st(src(c))), ("session", st(&c.session)), ("ts", opt(&c.ts)), ("model", st(&c.model)), ("provider", st(prov(c))),
         ("input", n(c.tok[0])), ("cache_write_5m", n(c.tok[1])), ("cache_write_1h", n(c.tok[2])), ("cache_read", n(c.tok[3])), ("output", n(c.tok[4])),
         ("geo", opt(&c.geo)), ("speed", opt(&c.speed)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
@@ -313,7 +337,7 @@ pub struct Claude { pub root: PathBuf }
 #[derive(Default)]
 pub struct ReadState { offsets: HashMap<PathBuf, u64>, seen: HashSet<Option<String>>, extra: HashMap<String, String>, seen_ids: HashSet<String>, bad: i64 }
 
-fn mtime(p: &Path) -> SystemTime { fs::metadata(p).and_then(|m| m.modified()).unwrap_or(UNIX_EPOCH) }
+pub(crate) fn mtime(p: &Path) -> SystemTime { fs::metadata(p).and_then(|m| m.modified()).unwrap_or(UNIX_EPOCH) }
 
 fn stem(p: &Path) -> String { p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default() }
 
@@ -422,10 +446,14 @@ fn psum(it: impl Iterator<Item = f64>) -> f64 {
 pub fn summarize(calls: &[Call], ad: &Ad, path: Option<&Path>, prices: &Json) -> Json {
     let priced: Vec<&Call> = calls.iter().filter(|c| c.priced).collect();
     let total: f64 = psum(priced.iter().map(|c| c.usd));
-    let mut unpriced: Vec<(String, i64, String)> = vec![];
-    for c in calls.iter().filter(|c| !c.priced) {
-        match unpriced.iter_mut().find(|u| u.0 == c.model) { Some(u) => u.1 += 1, None => unpriced.push((c.model.clone(), 1, c.reason.clone())) }
+    let mut unpriced: Vec<(String, i64, String, bool)> = vec![];
+    for c in calls.iter().filter(|c| !c.priced || (c.aggregate && c.n_unpriced != 0)) {
+        let why = if !c.priced { c.reason.clone() } else { format!("no price in {}'s own table", src(c)) };
+        let name = if c.aggregate { if c.models_used.is_empty() { c.model.clone() } else { c.models_used.join(" / ") } } else { c.model.clone() };
+        let add = if c.aggregate { c.n_unpriced } else { 1 };
+        match unpriced.iter_mut().find(|u| u.0 == name) { Some(u) => u.1 += add, None => unpriced.push((name, add, why, c.aggregate)) }
     }
+    let n_calls: i64 = calls.iter().map(|c| if c.aggregate { c.n } else { 1 }).sum();
     let mut bands = vec![];
     let mut lo = 0;
     for hi in BANDS.iter().map(|x| Some(*x)).chain([None]) {
@@ -436,7 +464,7 @@ pub fn summarize(calls: &[Call], ad: &Ad, path: Option<&Path>, prices: &Json) ->
         }
         lo = hi.unwrap_or(0);
     }
-    let ts: Vec<&str> = calls.iter().filter_map(|c| c.ts.as_deref()).filter(|t| !t.is_empty()).collect();
+    let ts: Vec<&str> = calls.iter().flat_map(|c| [c.started.as_deref(), c.ts.as_deref()]).flatten().filter(|t| !t.is_empty()).collect();
     let (first, last) = (ts.iter().min().copied(), ts.iter().max().copied());
     let hours = match (first, last) {
         (Some(a), Some(b)) if ts.len() > 1 => match (ts_ms(a), ts_ms(b)) { (Some(x), Some(y)) => (y - x) as f64 / 1000.0 / 3600.0, _ => 0.0 },
@@ -445,7 +473,7 @@ pub fn summarize(calls: &[Call], ad: &Ad, path: Option<&Path>, prices: &Json) ->
     let mut models: Vec<(String, i64)> = vec![];
     for c in calls { match models.iter_mut().find(|m| m.0 == c.model) { Some(m) => m.1 += 1, None => models.push((c.model.clone(), 1)) } }
     let reread: f64 = psum(priced.iter().map(|c| c.usd_reread));
-    let np = priced.len() as i64;
+    let np: i64 = priced.iter().map(|c| if c.aggregate { c.n - c.n_unpriced } else { 1 }).sum();
     let tok = |i: usize| n(calls.iter().map(|c| c.tok[i]).sum());
     let mut provs: Vec<&str> = calls.iter().map(prov).collect();
     provs.sort(); provs.dedup();
@@ -455,17 +483,17 @@ pub fn summarize(calls: &[Call], ad: &Ad, path: Option<&Path>, prices: &Json) ->
     obj(vec![
         ("source", st(ad.name())), ("session", st(&session)), ("title", st(&path.map(|p| ad.title(p)).unwrap_or_default())),
         ("first", first.map_or(Json::Null, st)), ("last", last.map_or(Json::Null, st)), ("hours", Json::Num(rnd(hours, 2))),
-        ("calls", n(calls.len() as i64)), ("priced_calls", n(np)),
+        ("calls", n(n_calls)), ("priced_calls", n(np)),
         ("usd", Json::Num(rnd(total, 4))), ("usd_reread", Json::Num(rnd(reread, 4))),
         ("reread_share", Json::Num(if total != 0.0 { rnd(reread / total, 4) } else { 0.0 })),
         ("usd_per_call", Json::Num(if np > 0 { rnd(total / np as f64, 4) } else { 0.0 })),
-        ("last_call_usd", Json::Num(priced.last().map_or(0.0, |c| rnd(c.usd, 4)))),
+        ("last_call_usd", Json::Num(priced.last().map_or(0.0, |c| rnd(if c.aggregate { c.usd_last } else { c.usd }, 4)))),
         ("context_last", n(priced.last().map(|c| c.context).or_else(|| calls.last().map(|c| c.context)).unwrap_or(0))),
         ("context_avg", n(if calls.is_empty() { 0 } else { (calls.iter().map(|c| c.context).sum::<i64>() as f64 / calls.len() as f64) as i64 })),
         ("tokens", obj(vec![("input", tok(0)), ("cache_write_5m", tok(1)), ("cache_write_1h", tok(2)), ("cache_read", tok(3)), ("output", tok(4))])),
         ("by_context", Json::Arr(bands)),
         ("models", Json::Obj(models.into_iter().map(|(m, c)| (m, n(c))).collect())),
-        ("unpriced", Json::Obj(unpriced.into_iter().map(|(m, c, r)| (m, obj(vec![("calls", n(c)), ("reason", st(&r))]))).collect())),
+        ("unpriced", Json::Obj(unpriced.into_iter().map(|(m, c, r, ag)| { let mut o = vec![("calls", n(c)), ("reason", st(&r))]; if ag { o.push(("aggregate", Json::Bool(true))); } (m, obj(o)) }).collect())),
         ("prices", Json::Obj(price_list)),
     ])
 }
@@ -499,6 +527,10 @@ fn report(s: &Json, calls: &[Call], show_calls: bool, warn: Option<f64>, w: &mut
     let mut up: Vec<(&String, &Json)> = match s.get("unpriced") { Json::Obj(v) => v.iter().map(|(a, b)| (a, b)).collect(), _ => vec![] };
     up.sort_by(|a, b| a.0.cmp(b.0));
     for (m, u) in up {
+        if matches!(u.get("aggregate"), Json::Bool(true)) {
+            *w += &format!("  NOT PRICED: {} call(s) in a session that used {m} ({}); the total is a lower bound. Only session totals are kept, so --assume cannot price them.\n", i(u, "calls"), u.get("reason").s());
+            continue;
+        }
         *w += &format!("  NOT PRICED: {} call(s) on {m} ({}); not in the total. Price it as a public model with --assume {m}=<public-name> if you know which one it is.\n", i(u, "calls"), u.get("reason").s());
     }
     if let Json::Obj(ps) = s.get("prices") {
@@ -540,7 +572,7 @@ pub fn measure(ad: &Ad, path: &Path, prices: &Json, assume: &BTreeMap<String, St
 }
 
 fn touched_since(ad: &Ad, since: When) -> Vec<PathBuf> {
-    ad.sessions().into_iter().filter(|s| mtime(s).duration_since(UNIX_EPOCH).map_or(false, |d| d.as_secs_f64() * 1000.0 >= since.ms as f64)).collect()
+    ad.sessions().into_iter().filter(|s| ad.mtime(s).duration_since(UNIX_EPOCH).map_or(false, |d| d.as_secs_f64() * 1000.0 >= since.ms as f64)).collect()
 }
 
 fn push(s: &mut Json, k: &str, v: Json) { if let Json::Obj(o) = s { o.push((k.to_string(), v)); } }
@@ -679,7 +711,8 @@ fn live(ads: &[Ad], pinned: Option<(usize, PathBuf)>, interval: f64, warn: Optio
             let mut new = ad.read(p, &mut state);
             for c in &mut new { price_call(c, prices, assume); }
             if let Some(last) = new.last().cloned() {
-                calls.extend(new.iter().cloned());
+                // a session total replaces the one read before; adding them counted the session twice
+                if new[0].aggregate { calls = new.clone(); } else { calls.extend(new.iter().cloned()); }
                 let s = summarize(&calls, ad, Some(p), prices);
                 let mut w = format!("{}  {} {}  {} calls  ${:.2}  (last call ${:.3}, sent {}, {}% of the cost is re-reading)\n",
                     clock(), ad.name(), cut(&ad.stem(p), 8), i(&s, "calls"), f(&s, "usd"), last.usd, k(last.context), (100.0 * f(&s, "reread_share")).round_ties_even() as i64);
@@ -864,6 +897,34 @@ pub fn report_text(r: &Json) -> String {
     o.join("\n")
 }
 
+/// Where a cost JSON put over the cable lands, newest first: the link's received/ folder, then each scratch
+/// link-* folder (the old reader's peer_candidates).
+pub fn peer_candidates() -> Vec<PathBuf> {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_default();
+    let link = std::env::var_os("FIELDKIT_LINK_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join(".fieldkit").join("link"));
+    let scratch = std::env::var_os("FIELDKIT_SCRATCH_ROOT").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| {
+        if cfg!(windows) { PathBuf::from(r"C:\fk-scratch") }
+        else if cfg!(target_os = "macos") { home.join("Library").join("Caches").join("fieldkit-scratch") }
+        else { std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join(".cache")).join("fieldkit-scratch") }
+    });
+    let mut places = vec![link.join("received")];
+    let mut links: Vec<PathBuf> = fs::read_dir(&scratch).into_iter().flatten().flatten().map(|e| e.path())
+        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("link-"))).collect();
+    links.sort();
+    places.extend(links);
+    let mut files: Vec<PathBuf> = vec![];
+    for d in places.iter().filter(|d| d.is_dir()) {
+        for pre in ["cost-report-", "cost-daily-"] {
+            let mut part: Vec<PathBuf> = fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path())
+                .filter(|p| p.is_file() && p.file_name().is_some_and(|n| { let n = n.to_string_lossy(); n.starts_with(pre) && n.ends_with(".json") })).collect();
+            part.sort();
+            files.extend(part);
+        }
+    }
+    files.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    files
+}
+
 pub fn cost_report(args: &[String]) -> Res {
     let a = parse(args, &["--since", "--until", "--peer", "--bill", "--prices", "--machine", "--peer-name"], &["--json", "--mine"], &[])?;
     let since = when(a.one("--since").ok_or((2, "--since is required (YYYY-MM-DD or an ISO time)".to_string()))?)
@@ -883,7 +944,8 @@ pub fn cost_report(args: &[String]) -> Res {
         return Ok(0);
     }
     let wanted: Vec<String> = mine.get("days").keys().into_iter().map(str::to_string).collect();
-    let (pm, peer) = peer_numbers(&wanted, mine.get("machine").s(), &peers);
+    let files = if peers.is_empty() { peer_candidates() } else { peers };
+    let (pm, peer) = peer_numbers(&wanted, mine.get("machine").s(), &files);
     let mut r = combine(&mine, &pm, &peer, bill);
     push(&mut r, "peer_measured_at", Json::Null);
     push(&mut r, "peer_name", st(a.one("--peer-name").unwrap_or("")));

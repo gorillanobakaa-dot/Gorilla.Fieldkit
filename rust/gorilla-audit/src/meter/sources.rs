@@ -7,17 +7,21 @@ use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
-use super::{mtime, stem, Call, Claude, ReadState};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use super::{civil, mtime, stem, Call, Claude, ReadState};
+use crate::sqlite::{Db, Val};
 use crate::json::{self, Json};
 
 pub const NAMES: [&str; 6] = ["claude-code", "antigravity", "codex", "gorilla-opencode", "generic", "ibm-bob"];
 /// The sources this reader reads today (the rest are named in `--doctor` and refused by `--source`).
-pub const READ_HERE: [&str; 4] = ["claude-code", "codex", "generic", "ibm-bob"];
+pub const READ_HERE: [&str; 5] = ["claude-code", "codex", "gorilla-opencode", "generic", "ibm-bob"];
 
-pub enum Ad { Claude(Claude), Codex(Codex), Generic(Generic), Bob }
+pub enum Ad { Claude(Claude), Codex(Codex), OpenCode(OpenCode), Generic(Generic), Bob }
 
 pub struct Codex { pub root: PathBuf }
 pub struct Generic { pub root: PathBuf }
+pub struct OpenCode { pub root: PathBuf }
 
 fn home() -> PathBuf {
     PathBuf::from(std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).or_else(|| std::env::var_os("HOME")).unwrap_or_default())
@@ -35,16 +39,17 @@ impl Ad {
     pub fn named(s: &str) -> Ad {
         match s {
             "codex" => Ad::Codex(Codex { root: env_dir("CODEX_HOME").unwrap_or_else(|| home().join(".codex")).join("sessions") }),
+            "gorilla-opencode" => Ad::OpenCode(OpenCode { root: opencode_data() }),
             "generic" => Ad::Generic(Generic { root: env_dir("FIELDKIT_USAGE_DIR").unwrap_or_else(|| home().join(".fieldkit").join("usage")) }),
             "ibm-bob" => Ad::Bob,
             _ => Ad::Claude(Claude::here()),
         }
     }
     pub fn name(&self) -> &'static str {
-        match self { Ad::Claude(_) => "claude-code", Ad::Codex(_) => "codex", Ad::Generic(_) => "generic", Ad::Bob => "ibm-bob" }
+        match self { Ad::Claude(_) => "claude-code", Ad::Codex(_) => "codex", Ad::OpenCode(_) => "gorilla-opencode", Ad::Generic(_) => "generic", Ad::Bob => "ibm-bob" }
     }
     pub fn root(&self) -> PathBuf {
-        match self { Ad::Claude(c) => c.root.clone(), Ad::Codex(c) => c.root.clone(), Ad::Generic(g) => g.root.clone(), Ad::Bob => home().join(".bob").join("db").join("bob.db") }
+        match self { Ad::Claude(c) => c.root.clone(), Ad::Codex(c) => c.root.clone(), Ad::OpenCode(o) => o.root.join("gorilla-opencode.db"), Ad::Generic(g) => g.root.clone(), Ad::Bob => home().join(".bob").join("db").join("bob.db") }
     }
     /// Sessions, newest first.
     pub fn sessions(&self) -> Vec<PathBuf> {
@@ -55,6 +60,7 @@ impl Ad {
                 v.sort_by(|a, b| b.0.cmp(&a.0));
                 v.into_iter().map(|x| x.1).collect()
             }
+            Ad::OpenCode(o) => o.rows().into_iter().map(|r| row_path(&o.root.join("gorilla-opencode.db"), &r.id)).collect(),
             Ad::Generic(g) => {
                 let mut v: Vec<_> = walk(&g.root).into_iter().filter(|p| p.extension().is_some_and(|x| x == "jsonl")).map(|p| (mtime(&p), p)).collect();
                 v.sort_by(|a, b| b.0.cmp(&a.0));
@@ -65,7 +71,11 @@ impl Ad {
     }
     /// The session's name: a Codex rollout's stem is its thread id.
     pub fn stem(&self, p: &Path) -> String {
-        match self { Ad::Codex(_) => rollout_id(p).unwrap_or_else(|| stem(p)), _ => stem(p) }
+        match self {
+            Ad::Codex(_) => rollout_id(p).unwrap_or_else(|| stem(p)),
+            Ad::OpenCode(_) => row_split(p).map_or_else(|| stem(p), |x| x.1),
+            _ => stem(p),
+        }
     }
     pub fn title(&self, p: &Path) -> String {
         match self {
@@ -85,7 +95,19 @@ impl Ad {
                 }
                 name
             }
+            Ad::OpenCode(o) => { let id = self.stem(p); o.rows().into_iter().find(|r| r.id == id).map(|r| r.title).unwrap_or_default() }
             _ => String::new(),
+        }
+    }
+    /// When a session last changed (a database row: its updated_at).
+    pub fn mtime(&self, p: &Path) -> SystemTime {
+        match self {
+            Ad::OpenCode(o) if row_split(p).is_some() => {
+                let id = self.stem(p);
+                let t = o.rows().into_iter().find(|r| r.id == id).map_or(0, |r| r.updated.max(0));
+                UNIX_EPOCH + Duration::from_secs(t as u64)
+            }
+            _ => mtime(p),
         }
     }
     pub fn owns(&self, p: &Path) -> bool {
@@ -96,6 +118,7 @@ impl Ad {
                 let (a, b) = (fs::canonicalize(p), fs::canonicalize(&g.root));
                 matches!((a, b), (Ok(a), Ok(b)) if a.starts_with(&b)) && p.extension().is_some_and(|x| x == "jsonl")
             }
+            Ad::OpenCode(_) => row_split(p).is_some() || p.file_name().is_some_and(|n| n == "gorilla-opencode.db"),
             Ad::Bob => false,
         }
     }
@@ -104,6 +127,7 @@ impl Ad {
             Ad::Claude(c) => c.read(p, st),
             Ad::Codex(_) => read_codex(p, st),
             Ad::Generic(_) => read_generic(p, st),
+            Ad::OpenCode(o) => o.read(&self.stem(p), st),
             Ad::Bob => vec![],
         }
     }
@@ -137,7 +161,7 @@ pub fn newest(ads: &[Ad]) -> Option<(usize, PathBuf)> {
     let mut best: Option<(usize, PathBuf)> = None;
     for (ix, a) in ads.iter().enumerate() {
         if let Some(s) = a.sessions().into_iter().next() {
-            if best.as_ref().is_none_or(|b| mtime(&s) > mtime(&b.1)) { best = Some((ix, s)); }
+            if best.as_ref().is_none_or(|b| a.mtime(&s) > ads[b.0].mtime(&b.1)) { best = Some((ix, s)); }
         }
     }
     best
@@ -274,4 +298,121 @@ fn read_generic(path: &Path, st: &mut ReadState) -> Vec<Call> {
         });
     }
     calls
+}
+
+// ---------- Gorilla OpenCode: <data>/gorilla-opencode.db (SQLite), table sessions ----------
+
+/// Its data folder, by its own rules (internal/dataroot/dataroot.go resolve): an XDG_DATA_HOME that is not just the
+/// default spelled out; else the folders used before the move while they hold files and ~/.gorilla-opencode/.migrated
+/// is missing; else ~/.gorilla-opencode.
+pub fn opencode_data() -> PathBuf {
+    let h = home();
+    let share = h.join(".local").join("share");
+    let norm = |p: &Path| { let t = p.to_string_lossy().replace('\\', "/"); let t = t.trim_end_matches('/').to_string(); if cfg!(windows) { t.to_lowercase() } else { t } };
+    if let Some(x) = env_dir("XDG_DATA_HOME") {
+        if norm(&x) != norm(&share) { return x.join("gorilla-opencode"); }
+    }
+    let (root, old) = (h.join(".gorilla-opencode"), share.join("gorilla-opencode"));
+    if !root.join(".migrated").exists() && [h.join(".config").join("gorilla-opencode"), old.clone()].iter().any(|d| !walk(d).is_empty()) {
+        return old;
+    }
+    root
+}
+
+/// A database row as a session "path": `<db>#<id>` (the old reader's _Row).
+fn row_path(db: &Path, id: &str) -> PathBuf { PathBuf::from(format!("{}#{id}", db.display())) }
+
+fn row_split(p: &Path) -> Option<(PathBuf, String)> {
+    let t = p.to_string_lossy();
+    let (a, b) = t.rsplit_once('#')?;
+    a.ends_with("gorilla-opencode.db").then(|| (PathBuf::from(a), b.to_string()))
+}
+
+pub struct Row { pub id: String, pub updated: i64, pub title: String }
+
+fn fl(v: &Val) -> Option<f64> { match v { Val::Int(i) => Some(*i as f64), Val::Real(f) => Some(*f), _ => None } }
+
+/// 2026-10-26T10:00:00Z from epoch seconds (None for 0, as the old reader's `if t`).
+fn iso_utc(t: i64) -> Option<String> {
+    if t == 0 { return None; }
+    let (d, r) = (t.div_euclid(86_400), t.rem_euclid(86_400));
+    let (y, m, dd) = civil(d);
+    Some(format!("{y:04}-{m:02}-{dd:02}T{:02}:{:02}:{:02}Z", r / 3600, r % 3600 / 60, r % 60))
+}
+
+impl OpenCode {
+    fn db(&self) -> Option<Db> {
+        let f = self.root.join("gorilla-opencode.db");
+        if !f.is_file() { return None; }
+        Db::open(&f).ok()
+    }
+
+    /// Every table row as (column names, values); streamed, so a big messages table is not held in memory.
+    fn scan(db: &Db, table: &str, f: &mut dyn FnMut(&dyn Fn(&str) -> Val)) {
+        let Some(t) = db.table(table) else { return };
+        let cols = t.cols.clone();
+        db.each(t.root, &mut |rid, vals| {
+            let get = |c: &str| -> Val {
+                match cols.iter().position(|x| x == c) { Some(i) => vals.get(i).cloned().unwrap_or(Val::Null), None => Val::Null }
+            };
+            // an INTEGER PRIMARY KEY column holds NULL in the record: it is the rowid
+            let get2 = |c: &str| -> Val { let v = get(c); if matches!(v, Val::Null) && c == "rowid" { Val::Int(rid) } else { v } };
+            f(&get2);
+            true
+        });
+    }
+
+    /// The top-level sessions, newest first.
+    pub fn rows(&self) -> Vec<Row> {
+        let Some(db) = self.db() else { return vec![] };
+        let mut v: Vec<(Option<i64>, Row)> = vec![];
+        Self::scan(&db, "sessions", &mut |g| {
+            if !matches!(g("parent_session_id"), Val::Null) { return; }
+            let upd = match g("updated_at") { Val::Null => None, x => Some(x.int()) };
+            v.push((upd, Row { id: g("id").text(), updated: upd.unwrap_or(0), title: g("title").text() }));
+        });
+        v.sort_by(|a, b| b.0.cmp(&a.0));
+        v.into_iter().map(|x| x.1).collect()
+    }
+
+    fn read(&self, id: &str, st: &mut ReadState) -> Vec<Call> {
+        let Some(db) = self.db() else { return vec![] };
+        let mut me: Option<[Val; 9]> = None;
+        let (mut k_cost, mut k_n, mut k_unp, mut k_re, mut k_upd) = (0.0f64, 0i64, 0i64, 0.0f64, 0i64);
+        Self::scan(&db, "sessions", &mut |g| {
+            if me.is_none() && g("id").text() == id {
+                me = Some([g("prompt_tokens"), g("cost"), g("calls_priced"), g("calls_unpriced"), g("updated_at"), g("started_in"), g("cost_reread"), g("last_call_cost"), g("created_at")]);
+            }
+            if g("parent_session_id").text() == id && !matches!(g("parent_session_id"), Val::Null) {
+                k_cost += fl(&g("cost")).unwrap_or(0.0);
+                if let (Some(a), Some(b)) = (fl(&g("calls_priced")), fl(&g("calls_unpriced"))) { k_n += (a + b) as i64; }
+                k_unp += fl(&g("calls_unpriced")).unwrap_or(0.0) as i64;
+                k_re += fl(&g("cost_reread")).unwrap_or(0.0);
+                k_upd = k_upd.max(fl(&g("updated_at")).unwrap_or(0.0) as i64);
+            }
+        });
+        let Some(r) = me else { return vec![] };
+        let mut used: Vec<(String, i64)> = vec![];
+        Self::scan(&db, "messages", &mut |g| {
+            let (m, role) = (g("model"), g("role").text());
+            if g("session_id").text() != id || role != "assistant" || matches!(m, Val::Null) || m.text().is_empty() { return; }
+            let at = g("created_at").int();
+            match used.iter_mut().find(|u| u.0 == m.text()) { Some(u) => u.1 = u.1.max(at), None => used.push((m.text(), at)) }
+        });
+        used.sort_by(|a, b| b.1.cmp(&a.1));
+        let used: Vec<String> = used.into_iter().map(|u| u.0).collect();
+        let upd = r[4].int().max(k_upd);
+        let key = format!("{upd}|{k_cost}|{k_n}");
+        if st.extra.get("seen_update") == Some(&key) { return vec![]; }
+        st.extra.insert("seen_update".into(), key);
+        if let Val::Text(t) = &r[5] { st.extra.insert("cwd".into(), t.clone()); }
+        let (priced, unpriced) = (r[2].int(), r[3].int());
+        vec![Call {
+            session: id.to_string(), ts: iso_utc(upd), source: "gorilla-opencode".into(), provider: "gorilla-opencode".into(),
+            model: used.first().cloned().unwrap_or_else(|| "?".into()), tok: [r[0].int(), 0, 0, 0, 0],
+            aggregate: true, n: priced + unpriced + k_n, n_unpriced: unpriced + k_unp,
+            usd: fl(&r[1]).unwrap_or(0.0) + k_cost, usd_reread: fl(&r[6]).unwrap_or(0.0) + k_re, usd_last: fl(&r[7]).unwrap_or(0.0),
+            started: iso_utc(r[8].int()), models_used: used, sub: false, ..Default::default()
+        }]
+    }
 }

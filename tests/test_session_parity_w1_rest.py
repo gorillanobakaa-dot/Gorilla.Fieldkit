@@ -100,15 +100,37 @@ def _generic(home):
     ), encoding="utf-8")
 
 
+def _opencode(home):
+    import sqlite3
+    d = home / "xdg" / "gorilla-opencode"
+    d.mkdir(parents=True)
+    con = sqlite3.connect(str(d / "gorilla-opencode.db"))
+    con.execute("create table sessions (id text primary key, parent_session_id text, title text, prompt_tokens integer, "
+                "cost real, calls_priced integer, calls_unpriced integer, updated_at integer, started_in text, "
+                "cost_reread real, last_call_cost real, created_at integer)")
+    con.execute("create table messages (id text primary key, session_id text, role text, model text, created_at integer)")
+    rows = [("oc-main-0001", None, "the opencode fixture", 120000, 1.5, 10, 2, 1766224800, "/oc", 0.9, 0.2, 1766221200),
+            ("oc-kid-0001", "oc-main-0001", "kid", 5000, 0.25, 3, 1, 1766228400, "/oc", 0.1, 0.05, 1766225000),
+            ("oc-old-0002", None, "", 0, 0.0, 0, 3, 1766100000, "/oc", 0.0, 0.0, 1766000000)]
+    con.executemany("insert into sessions values (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+    con.executemany("insert into messages values (?,?,?,?,?)", [
+        ("m1", "oc-main-0001", "assistant", "gpt-6.2-sol", 10), ("m2", "oc-main-0001", "assistant", "claude-opus-4-6", 20),
+        ("m3", "oc-main-0001", "user", "ignored", 30), ("m4", "oc-main-0001", "assistant", "", 40),
+        ("m5", "oc-old-0002", "assistant", "mystery-x", 5)])
+    con.commit()
+    con.close()
+
+
 @pytest.fixture
 def env(tmp_path):
     home = tmp_path / "home"
     (home / ".claude" / "projects").mkdir(parents=True)
     _codex(home)
     _generic(home)
+    _opencode(home)
     return {k: v for k, v in dict(os.environ, HOME=str(home), USERPROFILE=str(home), CLAUDE_CONFIG_DIR=str(home / ".claude"),
                                   CODEX_HOME=str(home / ".codex"), FIELDKIT_USAGE_DIR=str(home / "usage"),
-                                  LOCALAPPDATA=str(home / "AppData"), XDG_DATA_HOME=str(home / ".local"),
+                                  LOCALAPPDATA=str(home / "AppData"), XDG_DATA_HOME=str(home / "xdg"),
                                   PYTHONPATH=str(ROOT)).items()}
 
 
@@ -180,3 +202,26 @@ def test_the_rollout_name_pattern_is_the_old_one():
     pat = re.compile(r"^rollout-[0-9T:-]+-([0-9a-f]{8}-[0-9a-f-]{27})\.jsonl(?:\.zst)?$")
     assert pat.match("rollout-2026-12-20T09-00-00-11111111-aaaa-bbbb-cccc-000000000001.jsonl")
     assert not pat.match("rollout-bad.jsonl")
+
+
+@needs_exe
+def test_opencode_session_totals_are_the_same_as_the_old_reader(env):
+    rows = check_json(env, ["--source", "gorilla-opencode", "--list", "5", "--calls", "--json"])
+    assert [r["session"] for r in rows] == ["oc-main-0001", "oc-old-0002"]
+    main = rows[0]
+    assert main["calls"] == 16 and main["models"] == {"claude-opus-4-6": 1} and main["title"] == "the opencode fixture"
+    assert main["call_list"][0]["aggregate"] is True and "aggregate" in rows[1]["unpriced"]["mystery-x"]
+    pc, po, ro = both(env, ["--source", "gorilla-opencode", "--list", "5", "--calls"])
+    assert po == ro and "NOT PRICED" in po
+
+
+@needs_exe
+def test_opencode_by_id_since_and_all_sources_are_the_same(env):
+    check_json(env, ["--source", "gorilla-opencode", "oc-main", "--json"])
+    check_json(env, ["--since", "2025-12-20T00:00:00Z", "--json"])
+    check_json(env, ["--list", "9", "--json"])
+    rep = ["--since", "2025-12-19T00:00:00Z", "--until", "2025-12-22T00:00:00Z", "--mine", "--json"]
+    py = [os.sys.executable, "-m", "fieldkit.tokens.cost_report"] + rep
+    ga = [str(EXE), "cost-report", "--prices", str(proof.PRICES)] + rep
+    (pc, po, _), (rc, ro, _) = proof.run(py, env), proof.run(ga, env)
+    assert pc == rc == 0 and proof.diff(proof.lines(po), proof.lines(ro)) == []
