@@ -71,7 +71,9 @@ class Watchdog:
         if self.node is None:
             return False
         now, used = self.clock(), self.cpu()
-        if used - self._cpu > CPU_EPSILON:
+        # abs: the total covers living children only, so it falls when one ends. A test that runs many short programs
+        # never passed its first peak again and was killed while working (PR 2259: every fk name run in turn).
+        if abs(used - self._cpu) > CPU_EPSILON:
             self._cpu, self._since = used, now
             return False
         if now - self._since >= self.idle:
