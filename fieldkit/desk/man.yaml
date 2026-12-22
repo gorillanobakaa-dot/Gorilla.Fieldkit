@@ -4551,3 +4551,69 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-where
+  flow:
+    examples:
+    - args:
+      - flow
+      - --show
+      out: 'flow = the one runner: run a workflow with checkpoints and resume, fit the plan to this machine, prove
+        the speed (full command: fieldkit flow)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  flow.run:
+    examples:
+    - args:
+      - flow.run
+      - toy-chain
+      - --show
+      out: 'flow.run = run a workflow (data) step by step; a stopped run resumes at the first unfinished step (full
+        command: fieldkit flow run toy-chain)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  flow.plan:
+    examples:
+    - args:
+      - flow.plan
+      - --show
+      out: 'flow.plan = how this machine reads big logs: readers, block size, RAM ceiling (full command: fieldkit
+        flow plan)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  flow.bench:
+    examples:
+    - args:
+      - flow.bench
+      - --show
+      out: 'flow.bench = speed test with synthetic logs: time, MB/s and RAM peak at three sizes (full command: fieldkit
+        flow bench)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
+  session.flow:
+    examples:
+    - args:
+      - session.flow
+      - --show
+      out: 'session.flow = audit the whole week end to end, by itself, with resume (full command: fieldkit flow run
+        audit-week)'
+    errors:
+    - when: a step failed
+      next: 'fk flow run NAME again: it resumes at the failed step'
+    see:
+    - fk flow
+    - fk session
