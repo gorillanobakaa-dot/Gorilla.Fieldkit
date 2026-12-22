@@ -163,7 +163,7 @@
   why: "a job whose result is not judged yet keeps its folder: its check runs there"
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '+ [m for m in repos_of(root) if not first or m != first.resolve()]'
+  - '+ [m for m in repos_of(root) if m != first]'
   - ''
   why: the keeper cleans one project; the job folders of every other project stay for good (43 of 229)
 - file: fieldkit/lifecycle/worktrees.py
@@ -183,6 +183,31 @@
   why: nobody can see why folders stay
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '"worktrees.reap_everywhere(sys.argv[1])"'
-  - '"worktrees.reap(sys.argv[1])"'
+  - 'lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])'
+  - 'lowprio.lower(); worktrees.reap(sys.argv[1])'
   why: the keeper's pass looks at 16 folders of one project, most of them folders that must stay
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - 'except Exception as e:  # noqa: BLE001 - a project that cannot be read'
+  - 'except ZeroDivisionError as e:  # noqa: BLE001 - a project that cannot be read'
+  why: one project whose git cannot be read stops the cleanup of every project after it
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '"lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])"'
+  - '"worktrees.reap_everywhere(sys.argv[1])"'
+  why: the pass deletes at normal priority and an old laptop is unusable while it runs
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - 'mains = mains[turn % len(mains):] + mains[:turn % len(mains)] if mains else []'
+  - 'mains = mains if mains else []'
+  why: the project that is always first takes the whole budget and the others starve
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            ref = _default_ref(main, run=run)'
+  - '            ref = "refs/remotes/origin/main"'
+  why: a project whose default branch is not main keeps every stopped job's folder for good
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        if _git(main, "rev-parse", "--verify", "--quiet", ref, run=run)[0] == 0:'
+  - '        if True:'
+  why: a project with no default branch is told its commits are not in main, which nobody checked

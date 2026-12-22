@@ -273,6 +273,59 @@ def test_a_second_background_pass_leaves_at_once_while_the_first_still_runs(tmp_
     assert not r.get("busy") and len(r["removed"]) == 2
 
 
+def test_each_pass_begins_at_another_project_so_none_starves(tmp_path, monkeypatch):
+    """The budget is shared; with the same project always first, a project with many folders took all of it."""
+    co1, root, wts = _two_projects(tmp_path, monkeypatch, each=2)
+    gone = []
+    for _ in range(2):
+        r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False, limit=1)
+        gone += [Path(p).name[-1] for p in r["removed"]]
+    assert sorted(gone) == ["a", "b"], gone                              # one folder of each project, not two of the first
+
+
+def test_a_stopped_job_is_judged_by_the_default_branch_of_its_own_project(tmp_path):
+    """2026-12-22: Gorilla.firefox has no origin/main; every stopped job there read as 'commits that are not in main'."""
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    _g(co, "push", "-q", "origin", "HEAD:trunk")
+    _g(tmp_path / "hub.git", "symbolic-ref", "HEAD", "refs/heads/trunk")  # the project's default branch is trunk
+    _g(co, "push", "-q", "origin", "--delete", "main")
+    _g(co, "fetch", "-q", "--prune", "origin")
+    _g(co, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+    a, _ = real_make(co, "T-1-a", root=root)
+    _shipped(a, "feat/job-a")
+    _row(id="T-1-a", status="failed")
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert r["removed"] == [] and "a repair may need it" in _kept(r, a)  # on origin, not in trunk
+    _g(a, "push", "-q", "origin", "feat/job-a:trunk")                    # merged into the project's default branch
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
+
+def test_a_stopped_job_of_a_project_with_no_default_branch_is_kept_with_true_words(tmp_path):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    _row(id="T-1-a", status="failed")
+    _g(co, "config", "--unset-all", "remote.origin.fetch")               # like Gorilla.firefox: no remote-tracking refs
+    _g(co, "update-ref", "-d", "refs/remotes/origin/main")
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert r["removed"] == [] and a.exists()
+    assert "default branch of the project cannot be told" in _kept(r, a) and "not in main" not in _kept(r, a)
+
+
+def test_a_project_the_pass_cannot_read_does_not_stop_the_others_and_is_said(tmp_path, monkeypatch):
+    co1, root, wts = _two_projects(tmp_path, monkeypatch)
+    def one_broken(repo, **kw):
+        if Path(repo).parent.name == "p1":
+            raise RuntimeError("its git answers nothing")
+        return real_reap(repo, **kw)
+    monkeypatch.setattr(worktrees, "reap", one_broken)
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [wts[1].name] and wts[0].exists()
+    assert any("failed for this project: RuntimeError" in w for _, w in r["kept"])
+    said = json.loads((tmp_path / "lc" / "reap-last.json").read_text(encoding="utf-8"))
+    assert said["removed"] == 1 and any("failed for this project" in k for k in said["kept_why"])
+
+
 def test_the_keepers_pass_is_the_one_for_every_project_and_asks_no_status_stamp(tmp_path, monkeypatch):
     """2026-12-22: the keeper's pass went through the ten-minute stamp of a status read, so a person reading the job
     list made it leave with nothing done; and it looked at 16 folders a pass, most of them folders that must stay."""
@@ -281,6 +334,7 @@ def test_the_keepers_pass_is_the_one_for_every_project_and_asks_no_status_stamp(
     monkeypatch.setattr(keeper.fkproc, "Popen", lambda argv, **kw: seen.append(argv) or type("P", (), {"pid": 5})())
     assert keeper.Ports(repo=tmp_path).folders_clean() == 5
     assert "worktrees.reap_everywhere(sys.argv[1])" in seen[0][2] and "_reap_now" not in seen[0][2]
+    assert "lowprio.lower(); worktrees.reap_everywhere" in seen[0][2], "the pass is polite before it deletes"
     assert seen[0][-1] == str(tmp_path)
     assert worktrees.LOOK_BG >= worktrees.REAP_BG and worktrees.REAP_BG * 144 >= 2 * 2000   # a pass deletes only what it looked at
 
