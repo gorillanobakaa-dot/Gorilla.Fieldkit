@@ -114,6 +114,34 @@ def transcript(session, roots=None):
     return None
 
 
+def transcripts(sessions, roots=None):
+    """-> {session: its newest transcript}: transcript() for many sessions with ONE listing of each folder. One pass
+    walked 1519 project folders again for every one of 2500 sessions: 141 s (2026-12-22)."""
+    from bisect import bisect_left
+    out, todo = {}, {s: key(s) for s in sessions if re.fullmatch(r"[A-Za-z0-9_-]{6,}", key(s))}
+    for root, pat in roots or _roots():
+        if not todo:
+            break
+        if not root.is_dir():
+            continue
+        folder, name = pat.rsplit("/", 1)
+        files = sorted((f.name, str(f)) for f in root.glob(f"{folder}/*.jsonl"))
+        starts = name.startswith("{k}")                  # the id opens the name, else it stands somewhere inside
+        for s, k in list(todo.items()):
+            if starts:
+                i, hits = bisect_left(files, (k, "")), []
+                while i < len(files) and files[i][0].startswith(k):
+                    hits.append(files[i][1])
+                    i += 1
+            else:
+                head = name.split("*", 1)[0]
+                hits = [f for n, f in files if n.startswith(head) and k in n[len(head):]]
+            if hits:
+                out[s] = max((Path(h) for h in hits), key=lambda f: f.stat().st_mtime)
+                del todo[s]
+    return out
+
+
 def measure(session, now=None, path=None, pol=None):
     """-> {tokens, model, idle_s, path} from the session's own transcript, or None when this computer has none."""
     pol = pol or policy()
@@ -292,11 +320,13 @@ def sweep(now=None, stations=None, pol=None):
         from ..zero import net
         stations = {s: r for s, r in net.load_stations().get("stations", {}).items()
                     if net.machine_of(s) in (None, "", net.machine())}
-    out = []
-    for sid, rec in stations.items():
-        if retired(sid) or is_seat(sid):
+    out, gone = [], _read(home() / "retired.json", {})
+    alive = {s: r for s, r in stations.items() if key(s) not in gone}
+    paths = transcripts(alive)
+    for sid, rec in alive.items():
+        if sid not in paths or retired(sid) or is_seat(sid):         # no transcript on this computer: nothing to measure
             continue
-        m = measure(sid, now, pol=pol)
+        m = measure(sid, now, path=paths[sid], pol=pol)
         if m and m["idle_s"] > float(pol["wake"]["cache_ttl_s"]):
             cwd = rec.get("cwd") or ""
             retire(sid, branch=git_facts(cwd) if cwd else "", cwd=cwd, now=now,

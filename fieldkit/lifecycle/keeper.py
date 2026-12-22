@@ -1041,15 +1041,18 @@ def rule_job_truth(p, cfg, st, ctx):
     from . import jobtruth
     after, out = float(cfg.get("after_min", 60)) * 60, []
     find = getattr(p, "truth_lookup", None) or jobtruth.lookup
+    settled = st.setdefault("truth_settled", {})
     for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE)):
         if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) < after:
             continue
-        if t.get("on") not in (None, "here"):
+        if t.get("on") not in (None, "here") or t["id"] in settled:
             continue
         prs = find(t)
         if prs is None:
             continue
         kind, ok = jobtruth.classify(t, prs)
+        if kind == "merged":
+            settled[t["id"]] = ctx["stamp"]              # merged stays merged: GitHub is not asked again at every pass
         if ok or kind in ("merged", "acceptance failed"):
             continue
         if kind == "no PR":
