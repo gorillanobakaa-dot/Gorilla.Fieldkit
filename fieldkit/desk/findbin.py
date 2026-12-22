@@ -124,7 +124,7 @@ def fetch(ctx=None, run: str = "", src: str = "", workflow: str = "find-binaries
     about = json.loads(seen.stdout)
     if about["workflowName"] != workflow or about["conclusion"] != "success":
         return {"ok": False, "detail": f"not a successful {workflow} run: {about['url']}"}
-    same = fkproc.run(["git", "diff", "--quiet", about["headSha"], "--", crate], cwd=root, timeout=60)
+    same = fkproc.run(["git", "diff", "--quiet", about["headSha"], "--", crate], cwd=root, timeout=60)  # waiter: a local git diff the caller waits for
     if same.returncode != 0:
         return {"ok": False, "detail": f"that run was built from other sources than these ({about['headSha'][:10]})"}
     with tempfile.TemporaryDirectory(prefix="find-bin-") as download:
