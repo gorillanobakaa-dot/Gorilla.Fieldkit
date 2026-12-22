@@ -16,3 +16,12 @@
 - file: fieldkit/lifecycle/__init__.py
   swap: ['batchrows.refusal(tasks.ledger().get(a.arg), a.note) or ', '']
   why: done is accepted with rows nobody worked on
+- file: fieldkit/lifecycle/batchrows.py
+  swap: ['return bool(n) and not re.search', 'return True or re.search']
+  why: partly with no request behind it ends the job and the row is tried again for ever
+- file: fieldkit/lifecycle/batchrows.py
+  swap: ['r in only or ', '']
+  why: a check of rows already on main is forced to build
+- file: fieldkit/lifecycle/batchrows.py
+  swap: ['and len(detail) > 2', '']
+  why: blocked with no reason passes
