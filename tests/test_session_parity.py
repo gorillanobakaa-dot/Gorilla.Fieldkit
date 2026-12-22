@@ -57,3 +57,53 @@ def test_it_fails_when_a_rust_verb_is_not_in_the_help():
     assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
     e["flag"], e["rust"] = "", "nosuchverb"
     assert any("cost:opt:--date" in p for p in chk.problems(d, chk.binary()))
+
+
+def test_it_fails_when_proven_by_names_a_test_that_does_not_exist():
+    """2026-12-22: 38 wave 1 rows named tests/test_session_parity_w1.py, a file that was never committed."""
+    d = copy.deepcopy(DATA)
+    e = next(x for x in d["commands"]["cost"]["entries"] if x.get("proven_by"))
+    for ref in ("tests/test_no_such_file.py::test_x", "tests/test_session_parity.py::test_no_such_test", "tests/test_session_parity.py"):
+        e["proven_by"] = ref
+        assert any(e["id"] in p and "does not exist" in p for p in chk.problems(d)), ref
+
+
+def test_with_no_built_program_only_help_text_is_read(monkeypatch, tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "help.rs").write_text("ga realverb", encoding="utf-8")
+    (tmp_path / "src" / "own.rs").write_text('pub const HELP: &str = "ga ownverb --documented";\n"--parsed-but-undocumented"',
+                                             encoding="utf-8")
+    monkeypatch.setattr(chk, "CRATE", tmp_path)
+    text = chk.rust_help("realverb", None)
+    assert "realverb" in text and "ownverb --documented" in text and "--parsed-but-undocumented" not in text
+
+
+def test_a_wave_is_open_while_a_row_is_a_gap_or_unproven():
+    row = {"id": "r", "wave": 1, "status": "rust", "proven_by": "t"}
+    data = lambda **kw: {"commands": {"c": {"entries": [{**row, **kw}]}}}   # noqa: E731
+    assert chk.wave_open(data(), "1") == []
+    assert "gap" in chk.wave_open(data(status="gap"), "1")[0]
+    assert "proven_by" in chk.wave_open(data(proven_by=None), "1")[0]
+    assert chk.wave_open(data(), "9")
+
+
+def test_agent_sessions_has_no_gap_left_and_every_row_names_its_test():
+    rows = DATA["commands"]["agent-sessions"]["entries"]
+    assert [e["id"] for e in rows if e["status"] != "rust"] == []
+    assert all(e.get("proven_by") and e.get("proof") for e in rows)
+    assert next(h for h in DATA["hooks"] if h["command"] == "agent-sessions")["status"] == "rust"
+
+
+def test_it_fails_when_a_row_names_a_test_that_does_not_exist():
+    d = copy.deepcopy(DATA)
+    e = next(x for x in d["commands"]["agent-sessions"]["entries"] if x["id"] == "agent-sessions:verb:table")
+    e["proven_by"] = "tests/test_session_w2_agents_parity.py::test_no_such_test"
+    assert any("agent-sessions:verb:table" in p and "proven_by" in p for p in chk.problems(d, chk.binary()))
+
+
+
+def test_with_no_built_program_a_module_counts_by_its_help_text_only():
+    """2026-12-22: `ga metrics` prints its own HELP (counters_w2c.rs); the check read help.rs and main.rs only: main red."""
+    text = chk.rust_help("metrics report", None)
+    assert "--transcripts" in text and "--handovers" in text
+    assert "fn transcripts(" not in text                 # the parser of the module is not its help

@@ -94,6 +94,14 @@ def bisect(merges, verdicts):
     return {"culprit": merges[hi]["pr"], "sha": merges[hi].get("full") or merges[hi]["sha"]}
 
 
+FIX_MERGE = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/fix/main-")
+
+
+def fix_landed(messages):
+    """Pure: the PR number of a `fix/main-*` branch merged after the newest red run, else 0 (commit messages)."""
+    return next((int(m[1]) for m in (FIX_MERGE.match(str(x)) for x in reversed(list(messages))) if m), 0)
+
+
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
@@ -115,6 +123,9 @@ def read(gh):
                 if r.get("event") != "pull_request" and r.get("status") == "completed"
                 and r.get("conclusion") in ("success", *RED)}
         out["bisect"] = bisect(out["merges"], seen)
+        if out["pending"] and out.get("newest_red"):
+            after = gh._json("api", f"repos/{gh.slug}/compare/{out['newest_red']}...main") or {}
+            out["fix_landed"] = fix_landed((c.get("commit") or {}).get("message", "") for c in after.get("commits") or [])
     return out
 
 
@@ -158,8 +169,10 @@ def job_ended(rec, led):
 
 def due(r, seen, now, again_h, led=None, max_jobs=3):
     """Pure: is a (new) fix job due for this red? `seen`: {key: when started, or {at, job, n}}; `led`: the task ledger.
-    -> the key, or ''. Due: a new streak; the streak's job ended (proof) and fewer than max_jobs ran; again_h passed."""
-    if r["state"] != "red":
+    -> the key, or ''. Due: a new streak; the streak's job ended (proof) and fewer than max_jobs ran; again_h passed.
+    Never while a run is pending on code that already holds a merged fix/main-* PR: that run says whether it is fixed
+    (2026-12-22: a job took one of four slots for a red whose fix had merged 15 minutes before)."""
+    if r["state"] != "red" or (r.get("pending") and r.get("fix_landed")):
         return ""
     key = f"mainred:{r['last_green'][:12] or r['first_red'][:12]}"
     rec = seen.get(key)
@@ -173,7 +186,13 @@ def due(r, seen, now, again_h, led=None, max_jobs=3):
 
 
 def rerun_due(r, seen):
-    """Pure: the newest red run of a NEW streak, first attempt, not re-run yet -> its run id, else ''."""
+    """Pure: the newest red run of a NEW streak, first attempt, not re-run yet -> its run id, else ''.
+
+    Never while a newer main run waits or runs: main's runs share one place in the queue, so a re-run of the old commit
+    pushes the newest commit's waiting run out (2026-12-22: run 50935441351 was cancelled that way and the newest commit
+    was never tested). The newer run answers the same question for the code that is on main now."""
+    if r.get("pending"):
+        return ""
     if r["state"] != "red" or r.get("newest_attempt", 1) > 1 or r.get("first_red") != r.get("newest_red"):
         return ""
     m = re.search(r"/actions/runs/(\d+)", r.get("newest_url") or "")

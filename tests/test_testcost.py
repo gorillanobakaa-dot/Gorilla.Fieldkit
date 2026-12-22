@@ -295,6 +295,24 @@ def test_a_testmap_glob_selects_its_tests_and_an_empty_list_is_a_declaration(tmp
     assert pl["unmapped"] == [] and [Path(t).name for t in pl["tests"]] == ["test_pins.py"]
 
 
+def test_a_testmap_row_never_hides_the_test_that_names_the_file(tmp_path):
+    """PR 2290, 2026-12-22: the row for rust/x/** hid the one test that reads the map; its old pass was reused."""
+    r = _repo(tmp_path, {"tests/test_row.py": "x = 1\n", "tests/test_reader.py": "p = CRATE / 'parity.yaml'\n",
+                         "tests/test_far.py": "p = 'my-parity.yaml'\n", "tests/test_common.py": "p = 'main.rs'\n",
+                         "rust/x/parity.yaml": "a: 1\n", "rust/x/src/main.rs": "fn main(){}\n"},
+              "- {glob: 'rust/x/**', tests: [tests/test_row.py]}\n")
+    pl = testcost.plan(r, paths=["rust/x/parity.yaml"], diff_lines=lambda q: [])
+    assert sorted(Path(t).name for t in pl["tests"]) == ["test_reader.py", "test_row.py"]
+    pl = testcost.plan(r, paths=["rust/x/src/main.rs"], diff_lines=lambda q: [])
+    assert [Path(t).name for t in pl["tests"]] == ["test_row.py"]           # a shared name says nothing
+
+
+def test_the_real_map_sends_the_rust_parity_map_to_its_test():
+    root = Path(__file__).resolve().parents[1]
+    pl = testcost.plan(root, paths=["rust/gorilla-audit/parity.yaml"], diff_lines=lambda q: [])
+    assert "test_session_parity.py" in {Path(t).name for t in pl["tests"]}
+
+
 def test_an_also_row_adds_its_tests_and_the_file_keeps_its_own(tmp_path):
     r = _repo(tmp_path, {"tests/test_rationale.py": "x = 1\n", "tests/test_queue.py": "q = 'queue.yaml'\n",
                          "tests/test_other.py": "y = 1\n", "fieldkit/desk/rationale/queue.yaml": "a: 1\n"},

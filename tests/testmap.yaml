@@ -19,6 +19,7 @@
 - {glob: "projects/*/project.yaml", tests: [tests/test_cookbook_registry.py, tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/release-policy/**", tests: [tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/session-review.json", tests: [tests/test_session_review.py]}
+- {glob: "tests/fixtures/session_w2/**", tests: [tests/test_session_w2_parity.py, tests/test_session_w2_agents_parity.py]}
 - {glob: "tests/agent_sessions_fixtures.py", tests: [tests/test_agent_sessions.py]}
 - {glob: "tests/who_fake/**", tests: [tests/test_who.py]}
 - {glob: "fieldkit/session_selection.py", tests: [tests/test_session_review.py]}
@@ -56,7 +57,7 @@
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
-- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py]}
+- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py]}     # the map reads every module's help text
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}

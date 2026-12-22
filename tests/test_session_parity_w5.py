@@ -73,3 +73,37 @@ def test_program_word_is_the_same(cmd, tmp_path):
     propose.write(log, a, home=HOME)
     rust("teach", "propose", log, "--out", b, "--home", HOME)
     assert _load(b / "pipeline-draft.yaml") == _load(a / "pipeline-draft.yaml")
+
+def _transcript(tmp_path):
+    L = [{"timestamp": "2026-10-14T09:00:01Z", "message": {"content": [{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "git status\n", "description": "st"}}]}},
+         {"timestamp": "2026-10-14T09:00:02Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "a", "content": [{"type": "text", "text": "clean \u00e9"}]}]}},
+         {"timestamp": "2026-10-14T09:00:03Z", "message": {"content": [{"type": "tool_use", "id": "b", "name": "PowerShell", "input": {"command": "ls   -la /x"}}]}},
+         {"timestamp": "2026-10-14T09:00:04Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "b", "is_error": True, "content": "x" * 50}]}},
+         {"timestamp": "2026-10-14T09:00:05Z", "message": {"content": "plain words are left out"}}]
+    p = tmp_path / "session.jsonl"
+    p.write_text("\n".join(json.dumps(x) for x in L) + "\nnot json\n", encoding="utf-8")
+    return p
+
+def _same_but_the_clock(a, b):
+    drop = lambda t: [l for l in t.replace("\r\n", "\n").split("\n") if not l.startswith("Written by")]
+    return drop(a) == drop(b)
+
+@pytest.mark.parametrize("flags,kw", [([], {}), (["--max-chars", "20"], {"max_chars": 20}), (["--since", "2026-10-14T09:00:02"], {"since": "2026-10-14T09:00:02"}),
+                                      (["--tools", "Bash"], {"tools": ("Bash",)}), (["--title", "My log"], {"title": "My log"})])
+def test_teach_log_is_the_same_text(tmp_path, flags, kw):
+    from fieldkit import teach
+    src = _transcript(tmp_path)
+    recs = teach.calls(str(src), **{k: v for k, v in kw.items() if k in ("since", "tools")})
+    want = teach.render(recs, kw.get("title", "Teaching log"), str(src), max_chars=kw.get("max_chars", 4000))
+    out = tmp_path / "rs.md"
+    code, o, e = rust("teach", src, "--out", out, *flags)
+    assert code == 0, o + e
+    assert _same_but_the_clock(out.read_text(encoding="utf-8"), want)
+
+def test_teach_log_json_counts_and_refusals(tmp_path):
+    src = _transcript(tmp_path)
+    code, out, _ = rust("teach", src, "--out", tmp_path / "l.md", "--format", "json")
+    got = json.loads(out.splitlines()[0])
+    assert code == 0 and got["commands"] == 2 and got["failed"] == 1 and got["ok"] is True
+    assert rust("teach", tmp_path / "nope.jsonl", "--out", tmp_path / "x.md", "--home", tmp_path)[0] == 1
+    assert rust("teach", src)[0] == 2

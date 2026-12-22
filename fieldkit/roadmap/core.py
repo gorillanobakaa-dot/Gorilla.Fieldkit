@@ -16,6 +16,7 @@ A roadmap definition (roadmap.yaml in a project, or one entry of state/roadmaps.
       plan_rows: auto       # Fieldkit plan rows (docs/plan/rows), or {ids: [G17.29]}
       parity: {file: rust/x/parity.yaml, ref: origin/main, done_status: rust, waves: {1: "costs"}}
       jobs: [T-2026...]     # job ids: state/jobs/ID/state.json
+      running: true         # the jobs that run on this computer right now, and the ones waiting for a place
 
 Rules in done_when / doing_when (any one matching is enough): pr_merged KEY, pr_open KEY, commit KEY, row ID, file PATH.
 A source named in the file (not "auto") that cannot be read puts ONE line at the top of the page:
@@ -170,8 +171,22 @@ def src_jobs(cfg, repo):
     return {"jobs": got}, ""
 
 
+def src_running(cfg, repo):
+    """What works right now: the live jobs of the ledger (their own process is there, never the word `started` alone)
+    and the ones waiting for a place. Reads only."""
+    from fieldkit.lifecycle import tasks, waiting
+    now, book = time.time(), tasks.ledger()
+    live = [t for t in book.values() if t.get("status") == "started" and tasks.is_live(t, now, None)]
+    live = [{"what": _job_title(t), "since": str(t.get("at") or "")[:16]} for t in sorted(live, key=lambda t: str(t.get("at")))]
+    return {"running": live, "waiting": [{"what": _job_title(t)} for t in waiting.items()]}, ""
+
+
+def _job_title(t):
+    return re.sub(r"^\[[\w-]+\]\s*", "", str(t.get("title") or t.get("brief_name") or t.get("id") or "?"))[:110]
+
+
 SOURCES = (("git", src_git), ("github", src_github), ("plan_rows", src_plan_rows), ("parity", src_parity),
-           ("jobs", src_jobs))
+           ("jobs", src_jobs), ("running", src_running))
 
 
 def gather(cfg, repo):
@@ -263,6 +278,11 @@ def render(m, lang, now=None, since=None, text=False):
             v, nm = f["parity"][k], names.get(k, names.get(str(k), ""))
             out.append(f"  {k}  {nm}  {v[0]} / {v[1]}" if text else f"- {k}. {nm}: {v[0]} / {v[1]}")
         out.append("")
+    if "running" in f:
+        pre = "  " if text else "- "
+        out += [h2 + w["running"].format(n=len(f["running"])), ""]
+        out += [pre + w["running_since"].format(what=j["what"], since=j["since"]) for j in f["running"]] or [pre + w["none_yet"]]
+        out += [pre + w["waits"].format(what=j["what"]) for j in f.get("waiting") or []] + [""]
     out += [h2 + w["stages"], ""]
     if not m["stages"]:
         out += [w["empty_hint"], ""]

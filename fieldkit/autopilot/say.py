@@ -389,11 +389,11 @@ def line(r, command=""):
     (capture/distill.py reads the first line). r["command"]: already built from a tool's own inputs."""
     what = WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip()
     exact = r.get("command") or exact_command(r["route"], command, r["example"])
+    then = f"\n{r['then']}" if r.get("then") else ""
     if exact:
-        then = f"\n{r['then']}" if r.get("then") else ""
         return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact}{then}"
     todo = " ".join(DO.get(r["route"], r["use"]).split())
-    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}"
+    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}{then}"
 
 
 _ACCOUNT = re.compile(r"(?i)(^|/)(\.claude(\.json|/)|\.codex/|\.gemini/|\.ssh/|\.gnupg/|\.aws/|\.config/(gh|gcloud)/)"
@@ -477,12 +477,12 @@ def close_paths(full, most=3, budget=3000):
         folder, depth = queue.pop(0)
         try:
             with os.scandir(folder) as entries:
-                for e in entries:
+                for e in sorted(entries, key=lambda e: e.name):     # disk order differs per disk; the budget cut must not
                     seen += 1
                     if seen > budget:
                         break
                     if e.is_dir(follow_symlinks=False):
-                        if depth < (0 if wide else 2) and not e.name.startswith(".") and e.name not in ("node_modules", "target"):
+                        if depth < (0 if wide else 2) and not e.name.startswith(".") and e.name not in ("node_modules", "target", "__pycache__"):
                             queue.append((e.path, depth + 1))
                         continue
                     score = difflib.SequenceMatcher(None, want, e.name.lower()).ratio()
