@@ -816,6 +816,30 @@ signatures:
   cause: "A new workflow job names a GitHub Action by a moving tag; P132 wants a full commit SHA."
   fix: "Copy the pinned line already used in the same workflow: uses: actions/checkout@SHA # v4"
 
+- id: ci-parity-map-not-regenerated
+  pattern: "parity: \\S+ is only in the (code|file)"
+  whole_log: true
+  gate: tests/test_session_parity.py
+  source: "main run 50930929067 on 2026-12-22: merges added functions to an old session reader and parity.yaml was not regenerated"
+  cause: "rust/gorilla-audit/parity.yaml lists every capability of the old readers; the code changed and the list did not."
+  fix: "Run python rust/gorilla-audit/parity_gen.py and commit parity.yaml"
+
+- id: ci-parity-verb-not-in-help
+  pattern: "is not in the built program's help"
+  whole_log: true
+  gate: tests/test_session_parity.py
+  source: "main run 50930929067 on 2026-12-22: ga metrics keeps its help in its own module and the check read help.rs and main.rs only"
+  cause: "parity.yaml calls a capability `rust`, but its verb or option is in no help text."
+  fix: "Put the verb and its options in the module's HELP constant (const ...HELP: &str), or set the entry back to gap"
+
+- id: ci-hook-proof-verdicts-differ
+  pattern: "differing verdicts: \\["
+  whole_log: true
+  gate: tests/test_hook_rust_parity.py
+  source: "PR 2258 and main run 50930929067 on 2026-12-22: the same refusal named other close paths, because the listing order and other tests' files moved the search budget"
+  cause: "The Rust client and the Python hook gave different text for one call; often the answer reads a folder that changes during the run."
+  fix: "Compare the two answers in the log. Same verdict and other paths: make the listing sorted or point the case in fieldkit/hookd/proof_corpus.json at a folder no test writes. Other verdict: fix rust/gorilla-hook"
+
 - id: lesson-names-unknown-command
   pattern: "docs/LESSONS\\.yaml:\\d+: .*unknown choice"
   whole_log: true
@@ -847,3 +871,27 @@ signatures:
   source: "main red twice on 2026-12-21: each PR green alone, red joined (G12.5)"
   cause: "A PR's green CI ran on an older main; another merge since then changed what its docs or README must agree with."
   fix: "the train now tests a lone PR again on the newest main when main moved in code, tests or docs (batch.needs_fresh_run); a red main with one named merge gets a revert PR from the keeper"
+
+- id: ci-reuse-stays-zero
+  pattern: "ci-tests: nothing reused from \\d+ earlier result file\\(s\\) of heads .* - (other runner image or packages|change since that run could not be mapped|old receipt|no earlier run of this pull request left results)"
+  whole_log: true
+  gate: tests/test_cireuse.py
+  source: "G12.4, 2026-12-21: a one-line fix re-ran all 94 check runs of PR 2270; the keeper alarm names this id when reuse is 0 on 3 re-pushed runs in a row"
+  cause: A re-pushed PR run reused no green test file, for a reason that is not 'sources changed' (receipts missing or cancelled-run results not kept, other runner image, change map failed).
+  fix: "Read the reason on the shard line `ci-tests: nothing reused ...` and fix that cause (.github/ci_file_proof.py, fieldkit/method/cireuse.py); the keeper rule ci_reuse tells Zero once per reason."
+
+- id: ci-printed-command-unknown
+  pattern: "a command printed by the code does not run"
+  whole_log: true
+  gate: tests/test_command_strings.py
+  source: "main red 2026-12-21, run 50863002502 (PR 2253 printed `fk emerge run resvg`; fk has no emerge name)"
+  cause: "Code printed a NEXT or hint with a command that is not in the command tree (fk emerge instead of fieldkit emerge)."
+  fix: "print the real command (fieldkit emerge run resvg); the scan names the file and line"
+
+- id: ci-windows-reserved-port-range
+  pattern: "test_linkcheck\\.py[\\s\\S]{0,200}WinError 10013"
+  whole_log: true
+  gate: tests/test_linkcheck.py
+  source: "main red 2026-12-22, run 50928968191, windows shard 14"
+  cause: "Windows excludes port ranges per protocol; UDP picked the port every time and 20 ports in a row were excluded for TCP."
+  fix: "a server that needs one port for both lets TCP and UDP take turns choosing it (kits/linkcheck/linkcheck.py Server)"

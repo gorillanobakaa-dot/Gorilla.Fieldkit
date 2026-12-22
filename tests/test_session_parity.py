@@ -71,3 +71,10 @@ def test_it_fails_when_a_row_names_a_test_that_does_not_exist():
     e = next(x for x in d["commands"]["agent-sessions"]["entries"] if x["id"] == "agent-sessions:verb:table")
     e["proven_by"] = "tests/test_session_w2_agents_parity.py::test_no_such_test"
     assert any("agent-sessions:verb:table" in p and "proven_by" in p for p in chk.problems(d, chk.binary()))
+
+
+def test_with_no_built_program_a_module_counts_by_its_help_text_only():
+    """2026-12-22: `ga metrics` prints its own HELP (counters_w2c.rs); the check read help.rs and main.rs only: main red."""
+    text = chk.rust_help("metrics report", None)
+    assert "--transcripts" in text and "--handovers" in text
+    assert "fn transcripts(" not in text                 # the parser of the module is not its help

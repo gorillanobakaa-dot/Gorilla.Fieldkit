@@ -3,8 +3,9 @@
 An old reader may go only when every row of its command is `rust` (or `keep-python` with a reason). Three things fail:
   1. an old reader module is missing while parity.yaml still has a gap for its command;
   2. a capability of the code or of the inventory is missing from parity.yaml (it is regenerated and compared);
-  3. a Rust verb named in parity.yaml is not in the built program's help (or, with no built program, in help.rs).
+  3. a Rust verb named in parity.yaml is not in the built program's help (or, with no built program, in the help text of its source).
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,7 @@ MUST_HAVE = {   # the options Zero found as gaps (the brief) and the first wave
     "cost": ("--bill", "--date", "--mine", "--peer", "--since", "--until"),
     "session-cost": ("--live", "--warn-usd", "--doctor", "--interval", "--calls", "--assume", "--list"),
 }
+HELP_CONST = re.compile(r'const \w*HELP\w*: &str = "((?:[^"\\]|\\.)*)"', re.S)
 STATUS = ("rust", "gap", "keep-python")
 
 
@@ -32,8 +34,13 @@ def rust_help(verb, exe):
     if exe:
         r = subprocess.run([str(exe), "help", verb.split()[0]], capture_output=True, text=True, timeout=60)
         return r.stdout + r.stderr
-    # no built program: the help text lives in help.rs, main.rs and the verb modules that own their HELP (sessions_w2.rs)
-    return "".join((CRATE / "src" / n).read_text(encoding="utf-8") for n in ("help.rs", "main.rs", "sessions_w2.rs"))
+    # Not built here: the same help from its source. A module with its own HELP text (counters_w2c.rs) counts by that text
+    # only, never by the options its parser mentions.
+    out = [(CRATE / "src" / n).read_text(encoding="utf-8") for n in ("help.rs", "main.rs")]
+    for f in sorted((CRATE / "src").glob("*.rs")):
+        if f.name not in ("help.rs", "main.rs"):
+            out += HELP_CONST.findall(f.read_text(encoding="utf-8"))
+    return "\n".join(out)
 
 
 def problems(data, exe=None, root=ROOT):

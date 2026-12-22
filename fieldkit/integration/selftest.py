@@ -90,6 +90,12 @@ def satisfy(st, cfg, ctype, rule, name):
         for o in osn:
             st.add(".github/workflows/e2e.yml", f"jobs:\n  e2e-{name}-{o}:\n    runs-on: {runs[o]}" if not st.files.get(
                 ".github/workflows/e2e.yml") else f"  e2e-{name}-{o}:\n    runs-on: {runs[o]}")
+    elif t == "card_cli":
+        st.cards[name].setdefault("doors", {})["cli"] = f"fieldkit {name}"
+    elif t == "card_tui":
+        st.cards[name].setdefault("doors", {})["tui_why"] = "a fixture with no screen"
+    elif t == "card_agents":
+        pass                                     # satisfied by saying nothing (= all); the omission ties it to one agent
     elif t == "card_only":
         pass                                     # satisfied by having no twin; the omission adds one (build)
     else:
@@ -123,6 +129,11 @@ def build(root, kind, omit=None):
                         satisfy(st, cfg, "tool", r2, name)
             else:
                 satisfy(st, cfg, ctype, rule, name)
+    if omit == ("tool", "7-agents"):
+        st.cards[PRIMARY[kind]["tool"]]["agents"] = ["claude"]
+    if omit == ("tool", "7-cli"):                # a card whose only entry is one vendor's settings file
+        st.cards[PRIMARY[kind]["tool"]]["doors"] = {"cli": ".claude/settings.json hook", "tui_why": "none"}
+        st.cards[PRIMARY[kind]["tool"]]["entry"] = [".claude/settings.json"]
     if omit == ("tool", "6-only"):               # a second card for the same job
         first = st.cards[PRIMARY[kind]["tool"]]
         st.cards["twin"] = {"id": "twin", "entry": first.get("entry"), "effects": ["writes-files"]}

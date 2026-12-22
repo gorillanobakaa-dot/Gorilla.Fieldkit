@@ -1823,6 +1823,13 @@ def rule_kpi(p, cfg, st, ctx):
     return kpi.rule_kpi(p, cfg, st, ctx)
 
 
+def rule_ci_reuse(p, cfg, st, ctx):
+    """G12.4: reuse 0 on 3 re-pushed PR runs in a row, for a reason other than 'sources changed': one alarm to Zero
+    per reason (method/cireuse.py). Reads only; no model; no time limit."""
+    from ..method import cireuse
+    return cireuse.rule_ci_reuse(p, cfg, st, ctx)
+
+
 def rule_milestone_aar(p, cfg, st, ctx):
     """G15.47: a draft after-action review at each milestone; said once in Zero's hook file; no model (aarwake.py)."""
     from . import aarwake
@@ -1850,7 +1857,7 @@ def cfg_rules(cfg):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
