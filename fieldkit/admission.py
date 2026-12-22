@@ -18,6 +18,11 @@ holds it (pid, kind, label, since) for the load report; it is advice only, the l
 N: fieldkit.local.json admission.slots when set (1 to 16), else min(2, physical cores / 2, RAM GB / 4), at least 1.
 While the CPU is at or above the build governor's target + 3 (about 70 C), one slot fewer is offered (never fewer
 than one), so a hot computer starts nothing new beside its running job. No model is asked anything: zero tokens.
+
+A job that only WAITS (for GitHub CI, for a person) does no heavy work, so it gives its slot back: `with resting(WHY):`
+around the wait. The next job in the queue runs meanwhile; after the wait the job queues for a slot again. The slot
+belongs to the process that took it (often a parent, `fieldkit guard`), so the waiter asks it through one small file
+whose name says how far they are: rest-PID.ask -> .free (given back) -> .back (wanted again) -> gone (held again).
 """
 import json
 import os
@@ -25,6 +30,7 @@ import subprocess
 from fieldkit import proc as fkproc
 import sys
 import tempfile
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -165,6 +171,116 @@ def holders(root=None):
     return out
 
 
+def _me():
+    import psutil
+    return f"{os.getpid()} {psutil.Process().create_time():.3f}"
+
+
+def _lives(who):
+    """Is the process that wrote `who` ("pid start-time") still the one running? A reused pid is not."""
+    import psutil
+    try:
+        pid, born = who.split()
+        return abs(psutil.Process(int(pid)).create_time() - float(born)) < 1
+    except psutil.AccessDenied:
+        return True
+    except (ValueError, psutil.Error):
+        return False
+
+
+def _step(src, dst):
+    """Rename one rest file; -> False when `src` is not there (the other side moved it first)."""
+    for left in range(20, -1, -1):
+        try:
+            os.replace(src, dst)
+            return True
+        except FileNotFoundError:
+            return False
+        except PermissionError:               # Windows: the other side is reading it this instant
+            if not left:
+                raise
+            time.sleep(0.05)
+
+
+class _Keeper(threading.Thread):
+    """Beside a held slot: gives it back while a job inside only waits, and queues for one again afterwards."""
+
+    def __init__(self, slot, take, queue, root=None):
+        super().__init__(daemon=True, name="admission-keeper")
+        base = Path(root or home()) / f"rest-{os.getpid()}"
+        self.ask, self.free, self.back = (base.with_suffix(x) for x in (".ask", ".free", ".back"))
+        self.slot, self.take, self.queue, self.over = slot, take, queue, threading.Event()
+        self.marker = None
+
+    def _look(self):
+        if self.slot:
+            if self.ask.exists() and _step(self.ask, self.free):
+                self.slot.release()
+                self.slot = None
+            return
+        if self.free.exists():
+            try:
+                if _lives(self.free.read_text(encoding="utf-8")):
+                    return
+            except OSError:
+                return                        # moved to .back this instant: seen on the next look
+        self.slot = self.take()               # wanted again, or the waiter died: this job works on, so it queues
+        if self.slot:
+            self._unmark()
+            self.free.unlink(missing_ok=True)
+            self.back.unlink(missing_ok=True)
+        elif self.marker is None:
+            self.marker = self.queue()        # the load report shows it queued
+
+    def _unmark(self):
+        if self.marker is not None:
+            self.marker.unlink(missing_ok=True)
+            self.marker = None
+
+    def run(self):
+        while not self.over.wait(POLL_S):
+            try:
+                self._look()
+            except OSError:                   # a file busy for an instant: the next look settles it
+                continue
+
+    def end(self):
+        self.over.set()
+        self.join()
+        self._unmark()
+        for p in (self.ask, self.free, self.back):
+            p.unlink(missing_ok=True)
+        if self.slot:
+            self.slot.release()
+
+
+@contextmanager
+def resting(why="", root=None, say=lambda s: print(s, flush=True), sleep=time.sleep):
+    """Around a pure wait inside a heavy job: its slot goes to the next job, and is queued for again at the end.
+    Outside a slot, or when another part of the same job rests already, it does nothing."""
+    import psutil
+    holder = os.environ.get(NESTED, "").split(":")[0]
+    base = Path(root or home()) / f"rest-{holder}"
+    ask, free, back = (base.with_suffix(x) for x in (".ask", ".free", ".back"))
+    if not holder.isdigit() or any(p.exists() for p in (ask, free, back)):
+        yield False
+        return
+    new = base.with_suffix(f".{os.getpid()}.new")
+    new.write_text(_me(), encoding="utf-8")   # whole before it is seen: the holder never reads half a file
+    _step(new, ask)
+    say(f"ADMISSION  resting: only waiting{' for ' + why if why else ''}; the next heavy job may run meanwhile")
+    try:
+        yield True
+    finally:
+        try:
+            ask.unlink()                      # never given back (a short wait, an older holder): it is still held
+        except FileNotFoundError:
+            if _step(free, back):
+                while back.exists() and psutil.pid_exists(int(holder)):
+                    sleep(POLL_S)
+                say("ADMISSION  working again: the slot is held")
+
+
 def _waiting_path(root=None):
     return Path(root or home()) / "waiting"
 
@@ -219,7 +335,7 @@ def admitted(kind="other", label="", wait=None, root=None, say=lambda s: print(s
         return
     local = _local() if local is None else local
     base, hot = base_slots(local), hot_line(local)
-    t0, marker, slot = now(), None, None
+    t0, marker, slot, keeper = now(), None, None, None
     try:
         while True:
             slot = try_take(offered(base, temp_fn(), hot), kind, label, root)
@@ -237,13 +353,16 @@ def admitted(kind="other", label="", wait=None, root=None, say=lambda s: print(s
             marker = None
             say(f"ADMISSION  admitted after {now() - t0:.0f} s in the queue")
         os.environ[NESTED] = f"{os.getpid()}:{slot.i}"
+        keeper = _Keeper(slot, lambda: try_take(offered(base, temp_fn(), hot), kind, label, root),
+                         lambda: _mark_waiting(kind, label, root), root)
+        keeper.start()
         yield slot
     finally:
         if marker is not None:
             marker.unlink(missing_ok=True)
         if slot:
             os.environ.pop(NESTED, None)
-            slot.release()
+            keeper.end() if keeper else slot.release()
 
 
 def run(cmd, kind="other", label="", wait=None, root=None, call=fkproc.call, cwd=None):
