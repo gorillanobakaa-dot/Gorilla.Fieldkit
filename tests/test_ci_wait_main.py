@@ -96,6 +96,8 @@ def test_every_workflow_of_the_repository_counts_not_a_guessed_tests_yml():
     assert train.main_cover_all(runs, "a")[0] == "red"
     assert train.main_cover_all([wrun(1, "a", "CI"), wrun(2, "a", "x", status="queued")], "a")[0] == "pending"
     assert train.main_cover_all([wrun(1, "a", "ci")], "a")[0] == "green"
+    quick, full = wrun(1, "a", "plain messages"), wrun(2, "a", "tests")
+    assert train.main_cover_all([quick, full], "a") == ("green", full)      # the answer names the run that decided
 
 
 def test_wait_main_never_asks_for_a_named_workflow():

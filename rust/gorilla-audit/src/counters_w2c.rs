@@ -21,6 +21,7 @@ pub const HELP: &str = "ga metrics|refusals|kpi   (G17.29 wave 2c: the reading h
   metrics report --transcripts DIR [--handovers FILE] [--since D] [--until D]   the long-horizon lines these two can read
   refusals list [--state DIR] [--policy FILE] [--json]                  every refusal reason, how often, whether its defect row is open
   refusals hook [--state DIR] [--policy FILE]                           the room hook's line; empty when none is open
+  refusals lost [--state DIR] [--policy FILE]                           JSON: minutes lost per refusal reason (an estimate), most first
   kpi [--line | --json] [--state DIR] [--tz-minutes N]                  the table (or line) from the last saved pass; exit 3 on an alarm
   kpi judge --facts FILE --config FILE [--state FILE] --now N --absolute N --working N   judge facts into the nine KPIs (pure)
   Dates: YYYY-MM-DD or an ISO time; a time with no zone is read as UTC (--tz-minutes N shifts it to a local zone).
@@ -648,6 +649,7 @@ fn refusals(o: &Opt) -> Result<u8, Fail> {
             if open > 0 { println!("{} repeated refusals open - fieldkit refusals list", open); }
             Ok(0)
         }
+        "lost" => { print!("{}", lost(&dir, o)); Ok(0) }
         "list" => {
             if o.json {
                 let j = Json::Arr(s.iter().map(|e| o_e(e)).collect());
@@ -662,7 +664,7 @@ fn refusals(o: &Opt) -> Result<u8, Fail> {
             println!("NEXT: {}", if open > 0 { "triage each OPEN defect; close it with `fieldkit refusals close KEY --test FILE::TEST` (a false positive needs a test proving the read passes)" } else { "nothing open" });
             Ok(0)
         }
-        v => Err((2, format!("refusals {}: use list or hook (record, close, sync stay in Python)", v))),
+        v => Err((2, format!("refusals {}: use list, hook or lost (record, close, sync stay in Python)", v))),
     }
 }
 
@@ -938,4 +940,54 @@ fn parse_kpi_yaml(text: &str) -> Json {
     }
     if let Some((bk, m)) = block.take() { top.push((bk, Json::Obj(m))); }
     Json::Obj(top)
+}
+
+/// Python's repr of a float: 3.0 stays "3.0", 0.1 stays "0.1" (numstr drops the ".0" an int would not have).
+fn pyfloat(x: f64) -> String { if x.fract() == 0.0 && x.abs() < 1e15 { format!("{:.1}", x) } else { format!("{}", x) } }
+
+/// round(x, nd) as Python does: the correctly rounded decimal string, read back.
+fn pyround_to(x: f64, nd: usize) -> f64 { format!("{:.*}", nd, x).parse().unwrap_or(x) }
+
+/// A number the YAML reader may hand over as text.
+fn ynum(v: &Json) -> Option<f64> { v.num().or_else(|| v.str().and_then(|s| s.trim().parse().ok())) }
+
+/// refusals.lost(): [{key, tool, count, machines, minutes, hours, defect}] by minutes lost, most first (G17.29 wave 2 rest).
+fn lost(dir: &Path, o: &Opt) -> String {
+    let p = o.policy.clone().or_else(|| std::env::var_os("FIELDKIT_REFUSALS_POLICY").map(PathBuf::from)).unwrap_or_else(|| PathBuf::from("fieldkit/refusals_policy.yaml"));
+    let pol = read_text(&p).and_then(|t| crate::yaml::parse(&t).ok()).unwrap_or(Json::Null);
+    let mins = pol.get("lost_minutes");
+    let dfx = read_text(&dir.join("refusal-defects.json")).and_then(|t| json::parse(&t).ok()).unwrap_or(Json::Null);
+    // (key as json text, key, tool, count, machines, minutes)
+    let mut by: Vec<(String, Json, Json, i64, Vec<String>, f64)> = vec![];
+    for r in ledger_rows(dir) {
+        let k = r.get("key").dump();
+        let at = match by.iter().position(|x| x.0 == k) { Some(i) => i, None => { by.push((k, r.get("key").clone(), r.get("tool").clone(), 0, vec![], 0.0)); by.len() - 1 } };
+        let e = &mut by[at];
+        e.3 += 1;
+        let m = match r.get("machine") { Json::Str(s) if !s.is_empty() => s.clone(), _ => "?".to_string() };
+        if !e.4.contains(&m) { e.4.push(m); }
+        let per = match r.get("lost_min").num() {
+            Some(x) => x,
+            None => r.get("tool").str().and_then(|t| ynum(mins.get(t))).or_else(|| ynum(mins.get("default"))).unwrap_or(5.0),
+        };
+        e.5 += per;
+    }
+    let mut rows: Vec<(Json, Json, i64, Vec<String>, f64, f64, String)> = by.into_iter().map(|(_, key, tool, c, mut ms, m)| {
+        ms.sort();
+        let defect = dfx.get(key.s()).get("status").str().unwrap_or("-").to_string();
+        (key, tool, c, ms, pyround_to(m, 1), pyround_to(m / 60.0, 2), defect)
+    }).collect();
+    rows.sort_by(|a, b| b.4.partial_cmp(&a.4).unwrap_or(std::cmp::Ordering::Equal));
+    if rows.is_empty() { return "[]\n".to_string(); }
+    let mut s = String::from("[\n");
+    for (i, (key, tool, c, ms, m, h, d)) in rows.iter().enumerate() {
+        if i > 0 { s.push_str(",\n"); }
+        s.push_str(&format!(" {{\n  \"key\": {},\n  \"tool\": {},\n  \"count\": {},\n  \"machines\": [\n", pydump(key, None), pydump(tool, None), c));
+        s.push_str(&ms.iter().map(|m| { let mut q = String::new(); pyq(&mut q, m); format!("   {}", q) }).collect::<Vec<_>>().join(",\n"));
+        let mut dq = String::new();
+        pyq(&mut dq, d);
+        s.push_str(&format!("\n  ],\n  \"minutes\": {},\n  \"hours\": {},\n  \"defect\": {}\n }}", pyfloat(*m), pyfloat(*h), dq));
+    }
+    s.push_str("\n]\n");
+    s
 }

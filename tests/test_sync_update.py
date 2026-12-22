@@ -253,3 +253,27 @@ def test_g17_30_keeper_part_note_is_shipped_not_written(tmp_path):
     slotfill.rule_plan_flip(p, {}, st, ctx)
     assert row.read_text(encoding="utf-8") == before
     assert shipped and "PR 7" in shipped[0][0]["docs/plan/rows/X1.md"]
+
+
+def test_a_row_with_its_own_file_is_marked_there_and_the_generated_copy_is_left_alone(tmp_path):
+    """2026-12-22: the mark went into the owner's generated copy; adopt() took it for an edit by hand and wrote it into
+    the main checkout, which then stayed dirty and behind main."""
+    from fieldkit.lifecycle import slotfill
+    p, st, ctx, _, row, shipped = _flip_ports(tmp_path, "X1: the fix")
+    row.write_text("---\nstate: PARTLY\nplan: a\n---\nFirst line.\nSecond line.\n", encoding="utf-8")
+    copy = tmp_path.parent / (tmp_path.name + "-owner-copy.md")
+    copy.write_text("| X1 | do it | PARTLY |\n", encoding="utf-8")
+    p.plan_files = lambda: (str(copy), "")
+    before = row.read_bytes()
+    slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert copy.read_text(encoding="utf-8") == "| X1 | do it | PARTLY |\n" and row.read_bytes() == before
+    text = shipped[0][0]["docs/plan/rows/X1.md"]
+    assert "state: DONE: PR 7 (merge abcdef12), NOT verified until released" in text
+    assert "First line.\nSecond line." in text and st["rows"]["X1"]["closed"]
+
+
+def test_a_row_main_already_calls_done_is_not_shipped_again(tmp_path):
+    from fieldkit.lifecycle import slotfill
+    p, st, ctx, _, row, shipped = _flip_ports(tmp_path, "X1: the fix")
+    row.write_text("---\nstate: DONE: by hand\n---\nText.\n", encoding="utf-8")
+    assert slotfill.rule_plan_flip(p, {}, st, ctx) and not shipped and st["rows"]["X1"]["closed"]

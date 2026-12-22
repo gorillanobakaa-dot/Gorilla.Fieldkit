@@ -62,8 +62,12 @@ hooks:
   file: fieldkit/lifecycle/board.py
   file_exists: true
   what: agentsessions adapters
-  status: gap
+  status: rust
   wave: 2
+  proof: 'fieldkit/sessioncontrol/engine.py read_local (the board of open sessions: fk session control, roundup, remote) reads agent-sessions
+    list --json through gorilla-audit and falls back to the old reader with a line in rust-fallback.log; FIELDKIT_SESSIONS_READER=python keeps
+    the old reader'
+  proven_by: tests/test_session_w2_agents_parity.py::test_the_session_board_reads_through_rust_and_falls_back_with_a_log
 commands:
   relapse:
     modules:
@@ -455,224 +459,329 @@ commands:
     - id: cost:opt:--bill
       kind: option
       what: --bill
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --bill
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--date
       kind: option
       what: --date
-      status: rust
       wave: 1
-      rust: relapse
+      status: rust
+      rust: cost-daily
       flag: --date
-      proof: '2026-12-20: Rust $190.37 for 7052 messages; claude-code $188.95 vs old session-cost $188.9452'
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--mine
       kind: option
       what: --mine
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --mine
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--peer
       kind: option
       what: --peer
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --peer
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:opt:--since
       kind: option
       what: --since
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --since
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:opt:--until
       kind: option
       what: --until
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --until
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_daily._cut
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_cut
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily._machine
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_machine
-      status: gap
       wave: 1
+      status: keep-python
+      why: it asks the peers machine registry (a separate tool) for this machine's tag; Rust is given the tag with --machine, as cost-report already is
     - id: cost:fn:cost_daily._plan
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_plan
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      flag: --plan
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily._title
       kind: routine
       what: fieldkit/tokens/cost_daily.py::_title
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.answer
       kind: routine
       what: fieldkit/tokens/cost_daily.py::answer
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the link listener's reply to the other machine's cost question, part of the Python link server; it goes when the link goes
     - id: cost:fn:cost_daily.board_row
       kind: routine
       what: fieldkit/tokens/cost_daily.py::board_row
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.first_prompt
       kind: routine
       what: fieldkit/tokens/cost_daily.py::first_prompt
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.from_cable
       kind: routine
       what: fieldkit/tokens/cost_daily.py::from_cable
-      status: gap
       wave: 1
+      status: keep-python
+      why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/) and never opens a connection
     - id: cost:fn:cost_daily.line
       kind: routine
       what: fieldkit/tokens/cost_daily.py::line
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.main
       kind: routine
       what: fieldkit/tokens/cost_daily.py::main
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.measure_day
       kind: routine
       what: fieldkit/tokens/cost_daily.py::measure_day
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_daily.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_candidates
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.peer_name
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_name
-      status: gap
       wave: 1
+      status: keep-python
+      why: it asks the household link registry (a separate Python tool) for the other machine's name; Rust is given it with --peer-name
     - id: cost:fn:cost_daily.peer_numbers
       kind: routine
       what: fieldkit/tokens/cost_daily.py::peer_numbers
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      flag: --peer
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_text_with_board_row_and_peer_is_the_same_bytes
     - id: cost:fn:cost_daily.when_text
       kind: routine
       what: fieldkit/tokens/cost_daily.py::when_text
-      status: gap
       wave: 1
+      status: keep-python
+      why: it only writes the time of a cable answer into the line, and Rust does not make cable calls (from_cable stays Python)
     - id: cost:fn:cost_daily.window
       kind: routine
       what: fieldkit/tokens/cost_daily.py::window
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:fn:cost_report.combine
       kind: routine
       what: fieldkit/tokens/cost_report.py::combine
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.days_in
       kind: routine
       what: fieldkit/tokens/cost_report.py::days_in
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.local_day
       kind: routine
       what: fieldkit/tokens/cost_report.py::local_day
-      status: gap
       wave: 1
+      status: keep-python
+      why: a one-line date helper inside the old report; Rust computes its local days itself (days_in) and the report rows are proven equal
     - id: cost:fn:cost_report.main
       kind: routine
       what: fieldkit/tokens/cost_report.py::main
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.measure
       kind: routine
       what: fieldkit/tokens/cost_report.py::measure
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:fn:cost_report.peer_candidates
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_candidates
-      status: gap
       wave: 1
+      status: gap
     - id: cost:fn:cost_report.peer_days
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_days
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.peer_numbers
       kind: routine
       what: fieldkit/tokens/cost_report.py::peer_numbers
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_peer_and_bill_is_the_same
     - id: cost:fn:cost_report.text
       kind: routine
       what: fieldkit/tokens/cost_report.py::text
-      status: gap
       wave: 1
+      status: gap
     - id: cost:verb:daily
       kind: verb
       what: daily
-      status: rust
       wave: 1
-      rust: relapse
+      status: rust
+      rust: cost-daily
       flag: --date
-      proof: window and dollars only; the Board line, peer file and keep-warm line are still Python (gap)
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_json_is_the_same
     - id: cost:verb:report
       kind: verb
       what: report
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
     - id: cost:verb:firstcall
       kind: verb
       what: firstcall
-      status: gap
       wave: 1
+      status: keep-python
+      why: it starts a real headless Claude call in a folder and counts the tokens of that call; that needs the claude program and a model, so it is not a reader; it stays the launcher it is
     - id: cost:verb:reads
       kind: verb
       what: reads
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the re-read guard, a separate tool (read_guard) with its own card; `fk cost reads` only hands over to it
     - id: cost:verb:session
       kind: verb
       what: session
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --list
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: cost:verb:goal
       kind: verb
       what: goal
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the /goal cost warning, a separate tool (goal_cost) with its own card; `fk cost goal` only hands over to it
     - id: cost:verb:guard
       kind: verb
       what: guard
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the cost brake that can retire an idle session, a separate tool (costguard) that acts on sessions; it is not a reader and stays one program until its own row
     - id: cost:verb:audit
       kind: verb
       what: audit
-      status: gap
       wave: 1
+      status: keep-python
+      why: it is the token audit, a separate tool (token_audit) with its own card; `fk cost audit` only hands over to it
     - id: cost:verb:economy
       kind: verb
       what: economy
-      status: gap
       wave: 1
+      status: keep-python
+      why: it writes the agent economy settings, a separate tool (economy cli); `fk cost economy` only hands over to it
     - id: cost:output:one line for the owner (text)
       kind: output
       what: one line for the owner (text)
-      status: gap
       wave: 1
+      status: rust
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_first_prompt_and_no_peer_text_is_the_same_bytes
     - id: cost:output:--json one object
       kind: output
       what: --json one object
-      status: gap
+      status: rust
       wave: 1
+      rust: cost-report
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
+      proven_by: tests/test_session_parity_w1.py::test_cost_report_mine_is_the_same
   session-cost:
     modules:
     - fieldkit/tokens/session_cost.py
@@ -737,13 +846,21 @@ commands:
     - id: session-cost:opt:--assume
       kind: option
       what: --assume
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --assume
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--calls
       kind: option
       what: --calls
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --calls
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--doctor
       kind: option
       what: --doctor
@@ -752,54 +869,84 @@ commands:
     - id: session-cost:opt:--interval
       kind: option
       what: --interval
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --interval
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--list
       kind: option
       what: --list
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --list
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--live
       kind: option
       what: --live
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--polls
       kind: option
       what: --polls
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --polls
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:opt:--since
       kind: option
       what: --since
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --since
-      proof: 'same window as the old reader on 2026-12-20: claude-code $188.95 vs $188.9452'
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--source
       kind: option
       what: --source
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --source
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--until
       kind: option
       what: --until
       status: rust
       wave: 1
-      rust: relapse
+      rust: session-cost
       flag: --until
-      proof: --until is exclusive, as in the old reader
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:opt:--warn-usd
       kind: option
       what: --warn-usd
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --warn-usd
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._activity_mtime
       kind: routine
       what: fieldkit/tokens/session_cost.py::_activity_mtime
@@ -833,8 +980,11 @@ commands:
     - id: session-cost:fn:session_cost._k
       kind: routine
       what: fieldkit/tokens/session_cost.py::_k
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
@@ -848,8 +998,11 @@ commands:
     - id: session-cost:fn:session_cost._parse_ts
       kind: routine
       what: fieldkit/tokens/session_cost.py::_parse_ts
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._pb
       kind: routine
       what: fieldkit/tokens/session_cost.py::_pb
@@ -888,8 +1041,11 @@ commands:
     - id: session-cost:fn:session_cost.canonical_model
       kind: routine
       what: fieldkit/tokens/session_cost.py::canonical_model
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.doctor
       kind: routine
       what: fieldkit/tokens/session_cost.py::doctor
@@ -908,8 +1064,11 @@ commands:
     - id: session-cost:fn:session_cost.in_window
       kind: routine
       what: fieldkit/tokens/session_cost.py::in_window
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.is_file
       kind: routine
       what: fieldkit/tokens/session_cost.py::is_file
@@ -918,28 +1077,44 @@ commands:
     - id: session-cost:fn:session_cost.live
       kind: routine
       what: fieldkit/tokens/session_cost.py::live
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:fn:session_cost.load_prices
       kind: routine
       what: fieldkit/tokens/session_cost.py::load_prices
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.main
       kind: routine
       what: fieldkit/tokens/session_cost.py::main
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.measure
       kind: routine
       what: fieldkit/tokens/session_cost.py::measure
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.newest
       kind: routine
       what: fieldkit/tokens/session_cost.py::newest
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.owns
       kind: routine
       what: fieldkit/tokens/session_cost.py::owns
@@ -948,18 +1123,27 @@ commands:
     - id: session-cost:fn:session_cost.price_call
       kind: routine
       what: fieldkit/tokens/session_cost.py::price_call
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.prices
       kind: routine
       what: fieldkit/tokens/session_cost.py::prices
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.rate
       kind: routine
       what: fieldkit/tokens/session_cost.py::rate
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.read
       kind: routine
       what: fieldkit/tokens/session_cost.py::read
@@ -968,18 +1152,27 @@ commands:
     - id: session-cost:fn:session_cost.report
       kind: routine
       what: fieldkit/tokens/session_cost.py::report
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.resolve
       kind: routine
       what: fieldkit/tokens/session_cost.py::resolve
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.sessions
       kind: routine
       what: fieldkit/tokens/session_cost.py::sessions
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.stat
       kind: routine
       what: fieldkit/tokens/session_cost.py::stat
@@ -993,8 +1186,11 @@ commands:
     - id: session-cost:fn:session_cost.summarize
       kind: routine
       what: fieldkit/tokens/session_cost.py::summarize
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
+      proven_by: tests/test_session_parity_w1.py::test_the_float_sum_is_the_compensated_one_python_uses
     - id: session-cost:fn:session_cost.title
       kind: routine
       what: fieldkit/tokens/session_cost.py::title
@@ -1003,28 +1199,45 @@ commands:
     - id: session-cost:fn:session_cost.touched_since
       kind: routine
       what: fieldkit/tokens/session_cost.py::touched_since
-      status: gap
       wave: 1
+      status: rust
+      rust: session-cost
+      flag: --since
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.warning
       kind: routine
       what: fieldkit/tokens/session_cost.py::warning
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost.when
       kind: routine
       what: fieldkit/tokens/session_cost.py::when
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:output:one JSON object per session (NDJSON)
       kind: output
       what: one JSON object per session (NDJSON)
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      flag: --json
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:output:text table
       kind: output
       what: text table
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_session_cost_text_is_the_same_bytes
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_text_is_the_same_bytes
   rotate:
     modules:
     - fieldkit/tokens/rotate.py
@@ -1230,8 +1443,13 @@ commands:
     - id: rotate:fn:rotate._ago_h
       kind: routine
       what: fieldkit/tokens/rotate.py::_ago_h
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate ago-h
+      flag: ago-h
+      proof: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_ago_h_is_the_same
     - id: rotate:fn:rotate._begin_takeover_write
       kind: routine
       what: fieldkit/tokens/rotate.py::_begin_takeover_write
@@ -1240,8 +1458,13 @@ commands:
     - id: rotate:fn:rotate._cell
       kind: routine
       what: fieldkit/tokens/rotate.py::_cell
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate cell
+      flag: cell
+      proof: tests/test_session_parity_w4b.py::test_cell_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_cell_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_cell_is_the_same
     - id: rotate:fn:rotate._cumulative_done
       kind: routine
       what: fieldkit/tokens/rotate.py::_cumulative_done
@@ -1260,18 +1483,30 @@ commands:
     - id: rotate:fn:rotate._fmt
       kind: routine
       what: fieldkit/tokens/rotate.py::_fmt
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --usd
+      proof: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
+      proven_by: tests/test_session_parity_w4.py::test_every_dollar_line_is_the_same
     - id: rotate:fn:rotate._fresh_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_fresh_meter
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate fresh-meter
+      flag: fresh-meter
+      proof: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_fresh_meter_is_the_same
     - id: rotate:fn:rotate._has_lifecycle_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::_has_lifecycle_rule
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate lifecycle-rule
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
     - id: rotate:fn:rotate._honesty
       kind: routine
       what: fieldkit/tokens/rotate.py::_honesty
@@ -1295,8 +1530,13 @@ commands:
     - id: rotate:fn:rotate._is_archived
       kind: routine
       what: fieldkit/tokens/rotate.py::_is_archived
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate is-archived
+      flag: is-archived
+      proof: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_is_archived_is_the_same
     - id: rotate:fn:rotate._journal_handoff
       kind: routine
       what: fieldkit/tokens/rotate.py::_journal_handoff
@@ -1315,13 +1555,21 @@ commands:
     - id: rotate:fn:rotate._load_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_load_meter
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate load-meter
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_load_meter_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_load_meter_is_the_same
     - id: rotate:fn:rotate._meter_file
       kind: routine
       what: fieldkit/tokens/rotate.py::_meter_file
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate meter-file
+      flag: STATE_DIR
+      proof: tests/test_session_parity_w4c.py::test_meter_file_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_meter_file_is_the_same
     - id: rotate:fn:rotate._next_order
       kind: routine
       what: fieldkit/tokens/rotate.py::_next_order
@@ -1355,8 +1603,13 @@ commands:
     - id: rotate:fn:rotate._stem
       kind: routine
       what: fieldkit/tokens/rotate.py::_stem
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate stem
+      flag: stem
+      proof: tests/test_session_parity_w4b.py::test_stem_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_stem_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_stem_is_the_same
     - id: rotate:fn:rotate._surface_data
       kind: routine
       what: fieldkit/tokens/rotate.py::_surface_data
@@ -1375,18 +1628,32 @@ commands:
     - id: rotate:fn:rotate._title_from_transcript
       kind: routine
       what: fieldkit/tokens/rotate.py::_title_from_transcript
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate title-of
+      flag: FILE
+      proof: tests/test_session_parity_w4d.py::test_title_of_is_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_title_of_is_the_same
     - id: rotate:fn:rotate._under
       kind: routine
       what: fieldkit/tokens/rotate.py::_under
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate under
+      flag: under
+      proof: tests/test_session_parity_w4b.py::test_under_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_under_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_under_is_the_same
     - id: rotate:fn:rotate._user_text
       kind: routine
       what: fieldkit/tokens/rotate.py::_user_text
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate user-text
+      flag: user-text
+      proof: tests/test_session_parity_w4b.py::test_user_text_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_user_text_is_the_same
+      proven_by: tests/test_session_parity_w4b.py::test_user_text_is_the_same
     - id: rotate:fn:rotate._wakes
       kind: routine
       what: fieldkit/tokens/rotate.py::_wakes
@@ -1395,13 +1662,21 @@ commands:
     - id: rotate:fn:rotate._worktree_branch
       kind: routine
       what: fieldkit/tokens/rotate.py::_worktree_branch
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-branch
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:fn:rotate._worktree_head
       kind: routine
       what: fieldkit/tokens/rotate.py::_worktree_head
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate worktree-head
+      flag: FOLDER
+      proof: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
+      proven_by: tests/test_session_parity_w4d.py::test_worktree_branch_and_head_are_the_same
     - id: rotate:fn:rotate._zero_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::_zero_lines
@@ -1410,8 +1685,12 @@ commands:
     - id: rotate:fn:rotate.agent_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::agent_rule
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --source
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.agents_status
       kind: routine
       what: fieldkit/tokens/rotate.py::agents_status
@@ -1430,8 +1709,12 @@ commands:
     - id: rotate:fn:rotate.can_compact
       kind: routine
       what: fieldkit/tokens/rotate.py::can_compact
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --no-compact
+      proof: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
+      proven_by: tests/test_session_parity_w4.py::test_a_claude_code_that_cannot_compact_can_rotate
     - id: rotate:fn:rotate.cfg_for_source
       kind: routine
       what: fieldkit/tokens/rotate.py::cfg_for_source
@@ -1445,13 +1728,21 @@ commands:
     - id: rotate:fn:rotate.compact_act
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_act
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate compact-act
+      flag: stdin
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.compact_line
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate compact-line
+      flag: stdin
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.config
       kind: routine
       what: fieldkit/tokens/rotate.py::config
@@ -1465,8 +1756,12 @@ commands:
     - id: rotate:fn:rotate.ctx_lines
       kind: routine
       what: fieldkit/tokens/rotate.py::ctx_lines
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate lines
+      flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate.doctor
       kind: routine
       what: fieldkit/tokens/rotate.py::doctor
@@ -1510,8 +1805,12 @@ commands:
     - id: rotate:fn:rotate.judged
       kind: routine
       what: fieldkit/tokens/rotate.py::judged
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
+      proven_by: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.known
       kind: routine
       what: fieldkit/tokens/rotate.py::known
@@ -1540,8 +1839,12 @@ commands:
     - id: rotate:fn:rotate.owner_turn
       kind: routine
       what: fieldkit/tokens/rotate.py::owner_turn
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate owner-turn
+      flag: PROMPT
+      proof: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
     - id: rotate:fn:rotate.permanence_reasons
       kind: routine
       what: fieldkit/tokens/rotate.py::permanence_reasons
@@ -1575,8 +1878,12 @@ commands:
     - id: rotate:fn:rotate.rule_present
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_present
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate rule-present
+      flag: FILE
+      proof: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_rule_present_and_lifecycle_rule_are_the_same
     - id: rotate:fn:rotate.rule_text
       kind: routine
       what: fieldkit/tokens/rotate.py::rule_text
@@ -1605,8 +1912,12 @@ commands:
     - id: rotate:fn:rotate.surface
       kind: routine
       what: fieldkit/tokens/rotate.py::surface
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:fn:rotate.takeover
       kind: routine
       what: fieldkit/tokens/rotate.py::takeover
@@ -1620,18 +1931,30 @@ commands:
     - id: rotate:fn:rotate.verdict
       kind: routine
       what: fieldkit/tokens/rotate.py::verdict
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate verdict
+      flag: --context
+      proof: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
+      proven_by: tests/test_session_parity_w4.py::test_the_verdict_is_the_same_over_every_source_model_place_and_size
     - id: rotate:fn:rotate.warn_line
       kind: routine
       what: fieldkit/tokens/rotate.py::warn_line
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate warn-line
+      flag: stdin
+      proof: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4c.py::test_compact_act_and_lines_are_the_same
     - id: rotate:fn:rotate.window_of
       kind: routine
       what: fieldkit/tokens/rotate.py::window_of
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate window
+      flag: --model
+      proof: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_window_and_lines_are_the_same
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
@@ -1766,6 +2089,7 @@ commands:
     - docs/plan/rows/G15.39.md
     - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/current.yaml
+    - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/cli.py
     - fieldkit/core/cmdtree.json
     - fieldkit/desk/aliases.yaml
@@ -1794,413 +2118,786 @@ commands:
     - id: agent-sessions:opt:--agent
       kind: option
       what: --agent
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --agent
+      proof: test_list_json_is_the_same_field_by_field; other agents exit 2 so the caller falls back to Python [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:opt:--all
       kind: option
       what: --all
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --all
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:opt:--chatgpt
       kind: option
       what: --chatgpt
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --chatgpt
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:opt:--cwd
       kind: option
       what: --cwd
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --cwd
+      proof: test_current_from_the_environment_and_as_a_guess [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_current_from_the_environment_and_as_a_guess
     - id: agent-sessions:opt:--database
       kind: option
       what: --database
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --database
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:opt:--days
       kind: option
       what: --days
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --days
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:opt:--depth
       kind: option
       what: --depth
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --depth
+      proof: test_read_text_is_the_same (dialogue and full) [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_read_text_is_the_same
     - id: agent-sessions:opt:--dir
       kind: option
       what: --dir
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --dir
+      proof: 'test_dir_option_reads_exported_bob_tasks: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_dir_option_reads_exported_bob_tasks
     - id: agent-sessions:opt:--home
       kind: option
       what: --home
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --home
+      proof: every test uses --home on the fixture [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:opt:--into
       kind: option
       what: --into
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --into
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --json
+      proof: test_list_json_is_the_same_field_by_field, test_read_text_is_the_same, test_current..., test_agents... [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:opt:--limit
       kind: option
       what: --limit
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --limit
+      proof: test_list_options_project_and_limit_and_plain_text [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_options_project_and_limit_and_plain_text
     - id: agent-sessions:opt:--max-chars
       kind: option
       what: --max-chars
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --max-chars
+      proof: test_read_plain_and_max_chars [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_read_plain_and_max_chars
     - id: agent-sessions:opt:--out
       kind: option
       what: --out
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --out
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --project
+      proof: test_list_options_project_and_limit_and_plain_text [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_list_options_project_and_limit_and_plain_text
     - id: agent-sessions:opt:--text
       kind: option
       what: --text
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --text
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:opt:--wide
       kind: option
       what: --wide
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: --wide
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli._same_folder
       kind: routine
       what: fieldkit/agentsessions/cli.py::_same_folder
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_current_is_the_same_from_the_environment_and_as_a_guess: old Python and Rust compared field by field on synthetic stores of
+        every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_current_is_the_same_from_the_environment_and_as_a_guess
     - id: agent-sessions:fn:cli.build_parser
       kind: routine
       what: fieldkit/agentsessions/cli.py::build_parser
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.current_ids
       kind: routine
       what: fieldkit/agentsessions/cli.py::current_ids
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_current_is_the_same_from_the_environment_and_as_a_guess: old Python and Rust compared field by field on synthetic stores of
+        every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_current_is_the_same_from_the_environment_and_as_a_guess
     - id: agent-sessions:fn:cli.local_time
       kind: routine
       what: fieldkit/agentsessions/cli.py::local_time
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.main
       kind: routine
       what: fieldkit/agentsessions/cli.py::main
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.matches
       kind: routine
       what: fieldkit/agentsessions/cli.py::matches
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.messages_of
       kind: routine
       what: fieldkit/agentsessions/cli.py::messages_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.norm
       kind: routine
       what: fieldkit/agentsessions/cli.py::norm
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_current_is_the_same_from_the_environment_and_as_a_guess: old Python and Rust compared field by field on synthetic stores of
+        every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_current_is_the_same_from_the_environment_and_as_a_guess
     - id: agent-sessions:fn:cli.pick
       kind: routine
       what: fieldkit/agentsessions/cli.py::pick
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.provider_of
       kind: routine
       what: fieldkit/agentsessions/cli.py::provider_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.publish
       kind: routine
       what: fieldkit/agentsessions/cli.py::publish
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:fn:cli.run
       kind: routine
       what: fieldkit/agentsessions/cli.py::run
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.say
       kind: routine
       what: fieldkit/agentsessions/cli.py::say
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.sessions_of
       kind: routine
       what: fieldkit/agentsessions/cli.py::sessions_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:cli.shown
       kind: routine
       what: fieldkit/agentsessions/cli.py::shown
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.table_rows
       kind: routine
       what: fieldkit/agentsessions/cli.py::table_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:cli.walk
       kind: routine
       what: fieldkit/agentsessions/cli.py::walk
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:fn:core._vscdb_histories
       kind: routine
       what: fieldkit/agentsessions/core.py::_vscdb_histories
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.app_data
       kind: routine
       what: fieldkit/agentsessions/core.py::app_data
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_agents_names_every_store: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_agents_names_every_store
     - id: agent-sessions:fn:core.block_messages
       kind: routine
       what: fieldkit/agentsessions/core.py::block_messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.close
       kind: routine
       what: fieldkit/agentsessions/core.py::close
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.entry_pairs
       kind: routine
       what: fieldkit/agentsessions/core.py::entry_pairs
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.first
       kind: routine
       what: fieldkit/agentsessions/core.py::first
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.get
       kind: routine
       what: fieldkit/agentsessions/core.py::get
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.history_messages
       kind: routine
       what: fieldkit/agentsessions/core.py::history_messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.is_history
       kind: routine
       what: fieldkit/agentsessions/core.py::is_history
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.iso
       kind: routine
       what: fieldkit/agentsessions/core.py::iso
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:core.jsonl
       kind: routine
       what: fieldkit/agentsessions/core.py::jsonl
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.load_json
       kind: routine
       what: fieldkit/agentsessions/core.py::load_json
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.mtime_iso
       kind: routine
       what: fieldkit/agentsessions/core.py::mtime_iso
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:core.pretty
       kind: routine
       what: fieldkit/agentsessions/core.py::pretty
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.render
       kind: routine
       what: fieldkit/agentsessions/core.py::render
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.row
       kind: routine
       what: fieldkit/agentsessions/core.py::row
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.safe
       kind: routine
       what: fieldkit/agentsessions/core.py::safe
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:fn:core.sqlite_rows
       kind: routine
       what: fieldkit/agentsessions/core.py::sqlite_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.text_of
       kind: routine
       what: fieldkit/agentsessions/core.py::text_of
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.vscdb_messages
       kind: routine
       what: fieldkit/agentsessions/core.py::vscdb_messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:core.vscdb_sessions
       kind: routine
       what: fieldkit/agentsessions/core.py::vscdb_sessions
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_read_is_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._cli_rows
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_cli_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._dig
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_dig
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._json
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_json
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._row
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_row
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._rows
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters._title_from
       kind: routine
       what: fieldkit/agentsessions/adapters.py::_title_from
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.agent_root
       kind: routine
       what: fieldkit/agentsessions/adapters.py::agent_root
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.app_records
       kind: routine
       what: fieldkit/agentsessions/adapters.py::app_records
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.base
       kind: routine
       what: fieldkit/agentsessions/adapters.py::base
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.cli_root
       kind: routine
       what: fieldkit/agentsessions/adapters.py::cli_root
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.db
       kind: routine
       what: fieldkit/agentsessions/adapters.py::db
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.discover
       kind: routine
       what: fieldkit/agentsessions/adapters.py::discover
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.file_history
       kind: routine
       what: fieldkit/agentsessions/adapters.py::file_history
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.messages
       kind: routine
       what: fieldkit/agentsessions/adapters.py::messages
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.path
       kind: routine
       what: fieldkit/agentsessions/adapters.py::path
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.root
       kind: routine
       what: fieldkit/agentsessions/adapters.py::root
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.stores
       kind: routine
       what: fieldkit/agentsessions/adapters.py::stores
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.task_roots
       kind: routine
       what: fieldkit/agentsessions/adapters.py::task_roots
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:fn:adapters.workspace_name
       kind: routine
       what: fieldkit/agentsessions/adapters.py::workspace_name
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
     - id: agent-sessions:verb:list
       kind: verb
       what: list
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: list
+      proof: 'test_list_json_is_the_same_field_by_field: id, title, project, model, updated, store equal for 3 sessions [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]'
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:verb:table
       kind: verb
       what: table
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: table
+      proof: 'test_table_is_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_table_is_the_same_for_every_agent
     - id: agent-sessions:verb:read
       kind: verb
       what: read
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: read
+      proof: 'test_read_text_is_the_same: Markdown text equal, dialogue and full, full id and prefix; errors equal [tests/test_session_w2_parity.py
+        (claude agent, synthetic home tests/fixtures/session_w2)]'
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
     - id: agent-sessions:verb:agents
       kind: verb
       what: agents
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: agents
+      proof: test_agents_names_the_same_stores (claude, codex, agy, antigravity) [tests/test_session_w2_parity.py (claude agent, synthetic home
+        tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_agents_names_the_same_stores
     - id: agent-sessions:verb:current
       kind: verb
       what: current
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: current
+      proof: test_current_from_the_environment_and_as_a_guess [tests/test_session_w2_parity.py (claude agent, synthetic home tests/fixtures/session_w2)]
+      proven_by: tests/test_session_w2_parity.py::test_current_from_the_environment_and_as_a_guess
     - id: agent-sessions:verb:export
       kind: verb
       what: export
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: export
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:verb:export-all
       kind: verb
       what: export-all
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: export-all
+      proof: 'test_export_and_export_all_write_the_same_files: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_export_and_export_all_write_the_same_files
     - id: agent-sessions:verb:find
       kind: verb
       what: find
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: find
+      proof: 'test_list_and_find_are_the_same_for_every_agent: old Python and Rust compared field by field on synthetic stores of every agent
+        [tests/test_session_w2_agents_parity.py]'
+      proven_by: tests/test_session_w2_agents_parity.py::test_list_and_find_are_the_same_for_every_agent
   sessions:
     modules:
     - fieldkit/lifecycle/__init__.py
@@ -2242,23 +2939,31 @@ commands:
     - id: sessions:opt:--accept
       kind: option
       what: --accept
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--act
       kind: option
       what: --act
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--again
       kind: option
       what: --again
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--agent
       kind: option
       what: --agent
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--all
       kind: option
       what: --all
@@ -2267,48 +2972,66 @@ commands:
     - id: sessions:opt:--allow-expensive
       kind: option
       what: --allow-expensive
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--apply
       kind: option
       what: --apply
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--artefact
       kind: option
       what: --artefact
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--branch
       kind: option
       what: --branch
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--cwd
       kind: option
       what: --cwd
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--difficulty
       kind: option
       what: --difficulty
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--every
       kind: option
       what: --every
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--for
       kind: option
       what: --for
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it belongs to `fk task lint --for small`, which checks a brief file for a small model: it reads a brief, not a session, and prints
+        advice from the lint rules'
     - id: sessions:opt:--headless
       kind: option
       what: --headless
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--here
       kind: option
       what: --here
@@ -2327,8 +3050,9 @@ commands:
     - id: sessions:opt:--install
       kind: option
       what: --install
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it writes the standing rule block into the agents'' instruction files: a writer, not a reader'
     - id: sessions:opt:--interval
       kind: option
       what: --interval
@@ -2347,73 +3071,100 @@ commands:
     - id: sessions:opt:--model
       kind: option
       what: --model
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--no-code
       kind: option
       what: --no-code
-      status: gap
+      status: keep-python
       wave: 2
+      why: it only switches a sentence of the done-protocol text that `sessions protocol` prints into a brief; no session is read
     - id: sessions:opt:--note
       kind: option
       what: --note
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--on
       kind: option
       what: --on
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--once
       kind: option
       what: --once
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--owner-order
       kind: option
       what: --owner-order
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pin
       kind: option
       what: --pin
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--plan
       kind: option
       what: --plan
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--pr
       kind: option
       what: --pr
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--remove
       kind: option
       what: --remove
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--run
       kind: option
       what: --run
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--schedule
       kind: option
       what: --schedule
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--scheduled
       kind: option
       what: --scheduled
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--since
       kind: option
       what: --since
@@ -2422,43 +3173,59 @@ commands:
     - id: sessions:opt:--stalled
       kind: option
       what: --stalled
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--status
       kind: option
       what: --status
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--task
       kind: option
       what: --task
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--thinking
       kind: option
       what: --thinking
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--title
       kind: option
       what: --title
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--tree
       kind: option
       what: --tree
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--unpark
       kind: option
       what: --unpark
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:opt:--wall
       kind: option
       what: --wall
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__._gb
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_gb
@@ -2467,13 +3234,17 @@ commands:
     - id: sessions:fn:__init__._reap_now
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_reap_now
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never
+        a reader'
     - id: sessions:fn:__init__._wait
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_wait
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never
+        a reader'
     - id: sessions:fn:__init__.cmd_friction
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_friction
@@ -2482,8 +3253,10 @@ commands:
     - id: sessions:fn:__init__.cmd_task
       kind: routine
       what: fieldkit/lifecycle/__init__.py::cmd_task
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__.doctor
       kind: routine
       what: fieldkit/lifecycle/__init__.py::doctor
@@ -2492,8 +3265,9 @@ commands:
     - id: sessions:fn:__init__.main
       kind: routine
       what: fieldkit/lifecycle/__init__.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the dispatcher of verbs, most of which start, stop or tag jobs or call the desktop app; each reading verb has its own row
     - id: sessions:verb:friction
       kind: verb
       what: friction
@@ -2502,8 +3276,10 @@ commands:
     - id: sessions:verb:task
       kind: verb
       what: task
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:verb:roundup
       kind: verb
       what: roundup
@@ -2527,13 +3303,19 @@ commands:
     - id: sessions:verb:tag
       kind: verb
       what: tag
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'it asks the desktop app and every peer over the cable to rename a session (tag --check lists, tag renames): the app and the link,
+        not a disk read'
     - id: sessions:verb:agent-sessions
       kind: verb
       what: agent-sessions
-      status: gap
+      status: rust
       wave: 2
+      rust: agent-sessions
+      flag: list
+      proof: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
+      proven_by: tests/test_session_w2_parity.py::test_list_json_is_the_same_field_by_field
   handoff:
     modules:
     - fieldkit/handoff.py
@@ -2554,128 +3336,226 @@ commands:
     - id: handoff:opt:--approve
       kind: option
       what: --approve
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--day
       kind: option
       what: --day
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --day
+      proof: tests/test_session_parity_w5b.py::test_list_day_filter_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_day_filter_same
     - id: handoff:opt:--dry-run
       kind: option
       what: --dry-run
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:opt:--economy
       kind: option
       what: --economy
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--file
       kind: option
       what: --file
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --file
+      proof: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
     - id: handoff:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:opt:--light-model
       kind: option
       what: --light-model
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--limit
       kind: option
       what: --limit
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --limit
+      proof: tests/test_session_parity_w5b.py::test_list_filters_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_filters_same
     - id: handoff:opt:--list
       kind: option
       what: --list
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:opt:--model
       kind: option
       what: --model
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--no-economy
       kind: option
       what: --no-economy
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--offset
       kind: option
       what: --offset
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --limit
+      proof: tests/test_session_parity_w5b.py::test_list_filters_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_filters_same
     - id: handoff:opt:--project
       kind: option
       what: --project
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --limit
+      proof: tests/test_session_parity_w5b.py::test_list_filters_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_filters_same
     - id: handoff:opt:--prompt
       kind: option
       what: --prompt
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--provider
       kind: option
       what: --provider
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--thinking
       kind: option
       what: --thinking
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:opt:--use-card
       kind: option
       what: --use-card
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --file
+      proof: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
     - id: handoff:fn:handoff._base_result
       kind: routine
       what: fieldkit/handoff.py::_base_result
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff._claude_id
       kind: routine
       what: fieldkit/handoff.py::_claude_id
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff._content_text
       kind: routine
       what: fieldkit/handoff.py::_content_text
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff._find_msg_list
       kind: routine
       what: fieldkit/handoff.py::_find_msg_list
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff._home_variants
       kind: routine
       what: fieldkit/handoff.py::_home_variants
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff._iter_opencode_sessions
       kind: routine
       what: fieldkit/handoff.py::_iter_opencode_sessions
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_opencode_rows_same
+      proven_by: tests/test_session_parity_w5b.py::test_list_opencode_rows_same
     - id: handoff:fn:handoff._launch
       kind: routine
       what: fieldkit/handoff.py::_launch
-      status: gap
+      status: keep-python
       wave: 5
+      why: starts the other agent (or POSTs the card to LM Studio) and writes the kept card; the preview of what it would start is `handoff --dry-run`
+        in Rust
     - id: handoff:fn:handoff._new_card_id
       kind: routine
       what: fieldkit/handoff.py::_new_card_id
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_card_id_has_the_python_shape
+      proven_by: tests/test_session_parity_w5b.py::test_card_id_has_the_python_shape
     - id: handoff:fn:handoff._now
       kind: routine
       what: fieldkit/handoff.py::_now
@@ -2684,8 +3564,12 @@ commands:
     - id: handoff:fn:handoff._parse_sqlite
       kind: routine
       what: fieldkit/handoff.py::_parse_sqlite
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff._private_terms_re
       kind: routine
       what: fieldkit/handoff.py::_private_terms_re
@@ -2694,73 +3578,127 @@ commands:
     - id: handoff:fn:handoff._run
       kind: routine
       what: fieldkit/handoff.py::_run
-      status: gap
+      status: keep-python
       wave: 5
+      why: its last step starts the other agent through _launch; --list and --dry-run run from the Rust verb, which `handoff` hands over to only
+        for those
     - id: handoff:fn:handoff._say_policy
       kind: routine
       what: fieldkit/handoff.py::_say_policy
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff._short
       kind: routine
       what: fieldkit/handoff.py::_short
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff._slug
       kind: routine
       what: fieldkit/handoff.py::_slug
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.add
       kind: routine
       what: fieldkit/handoff.py::add
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.agent_transcript
       kind: routine
       what: fieldkit/handoff.py::agent_transcript
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.approval_hook
       kind: routine
       what: fieldkit/handoff.py::approval_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.build_card_from_brain_only
       kind: routine
       what: fieldkit/handoff.py::build_card_from_brain_only
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.build_card_from_file
       kind: routine
       what: fieldkit/handoff.py::build_card_from_file
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.build_card_from_text
       kind: routine
       what: fieldkit/handoff.py::build_card_from_text
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --file
+      proof: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_file_and_card_same
     - id: handoff:fn:handoff.build_command
       kind: routine
       what: fieldkit/handoff.py::build_command
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.build_parser
       kind: routine
       what: fieldkit/handoff.py::build_parser
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_bad_usage_and_launch_stay_in_python
+      proven_by: tests/test_session_parity_w5b.py::test_bad_usage_and_launch_stay_in_python
     - id: handoff:fn:handoff.build_registry
       kind: routine
       what: fieldkit/handoff.py::build_registry
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_config_overrides_same
+      proven_by: tests/test_session_parity_w5b.py::test_config_overrides_same
     - id: handoff:fn:handoff.codex_titles
       kind: routine
       what: fieldkit/handoff.py::codex_titles
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.configured_private_terms
       kind: routine
       what: fieldkit/handoff.py::configured_private_terms
@@ -2769,33 +3707,50 @@ commands:
     - id: handoff:fn:handoff.dispatch
       kind: routine
       what: fieldkit/handoff.py::dispatch
-      status: gap
+      status: keep-python
       wave: 5
+      why: starts the other agent (or POSTs the card to LM Studio) and writes the kept card; the preview of what it would start is `handoff --dry-run`
+        in Rust
     - id: handoff:fn:handoff.dispatch_lmstudio
       kind: routine
       what: fieldkit/handoff.py::dispatch_lmstudio
-      status: gap
+      status: keep-python
       wave: 5
+      why: starts the other agent (or POSTs the card to LM Studio) and writes the kept card; the preview of what it would start is `handoff --dry-run`
+        in Rust
     - id: handoff:fn:handoff.economy_rules
       kind: routine
       what: fieldkit/handoff.py::economy_rules
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.enforcement
       kind: routine
       what: fieldkit/handoff.py::enforcement
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.extract_record
       kind: routine
       what: fieldkit/handoff.py::extract_record
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.fetch_share_link
       kind: routine
       what: fieldkit/handoff.py::fetch_share_link
-      status: gap
+      status: keep-python
       wave: 5
+      why: makes a network request to chatgpt.com; the Rust verb opens no connection
     - id: handoff:fn:handoff.fieldkit_scan
       kind: routine
       what: fieldkit/handoff.py::fieldkit_scan
@@ -2804,8 +3759,12 @@ commands:
     - id: handoff:fn:handoff.find_brain_dir
       kind: routine
       what: fieldkit/handoff.py::find_brain_dir
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.find_local_json
       kind: routine
       what: fieldkit/handoff.py::find_local_json
@@ -2814,23 +3773,39 @@ commands:
     - id: handoff:fn:handoff.find_sessions
       kind: routine
       what: fieldkit/handoff.py::find_sessions
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.finish
       kind: routine
       what: fieldkit/handoff.py::finish
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --json
+      proof: tests/test_session_parity_w5b.py::test_dry_run_refusals_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_refusals_same
     - id: handoff:fn:handoff.hook
       kind: routine
       what: fieldkit/handoff.py::hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.iter_session_files
       kind: routine
       what: fieldkit/handoff.py::iter_session_files
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.lmstudio_models
       kind: routine
       what: fieldkit/handoff.py::lmstudio_models
@@ -2839,33 +3814,55 @@ commands:
     - id: handoff:fn:handoff.load_config
       kind: routine
       what: fieldkit/handoff.py::load_config
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_config_overrides_same
+      proven_by: tests/test_session_parity_w5b.py::test_config_overrides_same
     - id: handoff:fn:handoff.main
       kind: routine
       what: fieldkit/handoff.py::main
-      status: gap
+      status: keep-python
       wave: 5
+      why: its last step starts the other agent through _launch; --list and --dry-run run from the Rust verb, which `handoff` hands over to only
+        for those
     - id: handoff:fn:handoff.make_policy_hook
       kind: routine
       what: fieldkit/handoff.py::make_policy_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_policy_and_command_same
     - id: handoff:fn:handoff.make_validate_hook
       kind: routine
       what: fieldkit/handoff.py::make_validate_hook
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
+      proven_by: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
     - id: handoff:fn:handoff.parse_file
       kind: routine
       what: fieldkit/handoff.py::parse_file
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_other_stores_same_card
     - id: handoff:fn:handoff.pick_session
       kind: routine
       what: fieldkit/handoff.py::pick_session
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --provider
+      proof: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
+      proven_by: tests/test_session_parity_w5b.py::test_ambiguity_and_validation_same
     - id: handoff:fn:handoff.privacy_gate_hook
       kind: routine
       what: fieldkit/handoff.py::privacy_gate_hook
@@ -2874,13 +3871,19 @@ commands:
     - id: handoff:fn:handoff.prompt_choice
       kind: routine
       what: fieldkit/handoff.py::prompt_choice
-      status: gap
+      status: keep-python
       wave: 5
+      why: asks a person at a terminal to pick from a menu; the Rust verb never asks and errors where this asks, as the Python verb does when
+        stdin is not a terminal
     - id: handoff:fn:handoff.read_haystack
       kind: routine
       what: fieldkit/handoff.py::read_haystack
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.redact
       kind: routine
       what: fieldkit/handoff.py::redact
@@ -2894,63 +3897,102 @@ commands:
     - id: handoff:fn:handoff.register
       kind: routine
       what: fieldkit/handoff.py::register
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.result
       kind: routine
       what: fieldkit/handoff.py::result
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.run
       kind: routine
       what: fieldkit/handoff.py::run
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.say
       kind: routine
       what: fieldkit/handoff.py::say
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_human_text_is_the_same
+      proven_by: tests/test_session_parity_w5b.py::test_human_text_is_the_same
     - id: handoff:fn:handoff.score_title
       kind: routine
       what: fieldkit/handoff.py::score_title
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.session_id
       kind: routine
       what: fieldkit/handoff.py::session_id
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.storage_roots
       kind: routine
       what: fieldkit/handoff.py::storage_roots
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.tilde
       kind: routine
       what: fieldkit/handoff.py::tilde
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --list
+      proof: tests/test_session_parity_w5b.py::test_list_same_rows
+      proven_by: tests/test_session_parity_w5b.py::test_list_same_rows
     - id: handoff:fn:handoff.to_markdown
       kind: routine
       what: fieldkit/handoff.py::to_markdown
-      status: gap
+      status: rust
       wave: 5
+      rust: handoff
+      flag: --dry-run
+      proof: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
+      proven_by: tests/test_session_parity_w5b.py::test_dry_run_preview_same_card
     - id: handoff:fn:handoff.write_card_hook
       kind: routine
       what: fieldkit/handoff.py::write_card_hook
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes the handoff card files (.json and .md) into ~/.agent-handoff/cards
     - id: handoff:output:handoff card .md
       kind: output
       what: handoff card .md
-      status: gap
+      status: keep-python
       wave: 5
+      why: the kept card is a file written into ~/.agent-handoff/cards; its text is built by the Rust preview
     - id: handoff:verb:launch into another agent
       kind: verb
       what: launch into another agent
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'starts another agent: `fieldkit handoff` (Python) stays the one that launches'
   harvest:
     modules:
     - fieldkit/harvest/cli.py
@@ -2979,8 +4021,12 @@ commands:
     - id: harvest:opt:--format
       kind: option
       what: --format
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: --format
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:opt:--json
       kind: option
       what: --json
@@ -2999,8 +4045,12 @@ commands:
     - id: harvest:fn:cli.cmd_read
       kind: routine
       what: fieldkit/harvest/cli.py::cmd_read
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:cli.main
       kind: routine
       what: fieldkit/harvest/cli.py::main
@@ -3139,8 +4189,12 @@ commands:
     - id: harvest:fn:index._tokens
       kind: routine
       what: fieldkit/harvest/index.py::_tokens
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: find
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
     - id: harvest:fn:index.build
       kind: routine
       what: fieldkit/harvest/index.py::build
@@ -3149,8 +4203,12 @@ commands:
     - id: harvest:fn:index.find
       kind: routine
       what: fieldkit/harvest/index.py::find
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: find
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
     - id: harvest:fn:index.index_file
       kind: routine
       what: fieldkit/harvest/index.py::index_file
@@ -3159,18 +4217,30 @@ commands:
     - id: harvest:fn:index.to_markdown
       kind: routine
       what: fieldkit/harvest/index.py::to_markdown
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: markdown
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
     - id: harvest:fn:read._json
       kind: routine
       what: fieldkit/harvest/read.py::_json
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read._kind
       kind: routine
       what: fieldkit/harvest/read.py::_kind
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read._lines
       kind: routine
       what: fieldkit/harvest/read.py::_lines
@@ -3179,33 +4249,57 @@ commands:
     - id: harvest:fn:read._text
       kind: routine
       what: fieldkit/harvest/read.py::_text
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read.read
       kind: routine
       what: fieldkit/harvest/read.py::read
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read.read_claude
       kind: routine
       what: fieldkit/harvest/read.py::read_claude
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
+      proven_by: tests/test_session_parity_w5c.py::test_read_claude_same_events_and_redaction
     - id: harvest:fn:read.read_codex
       kind: routine
       what: fieldkit/harvest/read.py::read_codex
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_codex_same_events
+      proven_by: tests/test_session_parity_w5c.py::test_read_codex_same_events
     - id: harvest:fn:read.read_copilot
       kind: routine
       what: fieldkit/harvest/read.py::read_copilot
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_copilot_same_events
+      proven_by: tests/test_session_parity_w5c.py::test_read_copilot_same_events
     - id: harvest:fn:read.read_gemini
       kind: routine
       what: fieldkit/harvest/read.py::read_gemini
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: read
+      proof: tests/test_session_parity_w5c.py::test_read_gemini_same_events
+      proven_by: tests/test_session_parity_w5c.py::test_read_gemini_same_events
     - id: harvest:output:harvest.json + HARVEST.md
       kind: output
       what: harvest.json + HARVEST.md
@@ -3219,8 +4313,12 @@ commands:
     - id: harvest:verb:--find
       kind: verb
       what: --find
-      status: gap
+      status: rust
       wave: 5
+      rust: harvest
+      flag: find
+      proof: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_find_and_markdown_are_the_same
   capture:
     modules:
     - fieldkit/capture/cli.py
@@ -3673,13 +4771,18 @@ commands:
     - id: roundup:opt:--json
       kind: option
       what: --json
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: --json
+      proof: tests/test_session_parity_w5c.py::test_sitreps_json_is_the_same_rows
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_json_is_the_same_rows
     - id: roundup:opt:--off
       kind: option
       what: --off
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:opt:--out
       kind: option
       what: --out
@@ -3688,8 +4791,9 @@ commands:
     - id: roundup:opt:--session
       kind: option
       what: --session
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:opt:--source
       kind: option
       what: --source
@@ -3698,28 +4802,39 @@ commands:
     - id: roundup:opt:--until
       kind: option
       what: --until
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:opt:--up-chain
       kind: option
       what: --up-chain
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'opens or ends the owner''s up-chain fan-out exception: writes allow.json and its log (owner only, at a terminal)'
     - id: roundup:fn:roundup._allow_file
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_allow_file
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: allow
+      proof: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
     - id: roundup:fn:roundup._allow_log
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_allow_log
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup._clip
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_clip
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup._epoch
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_epoch
@@ -3733,28 +4848,42 @@ commands:
     - id: roundup:fn:roundup._fallback_line
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_fallback_line
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: station
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup._fanout_file
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_fanout_file
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'records every message a session sends in fanout.json and refuses the sixth: it writes on each call'
     - id: roundup:fn:roundup._is_up
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_is_up
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: station
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup._key
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_key
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: briefs
+      proof: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
     - id: roundup:fn:roundup._log
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_log
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup._midnight
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_midnight
@@ -3763,8 +4892,12 @@ commands:
     - id: roundup:fn:roundup._msg_text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_msg_text
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: last-report
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup._out_dir
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_out_dir
@@ -3773,43 +4906,66 @@ commands:
     - id: roundup:fn:roundup._text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_text
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: transcript
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup._when
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_when
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup.allow
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup.allow_line
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow_line
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: allow
+      proof: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
     - id: roundup:fn:roundup.allow_off
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow_off
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes or deletes the owner's allowance file and appends its log
     - id: roundup:fn:roundup.allow_state
       kind: routine
       what: fieldkit/lifecycle/roundup.py::allow_state
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: allow
+      proof: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_allow_line_is_the_same
     - id: roundup:fn:roundup.brief
       kind: routine
       what: fieldkit/lifecycle/roundup.py::brief
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: briefs
+      proof: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_briefs_and_finisher_are_the_same
     - id: roundup:fn:roundup.fanout_refusal
       kind: routine
       what: fieldkit/lifecycle/roundup.py::fanout_refusal
-      status: gap
+      status: keep-python
       wave: 5
+      why: 'records every message a session sends in fanout.json and refuses the sixth: it writes on each call'
     - id: roundup:fn:roundup.gather
       kind: routine
       what: fieldkit/lifecycle/roundup.py::gather
@@ -3828,8 +4984,9 @@ commands:
     - id: roundup:fn:roundup.handover
       kind: routine
       what: fieldkit/lifecycle/roundup.py::handover
-      status: gap
+      status: keep-python
       wave: 5
+      why: writes one brief file per open session and FINISHER.md; the text of each is built by `roundup briefs` in Rust
     - id: roundup:fn:roundup.hidden_rows
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_rows
@@ -3838,43 +4995,72 @@ commands:
     - id: roundup:fn:roundup.hidden_section
       kind: routine
       what: fieldkit/lifecycle/roundup.py::hidden_section
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup.last_report_any
       kind: routine
       what: fieldkit/lifecycle/roundup.py::last_report_any
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: last-report
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup.main
       kind: routine
       what: fieldkit/lifecycle/roundup.py::main
-      status: gap
+      status: keep-python
       wave: 5
+      why: dispatches handover and allow --up-chain/--off, which write; sitreps, retire and allow (read) run from the Rust verb
     - id: roundup:fn:roundup.read_transcript
       kind: routine
       what: fieldkit/lifecycle/roundup.py::read_transcript
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: transcript
+      proof: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_transcript_facts_and_last_report_are_the_same
     - id: roundup:fn:roundup.render
       kind: routine
       what: fieldkit/lifecycle/roundup.py::render
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: sitreps
+      proof: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_sitreps_text_is_the_same
     - id: roundup:fn:roundup.retire
       kind: routine
       what: fieldkit/lifecycle/roundup.py::retire
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: retire
+      proof: tests/test_session_parity_w5c.py::test_retire_lists_the_idle_briefed_sessions
+      proven_by: tests/test_session_parity_w5c.py::test_retire_lists_the_idle_briefed_sessions
     - id: roundup:fn:roundup.send_target
       kind: routine
       what: fieldkit/lifecycle/roundup.py::send_target
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: send-target
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup.station_of
       kind: routine
       what: fieldkit/lifecycle/roundup.py::station_of
-      status: gap
+      status: rust
       wave: 5
+      rust: roundup
+      flag: station
+      proof: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
+      proven_by: tests/test_session_parity_w5c.py::test_station_and_send_target_are_the_same
     - id: roundup:fn:roundup.up_chain_targets
       kind: routine
       what: fieldkit/lifecycle/roundup.py::up_chain_targets
@@ -3883,8 +5069,9 @@ commands:
     - id: roundup:output:one brief per open session + summary
       kind: output
       what: one brief per open session + summary
-      status: gap
+      status: keep-python
       wave: 5
+      why: the brief files are written to disk by handover; their text is `roundup briefs` in Rust
   teach:
     modules:
     - fieldkit/teach/__init__.py
@@ -3904,63 +5091,111 @@ commands:
     - id: teach:fn:__init__._text
       kind: routine
       what: fieldkit/teach/__init__.py::_text
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.calls
       kind: routine
       what: fieldkit/teach/__init__.py::calls
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --since
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.render
       kind: routine
       what: fieldkit/teach/__init__.py::render
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --title
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
     - id: teach:fn:__init__.write
       kind: routine
       what: fieldkit/teach/__init__.py::write
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_json_counts_and_refusals
     - id: teach:fn:propose._portable
       kind: routine
       what: fieldkit/teach/propose.py::_portable
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --home
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose._verify_line
       kind: routine
       what: fieldkit/teach/propose.py::_verify_line
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.parse
       kind: routine
       what: fieldkit/teach/propose.py::parse
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.program
       kind: routine
       what: fieldkit/teach/propose.py::program
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_program_word_is_the_same
+      proven_by: tests/test_session_parity_w5.py::test_program_word_is_the_same
     - id: teach:fn:propose.propose
       kind: routine
       what: fieldkit/teach/propose.py::propose
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:fn:propose.write
       kind: routine
       what: fieldkit/teach/propose.py::write
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --name
+      proof: tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_name_and_refusals
     - id: teach:verb:propose
       kind: verb
       what: propose
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: propose
+      proof: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
+      proven_by: tests/test_session_parity_w5.py::test_teach_propose_gives_the_same_drafts_field_by_field
     - id: teach:output:teaching log .md
       kind: output
       what: teaching log .md
-      status: gap
+      status: rust
       wave: 5
+      rust: teach
+      flag: --max-chars
+      proof: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
+      proven_by: tests/test_session_parity_w5.py::test_teach_log_is_the_same_text
   metrics:
     modules:
     - fieldkit/metrics.py
@@ -4071,8 +5306,10 @@ commands:
     - id: metrics:fn:metrics.collect
       kind: routine
       what: fieldkit/metrics.py::collect
-      status: gap
+      status: keep-python
       wave: 2
+      why: it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the
+        offline half (transcripts, rotations, report lines) already answers from `ga metrics`
     - id: metrics:fn:metrics.github
       kind: routine
       what: fieldkit/metrics.py::github
@@ -4083,18 +5320,24 @@ commands:
     - id: metrics:fn:metrics.lines
       kind: routine
       what: fieldkit/metrics.py::lines
-      status: gap
+      status: keep-python
       wave: 2
+      why: it prints the report whose money and GitHub lines come from the gh call and the price table (network by design); the lines of the offline
+        parts are the Rust `metrics report`
     - id: metrics:fn:metrics.main
       kind: routine
       what: fieldkit/metrics.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: it assembles the report with the gh call (PRs and CI runs) and the price table, which need the network or the cable by design; the
+        offline half (transcripts, rotations, report lines) already answers from `ga metrics`
     - id: metrics:fn:metrics.money
       kind: routine
       what: fieldkit/metrics.py::money
-      status: gap
+      status: keep-python
       wave: 2
+      why: it prices the calls with the price table and the other computer's report over the cable; money is not a count of local files, and a
+        wrong price is worse than none
     - id: metrics:fn:metrics.net_part
       kind: routine
       what: fieldkit/metrics.py::net_part
@@ -4144,8 +5387,10 @@ commands:
     - id: metrics:output:long-horizon text report
       kind: output
       what: long-horizon text report
-      status: gap
+      status: keep-python
       wave: 2
+      why: 'the full report carries the money and GitHub lines (gh, prices: network by design); its offline lines are proven equal in `ga metrics
+        report`'
     - id: metrics:state:state/rotate/handovers.jsonl
       kind: state
       what: state/rotate/handovers.jsonl
@@ -4324,8 +5569,12 @@ commands:
     - id: refusals:fn:refusals._open_rows
       kind: routine
       what: fieldkit/refusals.py::_open_rows
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
     - id: refusals:fn:refusals._pytest
       kind: routine
       what: fieldkit/refusals.py::_pytest
@@ -4435,8 +5684,12 @@ commands:
     - id: refusals:fn:refusals.lost
       kind: routine
       what: fieldkit/refusals.py::lost
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals lost
+      flag: lost
+      proof: tests/test_session_parity_w2c.py::test_the_lost_minutes_are_the_same_json_byte_for_byte
+      proven_by: tests/test_session_parity_w2c.py::test_the_lost_minutes_are_the_same_json_byte_for_byte
     - id: refusals:fn:refusals.machine
       kind: routine
       what: fieldkit/refusals.py::machine
@@ -4447,8 +5700,10 @@ commands:
     - id: refusals:fn:refusals.main
       kind: routine
       what: fieldkit/refusals.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
+        answer from Rust
     - id: refusals:fn:refusals.open_count
       kind: routine
       what: fieldkit/refusals.py::open_count
@@ -4468,8 +5723,12 @@ commands:
     - id: refusals:fn:refusals.policy
       kind: routine
       what: fieldkit/refusals.py::policy
-      status: gap
+      status: rust
       wave: 2
+      rust: refusals list
+      flag: --policy
+      proof: tests/test_session_parity_w2c.py::test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher
+      proven_by: tests/test_session_parity_w2c.py::test_every_fixture_pattern_of_the_policy_is_understood_by_the_rust_matcher
     - id: refusals:fn:refusals.push
       kind: routine
       what: fieldkit/refusals.py::push
@@ -4562,6 +5821,7 @@ commands:
     - fieldkit/github/traffic.py
     - fieldkit/hog/churn_allow.yaml
     - fieldkit/lifecycle/keeper.py
+    - fieldkit/method/cireuse.py
     - fieldkit/reports/jobstate.py
     - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
@@ -4595,8 +5855,12 @@ commands:
     - id: kpi:opt:--state
       kind: option
       what: --state
-      status: gap
+      status: rust
       wave: 2
+      rust: kpi
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
+      proven_by: tests/test_session_parity_w2c.py::test_the_kpi_table_the_line_and_the_json_are_the_same
     - id: kpi:opt:--traffic
       kind: option
       what: --traffic
@@ -4758,8 +6022,10 @@ commands:
     - id: kpi:fn:kpi.main
       kind: routine
       what: fieldkit/github/kpi.py::main
-      status: gap
+      status: keep-python
       wave: 2
+      why: '--compute reads GitHub and sends alarms to Zero, --traffic reads GitHub traffic: network by design; the reading path of main already
+        calls the Rust verb'
     - id: kpi:fn:kpi.main_red
       kind: routine
       what: fieldkit/github/kpi.py::main_red
@@ -4947,8 +6213,8 @@ commands:
       wave: 2
       rust: session-read
       flag: --depth
-      proof: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
-      proven_by: 'tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages (claude, codex: same agent, id and every message)'
+      proof: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
+      proven_by: tests/test_session_parity_w2b.py::test_read_same_agent_id_and_messages
   sessions-where:
     modules: []
     modules_present: []
@@ -4968,8 +6234,8 @@ commands:
       wave: 2
       rust: session-where
       flag: --home
-      proof: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
-      proven_by: 'tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths (all 8 agents: same stores, presence, paths)'
+      proof: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
+      proven_by: tests/test_session_parity_w2b.py::test_where_same_agents_labels_presence_and_paths
   id:
     modules: []
     modules_present: []
@@ -4989,5 +6255,5 @@ commands:
       wave: 2
       rust: session-id
       flag: --cwd
-      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
-      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches and ::test_id_guess_by_folder_matches (claude, codex)
+      proof: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches
+      proven_by: tests/test_session_parity_w2b.py::test_id_from_the_environment_matches
