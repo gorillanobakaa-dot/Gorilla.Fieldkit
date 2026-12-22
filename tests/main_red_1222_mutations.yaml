@@ -1,0 +1,21 @@
+# The four causes of the red main of 2026-12-22: each guard must be able to fail
+- file: fieldkit/method/mainred.py
+  swap:
+  - "    if r.get(\"pending\"):\n        return \"\""
+  - "    if False:\n        return \"\""
+  why: "a re-run may push the newest commit's waiting run out of the queue"
+- file: fieldkit/autopilot/say.py
+  swap:
+  - "for e in sorted(entries, key=lambda e: e.name):"
+  - "for e in entries:"
+  why: "the suggested paths depend on the disk order again"
+- file: fieldkit/autopilot/say.py
+  swap:
+  - "\"target\", \"__pycache__\")"
+  - "\"target\")"
+  why: "cache files are suggested and use up the budget"
+- file: rust/gorilla-audit/parity_check.py
+  swap:
+  - "out += HELP_CONST.findall(f.read_text(encoding=\"utf-8\"))"
+  - "out += []"
+  why: "a module's own help text is not read when the program is not built"

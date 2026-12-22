@@ -826,7 +826,7 @@ class _Progress:
         if not self.idle_s:
             return False
         size, cpu = self._size(), self._cpu()
-        if size > self.size or cpu - self.cpu >= IDLE_CPU_S:
+        if size > self.size or abs(cpu - self.cpu) >= IDLE_CPU_S:     # abs: the total falls when a child ends
             self.size, self.cpu, self.at = size, cpu, time.monotonic()
         self._beacon()
         return time.monotonic() - self.at >= self.idle_s

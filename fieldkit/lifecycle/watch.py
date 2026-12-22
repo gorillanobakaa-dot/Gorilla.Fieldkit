@@ -243,16 +243,26 @@ def _state_file():
     return tasks.state_dir() / "task-watch.json"
 
 
+def slots_line_safe(now=None):
+    """The SLOTS line (slotfill.slots_line); '' when it cannot be read: a hook informs, it never fails."""
+    try:
+        from . import slotfill
+        return slotfill.slots_line(now=now)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def hook_lines(max_age_s=1800, now=None):
     """The findings of the last `--act` run, for Zero's prompt hook; nothing when they are old or there are none."""
     now = time.time() if now is None else now
+    first = [slots_line_safe(now)]                    # G12.3: every turn, one line, even with no finding
     try:
         d = json.loads(_state_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return []
+        return [x for x in first if x]
     if now - float(d.get("at") or 0) > max_age_s or not d.get("findings"):
-        return []
-    return ["TASK WATCH (a started task needs you, do not wait): " + f["line"] + f"  -> {f['next']}"
+        return [x for x in first if x]
+    return [x for x in first if x] + ["TASK WATCH (a started task needs you, do not wait): " + f["line"] + f"  -> {f['next']}"
             for f in d["findings"][:5]]
 
 
@@ -361,9 +371,13 @@ def _once(a, ledger, notes):
     elif over and not found:
         print("\n".join(over) + "\nNEXT: fieldkit task status   # read its report")
     elif found:
+        if getattr(a, "once", False):
+            print(slots_line_safe())
         print("\n".join(f["line"] + f"\n  NEXT: {f['next']}" for f in found))
         print("\n".join(done))
     elif not a.scheduled:
+        if getattr(a, "once", False):
+            print(slots_line_safe())
         print("task watch: nothing waits on you (no unhandled, stalled or dead task)\nNEXT: carry on")
     return (3 if found else 0), bool(over)
 
