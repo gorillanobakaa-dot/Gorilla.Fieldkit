@@ -959,10 +959,11 @@ signatures:
   source: "batch PR 2350, run 51033788022, 2026-12-22 (PR 2332 brought `gh release create` into emerge/stages.py; its own narrow test selection did not run the gate's test)"
   cause: "A module makes a GitHub release with its own `gh release create` line, so it can pass by the gate that allows one release per batch."
   fix: "call releasecandidate.create_draft for a draft and promote_draft to publish; never write a second `release create` line"
-- id: ci-ready-search-programs-old
+
+- id: ci-find-programs-older-than-their-sources
   pattern: "rust/fieldkit-find changed: |the search program is missing: python -m fieldkit emerge run fieldkit-find|the ready program was built from other sources"
   whole_log: true
   gate: tests/test_desk_findbin.py
-  source: "main red 2026-12-22, run 51101815917 at 97d4fe51f (PR 2403 changed rust/fieldkit-find/src; tests/testmap.yaml did not run the gate's test for it)"
-  cause: "The Rust sources of the search changed and the ready-made programs in fieldkit/desk/find_bin were not taken from the new build, so every search test finds no program."
-  fix: "push the branch, then `fieldkit emerge run fieldkit-find-packaged` (it finds the run itself) and commit fieldkit/desk/find_bin"
+  source: "main red 2026-12-22, run 51101815917: PR 2403 changed rust/fieldkit-find without new programs; the PR ran only tests/test_desk_finder.py"
+  cause: The Rust search source changed but the ready programs in fieldkit/desk/find_bin were not rebuilt.
+  fix: "Push, then `fieldkit emerge run fieldkit-find-packaged` (it finds the run built from these sources and waits for it) and commit fieldkit/desk/find_bin."

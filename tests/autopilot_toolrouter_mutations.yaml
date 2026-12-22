@@ -30,3 +30,8 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["    if UNSAFE_TEXT.search(command):", "    if False:"]
   why: "a substitution or backtick hides how the file is used, and the scan is skipped"
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        return bool((SORT_READ if word == "sort" else UNIQ_READ).fullmatch(stage))'
+  - '        return True'
+  why: sort -o and a second file of uniq write, so they are not plain reads
