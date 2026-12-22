@@ -262,6 +262,7 @@ ci_steps:
 - {run: fieldkit cards smoke, gate: cards-smoke}
 - {run: fieldkit ship preflight --audit, gate: preflight-audit}
 - {run: .github/ci_e2e.py, exempt: "picks which end-to-end jobs the change needs; the jobs themselves are the e2e workflows"}
+- {run: .github/ci_e2e_run.py, exempt: "runs the e2e scripts of one pack on a GitHub machine: TESTS ONCE, in CI (rules/CORE.md)"}
 - {run: fieldkit ci durations, exempt: "fetches and merges recorded test timings from GitHub artifacts; a missing one only degrades the shard split"}
 - {run: "fieldkit agents doctor --json", gate: e2e-cli-smoke}
 - {run: "fieldkit cards rationale", gate: e2e-cli-smoke}

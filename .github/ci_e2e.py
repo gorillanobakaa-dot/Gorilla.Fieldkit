@@ -1,5 +1,15 @@
-"""Select existing E2E jobs before their runners are provisioned."""
+"""Select existing E2E jobs before their runners are provisioned.
+
+PACKS (2026-12-22). A whole run (main after a merge, nightly, by hand) started one machine per e2e job: main run
+51029545675 had 263 e2e jobs for 297 machine-minutes, 68 s each, most of it check-out and `pip install`, and its 300
+jobs filled the account's 40 machines while pull requests waited. A job that is nothing but "check out, Python 3.12,
+one install line, ONE e2e script" (`packable`) now shares a machine with others of the same system, install line and
+check-out depth: `packs` plans them, `.github/ci_e2e_run.py` runs each script by name. Every other job keeps its own
+machine. A pull request is unchanged: it runs the few jobs whose script it changes, each alone; only a pull request
+that changes the pack code itself (`PACK_CODE`) also runs the packs, because they are its proof.
+"""
 import json
+import math
 import os
 import re
 import subprocess
@@ -38,6 +48,78 @@ def select(paths):
             for name in WORKFLOWS}
 
 
+CONDITION = ("github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || "
+             "contains(fromJSON(inputs.selected), '{name}')")
+INSTALLS = {'python -m pip install -e ".[test]"': ".[test]", "python -m pip install -e .": "."}
+ONE_SCRIPT = re.compile(r"python \.github/e2e/\w+\.py(?: [\w./=:,-]+)*")      # no shell words: it is started without a shell
+PACK_OS = {"ubuntu-latest": "linux", "windows-latest": "windows"}
+
+
+def _action(step, name, allowed):
+    return (isinstance(step, dict) and not set(step) - {"uses", "with", "name"}
+            and str(step.get("uses", "")).split("@")[0] == name and (step.get("with") or {}) in allowed)
+
+
+def packable(name, job):
+    """-> {os, install, depth, run} when the job is ONLY: check out, Python 3.12, one known install line, one e2e script
+    with the usual condition; else None (its own machine, as before). Anything extra - a matrix, needs, env, a shell,
+    a second command, another action, a Mac - is "else": the rule is the exact shape, never a guess."""
+    if not isinstance(job, dict) or set(job) - {"if", "name", "runs-on", "steps", "timeout-minutes"}:
+        return None
+    steps = job.get("steps") or []
+    if job.get("runs-on") not in PACK_OS or job.get("if") != CONDITION.format(name=name) or len(steps) != 4:
+        return None
+    out, python, install, run = steps
+    if not _action(out, "actions/checkout", ({}, {"fetch-depth": 0})):
+        return None
+    if not _action(python, "actions/setup-python", ({"python-version": "3.12"},)):
+        return None
+    if any(not isinstance(s, dict) or set(s) - {"run", "name"} for s in (install, run)):
+        return None
+    line, command = str(install.get("run", "")).strip(), str(run.get("run", "")).strip()
+    if line not in INSTALLS or not ONE_SCRIPT.fullmatch(command):
+        return None
+    return {"os": job["runs-on"], "install": INSTALLS[line], "depth": 0 if out.get("with") else 1, "run": command}
+
+
+def workflow_jobs(name):
+    return yaml.safe_load(workflow_path(name).read_text(encoding="utf-8"))["jobs"]
+
+
+def per_pack(path=".github/ci.yaml"):
+    return int((yaml.safe_load(Path(path).read_text(encoding="utf-8")).get("e2e_pack") or {})["per_pack"])
+
+
+def packs(size=None):
+    """-> (rows, packed): rows = the matrix of pack jobs [{id, os, install, depth, jobs}], jobs = "WORKFLOW/JOB,...";
+    packed = {workflow: the job names that ride in a pack}. A name that two workflows share is never packed."""
+    size = size or per_pack()
+    every = {wf: workflow_jobs(wf) for wf in WORKFLOWS}
+    names = [n for jobs in every.values() for n in jobs]
+    groups, packed = {}, {wf: set() for wf in WORKFLOWS}
+    for wf, jobs in every.items():
+        for name, job in jobs.items():
+            shape = packable(name, job)
+            if shape and names.count(name) == 1:
+                groups.setdefault((shape["os"], shape["install"], shape["depth"]), []).append(f"{wf}/{name}")
+                packed[wf].add(name)
+    rows = []
+    for (runner, install, depth), members in sorted(groups.items()):
+        members.sort()
+        n = math.ceil(len(members) / size)
+        for k in range(n):
+            rows.append({"id": f"{PACK_OS[runner]}-{'test' if install != '.' else 'plain'}-"
+                               f"{'history' if depth == 0 else 'shallow'}-{k + 1}",
+                         "os": runner, "install": install, "depth": depth, "jobs": ",".join(members[k::n])})
+    return rows, packed
+
+
+#: the code that plans and runs the packs. A pull request that changes it runs the packs (about 18 machines): PR 2368
+#: changed the runner and its own run started no pack ("PACK_SELECTED: []"), so a repair of the runner could be
+#: proven only on main after the merge, where a mistake turns main red.
+PACK_CODE = (".github/ci_e2e.py", ".github/ci_e2e_run.py")
+
+
 def changed(base):
     if not re.fullmatch(r"[0-9a-f]{40}", base) or base == "0" * 40:
         return None
@@ -50,11 +132,22 @@ def changed(base):
 
 
 def main(base):
-    choices = dict.fromkeys(WORKFLOWS, ["*"]) if base == "full" else select(changed(base))
+    if base == "full":       # everything: the packable jobs share machines, every other job is named and runs alone
+        rows, packed = packs()
+        choices = {wf: sorted(set(workflow_jobs(wf)) - packed[wf]) for wf in WORKFLOWS}
+    else:
+        paths = changed(base)
+        rows, choices = [], select(paths)
+        if any(p in PACK_CODE for p in paths or []):
+            rows, packed = packs()
+            choices = {wf: sorted(set(jobs) - packed[wf]) for wf, jobs in choices.items()}
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for workflow, jobs in choices.items():
             print(f"{workflow}={json.dumps(jobs, separators=(',', ':'))}", file=output)
             print(f"{workflow}: {', '.join(jobs) if jobs else 'none on this pull request (they run on main)'}")
+        print(f"e2e_pack={json.dumps(rows, separators=(',', ':'))}", file=output)
+        for row in rows:
+            print(f"e2e_pack {row['id']}: {row['jobs'].count(',') + 1} job(s) on one {row['os']} machine")
 
 
 if __name__ == "__main__":
