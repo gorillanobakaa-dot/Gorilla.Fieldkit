@@ -125,7 +125,7 @@ def read_transcript(path):
     """-> one Claude Code session: its models, efforts, branches, PRs, start time, title and first task id."""
     s = {"id": Path(path).stem, "models": collections.Counter(), "efforts": collections.Counter(),
          "branches": collections.Counter(), "prs": set(), "at": None, "title": "", "text": "", "task": None,
-         "cwd": "", "agent": "claude", "path": str(path), "committed": False, "turns": 0}
+         "cwd": "", "agent": "claude", "path": str(path), "committed": False, "turns": 0, "usage_rows": []}
     for r in jsonl(path):
         t = r.get("type")
         if s["at"] is None and r.get("timestamp"):
@@ -135,6 +135,10 @@ def read_transcript(path):
         if b and b not in ("HEAD", "main", "master"):
             s["branches"][b] += 1
         msg = r.get("message") if isinstance(r.get("message"), dict) else {}
+        if t == "assistant" and isinstance(msg.get("usage"), dict):      # kept for scorecard_cost.messages: one read, not two
+            s["usage_rows"].append({"type": t, "timestamp": r.get("timestamp"), "uuid": r.get("uuid"),
+                                    "isSidechain": r.get("isSidechain"),
+                                    "message": {"id": msg.get("id"), "model": msg.get("model"), "usage": msg["usage"]}})
         if t == "assistant" and not r.get("isSidechain"):
             m = model_name(msg.get("model"))
             if m != UNKNOWN:

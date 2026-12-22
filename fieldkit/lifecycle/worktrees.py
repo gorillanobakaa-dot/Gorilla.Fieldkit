@@ -52,14 +52,32 @@ def top(repo, run=fkproc.run):
 FETCH_FRESH_S = 60       # a second job started within this time shares the first one's fetch
 
 
+STAMP = "fieldkit-origin-fetched"      # written only after a full `git fetch origin`; FETCH_HEAD also moves for a side branch
+
+
+def _stamp(main, run=fkproc.run):
+    rc, out = _git(main, "rev-parse", "--git-common-dir", run=run)
+    return (Path(main) / out / STAMP) if rc == 0 and out else None
+
+
 def _fetched_lately(main, run=fkproc.run, now=None):
-    """True when origin was fetched less than FETCH_FRESH_S ago (git's own FETCH_HEAD says when); any doubt = fetch."""
+    """True when OUR full fetch of origin ended less than FETCH_FRESH_S ago; any doubt = fetch."""
     try:
-        rc, out = _git(main, "rev-parse", "--git-common-dir", run=run)
-        f = (Path(main) / out / "FETCH_HEAD") if rc == 0 and out else None
+        f = _stamp(main, run)
         return bool(f and f.is_file() and 0 <= (now or time.time()) - f.stat().st_mtime < FETCH_FRESH_S)
     except (OSError, ValueError, TypeError):
         return False
+
+
+def _fetch_origin(main, run=fkproc.run):
+    rc, _ = _git(main, "fetch", "--quiet", "origin", run=run, timeout=120)
+    if rc == 0:
+        try:
+            f = _stamp(main, run)
+            if f:
+                f.write_text("ok", encoding="utf-8")
+        except OSError:
+            pass
 
 
 def make(repo, name, run=fkproc.run, root=None, fetch=True):
@@ -72,7 +90,7 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
     if path.exists():
         raise Refused(f"{path} already exists: a second job never shares a tree")
     if fetch and not _fetched_lately(main, run):
-        _git(main, "fetch", "--quiet", "origin", run=run, timeout=120)
+        _fetch_origin(main, run)
     base = "origin/main" if _git(main, "rev-parse", "--verify", "-q", "origin/main", run=run)[0] == 0 else "HEAD"
     root.mkdir(parents=True, exist_ok=True)
     rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run)

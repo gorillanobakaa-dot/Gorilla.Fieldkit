@@ -84,12 +84,12 @@ def dollars(tok, price, fast=False):
                        for k in PRICE_KEYS) / 1e6
 
 
-def messages(sc, path):
+def messages(sc, path, rows=None):
     """-> {message id: {at, model, tok, fast, side}}; a message written on several lines is one, at its largest."""
     out = {}
     sub = Path(path).parent / Path(path).stem / "subagents"
     for f, side in [(path, False)] + [(p, True) for p in sorted(glob.glob(os.path.join(glob.escape(str(sub)), "*.jsonl")))]:
-        for r in sc.jsonl(f):
+        for r in (rows if rows is not None and not side else sc.jsonl(f)):        # the main file was read once by the scorecard
             msg = r.get("message")
             if r.get("type") != "assistant" or not isinstance(msg, dict) or not isinstance(msg.get("usage"), dict):
                 continue
@@ -145,7 +145,7 @@ def claude_runs(sc, sessions, desktop):
                     "title": s.get("title") or d.get("title") or "", "cwd": s.get("cwd") or "",
                     "branches": set(s.get("branches") or ()), "prs": set(s.get("prs") or ()) | set(d.get("prs") or ()),
                     "committed": bool(s.get("committed")), "turns": s.get("turns") or 0, "path": s.get("path"),
-                    "msgs": None,
+                    "msgs": None, "usage_rows": s.get("usage_rows"),
                     "model": sc.most(s["models"], "") or d.get("model") or sc.UNKNOWN,
                     "effort": sc.most(s["efforts"], "") or d.get("effort") or ""})
     return out
@@ -218,7 +218,7 @@ def read_runs(sc, cfg, since, platform=None, home=None, env=None):
 
 def messages_of(sc, run):
     if run["msgs"] is None:
-        run["msgs"] = messages(sc, run["path"]) if run.get("path") else {}
+        run["msgs"] = messages(sc, run["path"], run.get("usage_rows")) if run.get("path") else {}
     return run["msgs"]
 
 
