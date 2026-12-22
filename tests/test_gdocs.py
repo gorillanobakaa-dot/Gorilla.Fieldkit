@@ -335,3 +335,10 @@ def test_a_new_module_is_assigned_to_its_folders_group_and_a_new_folder_is_refus
     text = gf.read_text()
     assert "      - buildh/firefox.py\n      - buildh/new_tool.py\n      - buildh/task.py\n" in text   # sorted in place
     assert G.coverage(G.load(gf), pkg)["orphans"] == ["brandnew/thing.py"]
+
+
+def test_a_verb_that_reads_its_own_words_has_no_unknown_option():
+    # most verbs hand every word after them to their own code, so the parser here knows none of their options;
+    # until 2026-12-22 every option of such a verb was called unknown
+    assert checks.check_command("fieldkit models profile use extreme-fable --session local_x", PARSER) is None
+    assert "no option --validate" in checks.check_command("fieldkit docs render exam --validate", PARSER)
