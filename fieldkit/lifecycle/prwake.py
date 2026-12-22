@@ -123,6 +123,9 @@ def text_of(ev):
             f"{ev['pr']}`).")
 
 
+_LAST_MERGE = {}
+
+
 class Ports:
     """Everything outside: owners, warmth, the net, job starts. Tests replace it."""
 
@@ -173,7 +176,22 @@ class Ports:
         return len(no._read(_ledger_dir() / slug / "queue.json", {}).get("prs") or {})
 
     def last_merge(self, slug):
-        """-> epoch s of the newest `merged` journal line of this repository's dispatcher (0 = never)."""
+        """-> epoch s of the newest `merged` journal line of this repository's dispatcher (0 = never). Read again
+        only when the journal's size or time changed (G14.47)."""
+        f = _ledger_dir() / slug / "journal.jsonl"
+        try:
+            stt = f.stat()
+            sig = (stt.st_size, stt.st_mtime_ns)
+        except OSError:
+            return self._last_merge(slug)
+        memo = _LAST_MERGE.get(str(f))
+        if memo and memo[0] == sig:
+            return memo[1]
+        v = self._last_merge(slug)
+        _LAST_MERGE[str(f)] = (sig, v)
+        return v
+
+    def _last_merge(self, slug):
         last = 0.0
         try:
             for raw in (_ledger_dir() / slug / "journal.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
