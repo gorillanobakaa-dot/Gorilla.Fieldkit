@@ -192,6 +192,7 @@ NEXT: ga cost-report --since DAY --bill USD
   rotate config [--local FILE] | cfg-for-source SOURCE [--local FILE] (JSON)
   rotate facts FILE (meter JSON on stdin) -> the meter after the new transcript lines
   rotate judged [--local FILE] [--root R] [--host H] (session facts JSON on stdin) -> level, why, window, compactable
+  rotate cumulative-done|earlier-learned|latest-work JOB --dir D [--max-items N] [--max-chars N] (the handover journal)
   rotate window|lines [--model M] [--source S] | rotate surface --source S [--entrypoint E] | rotate stop-allow COMMAND
   privilege: none   network: none
   The rotate rule of fk rotate with no AI model: WARN at 60 %, ROTATE at 75 % of the model's real window; a compacting

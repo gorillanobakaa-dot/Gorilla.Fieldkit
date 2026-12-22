@@ -1453,8 +1453,9 @@ commands:
     - id: rotate:fn:rotate._begin_takeover_write
       kind: routine
       what: fieldkit/tokens/rotate.py::_begin_takeover_write
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it creates the takeover and launch tables in state/rotate/takeovers.sqlite3 and opens a BEGIN IMMEDIATE write transaction"
     - id: rotate:fn:rotate._cell
       kind: routine
       what: fieldkit/tokens/rotate.py::_cell
@@ -1468,13 +1469,21 @@ commands:
     - id: rotate:fn:rotate._cumulative_done
       kind: routine
       what: fieldkit/tokens/rotate.py::_cumulative_done
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate cumulative-done
+      flag: cumulative-done
+      proof: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
     - id: rotate:fn:rotate._earlier_learned
       kind: routine
       what: fieldkit/tokens/rotate.py::_earlier_learned
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate earlier-learned
+      flag: earlier-learned
+      proof: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
     - id: rotate:fn:rotate._facts
       kind: routine
       what: fieldkit/tokens/rotate.py::_facts
@@ -1524,8 +1533,9 @@ commands:
     - id: rotate:fn:rotate._in_background
       kind: routine
       what: fieldkit/tokens/rotate.py::_in_background
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS something: it runs a function on a background thread so the hook returns at once"
     - id: rotate:fn:rotate._inherit_work_for_session
       kind: routine
       what: fieldkit/tokens/rotate.py::_inherit_work_for_session
@@ -1544,13 +1554,18 @@ commands:
     - id: rotate:fn:rotate._journal_handoff
       kind: routine
       what: fieldkit/tokens/rotate.py::_journal_handoff
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it appends one handover record to state/rotate/handovers.jsonl"
     - id: rotate:fn:rotate._latest_work
       kind: routine
       what: fieldkit/tokens/rotate.py::_latest_work
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate latest-work
+      flag: latest-work
+      proof: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_earlier_learned_and_latest_work_are_the_same
     - id: rotate:fn:rotate._load
       kind: routine
       what: fieldkit/tokens/rotate.py::_load
@@ -1581,8 +1596,9 @@ commands:
     - id: rotate:fn:rotate._next_order
       kind: routine
       what: fieldkit/tokens/rotate.py::_next_order
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES something: the stop hook may hand the worker its next plan row (fieldkit/lifecycle/nextorder.py claims it), and it prints the order"
     - id: rotate:fn:rotate._note_drop
       kind: routine
       what: fieldkit/tokens/rotate.py::_note_drop
@@ -1604,8 +1620,9 @@ commands:
     - id: rotate:fn:rotate._register_work
       kind: routine
       what: fieldkit/tokens/rotate.py::_register_work
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: inside one write transaction on state/rotate/takeovers.sqlite3 it refuses a handoff of work another session holds, else appends the record to handovers.jsonl"
     - id: rotate:fn:rotate._root
       kind: routine
       what: fieldkit/tokens/rotate.py::_root
@@ -1614,8 +1631,9 @@ commands:
     - id: rotate:fn:rotate._save_meter
       kind: routine
       what: fieldkit/tokens/rotate.py::_save_meter
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it saves the session's meter to state/rotate/meters/ID.json (the cache measure() re-reads only new lines from); the Rust readers read a meter, never write one"
     - id: rotate:fn:rotate._stem
       kind: routine
       what: fieldkit/tokens/rotate.py::_stem
@@ -1759,8 +1777,9 @@ commands:
     - id: rotate:fn:rotate.check
       kind: routine
       what: fieldkit/tokens/rotate.py::check
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES while it reads: every judged session appends a row to verdicts.jsonl (log) and a session asked for by name gets a missing or damaged mark written again (repair_mark); the judging itself (judged, facts, config) is in Rust, the other agents' transcripts are not yet"
     - id: rotate:fn:rotate.compact_act
       kind: routine
       what: fieldkit/tokens/rotate.py::compact_act
@@ -1833,8 +1852,9 @@ commands:
     - id: rotate:fn:rotate.handover
       kind: routine
       what: fieldkit/tokens/rotate.py::handover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it writes the dated PLAN.md section, the hand-over note, the brief file and a line in handovers.jsonl, and registers the work in the takeover store"
     - id: rotate:fn:rotate.hook
       kind: routine
       what: fieldkit/tokens/rotate.py::hook
@@ -1848,8 +1868,9 @@ commands:
     - id: rotate:fn:rotate.install_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::install_rule
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it puts the ROTATE rule block into an agent's own instruction file (GEMINI.md, AGENTS.md)"
     - id: rotate:fn:rotate.judged
       kind: routine
       what: fieldkit/tokens/rotate.py::judged
@@ -1867,8 +1888,9 @@ commands:
     - id: rotate:fn:rotate.log
       kind: routine
       what: fieldkit/tokens/rotate.py::log
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: it appends one verdict row to state/rotate/verdicts.jsonl for every session judged"
     - id: rotate:fn:rotate.main
       kind: routine
       what: fieldkit/tokens/rotate.py::main
@@ -1877,8 +1899,9 @@ commands:
     - id: rotate:fn:rotate.measure
       kind: routine
       what: fieldkit/tokens/rotate.py::measure
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: unless told not to it saves the meter cache state/rotate/meters/ID.json each call; the Claude Code reading (facts, price) is in Rust, the other agents' adapters are not yet"
     - id: rotate:fn:rotate.next_step
       kind: routine
       what: fieldkit/tokens/rotate.py::next_step
@@ -1905,8 +1928,9 @@ commands:
     - id: rotate:fn:rotate.pr_state
       kind: routine
       what: fieldkit/tokens/rotate.py::pr_state
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS gh (network) and WRITES state/rotate/prstate.json, the cache of each pull request's state"
     - id: rotate:fn:rotate.preflight_check
       kind: routine
       what: fieldkit/tokens/rotate.py::preflight_check
@@ -1915,13 +1939,15 @@ commands:
     - id: rotate:fn:rotate.release_launch
       kind: routine
       what: fieldkit/tokens/rotate.py::release_launch
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it gives back a reserved launch in state/rotate/takeovers.sqlite3"
     - id: rotate:fn:rotate.reserve_launch
       kind: routine
       what: fieldkit/tokens/rotate.py::reserve_launch
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it reserves the one launch of a scoped handoff in state/rotate/takeovers.sqlite3"
     - id: rotate:fn:rotate.rotation_done_line
       kind: routine
       what: fieldkit/tokens/rotate.py::rotation_done_line
@@ -1982,8 +2008,9 @@ commands:
     - id: rotate:fn:rotate.takeover
       kind: routine
       what: fieldkit/tokens/rotate.py::takeover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: it records which successor session acknowledged a scoped handoff, once, in state/rotate/takeovers.sqlite3"
     - id: rotate:fn:rotate.tidy_status_note
       kind: routine
       what: fieldkit/tokens/rotate.py::tidy_status_note
@@ -2111,8 +2138,9 @@ commands:
     - id: rotate:fn:rotate_window.start_claude
       kind: routine
       what: fieldkit/tokens/rotate_window.py::start_claude
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS a process: it opens a named terminal window with a fresh claude that reads the brief, then locks the old session"
     - id: rotate:fn:rotate_window.wait_for
       kind: routine
       what: fieldkit/tokens/rotate_window.py::wait_for
@@ -2121,23 +2149,27 @@ commands:
     - id: rotate:verb:check
       kind: verb
       what: check
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES while it reads: rotate check appends to verdicts.jsonl and rewrites a missing mark of a session asked for by name (see rotate.check)"
     - id: rotate:verb:handover
       kind: verb
       what: handover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: rotate handover writes the PLAN.md section, the note, the brief and the journal line (see rotate.handover)"
     - id: rotate:verb:takeover
       kind: verb
       what: takeover
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it CHANGES the takeover store: rotate takeover --note --as-session records the acknowledgement once (see rotate.takeover)"
     - id: rotate:verb:successor
       kind: verb
       what: successor
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it STARTS something: rotate successor opens a named terminal window (or asks Zero to start a visible session) and locks the old session once the new one has its first record"
     - id: rotate:verb:stop-hook
       kind: verb
       what: stop-hook
@@ -2146,18 +2178,24 @@ commands:
     - id: rotate:verb:surface
       kind: verb
       what: surface
-      status: gap
+      status: rust
       wave: 4
+      rust: rotate surface
+      flag: --entrypoint
+      proof: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
+      proven_by: tests/test_session_parity_w4.py::test_the_surface_and_the_shared_line_are_the_same
     - id: rotate:verb:measure
       kind: verb
       what: measure
-      status: gap
+      status: keep-python
       wave: 4
+      why: "it WRITES: rotate measure keeps the meter cache state/rotate/meters/ID.json (see rotate.measure)"
     - id: rotate:output:state/rotate/meters, verdicts.jsonl, handovers.jsonl
       kind: output
       what: state/rotate/meters, verdicts.jsonl, handovers.jsonl
-      status: gap
+      status: keep-python
       wave: 4
+      why: "these are the files the writers above write (meters, verdicts, handover journal); the Rust readers read them (load-meter, cumulative-done, latest-work), nothing in Rust writes them"
   agent-sessions:
     modules:
     - fieldkit/agentsessions/cli.py
