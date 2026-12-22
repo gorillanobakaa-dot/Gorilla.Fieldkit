@@ -247,6 +247,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 
 `fieldkit flow run NAME`: a YAML workflow with checkpoints, resume, triage and one scripted retry; also list, plan, bench, report.
 
-## Hand a tester only commands that pass
-
-`fieldkit tester-path "fk next" ...` runs commands from an empty home and says HAND OVER only when no message leaves an open question (`--sweep`: every fk name). Write messages with `fieldkit/ui/message.py` say().
+`fieldkit tester-path "fk next"`: runs commands from an empty home; HAND OVER only when no message leaves an open question.
