@@ -912,3 +912,11 @@ signatures:
   source: "main red 2026-12-22, run 51029545675, e2e-gorilla-audit on Linux and Windows"
   cause: "The Rust proofs first ran in CI after PR 2339. Four of them asserted a count or wording the Python reader never gives, or read the ledger after the Python verb had repaired it."
   fix: "compare with what the Python reader returns on the same data; read any state the Python verb changes before that verb runs"
+
+- id: ci-release-create-outside-the-door
+  pattern: "publishes a release without the one-release-per-batch gate"
+  whole_log: true
+  gate: tests/test_releasegate.py
+  source: "batch PR 2350, run 51033788022, 2026-12-22 (PR 2332 brought `gh release create` into emerge/stages.py; its own narrow test selection did not run the gate's test)"
+  cause: "A module makes a GitHub release with its own `gh release create` line, so it can pass by the gate that allows one release per batch."
+  fix: "call releasecandidate.create_draft for a draft and promote_draft to publish; never write a second `release create` line"
