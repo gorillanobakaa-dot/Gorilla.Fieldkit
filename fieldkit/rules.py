@@ -355,8 +355,6 @@ def install_all(home=None, root=None, backup_dir=None, profile=None):
         text = without(text, "tail", "lifecycle", "rotate") if public else with_tail(text, lint_mod.tail_block(data, agent))
         text = with_local(text, lint_mod.local_block(h))
         new = text.replace("\n", nl).encode("utf-8")
-        if len(new) > LIMIT >= len(text.encode("utf-8")):
-            new = text.encode("utf-8")       # CRLF alone pushed it over the limit (a fresh install writes LF): LF
         if new != before:
             b = None if created else _backup(p, bdir)
             p.write_bytes(new)
@@ -365,6 +363,10 @@ def install_all(home=None, root=None, backup_dir=None, profile=None):
             if agent in rotates:
                 rotate.install_rule(p)
         after = p.read_bytes()
+        lf = after.replace(b"\r\n", b"\n")
+        if len(after) > LIMIT >= len(lf):           # G11.45: CRLF alone pushed the final file over the limit: write LF
+            p.write_bytes(lf)
+            after = lf
         bad = lint_mod.check_installed({agent: p}, data, root, home=h, profile=profile)
         if bad:                                           # read back: the artifact, not the write calls
             raise OSError(f"{p}: " + "; ".join(x["evidence"] for x in bad))
