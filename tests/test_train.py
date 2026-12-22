@@ -101,6 +101,10 @@ class FakeGH:
         (self._prs[n]["labels"].add if add else self._prs[n]["labels"].discard)(train.LABEL)
         return True, ""
 
+    def leave(self, n):
+        self._prs[n]["labels"] -= {train.LABEL, "train"}
+        self._prs[n]["autoMergeRequest"] = None
+
     def undraft(self, n):
         self._prs[n]["isDraft"] = False
         return True, ""
@@ -240,7 +244,11 @@ def test_reproduction_generated_conflict_merged_without_full_suite(world):
     c = session_pr(w, 3, "feat/c", "q.txt")
     for n, d in ((1, a), (2, b), (3, c)):
         assert train.ready(d, n, gh)["state"] == "declared"
+    gh._prs[3]["labels"].add("train")                    # `ship push --auto` put it on the train
+    gh._prs[3]["autoMergeRequest"] = {"enabledAt": "x"}
     assert train.ready(c, 3, gh, pending="one more commit: a test-isolation guard")["state"] == "not-final"
+    from fieldkit.method import batch, batchwatch
+    assert not batch.in_train(gh.pr(3)) and batchwatch.waiting_of([gh.pr(3)]) == [], "a batch would still merge it"
     zero = w["clone"]("zero")
     r = run_train(w, zero)
     assert gh.merges == [1, 2], r
@@ -783,3 +791,16 @@ def test_a_pr_left_for_two_passes_is_named_once(world):
     assert run_train(w, zero)["left_long"] == []
     assert run_train(w, zero)["left_long"] == [1]
     assert run_train(w, zero)["left_long"] == []
+
+
+def test_a_withdrawn_pr_loses_both_labels_and_its_auto_merge_on_github(tmp_path):
+    asked = []
+
+    def run(argv, **kw):
+        asked.append(" ".join(argv[1:]))
+        return subprocess.CompletedProcess(argv, 0, "", "")
+    gh = train.GH.__new__(train.GH)
+    gh.repo, gh.run, gh.slug = str(tmp_path), run, "o/r"
+    gh.leave(7)
+    assert "pr edit 7 -R o/r --remove-label train" in asked and "pr edit 7 -R o/r --remove-label fieldkit-ready" in asked
+    assert "pr merge 7 -R o/r --disable-auto" in asked
