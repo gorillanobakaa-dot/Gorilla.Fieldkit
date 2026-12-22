@@ -146,6 +146,18 @@ def brief_hash(text):
     return hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
 
 
+def limit_of(t):
+    """The minutes a job was started with; 0 = none. A record without the field is an old one, started with 120."""
+    return 120 if t.get("wall") is None else int(t["wall"])      # waiter: reads an old record, gives no job a limit
+
+
+def past_wall(t, minutes):
+    """Has a job of this age outlived its time limit plus SLACK_MINUTES? Never when it has none (wall 0): then only
+    its process says whether it runs."""
+    wall = limit_of(t)
+    return bool(wall) and minutes > wall + SLACK_MINUTES
+
+
 def running_twin(h, title, now=None, tasks=None):
     """-> the started task with this brief hash or title that may still run, or None. A task whose process is gone
     (settle) or whose wall budget plus SLACK_MINUTES has passed does not count."""
@@ -159,7 +171,7 @@ def running_twin(h, title, now=None, tasks=None):
             age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
         except (KeyError, ValueError):
             age = 0
-        if age <= int(t.get("wall") or 120) + SLACK_MINUTES:
+        if not past_wall(t, age):
             return t
     return None
 
@@ -258,7 +270,7 @@ def start(*args, **kw):
         return _start(*args, **kw)
 
 
-def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
+def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=None, now=None, again=False,   # waiter: 0 = no limit
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
           park=None, agent=None, thinking=None, require_choice=False, by=None, need_question=False, difficulty=None,
           need_accept=False):
@@ -946,7 +958,7 @@ def resume_waiting(tasks, check=None, launch=None):
     if r.get("pid"):
         try:
             joblease.take(t["id"], r.get("pid"), t.get("worktree") or "", t.get("hash") or "", r.get("log") or "",
-                          wall=int(t.get("wall") or 120))
+                          wall=limit_of(t))
         except joblease.Held:
             pass
     _append({"id": t["id"], "status": "started", "pid": r.get("pid"), "log": r.get("log"), "resumed": "auth", "born": t["born"],
@@ -966,16 +978,17 @@ def is_live(t, now, alive):
         age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
     except (KeyError, ValueError):
         return False
-    return age <= int(t.get("wall") or 120) + SLACK_MINUTES
+    return not past_wall(t, age)
 
 
 def elapsed_cell(t, now):
-    """G14.103: 'ran 12 of 120 min' for a job that is running, so the agent and the reader pace against the limit."""
+    """G14.103: 'ran 12 of 120 min' for a job that is running, so the agent and the reader pace against the limit; 'ran 12 min' when it has none."""
     try:
         age = int((now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60)
     except (KeyError, ValueError, TypeError):
         return ""
-    return f"  ran {max(age, 0)} of {int(t.get('wall') or 120)} min"
+    wall = limit_of(t)
+    return f"  ran {max(age, 0)}" + (f" of {wall} min" if wall else " min")
 
 
 def lines(tasks, everything=True, roots=None, now=None, alive=None):

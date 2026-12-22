@@ -1035,6 +1035,8 @@ tools:
 - id: thermal-profile-daemon
   title: Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)
   harness: thermal
+  doors:
+    tui_why: "it is a background service that steps the fan profile with the temperature; no person sits at it"
   entry: [python3, "${FIELDKIT}/toolbox/sensors-gorilla/thermal-profile-daemon"]
   path: ${FIELDKIT}/toolbox/sensors-gorilla/thermal-profile-daemon
   repo: gorillanobakaa-dot/sensors-gorilla
@@ -1127,6 +1129,8 @@ tools:
   title: "Laptop hardware and audio/video helpers: CPU BD PROCHOT guard, alert speech, Windows sound fix, master volume and NVIDIA Control Panel check"
   aliases: [laptop-cpu, laptop-alerts-say, laptop-sound, laptop-volume, laptop-video]
   harness: thermal
+  doors:
+    tui_why: "it runs one small helper per command (a guard, a sound fix, a volume set) and prints the result; there is nothing to browse"
   entry: [python, -m, fieldkit, laptop]
   path: ${FIELDKIT}/fieldkit/laptop/__init__.py
   modes:
@@ -1146,6 +1150,8 @@ tools:
 - id: laptop-rules
   title: "The rule files AI tools read (CLAUDE.md, GEMINI.md, AGENTS.md ...): one source, every copy identical"
   harness: thermal
+  doors:
+    tui_why: "it makes every copy of the rules file identical and prints what changed; a program run, not a choice"
   entry: [python, -m, fieldkit, laptop, rules]
   path: ${FIELDKIT}/fieldkit/laptop/rules.py
   inputs:
@@ -1158,6 +1164,8 @@ tools:
 - id: thermal-profile
   title: "Which cooling profile the laptop is on now (run it with no value), or switch to quiet, balanced, performance or off (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it prints the current cooling profile or sets one by name in one command; there is nothing to pick on a screen beyond that one word"
   entry: [python, -m, fieldkit, thermal, profile]
   path: ${FIELDKIT}/fieldkit/thermal/profiles.py
   inputs:
@@ -1172,6 +1180,8 @@ tools:
 - id: thermal-sensors
   title: "Every hardware sensor on one screen on Windows: CPU (with its source), fan, ACPI zones, battery, disks; the sensors-gorilla dashboard for the ThinkPad L15"
   harness: thermal
+  doors:
+    tui_why: "it prints one snapshot table of the sensors and exits; no choice is left to a person on a screen"
   entry: [python, -m, fieldkit, thermal, sensors]
   path: ${FIELDKIT}/fieldkit/thermal/dashboard.py
   inputs: []
@@ -1185,6 +1195,8 @@ tools:
 - id: thermal-ensure
   title: "The machine thermal governor is always running: start it when it is down, install the keeper that checks it at logon, every 5 min and on resume; heavy work refuses while it is down (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it starts the thermal governor and its keeper once and prints the result; it runs unattended at logon, so a screen would only wait for a key"
   entry: [python, -m, fieldkit, thermal, ensure]
   path: ${FIELDKIT}/fieldkit/thermal/keeper.py
   inputs:
@@ -1199,6 +1211,8 @@ tools:
 - id: thermal-budget
   title: "Is the computer cool and idle enough to start a new job? GO or WAIT with the reason; task start, the keeper's queue and every job start wait while it is hot or busy (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it answers GO or WAIT with the reason in one line, for other tools to read; a screen would add nothing"
   entry: [python, -m, fieldkit, thermal, budget]
   path: ${FIELDKIT}/fieldkit/thermal/budget.py
   inputs: []
@@ -1214,6 +1228,8 @@ tools:
   title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet, investigate unexpected shutdowns (battery, BIOS, drivers, fan control) and check power drift/audit"
   aliases: [power-incidents, power-investigate, power-drift, power-audit]
   harness: thermal
+  doors:
+    tui_why: "it does one power action per command and is a dry run unless --apply is given; putting a confirm screen in front of it would only hide the safe default"
   entry: [python, -m, fieldkit, power]
   path: ${FIELDKIT}/fieldkit/power/control.py
   modes:
@@ -1429,6 +1445,8 @@ tools:
 - id: thermal-monitor
   title: "Keep the processor cool while something heavy runs (a build): lowers the CPU cap when hot, speaks, puts it back (Windows and Linux)"
   harness: thermal
+  doors:
+    tui_why: "it runs in the background beside a heavy job and lowers the CPU cap when hot; nobody sits at it, and its state is read with the command line"
   entry: [python, -m, fieldkit, thermal, monitor]
   path: ${FIELDKIT}/fieldkit/thermal/profiles.py
   inputs:
@@ -2721,6 +2739,8 @@ tools:
   platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Is the TV connected over HDMI, and make it work: status, doctor, diag, profile-list, tv-info, tv-wifi-report, fix, test-quick (Windows)"
   harness: network
+  doors:
+    tui_why: "it runs one check or repair per command and prints each step in plain words; the commands are the menu"
   entry: [python, -m, fieldkit, hdmi]
   path: ${FIELDKIT}/fieldkit/hdmi/run.py
   repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
@@ -2753,6 +2773,8 @@ tools:
 - id: hdmi-tv-wake
   title: "Turn the TV on with a Wake-on-LAN packet"
   harness: network
+  doors:
+    tui_why: "it sends one wake packet to the TV and exits; there is nothing to pick"
   entry: ["${FIELDKIT}/_sources/venv-hdmi/Scripts/python.exe", "${FIELDKIT}/toolbox/hdmi-harness/hdmi.py", --no-elevate, tv, wake]
   path: ${FIELDKIT}/toolbox/hdmi-harness/hdmiharness/tv/samsung.py
   repo: gorillanobakaa-dot/Gorilla.HDMI.Harness
@@ -3008,6 +3030,8 @@ tools:
 - id: net-antenna
   title: What antenna the cellular bands in use actually require, with the loss budget
   harness: network
+  doors:
+    tui_why: "it prints one calculation for the cellular bands in use and exits; there is nothing to pick on a screen"
   entry: [python, -m, fieldkit, net, antenna]
   path: ${FIELDKIT}/fieldkit/net/cellular.py
   inputs:
@@ -3024,6 +3048,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Which interface the internet actually goes out of, before you measure anything
   harness: network
+  doors:
+    tui_why: "it prints which interface the internet leaves from and exits; one line is the whole answer"
   entry: [python, -m, fieldkit, net, route]
   path: ${FIELDKIT}/fieldkit/net/route.py
   inputs: []
@@ -3107,6 +3133,8 @@ tools:
 - id: wifi-channels
   title: Which 2.4 GHz channel is actually free, with the argument for the choice
   harness: network
+  doors:
+    tui_why: "it prints which 2.4 GHz channel is free and why, once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, channels]
   path: ${FIELDKIT}/fieldkit/wifi/channelsurvey.py
   inputs:
@@ -3124,6 +3152,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: What this machine's radio can really tune, read from the card not guessed
   harness: network
+  doors:
+    tui_why: "it reads the radio's real limits and prints them once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, card]
   path: ${FIELDKIT}/fieldkit/wifi/channelsurvey.py
   inputs: []
@@ -3137,6 +3167,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: The link, the card's real limits, and which layer is the bottleneck
   harness: network
+  doors:
+    tui_why: "it prints the link, the card's limits and the bottleneck in one report; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, doctor]
   path: ${FIELDKIT}/fieldkit/wifi/doctor.py
   inputs: []
@@ -3149,6 +3181,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Every network in range, with the band named honestly rather than from the SSID
   harness: network
+  doors:
+    tui_why: "it prints every network in range once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, scan]
   path: ${FIELDKIT}/fieldkit/wifi/doctor.py
   inputs: []
@@ -3161,6 +3195,8 @@ tools:
   platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Can this machine's wifi card be replaced, and what cannot be known from software
   harness: network
+  doors:
+    tui_why: "it prints once whether the wifi card can be replaced and what software cannot know; read-only, nothing to choose"
   entry: [python, -m, fieldkit, wifi, upgrade]
   path: ${FIELDKIT}/fieldkit/wifi/doctor.py
   inputs: []
@@ -4242,6 +4278,8 @@ tools:
     who: [python, -m, fieldkit, hog, who]
   title: "The resource watchdog - RAM and commit charge, idle local models (LM Studio, Ollama) unloaded, leaks, orphaned test runners/listeners/browsers of ended sessions stopped, parents hoarding children (dozens of consoles/shells) reported, pinned CPU, heat, disk; check, act, every 5 minutes on its own, and the one preflight before builds and tests"
   harness: thermal
+  doors:
+    tui_why: "a watchdog that checks memory and stops leftovers unattended; a person reads its one-line summary and the log, a screen would only wait for a key"
   entry: [python, -m, fieldkit, hog]
   path: ${FIELDKIT}/fieldkit/hog/__init__.py
   packages: [who]   # a merged card owns this package too (integration 1-card)
@@ -4262,6 +4300,8 @@ tools:
 - id: hog-churn
   title: "Process churn - how many processes each room-hook event starts (budget: 0, SessionStart 8), who starts new consoles/shells machine-wide with an hourly rate, and a static gate on every process-starting call the room hook can reach"
   harness: thermal
+  doors:
+    tui_why: "it counts the processes each hook event starts and prints one report; a screen would add nothing to a read-only measurement"
   entry: [python, -m, fieldkit, hog, churn]
   path: ${FIELDKIT}/fieldkit/hog/churn.py
   inputs:
@@ -4283,6 +4323,8 @@ tools:
 - id: hog-budget
   title: "Hook and loop budget - every Fieldkit hook and background loop against its memory, time and one-copy limit (fieldkit/hog/budget.yaml, scaled down from the machine's RAM); exit 3 when anything is over"
   harness: thermal
+  doors:
+    tui_why: "it checks the running hooks and loops against a budget and prints one table with exit 3 when over; no choice is left for a person to make on a screen"
   entry: [python, -m, fieldkit, hog, budget]
   path: ${FIELDKIT}/fieldkit/hog/budget.py
   inputs:
@@ -4302,6 +4344,8 @@ tools:
 - id: hog-consoles
   title: "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)"
   harness: thermal
+  doors:
+    tui_why: "it lists which program owns each console host and, with --reap, stops the empty ones by PID; one printed table, no choice to make on a screen"
   entry: [python, -m, fieldkit, hog, consoles]
   path: ${FIELDKIT}/fieldkit/hog/consoles.py
   inputs:
@@ -5612,6 +5656,8 @@ tools:
 - id: tpfan-config-verify
   title: "TPFanControl.ini: switch the Active= mode safely and verify TPFanControl.exe against a caller-given SHA-256 pin"
   harness: thermal
+  doors:
+    tui_why: "it switches one setting in a config file and checks a file hash, then prints the result; a one-shot command, not a screen"
   entry: [python, -m, fieldkit, repair, tpfan-config-verify]
   path: ${FIELDKIT}/fieldkit/repair/tpfan_config_verify.py
   inputs:
@@ -6077,6 +6123,8 @@ tools:
     webrtc: [python, -m, fieldkit, network, webrtc]
   title: "Unified Wi-Fi, routing, router, LAN, and offline-watchdog toolkit with human aliases and examples (Windows, Linux, macOS)"
   harness: network
+  doors:
+    tui_why: "it runs one network check or fix per command and prints plain words with the next step; the commands are the menu"
   skill: skills/fieldkit-network/SKILL.md
   entry: [python, -m, fieldkit, network]
   path: ${FIELDKIT}/fieldkit/network/cli.py
@@ -6788,6 +6836,8 @@ tools:
 - id: nettriage
   title: Why is the internet not working? Adapters, routes, DNS and the router, with the next step
   harness: network
+  doors:
+    tui_why: "it checks the adapters, routes, DNS and the router and prints the next step; it runs unattended as well, so a screen would only wait for a key"
   entry: [python, -m, fieldkit, kit, nettriage]
   path: ${FIELDKIT}/fieldkit/kits/nettriage.py
   inputs:
@@ -6803,6 +6853,8 @@ tools:
 - id: wifiradios
   title: Which wifi radios this computer has, what each really is, and which one is in use
   harness: network
+  doors:
+    tui_why: "it prints which wifi radios the computer has and which one is in use, once; read-only, nothing to choose"
   entry: [python, -m, fieldkit, kit, wifiradios]
   path: ${FIELDKIT}/fieldkit/kits/wifiradios.py
   inputs:
@@ -6847,6 +6899,8 @@ tools:
 - id: hdmi-harness
   title: Diagnose, repair and connect an HDMI TV (doctor, status, diag, test, connect)
   harness: network
+  doors:
+    tui_why: "it runs one diagnose, repair or connect step per command and prints what it did; the commands are the menu"
   entry: [python, -m, fieldkit, kit, hdmi-harness]
   path: ${FIELDKIT}/fieldkit/kits/hdmi_harness/__main__.py
   inputs:
@@ -7089,6 +7143,8 @@ tools:
 - id: fan-installer
   title: Build and install helpers for the ThinkPad fan controller (run without arguments to list the scripts)
   harness: thermal
+  doors:
+    tui_why: "it lists and runs build and install scripts for the fan controller once; there is nothing to pick on a screen and the command line already lists the scripts"
   entry: [python, -m, fieldkit, kit, fan-installer]
   path: ${FIELDKIT}/fieldkit/kits/fan_installer/__main__.py
   inputs:
@@ -7103,6 +7159,8 @@ tools:
 - id: gpnh-bench
   title: Network hub and hotspot bench tests (run without arguments to list the scripts)
   harness: network
+  doors:
+    tui_why: "it lists and runs bench scripts one at a time and writes their results to a file; the command line already lists them"
   entry: [python, -m, fieldkit, kit, gpnh-bench]
   path: ${FIELDKIT}/fieldkit/kits/gpnh_bench/__main__.py
   inputs:

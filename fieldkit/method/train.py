@@ -1171,7 +1171,7 @@ def main_cover_all(runs, sha):
         hit = next((x for x in seen if x[0] == want), None)
         if hit:
             return hit
-    return seen[0]
+    return max(seen, key=lambda x: x[1].get("databaseId") or 0)       # the newest one decided; any other was only quick
 
 
 def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
