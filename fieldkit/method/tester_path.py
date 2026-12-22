@@ -106,7 +106,12 @@ def main(argv=None, prog="fieldkit tester-path"):
         shard = tuple(int(x) for x in a.shard.split("/")) if a.shard else None
         res = sweep(shard)
     elif cmds:
-        bad = [r for r in map(judge, cmds) if r["problems"]]
+        judged = [judge(c) for c in cmds]
+        from fieldkit.autopilot import inbox
+        for r in judged:
+            if not r["problems"]:
+                inbox.mark_tested(r["command"].removeprefix("fk "))      # G17.10: an owner test may now be sent
+        bad = [r for r in judged if r["problems"]]
         res = {"ran": len(cmds), "skipped": 0, "offenders": bad}
     else:
         ap.print_usage()

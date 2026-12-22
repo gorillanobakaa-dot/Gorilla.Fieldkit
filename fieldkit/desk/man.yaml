@@ -4191,7 +4191,7 @@ pages:
     errors:
     - when: a command prints a path with 'missing', a traceback, a cut word, a count shown as ?, or an error with
         no word on what is lost and what to do
-      next: fix the message with fieldkit.ui.plainmsg.say() (what happened, why, is anything lost, what to do next),
+      next: fix the message with fieldkit.ui.message.say() (what happened, why, is anything lost, what to do next),
         then fk tester-path again
     see:
     - fk next

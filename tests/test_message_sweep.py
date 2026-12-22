@@ -146,6 +146,15 @@ def test_sweep_every_short_name_with_no_arguments(shard):
         f"{o['command']}: (exit {o['exit']}) {'; '.join(o['problems'])}\n   {o['output']}" for o in res["offenders"])
 
 
+def test_a_command_that_passed_may_be_sent_to_the_owner_and_an_offender_may_not(monkeypatch, capsys):
+    marked = []
+    monkeypatch.setattr(inbox, "mark_tested", marked.append)
+    monkeypatch.setattr(tester_path, "judge", lambda c, idle=None: {
+        "command": c, "exit": 0, "output": "", "problems": ["traceback: x"] if "bad" in c else []})
+    assert tester_path.main(["fk next", "fk bad"]) == 3
+    assert marked == ["next"]
+
+
 def test_inbox_refuses_settings_without_a_place(tmp_path, monkeypatch):
     assert "no place" in inbox.place_problem("Tick two boxes in GitHub settings")
     assert inbox.place_problem("Open https://github.com/settings/emails and tick 'Keep my email addresses private'") == ""

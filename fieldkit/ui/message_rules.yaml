@@ -24,6 +24,7 @@ safe_words: '(?i)\b(nothing is lost|nothing was changed|nothing changed|no harm|
 # Names whose own content is the thing a rule bans elsewhere: name -> {rule: why}. Every other rule still judges them.
 content:
   cards-export: {internal-code: "it prints every card as data, sources included"}
+  next:       {internal-code: "it lists the open plan rows; the row number is the word you type next"}
   rows:       {internal-code: "it lists the plan rows; the row number is the word you type next"}
   step-audit: {internal-code: "it lists the plan row that will close each gap"}
   progress:   {internal-code: "it counts the plan rows by group"}

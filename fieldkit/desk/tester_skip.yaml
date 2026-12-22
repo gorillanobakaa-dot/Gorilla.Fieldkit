@@ -7,3 +7,4 @@ verbs:
   guard: "runs heavy commands"
   task: "starts side jobs"
   sync: "moves both machines against GitHub"
+  keeper-tick: "restarts and starts side jobs"
