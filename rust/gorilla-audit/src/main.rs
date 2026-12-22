@@ -34,6 +34,7 @@ mod relapse_w3;
 mod rotate_w4;
 mod rotate_w4b;
 mod handoff_w5;
+mod handoff_w5b;
 mod counters_w2c;
 mod yaml;
 mod debt;
@@ -622,6 +623,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     if args.len() > 1 && args[0] == "help" && args[1] == "rotate" { return rotate_w4::run(&["--help".to_string()]); }
     if matches!(args.first().map(String::as_str), Some("agent-sessions" | "as" | "sessions-w2")) { return sessions_w2::main(&args[1..]); }
     if args.len() > 1 && args[0] == "help" && matches!(args[1].as_str(), "agent-sessions" | "as" | "sessions-w2") { return sessions_w2::main(&["--help".to_string()]); }
+    if let Some(r) = handoff_w5b::try_run(&args) { return r; } // G17.29 wave 5: handoff --list, --dry-run
     if let Some(r) = sessions_w2b::try_run(&args) { return r; } // wave 2b: session-read, session-where, session-id
     // G17.29 wave 2c: metrics, refusals and kpi (counters_w2c.rs)
     if matches!(args.first().map(String::as_str), Some("metrics" | "refusals" | "kpi")) || (matches!(args.first().map(String::as_str), Some("help" | "-h" | "--help")) && matches!(args.get(1).map(String::as_str), Some("metrics" | "refusals" | "kpi"))) {
