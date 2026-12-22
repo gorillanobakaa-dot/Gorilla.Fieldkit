@@ -5,6 +5,7 @@ A script is run by its kind: .py with this Python, .ps1 with PowerShell, .sh wit
 import os
 import shutil
 import sys
+from fieldkit.readable import err as _readable_err
 
 from fieldkit import proc as fkproc
 
@@ -59,7 +60,7 @@ def main(folder, argv, doc=""):
     want = argv[0].replace("\\", "/")
     hits = [n for n in names if n == want or os.path.splitext(n)[0] == want or os.path.basename(n) == want]
     if len(hits) != 1:
-        print(f"no single script named {argv[0]}\nNEXT: run without arguments to list them", file=sys.stderr)
+        _readable_err(f"no single script named {argv[0]}\nNEXT: run without arguments to list them")
         return 2
     cmd = command(os.path.join(folder, hits[0]))
     if cmd is None:

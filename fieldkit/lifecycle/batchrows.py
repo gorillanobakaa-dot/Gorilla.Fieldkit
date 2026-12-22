@@ -54,7 +54,7 @@ def left(rows, text, brief=""):
 def refusal(task, note):
     """-> why a batch job is not done yet, or ''."""
     from .slotfill import _row_ids_of_brief
-    rows = _row_ids_of_brief((task or {}).get("brief"))
+    rows = [r for r in _row_ids_of_brief((task or {}).get("brief")) if ID.fullmatch(r)]   # row-G11.45-skill-trash-x.md is ONE row
     if len(rows) < 2:
         return ""
     try:

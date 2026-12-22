@@ -37,7 +37,13 @@ def world(tmp_path_factory):
     home.mkdir()
     made = fx.build(home, sys.platform)
     # a Claude desktop app record: a title, an archived flag, a child that another session started
-    rec = home / "AppData" / "Local" / "Claude-Data" / "u" / "claude-code-sessions" / "a" / "b"
+    # where the Claude desktop app keeps its records is per system (current.yaml `apps`): both readers look there
+    if sys.platform.startswith("win"):
+        rec = home / "AppData" / "Local" / "Claude-Data" / "u" / "claude-code-sessions" / "a" / "b"
+    elif sys.platform == "darwin":
+        rec = home / "Library" / "Application Support" / "Claude" / "claude-code-sessions" / "a" / "b"
+    else:
+        rec = home / ".config" / "Claude" / "claude-code-sessions" / "a" / "b"
     rec.mkdir(parents=True)
     sid = made["claude"].sid
     (rec / "local_1.json").write_text(json.dumps({

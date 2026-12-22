@@ -1,6 +1,7 @@
 """fieldkit roadmap (G17.34): a stage changes and the page changes; a missing source shows the warning line; any project.
 Mutation plan: tests/roadmap_mutations.yaml."""
 import json
+import mmap
 import os
 import re
 import subprocess
@@ -61,6 +62,18 @@ def test_a_missing_source_shows_the_warning_line_and_never_a_fresh_looking_page(
     assert core.last_ok(out) == stamp                 # a failed refresh never moves the "last good" time
 
 
+def test_a_page_somebody_has_open_is_still_refreshed(toy, monkeypatch):
+    out = toy / "R.md"
+    out.write_text("old page " * 500, encoding="utf-8")
+    def held(*a):
+        raise PermissionError(5, "Access is denied")
+    monkeypatch.setattr(core.os, "replace", held)
+    with open(out, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ):       # held as a real reader holds it
+        core.write(CFG, toy, out)
+    page = out.read_text(encoding="utf-8")
+    assert "# ROADMAP: Toy" in page and "old page" not in page and not (toy / "R.md.tmp").exists()
+
+
 def test_never_refreshed_says_never(toy):
     cfg = dict(CFG, sources={"parity": {"file": "nope.yaml"}})
     assert core.write(cfg, toy, toy / "N.md").startswith("NOT REFRESHED since never")
@@ -99,7 +112,7 @@ def nobody_chose(toy, monkeypatch):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(settings, "local_settings", lambda *a, **k: {})
     monkeypatch.setattr(finder, "home", lambda: toy / "home")
-    monkeypatch.setattr(finder, "system_language", lambda: "es_ES")
+    monkeypatch.setenv("LANG", "es_ES")                    # the computer's language decides nothing
     return {k: v for k, v in CFG.items() if k != "language"}
 
 
@@ -207,6 +220,15 @@ def test_parity_source_counts_moved_pieces(toy):
     cfg = dict(CFG, sources={"git": True, "parity": {"file": "parity.yaml", "done_status": "rust", "waves": {1: "costs"}}})
     text = core.write(cfg, toy, toy / "P.md")
     assert "1/2" in text and "costs: 1 / 2" in text
+
+def test_pieces_kept_by_decision_are_not_work_that_is_left(toy):
+    (toy / "parity.yaml").write_text(yaml.safe_dump(
+        {"commands": {"a": {"wave": 1, "entries": [{"status": "rust"}, {"status": "gap"}, {"status": "keep"}, {"status": "keep"}]}}}))
+    src = {"file": "parity.yaml", "done_status": "rust", "waves": {1: "costs"}}
+    text = core.write(dict(CFG, sources={"git": True, "parity": dict(src, kept_status="keep")}), toy, toy / "P.md")
+    assert "1/2" in text and "costs: 1 / 2" in text and "2 more stay as they are by decision" in text
+    text = core.write(dict(CFG, sources={"git": True, "parity": src}), toy, toy / "P2.md")
+    assert "1/4" in text and "by decision" not in text
 
 
 def test_keeper_tick_refreshes_at_most_every_15_minutes(toy):

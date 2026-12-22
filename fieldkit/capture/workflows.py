@@ -3,6 +3,7 @@
     fieldkit capture workflow list                      the recipes and procedures, one line each
     fieldkit capture workflow show ID                   the recipe: each step as one sentence, one command, one check
     fieldkit capture workflow offer REQUEST...          the recipe for a request (same words as the stage 4 intents)
+    fieldkit capture workflow check                     G14.15: every offered step has a sentence, a check, a safe command (3 = findings)
 
 The prompt hook (autopilot/room.py) prints the `offer` line when a request matches a recipe.
 """
@@ -52,8 +53,8 @@ def offer(request, folder=None):
     """-> the accepted recipe whose intent the request has, or None (no match, or the group is only a procedure)."""
     kind = D.intent_of(request)
     for d in _cached(folder).values():
-        if d.get("accepted") and d.get("steps") and d.get("intent") == kind:
-            return d
+        if d.get("accepted") and d.get("steps") and d.get("intent") == kind and not check(d):
+            return d                                  # G14.15: a recipe with an unsafe step is never offered
     return None
 
 
@@ -140,3 +141,44 @@ def list_lines(folder=None):
         old = f"  historical, see {d['superseded_by']}" if d.get("superseded_by") else ""
         out.append(f"{d['id']}  [{d.get('intent', '')}]  {kind}{old}")
     return out
+
+
+RULES = Path(__file__).resolve().parent / "workflow_rules.yaml"
+
+
+def rules(path=None):
+    import yaml
+    return (yaml.safe_load(Path(path or RULES).read_text(encoding="utf-8")) or {}).get("rules", [])
+
+
+def check(d, rule_list=None):
+    """G14.15: -> the findings of one recipe, [] when a weak model can follow every step safely. A finding is a step
+    without its sentence or check, or a command a rule in workflow_rules.yaml forbids. Superseded recipes and
+    procedures are historical and never offered, so they are not checked."""
+    import re
+    if not (d.get("accepted") and d.get("steps")) or d.get("superseded_by"):
+        return []
+    out = []
+    for s in d["steps"]:
+        for key in ("sentence", "check"):
+            if not str(s.get(key) or "").strip():
+                out.append({"recipe": d.get("id"), "step": s.get("id"), "rule": f"no-{key}",
+                            "why": f"every step needs one {key}", "instead": f"write the {key}"})
+        cmd = str(s.get("command") or "").strip()
+        for r in (rule_list if rule_list is not None else rules()):
+            if cmd and re.search(r["pattern"], cmd):
+                out.append({"recipe": d.get("id"), "step": s.get("id"), "rule": r["id"], "command": cmd,
+                            "why": r["why"], "instead": r["instead"]})
+    return out
+
+
+def check_all(folder=None):
+    rl = rules()
+    return [f for d in load(folder).values() for f in check(d, rl)]
+
+
+def check_lines(findings):
+    if not findings:
+        return ["every offered recipe passes: each step has a sentence, a check and a safe command"]
+    return [f"{f['recipe']} step {f['step']}: {f['rule']}: {f.get('command', '')}  ({f['why']}; instead: {f['instead']})"
+            for f in findings]
