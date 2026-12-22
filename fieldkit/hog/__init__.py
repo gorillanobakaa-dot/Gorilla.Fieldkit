@@ -468,7 +468,7 @@ def main(argv=None, prog="fieldkit hog"):
     sub.add_parser("preflight", help="the checks every guarded run does first")
     r = sub.add_parser("register", help="record a process this harness started")
     r.add_argument("pid", type=int)
-    r.add_argument("--cap", default=None, help="e.g. 90m, 3h (default: orphan_cap_h)")
+    r.add_argument("--cap", default=None, help="e.g. 90m, 3h: stop it after that long (default: never by age)")
     r.add_argument("--why", default="")
     lg = sub.add_parser("log", help="show what the watcher saw and did")
     lg.add_argument("n", nargs="?", type=int, default=20)
@@ -576,7 +576,7 @@ def main(argv=None, prog="fieldkit hog"):
                            _dur(ns.cap) if ns.cap else None, "register", ns.why)
         added = registry.add([e])
         print(f"hog: registered {e['name']} {e['pid']}" + (" (already registered)" if not added else "")
-              + f", cap {(e['cap_s'] or config()['orphan_cap_h'] * 3600) / 3600:.1f} h")
+              + (f", cap {e['cap_s'] / 3600:.1f} h" if e["cap_s"] else ", no cap: its age alone never stops it"))
         return 0
     if cmd == "log":
         p = state_dir() / "actions.jsonl"
