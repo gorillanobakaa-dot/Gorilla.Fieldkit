@@ -1,0 +1,183 @@
+"""G17.59: lifecycle steps an old 2-core 2-4 GB laptop cannot carry. A growing log is never read whole into memory:
+the guard below makes `Path.read_text` / `read_bytes` on a named log fail, so the old code fails."""
+import hashlib
+import json
+import pathlib
+import struct
+import time
+import tracemalloc
+
+import pytest
+
+from fieldkit.core import filecache
+
+BIG = {"ledger.jsonl", "ROOM.log", "model-spend.jsonl", "escalations.jsonl", "onestart.jsonl", "onestart-gaps.jsonl",
+       "journal.jsonl", "routing.jsonl", "reuse-saved.jsonl", "t.jsonl", "transcript.jsonl", "bin.exe"}
+
+
+@pytest.fixture()
+def nowhole(monkeypatch):
+    """Any whole-file read of a growing log fails; line-by-line and block reads still work."""
+    orig_text, orig_bytes = pathlib.Path.read_text, pathlib.Path.read_bytes
+
+    def deny_t(self, *a, **k):
+        if self.name in BIG:
+            raise AssertionError(f"{self.name} was read whole")
+        return orig_text(self, *a, **k)
+
+    def deny_b(self, *a, **k):
+        if self.name in BIG:
+            raise AssertionError(f"{self.name} was read whole")
+        return orig_bytes(self, *a, **k)
+    monkeypatch.setattr(pathlib.Path, "read_text", deny_t)
+    monkeypatch.setattr(pathlib.Path, "read_bytes", deny_b)
+
+
+def _rows(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows) + "not json\n", encoding="utf-8")
+
+
+def test_helpers(tmp_path):
+    p = tmp_path / "a.log"
+    p.write_text("".join(f"line{i}\n" for i in range(5000)), encoding="utf-8")
+    assert filecache.tail_lines(p, 3, block=64) == ["line4997", "line4998", "line4999"]
+    assert filecache.tail_lines(p, 9000, block=64)[0] == "line0"
+    assert list(filecache.iter_lines(p))[-1] == "line4999"
+    assert filecache.tail_text(p, 9).endswith("line4999\n")
+    assert filecache.sha256_file(p) == hashlib.sha256(p.read_bytes()).hexdigest()
+    tracemalloc.start()
+    filecache.tail_lines(p, 10)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < p.stat().st_size
+
+
+def test_costguard_ledger(tmp_path, monkeypatch, nowhole):
+    from fieldkit.lifecycle import costguard
+    monkeypatch.setenv("FIELDKIT_COSTGUARD_HOME", str(tmp_path))
+    _rows(tmp_path / "ledger.jsonl", [{"kind": "x", "n": i} for i in range(50)])
+    assert len(costguard.ledger()) == 50
+
+
+def test_idle_room(tmp_path, monkeypatch, nowhole):
+    from fieldkit.autopilot import room
+    from fieldkit.lifecycle import idle
+    monkeypatch.setattr(room, "ROOM_DIR", tmp_path)
+    (tmp_path / "ROOM.log").write_text("a\tb\tc\td\n" * 10, encoding="utf-8")
+    assert len(idle._room_lines()) == 10
+
+
+def test_modelpolicy_rows(tmp_path, nowhole):
+    from fieldkit.lifecycle import modelpolicy
+    _rows(tmp_path / "model-spend.jsonl", [{"verdict": "policy-ladder", "rung": "k"}] * 4)
+    assert len(list(modelpolicy._log_rows(tmp_path / "model-spend.jsonl"))) == 4
+    assert list(modelpolicy._log_rows(tmp_path / "missing.jsonl")) == []
+
+
+def test_onestart_rows(tmp_path, monkeypatch, nowhole):
+    from fieldkit.lifecycle import onestart
+    monkeypatch.setattr(onestart, "_dir", lambda: tmp_path)
+    _rows(tmp_path / "onestart-gaps.jsonl", [{"id": "a", "open": True}, {"id": "b", "open": True}, {"id": "b", "open": False}])
+    assert onestart.open_gaps() == {"a"}
+    at = time.strftime("%Y-%m-%d %H:%M:%S")
+    _rows(tmp_path / "onestart.jsonl", [{"event": "asked", "ids": ["a"], "at": at}])
+    assert onestart._asked_recently(["a"], 1) is True
+    assert onestart._asked_recently(["z"], 1) is False
+
+
+def test_nested_children(tmp_path, nowhole):
+    from fieldkit.lifecycle import nested
+    p = tmp_path / "transcript.jsonl"
+    _rows(p, [{"message": {"content": [{"type": "tool_use", "id": "1", "name": "x__start_session", "input": {}}]}}])
+    assert nested.children(p) == ([], set())
+    assert nested.children(tmp_path / "gone.jsonl") == ([], set())
+
+
+def test_prwake_and_routing_tail(tmp_path, monkeypatch, nowhole):
+    from fieldkit.lifecycle import prwake, routing
+    monkeypatch.setattr(prwake, "_ledger_dir", lambda: tmp_path)
+    _rows(tmp_path / "s" / "journal.jsonl", [{"kind": "merged", "at": "2026-01-01T00:00:00Z"}])
+    assert prwake.Ports()._last_merge("s") > 0
+    monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
+    d = {"ladder": ["haiku", "sonnet", "opus"], "cascade": {"min_samples": 2}}
+    _rows(tmp_path / "routing.jsonl", [{"action": "outcome", "model": "claude-sonnet", "ok": False}] * 3)
+    assert routing.failure_rate("sonnet", d) == (1.0, 3)
+
+
+def test_scorecard_lines(tmp_path, nowhole):
+    from fieldkit.lifecycle import scorecard
+    p = tmp_path / "t.jsonl"
+    _rows(p, [{"m": "opus", "t": "hi"}])
+    out = scorecard.read_jsonl_agent("a", {"model": "m", "title": "t"}, [p])
+    assert out and out[0]["title"] == "hi"
+
+
+def test_watchguard_background(tmp_path, nowhole):
+    from fieldkit.lifecycle import watchguard
+    p = tmp_path / "transcript.jsonl"
+    out = tmp_path / "o.txt"
+    out.write_text("x", encoding="utf-8")
+    use = {"message": {"content": [{"type": "tool_use", "id": "u1", "input": {"run_in_background": True, "command": "sleep 9"}}]}}
+    res = {"message": {"content": [{"type": "tool_result", "tool_use_id": "u1", "content": f"ID: abc123 written to: {out}"}]}}
+    _rows(p, [use, res])
+    assert [c for c, _ in watchguard.background_commands(p)] == ["sleep 9"]
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"x": "<task-id>abc123</task-id> <status>completed"}) + "\n")
+    assert watchguard.background_commands(p) == []
+    assert watchguard.background_commands(tmp_path / "gone.jsonl") == []
+
+
+def test_cireuse_and_throughput(tmp_path, monkeypatch, nowhole):
+    from fieldkit.method import cireuse, dispatch, throughput
+    assert cireuse.record_saved("7", 120, now=time.time(), home=tmp_path) is True
+    assert cireuse.record_saved("7", 120, home=tmp_path) is False
+    assert cireuse.saved_minutes(home=tmp_path) == 2
+    monkeypatch.setattr(dispatch, "home", lambda slug: tmp_path)
+    _rows(tmp_path / "journal.jsonl", [{"kind": "merged", "at": "x"}, {"kind": "other"}])
+    assert [r["kind"] for r in throughput.journal_rows("s", ("merged",))] == ["merged"]
+
+
+def test_bandwidth_halves_ram():
+    from fieldkit.lifecycle import gguf
+    tracemalloc.start()
+    assert gguf.measure_bandwidth(mib=8, rounds=1) > 0
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 12 << 20                      # was two 8 MiB buffers = 16 MiB
+
+
+class _Src:
+    def __init__(self, data):
+        self.data, self.pos, self.got = data, 0, 0
+
+    def read(self, n):
+        b = self.data[self.pos:self.pos + n]
+        self.pos += n
+        self.got += n
+        return b
+
+    def skip(self, n):
+        self.pos += n
+
+
+def test_gguf_long_string_array_is_skipped():
+    from fieldkit.lifecycle import gguf
+    body = b"".join(struct.pack("<Q", 5) + b"abcde" for _ in range(500))
+    s = _Src(struct.pack("<IQ", 8, 500) + body)
+    assert gguf._value(s, 9) == {"array_len": 500}
+    assert s.pos == len(s.data) and s.got < 500 * 8 + 20      # the 5 text bytes of each string were never read
+
+
+def test_load_has_no_fixed_kill_limit(monkeypatch):
+    from fieldkit import proc as fkproc
+    from fieldkit.lifecycle import tune
+    seen = []
+    monkeypatch.setattr(tune.shutil, "which", lambda n: "node")
+
+    class R:
+        stdout, returncode = "", 0
+    monkeypatch.setattr(fkproc, "run", lambda *a, **k: seen.append(k.get("timeout", "absent")) or R())
+    tune.sdk_load("i", "m", [], host="ws://x")
+    assert seen == [None]
+    assert "timeout=1800" not in pathlib.Path(tune.__file__).read_text(encoding="utf-8")

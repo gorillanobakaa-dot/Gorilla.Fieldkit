@@ -24,6 +24,8 @@ import re
 import time
 from pathlib import Path
 
+from ..core import filecache
+
 import yaml
 
 DATA = Path(__file__).with_name("routing.yaml")
@@ -331,7 +333,7 @@ def failure_rate(model, data=None):
     rung = _rung_of(model, d["ladder"])
     rows = []
     try:
-        for line in (state_dir() / "routing.jsonl").read_text(encoding="utf-8").splitlines()[-2000:]:
+        for line in filecache.tail_lines(state_dir() / "routing.jsonl", 2000):
             try:
                 r = json.loads(line)
             except ValueError:
