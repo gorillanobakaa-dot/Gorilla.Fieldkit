@@ -5,7 +5,8 @@
 
 Main was red for hours on 2026-12-13 from five causes; each fix had a test but only one had a signature, so the same
 failure would have been diagnosed again. A branch is a main-red fix when it is named fix/main-* (ciwatch.FIX_PREFIXES)
-or one of its commits says main was red or is green again. Such a branch must change a file under
+or the SUBJECT LINE of one of its commits says main was red or is green again (the subject is what a commit declares
+itself to be; its body explains, and is not judged). Such a branch must change a file under
 fieldkit/build/signatures/ (a new signature, or the source / gate / fix line of an existing one). The finding says what
 to add; nothing is skipped silently and nothing here weakens another gate.
 """
@@ -20,6 +21,17 @@ _RED = r"(?:\bmain\s+(?:was\s+|is\s+|went\s+)?(?:red|green|broke|broken)\b|\bred
 # A report ABOUT a red main ("Red main lasted 11.5 h", "main was red for 3 h", "main-red minutes") is not a fix of one.
 _ABOUT = r"(?!\s*(?:minutes?|hours?|lasted|last\b|stayed|duration|took|cost|for\s+\d|\d+(?:\.\d+)?\s*(?:h|min|m)\b|time\b|count|kpi|metric))"
 MARK = re.compile(_RED + _ABOUT, re.I)
+# "fix main: ..." at the start of a subject line declares the same thing without the word red
+_DECLARED = re.compile(r"^\s*(?:hot)?fix(?:es|ed)?\s+main\b", re.I)
+
+
+def declares(message):
+    """True when the commit's subject line says it repairs a red main. The body is never read: an explanation that
+    mentions one ("a mistake would have turned main red", "every fix of a red main appends here") refused pushes that
+    repaired none. Measured 2026-12-22 on 1,500 commits: 68 marks in the subject line, 5 only in the body; 2 of those 5
+    and the refused push of PR 2486 were plain prose."""
+    subject = (message.strip().splitlines() or [""])[0]
+    return bool(MARK.search(subject) or _DECLARED.search(subject))
 
 
 def _git(root, *args, run=fkproc.run):
@@ -32,8 +44,8 @@ def is_main_fix(branch, messages):
     from . import ciwatch
     if branch.startswith(ciwatch.FIX_PREFIXES):
         return f"branch {branch} is named as a fix of main"
-    hit = next((m for m in messages if MARK.search(m)), "")
-    return f"a commit says main was red: {hit.splitlines()[0][:80]}" if hit else ""
+    hit = next((m for m in messages if declares(m)), "")
+    return f"a commit's subject line says main was red: {hit.strip().splitlines()[0][:80]}" if hit else ""
 
 
 def touches_library(files):
@@ -47,7 +59,8 @@ def finding(branch, messages, files):
         return None
     return (f"this is a fix of a red main ({why}) and it adds no lesson: add a signature for the failure to "
             f"{SIGNATURES}ci-gates.yaml (id, pattern from the red log line, gate = the test that now fails on it, "
-            f"source = the run or PR, cause, fix). `fk triage LOGFILE` must then name it.")
+            f"source = the run or PR, cause, fix). `fk triage LOGFILE` must then name it. If this change repairs no red "
+            f"main, its subject line must not say it does.")
 
 
 def gate(root, base="main", run=fkproc.run):
