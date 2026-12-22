@@ -27,7 +27,6 @@ import time
 from pathlib import Path
 
 from .. import proc
-from ..core import heldfile
 from . import jobcard, protocol
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
@@ -98,9 +97,7 @@ def _carry_over(path):
     except OSError:
         return
     lines = "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in out.values() if t.get("status") not in _ENDED)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(lines, encoding="utf-8", newline="\n")
-    heldfile.replace(tmp, path)
+    path.write_text(lines, encoding="utf-8", newline="\n")
 
 
 def find(tid):
@@ -139,9 +136,7 @@ def stored(tid, text):
     path = d / f"{tid}.md"
     try:
         d.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(text, encoding="utf-8", newline="\n")
-        heldfile.replace(tmp, path)
+        path.write_text(text, encoding="utf-8", newline="\n")
     except OSError:
         return {"note": text, **({"rows": rows} if rows else {})}      # no file: the line keeps the text, as before
     short = first if not rows or rows in first else f"{first} {rows}"
