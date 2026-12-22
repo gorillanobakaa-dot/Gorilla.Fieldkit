@@ -54,6 +54,26 @@ def test_a_whole_run_runs_every_e2e_job_exactly_once_alone_or_in_a_pack(monkeypa
     assert len(riding) >= 100 and len(rows) * 4 <= len(riding)               # it really saves machines (198 jobs had this shape)
 
 
+def test_a_pull_request_that_changes_the_pack_code_runs_the_packs_and_no_job_twice(monkeypatch, tmp_path):
+    """PR 2368 (2026-12-22) changed .github/ci_e2e_run.py and its own run started no pack ("PACK_SELECTED: []"): the
+    repair of the runner had no proof before the merge. The proof of the pack code is the packs."""
+    monkeypatch.chdir(ROOT)
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    for paths, want in (([".github/ci_e2e_run.py"], True), ([".github/ci_e2e.py", ".github/e2e/tidy.py"], True),
+                        (["fieldkit/cli.py", ".github/e2e/tidy.py"], False), (None, False)):
+        out.write_text("", encoding="utf-8")
+        monkeypatch.setattr(e2e, "changed", lambda base, paths=paths: paths)
+        e2e.main("a" * 40)
+        got = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines())
+        rows = json.loads(got["e2e_pack"])
+        assert bool(rows) is want, paths
+        riding = {j for row in rows for j in row["jobs"].split(",")}
+        assert not want or len(riding) >= 100
+        for wf in e2e.WORKFLOWS:
+            assert not {f"{wf}/{j}" for j in json.loads(got[wf])} & riding, paths      # alone or in a pack, never both
+
+
 def test_a_packed_job_gets_its_own_system_install_line_checkout_depth_and_command(monkeypatch):
     monkeypatch.chdir(ROOT)
     rows, packed = e2e.packs()

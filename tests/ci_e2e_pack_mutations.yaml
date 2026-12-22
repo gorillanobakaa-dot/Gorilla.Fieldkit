@@ -50,6 +50,11 @@
   - '                log = self.failed_job_logs(rid)'
   - '                log = ""'
   why: a run too large for one log download reads as unproven, and no red script or test is named
+- file: .github/ci_e2e.py
+  swap:
+  - '        if any(p in PACK_CODE for p in paths or []):'
+  - '        if False:'
+  why: a pull request that changes the pack runner starts no pack, and the change is proven only on main
 - file: .github/ci_e2e_run.py
   swap:
   - '        if real and not env.get(key):'

@@ -5,7 +5,8 @@ PACKS (2026-12-22). A whole run (main after a merge, nightly, by hand) started o
 jobs filled the account's 40 machines while pull requests waited. A job that is nothing but "check out, Python 3.12,
 one install line, ONE e2e script" (`packable`) now shares a machine with others of the same system, install line and
 check-out depth: `packs` plans them, `.github/ci_e2e_run.py` runs each script by name. Every other job keeps its own
-machine. A pull request is unchanged: it runs the few jobs whose script it changes, each alone.
+machine. A pull request is unchanged: it runs the few jobs whose script it changes, each alone; only a pull request
+that changes the pack code itself (`PACK_CODE`) also runs the packs, because they are its proof.
 """
 import json
 import math
@@ -113,6 +114,12 @@ def packs(size=None):
     return rows, packed
 
 
+#: the code that plans and runs the packs. A pull request that changes it runs the packs (about 18 machines): PR 2368
+#: changed the runner and its own run started no pack ("PACK_SELECTED: []"), so a repair of the runner could be
+#: proven only on main after the merge, where a mistake turns main red.
+PACK_CODE = (".github/ci_e2e.py", ".github/ci_e2e_run.py")
+
+
 def changed(base):
     if not re.fullmatch(r"[0-9a-f]{40}", base) or base == "0" * 40:
         return None
@@ -129,7 +136,11 @@ def main(base):
         rows, packed = packs()
         choices = {wf: sorted(set(workflow_jobs(wf)) - packed[wf]) for wf in WORKFLOWS}
     else:
-        rows, choices = [], select(changed(base))
+        paths = changed(base)
+        rows, choices = [], select(paths)
+        if any(p in PACK_CODE for p in paths or []):
+            rows, packed = packs()
+            choices = {wf: sorted(set(jobs) - packed[wf]) for wf, jobs in choices.items()}
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for workflow, jobs in choices.items():
             print(f"{workflow}={json.dumps(jobs, separators=(',', ':'))}", file=output)
