@@ -18,7 +18,9 @@ EXAMPLE = 'ACCEPT: python -m pytest tests/test_x.py -q      (or: ACCEPT: file re
 def find(text):
     """-> the command of the last ACCEPT: line in the brief, or ''."""
     hits = LINE.findall(text or "")
-    return hits[-1] if hits else ""
+    # `CMD` in backticks is how a brief writes a command: the marks are not part of it (2026-12-22: a finished job
+    # was sent back because no program is called "`python")
+    return hits[-1].strip("`").strip() if hits else ""
 
 
 def refusal():

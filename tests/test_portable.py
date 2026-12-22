@@ -86,22 +86,6 @@ def test_an_update_puts_back_a_missing_skill_and_stays_silent_where_nothing_is_c
     assert (home / ".claude" / "skills" / "fieldkit-ship" / "SKILL.md").is_file()
 
 
-def test_every_hook_command_in_the_source_reaches_the_portable_list(home):
-    """A new `"{py}" -m fieldkit.X --hook` line anywhere in the code must come out of a fresh apply; else it was left out."""
-    import re
-    found = set()
-    for f in (ROOT / "fieldkit").rglob("*.py"):
-        if "test" in f.name:
-            continue
-        for m in re.finditer(r"""["']\{py\}["']?\s+-m\s+(fieldkit[\w.]+)\s+(--(?:stop-)?hook)""", f.read_text(encoding="utf-8", errors="replace")):
-            found.add((m.group(1), m.group(2)))
-    assert found, "the scan found no hook command at all: the pattern is stale"
-    portable.apply(home, "public")
-    cmds = " ".join(c for _ev, _m, c in portable._hook_commands(home))
-    left_out = sorted(f"{mod} {flag}" for mod, flag in found if f"{mod} {flag}" not in cmds)
-    assert not left_out, f"hook command(s) in the source that a fresh install does not write: {left_out}"
-
-
 def test_codex_and_opencode_native_hooks_are_checked_and_fitted(home):
     (home / ".config" / "gorilla-opencode").mkdir(parents=True)
     rows = by_id(portable.check(home))

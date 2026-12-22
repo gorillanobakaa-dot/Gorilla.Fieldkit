@@ -270,7 +270,7 @@ def test_epoch_same_as_python(tmp_path):
     cases = ["12", "12.5", "-3", "true", "null", "2026-12-20T10:00:00Z", "2026-12-20T10:00:00+02:00", "2026-12-20T10:00:00.250-05:30", "2026-12-20 10:00:00+00:00",
              "2026-12-20", "2026-13-20", "2026-02-30", "junk", "", "\"12\"", "2026-12-20T25:00:00Z", "2026-12-20T10:00:00", "2024-02-29T01:02:03Z"]
     for c in cases:
-        v = json.loads(c) if c[:1] in '0123456789-"tn' and c not in ("2026-12-20", "2026-13-20", "2026-02-30") and not c.startswith("20") else c
+        v = json.loads(c) if c and c[:1] in '0123456789-"tn' and c not in ("2026-12-20", "2026-13-20", "2026-02-30") and not c.startswith("20") else c
         if c.startswith("20"):
             v = c
         code, out, _ = ru("epoch", c, "--fallback", 7)

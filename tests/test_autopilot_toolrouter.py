@@ -535,6 +535,55 @@ def test_broad_is_a_disk_a_home_or_a_system_folder(path, want):
     assert tr.broad(path) is want
 
 
+@pytest.mark.parametrize("name,refused", [
+    ("fieldkit/tokens/trim.py", False),            # program text in a folder called tokens: it was refused, with 61 more
+    ("fieldkit/kits/prompt_tokens.py", False),
+    ("src/oauth_client.rs", False),
+    ("x/secret_scan.ts", False),
+    ("x/token.json", True),                        # the stores themselves stay closed
+    ("x/tokens.txt", True),
+    ("x/secrets.yaml", True),
+    ("x/my-oauth-notes.md", True),
+    ("x/.env", True),
+    ("x/.env.py", True),
+    ("x/id_rsa", True),
+    ("home/.claude/settings.json", True),
+    ("home/.ssh/known_hosts.py", True),
+    ("x/server.key", True),
+])
+def test_program_text_is_not_a_credential_file_because_of_a_word_in_its_path(name, refused, monkeypatch):
+    from fieldkit.autopilot import say
+
+    monkeypatch.setattr(say, "_tracked", lambda path: True)
+    assert say._secret(name) is refused, name
+    assert say._secret(name.replace("/", "\\")) is refused, name
+    monkeypatch.setattr(say, "_tracked", lambda path: False)     # the same name git does not know: closed, as before
+    assert say._secret(name) is True, name
+
+
+def test_the_read_tool_opens_tracked_source_code_in_a_folder_called_tokens(tmp_path):
+    import subprocess
+
+    (tmp_path / "tokens").mkdir()
+    code = tmp_path / "tokens" / "trim.py"
+    code.write_text("x = 1\n", encoding="utf-8")
+    private = tmp_path / "tokens" / "get_token.py"               # program text git does not know: may hold a real key
+    private.write_text("KEY = 'x'\n", encoding="utf-8")
+    store = tmp_path / "tokens" / "token.json"
+    store.write_text("{}", encoding="utf-8")
+    proj = str(tmp_path)
+
+    def read(path):
+        return tr.verdict({"tool_name": "Read", "tool_input": {"file_path": str(path)}, "cwd": proj})
+
+    assert read(code)["hookSpecificOutput"]["permissionDecision"] == "deny"      # no repository yet: nothing is tracked
+    subprocess.run(["git", "init", "-q", proj], check=True, capture_output=True)
+    subprocess.run(["git", "-C", proj, "add", "tokens/trim.py", "tokens/token.json"], check=True, capture_output=True)
+    assert read(code) is None
+    assert read(private)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert read(store)["hookSpecificOutput"]["permissionDecision"] == "deny"     # a tracked store is still a store
+
+
 def test_the_grep_glob_and_read_tools_run_in_a_project_and_refuse_a_sweep_or_a_secret(tmp_path):
     ok = tmp_path / "a.txt"
     ok.write_text("x" * 300000, encoding="utf-8")          # a big file: the Read tool pages it itself
