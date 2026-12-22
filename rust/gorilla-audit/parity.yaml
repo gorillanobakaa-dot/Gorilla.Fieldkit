@@ -4301,8 +4301,10 @@ commands:
     - id: refusals:fn:refusals._hook_rust
       kind: routine
       what: fieldkit/refusals.py::_hook_rust
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the bridge itself, the Python side that sends the room hook to the Rust verb (refusals hook), keeps the last answer until the
+        ledger changes and falls back to the old reader; it goes when the old reader goes
     - id: refusals:fn:refusals._load
       kind: routine
       what: fieldkit/refusals.py::_load
