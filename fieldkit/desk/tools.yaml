@@ -1019,6 +1019,7 @@ tools:
 - id: sensors-gorilla
   title: Terminal dashboard of every readable hardware sensor (Linux)
   harness: thermal
+  doors: {cli: sensors.gorilla, tui: null, tui_why: "the program is itself a full-screen terminal dashboard kept in its own repository; Fieldkit only starts it, so a second screen would show the same readings twice"}
   entry: [python3, "${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla"]
   path: ${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla
   effects: [reads-files, hardware, admin]   # sudo smartctl -A and sudo cat of root-only sensor files (sensors.gorilla:123,175); systemctl is-active is a status query only
