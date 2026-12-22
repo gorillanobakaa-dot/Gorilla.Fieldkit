@@ -1907,6 +1907,11 @@ def rule_price_check(p, cfg, st, ctx):
     for i, text in enumerate(profiles.check_prices()):
         ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
                             "next": "fk profile check   (then add a plan row to re-read the page)"})
+    from ..tokens import session_cost
+    for name in session_cost.unpriced_models_since(24):      # a new model name runs under its upper bound until a row exists
+        ctx["wake"].append({"key": f"unpriced:{name}", "state": "STALE",
+                            "line": f"model {name} has no price yet: its calls count at the dearest row of the provider's table",
+                            "next": "re-read the provider's price page, add the row to fieldkit/tokens/prices.json"})
     return []
 
 
