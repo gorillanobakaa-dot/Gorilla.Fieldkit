@@ -1,5 +1,6 @@
 # The ready-made gorilla-audit programs for computers without Rust. This only builds them and keeps them as artifacts;
 # `fieldkit emerge run gorilla-audit-packaged --var run=ID` brings them into fieldkit/desk/audit_bin for a pull request.
+# The run starts by itself when a branch update touches the paths below; the recipe finds it, and waits for it, on its own.
 name: audit-binaries
 on:
   push:
