@@ -251,9 +251,9 @@ def _remember_failures(p, r, st):
         named = sorted(strikes.failed_tests(p.failed_log(r["newest_red"])))[:200]
     except Exception:  # noqa: BLE001 - unreadable log: nothing recorded, the PR keeps its own red
         return
-    if named:                                               # the log of a run still going names nothing: read again next round
-        book[r["newest_red"]] = named                       # (2026-12-22: 19 of 20 entries were empty for good)
-    for k in [k for k in book if not book[k]] + list(book)[:-20]:
+    book[r["newest_red"]] = named
+    empty = [k for k in book if not book[k]]                # the log of a run still going names nothing: read again next round
+    for k in empty + list(book)[:-20]:                      # (2026-12-22: 19 of 20 entries were empty for good)
         book.pop(k, None)
 
 
