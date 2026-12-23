@@ -384,6 +384,34 @@ def _folder_scans(folder):
             if p.name != "test_testcost.py" and scan.search(p.read_text(encoding="utf-8", errors="replace"))]
 
 
+def _test_file_scans(folder):
+    """The test files that read every test file (`glob("test_*.py")`, `rglob("test_*.py")`)."""
+    import re
+    scan = re.compile(r"""glob\(["']test_\*\.py["']\)""")
+    return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
+            if scan.search(p.read_text(encoding="utf-8", errors="replace"))]
+
+
+def test_a_check_that_reads_every_test_file_runs_for_any_changed_test():
+    """main red 2026-12-22 23:23 (PR 2482 and the list of short waits) and 2026-12-23 00:00 (PR 2534 and the list of scan
+    tests): a pull request that added or changed a test file ran that file only; the checks that count across every test
+    file ran elsewhere, on a tree without it. Each such check is in the `tests/test_*.py` row, and the row is used."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("tests/test_brand_new.py", g) for t in ts}
+    assert {"tests/test_slow_first_sign.py", "tests/test_testcost.py"} <= picked
+    left_out = [n for n in _test_file_scans(root / "tests") if n not in picked]
+    assert left_out == [], ("these read every test file, so any new test can break them: add them to the "
+                            f"`tests/test_*.py` row of tests/testmap.yaml: {left_out}")
+
+
+def test_a_changed_test_file_also_runs_the_checks_named_for_test_files(tmp_path):
+    r = _repo(tmp_path, {"fieldkit/a.py": "x = 1\n", "tests/test_new.py": "y = 1\n", "tests/test_counts.py": "z = 1\n",
+                         "tests/test_far.py": "w = 1\n"},
+              "- {glob: 'tests/test_*.py', tests: [tests/test_counts.py], also: true}\n")
+    pl = testcost.plan(r, paths=["tests/test_new.py"], diff_lines=lambda q: [])
+    assert sorted(Path(t).name for t in pl["tests"]) == ["test_counts.py", "test_new.py"] and pl["unmapped"] == []
+
+
 def test_a_test_that_reads_a_whole_folder_runs_for_a_change_in_that_folder():
     """main red 2026-12-22 (PR 2457, lifecycle/tune.py): tests/test_procs.py reads five folders for a background start with
     no record; the pull request changed one of them and ran other tests only. A test that imports one file of a folder is
@@ -404,6 +432,15 @@ def test_a_code_change_runs_the_printed_command_check():
     picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/lifecycle/brieflint.py", g)
               for t in ts}
     assert "tests/test_command_strings.py" in picked
+
+
+def test_a_code_change_runs_the_scan_of_what_the_hook_starts():
+    """main red 2026-12-23 01:11 (run 51215873853): PR 2522 took a program start out of core/heldfile.py; its line in
+    fieldkit/hog/churn_allow.yaml became stale. The scan walks every module the hook reaches (hog/churn.py, no rglob in
+    the test), so the list of scan tests never named it and the pull request did not run it."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/core/heldfile.py", g) for t in ts}
+    assert "tests/test_hog_churn.py" in picked
 
 
 def test_a_search_source_change_checks_the_ready_programs():

@@ -46,6 +46,18 @@ def fingerprint(cwd):
     return ",".join(str(p) for p in parts)
 
 
+def _mode_stamp(call):
+    """The session-mode file and its running list: a refusal that came from the mode is stale once the owner sets it (L03)."""
+    try:
+        from ..lifecycle import sessionmode as sm
+        sid = sm.session_id(call)
+        return ",".join(str(_mt(sm._path(sid, s))) for s in (".json", ".running.json"))
+    except Exception:  # noqa: BLE001
+        return ""
+
+def _fp(call):
+    return fingerprint(call.get("cwd")) + "|" + _mode_stamp(call)
+
 def _key(call):
     s = json.dumps([call.get("tool_name") or "", call.get("tool_input") or {}], sort_keys=True, default=str)
     return hashlib.sha1(s.encode("utf-8")).hexdigest()
@@ -74,7 +86,7 @@ def repeat_reason(call, now=None):
         e = _load(f).get(_key(call))
         if not e or (now or time.time()) - e.get("t", 0) > WINDOW:
             return None
-        if e.get("fp") != fingerprint(call.get("cwd")):
+        if e.get("fp") != _fp(call):
             return None
         return ("REPEAT OF A REFUSED CALL (plan G17.25): this exact call was refused a moment ago and nothing has "
                 "changed since (no report shown, no file written, no commit made). First reason, unchanged:\n"
@@ -93,7 +105,7 @@ def remember(call, reason, now=None):
         st = {k: v for k, v in _load(f).items() if t - v.get("t", 0) <= WINDOW}
         k = _key(call)
         old = st.get(k)
-        st[k] = {"t": t, "fp": fingerprint(call.get("cwd")), "reason": (old or {}).get("reason") or reason}
+        st[k] = {"t": t, "fp": _fp(call), "reason": (old or {}).get("reason") or reason}
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(st), encoding="utf-8")
     except Exception:  # noqa: BLE001

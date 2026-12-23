@@ -72,12 +72,48 @@ def readers(folder=".github/e2e"):
     return out
 
 
+VERB_LINE = re.compile(r'^\s*if args\[:1\] == \["([\w-]+)"\]:[^\n]*\n(?:[^\n]*\n){0,3}?\s*from \.([\w.]+) import (\w+)', re.M)
+VERB_USE = re.compile(r"""(?:\bfieldkit|\bfk)\s+([a-z][\w-]*)|["']fieldkit["']\s*,\s*["']([a-z][\w-]*)["']""")
+
+
+def verb_files(cli="fieldkit/cli.py"):
+    """-> {verb: the file that answers it}, read from the dispatch lines of fieldkit/cli.py
+    (`if args[:1] == ["permanence"]:` then `from .lifecycle import permanence`). G18.5: a script that only runs the
+    command line (`fieldkit VERB`) imports no file, so readers() cannot tie it to the verb's code."""
+    out = {}
+    try:
+        text = Path(cli).read_text(encoding="utf-8")
+    except OSError:
+        return out
+    for verb, pkg, name in VERB_LINE.findall(text):
+        base = "fieldkit/" + pkg.replace(".", "/")
+        at = (f"{base}/{name}.py", f"{base}/{name}/__init__.py", f"{base}.py")
+        found = next((a for a in at if Path(a).is_file()), None)
+        if found:
+            out[verb] = found
+    return out
+
+
+def verb_readers(folder=".github/e2e"):
+    """-> {a file of the package: the e2e scripts that run its command line verb}, from `fieldkit VERB` in each script."""
+    files, out = verb_files(), {}
+    for script in sorted(Path(folder).glob("*.py")):
+        for a, b in VERB_USE.findall(script.read_text(encoding="utf-8")):
+            if files.get(a or b):
+                out.setdefault(files[a or b], set()).add(script.as_posix())
+    return out
+
+
 def select(paths):
     """A pull request runs the e2e jobs whose own script it adds or changes, so a new proof proves itself before the
     merge, and the ones whose script imports a file it changes. Every other e2e job runs on main after the merge and
     nightly (the GitHub fast path, G3)."""
     scripts = [p for p in paths or [] if p.startswith(".github/e2e/") and p.endswith(".py")]
-    read = readers() if any(p.startswith("fieldkit/") for p in paths or []) else {}
+    read = {}
+    if any(p.startswith("fieldkit/") for p in paths or []):
+        read = readers()
+        for f, ss in verb_readers().items():                  # G18.5: the scripts that run the verb's command line
+            read.setdefault(f, set()).update(ss)
     for p in paths or []:
         for s in sorted(read.get(p, ())):
             if s not in scripts:
