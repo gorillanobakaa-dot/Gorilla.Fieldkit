@@ -40,9 +40,3 @@ allow:
   "fieldkit.lifecycle.brieflint:upstream_rows:subprocess.run": >-
     One git ls-tree of the plan rows, to name the plan item in a hand-over brief: reached from the hook only by the
     automatic hand-over at a session's budget STOP, once in its life; every other caller is a command a person or job ran.
-  "fieldkit.core.heldfile:_close_windows:subprocess.run": >-
-    Reached from the hook only through tokens/brain.claim: once, when a session takes the brain seat of the
-    extreme-fable mode (the record then names it and claim returns before the write), and only when a person holds
-    model-profile/active.json open in a reader; never per tool call.
-  "fieldkit.core.heldfile:_reopen:subprocess.Popen": >-
-    Same gate as _close_windows, and brain.claim passes reopen=False, so this call is never made from the hook.

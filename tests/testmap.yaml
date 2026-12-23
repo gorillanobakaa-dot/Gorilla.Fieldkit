@@ -55,18 +55,30 @@
     - tests/test_command_strings.py
     - tests/test_compaction_automatic.py
     - tests/test_counsel.py
+    - tests/test_hog_churn.py
     - tests/test_next_lines.py
     - tests/test_onestart.py
     - tests/test_console_launcher.py
     - tests/test_os_aware_rows.py
     - tests/test_override.py
     - tests/test_package_wide_scans.py
+    - tests/test_python_floor.py
     - tests/test_readable.py
     - tests/test_releasegate.py
     - tests/test_subcommand_help.py
     - tests/test_timers.py
     - tests/test_winonly_gate.py
 - {glob: ".github/ci_file_proof.py", tests: [tests/test_releasecandidate.py, tests/test_emerge_repair.py]}
+# The checks that read EVERY test file run for any changed test file. (main red 2026-12-22 23:23 and 2026-12-23 00:00: a
+# new test file ran alone in its pull request; the list of short waits and the list of scan tests never saw it, and the
+# two met on main. tests/test_testcost.py refuses a test that reads every test file and is not in this row.)
+- glob: "tests/test_*.py"
+  also: true
+  tests:
+    - tests/test_gather.py
+    - tests/test_slow_first_sign.py
+    - tests/test_start_waits.py
+    - tests/test_testcost.py
 - {glob: "projects/*/project.yaml", tests: [tests/test_cookbook_registry.py, tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/release-policy/**", tests: [tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/session-review.json", tests: [tests/test_session_review.py]}
@@ -108,7 +120,7 @@
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
-- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py]}     # the map reads every module's help text
+- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py, tests/test_session_parity_callers.py]}     # the map reads every module's help text
 # the parity map lists every option and function of these readers: a new one with no row reddened main on 2026-12-22
 - {glob: "fieldkit/agentsessions/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/capture/cli.py", tests: [tests/test_session_parity.py], also: true}
@@ -123,6 +135,9 @@
 - {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py, tests/test_desk_findbin.py]}
+- {glob: "fieldkit/desk/auditbin.py", tests: [tests/test_auditbin.py]}
+- {glob: "fieldkit/desk/audit_bin/**", tests: [tests/test_auditbin.py]}
+- {glob: ".github/workflows/audit-binaries.yml", tests: [tests/test_auditbin.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}
 - {glob: "fieldkit/desk/find_languages/*.yaml", tests: [tests/test_desk_finder.py]}

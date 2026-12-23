@@ -87,6 +87,31 @@ def test_dirty_tree_refused_and_untouched(repos):
     assert not row["ok"] and "uncommitted" in row["why"] and (tree / "a.txt").read_text() == "mine"
 
 
+def test_an_uncommitted_file_the_update_does_not_change_is_carried(repos):
+    """2026-12-23: one line written into a plan row held the installed copy on old code for the night."""
+    _, work, tree, advance = repos
+    (work / "b.txt").write_text("1")
+    advance()                                          # main now has b.txt and a new a.txt
+    git(tree, "fetch", "-q", "origin", "main"); git(tree, "checkout", "-q", "--detach", "origin/main")
+    (tree / "b.txt").write_text("mine")                # a person's (or a program's) own change, not committed
+    advance("3")                                       # the update changes a.txt only
+    row = inst.sync(tree, run=FakeRun())
+    assert row["ok"] and git(tree, "rev-parse", "HEAD") == git(tree, "rev-parse", "origin/main")
+    assert (tree / "b.txt").read_text() == "mine" and (tree / "a.txt").read_text() == "3"
+    assert row["carried"] == ["b.txt"] and "b.txt" in row["why"]
+
+
+def test_an_uncommitted_file_the_update_changes_still_stops_it_and_is_named(repos):
+    _, _, tree, advance = repos
+    advance()
+    (tree / "a.txt").write_text("mine")
+    head = git(tree, "rev-parse", "HEAD")
+    row = inst.sync(tree, run=FakeRun())
+    assert not row["ok"] and "uncommitted changes" in row["why"] and "a.txt" in row["why"]
+    assert git(tree, "rev-parse", "HEAD") == head
+    assert (tree / "a.txt").read_text() == "mine"
+
+
 def test_diverged_refused(repos):
     _, _, tree, advance = repos
     (tree / "b.txt").write_text("local"); git(tree, "add", "."); git(tree, "commit", "-qm", "local")

@@ -210,7 +210,12 @@ class _Keeper(threading.Thread):
         base = Path(root or home()) / f"rest-{os.getpid()}"
         self.ask, self.free, self.back = (base.with_suffix(x) for x in (".ask", ".free", ".back"))
         self.slot, self.take, self.queue, self.over = slot, take, queue, threading.Event()
-        self.marker = None
+        self.marker, self.fault = None, ""
+        for p in (self.ask, self.free, self.back):    # left by a process that had this number and died hard: nobody
+            try:                                      # inside this job can rest yet, so they are not its own
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def _look(self):
         if self.slot:
@@ -245,6 +250,10 @@ class _Keeper(threading.Thread):
                 self._look()
             except OSError:                   # a file busy for an instant: the next look settles it
                 continue
+            except Exception as e:            # anything else (a sensor read, a bad file): said once, the looks go on.
+                if not self.fault:            # A keeper that ends here leaves the resting job waiting for ever
+                    self.fault = f"{type(e).__name__}: {e}"
+                    print(f"ADMISSION  the slot keeper met an error and goes on: {self.fault}", file=sys.stderr, flush=True)
 
     def end(self):
         self.over.set()

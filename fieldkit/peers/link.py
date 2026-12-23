@@ -1456,6 +1456,12 @@ def port_taken(e):
     return getattr(e, "errno", None) in (errno.EADDRINUSE, 10048) or getattr(e, "winerror", None) in (10048, 10013)
 
 
+def address_absent(e):
+    """G17.63: True when a bind failed because the address is not on this computer (the cable is not plugged in, the
+    other laptop is off): WSAEADDRNOTAVAIL 10049, EADDRNOTAVAIL. That is a finding to report, not a crash."""
+    return getattr(e, "errno", None) in (errno.EADDRNOTAVAIL, 10049) or getattr(e, "winerror", None) == 10049
+
+
 def reexec_argv():
     return list(getattr(sys, "orig_argv", None) or [sys.executable] + sys.argv)
 
@@ -1920,7 +1926,17 @@ def main(argv=None):
               "Documents/Fieldkit-inbox, and the rescue door (port+1) runs too.", flush=True)
         if a.seconds is None:                      # serving for good; a timed run (tests, checks) is the listener alone
             threading.Thread(target=_rescue_door, args=(a.seconds, lb), daemon=True).start()
-        serve(a.seconds, allow_loopback=lb)
+        try:
+            serve(a.seconds, allow_loopback=lb)
+        except OSError as e:
+            if not address_absent(e):
+                raise
+            # G17.63: the timer started this at logon and every 5 minutes; with no cable there is nothing to listen on.
+            # Exit 3 (a finding), not 1 (a crash): `schedule.failing()` counts only crashes.
+            _log(f"no cable address on this computer ({e}): nothing to listen on; the keep-alive tries again")
+            print("serve: the cable address is not on this computer (cable not plugged in or the other laptop is off): "
+                  "nothing to listen on. NEXT: fieldkit peers link pair status", flush=True)
+            return 3
         return 0
     if a.action == "devices":
         return devices_main(a)
