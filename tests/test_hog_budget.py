@@ -24,6 +24,14 @@ def test_every_item_is_well_formed():
         assert i["kind"] in d["kinds"] and i["match"] and i["starts"] and i["ends"], i
 
 
+def test_every_hook_has_its_measured_cost_and_port_choice():
+    """G18.20 (finding L46): each hook names its measured cost and whether it is ported or why it stays."""
+    for i in budget.load()["items"]:
+        if i["kind"] == "hook":
+            assert isinstance(i.get("measured_ms"), int) and i["measured_ms"] > 0, i["name"]
+            assert str(i.get("port", "")).startswith(("rust", "stays: ")), i["name"]
+
+
 def test_session_ear_is_not_the_cable_listener():
     assert budget.classify(EAR)["name"] == "session-ear"
     assert budget.classify("python -m fieldkit peers link relay listen")["name"] == "link-listener"
