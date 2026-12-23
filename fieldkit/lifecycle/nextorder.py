@@ -270,7 +270,8 @@ class Ports:
                 return {"prs": set(), "usd": 0.0, "task": ""}
             m = rotate.measure(a, p)
             prs = {int(x) for u in m.get("pushed_prs") or [] for x in re.findall(r"/pull/(\d+)", u)}
-            return {"prs": prs, "usd": float(m.get("usd") or 0), "task": m.get("task") or ""}
+            return {"prs": prs, "usd": float(m.get("usd") or 0), "task": m.get("task") or "",
+                    "usd_at_most": float(m.get("usd_at_most") or m.get("usd") or 0)}
         except Exception:  # noqa: BLE001 - an unreadable transcript: no PRs, no spend, no task
             return {"prs": set(), "usd": 0.0, "task": ""}
 
