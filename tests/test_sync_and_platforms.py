@@ -71,10 +71,14 @@ def test_a_pending_tip_takes_the_newest_green_commit_below_it(tmp_path, monkeypa
 
 
 def test_dirty_or_diverged_is_never_taken(tmp_path):
-    win, _ = _machines(tmp_path)
-    (win / "a.txt").write_text("half-done\n")
+    win, lin = _machines(tmp_path)
+    (lin / "a.txt").write_text("linux edit\n")                        # the commit to take changes a.txt ...
+    _g(lin, "commit", "-qam", "linux edits a.txt")
+    _g(lin, "push", "-q", "origin", "HEAD:main")
+    (win / "a.txt").write_text("half-done\n")                          # ... and a.txt is half-done here
     r = sync.apply(sync.state(win), ci=lambda s, h: (True, "green"))
-    assert r["verdict"] == "BEHIND" and "uncommitted" in r["why"]
+    assert r["verdict"] == "BEHIND" and "uncommitted a.txt" in r["why"]
+    assert (win / "a.txt").read_text() == "half-done\n"
     _g(win, "commit", "-qam", "local work")
     r = sync.state(win)
     assert r["verdict"] == "DIVERGED" and not r["ok"]
@@ -247,3 +251,12 @@ def test_no_required_checks_keeps_the_both_systems_rule():
     assert sync.required_checks("acme/App", gh=gh) is None
     gh = _FakeGH({"protection/required_status_checks": {"contexts": ["build"]}})
     assert sync.required_checks("acme/App", gh=gh) == ("build",)
+
+
+def test_g18_23_an_unrelated_dirty_file_does_not_freeze_the_updates(tmp_path):
+    """L35: one uncommitted file the new commits do not touch kept the computer 231 commits behind for hours."""
+    win, _ = _machines(tmp_path)
+    (win / "a.txt").write_text("half-done\n")                          # the only upstream commit adds tool.py
+    r = sync.apply(sync.state(win), ci=lambda s, h: (True, "green"))
+    assert r["verdict"] in ("TAKEN", "IN-SYNC") and (win / "tool.py").exists()
+    assert (win / "a.txt").read_text() == "half-done\n"                # the person's work is where it was
