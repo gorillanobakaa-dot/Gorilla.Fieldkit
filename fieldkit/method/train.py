@@ -665,6 +665,83 @@ def overlap(repo, gh, base="main", files=None, prs=None, stations=None):
         hit = sorted(f for f in mine if f in text or Path(f).name in text.split())
         if hit and me not in str(rep.get("branch") or ""):
             out.append({"who": f"station {s}", "files": hit})
+    seen = {pr["headRefName"] for pr in (gh.prs() if prs is None else prs)}
+    out.extend(folder_overlap(repo, base, mine, seen))
+    return out
+
+
+RECENT_S = 6 * 3600                        # ~380 work folders on old hardware: only recently touched ones are read
+FOLDER_CAP = 12                            # at most this many folders per call, newest first
+_NOT_READ = {"n": 0}                       # how many older folders the last call did not read
+
+
+def _work_folders(repo):
+    """Every work folder of this repository: [(path, branch)]."""
+    r = _git(repo, "worktree", "list", "--porcelain")
+    out, cur = [], {}
+    for line in (r.stdout or "").splitlines() + [""]:
+        if not line.strip():
+            if cur.get("worktree"):
+                out.append((cur["worktree"], cur.get("branch", "").replace("refs/heads/", "")))
+            cur = {}
+        elif " " in line:
+            k, v = line.split(" ", 1)
+            cur[k] = v
+    return out
+
+
+def _index_mtime(folder):
+    """File time of the folder's git index (one stat); 0 when unreadable."""
+    g = Path(folder) / ".git"
+    try:
+        if g.is_file():                    # a linked work folder: .git holds `gitdir: PATH`
+            d = g.read_text(encoding="utf-8").split(":", 1)[1].strip()
+            g = Path(d) if os.path.isabs(d) else Path(folder) / d
+        return (g / "index").stat().st_mtime
+    except (OSError, IndexError, ValueError):
+        return 0
+
+
+def _run(path, *args):
+    try:
+        r = subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def folder_overlap(repo, base, mine, seen_branches=(), now=None):
+    """Other work folders of this repository whose uncommitted or unpushed changes touch `mine` -> [{who, files}].
+    A folder git cannot read is skipped. G17.90: work that is not pushed is invisible to the pull-request list."""
+    _NOT_READ["n"] = 0
+    if not mine:
+        return []
+    now = now or time.time()
+    try:
+        here = os.path.normcase(os.path.realpath(_git(repo, "rev-parse", "--show-toplevel").stdout.strip() or str(repo)))
+        folders = _work_folders(repo)
+    except Exception:  # noqa: BLE001
+        return []
+    cands = []
+    for path, branch in folders:
+        if os.path.normcase(os.path.realpath(path)) == here or branch in seen_branches:
+            continue
+        cands.append((_index_mtime(path), path, branch))
+    fresh = sorted((c for c in cands if c[0] and now - c[0] < RECENT_S), reverse=True)
+    broken = [c for c in cands if not c[0]]          # no readable index: still try once (cheap), it may be a bare state
+    _NOT_READ["n"] = max(len(cands) - len(fresh) - len(broken), 0) + max(len(fresh) - FOLDER_CAP, 0)
+    out = []
+    for _, path, branch in fresh[:FOLDER_CAP] + broken:
+        st = _run(path, "status", "--porcelain", "--untracked-files=all", "--no-renames", "-z")
+        if st is None:
+            continue
+        files = {e[3:] for e in st.split("\0") if len(e) > 3}
+        ahead = (_run(path, "rev-list", "--count", f"origin/{base}..HEAD") or "0").strip()
+        if ahead not in ("", "0"):
+            files.update((_run(path, "diff", "--name-only", f"origin/{base}...HEAD") or "").split("\n"))
+        hit = sorted(mine & {f.strip() for f in files if f.strip()})
+        if hit:
+            out.append({"who": f"work folder {path} (branch {branch or 'detached'})", "files": hit})
     return out
 
 
@@ -1767,10 +1844,12 @@ def main(argv=None, prog="fieldkit ship"):
             return 0 if r["ok"] else 3
         if a.action == "overlap":
             hits = overlap(a.repo, GH(a.repo), a.base, a.files)
-            r = {"ok": not hits, "overlap": hits,
+            r = {"ok": not hits, "overlap": hits, "older_folders_not_read": _NOT_READ["n"],
                  "next": "agree who goes first (the later branch merges main after the first lands)" if hits else ""}
-            emit(r, a.json, lambda d: [f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in d["overlap"]]
-                 or ["no open PR or live station touches these files"])
+            emit(r, a.json, lambda d: ([f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in d["overlap"]]
+                 or ["no open PR, live station or work folder touches these files"]) + (
+                     [f"{d['older_folders_not_read']} older work folders (not touched for 6 h or past the cap) were not read"]
+                     if d.get("older_folders_not_read") else []))
             return 0 if r["ok"] else 3
         if a.action == "freeze":
             if not a.reason:
