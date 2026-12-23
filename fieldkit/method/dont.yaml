@@ -305,7 +305,7 @@ rules:
     dont: "Gate a merge on a timing taken on a shared CI machine (mean within 5 %), or on a tool that needs the network, a nightly compiler or one operating system."
     cost: "2026-12-23: one red nobody caused already closes a whole batch (14 of 15 batches closed unmerged), and a merge costs 148 machine-minutes where one run of a small pull request costs 36 to 39: four runs are paid for one merge. A timing gate adds reds by chance; cargo-udeps needs a nightly compiler, memray does not run on Windows, the Rust builds here run --offline --locked."
     do: "Gate on what repeats exactly: clippy lints, peak memory under a stated cap, allocation and call counts, binary size, the count of modules imported at start. Timings are reported before and after on the same machine, never a gate."
-    proof: "open: 0 of 7 Rust crates carry a lints table and no CI step runs clippy (plan row G18.88)"
+    proof: tests/test_codelimits.py
   - id: code.the-second-pass-is-part-of-the-job
     dont: "Push the first version that works."
     cost: "2026-12-23: one pull request of the audit session took three CI runs for two faults in its own test that one reading of its own diff shows (ci.a-test-patches-a-name-where-it-lives, ci.a-probe-runs-under-what-the-test-runner-sets)."
