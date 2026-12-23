@@ -113,6 +113,11 @@ rules:
     cost: "About 426 machine-minutes per merge; with 40 machines that alone caps the day far under 1,000 merges (2026-12-21)."
     do: "Tests are chosen by the code they cover (fieldkit testcost); a pass recorded for the same content is reused."
     proof: tests/test_testcost.py
+  - id: ci.a-retry-is-tested-on-a-made-up-network
+    dont: "Test a retry over ports, files or processes against the real ones of the test machine; walk to the next free port one by one."
+    cost: "Main red twice (2026-12-22, 2026-12-23): the CI machine's own closed port ranges failed the test of the very retry written against them; every merge behind it waited."
+    do: "The test builds the condition itself (a made-up network) and binds nothing real; the code that retries jumps far from the last try."
+    proof: tests/test_linkcheck.py
   - id: ci.proof-follows-the-code
     dont: "Start an end-to-end proof only when the proof's own file changes."
     cost: "39 of 50 merged changes ran no proof at all; main then stayed red for hours and every change on top of it was red too (2026-12-22)."
