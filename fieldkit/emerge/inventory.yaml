@@ -69,6 +69,11 @@ projects:
     seen: recipe
     path: tools/pfind-rs of a Gorilla OpenCode checkout
     builds: {lang: rust, outputs: [pfind (linux-amd64)]}
+  gorilla-audit-packaged:
+    recipe: gorilla-audit-packaged
+    seen: recipe
+    path: rust/gorilla-audit (in this repository), the programs CI built from it, written into fieldkit/desk/audit_bin
+    builds: {lang: rust, outputs: [audit_bin programs, manifest.json]}
   gorilla-audit:
     recipe: gorilla-audit
     seen: recipe

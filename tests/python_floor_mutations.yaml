@@ -1,0 +1,11 @@
+# Proof that tests/test_python_floor.py can fail: each row puts back a line only Python 3.12 reads (G17.77).
+- file: fieldkit/zero/schedule.py
+  swap:
+  - "return r.returncode == 0, f\"{job['unit']}.timer {(r.stdout or '').strip() or 'not installed'}\""
+  - "return r.returncode == 0, f\"{job[\"unit\"]}.timer {(r.stdout or '').strip() or 'not installed'}\""
+  why: Debian 12 (Python 3.11) cannot import the timers module
+- file: fieldkit/masterplan.py
+  swap:
+  - "_write_row(root, ident, \"OPEN\", f\"{item} (from {rel})\")"
+  - "_write_row(root, ident, \"OPEN\", f\"{re.sub(r'^\\s+', '', item)} (from {rel})\")"
+  why: a backslash inside the braces stops the master plan on Python 3.11
