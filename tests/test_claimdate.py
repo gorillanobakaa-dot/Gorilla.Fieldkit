@@ -23,3 +23,11 @@ def test_due_after_three_months():
 
 def test_missing_date_fails():
     assert not claimdate.status("no date here", at(2027, 1))[0]
+
+def test_due_prints_but_exits_zero_and_missing_date_exits_three(tmp_path, monkeypatch, capsys):
+    f = tmp_path / "README.md"
+    monkeypatch.setattr(claimdate, "README", f)
+    f.write_text("*Checked in January 2020*", encoding="utf-8")
+    assert claimdate.main() == 0 and "DUE" in capsys.readouterr().out
+    f.write_text("no date", encoding="utf-8")
+    assert claimdate.main() == 3
