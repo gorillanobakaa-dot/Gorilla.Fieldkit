@@ -1276,15 +1276,9 @@ def rule_job_truth(p, cfg, st, ctx):
     conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
     job; nothing is killed, nothing repeats, an unreadable GitHub is skipped (unknown is not 'no PR')."""
     from . import jobtruth
-    after, out = float(cfg.get("after_min", 60)) * 60, []
-    find = getattr(p, "truth_lookup", None) or jobtruth.lookup
+    out = []
     settled = st.setdefault("truth_settled", {})
-    for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE)):
-        if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) < after:
-            continue
-        if t.get("on") not in (None, "here") or t["id"] in settled:
-            continue
-        prs = find(t)
+    for t, prs in _truth_answers(p, cfg, st, ctx):
         if prs is None:
             continue
         kind, ok = jobtruth.classify(t, prs)
@@ -1317,6 +1311,21 @@ def rule_job_truth(p, cfg, st, ctx):
                 out.append(_start(p, "job_truth", key, bp, f"repair job for {pr['url']} ({t['id']} said done)", ctx,
                                   again=f"repair of the PR of {t['id']}"))
     return out
+
+
+def _truth_answers(p, cfg, st, ctx):
+    """-> [(job, its PRs)] for each job whose word is still open, GitHub asked a few at a time. A job already started
+    again for having no PR is not asked about: the newer job answers for it (40 jobs asked one by one took 153 s)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from . import jobtruth
+    after = float(cfg.get("after_min", 60)) * 60
+    jobs = [t for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
+            if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
+            and t.get("on") in (None, "here") and t["id"] not in st["truth_settled"]
+            and f"truth:{t['id']}:nopr" not in st["done"]]
+    with ThreadPoolExecutor(max_workers=4) as pool:      # they wait on GitHub, not on the processor
+        return list(zip(jobs, pool.map(getattr(p, "truth_lookup", None) or jobtruth.lookup, jobs)))
+
 
 def rule_retire_idle(p, cfg, st, ctx):
     """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
