@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from fieldkit.tidy import actions, cli, inventory, ports
+from fieldkit.tidy import actions, cli, inventory
 
 
 def row(item, kind, state=""):
@@ -78,14 +78,14 @@ def test_port_receipt_only_for_the_tested_merge(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ports, "call", evidence)
     with pytest.raises(inventory.Unverified):
-        ports.record(tmp_path, 17, release, "build", "permissions")
+        inventory.record_port(tmp_path, 17, release, "build", "permissions")
     parents.reverse()
-    ports.record(tmp_path, 17, release, "build", "permissions")
+    inventory.record_port(tmp_path, 17, release, "build", "permissions")
     receipt = json.loads((tmp_path / f"fieldkit/tidy/ports/{tip}-{release}.json").read_text())
     assert receipt["merge"] == merge and receipt["files"] == ["permissions.py"]
     run["jobs"][1]["conclusion"] = "cancelled"
     with pytest.raises(inventory.Unverified):
-        ports.record(tmp_path, 17, release, "build", "permissions")
+        inventory.record_port(tmp_path, 17, release, "build", "permissions")
 
 
 def test_the_report_is_short_however_long_the_proof_is():
