@@ -105,7 +105,8 @@ def has_seat():
     try:
         return seat_on_disk()
     except Exception:  # noqa: BLE001
-        return False
+        pass
+    return False
 
 
 def enabled():

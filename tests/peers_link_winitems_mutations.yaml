@@ -31,7 +31,7 @@
   swap: ['    ok, cwhy = check_fn(agent)', '    ok, cwhy = check_fn("claude")']
   why: the precheck is for the agent asked for
 - file: fieldkit/peers/link.py
-  swap: ['"agents": agents_fn(), "toolset": toolset_fn(), "time": time.time()}', '"agents": agents_fn()}']
+  swap: ["\"agents\": agents_fn(), \"toolset\": toolset_fn(), \"time\": time.time(), \"device\": _device(),", "\"agents\": agents_fn(), \"device\": _device(),"]
   why: hello carries the toolset and the clock
 - file: fieldkit/peers/link.py
   swap: ['            f"Talk back to it with: {PY} peers link send', '            f"Talk back to it with: python -m fieldkit peers link send']

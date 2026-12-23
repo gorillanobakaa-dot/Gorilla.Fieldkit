@@ -151,6 +151,7 @@ aliases:
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   preflight-audit: {run: "ship preflight --audit", does: "does every CI check have a quick check here that wakes on every file it reads?"}
+  proofs:       {run: "mutate --check-plans", does: "which proof rows can no longer run because the code moved on? (fk proofs origin/main: only the ones your branch killed)"}
   weaken:       {run: "ship preflight --only weaken", does: "did this branch quietly weaken its tests (asserts or tests removed, skips added)?"}
   identity:     {run: "ship preflight --only identity", does: "does every commit of this branch carry the owner's noreply email, not a stranger's?"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}

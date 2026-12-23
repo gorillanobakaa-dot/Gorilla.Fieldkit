@@ -24,3 +24,14 @@ def test_it_is_written_for_zero_and_nothing_is_deleted(tmp_path):
     out = permanence.write_unshipped(FOUND, tmp_path / "coord" / "unshipped-folders.json")
     d = json.loads(out.read_text(encoding="utf-8"))
     assert len(d["folders"]) == 2 and d["at"] and victim.read_text(encoding="utf-8") == "work"
+
+
+def test_a_folder_is_removed_only_on_proof(tmp_path):
+    root = str(tmp_path)
+    mk = lambda k: [{"kind": k, "root": root, "branch": "x", "detail": "d"}]
+    assert permanence.may_remove(root, found=[], live=lambda r: [])[0] is True
+    assert permanence.may_remove(root, found=mk("UNPUSHED"), live=lambda r: [])[0] is False
+    assert permanence.may_remove(root, found=mk("UNCOMMITTED"), live=lambda r: [])[0] is False
+    ok, why = permanence.may_remove(root, found=[], live=lambda r: [42])
+    assert not ok and "42" in why
+    assert permanence.may_remove(str(tmp_path / "gone"), found=[])[0] is False

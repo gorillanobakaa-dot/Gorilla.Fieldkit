@@ -25,6 +25,11 @@ _os_root.environ["FIELDKIT_BUDGET"] = "off"
 _os_root.environ["FIELDKIT_TRAIN"] = "off"
 _os_root.environ["FIELDKIT_AUTOWATCH"] = "off"   # task start must not spawn a real watcher in tests
 
+# Job places are bounded by the machine (routing.places) and a CI runner has 4 cores: the older tests count against
+# the configured number, on a machine that carries it. tests/test_routing.py passes small machines itself.
+from fieldkit.lifecycle import routing as _routing  # noqa: E402
+_routing.MACHINE = lambda: {"cores": 64, "ram_gb": 256.0, "free_gb": 128.0, "temp_c": None, "hot": None}
+
 from fieldkit.core.host import host  # noqa: E402
 
 windows_only = pytest.mark.skipif(not host()["is_windows"], reason="Windows-only behaviour")

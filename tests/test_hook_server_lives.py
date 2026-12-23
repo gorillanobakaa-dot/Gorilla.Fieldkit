@@ -230,6 +230,7 @@ def test_the_clean_verb_says_how_many_old_notes_it_closed(ledger, monkeypatch):
     monkeypatch.setattr(ul, "_sync_cable", lambda d, now: None)
     t = time.time() - ul.STALE_S - 60
     ul.register("net", "M-old", "claude:away0001@another-computer", "zero", "x", ts=t, now=t)
+    monkeypatch.setenv("FIELDKIT_LANG", "en")
     said = []
     assert ul.main(["clean"], out=said.append) == 0
     assert said == ["0 note(s) unread; closed in this pass: 1 unread for over 7 days, 0 of stations that are gone"]

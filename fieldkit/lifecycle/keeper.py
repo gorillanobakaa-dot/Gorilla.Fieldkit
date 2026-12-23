@@ -254,6 +254,17 @@ class HookPorts:
         return timer_stale()
 
 
+
+def detached(argv, cwd, out=None, env=None):
+    """-> pid of `argv` started detached in `cwd` (the updated folder, never the checkout), no window, stdin closed.
+    One copy for every detached start of the keeper (G17.57: five hand copies had drifted, one without cwd)."""
+    out = subprocess.DEVNULL if out is None else out
+    kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(cwd)}
+    if env is not None:
+        kw["env"] = env
+    kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
+    return fkproc.Popen(argv, **kw).pid
+
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -304,12 +315,7 @@ class Ports(HookPorts):
         log = tasks.state_dir() / "judging" / f"{tid}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "ab") as out:                   # a check that breaks says why there
-            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(updated_folder(self.repo))}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            return fkproc.Popen(argv, **kw).pid
+            return detached(argv, updated_folder(self.repo), out=out)
 
     def start(self, brief, **kw):
         kw["cwd"] = kw.get("cwd") or self.repo
@@ -368,12 +374,16 @@ class Ports(HookPorts):
         g = self.gh()
         self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
-                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
+                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
+        self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
 
     def ci_state(self, sha):
-        return self.gh().ci_state(sha)
+        from ..method import train
+        g = self.gh()
+        known = train.rollup_verdict((getattr(self, "_rollups", None) or {}).get(sha), sha, g.slug)
+        return known or g.ci_state(sha)            # the list answer settles red and pending; green asks the two questions
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
@@ -406,10 +416,7 @@ class Ports(HookPorts):
         git children too: deleting 32 folders of 5,000 files must not make a 5400 rpm laptop unusable."""
         argv = [sys.executable, "-c", "import sys; from fieldkit.core import lowprio; from fieldkit.lifecycle import worktrees; "
                                       "lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])", str(self.repo)]
-        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
-              "cwd": str(updated_folder(self.repo))}
-        kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
-        return fkproc.Popen(argv, **kw).pid
+        return detached(argv, updated_folder(self.repo))
 
     def timers_failing(self):                            # rule timer_failed
         from ..zero import schedule
@@ -519,12 +526,6 @@ class Ports(HookPorts):
         rc, _, err = g._gh("run", "rerun", str(run_id), "-R", g.slug)
         return rc == 0, (err or "").strip()[:120]
 
-    def rerun(self, ids):
-        """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
-        hundreds of others. A job that truly hangs is ended by its own `timeout-minutes` in the workflow, which
-        counts only while it runs; the infrastructure rule then re-runs its failed jobs. -> (ok, text)."""
-        return True, "not cancelled: GitHub's per-job time limit ends a hung job"
-
     def comment(self, n, body):
         return self.gh().comment(n, body)
 
@@ -564,13 +565,7 @@ class Ports(HookPorts):
     def train_start(self):                               # rule train_run: `fieldkit ship train` detached, no model
         argv = [sys.executable, "-m", "fieldkit", "ship", "train"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo)),
-                  "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            pid = fkproc.Popen(argv, **kw).pid
+            pid = detached(argv, updated_folder(self.repo), env={**os.environ, "FIELDKIT_BUDGET": "off"})
             with contextlib.suppress(Exception):
                 from ..core import procs
                 procs.record(pid, "ship-train", "fieldkit ship train started by the keeper (rule train_run)")
@@ -585,12 +580,7 @@ class Ports(HookPorts):
     def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge", "--direct"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo))}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            return {"ok": True, "pid": fkproc.Popen(argv, **kw).pid}
+            return {"ok": True, "pid": detached(argv, updated_folder(self.repo))}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
@@ -1071,6 +1061,13 @@ def rule_train_run(p, cfg, st, ctx):
     ready = [pr for pr in ctx["prs"] if not pr.get("isDraft") and not p.parked(pr.get("headRefName") or "")
              and any((x or {}).get("name") == _train.LABEL for x in pr.get("labels") or [])
              and ctx["ci"](pr["headRefOid"])[0] == "green"]
+    # G17.110: a green PR inside the merge train's window is the merge train's (train.train_takes leaves it), so a
+    # run started for it found nothing and ended, every again_after_min. Counted from the pass that first saw it green.
+    first = st.setdefault("train_green", {})
+    keys = {f"{pr['number']}:{pr['headRefOid'][:10]}": pr for pr in ready}
+    for k in [k for k in first if k not in keys]:
+        del first[k]
+    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr)]
     if not ready:
         return []
     if p.train_running():
@@ -1968,12 +1965,22 @@ def rule_permanence(p, cfg, st, ctx):
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
     from . import permanence
     hours = float(cfg.get("stale_after_h", permanence.STALE_HOURS))
+    # G18.71: the scan took 28-74 s and found nothing new in 11 of 12 passes: it runs every every_min minutes; between
+    # scans the entries of the last one are said again from the state file, so no finding is dropped.
+    last = st.get("permanence_scanned_at")       # none yet: the first pass scans, whatever the clock says
+    if last is not None and ctx["now"] - last < float(cfg.get("every_min", 30)) * 60:
+        ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
+        return []
     scan = getattr(p, "permanence", None)
     findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+    wake = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
-        ctx["wake"].append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
-                            "next": f["next"]})
+        wake.append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
+                     "next": f["next"]})
+    st["permanence_scanned_at"] = ctx["now"]
+    st["permanence_wake"] = wake
+    ctx["wake"].extend(dict(w) for w in wake)
     return []
 
 
@@ -2524,11 +2531,9 @@ def hook_tick(now=None, spawn=None, port=None):
             if spawn:
                 spawn(argv)
             else:
+                # stays inline, not keeper.detached: the churn gate reads this hook-path start by its name
                 kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-                if os.name == "nt":
-                    kw["creationflags"] = fkproc.BACKGROUND
-                else:
-                    kw["start_new_session"] = True
+                kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
                 from ..core import procs
                 procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
