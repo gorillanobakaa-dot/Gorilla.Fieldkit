@@ -377,6 +377,11 @@ rules:
     cost: "2026-12-23: three merge-train repairs were merged by 10:30 and the owner was told the next batch would use them. The train's process stood in the working folder, 81 commits behind; the 10:37 batch still paid about 55 s per member (11 members, 11 min of joins)."
     do: "After a merge, find which folder the running process imports from and look for the repair's own journal line in the next run. Until that line exists, report 'merged, NOT running'."
     proof: "open: no check compares the commit a running loop imports with main's head"
+  - id: loop.a-red-group-gets-smaller-or-loses-a-member
+    dont: "Leave a red group open so the next pass closes it and builds the same members again."
+    cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
+    do: "Every red ends in one of three: a member dropped at its head, a smaller group, or a test named as nobody's that is not searched for twice."
+    proof: "tests/test_batch.py"
   - id: loop.a-starter-stands-in-the-updated-folder
     dont: "Start a detached Fieldkit program with the working checkout as its standing folder."
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
