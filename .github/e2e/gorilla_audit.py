@@ -16,7 +16,8 @@ STDERR_SILENCE_S = 300
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from fieldkit.desk import audit  # noqa: E402
-subprocess.run(["cargo", "test", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
+# the unit tests in the quick build: the same tests, no second 5 minute optimised compile (measured 2026-12-23)
+subprocess.run(["cargo", "test"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 subprocess.run(["cargo", "build", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 # G17.29: old and new readers side by side. Only this job has the built program; elsewhere these tests skip, so the list comes
 # from the map itself (every proven_by file) and a skip here is a failure: it would mean nothing was compared.
